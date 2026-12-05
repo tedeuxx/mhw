@@ -11,10 +11,12 @@
 //   Claude Code  allow "Bash(gh api repos/<owner>/<repo>/milestones*)", one per repository the overlay names
 //                (<overlay>/gh-api.conf, "allow-repo <owner>/<repo>"; PR #618 finding P1, the owner's route 2):
 //                the milestone family of those repositories, read and write, in the spelling the method
-//                skills use (the endpoint first, then -X). The owner and repository are literal, so a write
-//                to another endpoint matches only if its path itself begins with that milestones path (a
-//                "milestones/../.." traversal, not measured). With no repository named, no allow is
-//                rendered: a milestone call is then asked like any other write.
+//                skills use (the endpoint first, then -X). The owner and repository are literal, but the
+//                "*" after them admits any text, so the allow alone also admitted "--hostname <host>" (the
+//                request and any -F @<file> body go to that host) and a "milestones/../.." traversal
+//                (measured on Claude Code 2.1.337 by the agents-lead lens of PR #618). Two denies bound it,
+//                rendered only beside an allow: "Bash(gh api *--hostname*)" and "Bash(gh api *..*)". With
+//                no repository named, no allow is rendered: a milestone call is then asked like any other write.
 //                deny the method-first write spellings. A deny beats an allow, so a milestone write spelled
 //                method-first ("gh api -X PATCH repos/o/r/milestones/3") is denied: the skills spell the
 //                endpoint first.
@@ -22,7 +24,9 @@
 //                the milestone number varies, so a milestone call is left to the sandbox and the approval
 //                policy.
 //   Kiro         an allowedCommands pattern (CLI 2.x) and a V3 match list for the milestone family of the
-//                same repositories, the 2.x pattern anchored to the path and an optional number. No deny:
+//                same repositories, the 2.x pattern anchored to the path and an optional number, its tail
+//                admitting no ".." and no token starting "--h"; the V3 rule's exclude list carries the same
+//                two bounds as globs. No deny:
 //                the Kiro agent carries none, and the floor no longer lists gh api (permissions.yaml keeps
 //                what an earlier install appended; install never removes a Kiro floor rule).
 //
