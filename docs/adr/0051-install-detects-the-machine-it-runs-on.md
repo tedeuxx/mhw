@@ -42,8 +42,8 @@ and how the admin layer is reached.
    file and none of its files; `--check` asks nothing of it. In a cloud VM the shell start-up step is
    skipped. `src/lib/lifecycle.js` runs the admin step directly when the process is root, with no `sudo`,
    terminal or not. *Trade-off:* a harness installed after mhw has no user-layer floor until the next
-   `mhw install`; `mhw check` and `mhw status` name its files `MISSING` in the meantime, so the gap is
-   reported, never silent. Claude Code is never skipped.
+   `mhw install`. In the meantime `mhw check` names each of its files `MISSING` and `mhw status` counts them
+   among the targets that differ, so the gap is reported, never silent. Claude Code is never skipped.
 2. **Detection in `mhw install` only, passing a flag to the installer.** Rejected: `check` and `status` run
    the installer's `--check` without going through `install`, so in a cloud VM they would report every
    Codex and Kiro file as missing and the view would contradict the install.

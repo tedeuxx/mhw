@@ -70,3 +70,20 @@ export function harnessStubs(dir) {
   }
   return dir;
 }
+
+/** @type {string | null} */
+let stubPath = null;
+
+/**
+ * process.env.PATH with a stub codex and kiro-cli first, so a test's machine carries both optional harnesses
+ * whatever the host has (#580: a CI runner has neither, a workstation may have both). The stub directory is
+ * made once per test process, under the OS temporary directory, and removed when the process exits.
+ */
+export function harnessPath() {
+  if (stubPath === null) {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-harness-stubs-'));
+    process.on('exit', () => fs.rmSync(d, { recursive: true, force: true }));
+    stubPath = harnessStubs(d);
+  }
+  return stubPath + path.delimiter + (process.env.PATH || '');
+}

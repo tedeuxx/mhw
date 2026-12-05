@@ -18,7 +18,7 @@ import {
   codexRules, kiroAgent, retiredRules, stampOf, npmPackage,
 } from '../../src/render/allow-list.js';
 import { parse as parseJson, stringify, codepointCompare } from '../../src/lib/jq-json.js';
-import { which } from '../helpers/home.js';
+import { which, harnessPath } from '../helpers/home.js';
 import * as ghApiModule from '../../src/render/gh-api.js';
 // install-user renders the gh api rule set from global/gh-api.conf (#593, ADR-0048).
 // The milestones allow is pinned to the repositories overlay/gh-api.conf names (PR #618 finding P1); install-user
@@ -599,7 +599,7 @@ const E2E = !POSIX ? 'POSIX only (install.sh)' : (!JQ && 'jq is not on PATH');
 /** @param {string} home @param {Record<string, string>} [extra] */
 function env(home, extra = {}) {
   /** @type {Record<string, string>} */
-  const e = { PATH: process.env.PATH || '', HOME: home, SHELL: '/bin/sh', TMPDIR: process.env.TMPDIR || os.tmpdir(),
+  const e = { PATH: harnessPath(), HOME: home, SHELL: '/bin/sh', TMPDIR: process.env.TMPDIR || os.tmpdir(),
     MHW_NODE: process.execPath, LANG: 'C', ...extra };
   return e;
 }

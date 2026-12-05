@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { which } from '../helpers/home.js';
+import { which, harnessPath } from '../helpers/home.js';
 import { patternCmd } from '../../src/commands/install-user.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -53,7 +53,7 @@ const data = (h) => h + '/.local/share/' + NAME;
  */
 function inst(home, args = [], extra = {}) {
   /** @type {Record<string, string>} */
-  const env = { PATH: process.env.PATH || '', HOME: home, SHELL: '/bin/zsh', LANG: 'C', TMPDIR: dir('tmp'), WORKSTATION_OVERLAY: MODELS_OFF };
+  const env = { PATH: harnessPath(), HOME: home, SHELL: '/bin/zsh', LANG: 'C', TMPDIR: dir('tmp'), WORKSTATION_OVERLAY: MODELS_OFF };
   for (const [k, v] of Object.entries(extra)) {
     if (v === undefined) delete env[k];
     else env[k] = v;
@@ -508,7 +508,7 @@ test('2d. a managed watcher plist left by an earlier version is removed on insta
   const fakebin = dir('fakebin-launchctl');
   const calls = BASE + '/launchctl.calls';
   fs.writeFileSync(fakebin + '/launchctl', '#!/bin/sh\necho launchctl >> "' + calls + '"\n', { mode: 0o755 });
-  const PATHX = fakebin + ':' + process.env.PATH;
+  const PATHX = fakebin + ':' + harnessPath();
   let r = inst(h2, ['--check'], { PATH: PATHX });
   assert.equal(r.code, 1);
   assert.match(r.stdout, /^STALE .*clipboard-guard\.plist/m);
