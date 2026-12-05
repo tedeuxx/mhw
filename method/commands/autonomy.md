@@ -984,7 +984,9 @@ label and commits nothing.
   section 3.4), so the two agree when that route is used; an Issue closed as completed by hand reads as
   merged.
 - `in build` sees only what reached `origin` or a worktree of this checkout. A build on another machine
-  that has pushed nothing reads as `not started`.
+  that has pushed nothing reads as `not started`, and a branch left on `origin` after its pull request
+  merged keeps an Issue that is still open in `in build` (seen on this repository's first live run,
+  2026-12-05).
 - `in review` means a pull request is open and not a draft; it does not read the gate's verdict, so a
   pull request sent back with `REQUEST-CHANGES` still reads as `in review`.
 - A pull request that names the Issue only another way (a bare `#<n>`, another repository's form) is
