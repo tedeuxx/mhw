@@ -18,7 +18,7 @@ environment's setup produced by mhw itself.
 
 Three levels are used. The target behaviour is *written*: ~~nothing is built~~ items 3 and 5 of
 section 3 are *written and tested* in throwaway homes since #580 (2026-12-05), not yet run in a cloud VM;
-items 1, 2 and 6 are *written* since #581 (2026-12-05): the documented line is in the
+items 1 (as amended), 2 and 6 are *written* since #581 (2026-12-05): the documented line is in the
 [cloud environment runbook](runbooks/cloud-environment.md), not yet run in a cloud VM;
 the rest is not built. Vendor facts are
 *documented* (code.claude.com/docs/en/cloud-environments). One canary was *measured once* in one

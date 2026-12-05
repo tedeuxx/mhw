@@ -54,12 +54,12 @@ npx unpacks mhw into its cache and runs `mhw install --yes --method` from there.
 `npm install -g` on itself (as root, which is how the VM runs the setup script), then runs the installed
 copy's `mhw install --yes --method` (#584). The installed copy detects the machine (ADR-0051):
 
-| Layer | In the VM | Evidence |
+| Layer | What install does in the VM (target; not run) | Evidence |
 | --- | --- | --- |
 | `mhw` on PATH (`npm install -g`) | installed | npx route measured once on macOS (#584); not on Linux, not in a VM |
 | Global brief (`/root/.claude/CLAUDE.md`) | installed | written and tested in throwaway HOMEs (#580). A brief written there was loaded, measured once by the 2026-11-23 canary file (PRD section 2) |
 | User layer (`/root/.claude/settings.json`): deny floor, allow list, model defaults, the fixed-pattern check's hooks | installed | written and tested in throwaway HOMEs (#580, #588). A deny rule written there denied its command, measured once (PRD section 2) |
-| Managed layer (`/etc/claude-code/managed-settings.d`) | installed directly, with no `sudo`, because the process is root | the root branch is tested only as unit cases; no test runs as root (ADR-0051). A managed deny written there denied its command, measured once (PRD section 2) |
+| Managed layer (`/etc/claude-code/managed-settings.d`) | installed directly, with no `sudo`, because the process is root | the root branch is tested only as unit cases; no test runs as root (ADR-0051). A managed deny in `/etc/claude-code/managed-settings.json` denied its command, measured once (PRD section 2); a drop-in under `managed-settings.d`, where install writes, is not measured in a VM |
 | Codex and Kiro admin documents | still written by the managed layer | an owner question (PRD section 7, question 6) |
 | The working method | installed (`--method`) | written and tested in throwaway HOMEs; not run in a VM |
 | Codex and Kiro user layers | skipped: neither program is on PATH and neither home directory exists | written and tested (#580) |
