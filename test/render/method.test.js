@@ -558,6 +558,126 @@ describe('the social-post format catalog', () => {
   });
 });
 
+// Issue #129 (owner, 2026-09-30 to 2026-10-01): the editorial harness writes the site as an ongoing book.
+// published-voice carries rules 27–35 (the canonical clauses), content-publishing the visual lane, and
+// new-issue the one-question route for missing visual direction. Drift checks over STRINGS: they assert the
+// rules are WRITTEN and reach every carrier. Presence is not proof that a draft obeyed them.
+/** @type {Array<[string, string[]]>} */
+const ONGOING_BOOK = [
+  ['skills/published-voice/SKILL.md', [
+    // Rule 27: the mission, the situated chapter, beside the reader, the hope, no navigation, no house style.
+    'Write the site as an ongoing book: each article is a situated chapter in an unfinished learning',
+    'both audience tiers learn alongside him',
+    'The hope that this work may someday help someone, as books have helped him, is stated conditionally, never as a claim.',
+    '"Chapter" is an editorial relationship, not navigation architecture.',
+    "no article's subject, imagery or tone becomes the house style",
+    // Rule 28: the exact mark, its tense, the terminal sequence, real text, the Portuguese edition left open.
+    'Every article ends with one article-specific open reflection set as a quotation, followed',
+    'immediately by the fixed signature `THIS IS WHAT I THOUGHT · tadeumendonca.io`. The quotation changes',
+    '`THIS IS WHAT I THOUGHT` is the exact English editorial mark, and its past tense is load-bearing:',
+    'is never reused as a generic slogan',
+    'The quotation and the signature exist as real text in the article, and the metadata carries equivalent real text',
+    'The Portuguese edition is a separate locale decision, and this rule makes none.',
+    // Rule 29: the thesis and both boundaries.
+    'new modern art.* Here "modern art" means the art of this computing moment',
+    'language is the material; constraints are the form; models are the instruments; feedback is the composition; emergent behaviour is the work; Git is memory and provenance.',
+    'Boundary 1 — it is his situated thesis, not a definition.',
+    'Boundary 2 — it is never mandatory subject matter.',
+    // Rule 30: the pair is required, function not scene, alignment, honesty, accessibility, the card, the posts.
+    '**30. Every article publication carries a recurring two-image composition: a cover directly below the',
+    'only an argument bridge in the body is optional.',
+    'The recurring identity is the FUNCTION, never a scene.',
+    'an image that sits in the right slot but does not carry the argument fails this rule',
+    'where that confusion is plausible, the rendered piece labels it as an illustration',
+    'A third party is never depicted in a way that implies unsupported attendance, relationship, endorsement, speech or stance.',
+    "The cover supplies the source identity of the article's OG and social card.",
+    "its prose introduces the cover and footer illustrations, connects their two functions to the article's argument, and identifies them as generative-AI illustrations",
+    'remove the attachment plan and every image reference from the publication package; if the post copy stays complete and unchanged, it did not anticipate the illustrations.',
+    // Rules 31–35: the five refinements.
+    '**31. A globally established technical term keeps its canonical English form in every edition,',
+    'It is a terminology rule, not a licence to leave ordinary prose untranslated',
+    'introduced together with its canonical English expansion, where it enters the argument',
+    'No locally invented translation replaces the expansion, and the expansion is never deferred to a glossary',
+    "mention links to that person's LinkedIn profile — only when the profile is reliably identified and",
+    'Never guess from a homonym, never infer identity from a search result',
+    'No confirmed profile → the name stays text',
+    'first substantive reference, close to the paragraph it supports, and its visible, accessible title',
+    'Incidental links are never auto-embedded.',
+    'never describe it as tracking-free without measured evidence',
+    'This rule selects and places; it does not render.',
+    'it promotes a sentence the surrounding prose already earned, never',
+    'Move the conclusion once.',
+    'never every quotable sentence',
+    // The honest limit.
+    'No clause here, and no hook anywhere, judges whether an image is truthful',
+    'presence is not proof that a draft obeyed them.',
+  ]],
+  ['skills/content-publishing/SKILL.md', [
+    '### 4a · The visual pair — brief, generation, committed assets',
+    "The visual brief — one durable file per article, committed on the piece's branch in the consuming repository",
+    'a provenance and honesty matrix classifying every material element as factual, symbolic or playful;',
+    'committed before the held preview',
+    'are product-side work, tracked there and not claimed by this method.',
+    'A green manifest proves placement and never alignment',
+    'The cover supplies the source identity of the per-article card.',
+    'The held-preview read covers the images.',
+    "Does the piece carry the ruler's ongoing-book rules, 27 to 35?",
+    'then `THIS IS WHAT I THOUGHT · tadeumendonca.io` as the final line',
+    "Each post's prose is revised to introduce the cover and the footer illustrations",
+    'never promise simultaneous native-media and card rendering.',
+    'None of the three proves another.',
+    'No hook and no check decides whether a cover or a footer is truthful',
+  ]],
+  ['commands/new-issue.md', [
+    'The visual direction, only when the source does not settle it',
+    'Ask one question at a time, and only the one the source leaves open:',
+  ]],
+];
+// The clauses rule 28 and rule 35 replaced; struck in place, so they must not be live text any more.
+const ONGOING_BOOK_STRUCK = [
+  'The EN wording, including its tense, is his creative call',
+  'A themed article ends with the signature',
+  'It cannot decide the EN wording',
+  'deliberately leaves the English one to him',
+  'A pull-quote is not available and must not be asked for',
+];
+describe('the ongoing book (#129)', () => {
+  test('the canonical clauses are written (presence only: not proof that a draft obeyed them)', () => {
+    for (const [rel, clauses] of ONGOING_BOOK) {
+      const text = liveText(src(rel));
+      for (const clause of clauses) assert.ok(text.includes(clause), rel + ': ' + clause);
+    }
+  });
+  test('the contradicted signature and pull-quote clauses are struck, not live', () => {
+    const text = liveText(PUBLISHED_VOICE);
+    for (const clause of ONGOING_BOOK_STRUCK) assert.ok(!text.includes(clause), 'still live: ' + clause);
+  });
+  test('the content pair reaches the rules through its shared preloads, and no brief copies them', () => {
+    for (const name of ['content-writer', 'content-reviewer']) {
+      for (const skill of ['published-voice', 'content-publishing']) assert.ok(AGENTS[name].skills.includes(skill), name + ' preloads ' + skill);
+      const brief = read(src('agents/' + name + '.md'));
+      for (const copy of ['THIS IS WHAT I THOUGHT', 'Harness engineering is the new modern art']) assert.ok(!brief.includes(copy), name + ' copies ' + copy);
+    }
+  });
+  test('the clauses reach every agent harness carrier (presence only)', () => {
+    const home = methodHome();
+    const r = home.run(['--mode=install']);
+    assert.equal(r.code, 0, r.out);
+    /** @type {Record<string, string[]>} */
+    const carriers = {
+      'skills/published-voice/SKILL.md': ['.claude/skills/published-voice/SKILL.md', '.agents/skills/published-voice/SKILL.md', '.kiro/skills/published-voice/SKILL.md'],
+      'skills/content-publishing/SKILL.md': ['.claude/skills/content-publishing/SKILL.md', '.agents/skills/content-publishing/SKILL.md', '.kiro/skills/content-publishing/SKILL.md'],
+      'commands/new-issue.md': ['.claude/commands/new-issue.md', '.agents/skills/new-issue/SKILL.md', '.kiro/skills/new-issue/SKILL.md'],
+    };
+    for (const [rel, clauses] of ONGOING_BOOK) {
+      for (const rendered of carriers[rel]) {
+        const text = flatten(read(home.p(rendered)));
+        for (const clause of clauses) assert.ok(text.includes(clause), rendered + ': ' + clause);
+      }
+    }
+  });
+});
+
 // Issue #439: the head the builder reported is the head under review, and nothing it started is still running.
 // Drift checks over STRINGS, at the *written* level: they assert the rule is carried, never that a session followed it.
 const HEAD_CHECK_HEADING = 'Before the gate: the head the builder reported is the head under review';
