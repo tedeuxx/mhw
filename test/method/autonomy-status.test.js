@@ -230,8 +230,11 @@ test('the status block: an unrecognised or missing loop mode is refused by name'
 });
 
 test('the status block: a failed read exits non-zero, prints nothing and names the read', { skip: NEED }, () => {
-  for (const [fail, source] of [['gh:issues', '[2] gh issue list'], ['gh:prs', '[3] gh pr list'], ['git:remote', '[4] git ls-remote'], ['git:worktrees', '[5] git worktree list']]) {
-    const [tool, k] = fail.split(':');
+  /** @type {Array<[string, string, string]>} */
+  const cases = [['gh', 'issues', '[2] gh issue list'], ['gh', 'prs', '[3] gh pr list'], ['git', 'remote', '[4] git ls-remote'],
+    ['git', 'worktrees', '[5] git worktree list']];
+  for (const [tool, k, source] of cases) {
+    const fail = tool + ':' + k;
     const r = run({ ...WORLD, ...(tool === 'gh' ? { ghFail: k } : { gitFail: k }) });
     assert.notEqual(r.status, 0, fail);
     assert.equal(r.stdout, '', fail);
@@ -242,9 +245,11 @@ test('the status block: a failed read exits non-zero, prints nothing and names t
 test('the status block: a list as long as its limit, or not a list, is refused as incomplete', { skip: NEED }, () => {
   const many = Array.from({ length: 2000 }, (_, i) => issue(i + 1, ['loop', 'ready', 'sp:1'], 1));
   const prs = Array.from({ length: 1000 }, (_, i) => pr(i + 1, 'x', false, ''));
-  for (const [world, source] of [[{ issues: many }, '[2] gh issue list'], [{ issues: { message: 'Moved' } }, '[2] gh issue list'],
-    [{ ...WORLD, prs }, '[3] gh pr list']]) {
-    const r = run(/** @type {World} */ (world));
+  /** @type {Array<{ world: World, source: string }>} */
+  const cases = [{ world: { issues: many }, source: '[2] gh issue list' }, { world: { issues: { message: 'Moved' } }, source: '[2] gh issue list' },
+    { world: { ...WORLD, prs }, source: '[3] gh pr list' }];
+  for (const { world, source } of cases) {
+    const r = run(world);
     assert.notEqual(r.status, 0, source);
     assert.equal(r.stdout, '', source);
     assert.ok(r.stderr.includes('autonomy status: the read is not one complete list: ' + source), r.stderr);
