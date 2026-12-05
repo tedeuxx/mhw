@@ -8,8 +8,11 @@
 //      composite action's steps run on the caller's runner, #592), that uses actions/setup-python, or names
 //      python, pip, pwsh, powershell or bump-my-version as a word (comment lines are skipped).
 // The bound of 3, stated in ADR-0050: a `run:` block still runs in the runner's own shell (bash on Linux and
-// macOS, pwsh by default on Windows), so a `shell:` key that selects that shell is not an invocation and is
-// not flagged. What a step's shell runs is checked; which shell the runner provides is not.
+// macOS, pwsh by default on Windows), so a `shell:` key whose whole value is bash, sh, pwsh or powershell is not
+// an invocation and is not flagged; any other `shell:` value is (python, cmd, a custom command line). That
+// exemption does not read the job's runner, so `shell: pwsh` on a Linux job passes too (ADR-0050, a residual).
+// A name is a word after a start, a shell separator or a `/`, so /usr/bin/python3 and ./venv/bin/pip count.
+// What a step's shell runs is checked; which shell the runner provides is not.
 // The exceptions are an explicit list, .github/runtime-guard-allowance.json, each with its reason. An entry
 // that no longer names a tracked file, a workflow line that is no longer there, or an entry the check would
 // not flag anyway is stale, and stale is red: an exemption with nothing to exempt hides the next one.
@@ -27,9 +30,12 @@ export const EXTENSIONS = Object.freeze(['.py', '.sh', '.bash', '.zsh', '.ps1', 
 const INTERPRETER = /^(?:sh|bash|dash|zsh|ksh|python(?:\d+(?:\.\d+)*)?|pwsh|powershell(?:\.exe)?)$/i;
 // A command word in a workflow line: one of the names, between a start or a shell separator and an end or
 // a separator. `python@sha256:...` (a container image name) and `install.ps1` (a path) are not words here.
-const WORD = /(?:^|[\s;&|(`'"=])(python(?:\d+(?:\.\d+)*)?|pip\d*(?:\.\d+)*|pwsh|powershell(?:\.exe)?|bump-my-version)(?=$|[\s;&|)`'"])/i;
+const WORD = /(?:^|[\s;&|(`'"=/])(python(?:\d+(?:\.\d+)*)?|pip\d*(?:\.\d+)*|pwsh|powershell(?:\.exe)?|bump-my-version)(?=$|[\s;&|)`'"])/i;
 const SETUP_PYTHON = /\buses:\s*['"]?actions\/setup-python@/i;
-const SHELL_KEY = /^\s*shell:\s*\S+\s*$/;
+// A `shell:` key (a step's first key or a later one). Only the runner's own shells are exempt: bash, sh, pwsh
+// and powershell, as the whole value. Any other value (python, cmd, a custom command line) is a finding.
+const SHELL_KEY = /^\s*(?:-\s+)?shell:\s*(.*?)\s*$/;
+const RUNNER_SHELL = /^['"]?(?:bash|sh|pwsh|powershell)['"]?$/i;
 
 /** @typedef {{ path: string, reason: string }} FileEntry */
 /** @typedef {{ path: string, line: string, reason: string }} LineEntry */
@@ -93,7 +99,9 @@ export function fileFinding(rel, root) {
  */
 export function lineFinding(line) {
   const t = line.trim();
-  if (!t || t.startsWith('#') || SHELL_KEY.test(line)) return '';
+  if (!t || t.startsWith('#')) return '';
+  const sh = SHELL_KEY.exec(line);
+  if (sh) return RUNNER_SHELL.test(sh[1]) ? '' : 'a shell: key selecting ' + (sh[1] || 'nothing');
   if (SETUP_PYTHON.test(line)) return 'uses actions/setup-python';
   const m = WORD.exec(line);
   return m ? 'names ' + m[1] : '';

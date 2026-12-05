@@ -68,6 +68,8 @@ Each is raised one at a time, when a slice reaches it.
    ([#502](https://github.com/tedeuxx/mhw/issues/502); his ruling «Aceitar agora, travar no fim», PR #536):
    a root-owned, self-contained node in the admin layer, a refusal of an owner-writable one, or keeping the
    reported residual. The record carries the criterion and the three options open; nothing is chosen.
+   Ratifying it also ratifies declaring `test/helpers/pty-run.py` (a CPython test-only pty driver) in the
+   `runtime-guard` allowance.
 
 ## Index
 

@@ -55,11 +55,15 @@ stop a new `.py`, `.sh` or `.ps1` file from landing. The requirements' own accep
    (any version), `pwsh` or `powershell`, directly or through `env` (`-S`, `-i`, `-u NAME`, `NAME=VALUE`
    skipped); and on any line of a workflow, or of a tracked composite action's `action.yml` (whose steps run
    on the caller's runner; `actions/delivery-gates/`, #592), that names `python`, `pip`, `pwsh`, `powershell`
-   or `bump-my-version` as a word, or uses `actions/setup-python`. Comment lines are not read. The rulesets
+   or `bump-my-version` as a word (after a start, a shell separator or a `/`, so `/usr/bin/python3` and
+   `./venv/bin/pip` count; lens F2 on PR #549), or uses `actions/setup-python`. Comment lines are not read. The rulesets
    (#591) require `delivery-ci`, not this job, so a test holds `runtime-guard` in `delivery-ci`'s `needs`.
 2. **The bound of the workflow arm, stated:** a `run:` block runs in the runner's own shell (bash on Linux
-   and macOS, pwsh by default on Windows). A `shell:` key that selects that shell is not an invocation and is
-   not flagged; the Windows job's npm-package step keeps `shell: pwsh`. What a step runs is checked; which
+   and macOS, pwsh by default on Windows). A `shell:` key whose whole value is `bash`, `sh`, `pwsh` or `powershell`
+   is not an invocation and is not flagged, wherever the key sits in the step; any other value (`python`,
+   `cmd`, a custom command line) is flagged (lens F1 on PR #549). The Windows job's npm-package step keeps
+   `shell: pwsh`. **Residual:** the exemption does not read the job's runner, so `shell: pwsh` on a Linux job
+   passes too; the only `shell: pwsh` today is the Windows job. What a step runs is checked; which
    shell the runner provides is not.
 3. **The allowance** is `.github/runtime-guard-allowance.json`: three fixture files of the reference
    delivery template (`global/project-policy/reference/fixture/*.py`, ADR-0015 lock 4) and two exact lines of
@@ -70,7 +74,9 @@ stop a new `.py`, `.sh` or `.ps1` file from landing. The requirements' own accep
    built-in pty and #590 removed node-pty. It is never shipped and no mhw command runs it, but it does mean
    the macOS and Linux runners still use their preinstalled `python3` for that one arm. **Replacing it is
    open** (for example `script(1)`, whose flags differ between macOS and Linux, unmeasured on the Linux
-   runner); declaring it is the reversible choice, and the entry's reason says so. An entry that names
+   runner); declaring it is the reversible choice, and the entry's reason says so. The arm cannot go dark
+   on CI: where `CI` is set and `python3` is missing, it fails instead of skipping (lens F5); off CI it
+   skips. An entry that names
    no tracked file, a line that is gone, or an entry the check would not flag fails the check, and
    `test/ci/runtime-guard.test.js` asserts each listed path exists.
 4. **Calibration:** the suite plants, in throwaway git repositories, a file of each extension, an

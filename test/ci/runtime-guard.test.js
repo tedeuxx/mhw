@@ -114,6 +114,13 @@ const PLANTED = /** @type {Array<[string, Record<string, string>]>} */ ([
   // #592 added a composite action (actions/delivery-gates/action.yml): its steps run on the caller's runner.
   ['a composite action step running python', { 'actions/x/action.yml': 'runs:\n  using: composite\n  steps:\n    - shell: bash\n      run: python3 gate.py\n' }],
   ['a root action.yaml step running pwsh', { 'action.yaml': 'runs:\n  using: composite\n  steps:\n    - shell: bash\n      run: pwsh -c x\n' }],
+  // Lens F1 on PR #549: only the runner's own shells are exempt as a shell: value, wherever the key sits.
+  ['a shell: python key after name:', { '.github/workflows/k.yml': 'jobs:\n  a:\n    steps:\n      - name: a step\n        shell: python\n        run: print(1)\n' }],
+  ['a shell: python key leading the step', { '.github/workflows/k.yml': 'jobs:\n  a:\n    steps:\n      - shell: python\n        run: print(1)\n' }],
+  ['a shell: cmd key', { '.github/workflows/k.yml': 'jobs:\n  a:\n    steps:\n      - name: x\n        shell: cmd\n        run: echo\n' }],
+  // Lens F2: a path in front of the name is still the name.
+  ['a workflow step running /usr/bin/python3', { '.github/workflows/p.yml': 'jobs:\n  a:\n    steps:\n      - run: /usr/bin/python3 -c "print(1)"\n' }],
+  ['a workflow step running ./venv/bin/pip', { '.github/workflows/p.yml': 'jobs:\n  a:\n    steps:\n      - run: ./venv/bin/pip install x\n' }],
 ]);
 
 test('delivery-ci, the check the rulesets require, aggregates runtime-guard', () => {
@@ -170,10 +177,11 @@ test('the #! reading: interpreters directly and through env, and what is not one
 });
 
 test('the workflow line reading: words, not substrings, and the runner\'s shell key', () => {
-  for (const l of ['run: python3 x', '  run: python x', 'run: sudo pip3 install x', 'run: x && pwsh -c y', 'run: "bump-my-version" bump', 'X=python3.14 y', '- uses: actions/setup-python@v6']) {
+  for (const l of ['run: python3 x', '  run: python x', 'run: sudo pip3 install x', 'run: x && pwsh -c y', 'run: "bump-my-version" bump', 'X=python3.14 y', '- uses: actions/setup-python@v6',
+    'run: /usr/bin/python3 -c x', 'run: ./venv/bin/pip install x', '  shell: python', '  - shell: python3', '  shell: cmd', '  shell: bash -e {0}', '  shell:']) {
     assert.ok(lineFinding(l), l);
   }
-  for (const l of ['  shell: pwsh', '  shell: bash', '# python3', '   # pip install', 'container-image: python@sha256:0', 'run: echo install.ps1', 'run: pythonic', 'run: node pip.js', '']) {
+  for (const l of ['  shell: pwsh', '  shell: bash', '  - shell: sh', '  shell: "powershell"', 'run: node src/pipeline.js', 'run: cat docs/python-notes.md', '# python3', '   # pip install', 'container-image: python@sha256:0', 'run: echo install.ps1', 'run: pythonic', 'run: node pip.js', '']) {
     assert.equal(lineFinding(l), '', l);
   }
 });
