@@ -45,7 +45,7 @@ Each is raised one at a time, when a slice reaches it.
    vendored as the paste wrapper's pty, with the macOS binaries byte-identical to npm and the Linux ones
    built by this repository's CI from the pinned source (no npm integrity covers those). The Linux build
    is already the owner's decision on PR #521; the record as a whole is proposed.~~
-   *Ratified on 2026-11-20 ([«Ratificar»](https://github.com/tedeuxx/mhw/issues/487#issuecomment-7053800611)). ~~No record in this index is proposed.~~ ~~ADR-0045 is, since #591 (ask 8), and ADR-0046, since #592 (ask 9).~~ ~~None is, since the ratifications of 2026-11-24 (asks 8 to 10).~~ ADR-0048 is, since #593 (ask 11).*
+   *Ratified on 2026-11-20 ([«Ratificar»](https://github.com/tedeuxx/mhw/issues/487#issuecomment-7053800611)). ~~No record in this index is proposed.~~ ~~ADR-0045 is, since #591 (ask 8), and ADR-0046, since #592 (ask 9).~~ ~~None is, since the ratifications of 2026-11-24 (asks 8 to 10).~~ ~~ADR-0048 is, since #593 (ask 11).~~ ADR-0048 is, since #593 (ask 11), and ADR-0049, since #129 (ask 12).*
 8. ~~**Ratify [ADR-0045](0045-delivery-route-on-github-rulesets-and-a-skill.md)**
    ([#591](https://github.com/tedeuxx/mhw/issues/591)): the review verdicts as commit statuses, their
    trust model, and the rulesets for `rc/next` and `main`. The route itself is already his ruling
@@ -68,7 +68,12 @@ Each is raised one at a time, when a slice reaches it.
    ([#593](https://github.com/tedeuxx/mhw/issues/593)): the `gh api` rule set the baseline renders, its
    residuals, and the retirement of the hand-kept `Bash(gh api:*)` deny. Opening the floor's write denies
    and moving that deny into the baseline are already his decisions (*«Abrir o deny»*, *«Mover para o
-   baseline»*); the rules' shape is the agents'. Since #593 this is the one record here that is proposed.
+   baseline»*); the rules' shape is the agents'. ~~Since #593 this is the one record here that is proposed.~~
+   Since #129 it is one of two proposed records here; ADR-0049 is the other (ask 12).
+12. **Ratify [ADR-0049](0049-editorial-harness-ongoing-book-and-visual-pair.md)**
+   ([#129](https://github.com/tedeuxx/mhw/issues/129)): the editorial harness writes the site as an
+   ongoing book. The rules themselves are his, ruled on #129 and its refinements; where they live, what
+   was rejected and what they cost are the agents', for his ratification.
 
 ## Index
 
