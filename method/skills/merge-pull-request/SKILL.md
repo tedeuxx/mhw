@@ -111,6 +111,18 @@ its spelling.
 
   If publishing failed after a tag was pushed, inspect the tag and the failed step before any re-run, so
   the version is not bumped twice.
+- **A slice into `rc/next`: remove its worktree and local branch** (#433). Only a worktree this
+  session created for the slice, registered in this repository (`git worktree list --porcelain`), and
+  never the main checkout. Run `git fetch origin` first, then remove it only when both hold:
+  1. **the merged head is the local head**: `git -C WORKTREE rev-parse HEAD` equals the `headRefOid`
+     the merge was pinned to;
+  2. **nothing is uncommitted**: `git -C WORKTREE status --porcelain` prints nothing.
+
+  Then, from the main checkout, `git worktree remove WORKTREE` and `git branch -d BRANCH`. Never
+  `--force` and never `-D`: a forced remove is denied on this workstation, and a refusal is the answer.
+  If either condition fails or git refuses, keep the worktree and the branch and report which one and
+  why. **The remote branch is not touched**: no `git push --delete`, no branch deletion on the forge.
+  This step is an instruction; nothing mechanical runs it.
 
 ## What holds this, at its real level
 
