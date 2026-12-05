@@ -5,7 +5,7 @@
 //
 // Mutation calibration (#440, one time, on the worktree: each mutation applied to the SOURCE block in
 // autonomy.md, the suite run red, the source restored, the suite run green again; nothing re-runs them):
-//   1. `stateReason == "COMPLETED"` -> `state == "CLOSED"` (a not-planned close reads as merged)
+//   1. `.stateReason == "COMPLETED" then "merged"` -> `.state == "CLOSED" then "merged"` (every close reads as merged)
 //   2. the `blocked` branch moved below the pull-request branches (a blocked item with a PR reads in review)
 //   3. `(.isDraft | not)` dropped from the in-review branch (a draft reads in review)
 //   4. `any($b[]; names($n))` dropped (a pushed or worktree branch reads not started)
@@ -18,6 +18,9 @@
 //  11. `&& echo '@@ok:issues'` -> `; echo '@@ok:issues'` (a failed issue read reads as an empty answer)
 //  12. `gsub("[\r ]"; "")` dropped (a CRLF loop-mode record is refused)
 //  13. the kanban branch dropped (kanban is refused as unrecognised)
+//  14. the sentinel checks and the list() limit refusals moved back inside the scrum branch (a failed or
+//      limit-sized read in kanban prints the kanban screen and exits 0; two tests red)
+//  15. `DUPLICATE` -> `closed, not planned` (a duplicate is reported as not planned)
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
