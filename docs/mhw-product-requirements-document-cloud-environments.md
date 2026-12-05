@@ -18,6 +18,8 @@ environment's setup produced by mhw itself.
 
 Three levels are used. The target behaviour is *written*: ~~nothing is built~~ items 3 and 5 of
 section 3 are *written and tested* in throwaway homes since #580 (2026-12-05), not yet run in a cloud VM;
+items 1, 2 and 6 are *written* since #581 (2026-12-05): the documented line is in the
+[cloud environment runbook](runbooks/cloud-environment.md), not yet run in a cloud VM;
 the rest is not built. Vendor facts are
 *documented* (code.claude.com/docs/en/cloud-environments). One canary was *measured once* in one
 cloud session (section 2).
@@ -102,6 +104,11 @@ flowchart LR
    changes~~ *(no term variables since #589)*.
    ~~`mhw cloud setup-script` prints the exact steps.~~ The documented install line is the exact step
    (no command prints it since 2026-11-23, #580). That act is recorded as an `owner-action` Issue.
+   *(Written 2026-12-05, [#581](https://github.com/tedeuxx/mhw/issues/581): the line is
+   `npx -y 'github:tedeuxx/mhw#semver:>=11.0.0' install --yes --method`, in the
+   [cloud environment runbook](runbooks/cloud-environment.md) with what it installs and skips, its
+   evidence levels and the canary. The range takes the newest release from v11, the first with the npx
+   route; before v11 is released the line fails, measured.)*
 
 ## 4. Accepted risks
 
@@ -125,7 +132,8 @@ flowchart LR
 - ~~`mhw cloud setup-script` output~~ The documented install line, pasted into a fresh environment, yields a session where a canary
   shows the brief loaded, a deny-floor rule denied, and ~~a synthetic term prompt blocked~~ a synthetic
   credential prompt blocked by the fixed-pattern check (since #589 a term is judged by a model, so it is no
-  deterministic canary).
+  deterministic canary). The canary's steps and its record are in the
+  [cloud environment runbook](runbooks/cloud-environment.md) (#581); it has not run.
 - ~~`mhw install --cloud`~~ `mhw install`, with no option and `CLAUDE_CODE_REMOTE=true`, is tested in a
   throwaway root, and exits cleanly where the paste wrapper, Codex or Kiro are absent
   (`test/install/environment.test.js`, #580; it runs on the Linux CI runner and on macOS).
@@ -135,7 +143,8 @@ flowchart LR
 ## 7. Open questions
 
 1. Whether the default "Limited" network level reaches the GitHub release download, or the environment
-   needs an allowed domain. To be measured in the first build.
+   needs an allowed domain. To be measured in the first build. The canary's record line names it
+   ([runbook](runbooks/cloud-environment.md), #581).
 2. Whether a user-layer rule can override a managed deny in the VM (the separation of the two layers).
 3. ~~The environment-variable size limit, against the size of the hashed term list.~~ *(Without object
    since #589.)*
@@ -148,4 +157,5 @@ flowchart LR
    writes them: the stage renders every harness, so the floor is complete if either is installed later.
    An owner question (#580).
 7. Whether `install` without a terminal and without `--yes` should proceed in the VM. Today it changes
-   nothing there, so the documented line needs `--yes`. An owner question (#580).
+   nothing there, so the documented line needs `--yes`. An owner question (#580). The documented line
+   carries `--yes` (#581), so it works under either answer.

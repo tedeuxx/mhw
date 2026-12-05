@@ -212,7 +212,9 @@ dependency. If you suspect the package was changed, reinstall the tag with `npm 
   `npx -y github:tedeuxx/mhw install` reaches it (#584).
 - Do not run `npm publish` or `npm login`. The registry is not a distribution route here.
 - Do not run `npm install -g` as root, or `sudo npm`. `mhw install` asks for administrator access
-  itself, only for the admin layer.
+  itself, only for the admin layer. The one exception is a Claude Code cloud VM, whose setup script
+  already runs as root: there the npx route's `npm install -g` runs as root
+  ([cloud environment runbook](cloud-environment.md), #581).
 
 ## Remove
 

@@ -161,6 +161,9 @@ Parts are merged into the integration branch `rc/next` (*written and tested*); n
 - **Claude Code cloud sessions**, set up by mhw itself
   ([cloud requirements](docs/mhw-product-requirements-document-cloud-environments.md),
   [#580](https://github.com/tedeuxx/mhw/issues/580) to [#582](https://github.com/tedeuxx/mhw/issues/582)).
+  The environment's setup script is the one install line, documented in the
+  [cloud environment runbook](docs/runbooks/cloud-environment.md) with its canary
+  ([#581](https://github.com/tedeuxx/mhw/issues/581)); written, not yet run in a cloud VM.
 
 The per-control record, per agent harness, operating system and evidence level, is
 [Current state](#current-state) below.
