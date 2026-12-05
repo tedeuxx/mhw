@@ -12,6 +12,9 @@
 //   5. worklog SKILL.md: the pointer to the orchestration section cut -> 'the worklog skill ...' red
 //   6. worklog SKILL.md: the other-Issue `unavailable` sentence cut   -> 'both homes ...' red
 //   7. autonomy.md: the pointer sentence cut                          -> 'autonomy ...' red
+//   8. orchestration SKILL.md: the session-end timing sentence cut    -> 'a session opened for no Issue ...' red
+//   9. worklog SKILL.md: the session-end timing sentence cut          -> 'a session opened for no Issue ...' red
+//  10. orchestration SKILL.md: 'keeps the timing above' cut           -> 'a session opened for no Issue ...' red
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -87,6 +90,18 @@ test('both homes state the same rule for the Issues that do not carry the total'
     assert.ok(numbers.includes(clause), 'worklog: ' + clause);
     assert.ok(flatten(section()).includes(clause), 'orchestration: ' + clause);
   }
+});
+
+// Gate finding B1 (PR #637): in a session opened for no Issue the last Issue is unknown until the session
+// ends, so every event of that session waits for the end; one opened for an Issue keeps its timing.
+test('a session opened for no Issue posts its events when it ends, in both homes', () => {
+  const orchestration = flatten(section());
+  for (const clause of ['**In a session opened for no Issue, post all of its events when the session ends**',
+    'the total goes on the last Issue whose work ended, read at that moment',
+    'A session opened for an Issue keeps the timing above.']) assert.ok(orchestration.includes(clause), 'orchestration: ' + clause);
+  const numbers = flatten(WORKLOG.slice(WORKLOG.indexOf('**What the numbers are'), WORKLOG.indexOf('## Step 1')));
+  for (const clause of ['**A session opened for no Issue posts all of its events when the session ends**',
+    'the total on the last Issue whose work ended, read at that moment']) assert.ok(numbers.includes(clause), 'worklog: ' + clause);
 });
 
 test('autonomy points at the section', () => {

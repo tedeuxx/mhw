@@ -85,7 +85,7 @@ A `checkpoint`, `handoff` or `outcome` event may carry one `usage` object: what 
 | `tokens_input` · `tokens_output` | token counts | a non-negative integer or null |
 | `credits` | the harness's credit count | a non-negative number or null |
 
-**`unavailable` carries no numbers; `native` carries at least one.** An `unavailable` record with null values is the honest record. A count the harness did not show is never estimated, and it is never written as zero. Events written before #76 carry no `usage`, and they stay valid.
+**`unavailable` carries no numbers; `native` carries at least one.** An `unavailable` record with null values is the honest record. A count the harness did not show is never estimated, and it is never written as zero. Events written before #76 carry no `usage`, and they stay valid. **The two reasons for `unavailable` look the same to the report** (mhw#556): a harness that exposed no number and a session total recorded on another Issue both count as `unavailable` runs. Only the event's `evidence`, which names the Issue holding the total, tells them apart.
 
 **One record per run.** A run (`run_id`) on an Issue carries at most one `usage` object: the consumption of that run, put on the event that ends its work on the Issue. A harness report is usually a running total for the session, so two records on one run could be two totals or two deltas. The report cannot tell which, so it refuses with exit 2 rather than risk counting twice. A correction repairs it. `implementation_start` cannot carry `usage`. A run whose only event is `implementation_start` is therefore unrecorded unless a later event on the same run carries one.
 

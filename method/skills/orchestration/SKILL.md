@@ -217,7 +217,10 @@ it is not attributable.
 
 **One session total, on one Issue, never split.** The harness reports a running total for the whole
 session, so the total goes on one Issue only: the one the session was opened for or, when it was opened
-for none, the last Issue whose work ends in it, read when that work ends. Every other Issue you
+for none, the last Issue whose work ends in it. **In a session opened for no Issue, post all of its
+events when the session ends**, not as each Issue's work ends: only then is the last Issue known, so
+the total goes on the last Issue whose work ended, read at that moment. A session opened for an Issue
+keeps the timing above. Every other Issue you
 dispatched work for in the same session gets its event with `usage_provenance: unavailable` and every
 number null, and its `evidence` names the Issue that carries the total. Here `unavailable` means that no
 number is attributable to that Issue. Never divide a total between Issues by guess, and never post the

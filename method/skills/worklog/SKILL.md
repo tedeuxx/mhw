@@ -24,7 +24,9 @@ dispatched work for*.
 **What the numbers are.** Each harness reports a running total for the whole session. So the record is
 what the session consumed up to the moment you read it. If one session worked on more than one Issue,
 record the total on the Issue it was opened for (when it was opened for none, on the last Issue whose
-work ends in it) and say so in `evidence`; never split a total by guess.
+work ends in it) and say so in `evidence`; never split a total by guess. **A session opened for no
+Issue posts all of its events when the session ends**, the total on the last Issue whose work ended,
+read at that moment; until then the holder is not known.
 Each other Issue gets its event with `usage_provenance: unavailable` and every number null, naming in
 `evidence` the Issue that carries the total.
 A number the harness did not show is never estimated and never written as zero:
