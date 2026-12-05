@@ -10,15 +10,12 @@ src/vendor/** -text
 test/golden/S02/** -text
 # Golden transcripts and cases of the S04 parity test (#475): byte for byte on every OS.
 test/golden/S04/** -text
-# Golden transcripts and recorded CPython answers of the S05 parity tests (#476): byte for byte on every OS.
+# Recorded CPython answers of the S05 parity tests (#476): byte for byte on every OS. Its launch-line
+# transcripts left with `mhw launch-line` at #599.
 test/golden/S05/** -text
 # Golden transcripts of the S06 parity test (#477): byte for byte on every OS.
 test/golden/S06/** -text
-# Golden transcripts and cases of the S07 parity test (#478): byte for byte on every OS.
-test/golden/S07/** -text
-# The S07 fixtures (#478) are byte-for-byte inputs of its golden transcripts: a CRLF checkout on Windows
-# turns every sample size into a value ending in a carriage return, which the report rightly calls not a number (CI run 44549048654).
-method/scripts/fixtures/funnel-review/** -text
+# The S07 goldens and the funnel-review fixtures left with `mhw funnel-review` at #599.
 # Golden transcripts of the S09 parity test (#480): byte for byte on every OS.
 test/golden/S09/** -text
 # Golden transcripts and cases of the S10 parity test (#481): byte for byte on every OS (the cases carry
@@ -35,8 +32,6 @@ test/golden/S14/** -text
 # Golden transcripts and the recorded corpus answers of the S15 parity tests (#486): byte for byte on every
 # OS (the answers carry \r\n, a byte-order mark and non-ASCII text on purpose).
 test/golden/S15/** -text
-# Golden answers and declared differences of the S16 parity test (#487): byte for byte on every OS.
-test/golden/S16/** -text
 # Golden transcripts and frozen inputs of the S19 parity test (#490): byte for byte on every OS.
 test/golden/S19/** -text
 # Golden transcripts, the recorded CPython and the declared differences of the S22 parity test (#493): byte for byte on every OS.
@@ -53,8 +48,6 @@ test/golden/S23/** -text
 test/golden/S24/** -text
 # Golden transcripts, the recorded CPython and the declared differences of the S29 parity test (#499): byte for byte on every OS.
 test/golden/S29/** -text
-# Golden transcripts and the declared differences of the S21 parity test (#492): byte for byte on every OS.
-test/golden/S21/** -text
 # Golden transcripts, the recorded CPython and the declared differences of the S30 parity test (#500): byte for byte on every OS.
 test/golden/S30/** -text
 # Golden transcripts, frozen inputs and the declared differences of the S25 parity test (#503): byte for byte on every OS.

@@ -245,5 +245,123 @@
     "head": " \\(the MCP connection test is now mhw mcp check \\[--timeout=SECONDS\\]\\)(?=\\n)",
     "replace": "",
     "why": "A break of the public interface (#595, v11, section 4 of the CLI native baseline PRD): `mhw status --mcp-connect[=SECONDS]` is removed, because the connection test starts processes and status never does; it is `mhw mcp check [--timeout=SECONDS]` now. workstation.py refused only a malformed value (0, 99999, x), with exit 2 and `mhw: unknown argument for status: <arg>`; the Node view refuses every --mcp-connect form the same way, exit 2 and the same words, and appends where the test went. The exit code and stdout are compared unchanged. The two connection steps of the mcp-active-set case, which ran the test, are gone with the option; test/mcp/check.test.js holds the moved behaviour."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "head": ", pattern-check\\.js(?=[,\\n])",
+    "replace": "",
+    "why": "#588: the admin layer's summary lines (ADMIN MISSING, DRIFT or STAMP <names>) name the fixed-pattern check's file among the others; that one name is taken out of the head side, so the line and its other names are still compared. Applied before the entry that drops whole lines naming the check's files."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "the admin layer differs from this checkout: \\d+ target\\(s\\)",
+    "head": "the admin layer differs from this checkout: \\d+ target\\(s\\)",
+    "replace": "the admin layer differs from this checkout: <N> target(s)",
+    "why": "#588: the admin layer's count of differing targets grows by the fixed-pattern check's file (bin/hook/src/hooks/pattern-check.js), so it is read as <N> on both sides; the names of the differing targets are still compared on the ADMIN lines that follow."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "head": "[^\\n]*pattern-check[^\\n]*\\n",
+    "replace": "",
+    "why": "#588 (the fixed-pattern check; ADR-0033 and ADR-0035 decision 7 amendments of 2026-11-23): mhw install also installs the check's script and core under <data dir>/pattern-check, its own Kiro hook file and, in the admin layer, bin/hook/src/hooks/pattern-check.js. Each line the head prints that names one of those files (an OK, MISSING, WROTE, REMOVED, SKIP or STAMP line of --check, install or uninstall) is taken out of the head side; nothing else in the line set changes, and every other line is still compared. test/hooks/pattern-check-install.test.js and test/install/admin.test.js hold those files and lines."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "[^\\n]*personal-multi-harness-workstation-configuration-paste-filter\\.json[^\\n]*\\n",
+    "head": "(?!)",
+    "replace": "",
+    "why": "#600 (the CLI native baseline PRD, slice 2b; ADR-0033 and ADR-0035 decision 7, 2026-11-23 amendments): `mhw hook prompt` left the CLI, and with it the Kiro CLI V3 hook file that ran it, ~/.kiro/hooks/personal-multi-harness-workstation-configuration-paste-filter.json. Install no longer writes or checks it (it retires one an earlier release left), so every line naming it in the original's transcript (MISSING, OK, DRIFT, WOULD WRITE, REMOVED) is taken out of the base side here; the fixed-pattern check's own Kiro file carries the prompt half (its lines are taken out of the head by the #588 entry). Every other line is still compared."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": ", hook-(?:entry|prompt)\\.js(?=[,\\n])",
+    "head": "(?!)",
+    "replace": "",
+    "why": "#600: the admin layer no longer stages `mhw hook prompt`'s entry and module (bin/hook/src/commands/hook-entry.js and hook-prompt.js; an --apply deletes them as legacy files), so the original's lines naming either file, and the two names in its summary lines, are taken out of the base side. The count of differing targets is already normalised."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "[^\\n]*hook/src/commands/hook-(?:entry|prompt)\\.js[^\\n]*\\n",
+    "head": "(?!)",
+    "replace": "",
+    "why": "#600: the admin layer no longer stages `mhw hook prompt`'s entry and module (bin/hook/src/commands/hook-entry.js and hook-prompt.js; an --apply deletes them as legacy files), so the original's lines naming either file, and the two names in its summary lines, are taken out of the base side. The count of differing targets is already normalised."
+  },
+  {
+    "case": [
+      "unreadable-files"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "user: paste filter \\(Kiro CLI V3, modified: not JSON\\), a file not read",
+    "head": "(?!)",
+    "replace": "user: not read",
+    "why": "#600: status reads the Kiro CLI V3 prompt hook from the fixed-pattern check's own file now; the case's unreadable Kiro hook file sits at the retired name, which status names only as a leftover when it reads as ours. So the head reports the layer as not read (another of the case's files is unreadable) where the original named the unreadable file as a modified paste filter. Only that item of the hooks line is taken out; every other part of both views is still compared."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "PASTE {3}[^\\n]*the paste wrapper[^\\n]*\\n",
+    "head": "(?!)",
+    "replace": "",
+    "why": "#590 (the CLI native baseline PRD, slice 4): the paste wrapper is removed, with its pty library, so `mhw status` no longer prints the PASTE line S16 (#487) added after the NODE line (whether the wrapper's pty library loads). A pasted credential is caught by the fixed-pattern check on submit, which blocks and shows a redacted copy. Every PASTE line of the transcripts is taken out of the original's side; the head prints none."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "[^\\n]*(?:personal-multi-harness-workstation-configuration/paste-filter\\.sh|paste-wrapper start-up block|activates the paste wrapper)[^\\n]*\\n",
+    "head": "(?!)",
+    "replace": "",
+    "why": "#590: install no longer writes the paste wrapper's shell snippet (paste-filter.sh) or its start-up block in ~/.zshrc, so `mhw status --verbose` no longer lists either as OK or MISSING among the check's lines; one an earlier install left is named STALE and removed by install (test/install/install-user.test.js, test/render/shell-rc.test.js). Every line naming them is taken out of the original's side."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "paste wrapper, ",
+    "head": "(?!)",
+    "replace": "",
+    "why": "#590: with the snippet and the start-up block no longer install targets, a HOME without them has no drift in the 'paste wrapper' category, so the summary's drift list no longer names it. The category stays in src/commands/status.js for a leftover an earlier install left, which install removes."
   }
 ]

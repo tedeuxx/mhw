@@ -33,14 +33,19 @@
         "src/commands/delivery-gate.js",
         "test/helpers/s29-cases.js",
         "test/golden/S29/**",
-        "test/declared-fixtures.json"
+        "test/declared-fixtures.json",
+        "actions/delivery-gates/**",
+        "src/action/**",
+        "test/action/**",
+        ".github/workflows/delivery-gates-action.yml"
       ],
       "docs": [
         "docs/project-policy-contract.md",
         "docs/reference-cicd.md",
         "docs/recovery-reference.md",
         "docs/deployment-lock-coverage.md",
-        "docs/adr/0015-*.md"
+        "docs/adr/0015-*.md",
+        "docs/adr/0046-*.md"
       ]
     },
     {
@@ -69,9 +74,12 @@
       "id": "delivery-contract",
       "code": [
         "workspace/**",
-        "src/commands/delivery.js",
         "test/delivery/**",
-        "test/helpers/delivery-*.js",
+        ".github/scripts/review-status.js",
+        ".github/workflows/review-status.yml",
+        ".github/workflows/semver-label.yml",
+        "global/github-repo-settings*.json",
+        "test/review-status/**",
         ".github/scripts/prod-canary.js",
         "test/ci/prod-canary*.test.js",
         "test/helpers/s31*.js",
@@ -83,15 +91,15 @@
       "docs": [
         "workspace/README.md",
         "AGENTS.md",
-        "docs/adr/0021-*.md"
+        "docs/adr/0021-*.md",
+        "docs/adr/0045-*.md"
       ]
     },
     {
       "id": "outbound-scan",
       "code": [
-        "src/commands/scan.js",
+        ".github/scripts/outbound-scan.js",
         "src/lib/clean*.js",
-        "src/lib/salt.js",
         "test/scan/**",
         "test/clean/**",
         "test/helpers/s15*",
@@ -103,17 +111,26 @@
       ]
     },
     {
+      "id": "term-check",
+      "code": [
+        "src/render/term-judge.js",
+        "src/lib/term-leftovers.js",
+        "test/clipboard/terms-removed.test.js"
+      ],
+      "docs": [
+        "README.md",
+        "docs/adr/0047-*.md"
+      ]
+    },
+    {
       "id": "paste-cleaning",
       "code": [
         "global/clipboard/**",
         "global/clipboard.conf",
         "global/profile/locales/**",
-        "src/commands/paste-wrapper.js",
-        "src/lib/pty.js",
-        "src/lib/salt.js",
-        "src/vendor/node-pty/**",
+        "src/render/shell-rc.js",
         "test/clipboard/**",
-        ".github/workflows/node-pty-linux.yml"
+        "test/render/shell-rc.test.js"
       ],
       "docs": [
         "README.md",

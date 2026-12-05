@@ -1,6 +1,6 @@
 ---
 name: "content-publishing"
-description: "Move a finished piece through its whole lane — the owner's selection, the drafting pair and its two-round bound, the reviewer that REPAIRS a copy defect in place, the held preview, release, the social pair — and say what the owner reads before a content merge: the preview mode (held preview or pending revision), never a Claude Artifact. Use when taking a piece from a ready Issue to live, correcting a published piece, or asking which step runs unattended and which waits on the owner."
+description: "Move a finished piece through its whole lane — the owner's selection, the drafting pair and its two-round bound, the visual pair (cover, reflective footer, the card they source), the reviewer that REPAIRS a copy defect in place, the held preview, release, the social pair — and say what the owner reads before a content merge: the preview mode (held preview or pending revision), never a Claude Artifact. Use when taking a piece from a ready Issue to live, correcting a published piece, or asking which step runs unattended and which waits on the owner."
 purpose: "give the content lane one written pipeline, so the steps that wait on the owner are named before they are discovered and nobody reads the held preview's isolation as privacy"
 ---
 
@@ -207,6 +207,62 @@ translates an experience, a decision or a result; it never originates one on his
 tracked files and **posts to no public surface directly**. In this method that containment is an
 instruction in its brief; the plugin's persona-scoped guard rule that made it mechanical is retired (#61).
 
+### 4a · The visual pair — brief, generation, committed assets · **AFK, HITL only where the source does not settle the direction**
+
+**Every article carries the two images of `published-voice` rule 30** — a cover directly below the
+title and a reflective footer after the final substantive act — and this is the path that gets them to
+the page and to the card. The editorial meaning (what the images must do, how they are labelled, what
+they must never imply) is the ruler's; **this step is the sequence and the artifacts, and restates none
+of the meaning.**
+
+1. **Direction.** The visual direction comes from the source: the article's memory, metaphor or central
+   argument for the cover, its live question for the footer. **Where the source does not settle it, the
+   intake asks the owner, one question at a time** (`new-issue`, step 2); the drafting pair never
+   invents it.
+2. **The visual brief — one durable file per article, committed on the piece's branch in the consuming
+   repository**, produced by the drafting pair beside the draft. It carries:
+   - the visual thesis;
+   - each slot (cover, optional argument bridge, reflective footer) with its function, and whether it is
+     used or omitted for this article — the cover and the footer are never omitted;
+   - the opening, bridge and closing briefs, as applicable;
+   - a provenance and honesty matrix classifying every material element as factual, symbolic or
+     playful;
+   - the generation prompts and their negative constraints;
+   - PT and EN alt text and captions;
+   - a crop and use matrix for the article, the OG card, LinkedIn and X;
+   - the social attachment plan;
+   - the terminal quotation and the signature block (rule 28);
+   - a check that the core reading still works when every easter egg is missed.
+
+   Its path is the consuming repository's to fix. **The brief records the decision; it cannot prove that
+   a generated scene is honest, that its symbolism lands or that no third-party implication is
+   present** — those stay editorial reads against the source.
+3. **Generation and committed assets.** The selected images are generated, chosen and **committed before
+   the held preview**, never linked from a generation service. The cover is placed below the title and
+   the footer after the final substantive act and after the warm sign-off, before the terminal
+   quotation and the mark (`published-voice` rule 28's closing order), in both editions, each with its localized alt text and
+   caption.
+4. **The manifest handoff.** The consuming product derives or keeps one per-article asset manifest —
+   slot, master and derivatives, provenance class, locale, alt text and caption, decorative flag, focal
+   point and crop constraints, declared uses. **Its checks (files exist, dimensions and ratios match
+   their uses, localized alt text exists, the quotation and signature exist as real text, the article
+   declares a valid per-article OG image) are product-side work, tracked there and not claimed by this
+   method.** A green manifest proves placement and never alignment: an unrelated image of the right size
+   keeps every structural check green.
+5. **The OG projection.** The cover supplies the source identity of the per-article card. Step 10's
+   pre-post OG check is unchanged and remains a separate obligation.
+6. **The held-preview read covers the images.** At step 7 the two editions are read on desktop and on
+   mobile for placement, crop, accessible text and illustration labelling. Rendered evidence is
+   separate from manifest evidence, and neither proves the other.
+
+| part of the path | what holds it |
+|---|---|
+| the two images exist, in the right slots, in both editions | **an instruction** here; a product check once the consuming product builds one |
+| an image is truthful, carries the argument, implies nothing unsupported about a third party | **editorial reading and the owner's read at the held preview.** No hook and no check judges it |
+| the visual brief exists and carries its fields | **an instruction.** Nothing reads it |
+| the cover is the card's source | **an instruction**; the served card is observed at step 10, before the post |
+| the owner read the final images | **his comment on the release merge request (step 8)**, an instruction; nothing authenticates it or observes the read |
+
 ### 5 · Review rounds · **AFK, bounded at two**
 
 The reviewing persona reads the draft against **the same ruler the drafter drafted against** — that
@@ -289,7 +345,7 @@ reading the diff. And unchanged from before: **nothing mechanical distinguishes 
 from a third round wearing a new heading number, because the terminal condition is a section count and
 the section count is authored by the persona the bound constrains.**
 
-#### Five checks the rounds now run, and every one is a RULER clause finally reaching the lane
+#### ~~Five~~ Six checks the rounds now run (the sixth since mhw#129), and every one is a RULER clause finally reaching the lane
 
 **Not one is a new judgement. Each is an existing ratified clause that had no step where anybody asked
 it**, which is why all five were missed on a piece that passed two rounds clear and then four owner
@@ -319,6 +375,11 @@ read-throughs. **Three of them — 3, 4 and 5 — are clauses the ruler did not 
    2026-07-30 and named nowhere in this harness until 2026-09-18. **It is the most repairable finding
    on this list** — a missing final line is an edit in place rather than authorship — and it is the one
    the pair has been dropping silently, because no clause existed to raise it with.
+   *Amended (mhw#129):* the check is now the ruler's rule 28 — **an article-specific open reflection as
+   a quotation, then `THIS IS WHAT I THOUGHT · tadeumendonca.io` as the final line, both as real text**;
+   ~~the Portuguese edition keeps rule 17's line, and how the two sit together there is the owner's.~~
+   *(Struck 2026-12-05, the owner's decision on mhw#129:)* **the same English mark closes both
+   editions; there is no translated mark and no Portuguese closing line.**
 
 5. **Does every VERBATIM external quotation carry the author's name ON the block?** The ruler's rule
    18, on his ruling — *«bota nas citacoes o nome do autor tbm»*. **Attribution in the prose lead-in
@@ -330,8 +391,15 @@ read-throughs. **Three of them — 3, 4 and 5 — are clauses the ruler did not 
    **And since 2026-11-01 (mhw#140) a verbatim span must also pass rule 18a's four conditions** — at
    most 40 words, a public source, attributed on the block, never employer, client or NDA material;
    the workstation global brief's rule 1 wins on the last.
+6. **Does the piece carry the ruler's ongoing-book rules, 27 to 35?** (mhw#129.) The cover and the
+   reflective footer with their localized alt text and captions (rule 30); no claim of importance and no
+   doctrine (rule 27); canonical technical terms kept in English and every acronym expanded at first use
+   (rules 31–32); a materially cited person's profile linked only on a confirmed identity (rule 33); an
+   argument-carrying video inline with its title still a link (rule 34); and a pull quote only where the
+   prose already earned the sentence (rule 35). **Presence and form only** — whether an image carries
+   the argument is the owner's read at the held preview.
 
-**What none of these checks can do.** All five are reader-side judgements about **presence**, so a
+**What none of these checks can do.** All ~~five~~ six are reader-side judgements about **presence**, so a
 reviewer can
 say a concept is missing and cannot say the pairing is *good*. Both are run by a persona reading a
 draft, and **no layer observes a draft being read** — `PreToolUse` is registered on `Bash` and on the
@@ -610,6 +678,10 @@ the only thing standing behind it.*
 **A publication is not done until it exists on both networks the platform publishes to.** Same batch as
 the release — not "later", which in practice means one of the two never ships.
 
+**Both posts of this pair are format `F1`, the article digest**, from `published-voice` rule 26's
+catalog (mhw#564), and each records that code with its URL. The rotation formats (`F2`, `F3a/b/c`) are
+posts with no piece behind them; this step does not draft them.
+
 **What *published* means on this lane, stated once and pointed at from everywhere else (mhw#238).**
 The owner's words: *«o fluxo de publicacao nao esta completo sem a publicacao em redes sociais.»*
 
@@ -674,8 +746,9 @@ this section.
 fourth and fifth both landed 2026-09-19, with rules 19–20 and rule 21; the count is stated here rather
 than left to be counted, because a reader who takes a stale number from this sentence stops at that
 bullet. **It has now moved twice in one day, which is the argument for stating it rather than for
-dropping it.** ~~Five~~ **Six since 2026-11-01 (mhw#34)**: the outbound scan before the post is the
-last bullet.
+dropping it.** ~~Five~~ ~~**Six since 2026-11-01 (mhw#34)**: the outbound scan before the post is the
+last bullet.~~ **Seven since mhw#129**: the native attachment of the illustrations, anticipated by the
+post's prose, is the bullet after the OG-card check; the outbound scan is still the last bullet.
 
 - **The share URL is FORMED locale-neutral, and only then tagged.** This is where
   `published-voice`'s rule 21 binds — **at formation, textually, before anything is posted**, which is
@@ -704,6 +777,9 @@ last bullet.
   call — including a URL — and does NOT see PAGE STATE**; a `Stop` hook is one turn late with the pin
   already taken. **Written precondition at worst, detection at best, and there is no third option** —
   do not build something that reads as a refusal.
+  *Amended (mhw#129):* the per-article card's source identity is the article's **cover** (`published-voice`
+  rule 30), not a title over shared art; check that the card served for the article URL is that one.
+  Whether the consuming product generates it is that product's evidence, not this method's claim.
 
   **The strike is narrow and the conclusion above it is UNCHANGED**, which is the point of correcting
   it rather than deleting it. The OG card genuinely is page state — what a scraper fetched, what the
@@ -721,6 +797,19 @@ last bullet.
   slice.** What *is* checkable from this tree corroborates it rather than proving it:
   the plugin's retired `mcp-guard.sh` header said only that an MCP call has no `.tool_input.command` —
   **it never claimed `tool_input` itself was absent**.
+- **The illustrations are attached natively, and the prose anticipates them (mhw#129).** Each post
+  attaches the article's selected illustrations, or a platform crop derived from the same master, as
+  the visual brief's attachment plan says; an unrelated social image does not satisfy it. **Each post's
+  prose is revised to introduce the cover and the footer illustrations, tie their two functions to the
+  article's argument and identify them as generative-AI illustrations** — `published-voice` rule 30,
+  including its falsifier. Supply the platform's native image description where it has one; the
+  article's localized alt text stays the durable source. **The OG card stays a separate obligation**
+  (the bullet above): LinkedIn documents an image post and a URL-preview post as mutually exclusive, and
+  X permits photos and links without promising the card renders beside them, so **never promise
+  simultaneous native-media and card rendering. Evidence is per surface**: the LinkedIn evidence proves
+  the attached asset and the article URL on LinkedIn; the X evidence proves the attached asset, its
+  description and the article URL on X; the OG inspection proves the article's metadata and served card.
+  None of the three proves another. *Held by: an instruction.* No matcher reads a draft or a post.
 - **The drain's `content` exclusion bounds who SELECTS a piece; it does not bound who can POST.**
   `/autonomy on`'s pool is `(product OR loop) AND ready AND active-iteration`, so this lane is out **by
   predicate rather than by exception** — which is the better design and is not the containment anyone
@@ -750,9 +839,15 @@ last bullet.
   missing its hints ships unless somebody reads for it here.
 - **Each post's text is SCANNED before it is posted, and a finding is rewritten, never masked
   (mhw#34).** Write the exact text of each post, as it will be typed, to a scratch file in the session
-  scratchpad, one file per network, and run `mhw scan --file=<that file>` (`./mhw scan --file=…` in a
+  scratchpad, one file per network, and ~~run `mhw scan --file=<that file>` (`./mhw scan --file=…` in a
   checkout). It is the workstation's outbound scan: the same detection engine as the push check, a
-  report of `file:line`, category and length, never the matched text. **On a finding, rewrite that
+  report of `file:line`, category and length, never the matched text.~~ *(struck 2026-11-23, mhw#600:
+  `mhw scan` left the CLI, and no installed command scans a file.)* Read that text yourself for a
+  credential, an e-mail address, a card, CPF, CNPJ or phone number, and for an employer's or client's
+  name or detail (the global brief, rule 4). Where a checkout of mhw is at hand,
+  `node <checkout>/.github/scripts/outbound-scan.js --file=<that file>` runs the same detection engine
+  as the push hook and reports `file:line`, category and length, never the matched text; it is a script
+  in a checkout, not an installed control, so its absence is said, not skipped silently. **On a finding, rewrite that
   passage toward the abstract** (a sector or a role instead of a name, a description instead of an
   identifier) and scan again until it reports nothing. **A `[REDACTED:…]` marker never appears in a
   public post**: a marker is itself visible, and odd, to every reader. **Tell the owner the category
@@ -761,9 +856,11 @@ last bullet.
   here so the scan is not read as covering the publication:** an e-mail or any other cloud connector,
   and any text typed straight into a desktop or web application rather than written to a file first.
   The scan reads only the file; if the typed post differs from it, the difference was never scanned.
-  Employer and client terms are matched only where the owner's term list is readable; otherwise the
+  ~~Employer and client terms are matched only where the owner's term list is readable; otherwise the
   scan prints a NOTE that the category was not checked, and that NOTE is part of what the owner is
-  told. *Held by: an instruction. Nothing observes the post, and nothing compares it with the scanned
+  told.~~ *(Struck 2026-11-24, mhw#589: no term list exists any more.)* The scan matches fixed formats
+  only. **Employer and client terms, colleague names and health data are yours to judge** before the
+  post goes out; no list catches them. *Held by: an instruction. Nothing observes the post, and nothing compares it with the scanned
   file.*
 
 **The drafts are written to a private, ignored location**, because pre-publication copy in a public
@@ -776,13 +873,14 @@ is hand-voiced after generation, and regenerating over it at this cadence buys n
 |---|---|
 | the orchestrator is the only publisher | **the agents' tool lists** keep publishing connectors from every persona in Claude Code and Kiro (an instruction in Codex); **nothing** holds the orchestrator itself, and the browser-extension route has no matcher at all |
 | a post is preceded by the OG-card check | **an instruction.** No layer sees page state |
+| a post attaches the article's illustrations and its prose anticipates them | **an instruction** (mhw#129). Nothing reads a post; the per-surface evidence is observed after posting |
 | the share URL carries its campaign | **an instruction**, measurable after the fact as a lower bound only |
 | both halves of the pair shipped | **nothing at post time.** Unchanged by any of this. After the fact, the Issue's closing comment carries both post URLs (mhw#238), and that is **an instruction**: nothing refuses a close without it |
 | a piece is reported as published only once both post URLs exist, and the pair is drafted before the release merge | **an instruction** (mhw#238). No check reads a reply, a close line or a worklog event, and nothing reads the order of the acts |
 | a bilingual post carries its two language hints, and sits under the length target | **an instruction** (`published-voice` rules 19–20, 2026-09-19). The gate arm asserts the clauses are WRITTEN; nothing reads a draft, and no copy hold reaches this lane to refuse a post that dropped them |
 | the share URL is locale-neutral | **an instruction** (rule 21, 2026-09-19), and it is **inert until the neutral form resolves** — so today what holds it is the precondition the rule states first. An MCP call carries the typed URL, which made a detector conceivable on that route; none exists in this method, and the route that has actually published is the browser extension no matcher sees |
 | the publish act is accounted for | **an instruction**: `agents-configuration`'s end-of-turn check 9, after the act, gating nothing |
-| each post's text is scanned before it is posted, and a finding is rewritten rather than masked | **an instruction** (mhw#34). `mhw scan --file` reports and never blocks; nothing checks that the scan ran, or that the posted text is the scanned file |
+| each post's text is scanned before it is posted, and a finding is rewritten rather than masked | **an instruction** (mhw#34). ~~`mhw scan --file` reports and never blocks~~ since mhw#600 the agent reads the text itself, and the outbound scan script runs only from a checkout of mhw; nothing checks that either ran, or that the posted text is the scanned file |
 
 **By this loop's own test — *would something stop me, or only my memory?* — nothing on this step is
 engineered**: the only native layer is the agents' tool lists, and they do not hold the orchestrator. That
@@ -871,6 +969,10 @@ this repository blocks on a mechanism presented as stronger than it is.**
 - **Nothing asks whether the SOURCE exists.** The source test above is an interview question; no hook
   reads an Issue body for it, and a piece can travel the whole lane built on one remembered sentence,
   as one did — the failure only becomes visible as prose the owner rejects, ten edits in.
+- **Nothing judges an image (mhw#129).** No hook and no check decides whether a cover or a footer is
+  truthful, carries the argument, implies nothing unsupported about a third party, or whether the owner
+  approved it. A product-side manifest check, once built, proves placement and real text, never
+  alignment; the rest is the editorial read and the owner's read at the held preview.
 - **Nothing pairs the frontmatter with the body.** Title, `excerpt` and `takeaway` can describe a
   different article from the one below them indefinitely; nothing in this tree reads the three fields
   against the section headings, and on the piece that produced these rules nothing did for days.

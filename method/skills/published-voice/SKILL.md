@@ -1,6 +1,6 @@
 ---
 name: "published-voice"
-description: "Judge or draft anything published in the owner's voice — articles, site copy, and LinkedIn/X teasers — against the calibration he ratified: the goal, the filter, the subject bound, the corpus evidence, the ranked title criteria and the teaser arc. Use when a piece is being drafted, or when a draft is being reviewed before it reaches him."
+description: "Judge or draft anything published in the owner's voice — articles, site copy, and LinkedIn/X posts — against the calibration he ratified: the goal, the filter, the subject bound, the corpus evidence, the ranked title criteria, the digest arc, the catalog of social-post formats (F1, F2, F3a/b/c), the ongoing-book mission with its terminal `THIS IS WHAT I THOUGHT` signature, and the cover-and-footer visual pair. Use when a piece is being drafted, or when a draft is being reviewed before it reaches him."
 purpose: "give the drafting persona and the reviewing persona the same ruler, so the pair produces a conflict rather than two unrelated opinions"
 ---
 
@@ -68,7 +68,8 @@ all live (2026-08-22):
 **The frame it all sits in: *"o site eh uma estratégia de portfólio vivo"*.** The text does not
 *describe* competence, it **is** an instance of it; *living* means each piece recalibrates a working
 system rather than adding to a pile. A passage that positions instead of delivering dilutes what is
-being read.
+being read. *Amended (mhw#129): the portfolio is the strategy, not the reader relationship. The durable
+relationship with the reader is an ongoing book, and each piece a situated chapter; see rule 27.*
 
 **Three things scoped to those same two personas — which is what makes collapsing them the mistake to
 expect.** **Connection** is the *goal*: the three directives above. **Value** is the *filter*: *"o foco
@@ -999,8 +1000,10 @@ repository, at head:
 *(The concrete stylesheet and content directory are facts about the consuming repo and are cited in the brief of the persona that reads it; the rule here does not depend on either path.)*
 
 **So the obligation is satisfiable today and the device is a BLOCKQUOTE or bold** — a blockquote being
-the only one the site styles as distinct emphasis. **A pull-quote is not available and must not be
-asked for.**
+the only one the site styles as distinct emphasis. ~~**A pull-quote is not available and must not be
+asked for.**~~ *(Struck (mhw#129): a dedicated pull-quote COMPONENT is still not available and is still
+not asked for; the styled blockquote may now carry a section's earned conclusion as a restrained pull
+quote, under rule 35.)*
 
 **One thing the measurement found that changes how this rule reads: the `takeaway` frontmatter field
 already exists and renders on the INDEX CARD, not in the article.** So a reader meets one takeaway
@@ -1021,9 +1024,19 @@ the one thing that does not satisfy it. **Held by the pair and by review.**
 
 ### Rule 17 — the SIGNATURE, and the ruler did not name it at all until now
 
-> **17. A themed article ends with the signature — his trademark closing line, in both editions.** PT
+> ~~**17. A themed article ends with the signature — his trademark closing line, in both editions.** PT
 > is fixed: **«Isso é o que eu penso.»** **The EN wording, including its tense, is his creative call**
-> and is not frozen here; what is published today is *"This is what I think."*
+> and is not frozen here; what is published today is *"This is what I think."*~~
+
+**Struck and reconciled (mhw#129).** Three of its clauses stopped being true together: the EN wording
+is no longer open, the rule is no longer scoped to *themed* articles, and the signature no longer stands
+alone after the sign-off. **The current rule is rule 28**, which fixes the English mark
+`THIS IS WHAT I THOUGHT · tadeumendonca.io` and the terminal sequence for every article. ~~**What survives
+of rule 17: the Portuguese line «Isso é o que eu penso.», ratified 2026-07-30, is untouched** — rule 28
+deliberately makes no Portuguese ruling.~~ *(Struck 2026-12-05, the owner's decision on mhw#129, «Igual
+nas duas»: the Portuguese line leaves rule 17 too. The English mark is invariant in both editions, and
+there is no translated mark; nothing of rule 17 survives as a current rule.)* The history below is kept because it is the evidence for why
+a ratified element needs a carrier.
 
 **This is not a preference being introduced. It is a decision he took on 2026-07-30**, recorded on
 `-io#271` — *"**The signature** — a closing line on each themed article: «Isso é o
@@ -1058,7 +1071,8 @@ grep -rilE 'isso é o que eu penso|this is what i think' <content-dir>/
 that article the close runs: **the act** (*"Go and look at what your loops actually did last month…"*)
 → **the warm sign-off** (*"A hug, and see you next time."*) → **the signature, alone, last.**
 
-> **The signature FOLLOWS the warm sign-off and does not replace it.**
+> **The signature FOLLOWS the warm sign-off and does not replace it.** *(Still true under rule 28, where
+> the footer image and the terminal quotation now sit between the two, in that order.)*
 
 **Bound that honestly: n = 1.** It is the only published instance, so this is the corpus's answer and
 not a rule with evidence behind it in any stronger sense. **If he wants the two ordered differently, or
@@ -1066,15 +1080,18 @@ the sign-off dropped where the signature lands, that is his** — and nothing he
 
 **How it composes with rules 14 and 16, since three clauses now touch the end of a piece.** Rule 14
 governs **the last substantive beat** — the act. Rule 16 governs **whether the takeaways are stated at
-all**. Rule 17 governs **the final line**. They stack in that order and none of them is the others:
+all**. ~~Rule 17 governs **the final line**.~~ Rule 28 governs **the terminal block** — the open
+reflection as a quotation, then the signature as the final line (mhw#129). They stack in that order and none of them is the others:
 a piece can name an act, state its takeaways, and still end without the signature, which is precisely
 what happened.
 
 **What rule 17 CANNOT do.** It reaches **presence**, which is the half `content-reviewer` can cite —
 and that makes it the most repairable clause in this file, since adding a missing final line is an edit
-in place rather than authorship. **It cannot decide the EN wording**, which is his. **It cannot decide
+in place rather than authorship. ~~**It cannot decide the EN wording**, which is his. **It cannot decide
 what counts as a *themed* article** — the record says *themed*, nothing here defines the set, and a
-reviewer meeting a piece it is unsure about should raise the question rather than assume either way.
+reviewer meeting a piece it is unsure about should raise the question rather than assume either way.~~
+*(Struck (mhw#129): he decided the EN wording, and rule 28 applies to every article, so there is no
+*themed* set left to define.)*
 **And nothing fires it:** no layer reads a draft, and the one published counter-measurement above is a
 `grep` a human ran, not a gate.
 
@@ -1319,7 +1336,142 @@ undelivered must not resolve it by cutting the deliveries.** That produces the a
 exists to stop, arriving through the number's door — and it is the one move the ruling did **not**
 make cheaper.
 
+## The social-post catalog — rule 26, five formats, and the digest is one of them
+
+**Added 2026-11-23 (mhw#564), on the owner's decision.** It sits here, ahead of the digest section,
+because this is where a drafter reaches the social post. It is numbered 26 for citability, the same
+move rules 19–25 already made: `content-reviewer` repairs on a clause it can quote by number.
+
+> **26. Every LinkedIn or X post is drafted in exactly ONE format from the closed catalog below, and
+> its format code is recorded with the post. The format is the VEHICLE: this file shapes the mechanics
+> that invite discussion, and it never judges the merit of the owner's idea.**
+
+**What a post is for, in his decision:** to move the discussion of AI engineering and harness
+engineering among his target audience, **measured in reactions and comments. Traffic to the site is a
+byproduct.** How that composes with the digest's two jobs is reconciled below, not silently.
+
+| Code | Format | Link in the body | When |
+|---|---|---|---|
+| `F1` | Article digest — the digest section below, rules 1–8 | yes, the canonical one (rule 21) | when an article ships |
+| `F2` | Pure opinion: one thesis and one question to the audience | no | rotation |
+| `F3a` | Opinion plus one practical tip the reader can try tomorrow | no | rotation |
+| `F3b` | Opinion plus a native poll: the thesis becomes 2–3 positions to vote on | no | rotation |
+| `F3c` | Opinion plus one visual of the practice (an image or a diagram) | no | rotation |
+
+**The set is closed.** A sixth format is the owner's decision, made the way this one was; a draft that
+fits none of the five is a question back to him, not a new code.
+
+### The rotation
+
+- **`F1` runs outside the rotation.** When a piece ships, its post is `F1` whatever the rotation stands
+  at, and it does not advance the rotation.
+- **Otherwise alternate `F2` and an `F3` variant.** Read the code of the last *rotation* post from the
+  post record: after `F2`, draft an `F3` variant; after any `F3` variant, draft `F2`. With no rotation
+  post on record, either is valid; say which you picked and why.
+- **Which `F3` variant is NOT ruled**, and no order among the three is invented here. Pick the one the
+  owner's material supports: a tip needs a practice he actually uses, a poll needs a thesis that splits
+  into 2–3 defensible positions, a visual needs an artifact of his practice. Name the choice in the
+  draft's record.
+
+### The label
+
+- **The code is recorded with every published post**, in the post record the consuming repository
+  keeps, beside the post and **never printed in the post's text**. It is fixed at drafting and does
+  not change after publication.
+- **A post published with no code is `unlabelled`.** Nothing infers a code afterwards from how the post
+  reads: a guessed label is a figure with no source.
+- **The label exists to be read:** `/funnel-review` compares posts by it, on reactions and comments, at
+  the retrospective (its steps 1 and 3). **Today that comparison reads LinkedIn only:** X analytics are
+  out of scope by name in `/funnel-review`, so an X post's code is recorded and read by no step.
+
+### What each format must carry
+
+- **`F1`** — the digest, exactly as the section below states it. Not restated here.
+- **`F2`** — **one thesis, the owner's**, stated in the first line, and **one question to the
+  audience**, closing the post. No link in the body.
+- **`F3a`** — `F2`, plus **exactly one tip**: a concrete act the reader can try tomorrow, taken from
+  what the owner does, phrased as an act and not as a principle.
+- **`F3b`** — the thesis becomes **2–3 positions in the network's native poll**, and **the poll is the
+  question**. The owner's own position is one of them; the others are the positions the debate actually
+  holds, framed fairly. The positions are craft (connective framing), and like every draft they go back
+  to him. **Poll positions he does not hold are the format, not a counter-argument:** they are options
+  to vote on, never an argument the post makes against him.
+- **`F3c`** — `F2`, plus **exactly one visual of his practice**: an image or a diagram of something he
+  actually runs, never a stock or decorative image. A diagram stays simple, one idea, in the two kinds
+  `documentation-standard` names.
+- **Every format:** rule 19 (the bilingual signpost) and rule 20 (the per-block length target) apply,
+  and so do *Check the mechanical thing FIRST* and rule 8's **reader's-vocabulary** condition. A
+  hard-capped medium shortens the post; it never changes its code.
+
+### The vehicle, never the merit
+
+**What the drafter and the reviewer may shape** — the mechanics that invite discussion:
+
+- **the opening** — the thesis in the first line, finishing inside the fold;
+- **the question** — one, addressed to the audience, answerable from the reader's own practice;
+- **the language** — the reader's vocabulary, per block;
+- **the hashtags** — topical to the practice under discussion, never to the author or the site.
+
+**What neither may do, ever:** call the thesis wrong, weak, obvious, unoriginal, risky or not ready;
+swap it for a stronger one; soften it to be safer; or add a counter-argument he did not make. **A
+reviewer who disagrees with the idea has no finding.** The idea is his, and its merit is his to judge.
+
+**This is *The sourcing constraint* applied to opinion, and it cuts both ways.** The thesis of an `F2`
+or `F3` post must exist in his material; where it does not, **stop and ask — never originate a thesis
+to fill a rotation slot.** An empty slot is a missing source, not a prompt.
+
+**Three bounds survive the merit rule, because none of them is about merit:** *The subject is bounded*
+(including what he named out of bounds); every rule about third-party property; and **fidelity to the
+source** — the post states his thesis as his material states it, and a claim false against the source
+is still repaired, on `content-reviewer`'s ground that the claim is false against the source. Keeping
+the thesis is merit and stays his; whether the post reproduces it correctly is truth. The first two are
+his rulings on what may be published, the third is the sourcing rule; none is a judgement of how good
+an idea is.
+
+### What is a RULE in rule 26, and what is ADVISORY
+
+The same strict test as rule 8's split: a condition is a rule only if checking it is two questions with
+answers.
+
+- **Rules** (a ground for repair in place): exactly one code, from the closed set; link presence
+  matches the code; on `F2` and `F3`, the first line carries the thesis and the post closes on one
+  question (on `F3b`, the poll); `F3a` has exactly one tip; `F3b` has 2–3 positions, his among them;
+  `F3c` has exactly one visual.
+- **Advisory** (say it, drop it if the drafter disagrees): whether the question will actually draw
+  comments; which `F3` variant serves the material best; which hashtags, beyond being topical.
+
+### What rule 26 reconciles in this file — named, not silent
+
+1. **The digest section's two jobs**, and its failure mode *"a standalone opinion that never needs the
+   site"*, are **scoped to `F1`**. `F2` and `F3` are that standalone opinion by design, labelled, and
+   outside the entrance job; on them it is no defect. A note at that section says so.
+2. **Rules 1–8 govern `F1` only**: they were written for the post that points at a published piece.
+   Their mechanics that are not about the article (the first line, the reader's vocabulary) apply to
+   every format, as listed above.
+3. **Rule 21 has no subject on `F2` or `F3`**, which carry no link. A note at rule 21 says so.
+4. **Hashtags move into this file.** *What is deliberately not here* listed them as a distribution
+   mechanic; rule 26 makes them part of the vehicle this file shapes, and the list is struck in place.
+   **Whether a link is present is now set by the code; where in the body it sits stays a mechanic.**
+   No hashtag count is set here, because none was ruled.
+5. **The goal.** The digest section's statement (2026-09-04) is *two jobs, neither at the other's
+   expense*: earn the reaction, and bring the reader to the site. The 2026-11-23 decision makes
+   reactions and comments the measure of every post and traffic a byproduct. **Read together:** the
+   measure is reactions and comments, on every format; on `F1`, the only format with a link, carrying
+   the reader to the piece is still the digest's second job, but it is not what the post is measured
+   on.
+
+### What rule 26 CANNOT do
+
+Nothing reads a post record, so nothing checks that a code was recorded, that the rotation was
+followed, or that a review stayed off the idea's merit. Whether a format works is read only from the
+network's own reaction and comment counts, by the actor holding a credential there, and the counts are
+small. **By this loop's own test, rule 26 is an instruction.**
+
 ## The social post — a DIGEST of the content, and the turn is what the click buys
+
+**Scoped by rule 26 (mhw#564, 2026-11-23): this section is format `F1`, the article digest.** The
+other four formats in the catalog above carry no article and no link, so its rules about the article's
+arc, the turn and the click have no subject on them.
 
 ~~## The teaser — a different artifact, and three lines cannot carry the article's argument~~
 
@@ -1395,7 +1547,8 @@ distributed because people responded to it, not because it was published.
   was written against**, and because it earns no response it buys no distribution either — so it fails
   the objective it was optimised for as well.
 - **Optimised only for the reaction** → a standalone opinion that never needs the site. It would engage,
-  and it would stop being an entrance.
+  and it would stop being an entrance. *(Scoped to `F1` by rule 26: `F2` and `F3` are this standalone
+  opinion by design, labelled, and outside the entrance job.)*
 
 **The digest is the form that serves both**, which is why it is the right shape rather than merely what
 was asked for.
@@ -1992,6 +2145,9 @@ the same nothing rule 19 is: no layer observes a draft.
 > lands nobody on the piece is strictly worse than a link that lands the wrong half of the audience on
 > it in the wrong language.
 
+**Scoped by rule 26 (2026-11-23): rule 21 binds wherever a post carries a link, which in the catalog is
+`F1` only.** `F2` and `F3` carry no link in the body, so the rule has no subject on them.
+
 The owner's ruling, 2026-09-19:
 
 > *«todo post de rede social tem que ser feito com a url nao regionalizada»*
@@ -2086,7 +2242,9 @@ measured, its cost is not. What would settle it is clicks per post paired with t
 page each click resolved to, which nobody here holds.
 
 **What is deliberately not here:** the per-medium distribution conventions (which language on which
-network, where the canonical link sits, hashtags, where a draft is stored). Those are mechanics of
+network, where the canonical link sits, ~~hashtags,~~ where a draft is stored). *(Struck 2026-11-23,
+rule 26: hashtags are part of the vehicle this file shapes; whether a link is present is set by the
+format code, and where it sits stays a mechanic.)* Those are mechanics of
 publishing, not of voice, and they belong with the persona or the repo that performs the distribution.
 This file is what a draft is judged against. **Rules 19, 20 and 21 sit on this line and stay on the
 voice side of it** — rule 19 governs the text of two lines a reader reads and not which language leads;
@@ -2187,7 +2345,9 @@ Portuguese one goes wrong in agreement markers nobody is looking at.
 
 **The precedent for writing a clause per edition is in this file twice already.** Rule 19 fixes which
 language each hint is written in, by role rather than by language name. Rule 17 pins the Portuguese
-signature verbatim and deliberately leaves the English one to him. **Neither is a translation rule;
+signature verbatim ~~and deliberately leaves the English one to him~~ *(struck, mhw#129: rule 28 fixes
+the English mark ~~and still makes no Portuguese ruling~~; since 2026-12-05 that mark is the same in both
+editions, so this precedent is historical)*. **Neither is a translation rule;
 both are clauses whose subject differs by edition**, which is what this one is.
 
 **In Portuguese the repair is the plural or the impersonal, not the doubled form** — *quem lê*, *a
@@ -2352,3 +2512,218 @@ falsifier this rule has; *"this feels thin"* is not a repair ground, because
 **And it cannot define the `pessoal` track's evidence bar** — *One register across BOTH tracks* already
 answers that for rigor (*"if nothing opens, it is testimony, and testimony gets marked as testimony"*)
 and nothing here changes it. No layer reads a draft.
+
+## The ongoing book — rules 27–35, ruled on mhw#129
+
+**Nine rules from one calibration of the editorial harness, ruled by the owner on mhw#129 and its
+refinements (2026-09-30 to 2026-10-01).** Rules 27–30 are the mission and its two marks, textual and
+visual; rules 31–35 are five later refinements about terms, people, video and emphasis. **They change
+the frame the earlier rules sit in, and they do not replace any of them**: the goal, the filter, the
+sourcing constraint and the subject bound still decide what a piece may say. Where an earlier clause
+contradicted one of these, it is struck in place and points here (rules 16, 17 and 23, and the
+portfolio frame).
+
+### Rule 27 — the site is an ongoing book, and each article a situated chapter
+
+> **27. Write the site as an ongoing book: each article is a situated chapter in an unfinished learning
+> journey, and the reader learns alongside the owner rather than receiving a final doctrine from him.**
+
+- **Situated** means the chapter is true of the moment it was written in. It reports where the journey
+  had reached, not where it ends, so a later chapter may revise an earlier one without either being
+  wrong.
+- **Beside the reader:** the owner shares what he is learning now, and **both audience tiers learn
+  alongside him**. This is *No authority* stated as a relationship rather than as a prohibition.
+- **The hope that this work may someday help someone, as books have helped him, is stated
+  conditionally, never as a claim.** A piece may say it hopes to be useful; it never says it already is
+  important, never awards itself a legacy, and never presents itself as authority.
+- **"Chapter" is an editorial relationship, not navigation architecture.** It requires no numbered
+  articles, no chronological navigation, no series taxonomy and no new route structure. A reviewer that
+  asks for any of them is applying this rule to the wrong object.
+- **Each piece keeps its own form, source and emotional register.** The material one article supplied
+  (a film franchise, a hardware company, a family memory) belongs to that article; **no article's
+  subject, imagery or tone becomes the house style**.
+- **The sourcing constraint is unchanged:** the harness may shape, cut, structure and translate what the
+  owner supplied; it may not invent the experience, feeling, position or lesson a chapter reports.
+
+### Rule 28 — `THIS IS WHAT I THOUGHT`, and the terminal sequence
+
+> **28. Every article ends with one article-specific open reflection set as a quotation, followed
+> immediately by the fixed signature `THIS IS WHAT I THOUGHT · tadeumendonca.io`. The quotation changes
+> with the chapter; the signature does not.**
+
+- **`THIS IS WHAT I THOUGHT` is the exact English editorial mark, and its past tense is
+  load-bearing:** it marks the thought reached at that point in the journey and leaves later revision
+  intellectually honest. It means *"the thought I reached then"*, never *"the final truth"*.
+- **The terminal quotation preserves a live question, an uncertainty or a thought left to time and
+  dialogue.** It arises from that article's sourced journey and **is never reused as a generic
+  slogan** — the same quotation on two chapters is a finding.
+- **The sequence, with rules 14 and 17:** the act is the last substantive beat (rule 14); the warm
+  sign-off, where there is one, still precedes the signature (rule 17's ordering); the reflective footer
+  visual comes after the final substantive act (rule 30); **the terminal block then carries the
+  quotation, and the signature is the final line.** ~~Where the sign-off sits relative to the footer
+  visual is not ruled; a piece that needs it decided raises it with the owner.~~ *(Struck 2026-12-05:
+  the owner decided it on mhw#129, «Antes da imagem».)*
+- **The closing order, after the act: the warm sign-off, then the reflective footer image, then the open
+  reflection as a quotation, then `THIS IS WHAT I THOUGHT · tadeumendonca.io` as the last line.** The
+  sign-off comes before the image, never after it, and nothing follows the mark.
+- **The mark is never only pixels. The quotation and the signature exist as real text in the article,
+  and the metadata carries equivalent real text**, for every reader and machine that does not read an
+  image.
+- ~~**The Portuguese edition is a separate locale decision, and this rule makes none.** Rule 17's
+  Portuguese line stands as ruled; the English mark is not translated, and **no translation ruling is
+  manufactured from it**. How the English mark and the Portuguese line sit together in the Portuguese
+  edition is the owner's, and a reviewer meeting the question raises it rather than choosing.~~
+  *(Struck 2026-12-05: the owner decided it on mhw#129, «Igual nas duas».)*
+- **The mark is the same in both editions: `THIS IS WHAT I THOUGHT · tadeumendonca.io`, in English, in
+  the English and the Portuguese editions alike, as a brand signature. There is no translated mark**, and
+  rule 17's former Portuguese closing line is no longer part of any edition's terminal block.
+
+### Rule 29 — harness engineering as art, with both of its boundaries
+
+> **29. The owner's thesis is carried in its situated, provocative form: *Harness engineering is the
+> new modern art.* Here "modern art" means the art of this computing moment, not a claim about
+> art-history periodization.**
+
+The supporting frame, in his terms: **language is the material; constraints are the form; models are
+the instruments; feedback is the composition; emergent behaviour is the work; Git is memory and
+provenance.** Harness-making is part of his artistic practice — the medium, the workshop and the
+editorial discipline.
+
+- **Boundary 1 — it is his situated thesis, not a definition.** The harness never imposes it as a
+  universal definition of art, never flattens it into an art-history claim, and never states it as
+  settled. It is a claim he may develop into a future chapter.
+- **Boundary 2 — it is never mandatory subject matter.** No article is required to discuss harness
+  engineering, and a reviewer never raises its absence as a finding.
+
+### Rule 30 — the visual pair: a cover below the title and a reflective footer, on every article
+
+> **30. Every article publication carries a recurring two-image composition: a cover directly below the
+> title, and a reflective footer after the final substantive act.** The cover opens the chapter through
+> an AI-generated interpretation of its sourced memory, metaphor or central argument; the footer
+> returns the article's live question to the owner and the reader as a reflective mirror. **Both are
+> required; only an argument bridge in the body is optional.**
+
+*(This supersedes the 2026-09-30 addendum's wording that made the opening and closing functions
+optional; that addendum's editorial functions, its visual brief and its per-surface evidence still
+apply.)*
+
+- **The recurring identity is the FUNCTION, never a scene.** Cast, people, objects, place, era, visual
+  style, anachronism, brands, easter eggs and emotional register are supplied by each article. **No
+  article's characters, period, style or playful devices become defaults**, and this grammar is not
+  named as a method or a framework.
+- **Alignment, not placement.** Each image is derived from the source — the cover from the memory,
+  metaphor or argument; the footer from the live question — and **an image that sits in the right slot
+  but does not carry the argument fails this rule**. Placement is checkable; alignment is a reading.
+- **Honesty of the material.** Every element of a visual brief is classified **factual, symbolic or
+  playful**. A synthetic or anachronistic composition never masquerades as photography or historical
+  record; **where that confusion is plausible, the rendered piece labels it as an illustration**, and
+  the images are identified as generative-AI illustrations. **A third party is never depicted in a way
+  that implies unsupported attendance, relationship, endorsement, speech or stance.**
+- **Accessible text, per edition.** Each image carries localized alt text and a caption in both
+  editions. **Meaning that matters — a quotation, the signature — is never raster-only**; it exists as
+  real text (rule 28).
+- **The cover supplies the source identity of the article's OG and social card.** The title-only card
+  is no longer the intended editorial endpoint. **Whether the consuming product renders this is its own
+  evidence, never this rule's claim.**
+- **Social posts anticipate the illustrations.** Each LinkedIn and X post natively attaches the same
+  selected illustration, or a platform crop of the same master, and **its prose introduces the cover
+  and footer illustrations, connects their two functions to the article's argument, and identifies them
+  as generative-AI illustrations** without presenting them as documentary evidence. Attaching the
+  images, listing their order or labelling them AI-generated does not satisfy this. **The falsifier:
+  remove the attachment plan and every image reference from the publication package; if the post copy
+  stays complete and unchanged, it did not anticipate the illustrations.** A post never promises that
+  the native attachment and the OG card render together.
+- **The core reading survives every missed easter egg.** A brief checks that the piece still works for
+  a reader who catches none of its playful devices.
+
+**The pair is not the signature.** The images are the visual identity of a chapter; the signature is
+real text (rule 28). Neither stands in for the other.
+
+### Rule 31 — canonical technical terms stay in English, in every locale
+
+> **31. A globally established technical term keeps its canonical English form in every edition,
+> Portuguese included. Localize the prose around it; never manufacture a translated substitute** for a
+> term whose shared meaning, discoverability, interoperability or model recognition depends on the
+> English vocabulary.
+
+Examples: `prompt engineering`, `reinforcement learning`, `RLHF`, `model`, `effort`, `token`,
+`workflow`, `harness`, `frontier software engineering`, and product or protocol names. **It is a
+terminology rule, not a licence to leave ordinary prose untranslated** or to replace clear writing with
+unnecessary English. Where comprehension needs help, explain the term in natural localized prose and
+keep the term itself. This file is the one glossary; the lane does not keep a second one.
+
+### Rule 32 — a technical acronym is expanded at its first use
+
+> **32. On its first use in each article or other self-contained publication, a technical acronym is
+> introduced together with its canonical English expansion, where it enters the argument** — for
+> example `RLHF — reinforcement learning from human feedback`. After that, the acronym may stand alone.
+
+In Portuguese both the acronym and the English expansion are kept, and natural Portuguese prose
+explains their meaning where the audience needs it. **No locally invented translation replaces the
+expansion, and the expansion is never deferred to a glossary** after the reader has already had to
+interpret the acronym.
+
+### Rule 33 — a cited person stays reachable, and only on a confirmed identity
+
+> **33. When a named person is materially part of an article's sourced story, the first full-name
+> mention links to that person's LinkedIn profile — only when the profile is reliably identified and
+> the owner confirms the identity.** The link opens a path to the person; it is not decorative
+> authority.
+
+- **Never guess from a homonym, never infer identity from a search result, and never publish a profile
+  because title and location look plausible.** Record the candidate in the article's source package
+  and ask the owner, one question at a time, unless an authoritative source plus his direct recognition
+  already settles it.
+- **No confirmed profile → the name stays text**, with an authoritative institutional or primary source
+  where one supports the attribution.
+- **Scope:** people who belong to the article's argument or lived memory. It does not replace stronger
+  primary citations (papers, official biographies, books, institutional records), and it does not
+  require linking every incidental public figure. A profile link and a claim citation do different jobs
+  and may coexist.
+
+### Rule 34 — a video that carries the argument plays inline, and its title stays a link
+
+> **34. A video that materially carries an article's argument is rendered as an inline player at its
+> first substantive reference, close to the paragraph it supports, and its visible, accessible title
+> stays a normal link** — so the source remains reachable when embedding is blocked, unavailable or
+> declined. **Incidental links are never auto-embedded.**
+
+Prefer the provider's privacy-enhanced URL where it has one, and **never describe it as tracking-free
+without measured evidence**. The bilingual source treatment and rule 31 still apply. **This rule
+selects and places; it does not render.** The player, its responsive ratio, lazy loading, `title`,
+keyboard access, consent behaviour, CSP and prerender behaviour, and their end-to-end regression, are
+the consuming product's to build and to prove.
+
+### Rule 35 — a restrained pull quote may expose a section's earned conclusion
+
+> **35. A restrained visual element may expose a section's load-bearing conclusion to a reader who
+> scans before reading deeply — and it promotes a sentence the surrounding prose already earned, never
+> an invented slogan.**
+
+- **Use the product's existing semantic primitive first** — on a site where it is the styled
+  blockquote (rule 16's table), that is the device; ask for no new component syntax.
+- **Move the conclusion once.** It is not repeated in the body and in the element; reading order and
+  the copy-as-markdown meaning survive the move.
+- **Restraint is editorial judgement:** typically one intermediate hinge and one closing synthesis in a
+  section, **never every quotable sentence**.
+- **Rule 18 still governs a VERBATIM external quotation in the same device.** A pull quote is the
+  owner's own sentence and carries no attribution line, so it must never read as someone else's words;
+  where the device cannot tell the two apart, that is a question for the owner, not a repair ground.
+- Both locales, accessibility, narrow screens, print and copy behaviour, and the site's visual
+  constraints are preserved. **The product owns the component and its regression evidence; source
+  formatting alone is not proof that the hierarchy works on the rendered page.**
+
+### What rules 27–35 CANNOT do
+
+**They reach PRESENCE and FORM, never truth, alignment or approval.** A reviewer can cite a missing
+terminal quotation, a missing signature, a missing cover or footer, a missing alt text, an unexpanded
+acronym, an unconfirmed profile link or a slogan where an earned sentence should be. **No clause here,
+and no hook anywhere, judges whether an image is truthful, whether it carries the argument, whether a
+third-party implication is absent, whether symbolism lands, whether the owner approved, or what a
+social network displayed.** Those are editorial reads against the source, the owner's read at the held
+preview, and surface evidence after posting.
+
+**Nothing fires them.** No layer reads a draft. The method test asserts that these clauses are WRITTEN
+and reach every agent harness carrier; **presence is not proof that a draft obeyed them.** The asset,
+prerender and rendered-page checks that could prove an image exists, has its dimensions and carries its
+localized text are product-side work, tracked in the consuming product and not claimed here.
