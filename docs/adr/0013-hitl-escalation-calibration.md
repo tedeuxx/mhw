@@ -122,7 +122,8 @@ shipped binary's strings, not documented).
 
 ### The rules (global brief, "Escalating to the owner")
 
-One ask per activation or message. The ask goes first and is labelled, with reasoning in an artifact.
+One ask per activation or message. ~~The ask goes first and is labelled~~ One or two scenario lines
+open it, then the ask, labelled (2026-12-05 amendment), with reasoning in an artifact.
 A decision gets a picker with at most four options; an action gets one line, the act and the link.
 Decide what is reversible and evidenced; ask only what is his. Language and limits come from the
 overlay.
@@ -311,3 +312,38 @@ instructions over a hook for every interaction standard.
   by one install, and the three rendered briefs carry the rules. **Not installed** on the reference
   machine; whether a model follows the rules is not measured.
 - Version cut (ADR-0002): **major**, because it removes a control.
+
+## Amendment 2026-12-05: short labels, the owner's words and a scenario line ([Issue #431](https://github.com/tedeuxx/mhw/issues/431))
+
+**Source.** The blueprint-import requirements document, sections 4.2 and 4.3
+([PRD](../mhw-product-requirements-document-blueprint-import-concepts.md#42-short-vocabulary-and-labels)),
+agreed with the owner on 2026-11-07: *"vocabulary and labels"* and, for the scenario line, *"outside
+the stem"*. The owner made #431 (conversation rules) `ready` at the 2026-11-22 grooming.
+
+**What changes, in the global brief.**
+
+- "Escalating to the owner", rule 2: every question opens with one or two plain lines in the chat,
+  just before the picker, on what is happening and why it matters. Those lines are outside the
+  question stem, so the overlay's 280-character limit is unchanged and still applies to the stem.
+- A new section, "Talking with the owner": every Issue or pull request reference in owner-facing
+  text carries a short label (`#456 (ADRs)`), never a bare number; six words at the start of an
+  owner message (register, decide, explain, status, pause, another) have a fixed effect; **no word
+  is an approval**, so "decide" records a decision and authorises no act a permission prompt asks
+  about or the deny floor refuses.
+- A versioned glossary of loop terms, English beside Brazilian Portuguese, at `method/glossary.md`.
+  The first-run tour (#432, `/welcome`) renders it and does not author it.
+- The `need-me` command's pointer summary names the scenario lines and the labels, so it does not
+  restate the rules in a weaker form.
+
+**Consequences.**
+
+- Good: the owner reads what an ask is about before the picker, without the stem growing; a bare
+  number no longer costs him a lookup; his short words do one known thing.
+- Bad: nothing enforces any of it. No hook reads a reference, a word or a scenario line, and whether a
+  model follows the rules is not measured.
+- Bad: a word in the owner's language counts only as the glossary gives it; another owner language
+  needs its own column.
+- Evidence level: *written and tested* (`test/render/method-glossary.test.js`; each new assertion
+  mutation-checked against its source). **Not installed** on the reference machine.
+- Version cut (ADR-0002, 2026-11-23 amendment): **patch**, an incremental change to the briefs and
+  the method.

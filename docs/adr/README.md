@@ -98,7 +98,7 @@ Each is raised one at a time, when a slice reaches it.
 | [0010](0010-global-brief-rendered-to-each-harness.md) | One global brief rendered to each agent harness | accepted |
 | [0011](0011-clipboard-prompt-anonymisation.md) | Clipboard prompts cleaned automatically (watcher, then hook, then wrapper) | superseded by 0033 |
 | [0012](0012-operational-judgement-delegated-to-the-harness.md) | Operational judgement delegated to the agent harness | accepted; the operating rule ~~proposed~~ accepted 2026-11-17 |
-| [0013](0013-hitl-escalation-calibration.md) | Escalation calibration; the picker guard removed | accepted; the guard removed 2026-10-05 |
+| [0013](0013-hitl-escalation-calibration.md) | Escalation calibration; the picker guard removed | accepted; the guard removed 2026-10-05; amended 2026-12-05 (labels, owner words, scenario line) |
 | [0014](0014-purpose-boundary-firewall-vs-plugin.md) | This repository is the firewall, the plugin the way of working | accepted, in full 2026-11-17; reversed in part by ~~the proposed~~ the accepted 0032 |
 | [0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md) | Ethical locks on the owner's own aims | accepted; first concrete lock ratified 2026-10-17; the 2026-11-20 amendment accepted 2026-11-20 ([ratification](https://github.com/tedeuxx/mhw/issues/523#issuecomment-7053423698)) |
 | [0016](0016-user-level-deny-floor-rendered-per-harness.md) | The deny floor, rendered per agent harness | accepted; the admin-layer amendment and the 2026-10-24 presence amendment (0040) ~~proposed~~ accepted 2026-11-17 |

@@ -17,9 +17,11 @@ precedence, and where two differ it follows the stricter:
 - the **owner overlay** below it: language, escalation limits and path decisions;
 - the `orchestration` skill's **How to ask the owner**, where it is installed.
 
-Read those sections now; do not work from this summary of them. In short, and only as a pointer: one
-ask per message; the ask goes first and labelled; the question stem is at most 280 characters, or the
-limit the overlay sets; the reasoning goes in an artifact he can open, linked from the message; and
+Read those sections now, and the user brief's **Talking with the owner**; do not work from this
+summary of them. In short, and only as a pointer: one ask per message; one or two scenario lines in
+the chat, then the ask, labelled; every Issue or pull request reference carries a short label; the
+question stem is at most 280 characters, or the limit the overlay sets, and the scenario lines are
+outside it; the reasoning goes in an artifact he can open, linked from the message; and
 **decision or action** decides the form. Decide what is yours: anything reversible that you have the
 evidence for is not his, so decide it and report it instead of asking.
 
@@ -51,8 +53,8 @@ go on.
 
 ## When nothing is pending
 
-Say so in one line, name what you read (for example `Nothing pending: read this session, #12, PR #34
-and the owner-action queue.`), and stop. **Never manufacture an ask** to have something to show: an
+Say so in one line, name what you read (for example `Nothing pending: read this session, #12 (paste
+wrapper), PR #34 (deny floor) and the owner-action queue.`), and stop. **Never manufacture an ask** to have something to show: an
 invented question costs him the context he rebuilds to find that nothing was in question.
 
 ## Ask one at a time
