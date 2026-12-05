@@ -1,4 +1,4 @@
-// mhw install, update, uninstall and postinstall in Node (#495, S24 of #470): the cases of the deleted
+// mhw install, update and uninstall in Node (#495, S24 of #470; postinstall until #584): the cases of the deleted
 // global/workstation_test.py that the parity golden (lifecycle-golden.test.js) does not already hold, as
 // node:test. Throwaway HOMEs and admin roots only (WORKSTATION_MANAGED_ROOT, so no sudo ever runs); never a
 // real configuration. The pty arm runs a real terminal through test/helpers/pty-run.py (CPython's pty module),
