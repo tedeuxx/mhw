@@ -3,7 +3,8 @@
 - **Status:** proposed
 - **Deciders:** the owner (rulings quoted below); written by agents-lead's lane, S32 of #470 ([#502](https://github.com/tedeuxx/mhw/issues/502))
 - **Date:** 2026-11-22; brought current with `rc/next` on 2026-12-05 (numbered 0045 until then; #591's
-  delivery-route record took 0045, 0046 and 0047 are taken, and open PRs #618 and #129 hold 0048 and 0049)
+  delivery-route record took 0045, 0046 and 0047 are taken, and PRs #618 (#593) and #619 (#129) added 0048
+  and 0049, merged into rc/next on 2026-12-05)
 - **Amends:** [ADR-0034](0034-npm-distribution-from-github-by-tag.md) (the install needs Node and git only),
   [ADR-0025](0025-hook-layers-in-the-native-admin-layer.md) (the admin hook's interpreter and its residual),
   [ADR-0033](0033-paste-cleaning-wrapper-primary-hook-safety-net.md) (its recorders, and its node residual).
