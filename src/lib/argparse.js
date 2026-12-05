@@ -1,4 +1,5 @@
-// A port of the part of Python 3.14's argparse that the moved commands use (#477, S06 of #470; #479, S08),
+// A port of the part of Python 3.14's argparse that the moved commands use (#477, S06 of #470, whose
+// rite-cadence left the CLI at #598; #479, S08),
 // so a moved command parses and prints exactly as its Python original did: the same help, the same
 // usage and error text, the same exit codes, for every argument form, not only the ones a test names.
 // Ported from CPython 3.14.6 Lib/argparse.py (_parse_known_args, _parse_optional, _get_option_tuples,
