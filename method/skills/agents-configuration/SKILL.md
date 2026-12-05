@@ -1757,8 +1757,8 @@ below were hooks that reported; they are now steps you run yourself.** By this l
    is not counted (it reads as never ran too, which is the visible direction); nothing compares a line's
    date with its report. `/funnel-review` writes its line only for a report carrying
    `FUNNEL-REVIEW-RAN`, so a `FUNNEL-REVIEW-NOT-COLLECTED` report is still not a run. The milestone call
-   is spelled endpoint first, the spelling the workstation's `gh api` rule set pre-authorises in the
-   rendered Claude Code rules (ADR-0048); Codex and Kiro ask first.
+   is spelled endpoint first: pre-authorised by the rendered Claude Code and Kiro rules (ADR-0048; Kiro
+   written, not measured, and whether Kiro matches this pipeline form is unmeasured); Codex asks.
 4. **Finished worktrees.** `git worktree list`, and name each whose branch is merged and so removable.
    Report; remove one only as part of the work it belongs to.
 5. **Tooling.** If `git`, `gh` or `jq` is missing, say so before the first command that needs it.
