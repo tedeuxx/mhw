@@ -348,8 +348,9 @@ that an empty queue and an unread one do not look alike.
 
 ## Step 2 — the ranking is DISPATCHED to `scrum-master`, and here is why
 
-**This rite dispatches `scrum-master` exactly once, to rank the assembled pool. It is the only dispatch
-the rite makes.** The decision is recorded here rather than left to a reader, because #378 made it a
+**This rite dispatches `scrum-master` exactly once, to rank the ~~assembled~~ pool. It is the only dispatch
+the rite makes.** *(Struck 2026-12-05, #437: the profile reads the pool from the tracker itself with step
+1's query; see *What it is given* below.)* The decision is recorded here rather than left to a reader, because #378 made it a
 condition of building this rite at all.
 
 **Why dispatched rather than ranked in place.** The orchestrator has seen the whole session and is
@@ -359,9 +360,14 @@ argument `/sprint-retrospective` already accepts as its mechanism, applied one s
 orchestrator, which has seen the whole session and is therefore the context least able to see its own
 bias in a ranking."*
 
-**Why dispatching it cannot leak placement, which is the property that makes this safe.** It holds
+~~**Why dispatching it cannot leak placement, which is the property that makes this safe.** It holds
 `tools: []` — no `Bash`, no `Edit`, no dispatch — so it cannot assign a milestone, file an Issue or
-apply a label even if it tried. ~~And rule 10 denies `--milestone` to **every** non-empty `agent_type`
+apply a label even if it tried.~~ **Struck 2026-12-05 (#437, ADR-0052): it holds `Read, Grep, Glob,
+Bash` now, with a `shell-allowlist` of reads.** Kiro narrows that shell natively and Codex keeps it in a
+read-only sandbox, but **on Claude Code nothing narrows it, so there it CAN reach a milestone write, an
+Issue and a label, and only its brief says it does not.** The owner ruled *read-only* on #437, then the
+middle path for how it is held ([ruling](https://github.com/tedeuxx/mhw/issues/437#issuecomment-7445285588)). The paragraphs below are the record of the empty grant; their warning is now the
+current state. ~~And rule 10 denies `--milestone` to **every** non-empty `agent_type`
 regardless. Two independent layers, neither of which depends on the brief being obeyed.~~
 
 **STRUCK 2026-09-04 (#383): rules 10 and 11 are deleted, so there is ONE layer, not two.** Re-measured
@@ -379,13 +385,21 @@ dispatch safe today is the FIRST layer — `tools: []`, so there is no `Bash` to
 second is a floor over one act, not a fence around the profile."* That is now the whole of it. **A
 subagent holding `Bash` reaches every spelling, because there is no rule left to name one and no
 permission layer reads inside a script.** So the warning it ended on is no longer about a future
-loosening — **it is the current state, and the only thing standing between this profile and a milestone
-write is its empty `tools:` line.** That line is declared explicitly rather than omitted for exactly
-this reason (#386: an absent `tools:` key inherits everything the parent holds).
+loosening — **it is the current state, and ~~the only thing standing between this profile and a milestone
+write is its empty `tools:` line~~ since #437 nothing mechanical stands between this profile and a
+milestone write: it holds `Bash`, and its brief's read-only list is the whole of the limit.** ~~That
+line is declared explicitly rather than omitted for exactly this reason~~ Its `tools:` line is still
+declared explicitly rather than omitted (#386: an absent `tools:` key inherits everything the parent
+holds, `Write` and `Edit` included).
 
-**What it is given:** the three classes from step 1, verbatim, ~~both repositories~~ every repository
+~~**What it is given:** the three classes from step 1, verbatim,~~ ~~both repositories~~ ~~every repository
 `loop-mode-repos` names (#522), with labels and
-`sp:N` where present. **What it returns:** a ranked eligible pool and its process findings, in its
+`sp:N` where present.~~ **Struck 2026-12-05 (#437). What it is given:** the repositories
+`loop-mode-repos` names, the iteration title and the second input's candidates; **it runs step 1's
+query itself, read-only, and derives the three classes.** On Codex it cannot (a read-only sandbox
+with no network, ADR-0052), so there the rite hands it step 1's raw query output, unedited. Step 1 stays the rite's own record in the
+planning artifact; a difference between the pool the rite assembled and the pool the profile read is a
+process finding, written in *What could not be assembled*, never reconciled silently. **What it returns:** a ranked eligible pool and its process findings, in its
 own `SELECTION-RECORD` shape.
 
 ### The ratified rules ORDER BETWEEN CLASSES AND NOT WITHIN ONE, and that has to be said here
@@ -888,8 +902,8 @@ a known next act instead of a surprise at the drain's door.
   mistyped iteration title, and a planning that composed three items out of thirty are
   indistinguishable from the tracker.
 - **Nothing observes that `scrum-master` was dispatched.** `dispatch-metrics-stop.sh` reads an Issue
-  number out of the branch name, and a planning branch need not carry one; the profile holds no tools,
-  so it leaves no other trace.
+  number out of the branch name, and a planning branch need not carry one; ~~the profile holds no tools,
+  so it leaves no other trace~~ its reads since #437 leave no trace in the tracker either.
 - **Nothing observes the ONE-ACTIVATION rule or the two-activation bound.** Both are disciplines,
   checkable by reading the artifact's activation log and by nothing else — and the log is written by
   the same context that would have broken the bound. **A rite that walked him through fifteen items
@@ -907,8 +921,11 @@ a known next act instead of a surprise at the drain's door.
 - **A milestone that already exists under a near-miss title.** `sprint-01` against `sprint-1` is two
   iterations that each read healthy, and the create route only refuses an exact duplicate **within one
   repository**.
-- **Whether the pool it was handed is the pool that exists.** `scrum-master` is shown a pool and cannot
-  query one, so a truncated assembly produces a confident ranking of the wrong set.
+- **Whether the pool it was handed is the pool that exists.** ~~`scrum-master` is shown a pool and cannot
+  query one, so a truncated assembly produces a confident ranking of the wrong set.~~ **Struck
+  2026-12-05 (#437): it queries the pool itself now, so a hand-made truncation no longer reaches it.** A
+  query of its own without `--limit 200`, or over a repository nobody named, still ranks the wrong set
+  confidently; its record names the queries it ran so that can be checked.
 - **AN ITEM CARRIED OVER FROM THE PREVIOUS ITERATION.** Step 1 assembles `milestone == null`, so an open
   item still carrying the last iteration's milestone is **invisible to this rite entirely** — not
   presented, not ruled on, and silently still in a closed iteration's contents. **The class is

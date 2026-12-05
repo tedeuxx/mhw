@@ -23,10 +23,14 @@
 //     Claude Code  ~/.claude/agents/<n>.md (tools, disallowedTools, skills), ~/.claude/skills/<n>/SKILL.md,
 //                  ~/.claude/commands/<n>.md
 //     Codex        ${CODEX_HOME:-~/.codex}/agents/<n>.toml (no tool list exists: an instruction, plus a
-//                  read-only sandbox for an agent granted no tool), ~/.agents/skills/<n>/SKILL.md, and each
+//                  read-only sandbox for an agent granted no writing tool, a shell-allowlist narrowed Bash
+//                  counting as none, #437), ~/.agents/skills/<n>/SKILL.md, and each
 //                  command as a skill with agents/openai.yaml policy.allow_implicit_invocation false
 //     Kiro         ~/.kiro/agents/<n>.json (tools, excludedTools, preloaded skills as files; no allowedTools,
-//                  so nothing is auto-approved: Kiro carries no deny floor),
+//                  so nothing is auto-approved: Kiro carries no deny floor). An agent declaring
+//                  shell-allowlist (#437, ADR-0052) also gets the CLI 2.x toolsSettings.execute_bash
+//                  (those prefixes in allowedCommands, denyByDefault) and the V3 permissions block (allow
+//                  the prefixes, deny every other shell command), both documented, not measured,
 //                  ~/.kiro/skills/<n>/SKILL.md, and each command as a skill (a slash command in CLI and IDE)
 //     Fields       each source kind accepts only the front-matter fields it uses; any other field stops the
 //                  render, so a retired field (deprecated-aliases, removed at #524) cannot be ignored silently
@@ -81,6 +85,18 @@ export const KIRO_TOOLS = {
   Read: 'read', Grep: 'read', Glob: 'read', Write: 'write', Edit: 'write', Bash: 'shell', WebFetch: 'web', WebSearch: 'web',
 };
 const WRITING_TOOLS = new Set(['Write', 'Edit', 'Bash']);
+// A shell-allowlist entry: plain lower-case words, so it is a literal prefix in every carrier (#437).
+const SHELL_PREFIX_RE = /^[a-z][a-z0-9-]*( [a-z][a-z0-9-]*)+$/;
+// The characters a narrowed shell command's argument may carry, in the Kiro CLI 2.x pattern (#437, #635
+// lens): an allowlist, because a blocklist of shell metacharacters was bypassed by quoting, a backslash
+// and a tab ('--output=x', a backslash before --output=x, --"output=x"). '-' is listed last so the class stays literal.
+const KIRO_ARG = 'A-Za-z0-9._/:=,@%+';
+// The V3 globs cannot express a character allowlist, so V3 denies a blocklist: the shell metacharacters,
+// quotes, backslash, whitespace other than the separating space, and glob and history characters. A
+// literal '*' cannot be written in a V3 glob ('*' is the wildcard), so it is the one character the V3
+// form leaves to the 2.x-only allowlist and to the prompt.
+const KIRO_REFUSED = [';', '&', '|', '<', '>', '$', '`', '(', ')', '{', '}', '\n', '\r', '\t', "'", '"', '\\', '?', '[', ']',
+  '~', '!', '#'];
 const DESCRIPTION_MAX = 1024; // Agent Skills standard limit, read by Codex and Kiro
 export const SCRIPTS_TOKEN = '{{method-scripts}}';
 // A command's body may name the agent harness its copy is rendered for (#198): each carrier writer is passed
@@ -101,7 +117,7 @@ export class SourceError extends Error {}
  * @typedef {Map<string, Field>} Fields
  * @typedef {{ description: string, purpose: Field, body: string, where: string }} Skill
  * @typedef {{ description: string, purpose: Field, hint: Field, body: string, where: string }} Command
- * @typedef {{ description: string, purpose: Field, tools: string[], excluded: string[], skills: string[], body: string, where: string }} Agent
+ * @typedef {{ description: string, purpose: Field, tools: string[], excluded: string[], shell: string[], skills: string[], body: string, where: string }} Agent
  * @typedef {{ claude: string, codex: string, agents: string, kiro: string, scripts: string }} Homes
  * @typedef {{ env: Record<string, string | undefined>, platform: string, cwd: string, home: string | null }} Ctx
  * @typedef {[string, string, string] | [string, string, string, string]} Target path, text, format, and the source tag
@@ -392,7 +408,7 @@ function need(fields, k, where) {
 export const FIELDS = {
   skills: new Set(['name', 'description', 'purpose']),
   commands: new Set(['name', 'description', 'purpose', 'argument-hint', 'example']),
-  agents: new Set(['name', 'description', 'purpose', 'tools', 'disallowed-tools', 'skills']),
+  agents: new Set(['name', 'description', 'purpose', 'tools', 'disallowed-tools', 'shell-allowlist', 'skills']),
 };
 
 /** @param {Fields} fields @param {string} kind @param {string} where */
@@ -480,12 +496,17 @@ export function load(source, shown, platform, opts = {}) {
         throw new SourceError(where + ': disallowed tool ' + repr(t) + ' must be mcp__<server>__<tool> of a granted server');
       }
     }
+    // #437: the only shell command prefixes the agent may run, narrowed natively where a carrier can.
+    // One quoted, comma-separated line, as tools is: a front-matter list item cannot hold a space.
+    const shell = toolList(fields.get('shell-allowlist') ?? []);
+    if (shell.length && !tools.includes('Bash')) throw new SourceError(where + ': shell-allowlist needs Bash in tools');
+    for (const c of shell) if (!SHELL_PREFIX_RE.test(c)) throw new SourceError(where + ': invalid shell-allowlist entry ' + repr(c));
     const preload = fields.get('skills') ?? [];
     if (!Array.isArray(preload)) throw new SourceError(where + ': skills must be a list');
     for (const s of preload) if (!skills.has(s) && !external.has(s)) throw new SourceError(where + ': preloads unknown skill ' + s);
     agents.set(name, {
       description: need(fields, 'description', where), purpose: fields.get('purpose') ?? '',
-      tools, excluded, skills: preload, body, where,
+      tools, excluded, shell, skills: preload, body, where,
     });
   }
   const clash = [...skills.keys()].filter((s) => commands.has(s)).sort(cmpStr);
@@ -620,12 +641,18 @@ const codexRole = (name) => name.replaceAll('-', '_');
 export function codexAgent(a, name, stamp) {
   const tools = a.tools.length ? a.tools.join(', ') : 'none';
   const preload = a.skills.length ? a.skills.map((s) => '$' + s).join(', ') : 'none';
-  const readOnly = !a.tools.some((t) => WRITING_TOOLS.has(t));
+  // A Bash narrowed by shell-allowlist counts as no writing tool here: Codex cannot narrow it, so the agent
+  // keeps the read-only sandbox, which has no network, and is handed what it would have queried (#437).
+  const readOnly = !a.tools.some((t) => WRITING_TOOLS.has(t) && !(t === 'Bash' && a.shell.length));
   const excluded = a.excluded.length ? ' Excluded tools, even within a granted server: ' + a.excluded.join(', ') + '.' : '';
+  const shell = a.shell.length
+    ? ' Shell commands are limited to these prefixes: ' + a.shell.join(', ') + '. In Codex the read-only sandbox has no '
+      + 'network, so these commands cannot reach the tracker here: the orchestrator hands you their raw output instead.'
+    : '';
   const instructions = 'You are the `' + name + '` agent of the owner\'s working method (source: ' + a.where + ').\n\n'
     + 'Preloaded skills: ' + preload + '. In Claude Code and Kiro these are loaded into your context before you start. '
     + 'A Codex custom agent has no preload field, so load each of them by name before you act and follow it.\n\n'
-    + 'Allowed tools for this agent: ' + tools + '.' + excluded + ' A Codex custom agent carries no tool list (ADR-0027): here this '
+    + 'Allowed tools for this agent: ' + tools + '.' + excluded + shell + ' A Codex custom agent carries no tool list (ADR-0027): here this '
     + 'limit is an instruction, not a control. Do not use a tool outside it. Codex documents a per-agent '
     + '`mcp_servers` narrowing that this method does not render, so you inherit the parent session\'s MCP '
     + 'servers: use none that your tool list does not name.' + (readOnly ? ' This agent also runs in a read-only sandbox.' : '')
@@ -666,6 +693,41 @@ export function kiroAgent(a, name, stamp, kiroSkills, platform, resource = null)
   doc.set('prompt', '<!-- ' + marker(a.where, stamp) + ' -->\n\n' + lstripNl(a.body));
   doc.set('tools', kiroTools(a.tools));
   doc.set('resources', a.skills.map((s) => (resource ? resource(s) : asUri(join(platform, kiroSkills, s, 'SKILL.md'), platform))));
+  if (a.shell.length) {
+    // #437: the CLI 2.x form (regex, denyByDefault) and the V3 form (glob rules, deny overrides allow);
+    // a V3 engine skips an agent carrying 2.0 fields without a permissions block (ADR-0036).
+    // Each argument is one token of allowed characters only, separated by one literal space. Two option
+    // families are refused (#635 lens, both measured): a long option starting "--o", because git log/show
+    // --output=<file> writes a file through a read prefix; and gh's output programs --jq/-q and
+    // --template/-t, because a jq program's `env` builtin prints the process environment. The 2.x engine is
+    // Rust's regex crate, which has no lookahead, so the refusal is built into the token: a plain word; a
+    // short option (or cluster) holding neither "q" nor "t"; '-' or '--'; a long option starting with none
+    // of "o", "j", "t"; or a long option "--j" not followed by "q" (so --json passes and --jq does not). It
+    // applies to every prefix, git included: refusing git's -t or --topo-order is the safe direction.
+    const arg = '[' + KIRO_ARG + '-]';
+    const head = '[' + KIRO_ARG + ']';
+    const shortCh = '[' + KIRO_ARG.replace('a-z', 'a-pr-su-z') + ']';
+    const longHead = '[' + KIRO_ARG.replace('a-z', 'a-ik-np-su-z') + ']';
+    const notQ = '[' + KIRO_ARG.replace('a-z', 'a-pr-z') + '-]';
+    const token = '(?:' + head + arg + '*|-' + shortCh + '+|--?|--' + longHead + arg + '*|--j(?:' + notQ + arg + '*)?)';
+    const re = (/** @type {string} */ c) => '^' + c + '( ' + token + ')*$';
+    const globs = a.shell.flatMap((c) => [c, c + ' *']);
+    // A V3 glob cannot parse a short-option cluster, so 'gh * -*q*' refuses any gh command with a "q" after
+    // a "-" (-cq, -cqenv, -q, --jq; #635 lens, measured). It also refuses honest reads such as
+    // --json reviewRequests, visibly. No '-*t*' twin: it would refuse --state, --limit and title. So the
+    // template refusal stays partial on V3 (ADR-0052).
+    const refused = [...KIRO_REFUSED.map((c) => '*' + c + '*'), '*--o*', '*--jq*', '*--t*', '* -q*', '* -t*', 'gh * -*q*'];
+    doc.set('toolsSettings', new Map([['execute_bash', new Map(/** @type {Array<[string, unknown]>} */ ([
+      ['allowedCommands', a.shell.map(re)], ['denyByDefault', true], ['autoAllowReadonly', false]]))]]));
+    // V3: allow the prefixes; deny every other command; and deny, by construction, a command carrying a
+    // refused character or a "--o" option, which the first rule's exclude would otherwise leave to the
+    // engine's unmeasured default.
+    doc.set('permissions', new Map([['rules', [
+      new Map(/** @type {Array<[string, unknown]>} */ ([['capability', 'shell'], ['match', globs], ['exclude', refused], ['effect', 'allow']])),
+      new Map(/** @type {Array<[string, unknown]>} */ ([['capability', 'shell'], ['match', ['*']], ['exclude', globs], ['effect', 'deny']])),
+      new Map(/** @type {Array<[string, unknown]>} */ ([['capability', 'shell'], ['match', refused], ['effect', 'deny']])),
+    ]]]));
+  }
   if (a.excluded.length) {
     // mcp__<server>__<tool> -> @<server>/<tool>; documented for Kiro IDE 1.x and CLI V3.
     doc.set('excludedTools', a.excluded.map((t) => {

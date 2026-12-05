@@ -2028,7 +2028,7 @@ merge.** A `Write` to any path inside the repo is a defect in the review.
 
 ## `scrum-master` — the eighth profile, and it is NOT a gate (#375)
 
-**It runs before the work; you run after it.** `scrum-master` holds **no tools at all** and returns one
+**It runs before the work; you run after it.** `scrum-master` ~~holds **no tools at all**~~ holds **read-only tracker access and writes nothing** (#437; natively narrowed only on Kiro, ADR-0052) and returns one
 artifact — a selection record naming one profile and one stage, landed by the orchestrator at
 `docs/selection/<iteration>.md`. It judges whether the **process** ran; it never judges a diff.
 

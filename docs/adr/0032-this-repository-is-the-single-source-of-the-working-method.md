@@ -138,8 +138,11 @@ rendered file whose source was deleted is `STALE` and removed on install.
   the agents for the first time.
 - Good: least privilege per agent is native in Claude Code (measured) and Kiro (documented) as a tool
   list. In Kiro nothing is auto-approved, so every call within the list prompts.
-- Bad: **Codex agents carry no tool list.** The limit is an instruction, plus a read-only sandbox for
-  `scrum-master`, the only agent granted no writing tool. Codex documents a per-agent `mcp_servers`
+- Bad: **Codex agents carry no tool list.** The limit is an instruction, ~~plus a read-only sandbox for
+  `scrum-master`, the only agent granted no writing tool~~ *(struck 2026-12-05,
+  [ADR-0052](0052-scrum-master-reads-the-tracker-read-only.md): `scrum-master` holds `Bash` to read the
+  tracker, narrowed by a `shell-allowlist`, which the renderer counts as no writing tool, so it keeps
+  the read-only sandbox on Codex and does not query there)*. Codex documents a per-agent `mcp_servers`
   narrowing; this step does not render it, because the server names live in the owner's untracked MCP
   overlay (ADR-0017) and are not known here. So every Codex agent inherits the parent session's MCP
   servers, held back by an instruction only. Codex agents also have no preload field:
@@ -414,7 +417,8 @@ tadeumendonca-io#715 on 2026-10-13: *"Mover pro mhw"*.
   its mode record in `docs/loop-mode.md`; the contract wins over a record that disagrees with it.
 - **Every pointer is repointed** to it: `autonomy`, `funnel-review`, `sprint-planning`, `new-issue`,
   `scrum-master` and `agents-configuration`.
-- **Preloads:** `scrum-master` (it holds no tool, so it cannot open a skill on demand) and
+- **Preloads:** `scrum-master` (it ~~holds no tool, so it cannot open a skill on demand~~ held no tool
+  then; since ADR-0052 it can `Read`, and the preload stays) and
   `agents-lead` (the `loop` row is its own lens). The method's skill count is 15.
 
 **Why a separate skill and not a section of `agents-configuration`.** The rules are applied by the main
