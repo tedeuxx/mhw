@@ -369,10 +369,12 @@ the new description from the current one:
 
 ```
 # rite-record: sprint-review
-gh api repos/<owner>/<repo>/milestones/<number> | jq -r --arg rite sprint-review --arg date <date> --arg link <report-link> '
+gh api repos/<owner>/<repo>/milestones/<number> | jq -rs --arg rite sprint-review --arg date <date> --arg link <report-link> '
 def lines: (.description // "") | gsub("\r"; "") | sub("\n+$"; "") | split("\n");
 def section_end: (map(test("^## ")) | index(true)) // length;
-if ($rite | test("^(sprint-review|funnel-review|sprint-retrospective|sprint-planning)$") | not)
+if length != 1 or (.[0] | type != "object" or (has("number") | not))
+then error("rite record: the milestone read failed") else .[0] end
+| if ($rite | test("^(sprint-review|funnel-review|sprint-retrospective|sprint-planning)$") | not)
   or ($date | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$") | not)
   or ($link | test("^https://[^[:space:]]+$") | not)
 then error("rite record: a bad rite name, date or report link") else . end
@@ -391,8 +393,8 @@ then error("rite record: a bad rite name, date or report link") else . end
 | join("\n")'
 ```
 
-It keeps the rest of the description and prints the new text; a bad date or link exits non-zero and
-prints nothing. `Write` that text to a scratchpad file, then update under the expect-before-update
+It keeps the rest of the description and prints the new text; a failed read, a bad date or a bad link
+exits non-zero and prints nothing. `Write` that text to a scratchpad file, then update under the expect-before-update
 guard of `/sprint-planning` step 4a: keep the description the compose read, read it again
 (`gh api repos/<owner>/<repo>/milestones/<number> --jq .description`), and only if it is unchanged run
 `gh api repos/<owner>/<repo>/milestones/<number> -X PATCH -F description=@<path>`. If it changed,

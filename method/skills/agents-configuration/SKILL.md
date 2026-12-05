@@ -1732,8 +1732,9 @@ below were hooks that reported; they are now steps you run yourself.** By this l
 
    ```
    # rite-cadence: read
-   gh api repos/<owner>/<repo>/milestones -X GET -f state=all -f per_page=100 --paginate | jq -rs '
-   if length == 0 or any(.[]; type != "array") then error("rite record: the milestone read failed") else add end
+   (gh api repos/<owner>/<repo>/milestones -X GET -f state=all -f per_page=100 --paginate && echo '"gh-ok"') | jq -rs '
+   if length < 2 or .[-1] != "gh-ok" or any(.[:-1][]; type != "array")
+   then error("rite record: the milestone read failed") else .[:-1] | add end
    | [.[] | .title as $t
       | (.description // "") | gsub("\r"; "") | split("\n") as $ls
       | ($ls | index("## Rites ran")) as $h
@@ -1749,13 +1750,15 @@ below were hooks that reported; they are now steps you run yourself.** By this l
 
    It prints one line per rite: `<rite>: last ran <date> (<milestone>, <report link>)`, or
    `<rite>: never ran (no milestone carries its line)`. **A failed read exits non-zero and prints no
-   rite line**, so a failure never reads as *never ran*; report it as a failure. Report the lines; the
+   rite line**, on any page: the `gh-ok` sentinel is printed only when `gh` exits 0, so a failure never
+   reads as *never ran*; report it as a failure. Report the lines; the
    check fires nothing, decides no interval, and nothing runs it but you. **What it cannot tell:** a
    rite that ran without writing its line reads as never ran, and a line that does not match the format
    is not counted (it reads as never ran too, which is the visible direction); nothing compares a line's
    date with its report. `/funnel-review` writes its line only for a report carrying
    `FUNNEL-REVIEW-RAN`, so a `FUNNEL-REVIEW-NOT-COLLECTED` report is still not a run. The milestone call
-   is spelled endpoint first, as the workstation's `gh api` rule set pre-authorises it (ADR-0048).
+   is spelled endpoint first, the spelling the workstation's `gh api` rule set pre-authorises in the
+   rendered Claude Code rules (ADR-0048); Codex and Kiro ask first.
 4. **Finished worktrees.** `git worktree list`, and name each whose branch is merged and so removable.
    Report; remove one only as part of the work it belongs to.
 5. **Tooling.** If `git`, `gh` or `jq` is missing, say so before the first command that needs it.

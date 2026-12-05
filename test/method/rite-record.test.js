@@ -17,6 +17,8 @@
 //   8. sprint-review write block: the date check dropped (a bad date is written)
 //   9. sprint-planning write block: `--arg rite sprint-planning` -> `--arg rite sprint-review`
 //  10. src/cli.js: a `rite-cadence` entry put back in MOVED (mapped to the profile command)
+//  11. sprint-review write block: the milestone-read guard dropped (a 502 body becomes an empty description)
+//  12. read block: the `gh-ok` sentinel check dropped (a failure after page 1 reads as never ran)
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -148,13 +150,33 @@ test('the read block: a failed read exits non-zero and never reads as never ran'
   }
 });
 
+test('the read block: a failure after a good first page exits non-zero and never reads as never ran', { skip: NEED }, () => {
+  // gh printed page 1, then failed on page 2 with nothing more on stdout.
+  const page1 = JSON.stringify([{ title: 's', description: '## Rites ran\n' + row('sprint-review', '2026-12-01', 'https://e.x/r') }]) + '\n';
+  const r = run(fill(READ()), { exit: '1', failText: page1 });
+  assert.notEqual(r.status, 0);
+  assert.equal(r.stdout, '');
+  assert.match(r.stderr, /rite record: the milestone read failed/);
+});
+
+test('every write block: a failed milestone read exits non-zero and prints nothing', { skip: NEED }, () => {
+  for (const rite of RITES) {
+    for (const failText of ['{"message":"Server Error","status":"502"}', '']) {
+      const w = run(fill(WRITE(rite), { '<number>': '7', '<date>': '2026-12-05', '<report-link>': 'https://e.x/r' }), { exit: '1', failText });
+      assert.notEqual(w.status, 0, rite + ' ' + failText);
+      assert.equal(w.stdout, '', rite + ' ' + failText);
+      assert.match(w.stderr, /rite record: the milestone read failed/, rite);
+    }
+  }
+});
+
 test('each rite skill carries the same write block, differing only in its own rite name', () => {
   // Only the two places that name the skill's own rite; the fixed alternation of every rite name stays.
   const norm = (/** @type {string} */ rite) => WRITE(rite).replace('# rite-record: ' + rite + '\n', '# rite-record: <RITE>\n')
     .replace(' --arg rite ' + rite + ' ', ' --arg rite <RITE> ');
   for (const rite of RITES) {
     assert.equal(norm(rite), norm('sprint-review'), rite);
-    assert.match(WRITE(rite), new RegExp('^gh api repos/<owner>/<repo>/milestones/<number> \\| jq -r --arg rite ' + rite + ' ', 'm'), rite);
+    assert.match(WRITE(rite), new RegExp('^gh api repos/<owner>/<repo>/milestones/<number> \\| jq -rs --arg rite ' + rite + ' ', 'm'), rite);
   }
 });
 
