@@ -483,18 +483,6 @@
     "stream": [
       "*"
     ],
-    "base": "(?<=narrow tier, )10(?= allow rules)|(?<=Claude Code: default \\(none set\\), )10(?= allow rules)|(?<=agent workstation, )10(?= trusted commands)",
-    "head": "(?<=narrow tier, )11(?= allow rules)|(?<=Claude Code: default \\(none set\\), )11(?= allow rules)|(?<=agent workstation, )11(?= trusted commands)",
-    "replace": "<N>",
-    "why": "#593 (ADR-0048, «Mover para o baseline»): install renders the baseline's gh api rule set (global/gh-api.conf) beside the allow list in every tier, so the narrow Claude Code allow list has one more rule, `Bash(gh api repos/*/milestones*)`, and the Kiro agent one more trusted command, the milestone pattern. Only the narrow-tier Claude Code count and the Kiro count are read as <N> on both sides; test/render/gh-api.test.js and test/render/allow-list.test.js hold the rules themselves."
-  },
-  {
-    "case": [
-      "*"
-    ],
-    "stream": [
-      "*"
-    ],
     "head": "[^\\n]*no hand-kept Bash\\(gh api:\\*\\) deny[^\\n]*\\n",
     "replace": "",
     "why": "#593 (ADR-0048): install now reports the retirement of the owner's hand-kept `Bash(gh api:*)` deny, and on a settings file without one it prints `OK ... no hand-kept Bash(gh api:*) deny`. That one line is taken out of the head side; every other line is still compared, and test/render/gh-api.test.js holds the retirement, its backup and its restore."

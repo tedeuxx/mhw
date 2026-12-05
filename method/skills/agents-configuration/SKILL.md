@@ -701,8 +701,10 @@ directory, in every tier, never from a checkout (owner ruling 2026-11-19, mhw PR
 the permission prompt unless another settings layer allows them. The owner's non-critical pricing of
 milestone acts is unchanged; the read is the one he chose to pre-authorise (mhw#242, 2026-11-02).
 **Struck in substance 2026-11-24 (mhw#593): the route entry is gone with the command.** The
-workstation's `gh api` rule set renders, in every tier, `Bash(gh api repos/*/milestones*)` (read and
-write) on Claude Code and an anchored milestone pattern on Kiro, and denies the method-first write
+workstation's `gh api` rule set renders, in every tier, ~~`Bash(gh api repos/*/milestones*)`~~
+`Bash(gh api repos/<owner>/<repo>/milestones*)` (read and write), one per repository the workstation
+overlay names and none when it names none (mhw PR #618), on Claude Code and an anchored milestone pattern
+on Kiro, and denies the method-first write
 spellings on Claude Code and Codex; Codex has no milestone allow. Its residuals are in ADR-0048 of mhw.
 
 **One measurement that could make the route unnecessary is still NOT taken, and one obstacle to taking

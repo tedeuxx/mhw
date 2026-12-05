@@ -243,7 +243,9 @@ test('uninstall with a backup that holds no such entry leaves it and the setting
 
 test('the source is a closed set: an unknown kind, a value outside it, a repeat or a missing file refuses the step', () => {
   for (const bad of ['deny-method GET', 'deny-method post', 'allow-endpoint issues', 'allow-endpoint milestones/3',
-    'retire-deny Bash(gh api *)', 'allow gh api', 'deny-method POST\ndeny-method POST', '# only a comment', 'allow-repo o/r']) {
+    'retire-deny Bash(gh api *)', 'allow gh api', 'deny-method POST\ndeny-method POST', '# only a comment',
+    // Beside a valid entry, so the refusal is the repository line's and not the empty-source one's.
+    'deny-method POST\nallow-repo o/r']) {
     const T = home('bad', {});
     const src = path.join(T, 'gh-api.conf');
     fs.writeFileSync(src, bad + '\n');
