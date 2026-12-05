@@ -118,9 +118,13 @@ stop a new `.py`, `.sh` or `.ps1` file from landing. The requirements' own accep
     step and the model-defaults step each print a `REFUSE` line, the other steps run, and install exits 3.
     The golden runs in `npm test` on every POSIX runner, the Ubuntu node job included; this record read the
     transcript and did not watch that job.
-11. **`overlay/allow-list.conf`** still names two deleted scripts (`sh global/install.test.sh`,
+11. **`overlay/allow-list.conf`** ~~still names two deleted scripts (`sh global/install.test.sh`,
     `python3 -B global/workstation_test.py`). Removing them narrows the owner's allow list, so it waits for
-    his confirmation and is not done here.
+    his confirmation and is not done here.~~ *(Struck 2026-12-05: the owner decided «Remover agora» on
+    [PR #549](https://github.com/tedeuxx/mhw/pull/549#issuecomment-7436730699).)* The two entries are
+    removed, which narrows his allow list by two `wide runner` rules; `test/install/installer-references.test.js`
+    holds their absence. The third entry, `sh global/install-managed.test.sh`, also names a deleted script
+    (#496); his ruling named only the two, so it stays, and that test still exempts the file for it.
 
 ### The lock-in criterion for the owner-writable node (owner ruling «Aceitar agora, travar no fim»)
 
@@ -199,4 +203,5 @@ process. Closing that needs a root-owned copy of mhw itself, which is its own de
 - Owner rulings: [#494](https://github.com/tedeuxx/mhw/issues/494) «Adiar para a S32»;
   [PR #536](https://github.com/tedeuxx/mhw/pull/536#issuecomment-7063304413) «Aceitar agora, travar no fim»;
   the S26 lens carry-along on [PR #548](https://github.com/tedeuxx/mhw/pull/548) (the sudo line).
-- Owner residual outside this slice: `overlay/allow-list.conf` holds two dead entries; it is the owner's file.
+- ~~Owner residual outside this slice: `overlay/allow-list.conf` holds two dead entries; it is the owner's file.~~
+  Removed on his ruling (decision item 11); one dead entry, `global/install-managed.test.sh`, remains his.
