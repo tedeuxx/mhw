@@ -10,7 +10,9 @@
 //
 // --gh-api=FILE (step only; mhw install-user passes global/gh-api.conf whenever it is there) also renders
 // the baseline's gh api rule set (read by src/render/gh-api.js, Issue #593, ADR-0048) into every tier, and retires
-// the hand-kept deny it names ("Bash(gh api:*)") from settings.json with a backup. Without it neither
+// the hand-kept deny it names ("Bash(gh api:*)") from settings.json with a backup. The milestones allow names
+// only the repositories listed in <overlay>/gh-api.conf ("allow-repo <owner>/<repo>"); with none listed it is
+// not rendered (PR #618 finding P1). Without --gh-api neither
 // happens; a FILE that is missing or holds an invalid entry refuses the step (exit 2) before anything is
 // written. Uninstall restores a retired deny from the backup whenever the backup is there.
 //
@@ -757,6 +759,16 @@ function ghSource(ctx) {
     return false;
   }
   const { spec, errors } = ghApi.parseSpec(text);
+  // The repositories the endpoint allow names are the owner's values: <overlay>/gh-api.conf, "allow-repo
+  // <owner>/<repo>" lines only (PR #618 finding P1). No overlay, or no such file, names none, and the
+  // allow is then not rendered: a milestone call is asked like any other write.
+  const ov = ctx.opts['--overlay'] || '';
+  const ovFile = ov ? ov + '/gh-api.conf' : '';
+  if (ovFile && isFile(ovFile)) {
+    const o = ghApi.parseSpec(readOrNull(ovFile) ?? '', 'overlay');
+    errors.push(...o.errors);
+    spec.repos = o.spec.repos;
+  }
   if (errors.length) {
     for (const e of errors) ctx.err(e);
     raise(ctx, 2);

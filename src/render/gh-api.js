@@ -8,20 +8,23 @@
 // The intent: a `gh api` read is not denied; a write is denied, except to the allowed endpoint, which is
 // pre-authorised. What a prefix rule can hold of that, per harness (ADR-0048, "What the rules hold"):
 //
-//   Claude Code  allow "Bash(gh api repos/*/milestones*)": the milestone family, read and write, in the
-//                spelling the method skills use (the endpoint first, then -X). A wildcard crosses spaces
-//                and slashes, so a write to another endpoint whose text carries "/milestones" after
-//                "repos/" (a field value, say) matches it too.
+//   Claude Code  allow "Bash(gh api repos/<owner>/<repo>/milestones*)", one per repository the overlay names
+//                (<overlay>/gh-api.conf, "allow-repo <owner>/<repo>"; PR #618 finding P1, the owner's route 2):
+//                the milestone family of those repositories, read and write, in the spelling the method
+//                skills use (the endpoint first, then -X). The owner and repository are literal, so a write
+//                to another endpoint matches only if its path itself begins with that milestones path (a
+//                "milestones/../.." traversal, not measured). With no repository named, no allow is
+//                rendered: a milestone call is then asked like any other write.
 //                deny the method-first write spellings. A deny beats an allow, so a milestone write spelled
 //                method-first ("gh api -X PATCH repos/o/r/milestones/3") is denied: the skills spell the
 //                endpoint first.
 //   Codex        forbidden: the same method-first spellings. No allow: a prefix_rule token is exact, and
-//                the owner, the repository and the milestone number vary, so a milestone call is left to
-//                the sandbox and the approval policy.
-//   Kiro         an allowedCommands pattern (CLI 2.x) and a V3 match list for the milestone family, the
-//                2.x pattern pinned to one owner/repository pair and an optional number. No deny: the Kiro
-//                agent carries none, and the floor no longer lists gh api (permissions.yaml keeps what an
-//                earlier install appended; install never removes a Kiro floor rule).
+//                the milestone number varies, so a milestone call is left to the sandbox and the approval
+//                policy.
+//   Kiro         an allowedCommands pattern (CLI 2.x) and a V3 match list for the milestone family of the
+//                same repositories, the 2.x pattern anchored to the path and an optional number. No deny:
+//                the Kiro agent carries none, and the floor no longer lists gh api (permissions.yaml keeps
+//                what an earlier install appended; install never removes a Kiro floor rule).
 //
 // In every harness a write spelled endpoint-first to another endpoint ("gh api repos/o/r/issues -X POST",
 // or with only -f/-F/--input, which switches gh to POST) matches no rule of ours and is ASKED: the
@@ -32,16 +35,20 @@
 export const METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
 /** The endpoints the source may allow: a closed set, reviewed one by one. */
 export const ENDPOINTS = ['milestones'];
+/** The source kinds an overlay file may hold: only the repositories, never a change to the rule set. */
+export const OVERLAY_KINDS = ['allow-repo'];
 /** The hand-kept denies the source may retire: a closed set. */
 export const RETIRABLE = ['Bash(gh api:*)'];
 /** Beside settings.json: the file as it was before install removed a retired deny. */
 export const BACKUP_SUFFIX = '.pmhwc-gh-api-backup';
 
-// One owner or repository name: GitHub's own character set.
-const NAME = '[A-Za-z0-9_.-]+';
+// One owner/repository pair: GitHub's own character set, and neither half made of dots alone ("." or "..").
+const REPO = /^(?!\.+\/)[A-Za-z0-9_.-]+\/(?!\.+$)[A-Za-z0-9_.-]+$/;
+/** A literal for a regular expression. @param {string} s */
+const reLiteral = (s) => s.replace(/[.+?^${}()|[\]\\*]/g, '\\$&');
 
 /**
- * @typedef {{ methods: string[], endpoints: string[], retire: string[] }} Spec
+ * @typedef {{ methods: string[], endpoints: string[], retire: string[], repos: string[] }} Spec
  * @typedef {{ writePrefixes: string[], claudeAllow: string[], claudeDeny: string[], codexForbidden: string[],
  *   kiroAllowed: string[], kiroMatch: string[], retire: string[] }} Rules
  */
@@ -51,12 +58,15 @@ const NAME = '[A-Za-z0-9_.-]+';
  *   deny-method <POST|PUT|PATCH|DELETE>   the method-first spellings of that write
  *   allow-endpoint milestones             the endpoint family repos/<owner>/<repo>/milestones[/<number>]
  *   retire-deny Bash(gh api:*)            a hand-kept Claude Code deny that install removes, with a backup
- * @param {string} text
+ *   allow-repo <owner>/<repo>             (the overlay's file only) a repository the endpoint allow names
+ * The baseline file (global/gh-api.conf) may not name a repository: an owner's repositories are overlay
+ * values. The overlay file may hold only allow-repo lines, and may be empty (it then allows nothing).
+ * @param {string} text @param {'baseline' | 'overlay'} [origin]
  * @returns {{ spec: Spec, errors: string[] }}
  */
-export function parseSpec(text) {
+export function parseSpec(text, origin = 'baseline') {
   /** @type {Spec} */
-  const spec = { methods: [], endpoints: [], retire: [] };
+  const spec = { methods: [], endpoints: [], retire: [], repos: [] };
   const errors = [];
   for (let line of text.split('\n')) {
     if (line.endsWith('\r')) line = line.slice(0, -1);
@@ -65,16 +75,22 @@ export function parseSpec(text) {
     const at = t.indexOf(' ');
     const key = at < 0 ? t : t.slice(0, at);
     const value = at < 0 ? '' : t.slice(at + 1).trim();
-    /** @type {[string[], string[]] | null} */
-    const slot = key === 'deny-method' ? [METHODS, spec.methods] : key === 'allow-endpoint' ? [ENDPOINTS, spec.endpoints]
-      : key === 'retire-deny' ? [RETIRABLE, spec.retire] : null;
-    if (!slot || !slot[0].includes(value) || slot[1].includes(value)) {
-      errors.push('invalid gh-api entry (' + (!slot ? 'unknown kind' : slot[1].includes(value) ? 'repeated' : 'not in the reviewed set') + '): ' + line + '\n');
+    /** @type {[(v: string) => boolean, string[]] | null} */
+    const slot = (origin === 'overlay') !== OVERLAY_KINDS.includes(key) ? null
+      : key === 'deny-method' ? [(v) => METHODS.includes(v), spec.methods]
+        : key === 'allow-endpoint' ? [(v) => ENDPOINTS.includes(v), spec.endpoints]
+          : key === 'retire-deny' ? [(v) => RETIRABLE.includes(v), spec.retire]
+            : key === 'allow-repo' ? [(v) => REPO.test(v), spec.repos] : null;
+    if (!slot || !slot[0](value) || slot[1].includes(value)) {
+      const known = ['deny-method', 'allow-endpoint', 'retire-deny', ...OVERLAY_KINDS].includes(key);
+      const why = !slot ? (known ? 'not allowed in the ' + origin + ' file' : 'unknown kind') : slot[1].includes(value) ? 'repeated'
+        : key === 'allow-repo' ? 'not an owner/repository name' : 'not in the reviewed set';
+      errors.push('invalid gh-api entry (' + why + '): ' + line + '\n');
       continue;
     }
     slot[1].push(value);
   }
-  if (!errors.length && !spec.methods.length && !spec.endpoints.length && !spec.retire.length) errors.push('the gh-api source has no entry\n');
+  if (origin === 'baseline' && !errors.length && !spec.methods.length && !spec.endpoints.length && !spec.retire.length) errors.push('the gh-api source has no entry\n');
   return { spec, errors };
 }
 
@@ -86,17 +102,18 @@ export function parseSpec(text) {
 export function rules(spec) {
   // gh reads pflag options, so "-XPOST" and "--method=POST" are the same request as the spaced forms.
   const writePrefixes = spec.methods.flatMap((m) => ['-X ' + m, '-X' + m, '--method ' + m, '--method=' + m]).map((w) => 'gh api ' + w);
-  const e = spec.endpoints;
+  // One path per allowed endpoint and named repository; none when the overlay names no repository.
+  const paths = spec.endpoints.flatMap((x) => spec.repos.map((r) => 'repos/' + r + '/' + x));
   return {
     writePrefixes,
-    claudeAllow: e.map((x) => 'Bash(gh api repos/*/' + x + '*)'),
+    claudeAllow: paths.map((p) => 'Bash(gh api ' + p + '*)'),
     claudeDeny: writePrefixes.map((w) => 'Bash(' + w + ':*)'),
     codexForbidden: writePrefixes,
-    kiroAllowed: e.map((x) => '^gh api repos/' + NAME + '/' + NAME + '/' + x + '(/[0-9]+)?( [^;&|<>$`(){}\\n\\r]*)?$'),
-    kiroMatch: e.flatMap((x) => ['gh api repos/*/' + x, 'gh api repos/*/' + x + ' *', 'gh api repos/*/' + x + '/*']),
+    kiroAllowed: paths.map((p) => '^gh api ' + reLiteral(p) + '(/[0-9]+)?( [^;&|<>$`(){}\\n\\r]*)?$'),
+    kiroMatch: paths.flatMap((p) => ['gh api ' + p, 'gh api ' + p + ' *', 'gh api ' + p + '/*']),
     retire: spec.retire,
   };
 }
 
 /** No rules at all: the step without --gh-api. */
-export const NONE = rules({ methods: [], endpoints: [], retire: [] });
+export const NONE = rules({ methods: [], endpoints: [], retire: [], repos: [] });

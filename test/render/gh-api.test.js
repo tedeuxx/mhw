@@ -25,7 +25,9 @@ const POSIX = process.platform !== 'win32';
 const cleanups = /** @type {Array<() => void>} */ ([]);
 after(() => cleanups.forEach((c) => c()));
 const SOURCE = path.join(ROOT, 'global', 'gh-api.conf');
-const gh = ghApi.rules(ghApi.parseSpec(fs.readFileSync(SOURCE, 'utf8')).spec);
+// The test overlay names one repository, o/r: the milestone allow is pinned to it (PR #618 finding P1).
+const TEST_OVERLAY = 'allow-repo o/r\n';
+const gh = ghApi.rules({ ...ghApi.parseSpec(fs.readFileSync(SOURCE, 'utf8')).spec, repos: ['o/r'] });
 
 /** @param {string} label */
 function fresh(label) {
@@ -45,7 +47,8 @@ function floorFiles(dir) {
 
 /**
  * Run the allow-list step (or uninstall) against a throwaway home.
- * @param {string} T @param {{ phase?: string, mode?: string, gh?: boolean, source?: string }} [o]
+ * Without o.overlay the run's overlay is T/overlay, which home() writes with TEST_OVERLAY; overlay: false passes none.
+ * @param {string} T @param {{ phase?: string, mode?: string, gh?: boolean, source?: string, overlay?: string | false }} [o]
  */
 function run(T, o = {}) {
   const home = path.join(T, 'home');
@@ -55,7 +58,8 @@ function run(T, o = {}) {
     : ['--phase=step', '--mode=' + (o.mode || 'install'), '--stamp=' + STAMP, '--source=' + path.join(ROOT, 'global', 'allow-list.conf'),
       '--retired=' + path.join(ROOT, 'global', 'allow-retired.conf'), '--floor-codex=' + path.join(T, 'floor.codex'),
       '--floor-claude=' + path.join(T, 'floor.claude'), '--managed-root=' + path.join(T, 'no-admin'), '--settings=' + settings,
-      '--home=' + home, '--repo-root=' + ROOT, ...(o.gh === false ? [] : ['--gh-api=' + (o.source || SOURCE)])];
+      '--home=' + home, '--repo-root=' + ROOT, ...(o.overlay === false ? [] : ['--overlay=' + (o.overlay || path.join(T, 'overlay'))]),
+      ...(o.gh === false ? [] : ['--gh-api=' + (o.source || SOURCE)])];
   const p = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', env: { PATH: process.env.PATH || '', HOME: home, LANG: 'C' } });
   return { code: p.status, out: p.stdout, err: p.stderr, settings, home };
 }
@@ -65,6 +69,8 @@ function home(label, doc) {
   const T = fresh(label);
   fs.mkdirSync(path.join(T, 'home', '.claude'), { recursive: true });
   floorFiles(T);
+  fs.mkdirSync(path.join(T, 'overlay'));
+  fs.writeFileSync(path.join(T, 'overlay', 'gh-api.conf'), TEST_OVERLAY);
   if (doc !== undefined) fs.writeFileSync(path.join(T, 'home', '.claude', 'settings.json'), JSON.stringify(doc, null, 4) + '\n');
   return T;
 }
@@ -86,7 +92,15 @@ const TABLE = [
   ['RESIDUAL another write, endpoint first: asked, not denied', 'gh api repos/o/r/issues -X POST -f title=x', 'ask', 'none', 'ask', 'ask'],
   ['RESIDUAL another write by -f alone (gh sends POST): asked', 'gh api repos/o/r/issues -f title=x', 'ask', 'none', 'ask', 'ask'],
   ['RESIDUAL a milestone write spelled method first: denied', 'gh api -X PATCH ' + MS + '/3 -f state=closed', 'deny', 'forbidden', 'ask', 'ask'],
-  ['RESIDUAL a write whose text carries /milestones: the wildcard admits it', 'gh api repos/o/r/issues -f body=x/milestones -X POST', 'allow', 'none', 'ask', 'allow'],
+  ['RESIDUAL another write, endpoint first, to a repository the overlay names: asked', 'gh api repos/o/r -X PATCH -f private=false', 'ask', 'none', 'ask', 'ask'],
+  // PR #618 finding P1: the allow is pinned to the overlay's repositories, so a "/milestones" in a field no
+  // longer admits a write (measured on Claude Code 2.1.331 against the unpinned allow: a repository DELETE ran).
+  ['a write whose text carries /milestones: asked, not allowed', 'gh api repos/o/r/issues -f body=x/milestones -X POST', 'ask', 'none', 'ask', 'ask'],
+  ['a repository DELETE with /milestones in a field: asked, not allowed', 'gh api repos/o/r -X DELETE -f note=/milestones', 'ask', 'none', 'ask', 'ask'],
+  ['a ref update with /milestones in a field: asked', 'gh api repos/o/r/git/refs/heads/main -X PATCH -F force=true -f sha=x/milestones', 'ask', 'none', 'ask', 'ask'],
+  ['a secret write with /milestones in a field: asked', 'gh api repos/o/r/actions/secrets/S -X PUT -f encrypted_value=/milestones', 'ask', 'none', 'ask', 'ask'],
+  ['a milestone call in a repository the overlay does not name: asked', 'gh api repos/x/y/milestones/3 -X PATCH -f state=closed', 'ask', 'none', 'ask', 'ask'],
+  ['a milestone read in a repository the overlay does not name: asked', 'gh api repos/x/y/milestones/3', 'ask', 'none', 'ask', 'ask'],
 ];
 
 test('the rendered gh api rule set, per harness, in a throwaway home (Claude Code and Kiro modelled; Codex modelled and, when present, measured)', () => {
@@ -117,6 +131,36 @@ test('the rendered gh api rule set, per harness, in a throwaway home (Claude Cod
     assert.equal(codexDecision(rules, cmd.split(' ')), 'forbidden', cmd);
   }
   assert.equal(gh.writePrefixes.length, 16);
+});
+
+test('with no repository in the overlay the milestone allow is not rendered, and the milestone calls are asked', () => {
+  for (const [label, o] of /** @type {Array<[string, { overlay?: string | false }]>} */ ([['no-overlay', { overlay: false }], ['no-file', {}], ['empty-file', {}]])) {
+    const T = home(label, {});
+    if (label === 'no-file') fs.rmSync(path.join(T, 'overlay', 'gh-api.conf'));
+    if (label === 'empty-file') fs.writeFileSync(path.join(T, 'overlay', 'gh-api.conf'), '# none\n');
+    const r = run(T, o);
+    assert.equal(r.code, 0, label + ': ' + r.out + r.err);
+    const perms = JSON.parse(fs.readFileSync(r.settings, 'utf8')).permissions;
+    const agent = JSON.parse(fs.readFileSync(path.join(r.home, '.kiro', 'agents', 'workstation.json'), 'utf8'));
+    assert.deepEqual(perms.allow.filter((/** @type {string} */ a) => a.includes('gh api')), [], label);
+    for (const cmd of ['gh api ' + MS + '/3', 'gh api ' + MS + '/3 -X PATCH -f state=closed']) {
+      assert.equal(claudeDecision(perms, cmd), 'ask', label + ' Claude Code: ' + cmd);
+      assert.equal(kiro2Decision(agent, cmd), 'ask', label + ' Kiro CLI 2.x: ' + cmd);
+      assert.equal(kiroV3Decision(agent, cmd), 'ask', label + ' Kiro V3: ' + cmd);
+    }
+    for (const d of gh.claudeDeny) assert.ok(perms.deny.includes(d), label + ': ' + d);
+  }
+});
+
+test('the repository overlay names the owner\'s two rite repositories, and the rules pin to exactly them', () => {
+  const { spec, errors } = ghApi.parseSpec(fs.readFileSync(path.join(ROOT, 'overlay', 'gh-api.conf'), 'utf8'), 'overlay');
+  assert.deepEqual(errors, []);
+  assert.deepEqual(spec.repos, ['tedeuxx/mhw', 'tedeuxx/tadeumendonca-io']);
+  const r = ghApi.rules({ ...ghApi.parseSpec(fs.readFileSync(SOURCE, 'utf8')).spec, repos: spec.repos });
+  assert.deepEqual(r.claudeAllow, ['Bash(gh api repos/tedeuxx/mhw/milestones*)', 'Bash(gh api repos/tedeuxx/tadeumendonca-io/milestones*)']);
+  // The regular expression takes the names literally: a "." in a name matches a "." only.
+  assert.ok(new RegExp(ghApi.rules({ ...spec, endpoints: ['milestones'], repos: ['o/r.x'] }).kiroAllowed[0]).test('gh api repos/o/r.x/milestones/3'));
+  assert.ok(!new RegExp(ghApi.rules({ ...spec, endpoints: ['milestones'], repos: ['o/r.x'] }).kiroAllowed[0]).test('gh api repos/o/rzx/milestones/3'));
 });
 
 test('the rule set is rendered in the narrow tier too, and nothing of it without --gh-api', () => {
@@ -199,7 +243,7 @@ test('uninstall with a backup that holds no such entry leaves it and the setting
 
 test('the source is a closed set: an unknown kind, a value outside it, a repeat or a missing file refuses the step', () => {
   for (const bad of ['deny-method GET', 'deny-method post', 'allow-endpoint issues', 'allow-endpoint milestones/3',
-    'retire-deny Bash(gh api *)', 'allow gh api', 'deny-method POST\ndeny-method POST', '# only a comment']) {
+    'retire-deny Bash(gh api *)', 'allow gh api', 'deny-method POST\ndeny-method POST', '# only a comment', 'allow-repo o/r']) {
     const T = home('bad', {});
     const src = path.join(T, 'gh-api.conf');
     fs.writeFileSync(src, bad + '\n');
@@ -208,6 +252,16 @@ test('the source is a closed set: an unknown kind, a value outside it, a repeat 
     assert.match(r.err, /^(invalid gh-api entry \(.+\): |the gh-api source has no entry)/m, bad);
     assert.ok(!fs.existsSync(r.settings) || !fs.readFileSync(r.settings, 'utf8').includes('gh api'), bad + ': nothing written');
     assert.ok(!fs.existsSync(path.join(r.home, '.codex')), bad + ': nothing written');
+  }
+  // The overlay file holds repositories only, each a plain owner/repository name.
+  for (const bad of ['deny-method POST', 'allow-endpoint milestones', 'retire-deny Bash(gh api:*)', 'allow-repo o', 'allow-repo o/r/x',
+    'allow-repo o/*', 'allow-repo */r', 'allow-repo ../r', 'allow-repo o/..', 'allow-repo o/.', 'allow-repo o/r x', 'allow-repo o/r\nallow-repo o/r']) {
+    const T = home('bad-overlay', {});
+    fs.writeFileSync(path.join(T, 'overlay', 'gh-api.conf'), bad + '\n');
+    const r = run(T);
+    assert.equal(r.code, 2, bad);
+    assert.match(r.err, /^invalid gh-api entry \(.+\): /m, bad);
+    assert.ok(!fs.existsSync(r.settings) || !fs.readFileSync(r.settings, 'utf8').includes('gh api'), bad + ': nothing written');
   }
   const T = home('missing', {});
   const r = run(T, { source: path.join(T, 'nope.conf') });

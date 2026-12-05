@@ -21,7 +21,11 @@ import { parse as parseJson, stringify, codepointCompare } from '../../src/lib/j
 import { which } from '../helpers/home.js';
 import * as ghApiModule from '../../src/render/gh-api.js';
 // install-user renders the gh api rule set from global/gh-api.conf (#593, ADR-0048).
-const ghApi = ghApiModule.rules(ghApiModule.parseSpec(fs.readFileSync(path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), 'global', 'gh-api.conf'), 'utf8')).spec);
+// The milestones allow is pinned to the repositories overlay/gh-api.conf names (PR #618 finding P1); install-user
+// passes the repository's overlay by default.
+const ghRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const ghApi = ghApiModule.rules({ ...ghApiModule.parseSpec(fs.readFileSync(path.join(ghRoot, 'global', 'gh-api.conf'), 'utf8')).spec,
+  repos: ghApiModule.parseSpec(fs.readFileSync(path.join(ghRoot, 'overlay', 'gh-api.conf'), 'utf8'), 'overlay').spec.repos });
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const POSIX = process.platform !== 'win32';
