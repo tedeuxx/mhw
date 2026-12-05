@@ -355,7 +355,7 @@ export function render(ctx, st) {
     warn(ctx, 'REFUSE  the node path holds a quote, backslash, dollar sign or backtick');
     throw new Exit(2);
   }
-  ctx.nodeLine = 'NODE    the admin hook runs ' + nodeOwnership(hookNode) + '; the owner accepted an owner-writable node until S32 (#536)';
+  ctx.nodeLine = 'NODE    the admin hook runs ' + nodeOwnership(hookNode) + '; the owner accepted an owner-writable node (#536); its lock is open (ADR-0050, #502)';
   // The fixed-pattern check (#588): the root-owned copy, before the prompt and before a tool call. Since #600
   // it is the only prompt hook here: `mhw hook prompt`'s entry (hook-entry.js) is gone, and the
   // --defer-to-paste-filter flag with it.

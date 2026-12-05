@@ -2,7 +2,7 @@
   {
     "run": "R",
     "code": 0,
-    "stdout": "STAGED  <T>/tmp/pmhwc-managed.<X> (validated; nothing installed)\nNODE    the admin hook runs <NODE> (owner-writable: a process running as you can replace it, or the libraries it loads); the owner accepted an owner-writable node until S32 (#536)\nRUN     sudo \"<NODE>\" \"<T>/tree/bin/mhw.js\" install-admin --apply=\"<T>/tmp/pmhwc-managed.<X>\" --sha256=<SHA> --root=\"<T>/root\"\nTHEN    ./mhw install   (detects the admin layer and removes the user-level duplicates), then open fresh sessions\n",
+    "stdout": "STAGED  <T>/tmp/pmhwc-managed.<X> (validated; nothing installed)\nNODE    the admin hook runs <NODE> (owner-writable: a process running as you can replace it, or the libraries it loads); the owner accepted an owner-writable node (#536); its lock is open (ADR-0050, #502)\nRUN     sudo \"<NODE>\" \"<T>/tree/bin/mhw.js\" install-admin --apply=\"<T>/tmp/pmhwc-managed.<X>\" --sha256=<SHA> --root=\"<T>/root\"\nTHEN    ./mhw install   (detects the admin layer and removes the user-level duplicates), then open fresh sessions\n",
     "stderr": "",
     "tree": []
   },

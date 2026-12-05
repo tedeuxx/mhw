@@ -215,10 +215,14 @@ test("the user-level brief's session-start, goal, close and hook sections (Issue
 // ------------------------------------------------------------------- the conversation in a real terminal
 
 const PY = which('python3');
-const ptySkip = (!POSIX && 'POSIX') || (!JQ && 'needs jq') || (!PY && 'needs python3 for the pty driver') || false;
+// The pty driver is CPython (#590; declared in .github/runtime-guard-allowance.json, #502). Off CI a missing
+// python3 skips the arm; on CI (CI set, as every GitHub runner sets it) it fails, so the arm never goes dark there.
+const ON_CI = !!process.env.CI;
+const ptySkip = (!POSIX && 'POSIX') || (!JQ && 'needs jq') || (!PY && !ON_CI && 'needs python3 for the pty driver') || false;
 
 /** `./mhw install --overlay=none` on a pty, answering the prompt with key. @param {ReturnType<typeof box>} b @param {string} key */
 function inTerminal(b, key) {
+  assert.ok(PY, 'CI is set and python3 is not on PATH: the pty driver (test/helpers/pty-run.py) cannot run, and on CI that is a failure, not a skip');
   /** @type {Record<string, string>} */
   const env = { ...b.env, TERM: 'dumb', NO_COLOR: '1' };
   delete env.WORKSTATION_OVERLAY;
