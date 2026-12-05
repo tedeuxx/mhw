@@ -163,5 +163,52 @@
     "head": "(?!)",
     "replace": "",
     "why": "#590: with the snippet and the start-up block no longer install targets, a HOME without them has no drift in the 'paste wrapper' category, so a drift list no longer names it."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "\\b185(?= deny-floor)|\\b185(?=/185 )|(?<=/)185\\b",
+    "head": "\\b177(?= deny-floor)|\\b177(?=/177 )|(?<=/)177\\b",
+    "replace": "<N>",
+    "why": "#593 (the CLI native baseline PRD, slice 7a; ADR-0048, the owner's decision «Abrir o deny»): the eight `gh api -X|--method POST|PUT|PATCH|DELETE` entries left global/deny-floor.conf, so every count of the floor's rules this view prints moved by eight, the Claude Code and Kiro counts from 185 to 177 and the Codex prefix rules from 161 to 153. Only those counts, in the positions the floor lines print them, are read as <N> on both sides; every other word of each line is still compared, and test/render/gh-api.test.js holds that the floor lists no gh api write."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "\\b161(?=/161 )|(?<=/)161(?= prefix rules)",
+    "head": "\\b153(?=/153 )|(?<=/)153(?= prefix rules)",
+    "replace": "<N>",
+    "why": "#593 (the CLI native baseline PRD, slice 7a; ADR-0048, the owner's decision «Abrir o deny»): the eight `gh api -X|--method POST|PUT|PATCH|DELETE` entries left global/deny-floor.conf, so every count of the floor's rules this view prints moved by eight, the Claude Code and Kiro counts from 185 to 177 and the Codex prefix rules from 161 to 153. Only those counts, in the positions the floor lines print them, are read as <N> on both sides; every other word of each line is still compared, and test/render/gh-api.test.js holds that the floor lists no gh api write."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "head": "[^\\n]*no hand-kept Bash\\(gh api:\\*\\) deny[^\\n]*\\n",
+    "replace": "",
+    "why": "#593 (ADR-0048): install now reports the retirement of the owner's hand-kept `Bash(gh api:*)` deny, and on a settings file without one it prints `OK ... no hand-kept Bash(gh api:*) deny`. That one line is taken out of the head side; every other line is still compared, and test/render/gh-api.test.js holds the retirement, its backup and its restore."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "(?<=wide tier, )23(?= allow rules)|(?<=acceptEdits \\(user\\), )23(?= allow rules)",
+    "head": "(?<=wide tier, )22(?= allow rules)|(?<=acceptEdits \\(user\\), )22(?= allow rules)",
+    "replace": "<N>",
+    "why": "#593 (ADR-0048) and PR #618 finding P1: the wide-tier Claude Code allow list lost the `mhw milestone read` route (`mhw milestone` left the CLI), and the baseline's milestones allow is pinned to the repositories overlay/gh-api.conf names (the owner's route 2), so a run with --overlay=none renders no milestones allow and the wide count is one lower. The narrow-tier and Kiro counts are unchanged under --overlay=none for the same reason. Only the wide-tier Claude Code count is read as <N> on both sides; test/render/gh-api.test.js and test/render/allow-list.test.js hold the rules themselves."
   }
 ]
