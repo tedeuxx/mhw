@@ -132,6 +132,11 @@ of the problem each one solves, and aligned with the owner one item at a time.
   corrections, and rules not followed. It proposes a short list, each item citing a real artifact,
   and searches for an existing Issue first. It **opens nothing without the owner's confirmation**.
 - **Owner's answer:** it proposes, the owner opens.
+- **Built ([#441](https://github.com/tedeuxx/mhw/issues/441)):** `/session-lessons` reads only the
+  session's tracker artifacts (the owner's choice on 2026-12-05, *"Artefatos do tracker"*), never an
+  agent harness transcript, proposes at most three lessons each citing its artifact, searches the open
+  Issues first, and opens or posts nothing without the owner's confirmation of each item. *Written and
+  tested.*
 
 ### 3.7 Local test environment
 
