@@ -15,6 +15,12 @@
 //   8. orchestration SKILL.md: the session-end timing sentence cut    -> 'a session opened for no Issue ...' red
 //   9. worklog SKILL.md: the session-end timing sentence cut          -> 'a session opened for no Issue ...' red
 //  10. orchestration SKILL.md: 'keeps the timing above' cut           -> 'a session opened for no Issue ...' red
+//  11. orchestration SKILL.md: the close-line trigger back to 'when the session ends' -> same test red
+//  12. orchestration SKILL.md: the abrupt-end paragraph cut           -> same test red
+//  13. orchestration SKILL.md: the scratchpad pending-list sentence cut -> same test red
+//  14. orchestration SKILL.md: the no-usage-source sentence cut       -> same test red
+//  15. worklog SKILL.md: the abrupt-end sentence cut                  -> same test red
+//  16. worklog SKILL.md: the scratchpad sentence cut                  -> same test red
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -93,15 +99,32 @@ test('both homes state the same rule for the Issues that do not carry the total'
 });
 
 // Gate finding B1 (PR #637): in a session opened for no Issue the last Issue is unknown until the session
-// ends, so every event of that session waits for the end; one opened for an Issue keeps its timing.
-test('a session opened for no Issue posts its events when it ends, in both homes', () => {
+// closes, so every event of that session waits for the close; one opened for an Issue keeps its timing.
+// Lens finding (PR #637, at 613723e): "when the session ends" has no observable trigger, so the trigger is
+// the session-close line; an abrupt end posts nothing; the pending list survives compaction in a scratchpad.
+test('a session opened for no Issue posts its events before its close line, in both homes', () => {
   const orchestration = flatten(section());
-  for (const clause of ['**In a session opened for no Issue, post all of its events when the session ends**',
+  for (const clause of [
+    '**In a session opened for no Issue, post all of its events before your session-close line (`Objective reached:` or what is left)**',
     'the total goes on the last Issue whose work ended, read at that moment',
-    'A session opened for an Issue keeps the timing above.']) assert.ok(orchestration.includes(clause), 'orchestration: ' + clause);
+    'record it in a scratchpad file of pending Issues, so the list survives compaction',
+    'A session opened for an Issue keeps the timing above.',
+    '**A session that ends without that close line posts nothing for any of its Issues**',
+    'Compaction and resume are not an end',
+    'A surface with no usage source records `unavailable` with every number null.',
+  ]) assert.ok(orchestration.includes(clause), 'orchestration: ' + clause);
   const numbers = flatten(WORKLOG.slice(WORKLOG.indexOf('**What the numbers are'), WORKLOG.indexOf('## Step 1')));
-  for (const clause of ['**A session opened for no Issue posts all of its events when the session ends**',
-    'the total on the last Issue whose work ended, read at that moment']) assert.ok(numbers.includes(clause), 'worklog: ' + clause);
+  for (const clause of [
+    '**A session opened for no Issue posts all of its events before its session-close line (`Objective reached:` or what is left)**',
+    'the total on the last Issue whose work ended, read at that moment',
+    'records each pending Issue in a scratchpad file as that Issue\'s work ends, so the list survives compaction',
+    'A session that ends without the close line (terminal closed, process killed) posts nothing for any of its Issues',
+    'compaction and resume are not an end',
+  ]) assert.ok(numbers.includes(clause), 'worklog: ' + clause);
+  // The retired trigger, which no agent can observe, is gone from both homes.
+  for (const [name, text] of [['orchestration', orchestration], ['worklog', numbers]]) {
+    assert.ok(!text.includes('when the session ends'), name + ': the unobservable trigger is back');
+  }
 });
 
 test('autonomy points at the section', () => {

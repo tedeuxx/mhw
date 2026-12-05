@@ -25,8 +25,11 @@ dispatched work for*.
 what the session consumed up to the moment you read it. If one session worked on more than one Issue,
 record the total on the Issue it was opened for (when it was opened for none, on the last Issue whose
 work ends in it) and say so in `evidence`; never split a total by guess. **A session opened for no
-Issue posts all of its events when the session ends**, the total on the last Issue whose work ended,
-read at that moment; until then the holder is not known.
+Issue posts all of its events before its session-close line (`Objective reached:` or what is left)**,
+the total on the last Issue whose work ended, read at that moment; until then the holder is not known.
+It records each pending Issue in a scratchpad file as that Issue's work ends, so the list survives
+compaction. A session that ends without the close line (terminal closed, process killed) posts nothing
+for any of its Issues; compaction and resume are not an end.
 Each other Issue gets its event with `usage_provenance: unavailable` and every number null, naming in
 `evidence` the Issue that carries the total.
 A number the harness did not show is never estimated and never written as zero:

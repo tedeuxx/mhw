@@ -80,7 +80,7 @@ A `checkpoint`, `handoff` or `outcome` event may carry one `usage` object: what 
 
 | field | what goes in it | bound |
 |---|---|---|
-| `usage_provenance` | `native` when the numbers come from the harness's own report, `unavailable` when the harness exposes none for the session, or (since mhw#556) when the session's total is recorded on another Issue, so none is attributable to this one | required; one of the two |
+| `usage_provenance` | `native` when the numbers come from the harness's own report, `unavailable` when the harness exposes none for the session, or (since mhw#556) when the session's total is recorded on another Issue, so none is attributable to this one; one of the two values | required |
 | `model` · `effort` | the model and effort identifiers the harness shows | a fixed identifier (letters, digits, `.`, `_`, `:`, `-`; at most 64 characters, no spaces) or null |
 | `tokens_input` · `tokens_output` | token counts | a non-negative integer or null |
 | `credits` | the harness's credit count | a non-negative number or null |

@@ -208,7 +208,7 @@ how this loop applies it is in `agents-configuration`.
 
 **Commandment 8 (mhw#556): every Issue you dispatch work for gets one worklog event carrying `usage`,
 posted by you.** When the work you dispatched on an Issue ends in this session (its merge request merged
-or sent back, the Issue handed off, or the session ending with the Issue still open), record it with the
+or sent back, the Issue handed off, or your session closing with the Issue still open), record it with the
 `worklog` skill: read the usage from your agent harness's own session log, write the event with persona
 `orchestrator`, check it, and post it on that Issue. `mhw worklog prepare-event`, which the Issue's
 acceptance criterion names, left the CLI at mhw#594; the `worklog` skill replaced it. A dispatched agent
@@ -218,13 +218,18 @@ it is not attributable.
 **One session total, on one Issue, never split.** The harness reports a running total for the whole
 session, so the total goes on one Issue only: the one the session was opened for or, when it was opened
 for none, the last Issue whose work ends in it. **In a session opened for no Issue, post all of its
-events when the session ends**, not as each Issue's work ends: only then is the last Issue known, so
-the total goes on the last Issue whose work ended, read at that moment. A session opened for an Issue
-keeps the timing above. Every other Issue you
+events before your session-close line (`Objective reached:` or what is left)**, not as each Issue's
+work ends: only then is the last Issue known, so the total goes on the last Issue whose work ended, read
+at that moment. As each Issue's work ends, record it in a scratchpad file of pending Issues, so the list
+survives compaction. A session opened for an Issue keeps the timing above. Every other Issue you
 dispatched work for in the same session gets its event with `usage_provenance: unavailable` and every
 number null, and its `evidence` names the Issue that carries the total. Here `unavailable` means that no
 number is attributable to that Issue. Never divide a total between Issues by guess, and never post the
-same total twice.
+same total twice. A surface with no usage source records `unavailable` with every number null.
+
+**A session that ends without that close line posts nothing for any of its Issues**: a terminal closed
+or a process killed leaves no event, and nothing recovers it. Compaction and resume are not an end; the
+session continues and still owes its events.
 
 **Nothing makes you do this.** It is an instruction: no hook, check or gate reads whether an Issue got
 its event, and a missing one shows only as partial usage coverage when the Issue's consumption is summed.
