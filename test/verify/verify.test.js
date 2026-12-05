@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { throwawayHome } from '../helpers/home.js';
+import { throwawayHome, harnessStubs } from '../helpers/home.js';
 import { CHECKS, MANUAL, render, exitCode, blockedBy, passed, FLOOR_PROBE } from '../../src/commands/verify.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -85,7 +85,9 @@ const manualLine = (out, item) => out.split('\n').find((l) => l.startsWith('MANU
 let installed = false;
 function installOnce() {
   if (installed) return;
-  const r = mhw(['install-user', '--managed-root=' + h.root]);
+  // Codex and Kiro present for the install (#580: it configures only the harnesses it finds); verify then runs
+  // on its own PATH, with or without its codex stub.
+  const r = mhw(['install-user', '--managed-root=' + h.root], { PATH: harnessStubs(path.join(h.dir, 'harness-bin')) + ':' + BASE_PATH });
   assert.equal(r.code, 0, r.out + r.err);
   installed = true;
 }
