@@ -130,8 +130,12 @@ describe('scrum-master reads the tracker read-only (#437)', () => {
       'agents/developer.md', 'agents/quality-assurance.md', 'agents/tech-lead.md', 'skills/agents-configuration/SKILL.md',
       'skills/sprint-planning/SKILL.md', 'skills/sprint-retrospective/SKILL.md'];
     for (const f of files) {
-      for (const para of unstruckParagraphs(src(f))) {
-        if (!para.includes('scrum-master') && f !== 'agents/scrum-master.md') continue;
+      // A paragraph that names the profile, and every paragraph of a section headed by it (a persona's
+      // section about it says "It holds ..." without the name).
+      const sections = read(src(f)).split(/\n(?=## )/).filter((sec) => sec.split('\n')[0].includes('scrum-master'));
+      const inSection = sections.flatMap((sec) => sec.split('\n\n').map((p) => flatten(p).replace(/~~.*?~~/g, '')));
+      for (const para of [...unstruckParagraphs(src(f)), ...inSection]) {
+        if (!para.includes('scrum-master') && !inSection.includes(para) && f !== 'agents/scrum-master.md') continue;
         for (const stale of ['holds **no tools at all**', 'holds no tools', 'holds no `Bash`', 'tool-less profile rank',
           'You hold `tools: []`', 'You are shown a pool; you cannot query one']) {
           assert.ok(!para.includes(stale), f + ': ' + stale);
