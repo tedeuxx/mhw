@@ -10,9 +10,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-// The entries on the hook path: what a harness hook runs (`mhw hook prompt` will enter here) and what
-// npm runs at install time, before the package's own dependencies are guaranteed to be there.
-export const CORE_ENTRIES = ['bin/mhw.js', 'bin/postinstall.js'];
+// The entries on the hook path: what a harness hook runs (`mhw hook prompt` will enter here). npm runs no
+// script of mhw at install time since #584 removed the postinstall.
+export const CORE_ENTRIES = ['bin/mhw.js'];
 /** A repository-relative path with POSIX separators, the same on every OS. @param {string} f */
 const posix = (f) => path.relative(ROOT, f).split(path.sep).join('/');
 const ALLOWED_PACKAGES = new Set(/** @type {string[]} */ ([]));
