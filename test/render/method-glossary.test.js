@@ -115,7 +115,7 @@ test("another re-asks the same question with new options and keeps the queue (#4
   for (const text of [brief, read("method/glossary.md")]) assert.ok(!/pending the owner.s answer/i.test(text));
 });
 
-test("the glossary claims no built tour, a true deny floor and the README evidence levels (#431, copy lens on PR #630)", () => {
+test("the glossary strikes the unbuilt-tour claim, a true deny floor and the README evidence levels (#431, copy lens on PR #630; #432)", () => {
   const glossary = read("method/glossary.md");
   const adr = read("docs/adr/0013-hitl-escalation-calibration.md");
   // Whitespace is collapsed first: the claim can wrap across a line break.
@@ -123,8 +123,10 @@ test("the glossary claims no built tour, a true deny floor and the README eviden
     assert.ok(!/\/welcome`?,? (the tour of #432 \(first-run tour\), )?renders/.test(text), "a present-tense tour claim");
     assert.ok(!/\(#432, `\/welcome`\) renders/.test(text), "a present-tense tour claim");
   }
-  assert.ok(glossary.includes("is not built yet"));
-  assert.ok(adr.includes("that tour is not built."));
+  // #432 built the tour: the not-built claims stand struck, and the live text names the generator.
+  assert.ok(glossary.includes("it is not built yet\n([#431 (conversation rules)](https://github.com/tedeuxx/mhw/issues/431)).~~"));
+  assert.ok(adr.includes("~~that tour is not built.~~"));
+  for (const text of [glossary, adr]) assert.ok(text.includes("node src/render/welcome.js"));
   const rows = new Map(table(section(glossary, "Loop terms")).map((r) => [r[0], r]));
   const floor = rows.get("deny floor");
   assert.ok(floor && floor[1].includes("command prefixes and credential files") && floor[1].includes("Current state"));

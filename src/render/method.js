@@ -384,12 +384,13 @@ function need(fields, k, where) {
   return value;
 }
 
-// The front-matter fields each source kind may carry. Any other field stops the render: a field the
-// renderer does not read would otherwise be ignored without a word (#524 removed deprecated-aliases).
+// The front-matter fields each source kind may carry. Any other field stops the render: a field nothing
+// reads would otherwise be ignored without a word (#524 removed deprecated-aliases). A command's `example`
+// is not rendered into any carrier: the first-run tour reads it (src/render/welcome.js, #432).
 /** @type {Record<string, Set<string>>} */
 export const FIELDS = {
   skills: new Set(['name', 'description', 'purpose']),
-  commands: new Set(['name', 'description', 'purpose', 'argument-hint']),
+  commands: new Set(['name', 'description', 'purpose', 'argument-hint', 'example']),
   agents: new Set(['name', 'description', 'purpose', 'tools', 'disallowed-tools', 'skills']),
 };
 

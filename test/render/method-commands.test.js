@@ -31,6 +31,8 @@ const REQUIRED = {
   // #522 (owner, 2026-11-20): one bounded refinement pass, one confirmation, then the handoff.
   'backlog-grooming': [...SHARED, '## When to use', '## The shape: unattended, then ONE confirmation, then the writes', '## Steps',
     '### 6 · ONE owner activation, before any write', '### 8 · Hand off to sprint-planning', '## What nothing enforces'],
+  // #432: the first-run tour; the generated block is the last section.
+  welcome: [...SHARED, '## How to show it', '## Where the tour comes from', '## The tour'],
 };
 // The four rites moved from the plugin at #130 and became skills on 2026-10-26 ("para mim sao skills").
 /** @type {Record<string, string[]>} */
@@ -71,6 +73,12 @@ const PHRASES = {
     '`docs/backlog-grooming/<YYYY-MM-DD>.md`', 'verbatim', '**No comment, label, edit or close happens before step 6.**', '## Consolidated from #N',
     "grep -F -- '<line>'", '/blob/<commit SHA>/', '`quality-assurance` dispatches, the median', '`loop-mode-repos`',
     '**This command creates no milestone and admits nothing to one**', '`/sprint-planning <iteration title>`', '--body-file'],
+  // #432: it writes nothing, and the tour reaches every carrier with its glossary.
+  welcome: ['It writes no file, edits nothing and changes no setting.', 'It runs no tool', 'It posts nothing',
+    '<!-- welcome:tour:begin', '#### Loop terms', '| canary |', '**Example:** `/what-else`',
+    // The main session's decision on PR #633, from the overlay's language rule: cards in the owner's language.
+    'present the cards in that language, keeping every command name, every example and every\n  glossary term verbatim',
+    'With no overlay language, print the tour as generated.'],
 };
 
 /** A throwaway home with method/ rendered into it. */

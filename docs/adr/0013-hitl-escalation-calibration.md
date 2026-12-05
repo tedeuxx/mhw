@@ -333,7 +333,9 @@ the stem"*. The owner made #431 (conversation rules) `ready` at the 2026-11-22 g
 - The effect of «another» is the owner's decision of 2026-12-05 ([PR #630 (conversation rules), his comment](https://github.com/tedeuxx/mhw/pull/630#issuecomment-7440813560)): *"Novas opções"*. The agent asks the same question again with three options different from those already offered, and does not move on to the next pending item.
 - A versioned glossary of loop terms, English beside Brazilian Portuguese, at `method/glossary.md`.
   A first-run tour, `/welcome`, is planned in #432 (first-run tour) to render it without authoring
-  it; that tour is not built.
+  it; ~~that tour is not built.~~ *(Struck at #432 (first-run tour): the tour is written and tested, generated
+  from the command sources and this glossary by `node src/render/welcome.js`; it is installed only with
+  the method, `mhw install --method`.)*
 - Where the owner-language words load from: the generated owner overlay. A profile that selects
   `conversation.owner_words: "localized"` gets one line naming the six words in its language
   (`OWNER_WORDS` in `src/commands/profile.js`; Brazilian Portuguese only), appended to every
