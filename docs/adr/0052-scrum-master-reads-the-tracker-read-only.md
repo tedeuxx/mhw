@@ -123,8 +123,19 @@ refusing `gh`'s output programs in the 2.x token, the same way `--o` is refused:
 cluster holding `q` or `t` (`-q`, `-qenv`, `-t`, `-tx`, `-cq`) and a long option starting `--jq` or
 `--t` (`--jq=…`, `--jq …`, `--template=…`, `--template …`), while `--json` still passes. The refusal
 applies to every prefix; on `git` it also refuses `-t` and `--topo-order`, which is the safe direction.
-V3 denies `*--jq*`, `*--t*`, `* -q*` and `* -t*`; its globs see no short-option cluster, so `-cq` is
-denied in 2.x only — the same blocklist weakness named above. The suite holds these spellings and the
+V3 denies `*--jq*`, `*--t*`, `* -q*` and `* -t*`.
+
+**A fourth finding at `03f8a2e`, measured by the lens:** V3 globs see no short-option cluster, so the
+rendered V3 rules allowed `gh pr view … --json number -cq env.HOME` and `-cqenv`, and the first printed
+`HOME`. Fixed by one more V3 deny glob scoped to the `gh` prefixes, `gh * -*q*`: deny overrides allow,
+so any `gh` command with a `q` anywhere after a `-` is refused (`-cq`, `-cqenv`, `-q`, `--jq`), while
+`--json number,title`, `--limit 200`, `--repo o/r` and `-L200` still pass. **Its cost, named:** it also
+refuses honest reads whose argument after a `-` carries a `q`, such as `--json reviewRequests`; that
+refusal is visible (Kiro denies, the agent sees it and names the read in *What I could not see*), never
+silent. **No `-*t*` twin is rendered**, because it would refuse `--state`, `--limit` and `title`, so
+the template refusal on V3 stays partial: a cluster such as `-ct` passes V3. That a Go template can read
+the environment the way jq's `env` does is an unmeasured hypothesis; the 2.x token refuses `-t`
+clusters either way. The suite holds these spellings and the
 `=` and space variants; restoring the previous token turns it red.
 
 The remaining prefixes' own flags were read from `gh` help: none writes a file (`--web` opens a

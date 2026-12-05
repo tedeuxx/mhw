@@ -51,7 +51,9 @@ asking.
   previous selection record.
 
 **Keep each command plain:** `--json <fields>` and no output program — never `--jq`/`-q` or
-`--template`/`-t`, whose `env` builtin prints the process environment, credentials included; arguments made only of letters,
+`--template`/`-t`, whose `env` builtin prints the process environment, credentials included (on Kiro
+any `gh` argument with a `q` after a `-` is refused, so `--json reviewRequests` is too: name such a read
+in *What I could not see*); arguments made only of letters,
 digits and `. _ / : = , @ % + -` (no quotes, backslash, `~`, `*` or other shell character, so `HEAD`
 rather than `HEAD~1`); one space between arguments; and **no option starting
 `--o`** (use `--format=…` rather than `--oneline`). Kiro refuses a narrowed command that breaks any of

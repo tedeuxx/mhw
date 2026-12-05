@@ -711,8 +711,11 @@ export function kiroAgent(a, name, stamp, kiroSkills, platform, resource = null)
     const token = '(?:' + head + arg + '*|-' + shortCh + '+|--?|--' + longHead + arg + '*|--j(?:' + notQ + arg + '*)?)';
     const re = (/** @type {string} */ c) => '^' + c + '( ' + token + ')*$';
     const globs = a.shell.flatMap((c) => [c, c + ' *']);
-    // V3 globs see whole words only: a short cluster such as -cq is not denied here (ADR-0052).
-    const refused = [...KIRO_REFUSED.map((c) => '*' + c + '*'), '*--o*', '*--jq*', '*--t*', '* -q*', '* -t*'];
+    // A V3 glob cannot parse a short-option cluster, so 'gh * -*q*' refuses any gh command with a "q" after
+    // a "-" (-cq, -cqenv, -q, --jq; #635 lens, measured). It also refuses honest reads such as
+    // --json reviewRequests, visibly. No '-*t*' twin: it would refuse --state, --limit and title. So the
+    // template refusal stays partial on V3 (ADR-0052).
+    const refused = [...KIRO_REFUSED.map((c) => '*' + c + '*'), '*--o*', '*--jq*', '*--t*', '* -q*', '* -t*', 'gh * -*q*'];
     doc.set('toolsSettings', new Map([['execute_bash', new Map(/** @type {Array<[string, unknown]>} */ ([
       ['allowedCommands', a.shell.map(re)], ['denyByDefault', true], ['autoAllowReadonly', false]]))]]));
     // V3: allow the prefixes; deny every other command; and deny, by construction, a command carrying a

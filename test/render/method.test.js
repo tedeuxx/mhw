@@ -927,7 +927,7 @@ describe('render', () => {
         // The #635 lens at be443c8: gh's jq and template programs print the environment (env.HOME measured).
         'gh issue list --json number --jq env', 'gh issue list --json number --jq=env', 'gh issue list --json number -q env',
         'gh issue list --json number -qenv', 'gh issue view 1 --json body --template=x', 'gh issue view 1 --json body --template x',
-        'gh pr list --json number -t x', 'gh pr list --json number -tx', 'gh pr view 1 --json body -cq env'];
+        'gh pr list --json number -t x', 'gh pr list --json number -tx', 'gh pr view 1 --json body -cq env', 'gh pr view 1 --json body -cqenv'];
       for (const c of WRITES) assert.ok(!allowed(c), name + ': ' + c);
       // V3, read the documented way: deny wins over allow; a glob '*' matches any run of characters.
       const glob = (/** @type {string} */ g) => new RegExp('^' + g.split('*').map((p) => p.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[\\s\\S]*') + '$');
@@ -938,10 +938,12 @@ describe('render', () => {
         return effects.includes('deny') ? 'deny' : effects.includes('allow') ? 'allow' : 'none';
       };
       for (const c of a.shell) assert.equal(v3(c + ' --repo o/r --json number'), 'allow', c);
+      // the gh 'q' glob still lets the ordinary reads through (#635 lens)
+      assert.equal(v3('gh issue list --repo o/r --json number,title,labels,milestone --limit 200 -L200 -s open'), 'allow');
+      assert.equal(v3('gh pr list --repo o/r --json number,headRefName --state open'), 'allow');
       // V3 splits a compound command and parses spacing itself, so those two shapes are 2.x-only checks here;
       // and a V3 glob cannot name a literal '*', so that one is left to the 2.x allowlist (ADR-0052).
-      // and a V3 glob sees no short-option cluster, so -cq is a 2.x-only check (ADR-0052).
-      for (const c of WRITES.filter((w) => !w.includes(';') && !w.includes('  ') && !w.includes('*') && !w.includes(' -cq '))) {
+      for (const c of WRITES.filter((w) => !w.includes(';') && !w.includes('  ') && !w.includes('*'))) {
         assert.equal(v3(c), 'deny', name + ' V3: ' + c);
       }
       assert.deepEqual(doc.permissions.rules.map((/** @type {any} */ r) => [r.capability, r.effect]),
