@@ -1,12 +1,13 @@
-// runtime-guard (#502, S32 of #470, ADR-0045): mhw runs one runtime, Node. This check fails while the
+// runtime-guard (#502, S32 of #470, ADR-0050): mhw runs one runtime, Node. This check fails while the
 // tracked tree holds a program for another one, or a workflow runs one:
 //   1. any tracked file named *.py, *.sh, *.bash, *.zsh, *.ps1, *.psm1 or *.psd1 (case-insensitive);
 //   2. any tracked regular file whose first line is a #! naming sh, bash, dash, zsh, ksh, python (any
 //      version), pwsh or powershell, directly or through env (the extension glob alone fails open on an
 //      extensionless script, such as ./mhw and global/security.test.stub once were);
-//   3. any line of .github/workflows/*.yml or *.yaml that uses actions/setup-python, or names python, pip,
-//      pwsh, powershell or bump-my-version as a word (comment lines are skipped).
-// The bound of 3, stated in ADR-0045: a `run:` block still runs in the runner's own shell (bash on Linux and
+//   3. any line of .github/workflows/*.yml or *.yaml, or of a tracked action.yml or action.yaml anywhere (a
+//      composite action's steps run on the caller's runner, #592), that uses actions/setup-python, or names
+//      python, pip, pwsh, powershell or bump-my-version as a word (comment lines are skipped).
+// The bound of 3, stated in ADR-0050: a `run:` block still runs in the runner's own shell (bash on Linux and
 // macOS, pwsh by default on Windows), so a `shell:` key that selects that shell is not an invocation and is
 // not flagged. What a step's shell runs is checked; which shell the runner provides is not.
 // The exceptions are an explicit list, .github/runtime-guard-allowance.json, each with its reason. An entry
@@ -98,6 +99,14 @@ export function lineFinding(line) {
   return m ? 'names ' + m[1] : '';
 }
 
+/**
+ * Whether a tracked path holds steps the runner runs: a workflow, or a composite action's metadata file.
+ * @param {string} rel
+ */
+export function isWorkflow(rel) {
+  return /^\.github\/workflows\/[^/]+\.ya?ml$/.test(rel) || /(?:^|\/)action\.ya?ml$/.test(rel);
+}
+
 /** The tracked files of root, or null when git cannot list them. @param {string} root */
 export function tracked(root) {
   const git = onPath('git', process.env);
@@ -147,7 +156,7 @@ export function check(root, allowance, files) {
   }
   /** @type {Map<string, number>} */
   const lineHits = new Map(allowance.workflow_lines.map((e) => [e.path + '\0' + e.line.trim(), 0]));
-  const workflows = files.filter((f) => /^\.github\/workflows\/[^/]+\.ya?ml$/.test(f));
+  const workflows = files.filter(isWorkflow);
   for (const wf of workflows) {
     const lines = fs.readFileSync(path.join(root, wf), 'utf8').split(/\r?\n/);
     lines.forEach((line, i) => {

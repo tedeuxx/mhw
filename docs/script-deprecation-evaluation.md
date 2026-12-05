@@ -96,7 +96,7 @@ Measured by searching the tree for each script's name, test files and decision r
 | --- | --- | --- | --- | --- | --- |
 | ~~`global/mcp/mcp_render.py`~~ `mhw mcp render`, `src/render/mcp.js` (Node since #484) | Renders the policy MCP servers into each agent harness, checking credential names. | `install.sh`, `workstation.py`. | Each agent harness's MCP configuration is the native target (documented). No cross-harness sync from one source (assumed). | One MCP definition for all agent harnesses ([ADR-0017](adr/0017-single-source-mcp-with-secret-indirection.md)). | **keep** |
 | ~~`global/mcp/mcp_active.py`~~ `src/commands/mcp-active.js` (Node since #485) | Turns off every MCP server outside the declared active set, through each agent harness's own switch. | `mhw mcp render --active` on every install, check and uninstall (it runs this file with python3 until #485, and this file reaches the renderer through `src/render/mcp.js --lib`). | It writes the native switches: Cx `enabled = false`, CC `deniedMcpServers`, K `"disabled": true` (per the script; documented). The Claude desktop app has no per-server switch. | The active set ([ADR-0041](adr/0041-mcp-active-set-native-switch-off-per-harness.md)). | **keep** |
-| ~~`global/mcp/mcp_connect.py`~~ `src/commands/mcp-connect.js` (Node since #485) | Opt-in probe: starts each active server as each agent harness would and reports whether it answers, never printing a value. | `mhw status --mcp-connect`. | Partial. CC `claude mcp list` reports server health (documented). K lists loaded servers with `/mcp` (documented). Cx `codex mcp list` lists configuration; a health check is not documented (assumed absent). | One uniform, value-free check across all three; the "needs login" distinction. | **keep as the exception** (gap: Cx) |
+| ~~`global/mcp/mcp_connect.py`~~ `src/commands/mcp-connect.js` (Node since #485) | Opt-in probe: starts each active server as each agent harness would and reports whether it answers, never printing a value. | ~~`mhw status --mcp-connect`~~ `mhw mcp check` (since v11, #595). | Partial. CC `claude mcp list` reports server health (documented). K lists loaded servers with `/mcp` (documented). Cx `codex mcp list` lists configuration; a health check is not documented (assumed absent). | One uniform, value-free check across all three; the "needs login" distinction. | **keep as the exception** (gap: Cx) |
 | ~~`global/mcp/mcp-launch.sh`~~ `mhw mcp launch` (Node since #483) | Starts an MCP server with its secret read from the keychain. | MCP configuration rendered by `mhw mcp render`; `mcp_connect.py`. | MCP configuration expands environment variables (CC documented; Cx and K assumed). That reads the process environment, not the keychain. | Secrets never at rest in configuration or the shell environment. | **keep as the exception** (no native keychain read) |
 | `global/chrome_debugging.py` | Sets Chrome's remote-debugging preference so the `chrome-devtools` server can attach, only when Chrome is not running. | `install.sh`, `workstation.py`. | None in any agent harness: it is a browser preference. The alternative is the owner's own click at `chrome://inspect`, which the owner chose to automate (#224). | The automatic setup the owner asked for. | **keep as the exception** |
 
@@ -144,6 +144,18 @@ form is `src/lib/confine.js`. The rows stay as this evaluation read them.*
 were kept and then moved, not removed: they are `mhw worklog` and `mhw launch-line` in Node
 (`src/commands/worklog.js`, `src/commands/launch-line.js`), with the same output, and the Python files
 are deleted, `confine.py` with them (its last importers). The rows stay as this evaluation read them.*
+
+*Amended 2026-11-24 ([#594](https://github.com/tedeuxx/mhw/issues/594)): `mhw worklog` left the CLI
+(CLI native baseline PRD, section 5) and `src/commands/worklog.js` is deleted. The method's `worklog`
+skill reads each agent harness's own session log and posts the event; the contract stays
+`method/scripts/worklog-contract/event.schema.json`. The rows stay as this evaluation read them.*
+
+*Amended 2026-11-24 ([#599](https://github.com/tedeuxx/mhw/issues/599)): `mhw launch-line` and
+`mhw funnel-review` left the CLI (CLI native baseline PRD, section 5); `src/commands/launch-line.js` and
+`src/commands/funnel-review.js` are deleted, with the S07 goldens, the funnel-review fixtures and its
+store contract. `/handoff` writes the launch command itself (or names the harness's native resume) and
+`/funnel-review` writes the report, each figure citing its source line. The rows stay as this
+evaluation read them.*
 
 *Amended 2026-11-19 ([#477](https://github.com/tedeuxx/mhw/issues/477)): `rite-cadence.py`, kept as the
 exception below, was moved, not removed: it is `mhw rite-cadence` in Node

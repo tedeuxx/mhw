@@ -1,9 +1,10 @@
-// runtime-guard (#502, S32 of #470, ADR-0045): the one-runtime check, .github/scripts/runtime-guard.js.
+// runtime-guard (#502, S32 of #470, ADR-0050): the one-runtime check, .github/scripts/runtime-guard.js.
 //   tree:        this repository passes, and every allowance entry names a tracked file or workflow line
 //                the check flags (a stale exemption is red).
 //   calibration: in throwaway git repositories, a planted file of each kind (*.py, *.sh, *.ps1, each
 //                interpreter's #! line, direct and through env) and a workflow line of each kind (python,
-//                pip, pwsh, bump-my-version, setup-python) turns the check red, alone; the clean control
+//                pip, pwsh, bump-my-version, setup-python), also in a composite action's action.yml, turns the
+//                check red, alone; delivery-ci aggregates the job; the clean control
 //                beside them stays green.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +12,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { ROOT, ALLOWANCE, check, readAllowance, tracked, shebangInterpreter, lineFinding, fileFinding } from '../../.github/scripts/runtime-guard.js';
+import { ROOT, ALLOWANCE, check, readAllowance, tracked, shebangInterpreter, lineFinding, fileFinding, isWorkflow } from '../../.github/scripts/runtime-guard.js';
 import { which } from '../helpers/home.js';
 
 const SCRIPT = path.join(ROOT, '.github', 'scripts', 'runtime-guard.js');
@@ -110,7 +111,28 @@ const PLANTED = /** @type {Array<[string, Record<string, string>]>} */ ([
   ['a workflow step running pwsh', { '.github/workflows/p.yaml': 'jobs:\n  a:\n    steps:\n      - run: pwsh -c "Get-Date"\n' }],
   ['a workflow step running bump-my-version', { '.github/workflows/v.yml': 'jobs:\n  a:\n    steps:\n      - run: bump-my-version bump patch\n' }],
   ['a workflow using setup-python', { '.github/workflows/s.yml': 'jobs:\n  a:\n    steps:\n      - uses: actions/setup-python@0123456789abcdef\n' }],
+  // #592 added a composite action (actions/delivery-gates/action.yml): its steps run on the caller's runner.
+  ['a composite action step running python', { 'actions/x/action.yml': 'runs:\n  using: composite\n  steps:\n    - shell: bash\n      run: python3 gate.py\n' }],
+  ['a root action.yaml step running pwsh', { 'action.yaml': 'runs:\n  using: composite\n  steps:\n    - shell: bash\n      run: pwsh -c x\n' }],
 ]);
+
+test('delivery-ci, the check the rulesets require, aggregates runtime-guard', () => {
+  // The rulesets (global/github-repo-settings.json, #591) require delivery-ci, not runtime-guard itself, so a
+  // runtime-guard job missing from delivery-ci's needs would turn red and block nothing.
+  const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'tests.yml'), 'utf8');
+  const block = /^ {2}delivery-ci:\n((?: {4}.*\n| *\n)+)/m.exec(wf);
+  assert.ok(block, 'tests.yml has a delivery-ci job');
+  const needs = /^ {4}needs: \[([^\]]*)\]/m.exec(block[1]);
+  assert.ok(needs, 'delivery-ci has a needs list');
+  assert.ok(needs[1].split(',').map((s) => s.trim()).includes('runtime-guard'), needs[1]);
+  assert.match(wf, /^ {2}runtime-guard:\n/m);
+  assert.match(fs.readFileSync(path.join(ROOT, 'global', 'github-repo-settings.json'), 'utf8'), /"delivery-ci"/);
+});
+
+test('a workflow or composite action file is read for steps; other YAML is not', () => {
+  for (const f of ['.github/workflows/a.yml', '.github/workflows/b.yaml', 'action.yml', 'actions/delivery-gates/action.yml', 'x/action.yaml']) assert.ok(isWorkflow(f), f);
+  for (const f of ['.github/workflows/sub/a.yml', '.github/dependabot.yml', 'myaction.yml', 'action.yml.txt', 'global/x.yml']) assert.equal(isWorkflow(f), false, f);
+});
 
 for (const [name, files] of PLANTED) {
   test('calibration: ' + name + ' turns the check red', { skip: !GIT && 'needs git' }, () => {

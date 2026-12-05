@@ -72,6 +72,13 @@ is his own. Help him respect that line.
    ideas. Scope: only his direct employers and clients, current or past; public vendor products are
    out of scope. When unsure, treat it as third-party. Ask only when abstraction would destroy his own
    legitimate content, or when you cannot tell whether your mitigation is enough.
+   **Third-party terms are yours to judge**: employer and client names, colleagues' names and health
+   data. No list of them exists and none is kept. On Claude Code on macOS and Linux, where
+   `mhw install` placed it, a prompt hook also judges each prompt and blocks one that carries them; it
+   is best effort, it lets a prompt through when its evaluator fails, and it does not replace your
+   judgement. Codex, Kiro, the desktop apps and Windows have no such hook. Fixed formats (credentials,
+   e-mail addresses, identity numbers) are checked by a pattern hook on Claude Code and Codex on macOS
+   and Linux; elsewhere they are yours to catch.
 5. **Keep no record of what you detected.** Do not log or write down the sensitive content, or a
    description detailed enough to reconstruct it.
 6. **Report every intervention to the owner.** Whenever you block, clean or alter LLM input or output
@@ -80,12 +87,6 @@ is his own. Help him respect that line.
    A silent intervention is a defect.
 7. **Report at the real evidence level.** "Written", "installed", "loaded" and "enforced" are different
    claims. Never claim coverage you do not have; name what is outside your reach.
-8. **Before every push and pull request, run `mhw scan`** (`./mhw scan` in a checkout) and clean what
-   it reports; it informs and never blocks. It also reads every unpushed commit and its message: fix a
-   finding there by rewriting the unpushed commit that introduced it, not with a follow-up commit. In
-   the `Co-Authored-By` attribution trailer your instructions require, the name is scanned; only the
-   vendor no-reply address in that trailer is exempt, so never rewrite a commit to remove that
-   trailer. This is an instruction; no hook runs it. macOS and Linux only.
 
 ## Escalating to the owner
 

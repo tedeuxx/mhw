@@ -1,5 +1,5 @@
 {
-  "description": "The declared exceptions of the runtime-guard check (#502, S32 of #470, ADR-0045): mhw runs one runtime, Node, and .github/scripts/runtime-guard.js fails on any other runtime's program in the tracked tree or in a workflow. Each entry names one tracked file, or one exact workflow line, and why it is not mhw's own code. An entry the check would not flag, or that names nothing, is stale and fails the check (test/ci/runtime-guard.test.js).",
+  "description": "The declared exceptions of the runtime-guard check (#502, S32 of #470, ADR-0050): mhw runs one runtime, Node, and .github/scripts/runtime-guard.js fails on any other runtime's program in the tracked tree or in a workflow. Each entry names one tracked file, or one exact workflow line, and why it is not code mhw runs (a fixture, a consumer's command, or a test-only driver). An entry the check would not flag, or that names nothing, is stale and fails the check (test/ci/runtime-guard.test.js).",
   "files": [
     {
       "path": "global/project-policy/reference/fixture/container_tests.py",
@@ -12,6 +12,10 @@
     {
       "path": "global/project-policy/reference/fixture/stg_stand_in_tests.py",
       "reason": "The reference delivery template's sample STG stand-in tests (ADR-0015 lock 4, #246), run only inside the consumer's digest-pinned python container by reference-delivery-dry-run.yml. mhw never runs it."
+    },
+    {
+      "path": "test/helpers/pty-run.py",
+      "reason": "A test-only pseudo-terminal driver added by #590 after this check was written: the lifecycle suite runs `mhw install` on a real terminal through it (test/lifecycle/lifecycle.test.js, the RETURN-prompt arm), using CPython's standard pty module because Node has no built-in pty and #590 removed node-pty with the paste wrapper. It is never shipped (package.json files) and no mhw command runs it; the arm skips where python3 is absent. Declared rather than ported by #502 on 2026-12-05: replacing it (for example with script(1), whose flags differ between macOS and Linux) is unmeasured on the Linux runner, and is named in ADR-0050 as open."
     }
   ],
   "workflow_lines": [

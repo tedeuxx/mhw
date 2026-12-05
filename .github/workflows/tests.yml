@@ -1,4 +1,4 @@
-# Run the installer and hook suites, and shellcheck, on every PR into main or into the rc/next
+# Run the installer and hook suites, and the one-runtime guard, on every PR into main or into the rc/next
 # integration branch that slice PRs target (ADR-0013).
 # Every test writes only under $RUNNER_TEMP: throwaway HOMEs, never a real one.
 name: tests
@@ -22,8 +22,9 @@ jobs:
         run: |
           jq -e 'all(.[]; .result == "success")' <<< "$RESULTS"
 
-  # The job keeps its name because the delivery route reads the job list (src/commands/delivery.js) and the
-  # branch's history names it; it no longer runs shellcheck. #502 (S32 of #470, ADR-0045) removed that step
+  # The job keeps its name, which delivery-ci's needs and the branch's history carry (the delivery route that
+  # read the job list, src/commands/delivery.js, left the CLI at #591; the rulesets require delivery-ci); it no
+  # longer runs shellcheck. #502 (S32 of #470, ADR-0050) removed that step
   # and the Python compile check: runtime-guard below fails on any tracked shell, PowerShell or Python file,
   # so there is nothing left for either to check.
   shellcheck:
@@ -64,7 +65,7 @@ jobs:
           node --check mhw
           node --check .github/scripts/prod-canary.js
 
-  # #502 (S32 of #470, ADR-0045): mhw runs one runtime, Node. runtime-guard fails on any tracked *.py, *.sh or
+  # #502 (S32 of #470, ADR-0050): mhw runs one runtime, Node. runtime-guard fails on any tracked *.py, *.sh or
   # *.ps1 (and *.bash, *.zsh, *.psm1, *.psd1), on any tracked file whose #! line names sh, bash, dash, zsh,
   # ksh, python, pwsh or powershell (directly or through env), and on any workflow line that names python,
   # pip, pwsh, powershell or bump-my-version or uses setup-python, outside the explicit list
@@ -146,35 +147,10 @@ jobs:
           out=$(node --test --test-reporter=tap --test-name-pattern="real security binary" test/render/mcp.test.js) || { echo "$out"; exit 1; }
           echo "$out"
           echo "$out" | grep -E '^ *ok [0-9]+ - a keychain secret reaches only the server' | grep -vq SKIP
-      # #487: the live relay tests run a real wrapper between a pty the suite owns and a fake CLI, through
-      # the vendored node-pty: its macOS prebuilds from npm, and on Linux the pty.node node-pty-linux.yml
-      # built from the pinned source (ADR-0042). MHW_S16_LIVE_REQUIRED=1 turns a pty that does not load
-      # into a failure. Windows is not measured (D7): there the tests skip and the refusal tests run.
-      - name: S16 live relay through the vendored pty (macOS and Linux)
-        if: runner.os != 'Windows'
-        shell: bash
-        env:
-          TMPDIR: ${{ runner.temp }}
-          MHW_S16_LIVE_REQUIRED: "1"
-        run: |
-          node --test --test-name-pattern="^live" test/clipboard/paste-wrapper.test.js
-          node bin/mhw.js paste-wrapper check
-      # #488 (S17 of #470): add-term on a real pty (echo off, Ctrl+C, Ctrl+D, terminal modes restored).
-      # MHW_S17_LIVE_REQUIRED=1 turns a pty that does not load into a failure. The golden arm against the
-      # base revision's clipboard_guard.py retired when #488 merged and was deleted by #502 (S32 of #470).
-      - name: S17 add-term on a pty
-        if: runner.os != 'Windows'
-        shell: bash
-        env:
-          TMPDIR: ${{ runner.temp }}
-          MHW_S17_LIVE_REQUIRED: "1"
-        run: |
-          out=$(node --test --test-reporter=tap --test-name-pattern="^live" test/clipboard/hook.test.js) || { echo "$out"; exit 1; }
-          echo "$out"
-          # The two pty arms must have run.
-          for name in "live: add-term reads the term twice with nothing echoed" "live: Ctrl+C and Ctrl+D cancel add-term cleanly"; do
-            echo "$out" | grep -F "ok " | grep -F "$name" | grep -vq SKIP || { echo "SKIPPED or missing: $name"; exit 1; }
-          done
+      # #487 (S16 of #470) ran the paste wrapper's parity and live relay arms here, through the vendored
+      # node-pty; #590 removed the wrapper, its pty library and node-pty-linux.yml, and the steps with them.
+      # #488 (S17 of #470) ran add-term on a real pty here; #589 removed add-term, the term lists and the salt
+      # (third-party terms are judged by the model), and the step with them.
 
   # Issue #472: the git install route of ADR-0034 (`npm install -g github:...` is a git dependency to
   # npm), through git+file:// of a commit made from this checkout, into a throwaway prefix, cache and
@@ -255,7 +231,8 @@ jobs:
       # Evidence for Principle 1 (Issue #9): which POSIX sh runs the suites. On ubuntu /bin/sh is dash,
       # the strictest common POSIX sh; this step fails if that ever stops being true, so a green ubuntu
       # run is a dash run. On macOS /bin/sh is bash in POSIX mode.
-      # PR #146 lens H1: install writes the paste wrapper block into ${ZDOTDIR:-~}/.zshrc. Every suite
+      # PR #146 lens H1: install wrote the paste wrapper block into ${ZDOTDIR:-~}/.zshrc, and since #590 it
+      # removes one there. Every suite
       # below runs with ZDOTDIR exported to a sentinel outside its throwaway HOMEs, and SHELL set to zsh,
       # the worst case; the last step fails if anything was written there.
       - name: export a ZDOTDIR sentinel the suites must never write
@@ -290,16 +267,17 @@ jobs:
         run: node --test test/install/admin.test.js
       # Issues #57 and #67: ./mhw install, update and uninstall are Node since #495 (S24 of #470): their suites,
       # test/lifecycle/lifecycle.test.js and lifecycle-golden.test.js (throwaway HOMEs and admin roots, a pty
-      # arm for the RETURN prompt), run in the node job (npm test) and its S24 live step. The status view and
+      # arm for the RETURN prompt, driven by test/helpers/pty-run.py since #590), run in the node job (npm test) and its S24 live step. The status view and
       # the version key are Node since #493 (S22): test/status/*.test.js. check since #494 (S23): test/check/.
       # Issue #195: the merge-authority contract is Node since #494 (S23 of #470): the method's operational
       # copies against the canonical contract and mhw check --project=DIR against synthetic briefs,
       # test/check/merge-authority.test.js, in the node job (npm test) on all three OSes.
       # Issue #224: Chrome's remote-debugging key in Local State is Node since #480 (mhw chrome-debugging);
       # its suite, on fixture files only, runs in the node job (npm test, test/render/chrome-debugging.test.js).
-      # ADR-0035 decision 7: mhw scan, the outbound scan, is Node since #486 (S15 of #470); its suites
-      # (test/scan/, test/clean/) run in the node job (npm test) on all three OSes, on frozen goldens (#502
-      # deleted their live arms and the CPython recorder).
+      # ADR-0035 decision 7: the outbound scan is Node since #486 (S15 of #470), and since #600 a CI script,
+      # .github/scripts/outbound-scan.js (mhw scan left the CLI); its suites (test/scan/, test/clean/) run in
+      # the node job (npm test) on all three OSes, on frozen goldens (#502 deleted their live arms and the
+      # CPython recorder).
       # Issue #61, ADR-0032: the working-method renderer is Node since #489 (S18 of #470); its suite,
       # test/render/method.test.js (every rendered agent keeps its tool list and every rendered file its
       # provenance stamp, in throwaway HOMEs only), runs in the node job (npm test) on all three OSes.
@@ -314,12 +292,12 @@ jobs:
       # its text checks run on src/lib/clean.js directly): the workflow commands render on all three agent harnesses with their required
       # sections, Codex implicit invocation off (four since #196 removed /handover, five with #198's
       # /handoff); the sanitisation check on a synthetic fixture, kept after that removal because it never
-      # reads the command file. #198: each /handoff carrier defaults to its own agent harness, an explicit
-      # first-word target overrides it, mhw launch-line (launch-line.py until #476) prints one fenced block for the
-      # target, the block parses under sh, bash (and zsh where present) and carries the prompt (quotes,
-      # $, backticks, newlines) and the launch environment exactly, and no rendering token survives.
-      # #454: both /handoff templates (continuation and ask) and the fallback reach every carrier, and the
-      # ask template, filled, passes mhw launch-line for each target. Text checks plus one script run.
+      # reads the command file. #198: each /handoff carrier defaults to its own agent harness and states the
+      # first-word target table; since #599 (mhw launch-line left the CLI) the session writes the block, and
+      # the suite applies the quoting rule each carrier states to a synthetic prompt, which parses under sh,
+      # bash (and zsh where present) back to the prompt (quotes, $, backticks, newlines); no rendering token
+      # survives. #454: both /handoff templates (continuation and ask) and the fallback reach every carrier,
+      # and the ask template, filled, passes the stated checks. Text checks plus shell parses.
       # /need-me (owner, 2026-10-26): its headings and phrases reach every carrier; its source text (front matter included, markup stripped)
       # carries no four-option ceiling and names exactly three options; it confirms the owner-action label
       # before reading an empty list as zero, against the status reader's repository and label (owner-actions.js); and its
@@ -344,14 +322,16 @@ jobs:
       # #170: the scripts the moved rites run, with their own suites (moved from the plugin with them).
       # #128: the rite-cadence dater of session check 3, in throwaway git repositories.
       # #475: the milestone routes are Node now; their suite runs in the node job (npm test).
-      # #476: so are mhw worklog and mhw launch-line (test/method/worklog.test.js and the S05 goldens).
+      # #476: so was mhw launch-line (the S05 goldens) until it left the CLI at #599; mhw worklog was too
+      # until it left at #594 (test/method/worklog-skill.test.js holds the worklog skill that replaced it).
       # #477: so is rite-cadence (mhw rite-cadence, test/method/rite-cadence.test.js).
-      # #478: and mhw funnel-review (test/method/funnel-review.test.js and the S07 goldens). With both moved,
-      # the method scripts step had nothing left to run and was removed.
-      # ADR-0011, the paste filter: its prompt hook is Node since #488 (S17 of #470), src/commands/hook-prompt.js;
-      # its suites, test/clipboard/hook.test.js and hook-golden.test.js, run in the node job on all three
-      # OSes, and their live arms in that job's S17 step. The salt is a file since #488 (owner ruling,
-      # 2026-11-21), so no suite reads a Keychain for it any more.
+      # #478: and mhw funnel-review (the S07 goldens), until it left the CLI at #599; its rite's text is held
+      # by test/method/funnel-review.test.js. With both moved, the method scripts step had nothing left to
+      # run and was removed.
+      # ADR-0011, the paste filter: its prompt hook was Node since #488 (S17 of #470), src/commands/hook-prompt.js,
+      # until #600 removed it; the fixed-pattern check (src/hooks/pattern-check.js, #588) is the prompt hook
+      # now, with its suites in test/hooks/. add-term and its suites, the term lists and the salt left with #589;
+      # the third-party term check is a Claude Code prompt hook (src/render/term-judge.js, test/render/).
       # ADR-0017: the MCP renderer is Node since #484 (S13 of #470), src/render/mcp.js; its suites,
       # test/render/mcp.test.js and test/render/mcp-golden.test.js, run in the node job on all three OSes, on
       # the Node security stub; the one real-binary arm runs in the node job on macOS only, by opt-in.
@@ -468,7 +448,7 @@ jobs:
   # USERPROFILEs under RUNNER_TEMP only. The runner's git checks out with core.autocrlf=true, so this also
   # exercises a CRLF source tree. No PowerShell runs mhw any more; the S27 live parity step against the base
   # revision's install.ps1 retired when #497 merged and was removed by #502 (S32 of #470). The npm package
-  # step below keeps `shell: pwsh`, the Windows runner's own shell (ADR-0045 states that bound).
+  # step below keeps `shell: pwsh`, the Windows runner's own shell (ADR-0050 states that bound).
   windows:
     runs-on: windows-latest
     permissions:
@@ -544,7 +524,7 @@ jobs:
           if ($LASTEXITCODE) { Fail "mhw check exited $LASTEXITCODE" }
           $st = @(& $mhw status)
           if ($LASTEXITCODE) { Fail "mhw status exited $LASTEXITCODE" }
-          if (-not ($st[0] -like 'NODE    *' -and $st[1] -like 'PASTE   *' -and ($st | Where-Object { $_ -like 'OK      *CLAUDE.md (release: *' }))) { Fail "mhw status: $($st -join ' | ')" }
+          if (-not ($st[0] -like 'NODE    *' -and -not ($st | Where-Object { $_ -like 'PASTE   *' }) -and ($st | Where-Object { $_ -like 'OK      *CLAUDE.md (release: *' }))) { Fail "mhw status: $($st -join ' | ')" }
           if (Test-Path -LiteralPath (Join-Path $prefix 'workstation.cmd')) { Fail 'the removed workstation alias was installed (#206)' }
           $out = (& $mhw update v4.2.0) -join ' | '
           if ($LASTEXITCODE -or -not $out.Contains('npm install -g github:tedeuxx/mhw#v4.2.0')) { Fail "update: $out" }

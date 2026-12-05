@@ -15,7 +15,7 @@ cd mhw
 Choose a reviewed release tag before applying configuration. Review the README's component and OS
 coverage. Git, the intended harnesses and their own subscriptions/authentication must be available;
 the policy installer does not purchase plans or sign in to accounts. ~~Python 3 is still listed as a
-prerequisite until S32~~ Node.js 26 or later is the one runtime since #502 (ADR-0045): no Python,
+prerequisite until S32~~ Node.js 26 or later is the one runtime since #502 (ADR-0050): no Python,
 PowerShell or `jq` (the user settings merge is Node since #491, the admin layer since #496); prerequisite detection is not yet a
 unified guided flow.
 
@@ -50,7 +50,7 @@ Hand-authored overlays remain supported; the compiler refuses to overwrite their
 Both installers verify structured profiles before writing. If you edit `profile.json`, regenerate
 before installation; otherwise the stale-output check refuses the run. ~~Python 3.9+ must be available
 when installing a structured profile, including on Windows.~~ The profile compiler is `mhw profile`, in
-Node since #479; no Python is needed (#502, ADR-0045).
+Node since #479; no Python is needed (#502, ADR-0050).
 
 ## Apply and check existing components
 
@@ -78,7 +78,8 @@ resolve them deliberately instead of deleting existing configuration. A successf
 file/configuration agreement, not that every harness loaded or enforced the policy. Its last section
 lists the prerequisite tools and subscriptions, with the manual step for each gap, and fails when a
 required one is missing ([prerequisites](prerequisites.md)). Follow the
-README's separate hook-trust and paste-wrapper activation instructions where applicable.
+README's separate hook-trust ~~and paste-wrapper activation~~ instructions where applicable (the paste wrapper
+is removed since [#590](https://github.com/tedeuxx/mhw/issues/590); there is nothing to activate).
 
 ## Restart after installation
 
