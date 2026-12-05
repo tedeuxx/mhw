@@ -23,6 +23,7 @@ import { readHooks, hooksText, hookNodeText, termListsState } from '../lib/reade
 import { readSettings, enabledPlugins, methodState, permissionsText, unreadSources, METHOD_PLUGIN } from '../lib/readers/settings.js';
 import { workspace } from '../lib/readers/workspace.js';
 import { harnessVersions, runtime } from '../lib/readers/host.js';
+import { remote } from '../lib/environment.js';
 import * as ownerActions from '../lib/readers/owner-actions.js';
 import { workspaceFindings as baseUrlFindings } from '../lib/base-url.js';
 import { statusText as chromeStatus, systemName } from '../render/chrome-debugging.js';
@@ -277,7 +278,8 @@ export function modelsText(f) {
   const override = overridden.length ? '; overridden by the workspace: ' + overridden.join(', ') : '';
   const lines = (f.user_lines || []).filter((l) => l.includes(MODELS_TAG));
   if (!lines.length) return values + '; policy: none (no model-defaults.json in the overlay)' + override;
-  const differ = lines.filter((l) => !l.startsWith('OK'));
+  // A harness install found absent is a SKIP line (Issue #580): nothing is pending for it.
+  const differ = lines.filter((l) => !l.startsWith('OK') && !l.startsWith('SKIP'));
   if (!differ.length) return values + '; policy: ' + (overridden.length ? 'user layer matches' : 'matches') + override;
   // Issue #145: install writes the pinned value whatever the key holds, so a differing harness is a
   // pending write for `mhw install`, never a value of the owner's held back from it.
@@ -539,9 +541,15 @@ export function renderSummary(f, env) {
 function summariseProtections(lines, env) {
   const briefs = Object.values(briefPaths(env));
   const brief = lines.filter((l) => (l.startsWith('OK') || l.startsWith('STAMP')) && briefs.some((p) => l.includes(p))).length;
+  // A harness install found absent (Issue #580) is not counted against the brief; it is named instead.
+  const skipped = Object.entries(briefPaths(env)).filter(([, p]) => lines.some((l) => l.startsWith('SKIP    ' + p + ':'))).map(([h]) => h);
+  const found = 3 - skipped.length;
   let floor = 'not reported';
   for (const l of lines) if (l.startsWith('FLOOR   carried by: ')) floor = l.slice('FLOOR   carried by: '.length);
-  return { brief: 'installed in ' + brief + '/3 agent harnesses (an instruction)', floor, hooks: hooksText(readHooks(env)) };
+  const text = skipped.length
+    ? 'installed in ' + brief + '/' + found + ' agent harness(es) found (an instruction); ' + skipped.join(', ') + ' not found on this machine'
+    : 'installed in ' + brief + '/3 agent harnesses (an instruction)';
+  return { brief: text, floor, hooks: hooksText(readHooks(env)) };
 }
 
 /**
@@ -634,7 +642,7 @@ export function gather(project, env, cwd) {
     source, user_stamps: userStamps, admin, admin_stamp: stamp,
     user_issues: issues(userLines), admin_issues: issues(adminLines),
     user_lines: userLines, admin_lines: adminLines, harnesses: harnessVersions(env),
-    workspace: ws, plugins, brief, floor, hooks, hook_node: hookNodeText(env), terms: termListsState(env), key, runtime: runtime(env), admin_state: managedState,
+    workspace: ws, plugins, brief, floor, hooks, hook_node: hookNodeText(env), terms: termListsState(env), key, runtime: (remote(env) ? 'Claude Code cloud VM (CLAUDE_CODE_REMOTE=true) · ' : '') + runtime(env), admin_state: managedState,
     admin_code: adminCode, settings: readSettings(env, ws.root), unread: unreadSources(env, ws.root),
     permissions: permissionsText(env, ws.root),
     method: methodState(env, userLines, plugins), npm: npmNotes(source, userStamps),

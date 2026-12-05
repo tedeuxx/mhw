@@ -856,12 +856,19 @@ export function step(ctx, parsed) {
     ctx.err('REFUSE  the ' + name + ' allow list: its deny floor was not written (see above), and an allow list never lands without it; nothing written for ' + name + '\n');
     raise(ctx, 2);
   };
-  if (refused.includes('codex')) without('Codex');
+  // A harness mhw install found absent (Issue #580, src/lib/environment.js) gets nothing, and that is no refusal.
+  const absent = (ctx.opts['--absent'] || '').split(',').filter(Boolean);
+  const skip = (/** @type {string} */ name, /** @type {string[]} */ files) => {
+    for (const f of files) ctx.out('SKIP    ' + f + ': ' + name + ' not found on this machine (the ' + name + ' allow list)\n');
+  };
+  if (absent.includes('codex')) skip('Codex', [t.rules, t.profile]);
+  else if (refused.includes('codex')) without('Codex');
   else {
     place(ctx, codexRules(parsed, tier.codex, stamp), t.rules, wide ? codexRules(parsed, 'narrow', stamp) : null);
     place(ctx, codexProfile(tier.codex, stamp), t.profile, wide ? codexProfile('narrow', stamp) : null);
   }
-  if (refused.includes('kiro')) without('Kiro');
+  if (absent.includes('kiro')) skip('Kiro', [t.kiro]);
+  else if (refused.includes('kiro')) without('Kiro');
   else place(ctx, kiroAgent(parsed, stamp), t.kiro, null);
   ctx.out('ALLOW   Claude Code: ' + tier.claude + ' tier · Codex: ' + tier.codex + ' tier, profile ' + ALLOW_PROFILE
     + ' · Kiro: narrow tier, agent workstation (Kiro CLI 2.x reads no deny floor; the floor is in permissions.yaml, IDE and CLI V3, ADR-0036)\n');
@@ -930,7 +937,7 @@ function withoutOurs(p, key, ours) {
 // ---- The command line --------------------------------------------------------------------------------
 
 const OPTIONS = new Set(['--phase', '--mode', '--stamp', '--source', '--overlay', '--retired', '--floor-codex',
-  '--floor-claude', '--managed-root', '--settings', '--home', '--codex-home', '--repo-root', '--cmd', '--refused-floor']);
+  '--floor-claude', '--managed-root', '--settings', '--home', '--codex-home', '--repo-root', '--cmd', '--refused-floor', '--absent']);
 const REQUIRED = {
   parse: ['--source', '--floor-codex'],
   step: ['--mode', '--stamp', '--source', '--retired', '--floor-codex', '--settings', '--home', '--repo-root'],
@@ -940,6 +947,7 @@ const USAGE = 'usage: ' + PROG + ' --phase=parse --source=FILE [--overlay=DIR] -
   + '       ' + PROG + ' --phase=step --mode=install|check|dry-run --stamp=STAMP --source=FILE [--overlay=DIR]\n'
   + '           --retired=FILE --floor-codex=FILE [--floor-claude=FILE] [--managed-root=DIR] --settings=FILE\n'
   + '           --home=DIR [--codex-home=DIR] --repo-root=DIR [--cmd=TEXT] [--refused-floor=codex,kiro]\n'
+  + '           [--absent=codex,kiro]\n'
   + '       ' + PROG + ' --phase=uninstall --settings=FILE --home=DIR [--codex-home=DIR]\n';
 
 /** @param {string[]} argv */
@@ -955,7 +963,9 @@ function usable(argv, opts) {
   const phase = opts['--phase'] ?? '';
   if (phase !== 'parse' && phase !== 'step' && phase !== 'uninstall') return '';
   if (REQUIRED[phase].some((k) => !opts[k])) return '';
-  if (!(opts['--refused-floor'] || '').split(',').filter(Boolean).every((h) => h === 'codex' || h === 'kiro')) return '';
+  for (const k of ['--refused-floor', '--absent']) {
+    if (!(opts[k] || '').split(',').filter(Boolean).every((h) => h === 'codex' || h === 'kiro')) return '';
+  }
   return phase === 'step' && !['install', 'check', 'dry-run'].includes(opts['--mode']) ? '' : phase;
 }
 
