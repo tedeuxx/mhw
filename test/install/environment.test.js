@@ -126,6 +126,15 @@ test('the working method, opted in, skips the absent harnesses\' carriers', { sk
   for (const d of ['.codex', '.kiro', '.agents']) assert.deepEqual(files(path.join(m.home, d)), [], 'no ' + d + ' file');
 });
 
+test('with no admin layer, an absent Codex leaves the user layer complete in the FLOOR report', { skip }, () => {
+  const m = machine('cloud-user-floor');
+  const r = mhw(['install-user', '--overlay=none', '--managed-root=' + m.root], envOf(m, { CLAUDE_CODE_REMOTE: 'true' }));
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /FLOOR {3}Codex: not found on this machine/);
+  assert.match(r.out, /FLOOR {3}Kiro: not found on this machine/);
+  assert.match(r.out, /FLOOR {3}carried by: the user layer only;/, 'not "NO complete layer"');
+});
+
 test('a harness on PATH is configured: codex present, Kiro absent', { skip }, () => {
   const m = machine('codex-only', ['codex']);
   const r = mhw(['install', '--yes'], envOf(m, { CLAUDE_CODE_REMOTE: 'true' }));
