@@ -28,15 +28,19 @@ function run(argv) {
 const made = [];
 after(() => { for (const d of made) fs.rmSync(d, { recursive: true, force: true }); });
 
-/** A throwaway copy of the commands and the glossary. @param {(text: string) => string} [convert] */
+/**
+ * A throwaway copy of the commands and the glossary, read as LF first: a Windows checkout carries CRLF
+ * (the class of #549 and #630), so the edits below and the CRLF variant start from one known form.
+ * @param {(text: string) => string} [convert]
+ */
 function copy(convert = (t) => t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'welcome-'));
   made.push(dir);
   fs.mkdirSync(path.join(dir, 'commands'));
   for (const f of fs.readdirSync(path.join(SOURCE, 'commands'))) {
-    fs.writeFileSync(path.join(dir, 'commands', f), convert(fs.readFileSync(path.join(SOURCE, 'commands', f), 'utf8')));
+    fs.writeFileSync(path.join(dir, 'commands', f), convert(lf(fs.readFileSync(path.join(SOURCE, 'commands', f), 'utf8'))));
   }
-  fs.writeFileSync(path.join(dir, 'glossary.md'), convert(fs.readFileSync(path.join(SOURCE, 'glossary.md'), 'utf8')));
+  fs.writeFileSync(path.join(dir, 'glossary.md'), convert(lf(fs.readFileSync(path.join(SOURCE, 'glossary.md'), 'utf8'))));
   return dir;
 }
 
