@@ -123,16 +123,28 @@ const PLANTED = /** @type {Array<[string, Record<string, string>]>} */ ([
   ['a workflow step running ./venv/bin/pip', { '.github/workflows/p.yml': 'jobs:\n  a:\n    steps:\n      - run: ./venv/bin/pip install x\n' }],
 ]);
 
+/**
+ * The jobs delivery-ci needs, read from a tests.yml text, or null. Line ends are normalised first: a Windows
+ * checkout (core.autocrlf=true) reads the workflow with CRLF, which a \n-only pattern never matches.
+ * @param {string} text
+ */
+function deliveryCiNeeds(text) {
+  const wf = text.replace(/\r\n/g, '\n');
+  const block = /^ {2}delivery-ci:\n((?: {4}.*\n| *\n)+)/m.exec(wf);
+  const needs = block && /^ {4}needs: \[([^\]]*)\]/m.exec(block[1]);
+  return needs ? needs[1].split(',').map((s) => s.trim()) : null;
+}
+
 test('delivery-ci, the check the rulesets require, aggregates runtime-guard', () => {
   // The rulesets (global/github-repo-settings.json, #591) require delivery-ci, not runtime-guard itself, so a
   // runtime-guard job missing from delivery-ci's needs would turn red and block nothing.
   const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'tests.yml'), 'utf8');
-  const block = /^ {2}delivery-ci:\n((?: {4}.*\n| *\n)+)/m.exec(wf);
-  assert.ok(block, 'tests.yml has a delivery-ci job');
-  const needs = /^ {4}needs: \[([^\]]*)\]/m.exec(block[1]);
-  assert.ok(needs, 'delivery-ci has a needs list');
-  assert.ok(needs[1].split(',').map((s) => s.trim()).includes('runtime-guard'), needs[1]);
-  assert.match(wf, /^ {2}runtime-guard:\n/m);
+  const needs = deliveryCiNeeds(wf);
+  assert.ok(needs, 'tests.yml has a delivery-ci job with a needs list');
+  assert.ok(needs.includes('runtime-guard'), needs.join(', '));
+  // The same text with CRLF ends, as the Windows runner checks it out (red there at 0ce8e8e), reads the same.
+  assert.deepEqual(deliveryCiNeeds(wf.replace(/\r?\n/g, '\r\n')), needs);
+  assert.match(wf, /^ {2}runtime-guard:\r?$/m);
   assert.match(fs.readFileSync(path.join(ROOT, 'global', 'github-repo-settings.json'), 'utf8'), /"delivery-ci"/);
 });
 
