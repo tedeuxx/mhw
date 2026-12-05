@@ -2,6 +2,7 @@
 name: "need-me"
 description: "Answer the owner's question \"do you need me for anything?\": gather what is pending on him (this session, the session's Issues and pull requests, open owner-action Issues in the workstation repository), then put each item to him one at a time under the existing escalation rules: a decision as one native picker with exactly three options, an action as one line with the act and the link. Records his answer on the Issue or pull request it belongs to. Use when the owner asks whether you need him. If nothing is pending, says so in one line."
 purpose: "the owner can pull every pending decision or action from any session on demand, one ask at a time, without the agent manufacturing an ask or restating the escalation rules in a weaker form"
+example: "/need-me"
 ---
 
 The owner is asking whether you need him for anything. Find what is pending on him, then ask it one

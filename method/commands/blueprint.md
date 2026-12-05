@@ -2,6 +2,7 @@
 name: "blueprint"
 description: "Carry a project's agent harness setup between projects as a requirements document. export writes the effective setup as docs/<repo>-product-requirements-document-agent-harness-setup.md; import reads such a document and changes nothing before an alignment interview, then turns what was agreed into Issues. Use when the owner wants to copy a setup to or from another project."
 purpose: "a project's effective agent harness setup travels to other projects in the document format every repository already uses"
+example: "/blueprint export"
 argument-hint: "export | import <path to the requirements document>"
 ---
 

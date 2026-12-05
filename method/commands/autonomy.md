@@ -2,6 +2,7 @@
 name: "autonomy"
 description: "Hand the wheel to the loop or take it back — `on` drains the ready pool the loop mode selects, end to end, without asking on in-pattern work, `off` finishes in-flight slices, starts nothing new and posts a closing summary. Use when the owner says to work the backlog or keep going, when several ready issues are queued, when in-pattern work keeps stalling for permission, or when he wants the wheel back. Not for capturing a new request (see new-issue)."
 purpose: "put both directions of the autonomy decision behind one canonical command whose first token names the mode, so the mode cannot be entered by accident and an unresolved token fails loudly instead of guessing"
+example: "/autonomy on"
 argument-hint: "on [repo] | off [repo] | (no argument prints help and does nothing)"
 ---
 

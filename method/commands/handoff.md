@@ -3,6 +3,7 @@ name: "handoff"
 description: "Print one block the owner pastes into a new terminal to open a fresh session continuing this one: one command that changes into the checkout and runs the target agent harness's start command with the continuation prompt inline (objective, anchored Issue, revision, state and next act re-derived from the tracker). The target defaults to the current agent harness. With no argument, when this session's last message asks the owner to do something in another agent harness, the block targets that harness with the ask inline instead, and this session keeps running. Use when the context is heavy, the owner wants to resume in a clean session, or he must act in another agent harness. Prints only; posts nothing. Not for asking what is left (see what-else)."
 argument-hint: "[claude-code|claude|codex|kiro|kiro-cli] [objective, used only when none is anchored]"
 purpose: "a session can be continued in a fresh one without losing its anchor or publishing anything"
+example: "/handoff codex"
 ---
 
 Print one block that opens a fresh session continuing this one, or, in the one case *Continuation or
