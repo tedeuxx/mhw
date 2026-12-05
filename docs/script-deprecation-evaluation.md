@@ -168,6 +168,9 @@ below stay as this evaluation read them.*
 exception below, was moved, not removed: it is `mhw rite-cadence` in Node
 (`src/commands/rite-cadence.js`), with the same output, and the Python file and its suite are deleted.
 The row stays as this evaluation read it.*
+*Amended 2026-12-05 ([#598](https://github.com/tedeuxx/mhw/issues/598)): `mhw rite-cadence` left the
+CLI too. Each rite's skill writes a dated line into its iteration's milestone, and session check 3
+reads those lines with `gh api` (CLI native baseline PRD, section 5).*
 *Amended 2026-11-19 ([#478](https://github.com/tedeuxx/mhw/issues/478)): `funnel-review.sh` was kept and
 then moved, not removed: it is `mhw funnel-review` in Node (`src/commands/funnel-review.js`), with the same
 output (the usage line names `mhw funnel-review`, and `-h`/`--help` print it), and the shell script and its

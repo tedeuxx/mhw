@@ -37,8 +37,9 @@
 //                  so a rite carries the contract its driver reads (#181). In a rendered body,
 //                  {{method-scripts}} becomes that directory; a {{method-scripts}}/<name> naming no such
 //                  document stops the render.
-//     Scripts      none since #489. The rites run mhw commands (mhw milestone, rite-cadence; worklog
-//                  until #594, funnel-review and launch-line until #599), so no method/scripts/*.py or *.sh
+//     Scripts      none since #489. The rites ran mhw commands (milestone until #593, rite-cadence until
+//                  #598, worklog until #594, funnel-review and launch-line until #599); they call gh api now,
+//                  and no method/scripts/*.py or *.sh
 //                  is read or installed. No method file names a document since #599 either.
 //                  A copy an earlier version installed carries the managed-by line with "source: method/",
 //                  so check reports it STALE and install removes it, as for any file no longer rendered.
