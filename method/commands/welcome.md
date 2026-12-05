@@ -43,7 +43,7 @@ Each card shows a command as Claude Code and Kiro type it; in Codex, type `$` in
 
 ### `/autonomy`
 
-**What it is for:** put both directions of the autonomy decision behind one canonical command whose first token names the mode, so the mode cannot be entered by accident and an unresolved token fails loudly instead of guessing.
+**What it is for:** put both directions of the autonomy decision, and a read-only status of the active sprint, behind one canonical command whose first token names the mode, so the mode cannot be entered by accident and an unresolved token fails loudly instead of guessing.
 
 **Example:** `/autonomy on`
 
