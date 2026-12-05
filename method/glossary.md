@@ -24,7 +24,7 @@ an approval.
 | explain | Explain the current point in more depth; change nothing. | explicar | Explicar o ponto atual com mais profundidade; não mudar nada. |
 | status | Say in a few lines where the session's objective stands and what is left; change nothing. | status | Dizer em poucas linhas onde está o objetivo da sessão e o que falta; não mudar nada. |
 | pause | Stop at the next safe point and start nothing until the owner says to go on. | pausar | Parar no próximo ponto seguro e não começar nada até o dono mandar seguir. |
-| another | Pending the owner's answer on #431 (conversation rules); no effect until it is written here. | outro | Pendente da resposta do dono no #431 (regras de conversa); sem efeito até ser escrito aqui. |
+| another | Ask the same question again with three options different from those already offered; do not move on to the next pending item. | outro | Refazer a mesma pergunta com três opções diferentes das já oferecidas; não passar para o próximo item pendente. |
 
 ## Loop terms
 

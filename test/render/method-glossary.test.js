@@ -100,3 +100,12 @@ test('the rules and their pointers carry no bare reference (#431)', () => {
   assert.ok(needMe.includes("the user brief's **Talking with the owner**"));
   assert.ok(needMe.includes('one or two scenario lines in\nthe chat, then the ask, labelled'));
 });
+
+test("another re-asks the same question with new options and keeps the queue (#431, owner decision on PR #630)", () => {
+  const brief = section(read("global/AGENTS.md"), "Talking with the owner");
+  assert.ok(brief.includes("**another**: ask the same question again with three options different from those already\n     offered; do not move on to the next pending item."));
+  const row = table(section(read("method/glossary.md"), "Owner words")).find((r) => r[0] === "another");
+  assert.ok(row && row[1].startsWith("Ask the same question again with three options different"));
+  assert.ok(row[1].includes("do not move on to the next pending item"));
+  for (const text of [brief, read("method/glossary.md")]) assert.ok(!/pending the owner.s answer/i.test(text));
+});

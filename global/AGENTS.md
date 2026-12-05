@@ -121,8 +121,8 @@ input/output brevity are instructions too, not mechanically enforced token limit
    - **status**: say in a few lines where the session's objective stands and what is left; change
      nothing.
    - **pause**: stop at the next safe point and start nothing until he says to go on.
-   - **another**: PENDING THE OWNER'S ANSWER on #431 (conversation rules); no effect until it is
-     written here.
+   - **another**: ask the same question again with three options different from those already
+     offered; do not move on to the next pending item.
 3. **No word is an approval.** "decide" records a decision; it does not authorise an act that a
    permission prompt asks about or the deny floor refuses, a merge he holds, a release or a
    publication. Elsewhere in a message, the same words have their ordinary meaning.
