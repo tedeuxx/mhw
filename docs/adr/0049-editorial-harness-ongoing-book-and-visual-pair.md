@@ -91,9 +91,13 @@ question at a time, only when the source does not settle it.
   there; until they exist the lane's visual steps are instructions with no product evidence behind them.
 - Bad: the ruler now carries the site's domain inside the signature literal, a consumer-specific string
   in a method skill, because the owner ruled the mark verbatim.
-- Open, and the owner's: ~~how the English mark and rule 17's Portuguese line sit together in the
-  Portuguese edition, and~~ where the warm sign-off sits relative to the footer image. *(The Portuguese
-  edition was decided on 2026-12-05: the same English mark, no translated mark.)*
+- ~~Open, and the owner's: how the English mark and rule 17's Portuguese line sit together in the
+  Portuguese edition, and where the warm sign-off sits relative to the footer image.~~ *Amended
+  2026-12-05:* nothing is open. The owner decided both on
+  [#129](https://github.com/tedeuxx/mhw/issues/129): the same English mark in both editions, with no
+  translated mark («Igual nas duas»); and the closing order, after the act, is the warm sign-off, the
+  reflective footer image, the open reflection as a quotation, and the mark as the last line («Antes da
+  imagem»).
 
 ## Links
 

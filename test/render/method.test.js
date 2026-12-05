@@ -641,7 +641,12 @@ const ONGOING_BOOK_STRUCK = [
   'deliberately leaves the English one to him',
   'A pull-quote is not available and must not be asked for',
   'The Portuguese edition is a separate locale decision, and this rule makes none.',
+  'Where the sign-off sits relative to the footer visual is not ruled',
 ];
+// The owner's decision of 2026-12-05 on #129 («Antes da imagem»): after the act, the warm sign-off, then the
+// reflective footer image, then the open reflection as a quotation, then the mark as the last line.
+const CLOSING_ORDER = ['the warm sign-off', 'the reflective footer image', 'the open reflection as a quotation',
+  '`THIS IS WHAT I THOUGHT · tadeumendonca.io` as the last line'];
 // The owner's decision of 2026-12-05 on #129 («Igual nas duas»): one English mark in both editions. The
 // former Portuguese closing line, in its ruled form (with its full stop), and any Portuguese rendering of
 // the mark must not be live text in the ruler or the lane. The line survives only inside struck spans and
@@ -663,6 +668,17 @@ describe('the ongoing book (#129)', () => {
       const hit = liveText(src(rel)).match(PT_MARK);
       assert.equal(hit, null, rel + ': a Portuguese signature is live again: ' + (hit && hit[0]));
     }
+  });
+  test('the closing order is stated in the decided order (written, not obeyed)', () => {
+    const text = liveText(PUBLISHED_VOICE);
+    const start = text.indexOf('The closing order, after the act:');
+    assert.ok(start >= 0, 'the closing-order clause is missing');
+    const clause = text.slice(start, text.indexOf('as the last line', start) + 'as the last line'.length);
+    const at = CLOSING_ORDER.map((step) => clause.indexOf(step));
+    assert.ok(at.every((i) => i >= 0), 'a step is missing: ' + JSON.stringify(at));
+    assert.deepEqual([...at].sort((a, b) => a - b), at, 'the closing order is stated otherwise');
+    assert.ok(text.includes('The sign-off comes before the image, never after it, and nothing follows the mark.'));
+    assert.ok(liveText(src('skills/content-publishing/SKILL.md')).includes('the footer after the final substantive act and after the warm sign-off, before the terminal quotation and the mark'));
   });
   test('the content pair reaches the rules through its shared preloads, and no brief copies them', () => {
     for (const name of ['content-writer', 'content-reviewer']) {

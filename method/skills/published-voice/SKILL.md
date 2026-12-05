@@ -1072,7 +1072,7 @@ that article the close runs: **the act** (*"Go and look at what your loops actua
 → **the warm sign-off** (*"A hug, and see you next time."*) → **the signature, alone, last.**
 
 > **The signature FOLLOWS the warm sign-off and does not replace it.** *(Still true under rule 28, where
-> the terminal quotation now sits between the two.)*
+> the footer image and the terminal quotation now sit between the two, in that order.)*
 
 **Bound that honestly: n = 1.** It is the only published instance, so this is the corpus's answer and
 not a rule with evidence behind it in any stronger sense. **If he wants the two ordered differently, or
@@ -2560,8 +2560,12 @@ portfolio frame).
 - **The sequence, with rules 14 and 17:** the act is the last substantive beat (rule 14); the warm
   sign-off, where there is one, still precedes the signature (rule 17's ordering); the reflective footer
   visual comes after the final substantive act (rule 30); **the terminal block then carries the
-  quotation, and the signature is the final line.** Where the sign-off sits relative to the footer
-  visual is not ruled; a piece that needs it decided raises it with the owner.
+  quotation, and the signature is the final line.** ~~Where the sign-off sits relative to the footer
+  visual is not ruled; a piece that needs it decided raises it with the owner.~~ *(Struck 2026-12-05:
+  the owner decided it on mhw#129, «Antes da imagem».)*
+- **The closing order, after the act: the warm sign-off, then the reflective footer image, then the open
+  reflection as a quotation, then `THIS IS WHAT I THOUGHT · tadeumendonca.io` as the last line.** The
+  sign-off comes before the image, never after it, and nothing follows the mark.
 - **The mark is never only pixels. The quotation and the signature exist as real text in the article,
   and the metadata carries equivalent real text**, for every reader and machine that does not read an
   image.

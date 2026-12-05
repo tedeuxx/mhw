@@ -239,7 +239,8 @@ of the meaning.**
    present** — those stay editorial reads against the source.
 3. **Generation and committed assets.** The selected images are generated, chosen and **committed before
    the held preview**, never linked from a generation service. The cover is placed below the title and
-   the footer after the final substantive act, in both editions, each with its localized alt text and
+   the footer after the final substantive act and after the warm sign-off, before the terminal
+   quotation and the mark (`published-voice` rule 28's closing order), in both editions, each with its localized alt text and
    caption.
 4. **The manifest handoff.** The consuming product derives or keeps one per-article asset manifest —
    slot, master and derivatives, provenance class, locale, alt text and caption, decorative flag, focal
