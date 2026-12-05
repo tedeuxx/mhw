@@ -8,6 +8,7 @@
 //                    (src/commands/install-windows.js, #497, S27; it was global\install.ps1); update is
 //                    answered here; install --admin and uninstall do not exist there. Install from npx's
 //                    cache is refused there (#584): it would install from a copy npm may clear.
+// `mhw verify` (#429, macOS and Linux) is new in Node: after an install it measures what needs no person.
 // Moved commands (the strangler's later steps) are answered here on every OS: `mhw profile` (#479), `mhw chrome-debugging` (#480), `mhw mcp launch` (#483)
 // `mhw status` (#493, after its NODE line; macOS and Linux; the PASTE line left with the paste wrapper, #590), `mhw check`
 // (#494; macOS and Linux; on Windows both run `mhw install-windows --check`, #497); new in Node:
@@ -47,6 +48,7 @@ import { main as mcpLaunchMain } from './commands/mcp-launch.js';
 import { main as mcpCheckMain } from './commands/mcp-check.js';
 import { main as statusMain } from './commands/status.js';
 import { main as checkMain } from './commands/check.js';
+import { main as verifyMain } from './commands/verify.js';
 import { main as lifecycleMain } from './commands/lifecycle.js';
 import { updateLines } from './commands/update.js';
 import { npxCopy } from './lib/package.js';
@@ -204,6 +206,8 @@ export function main(argv, platform, env, opts = {}) {
   }
   // #494 (S23): mhw check is Node on macOS and Linux; on Windows it is install-windows --check (#497).
   if (argv[0] === 'check' && platform !== 'win32') return checkMain(argv.slice(1), env);
+  // #429: mhw verify measures what needs no person after an install; macOS and Linux, like check.
+  if (argv[0] === 'verify' && platform !== 'win32') return verifyMain(argv.slice(1), env);
   // #495 (S24): install, update, uninstall and the usage text are Node on macOS and Linux.
   if (platform !== 'win32') return lifecycleMain(argv, env);
   if (argv[0] === 'install' && npxCopy(ROOT)) {
