@@ -10,7 +10,7 @@ import {
 } from '../lib/lifecycle.js';
 import { adminSupported } from './install.js';
 import { wordsOf } from './status.js';
-import { ROOT, packageName } from './postinstall.js';
+import { ROOT, packageName } from '../lib/package.js';
 
 /** @typedef {import('../lib/readers/common.js').Env} Env */
 /** @typedef {import('../lib/lifecycle.js').Io} Io */

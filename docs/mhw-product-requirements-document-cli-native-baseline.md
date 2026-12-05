@@ -75,7 +75,9 @@ flowchart TB
 | `mcp render`, `mcp launch`, **`mcp check`** | Distribute MCP servers; `mcp check` is today's connection test | Keep; *"MCP becomes its own command"*; the help must tell `mcp check` (connection) from `mcp render --check` (drift) |
 
 Installation becomes one atomic command ([#584](https://github.com/tedeuxx/mhw/issues/584)), so
-`postinstall` leaves too.
+`postinstall` leaves too. *(2026-12-05, the owner's decision on #584: the one command,
+`npx -y github:tedeuxx/mhw install`, ships first and `postinstall` leaves with it; atomicity, the
+rollback, follows with #550 and #551, and until then a failure can leave a partial install.)*
 
 ## 5. Where each removed command goes
 

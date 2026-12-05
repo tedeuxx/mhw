@@ -246,6 +246,13 @@
     "why": "#590: with no shell chosen (SHELL unset, as on the CI runners), the base's next steps include one asking the owner to add the paste wrapper's start-up line by hand. The wrapper is removed, so the head has no such step, and the steps after it are numbered one lower. On the original's side the step is taken out and the two steps after it are renumbered to what the head prints, so their text is still compared. Only while the base still ships src/commands/paste-wrapper.js."
   },
   {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "^    \\./mhw postinstall {19}what npm's postinstall runs \\(bin/postinstall\\.js\\): one line naming\\n {42}`mhw install`; it installs nothing \\(Issue #113\\)\\n",
+    "replace": "",
+    "why": "A break of the public interface (#584, the one install command `npx -y github:tedeuxx/mhw install`): the npm postinstall and `mhw postinstall` are removed, so the usage text drops the two lines of `./mhw postinstall` and every other line is compared unchanged."
+  },
+  {
     "case": "install-user-layer",
     "stream": "tree",
     "pattern": "^\\.claude/settings\\.json$|^\\.codex/rules/workstation-deny-floor\\.rules$|^\\.codex/rules/workstation-allow-list\\.rules$|^\\.kiro/agents/workstation\\.json$|^\\.kiro/settings/permissions\\.yaml$|kiro-permissions-owned\\.json$",

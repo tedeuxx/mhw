@@ -57,11 +57,10 @@ jobs:
           exit(bad.zero? ? 0 : 1)'
       # #495 (S24 of #470): the checkout's ./mhw is a Node file too (an ES module with no extension, under
       # package.json's "type": "module"), so it is checked here rather than by shellcheck.
-      - name: node syntax check of the npm launcher, the checkout launcher and postinstall (Issue #68)
+      - name: node syntax check of the npm launcher and the checkout launcher (Issue #68; no postinstall since #584)
         run: |
           node --version
           node --check bin/mhw.js
-          node --check bin/postinstall.js
           node --check mhw
           node --check .github/scripts/prod-canary.js
 
@@ -116,7 +115,7 @@ jobs:
         with:
           node-version: 26.13.1
       # --ignore-scripts: no dependency's install script runs (Sonar githubactions:S6505). None of the
-      # devDependencies needs one; mhw's own postinstall only prints a line on a global install.
+      # devDependencies needs one, and mhw has no lifecycle script since #584.
       - name: npm ci (lockfile npm-shrinkwrap.json; refuses a missing or stale one)
         shell: bash
         run: |
@@ -478,10 +477,10 @@ jobs:
           node --test --test-reporter=tap test/install/windows.test.js test/install/windows-golden.test.js
       # Issue #68, ADR-0034: the npm package on Windows. git archive of HEAD (what GitHub serves, with
       # .workstation-archive filled in), npm pack, npm install -g into a throwaway prefix and cache; its
-      # postinstall installs nothing (#113); then mhw.cmd install, check, update and uninstall against a
+      # no lifecycle script runs (#584); then mhw.cmd install, check, update and uninstall against a
       # throwaway USERPROFILE (set BEFORE npm runs). No workstation.cmd alias since #206. No registry is
       # contacted.
-      - name: npm package (npm install -g into a throwaway prefix; postinstall, then mhw)
+      - name: npm package (npm install -g into a throwaway prefix, then mhw)
         if: ${{ !cancelled() }}
         shell: pwsh
         run: |
@@ -502,10 +501,9 @@ jobs:
           if ($LASTEXITCODE) { Fail 'npm pack' }
           Pop-Location
           $tgz = (Get-ChildItem -LiteralPath $t -Filter '*.tgz' | Select-Object -First 1).FullName
-          # mhw install writes the user layer (the postinstall installs nothing, #113): point every
+          # mhw install writes the user layer (npm installs nothing else, #113, #584): point every
           # user-level path at the throwaway profile first.
           $env:USERPROFILE = $prof; $env:HOME = $prof; $env:CODEX_HOME = Join-Path $prof '.codex'
-          $env:MHW_POSTINSTALL_TTY = '0'
           Push-Location $env:RUNNER_TEMP
           npm install -g --offline --foreground-scripts --prefix $prefix --cache $cache $tgz
           if ($LASTEXITCODE) { Fail 'npm install -g' }
@@ -515,7 +513,7 @@ jobs:
           $archive = (Get-Content -LiteralPath (Join-Path $pkg '.workstation-archive')) -join ' | '
           if (-not $archive.Contains("commit: $sha")) { Fail "the archive stamp is not filled in: $archive" }
           $stamp = "commit: $sha"
-          if (Test-Path -LiteralPath (Join-Path $prof '.claude\CLAUDE.md')) { Fail 'the postinstall installed the brief (#113: it installs nothing)' }
+          if (Test-Path -LiteralPath (Join-Path $prof '.claude\CLAUDE.md')) { Fail 'npm installed the brief (#113, #584: npm installs nothing else)' }
           $mhw = Join-Path $prefix 'mhw.cmd'
           & $mhw install
           if ($LASTEXITCODE) { Fail "mhw install exited $LASTEXITCODE" }

@@ -444,7 +444,7 @@ export function renderStatus(f, verbose = false) {
   lines.push('  check            ' + check);
   lines.push(...adminReport(f.admin_lines, adminCode, '  admin layer      ', { source: W.source, next: W.adminNext }));
   if (!f.admin && (f.admin_state ?? 'absent') === 'absent' && !f.admin_lines.length) {
-    // Repeats the step a missed npm postinstall printed (Issue #68): absent is a next step, not silence.
+    // A package npm installed and `mhw install` never ran from (Issue #68): absent is a next step, not silence.
     lines.push('  admin layer      not installed; ' + W.adminNext);
   }
   const harnesses = Object.entries(f.harnesses).filter(([, v]) => v !== null).map(([h]) => h);

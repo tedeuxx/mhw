@@ -1,5 +1,5 @@
 // S24 parity (#495, convention 3 of #470): mhw install, update, uninstall, postinstall and the usage text in
-// Node (src/commands/lifecycle.js, install.js, update.js, uninstall.js, postinstall.js) against the deleted
+// Node (src/commands/lifecycle.js, install.js, update.js, uninstall.js; postinstall.js until #584) against the deleted
 // global/workstation.py, reached through the shell ./mhw. Throwaway HOMEs, a throwaway admin root
 // (WORKSTATION_MANAGED_ROOT, so no sudo ever runs) and a stand-in npm (MHW_NPM) only; an update runs on the
 // case's own git origin and clone, never on this checkout.
