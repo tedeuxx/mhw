@@ -114,7 +114,7 @@ export function install(o, env, io, t = {}) {
   const root = t.root || ROOT;
   const w = wordsOf(root);
   const npx = t.npx ?? npxCopy(root);
-  const cmd = npx ? 'npx -y ' + npxSpec(env) : w.cmd;
+  const cmd = npx ? 'npx -y ' + npxSpec(env, root) : w.cmd;
   const version = w.npm ? packageVersion(root) : 'this checkout';
   const asking = t.asking ?? interactive();
   const plan = installPlan(!noAdmin, !adminOnly, env, run);
@@ -193,13 +193,44 @@ export function install(o, env, io, t = {}) {
 }
 
 /**
- * The package spec the owner gave npx, as npm passes it on (npm_config_package), when it reads as one;
- * otherwise the repository's own spec. It only names the command in a next step.
- * @param {Env} env
+ * The release this copy is, as a package spec pinned to it, so a next step that names the npx command
+ * installs this same release again. npx sets npm_config_package only for --package, never for the
+ * positional spec the docs use (`npx -y github:tedeuxx/mhw#vX.Y.Z install`, measured, npm 11.13.0), so
+ * the pin is read from the copy itself: its archive stamp's exact release tag (`describe: vX.Y.Z`), else
+ * its commit, else `v` and package.json's version.
+ * @param {Env} _env @param {string} [root] the copy
  */
-export function npxSpec(env) {
-  const spec = env.npm_config_package;
-  return spec && /^[A-Za-z0-9@:/._#^~*+=-]+$/.test(spec) ? spec : 'github:tedeuxx/mhw';
+export function npxSpec(_env, root = ROOT) {
+  const repo = 'github:tedeuxx/mhw#';
+  let text = '';
+  try {
+    text = fs.readFileSync(path.join(root, '.workstation-archive'), 'utf8');
+  } catch {
+    // no stamp: package.json's version below
+  }
+  const describe = /^describe: (v\d+\.\d+\.\d+)$/m.exec(text);
+  if (describe) return repo + describe[1];
+  const commit = /^commit: ([0-9a-f]{40})$/m.exec(text);
+  if (commit) return repo + commit[1];
+  const v = packageVersion(root);
+  return /^v\d+\.\d+\.\d+$/.test(v) ? repo + v : 'github:tedeuxx/mhw';
+}
+
+/**
+ * What to do when npm install -g failed: npm's global prefix, a prefix the owner owns, or the two-step
+ * route. Why it failed is npm's own output, shown above; a prefix the user cannot write to (a root-owned
+ * /usr of a distribution's node, for one) is a likely cause, not one this checks.
+ * @param {Env} env @param {string} spec
+ * @returns {string[]}
+ */
+export function installFailedSteps(env, spec) {
+  const prefix = env.npm_config_global_prefix && path.isAbsolute(env.npm_config_global_prefix) ? env.npm_config_global_prefix : '(see `npm prefix -g`)';
+  return [
+    'npm installs global packages under ' + prefix + '. If you cannot write there (a root-owned prefix, such as the /usr of a'
+      + ' distribution\'s node, is one possible cause, not checked here), set a prefix you own: `npm config set prefix ~/.npm-global`,'
+      + ' with ~/.npm-global/bin on PATH, then run `npx -y ' + spec + ' install` again.',
+    'Or install in two steps: `npm install -g ' + spec + '`, then `mhw install`.',
+  ];
 }
 
 /**
@@ -212,7 +243,8 @@ export function npxSpec(env) {
  */
 export function fromNpx(root, version, o, env, io, run, pass = passThrough, findNpm = npmBinary) {
   const { adminOnly = false, method = false, verbose = false, noAdmin = false } = o;
-  const again = 'Run `npx -y ' + npxSpec(env) + ' install` again.';
+  const spec = npxSpec(env, root);
+  const again = 'Run `npx -y ' + spec + ' install` again.';
   const npm = findNpm(env);
   if (npm === null) {
     io.out('\n' + styled('31;1', 'Installation incomplete:', env, io) + ' no npm beside the node running mhw (' + process.execPath + ').\n');
@@ -235,7 +267,7 @@ export function fromNpx(root, version, o, env, io, run, pass = passThrough, find
     show(ilines, verbose || icode !== 0, io);
     if (icode !== 0) {
       io.out('\n' + styled('31;1', 'Installation incomplete:', env, io) + ' npm install -g exited ' + icode + '; the workstation was not changed.\n');
-      nextSteps([again], env, io);
+      nextSteps(installFailedSteps(env, spec), env, io);
       return icode;
     }
   } finally {

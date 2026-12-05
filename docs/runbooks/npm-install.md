@@ -41,7 +41,11 @@ the installed copy, never from npx's cache.
 write journal and rollback of [#550](https://github.com/tedeuxx/mhw/issues/550) and
 [#551](https://github.com/tedeuxx/mhw/issues/551). Until then, when the run ends with
 `Installation incomplete:`, `mhw` may already be on PATH and some files written: fix what it names and
-run the same command (or `mhw install`) again.
+run the same command (or `mhw install`) again. Every command a next step names is pinned to the release
+you confirmed (its tag, else its commit), whatever spec you gave npx. When `npm install -g` itself fails,
+the run names npm's global prefix: if you cannot write there (a root-owned prefix such as a distribution's
+`/usr` is one possible cause, not checked), set a prefix you own (`npm config set prefix ~/.npm-global`, with
+its `bin` on PATH) or use the two-step route below.
 
 **On Windows** the npx route is refused with exit 2 and the two commands to run instead
 (`npm install -g github:tedeuxx/mhw#vX.Y.Z`, then `mhw install`), because it would install from npx's

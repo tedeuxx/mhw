@@ -346,8 +346,17 @@ confirmation and the password once; atomicity, the rollback of #550 and #551, co
 - Bad: **not atomic yet.** A failure part way (npm, the admin layer or the user layer) can leave mhw on PATH
   and part of the workstation written; the run says `Installation incomplete:` and the fix is to run it
   again. The write journal and rollback are #550 and #551.
-- Bad: the command the no-terminal next step names is `npx -y github:tedeuxx/mhw install` unless npx was
-  given `--package`; a release pinned in the positional spec (`…mhw#vX.Y.Z`) is not repeated there.
+- ~~Bad: the command the no-terminal next step names is `npx -y github:tedeuxx/mhw install` unless npx was
+  given `--package`; a release pinned in the positional spec (`…mhw#vX.Y.Z`) is not repeated there.~~
+  *(Corrected before merge, on the `agents-lead` lens of PR #629.)* npx sets `npm_config_package` only for
+  `--package`, never for the positional spec the docs use, so every command a next step names (no terminal,
+  a failed `npm pack`, a missing installed copy) is pinned from the copy itself: the exact release tag of its
+  archive stamp, else its commit, else `v` and its `package.json` version. Following a hint reinstalls the
+  release that was confirmed, not the default branch.
+- A failed `npm install -g` names npm's global prefix and two ways on: a prefix the owner owns
+  (`npm config set prefix ~/.npm-global`), or the two-step route pinned to the same release. A prefix the
+  user cannot write to, such as the root-owned `/usr` of a distribution's node, is a likely cause and a
+  hypothesis: it is not measured, and mhw does not check it.
 - Bad: the install plan is printed twice, once by the npx copy before the confirmation and once by the
   installed copy after it; only the first asks.
 - Evidence: *written and tested* (stand-in runner, and the real npm and npx offline in throwaway prefixes and
