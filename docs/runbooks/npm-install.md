@@ -38,7 +38,9 @@ clear its cache at any time), so after your one confirmation mhw first puts itse
 `npm install -g` of that very copy (packed, so it is the release you confirmed), then runs the installed
 `mhw install --yes`: you press RETURN once, and type your password once, only when the system-wide
 protections (the admin layer) change and never with `--no-admin`. The workstation is set up from the
-installed copy, never from npx's cache.
+installed copy, never from npx's cache. Measured once from GitHub at the #584 branch head with npm
+11.13.0 on Node 25.9.0, below the `engines` floor of 26 (npm only warned), macOS, throwaway prefix, HOME
+and admin root, no terminal (`--yes`); a terminal's RETURN and the real `sudo` prompt were not exercised.
 
 **A failure part way can still leave a partial install.** Rollback is not built yet: it arrives with the
 write journal and rollback of [#550](https://github.com/tedeuxx/mhw/issues/550) and
