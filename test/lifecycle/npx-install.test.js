@@ -34,7 +34,7 @@ function sink() {
 /**
  * A stand-in runner: the npm calls it was asked for, the installers' --check answering "nothing to do", npm
  * pack writing a tarball, npm install -g and npm root -g answering as told.
- * @param {{ pack?: number, inst?: number, modules?: string | null }} [o]
+ * @param {{ pack?: number, packWrites?: boolean, inst?: number, modules?: string | null }} [o]
  */
 function runner(o = {}) {
   /** @type {string[][]} */
@@ -43,10 +43,10 @@ function runner(o = {}) {
   const run = (exe, args) => {
     calls.push([exe, ...args]);
     if (args[0] === 'pack') {
-      if (o.pack) return [o.pack, ['npm ERR! pack failed']];
       const dest = args[args.indexOf('--pack-destination') + 1];
+      if (o.pack && !o.packWrites) return [o.pack, ['npm ERR! pack failed']];
       fs.writeFileSync(path.join(dest, 'mhw-' + VERSION + '.tgz'), 'x');
-      return [0, ['mhw-' + VERSION + '.tgz']];
+      return [o.pack || 0, ['mhw-' + VERSION + '.tgz']];
     }
     if (args[0] === 'install') return [o.inst || 0, o.inst ? ['npm ERR! install failed'] : ['added 1 package']];
     if (args[0] === 'root') return o.modules === null ? [1, []] : [0, [o.modules || '']];
@@ -160,7 +160,8 @@ test("the installed mhw is found under the global prefix npx hands over, and onl
 
 test('the npx route stops, and says so, when a step of npm fails: nothing is handed over', () => {
   const root = npxTree('fail');
-  for (const [o, words, code] of /** @type {const} */ ([[{ pack: 3 }, 'npm pack exited 3; nothing was installed.', 3], [{ inst: 4 }, 'npm install -g exited 4; the workstation was not changed.', 4],
+  for (const [o, words, code] of /** @type {const} */ ([[{ pack: 3 }, 'npm pack exited 3; nothing was installed.', 3],
+    [{ pack: 5, packWrites: true }, 'npm pack exited 5; nothing was installed.', 5], [{ inst: 4 }, 'npm install -g exited 4; the workstation was not changed.', 4],
     [{ modules: null }, 'the installed mhw was not found (npm root -g exited 1).', 1], [{ modules: path.join(base, 'nowhere') }, 'the installed mhw was not found (npm root -g exited 0).', 1]])) {
     const s = sink();
     let passed = false;
