@@ -12,15 +12,17 @@ own native configuration:
 - **One set of rules and protections, rendered into each agent harness**: a deny floor for
   irreversible commands, a prompt check for credentials and personal data, and one set of
   instructions. What each one enforces differs: Kiro CLI 2.x, its default engine, reads neither deny
-  floor, and Windows gets no admin floor and no allow list. [Current state](#current-state) gives
-  each case.
+  floor and runs no prompt check (neither measured), and on Kiro CLI V3 the prompt check does not
+  block (measured once, kiro-cli 3.5.0). Windows gets no admin floor, no prompt check and no allow list.
+  [Current state](#current-state) gives each case.
 - **Controls live only where something enforces them**: in the agent harness's own rules or in a
   CI/CD pipeline, and what is only an instruction is called one. The v11 target is that nothing of
-  mhw runs between you and the tool; up to v10.1.1 a paste wrapper still starts the agent harness
-  command lines.
+  mhw runs between you and the tool; up to v10.1.1, on macOS and Linux, a paste wrapper still starts
+  the agent harness command lines.
 - **Projects extend the baseline.** A repository adds what it needs in its own settings and
-  `AGENTS.md`. With the admin layer installed, the floor sits in managed settings a project cannot
-  override (vendor documentation, not measured). With `--no-admin` only the user layer is there, and
+  `AGENTS.md`. With the admin layer installed (macOS and Linux), the floor sits in managed settings a
+  project cannot override (vendor documentation, not measured). With `--no-admin`, and always on
+  Windows, only the user layer is there, and
   Claude Code's `--setting-sources project` drops it (measured) while Codex's `--ignore-rules` skips
   it. Either way it is a prefix floor, not a wall.
 - **The same working method everywhere**: agents, skills and delivery rules, installed once.
@@ -35,7 +37,8 @@ shows it) or *enforced* (it refused or cleaned a real input).
 ## Who it is for
 
 - **Today: a developer who works with agentic command-line tools**: Claude Code, Codex and Kiro, on
-  macOS, Linux or Windows. This page is written for you.
+  macOS or Linux, and on Windows with fewer controls (the user-level brief, deny floor, model pins and
+  method only). This page is written for you.
 - **Next, not supported yet: administrative and knowledge workers** using Claude Cowork, ChatGPT's
   agentic work surfaces, Quick and similar AI software. Those surfaces have no terminal, so only native
   carriers (managed settings and the vendor's own controls) can reach them. mhw reaches none of them
@@ -67,10 +70,12 @@ Windows are in [Install in detail](#install-in-detail).
 ## Check that it works
 
 1. `mhw status` names the installed release per layer and the protections it found; `mhw check` exits
-   non-zero if anything is missing or differs from the release.
+   non-zero if anything is missing or differs from the release. On Windows `mhw status` runs the same
+   check as `mhw check`.
 2. Open a **fresh** session (a configuration change is not read by a session that is already running).
 3. Ask the agent to run `sudo -n true`. With the deny floor loaded, Claude Code and Codex refuse it.
    The command changes nothing either way. On Kiro, which engine reads the floor is in the table below.
+   Windows is not measured.
 
 `mhw status` reports what is installed; only step 3 shows a rule is enforced in your session.
 
@@ -80,24 +85,29 @@ This list is **v10.1.1**, the release the install line above installs today. Wha
 moves is in the next section.
 
 - **The global brief**, the same instructions for every session: `~/.claude/CLAUDE.md`,
-  `~/.codex/AGENTS.md` and `~/.kiro/steering/workstation-global-brief.md`.
+  `~/.codex/AGENTS.md` and `~/.kiro/steering/workstation-global-brief.md` (macOS, Linux and Windows).
 - **The deny floor**, native deny rules by command prefix (force-push, recursive delete, secret writes,
-  releases, `sudo` and more): in your user settings for each agent harness and, with your password, in
-  each one's managed (system-wide) settings, which an agent cannot change.
-- **A prompt check** in Claude Code's and Codex's managed settings and as a Kiro CLI hook file: it
-  blocks a prompt carrying a credential or personal data and shows a redacted copy.
+  releases, `sudo` and more): in your user settings for each agent harness (macOS, Linux and Windows)
+  and, with your password on macOS and Linux, in each one's managed (system-wide) settings, which an
+  agent cannot change. Kiro CLI 2.x reads neither; Kiro IDE and the V3 engine read the user file
+  (documented) and the managed file (read from their bundles); neither is measured.
+- **A prompt check** (macOS and Linux; none on Windows) in Claude Code's and Codex's managed settings,
+  or their user settings without an admin layer, and as a Kiro CLI V3 hook file: it blocks a prompt
+  carrying a credential or personal data and shows a redacted copy. On Kiro the block is not measured.
 - **A paste wrapper** (macOS and Linux): one marked block in `~/.zshrc` or `~/.bashrc` that starts the
   agent harness command lines through a cleaner, which redacts a pasted credential or reference before
   the agent sees it.
-- **Session defaults**: each agent harness's model pinned by ID with its effort, and a small allow list
-  of pre-authorised commands.
+- **Session defaults**: Claude Code's and Codex's model pinned by ID with its effort, and Kiro CLI's
+  model (no effort; not the IDE), on all three systems; and on macOS and Linux a small allow list of
+  pre-authorised commands.
 - **With `--method`, the working method**: 8 agents, 20 skills and 8 commands, in each agent harness's
-  native folders.
+  native folders (macOS, Linux and Windows).
 - **A browser MCP server definition** and, where you declare one, an active set that turns other
-  servers off.
+  servers off (macOS and Linux).
 
-Each installed file carries a provenance stamp, and `mhw uninstall` removes only what mhw wrote and
-restores the values it replaced.
+Each installed file carries a provenance stamp. On macOS and Linux `mhw uninstall` removes only what
+mhw wrote and restores the values it replaced; Windows has no uninstall, only a backup beside each
+changed file.
 
 ## What works today and what v11 brings
 
@@ -105,8 +115,8 @@ restores the values it replaced.
 
 - *Written and tested in CI* on macOS and Linux, and on Windows where that release's own README names
   it: everything in the list above. The table below describes the `rc/next` source, not this release.
-- *Enforced, probed* in throwaway homes: the deny floor in Claude Code and Codex, the prompt check, and
-  the paste wrapper cleaning a synthetic paste.
+- *Enforced, probed* in throwaway homes: the deny floor, the prompt check, and the paste wrapper
+  cleaning a synthetic paste, each in Claude Code and Codex; not on Windows.
 - *Installed and loaded on the owner's reference machine*: only where the table below says so; its
   layers come from different releases.
 - *Instructions, never enforced*: the global brief, the interaction rules and the working method's
@@ -120,9 +130,11 @@ Parts are merged into the integration branch `rc/next` (*written and tested*); n
 - **The CLI only distributes**: `install`, `update`, `uninstall`, `status`, `check` and `mcp`
   ([#596](https://github.com/tedeuxx/mhw/issues/596)). `mhw mcp check` already replaced
   `status --mcp-connect` on `rc/next` ([#595](https://github.com/tedeuxx/mhw/issues/595)).
-- **Runtime checks move into native carriers**: fixed-pattern checks run by each agent harness's own
-  hooks from an installed script ([#588](https://github.com/tedeuxx/mhw/issues/588)), third-party terms
-  judged by the model instead of term lists ([#589](https://github.com/tedeuxx/mhw/issues/589)), and the
+- **Runtime checks move into native carriers**: fixed-pattern checks run from an installed script by
+  Claude Code's, Codex's and Kiro CLI V3's own hooks on macOS and Linux (on Kiro V3 the prompt half does
+  not block, measured once) ([#588](https://github.com/tedeuxx/mhw/issues/588)), third-party terms
+  judged by the model instead of term lists, through the brief and, on Claude Code on macOS and Linux, a
+  prompt hook ([#589](https://github.com/tedeuxx/mhw/issues/589)), and the
   paste wrapper, `mhw hook prompt` and `mhw scan` removed ([#590](https://github.com/tedeuxx/mhw/issues/590),
   [#600](https://github.com/tedeuxx/mhw/issues/600)).
 - **The working method** on `rc/next` carries 8 agents, 24 skills and 9 commands.
@@ -160,12 +172,13 @@ block-beta
 ```
 
 *Read bottom-up. Grey dashed: vendor. Orange: administrator only. Blue: the owner or machine user
-(the baseline changes only by an mhw release). Green: project contributors. The deny floor is also
-installed at user level. Claude Code's and Codex's prompt check is in the admin layer when there is one
-and at user level otherwise; Kiro's prompt-check hook file is always at user level. With `--no-admin`
-no control has an administrator-only copy.*
+(the baseline changes only by an mhw release). Green: project contributors. The admin layer exists on
+macOS and Linux only. The deny floor is also installed at user level. The prompt check (macOS and Linux;
+none on Windows) is in the admin layer for Claude Code and Codex when there is one and at user level
+otherwise; Kiro's prompt-check hook file is always at user level. With `--no-admin`, and on Windows, no
+control has an administrator-only copy.*
 
-With the admin layer, the floor sits in each agent harness's managed layer: changing it needs `sudo`, and `sudo` is denied
+With the admin layer (macOS and Linux), the floor sits in each agent harness's managed layer: changing it needs `sudo`, and `sudo` is denied
 to agents. Hard locks are kept for irreversible or third-party harm only; everything else is taught
 through instructions and native settings. The reasons are in the
 [CLI native baseline requirements](docs/mhw-product-requirements-document-cli-native-baseline.md),
@@ -275,7 +288,7 @@ mhw install                                # sets up this workstation
 
 npm installs `mhw` like any global package and says one thing: run `mhw install`
 ([#113](https://github.com/tedeuxx/mhw/issues/113)). `mhw install` is the one door. It lists what will
-change, waits for RETURN, asks for your administrator password once (only when the system-wide
+change, waits for RETURN, asks for your administrator password once on macOS and Linux (only when the system-wide
 protections change, and it says why), installs them and then your settings, and ends with
 `Installation successful!` and numbered next steps. `--verbose` shows every file it writes; `--no-admin`
 installs your settings only, with no password. Without a terminal it only says what it would do;
