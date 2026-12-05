@@ -123,8 +123,12 @@ stop a new `.py`, `.sh` or `.ps1` file from landing. The requirements' own accep
     his confirmation and is not done here.~~ *(Struck 2026-12-05: the owner decided «Remover agora» on
     [PR #549](https://github.com/tedeuxx/mhw/pull/549#issuecomment-7436730699).)* The two entries are
     removed, which narrows his allow list by two `wide runner` rules; `test/install/installer-references.test.js`
-    holds their absence. The third entry, `sh global/install-managed.test.sh`, also names a deleted script
-    (#496); his ruling named only the two, so it stays, and that test still exempts the file for it.
+    holds their absence. ~~The third entry, `sh global/install-managed.test.sh`, also names a deleted script
+    (#496); his ruling named only the two, so it stays, and that test still exempts the file for it.~~
+    *(Struck 2026-12-05: the owner decided «Remover também» on
+    [PR #549](https://github.com/tedeuxx/mhw/pull/549#issuecomment-7436988738).)* The third entry,
+    `sh global/install-managed.test.sh` (its script deleted by #496), is removed too, so the file carries no
+    rule; the test holds all three absent and no longer exempts the file.
 
 ### The lock-in criterion for the owner-writable node (owner ruling «Aceitar agora, travar no fim»)
 
@@ -204,4 +208,5 @@ process. Closing that needs a root-owned copy of mhw itself, which is its own de
   [PR #536](https://github.com/tedeuxx/mhw/pull/536#issuecomment-7063304413) «Aceitar agora, travar no fim»;
   the S26 lens carry-along on [PR #548](https://github.com/tedeuxx/mhw/pull/548) (the sudo line).
 - ~~Owner residual outside this slice: `overlay/allow-list.conf` holds two dead entries; it is the owner's file.~~
-  Removed on his ruling (decision item 11); one dead entry, `global/install-managed.test.sh`, remains his.
+  Removed on his ruling (decision item 11); ~~one dead entry, `global/install-managed.test.sh`, remains his.~~
+  the third, `global/install-managed.test.sh`, on his second ruling.

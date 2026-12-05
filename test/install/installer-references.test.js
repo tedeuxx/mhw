@@ -15,8 +15,12 @@ import { which } from '../helpers/home.js';
 import { parseArgs } from '../../src/commands/install-user.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-/** Exempt by name: the owner's personal overlay; its dead entries are his to remove (PR #546 QA). */
-const EXEMPT = new Map([['overlay/allow-list.conf', "the owner's own allow list: its entry for the deleted global/install-managed.test.sh is an owner residual, never edited by an agent; the entries for install.test.sh and workstation_test.py were removed on his ruling on PR #549"]]);
+/**
+ * Exempt by name. ~~The owner's personal overlay; its dead entries are his to remove (PR #546 QA).~~ Empty since
+ * PR #549: the owner ruled all three dead entries of overlay/allow-list.conf removed, so that file is read too.
+ * @type {Map<string, string>}
+ */
+const EXEMPT = new Map();
 const SKIP_DIRS = ['docs/adr/', 'docs/archive/', 'docs/backlog-grooming/'];
 
 /** The installer scripts a line runs: [path, ...]. Backslashes read as slashes. @param {string} line */
@@ -71,16 +75,15 @@ test('no live document runs an installer script that is not in the tree', () => 
   for (const [f, why] of EXEMPT) assert.ok(fs.existsSync(path.join(ROOT, f)) && why.length > 40, f);
 });
 
-test("the owner's allow list no longer names install.test.sh or workstation_test.py (his ruling on PR #549)", () => {
-  // https://github.com/tedeuxx/mhw/pull/549#issuecomment-7436730699, «Remover agora»: both scripts are gone
-  // (#503 and the Python retirement of #470), so their wide runner entries were dead rules. The third entry,
-  // global/install-managed.test.sh, was not in his ruling and stays (EXEMPT above).
+test("the owner's allow list names none of the three deleted test scripts (his rulings on PR #549)", () => {
+  // https://github.com/tedeuxx/mhw/pull/549#issuecomment-7436730699 («Remover agora») and
+  // https://github.com/tedeuxx/mhw/pull/549#issuecomment-7436988738 («Remover também»): the three scripts are gone
+  // (#503, #496 and the Python retirement of #470), so their wide runner entries were dead rules.
   const rules = fs.readFileSync(path.join(ROOT, 'overlay', 'allow-list.conf'), 'utf8').split(/\r?\n/).filter((l) => l.trim() && !l.trimStart().startsWith('#'));
-  for (const gone of ['global/install.test.sh', 'global/workstation_test.py']) {
+  for (const gone of ['global/install.test.sh', 'global/workstation_test.py', 'global/install-managed.test.sh']) {
     assert.ok(!fs.existsSync(path.join(ROOT, gone)), gone + ' is back in the tree');
     assert.deepEqual(rules.filter((l) => l.includes(gone)), [], gone);
   }
-  assert.ok(rules.some((l) => l.includes('global/install-managed.test.sh')), 'the entry outside the ruling is kept');
 });
 
 test('every mhw install-user command in a live document is one the installer accepts', () => {
