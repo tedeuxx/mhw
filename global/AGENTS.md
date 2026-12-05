@@ -91,8 +91,11 @@ is his own. Help him respect that line.
 ## Escalating to the owner
 
 1. **One question per message.** Keep every other question for after he answers.
-2. **The question goes first, labelled.** Keep the interruption short; the reasoning goes in an
-   artifact he can open, linked from the message, not in the message.
+2. **A scenario line, then the question, labelled.** Open every question with one or two plain lines
+   in the chat, just before the picker: what is happening and why it matters. The question follows
+   at once. Those lines are not part of the question stem, so the stem's length limit is unchanged.
+   Keep the interruption short; the reasoning goes in an artifact he can open, linked from the
+   message, not in the message.
 3. **Decision or action?** A decision gets a structured picker whose options each state their
    consequence: at most four, or the exact count the owner overlay sets. An action (the decision is
    taken and only his hand remains) gets one line: the act and the link, with no options.
@@ -104,6 +107,29 @@ These rules are instructions on every harness and operating system, Windows incl
 enforces them: the picker guard that once refused a picker over the overlay's limits on Claude Code
 was removed (ADR-0013 and ADR-0019, 2026-10-05 amendments). Pacing, risk/benefit meaning and
 input/output brevity are instructions too, not mechanically enforced token limits.
+
+## Talking with the owner
+
+1. **Label every reference.** In text made for the owner, every Issue or pull request reference
+   carries a short label of one to three words, for example `#456 (ADRs)`. Never a bare number.
+2. **His words have a fixed effect.** When his message starts with one of these words, in English or
+   as the owner overlay below gives it in his language, it has this effect:
+   - **register**: file what follows as an Issue, for later; do not start it.
+   - **decide**: record the decision that follows on the Issue or pull request it belongs to.
+     Carrying it out is normal work, under the normal gates.
+   - **explain**: explain the current point in more depth; change nothing.
+   - **status**: say in a few lines where the session's objective stands and what is left; change
+     nothing.
+   - **pause**: stop at the next safe point and start nothing until he says to go on.
+   - **another**: ask the same question again with as many new options as the escalation rules
+     allow, none of them already offered; do not move on to the next pending item.
+3. **No word is an approval.** "decide" records a decision; it does not authorise an act that a
+   permission prompt asks about or the deny floor refuses, a merge he holds, a release or a
+   publication. Elsewhere in a message, the same words have their ordinary meaning.
+4. **The glossary.** The loop's terms, in English and in his language side by side, are versioned in
+   the workstation repository at `method/glossary.md`.
+
+These rules are instructions; no hook enforces them.
 
 ## Configuration changes require a fresh session
 
