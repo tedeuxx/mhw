@@ -10,21 +10,23 @@ import { fileURLToPath } from 'node:url';
 import { OWNER_WORDS, compileProfile, loadProfile, plain } from '../../src/commands/profile.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+/** CRLF and lone CR read as LF, as a Windows checkout may carry the files (the class #549 hit). @param {string} text */
+const lf = (text) => text.replace(/\r\n?/g, '\n');
 /** @param {string} rel */
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const read = (rel) => lf(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
 const HEADER = '| Term | Meaning | Termo | Significado |';
 const WORDS = ['register', 'decide', 'explain', 'status', 'pause', 'another'];
 
 /** The body of a `## title` section, up to the next `## `. @param {string} text @param {string} title */
 function section(text, title) {
-  const parts = text.split('\n## ' + title + '\n');
+  const parts = lf(text).split('\n## ' + title + '\n');
   assert.equal(parts.length, 2, 'exactly one section ' + title);
   return parts[1].split('\n## ')[0];
 }
 
 /** The rows of the table opening a section's body, as arrays of trimmed cells. @param {string} body */
 function table(body) {
-  const lines = body.split('\n').filter((l) => l.startsWith('|'));
+  const lines = lf(body).split('\n').filter((l) => l.startsWith('|'));
   assert.equal(lines[0], HEADER);
   assert.equal(lines[1], '| --- | --- | --- | --- |');
   return lines.slice(2).map((l) => l.slice(1, -1).split(' | ').map((c) => c.trim()));
@@ -154,4 +156,16 @@ test("the owner words in his language load from the overlay and equal the glossa
   const without = { ...profile, conversation: rest };
   const english = { ...profile, conversation: { ...profile.conversation, language: "en" } };
   for (const p of [without, english]) assert.ok(!compileProfile(p)["AGENTS.md"].includes("Owner words"));
+});
+
+test("a CRLF checkout parses to the same sections, rows and owner words as LF (#431, the Windows CI class of #549)", () => {
+  const glossary = read("method/glossary.md");
+  const brief = read("global/AGENTS.md");
+  const crlf = (/** @type {string} */ s) => s.replace(/\n/g, "\r\n");
+  assert.ok(crlf(glossary).includes("\r\n## Owner words\r\n"), "calibration: the variant really is CRLF");
+  for (const title of ["Owner words", "Loop terms"]) {
+    assert.deepEqual(table(section(crlf(glossary), title)), table(section(glossary, title)), title);
+  }
+  assert.deepEqual(briefWords(crlf(brief)), WORDS);
+  assert.equal(section(crlf(brief), "Talking with the owner"), section(brief, "Talking with the owner"));
 });
