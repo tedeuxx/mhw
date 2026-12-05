@@ -156,5 +156,5 @@ Each is raised one at a time, when a slice reaches it.
 | [0048](0048-the-baseline-renders-the-gh-api-rules.md) | The baseline renders the `gh api` rules; the floor's write-method denies and `mhw milestone` leave | proposed |
 | [0049](0049-editorial-harness-ongoing-book-and-visual-pair.md) | The editorial harness writes the site as an ongoing book, signed `THIS IS WHAT I THOUGHT`, with a cover and a reflective footer on every article | proposed |
 | [0050](0050-one-node-runtime.md) | One runtime, Node, held by a CI check | proposed |
-| [0052](0052-scrum-master-reads-the-tracker-read-only.md) | `scrum-master` reads the tracker itself, read-only | proposed |
+| [0052](0052-scrum-master-reads-the-tracker-read-only.md) | `scrum-master` reads the tracker itself, read-only, narrowed where the harness can | proposed |
 <!-- adr-index:end -->
