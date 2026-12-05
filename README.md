@@ -56,7 +56,8 @@ mhw install --method                       # lists what will change, asks for yo
 Replace `vX.Y.Z` with a [release](https://github.com/tedeuxx/mhw/releases). Drop `--method` to skip the
 working method; add `--no-admin` to install your user settings only, with no password. On macOS and
 Linux, remove with `mhw uninstall` **before** `npm uninstall -g mhw`. Windows has no `mhw uninstall`
-in v10.1.1 or on `rc/next`: `npm uninstall -g mhw` removes only the command, and the files mhw wrote stay.
+in v10.1.1 or on `rc/next`, so `npm uninstall -g mhw` removes only the command and the files mhw wrote
+stay (inferred from the missing uninstall; not measured on Windows).
 
 Today this is two commands. A single atomic install command is planned in
 [#584](https://github.com/tedeuxx/mhw/issues/584) and is not shipped. On a new machine, start with
@@ -160,8 +161,9 @@ block-beta
 
 *Read bottom-up. Grey dashed: vendor. Orange: administrator only. Blue: the owner or machine user
 (the baseline changes only by an mhw release). Green: project contributors. The deny floor is also
-installed at user level, and the prompt check is installed there when there is no admin layer; with
-`--no-admin` neither has an administrator-only copy.*
+installed at user level. Claude Code's and Codex's prompt check is in the admin layer when there is one
+and at user level otherwise; Kiro's prompt-check hook file is always at user level. With `--no-admin`
+no control has an administrator-only copy.*
 
 With the admin layer, the floor sits in each agent harness's managed layer: changing it needs `sudo`, and `sudo` is denied
 to agents. Hard locks are kept for irreversible or third-party harm only; everything else is taught
@@ -284,7 +286,8 @@ run (`mhw` never relies on a cached `sudo` credential). `mhw update` runs the np
 - **Remove:** `mhw uninstall` **before** `npm uninstall -g mhw`. npm 11.13.0 runs no uninstall script
   (measured), so after `npm uninstall -g` alone every user-level resource stays and no `mhw` command is
   left to remove it. That is macOS and Linux: on Windows there is no `mhw uninstall` (v10.1.1 and
-  this source alike), so `npm uninstall -g mhw` removes the command and the files mhw wrote stay.
+  this source alike), so `npm uninstall -g mhw` removes the command and the files mhw wrote stay
+  (inferred from the missing uninstall; not measured on Windows).
 - **`--ignore-scripts`** (or `ignore-scripts=true` in an npmrc): from GitHub the install **fails** and
   leaves a dangling `mhw` link, because npm's git preparation links a temporary clone that only the
   postinstall puts right (measured, npm 11.13.0). Install again without it. From a packed tarball the
