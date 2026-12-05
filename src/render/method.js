@@ -695,17 +695,24 @@ export function kiroAgent(a, name, stamp, kiroSkills, platform, resource = null)
   if (a.shell.length) {
     // #437: the CLI 2.x form (regex, denyByDefault) and the V3 form (glob rules, deny overrides allow);
     // a V3 engine skips an agent carrying 2.0 fields without a permissions block (ADR-0036).
-    // Each argument is one token of allowed characters only, separated by one literal space, and no option
-    // may start with "--o": that refuses git log/show --output=<file>, which writes a file through a read
-    // prefix (#635 lens). The 2.x engine is Rust's regex crate, which has no lookahead, so the refusal is
-    // built into the token: a plain word, a short option, '-' or '--', or a long option not starting "o".
+    // Each argument is one token of allowed characters only, separated by one literal space. Two option
+    // families are refused (#635 lens, both measured): a long option starting "--o", because git log/show
+    // --output=<file> writes a file through a read prefix; and gh's output programs --jq/-q and
+    // --template/-t, because a jq program's `env` builtin prints the process environment. The 2.x engine is
+    // Rust's regex crate, which has no lookahead, so the refusal is built into the token: a plain word; a
+    // short option (or cluster) holding neither "q" nor "t"; '-' or '--'; a long option starting with none
+    // of "o", "j", "t"; or a long option "--j" not followed by "q" (so --json passes and --jq does not). It
+    // applies to every prefix, git included: refusing git's -t or --topo-order is the safe direction.
     const arg = '[' + KIRO_ARG + '-]';
     const head = '[' + KIRO_ARG + ']';
-    const notO = '[' + KIRO_ARG.replace('a-z', 'a-np-z') + ']';
-    const token = '(?:' + head + arg + '*|-' + head + arg + '*|--?|--' + notO + arg + '*)';
+    const shortCh = '[' + KIRO_ARG.replace('a-z', 'a-pr-su-z') + ']';
+    const longHead = '[' + KIRO_ARG.replace('a-z', 'a-ik-np-su-z') + ']';
+    const notQ = '[' + KIRO_ARG.replace('a-z', 'a-pr-z') + '-]';
+    const token = '(?:' + head + arg + '*|-' + shortCh + '+|--?|--' + longHead + arg + '*|--j(?:' + notQ + arg + '*)?)';
     const re = (/** @type {string} */ c) => '^' + c + '( ' + token + ')*$';
     const globs = a.shell.flatMap((c) => [c, c + ' *']);
-    const refused = [...KIRO_REFUSED.map((c) => '*' + c + '*'), '*--o*'];
+    // V3 globs see whole words only: a short cluster such as -cq is not denied here (ADR-0052).
+    const refused = [...KIRO_REFUSED.map((c) => '*' + c + '*'), '*--o*', '*--jq*', '*--t*', '* -q*', '* -t*'];
     doc.set('toolsSettings', new Map([['execute_bash', new Map(/** @type {Array<[string, unknown]>} */ ([
       ['allowedCommands', a.shell.map(re)], ['denyByDefault', true], ['autoAllowReadonly', false]]))]]));
     // V3: allow the prefixes; deny every other command; and deny, by construction, a command carrying a

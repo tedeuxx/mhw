@@ -115,8 +115,20 @@ widening the V3 blocklist to quotes, backslash, tab and glob and history charact
 `--o` anywhere in V3. The suite holds all four spellings, plus `*`, `?` and `~` cases, refused in 2.x, and
 all but the `*` case denied in V3; restoring the old blocklist turns it red on `'--output=q1'`.
 
+**A third finding at `be443c8`, measured by the lens:** the 2.x `gh` patterns auto-approved
+`gh issue list --json number --jq env`, `… -q env` and `… --template=x`. A `gh` jq program's `env`
+builtin prints the process environment (the lens printed `env.HOME`), so a credential held in the
+environment would have reached the model's context with no prompt, where Kiro used to ask. Fixed by
+refusing `gh`'s output programs in the 2.x token, the same way `--o` is refused: a short option or
+cluster holding `q` or `t` (`-q`, `-qenv`, `-t`, `-tx`, `-cq`) and a long option starting `--jq` or
+`--t` (`--jq=…`, `--jq …`, `--template=…`, `--template …`), while `--json` still passes. The refusal
+applies to every prefix; on `git` it also refuses `-t` and `--topo-order`, which is the safe direction.
+V3 denies `*--jq*`, `*--t*`, `* -q*` and `* -t*`; its globs see no short-option cluster, so `-cq` is
+denied in 2.x only — the same blocklist weakness named above. The suite holds these spellings and the
+`=` and space variants; restoring the previous token turns it red.
+
 The remaining prefixes' own flags were read from `gh` help: none writes a file (`--web` opens a
-browser). **What this does not cover:** a diff driver or `textconv` program that the repository's own
+browser) — that reading missed `--jq` and `--template`, which the third finding above closed. **What this does not cover:** a diff driver or `textconv` program that the repository's own
 configuration names runs on `git log -p` and `git show`, as it does for every git read; that is
 configuration, not an argument the agent passes.
 
