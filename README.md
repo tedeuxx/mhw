@@ -299,7 +299,7 @@ npx -y github:tedeuxx/mhw#vX.Y.Z install   # X.Y.Z: v11.0.0 or later, once relea
 ```
 
 Pin the release: the bare `npx -y github:tedeuxx/mhw install` takes `main`, which is v10.1.1 until v11
-ships, and v10.1.1 has no npx route (it runs its own install from npx's cache and leaves no `mhw` on PATH).
+ships, and v10.1.1 has no npx route (it runs its own install from npx's cache and leaves no `mhw` on PATH; inferred from v10.1.1's code; not measured).
 It asks once, puts `mhw` on PATH with `npm install -g` of the copy npx downloaded, then runs that
 installed `mhw install --yes`: one RETURN, the password once and only when the system-wide protections
 change (never with `--no-admin`), and the workstation is set up from the installed copy, never from npx's

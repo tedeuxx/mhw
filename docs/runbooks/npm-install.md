@@ -29,7 +29,8 @@ npx -y github:tedeuxx/mhw#vX.Y.Z install   # X.Y.Z: v11.0.0 or later
 
 Pin the release. The bare form, `npx -y github:tedeuxx/mhw install`, takes the default branch, `main`,
 which holds the newest release: until v11 ships that is v10.1.1, which has no npx route, so the bare form
-runs v10.1.1's `mhw install` from npx's cache and does not put `mhw` on PATH. **Until v11 ships, use the
+runs v10.1.1's `mhw install` from npx's cache and does not put `mhw` on PATH (inferred from v10.1.1's
+code; not measured). **Until v11 ships, use the
 two-step route below.** The first installable tag is the first release that carries `package.json`.
 Older tags fail with `Could not read package.json` (measured on `v4.0.0`).
 
