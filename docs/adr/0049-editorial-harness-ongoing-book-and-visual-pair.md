@@ -65,8 +65,12 @@ This passes the significance gate because it changes the rules every future publ
 Option 1. `published-voice` carries rules 27–35 and strikes or reconciles the clauses they contradict:
 rule 17's open English wording, its *themed* scope and its *last line after the sign-off* reading; rule
 23's sentence that left the English signature to him; rule 16's *a pull-quote must not be asked for*;
-and the portfolio frame, which stays the strategy while the reader relationship becomes the book. Rule
-17's Portuguese line is kept, and no Portuguese ruling is made from the English mark.
+and the portfolio frame, which stays the strategy while the reader relationship becomes the book. ~~Rule
+17's Portuguese line is kept, and no Portuguese ruling is made from the English mark.~~ *Amended
+2026-12-05, the owner's decision on [#129](https://github.com/tedeuxx/mhw/issues/129) («Igual nas
+duas»):* the mark `THIS IS WHAT I THOUGHT · tadeumendonca.io` is invariant and in English in both the
+English and the Portuguese editions, as a brand signature; rule 17's Portuguese line leaves the rule, and
+there is no translated mark.
 `content-publishing` carries the visual brief, the committed assets, the manifest handoff to the
 product, the cover as the card's source, the held-preview read of the images, the native attachment
 with prose that anticipates it, and per-surface evidence. `new-issue` asks for the visual direction one
@@ -87,8 +91,9 @@ question at a time, only when the source does not settle it.
   there; until they exist the lane's visual steps are instructions with no product evidence behind them.
 - Bad: the ruler now carries the site's domain inside the signature literal, a consumer-specific string
   in a method skill, because the owner ruled the mark verbatim.
-- Open, and the owner's: how the English mark and rule 17's Portuguese line sit together in the
-  Portuguese edition, and where the warm sign-off sits relative to the footer image.
+- Open, and the owner's: ~~how the English mark and rule 17's Portuguese line sit together in the
+  Portuguese edition, and~~ where the warm sign-off sits relative to the footer image. *(The Portuguese
+  edition was decided on 2026-12-05: the same English mark, no translated mark.)*
 
 ## Links
 

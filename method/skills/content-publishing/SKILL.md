@@ -376,7 +376,9 @@ read-throughs. **Three of them — 3, 4 and 5 — are clauses the ruler did not 
    the pair has been dropping silently, because no clause existed to raise it with.
    *Amended (mhw#129):* the check is now the ruler's rule 28 — **an article-specific open reflection as
    a quotation, then `THIS IS WHAT I THOUGHT · tadeumendonca.io` as the final line, both as real text**;
-   the Portuguese edition keeps rule 17's line, and how the two sit together there is the owner's.
+   ~~the Portuguese edition keeps rule 17's line, and how the two sit together there is the owner's.~~
+   *(Struck 2026-12-05, the owner's decision on mhw#129:)* **the same English mark closes both
+   editions; there is no translated mark and no Portuguese closing line.**
 
 5. **Does every VERBATIM external quotation carry the author's name ON the block?** The ruler's rule
    18, on his ruling — *«bota nas citacoes o nome do autor tbm»*. **Attribution in the prose lead-in

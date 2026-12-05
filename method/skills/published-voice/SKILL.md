@@ -1031,9 +1031,11 @@ the one thing that does not satisfy it. **Held by the pair and by review.**
 **Struck and reconciled (mhw#129).** Three of its clauses stopped being true together: the EN wording
 is no longer open, the rule is no longer scoped to *themed* articles, and the signature no longer stands
 alone after the sign-off. **The current rule is rule 28**, which fixes the English mark
-`THIS IS WHAT I THOUGHT · tadeumendonca.io` and the terminal sequence for every article. **What survives
+`THIS IS WHAT I THOUGHT · tadeumendonca.io` and the terminal sequence for every article. ~~**What survives
 of rule 17: the Portuguese line «Isso é o que eu penso.», ratified 2026-07-30, is untouched** — rule 28
-deliberately makes no Portuguese ruling. The history below is kept because it is the evidence for why
+deliberately makes no Portuguese ruling.~~ *(Struck 2026-12-05, the owner's decision on mhw#129, «Igual
+nas duas»: the Portuguese line leaves rule 17 too. The English mark is invariant in both editions, and
+there is no translated mark; nothing of rule 17 survives as a current rule.)* The history below is kept because it is the evidence for why
 a ratified element needs a carrier.
 
 **This is not a preference being introduced. It is a decision he took on 2026-07-30**, recorded on
@@ -2344,7 +2346,8 @@ Portuguese one goes wrong in agreement markers nobody is looking at.
 **The precedent for writing a clause per edition is in this file twice already.** Rule 19 fixes which
 language each hint is written in, by role rather than by language name. Rule 17 pins the Portuguese
 signature verbatim ~~and deliberately leaves the English one to him~~ *(struck, mhw#129: rule 28 fixes
-the English mark and still makes no Portuguese ruling)*. **Neither is a translation rule;
+the English mark ~~and still makes no Portuguese ruling~~; since 2026-12-05 that mark is the same in both
+editions, so this precedent is historical)*. **Neither is a translation rule;
 both are clauses whose subject differs by edition**, which is what this one is.
 
 **In Portuguese the repair is the plural or the impersonal, not the doubled form** — *quem lê*, *a
@@ -2562,10 +2565,14 @@ portfolio frame).
 - **The mark is never only pixels. The quotation and the signature exist as real text in the article,
   and the metadata carries equivalent real text**, for every reader and machine that does not read an
   image.
-- **The Portuguese edition is a separate locale decision, and this rule makes none.** Rule 17's
+- ~~**The Portuguese edition is a separate locale decision, and this rule makes none.** Rule 17's
   Portuguese line stands as ruled; the English mark is not translated, and **no translation ruling is
   manufactured from it**. How the English mark and the Portuguese line sit together in the Portuguese
-  edition is the owner's, and a reviewer meeting the question raises it rather than choosing.
+  edition is the owner's, and a reviewer meeting the question raises it rather than choosing.~~
+  *(Struck 2026-12-05: the owner decided it on mhw#129, «Igual nas duas».)*
+- **The mark is the same in both editions: `THIS IS WHAT I THOUGHT · tadeumendonca.io`, in English, in
+  the English and the Portuguese editions alike, as a brand signature. There is no translated mark**, and
+  rule 17's former Portuguese closing line is no longer part of any edition's terminal block.
 
 ### Rule 29 — harness engineering as art, with both of its boundaries
 

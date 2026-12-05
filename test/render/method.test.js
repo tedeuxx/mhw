@@ -571,13 +571,13 @@ const ONGOING_BOOK = [
     'The hope that this work may someday help someone, as books have helped him, is stated conditionally, never as a claim.',
     '"Chapter" is an editorial relationship, not navigation architecture.',
     "no article's subject, imagery or tone becomes the house style",
-    // Rule 28: the exact mark, its tense, the terminal sequence, real text, the Portuguese edition left open.
+    // Rule 28: the exact mark, its tense, the terminal sequence, real text, the same mark in both editions.
     'Every article ends with one article-specific open reflection set as a quotation, followed',
     'immediately by the fixed signature `THIS IS WHAT I THOUGHT · tadeumendonca.io`. The quotation changes',
     '`THIS IS WHAT I THOUGHT` is the exact English editorial mark, and its past tense is load-bearing:',
     'is never reused as a generic slogan',
     'The quotation and the signature exist as real text in the article, and the metadata carries equivalent real text',
-    'The Portuguese edition is a separate locale decision, and this rule makes none.',
+    'in English, in the English and the Portuguese editions alike, as a brand signature. There is no translated mark',
     // Rule 29: the thesis and both boundaries.
     'new modern art.* Here "modern art" means the art of this computing moment',
     'language is the material; constraints are the form; models are the instruments; feedback is the composition; emergent behaviour is the work; Git is memory and provenance.',
@@ -640,7 +640,13 @@ const ONGOING_BOOK_STRUCK = [
   'It cannot decide the EN wording',
   'deliberately leaves the English one to him',
   'A pull-quote is not available and must not be asked for',
+  'The Portuguese edition is a separate locale decision, and this rule makes none.',
 ];
+// The owner's decision of 2026-12-05 on #129 («Igual nas duas»): one English mark in both editions. The
+// former Portuguese closing line, in its ruled form (with its full stop), and any Portuguese rendering of
+// the mark must not be live text in the ruler or the lane. The line survives only inside struck spans and
+// in the historical quotation of the 2026-07-30 record, which carries no full stop.
+const PT_MARK = /Isso é o que eu penso\.|o que eu pensei/i;
 describe('the ongoing book (#129)', () => {
   test('the canonical clauses are written (presence only: not proof that a draft obeyed them)', () => {
     for (const [rel, clauses] of ONGOING_BOOK) {
@@ -651,6 +657,12 @@ describe('the ongoing book (#129)', () => {
   test('the contradicted signature and pull-quote clauses are struck, not live', () => {
     const text = liveText(PUBLISHED_VOICE);
     for (const clause of ONGOING_BOOK_STRUCK) assert.ok(!text.includes(clause), 'still live: ' + clause);
+  });
+  test('one English mark closes both editions: no Portuguese line and no translated mark is live', () => {
+    for (const rel of ['skills/published-voice/SKILL.md', 'skills/content-publishing/SKILL.md']) {
+      const hit = liveText(src(rel)).match(PT_MARK);
+      assert.equal(hit, null, rel + ': a Portuguese signature is live again: ' + (hit && hit[0]));
+    }
   });
   test('the content pair reaches the rules through its shared preloads, and no brief copies them', () => {
     for (const name of ['content-writer', 'content-reviewer']) {
