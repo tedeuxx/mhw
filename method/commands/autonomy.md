@@ -1,6 +1,6 @@
 ---
 name: "autonomy"
-description: "Hand the wheel to the loop or take it back, or read where the sprint stands — `on` drains the ready pool the loop mode selects, end to end, without asking on in-pattern work, `off` finishes in-flight slices, starts nothing new and posts a closing summary, `status` prints the active iteration's items by state and points delivered against committed, every figure with the command that produced it, and writes nothing. Use when the owner says to work the backlog or keep going, when several ready issues are queued, when in-pattern work keeps stalling for permission, when he wants the wheel back, or when he asks for the sprint status. Not for capturing a new request (see new-issue), and not for what is left against the session's objective (see what-else)."
+description: "Hand the wheel to the loop or take it back, or read where the sprint stands — `on` drains the ready pool the loop mode selects, end to end, without asking on in-pattern work, `off` finishes in-flight slices, starts nothing new and posts a closing summary, `status` prints the active iteration's items by state and points delivered against committed (in `scrum`; in `kanban` it says there is no committed figure), every figure with the command that produced it, and writes nothing. Use when the owner says to work the backlog or keep going, when several ready issues are queued, when in-pattern work keeps stalling for permission, when he wants the wheel back, or when he asks for the sprint status. Not for capturing a new request (see new-issue), and not for what is left against the session's objective (see what-else)."
 purpose: "put both directions of the autonomy decision, and a read-only status of the active sprint, behind one canonical command whose first token names the mode, so the mode cannot be entered by accident and an unresolved token fails loudly instead of guessing"
 example: "/autonomy on"
 argument-hint: "on [repo] | off [repo] | status [repo] | (no argument prints help and does nothing)"
@@ -29,7 +29,7 @@ Resolve `$ARGUMENTS` to exactly one row. **The first token is the mode. Nothing 
 |---|---|---|
 | `on` | drains the entry snapshot of the pool **the loop mode selects**, ~~one slice at a time~~ one issue per worktree with the review gate serial (struck 2026-10-19, #216), without asking on in-pattern work | the snapshot exhausted — then the closing ceremonies in `scrum`, and nothing in `kanban` |
 | `off` | finishes ~~the in-flight slice~~ every in-flight slice to merge, starts nothing new | the closing summary, as the final message of the turn |
-| `status` | prints the active iteration's items by state and points delivered against committed, from fresh reads, every figure with the command that produced it (#440) | the screen; it writes nothing and changes no mode |
+| `status` | prints the active iteration's items by state and points delivered against committed (in `scrum`; in `kanban` it says there is no committed figure), from fresh reads, every figure with the command that produced it (#440) | the screen; it writes nothing and changes no mode |
 | *(no argument)* | prints the help below and stops | nothing |
 
 **A `[repo]` may follow the mode**, and defaults to the current repo. The mode is the FIRST token;
@@ -961,8 +961,8 @@ segs as $s
   named in a query; the block reads every issue once [2] and selects by that number.
 - **One state per item, first match wins:** closed as completed → `merged`; closed for any other
   reason → `closed, not planned`; open with `blocked` → `blocked`; an open pull request that names it
-  (its head branch `<type>/<n>-…`, or `Refs`, `Closes`, `Fixes` or `Resolves #<n>` in its body) and is
-  not a draft → `in review`; such a pull request as a draft, or a branch `<type>/<n>-…` on `origin` or
+  (its head branch, matched as stated below, or `Refs`, `Closes`, `Fixes` or `Resolves #<n>` in its body) and is
+  not a draft → `in review`; such a pull request as a draft, or a branch matched the same way on `origin` or
   in a local worktree → `in build`; anything else → `not started`.
 - **Committed** is the current total of the iteration's `sp:N` labels when the screen is read, closed
   items included. The owner chose this on 2026-12-05 (*«Total atual»*): no planning snapshot is
@@ -979,10 +979,12 @@ label and commits nothing.
 
 **What it cannot tell, said before anyone reads the screen as more than it is:**
 
-- `merged` reads the tracker's *closed as completed*, not a merge. In this repository `mhw delivery
-  merge` closes a slice's Issue right after its merge into `rc/next` (PRD *blueprint import concepts*,
-  section 3.4), so the two agree when that route is used; an Issue closed as completed by hand reads as
-  merged.
+- `merged` reads the tracker's *closed as completed*, not a merge. In this repository a slice's Issue
+  is not closed at its merge into `rc/next`: closing keywords run only on the default branch, and #434,
+  which would make `mhw delivery merge` close it, is still open. A slice that is merged but whose Issue
+  is still open reads `in build` while its branch remains, or `not started` once the branch is deleted,
+  until the release candidate lands or someone closes the Issue by hand. An Issue closed as completed by
+  hand reads as merged.
 - `in build` sees only what reached `origin` or a worktree of this checkout. A build on another machine
   that has pushed nothing reads as `not started`, and a branch left on `origin` after its pull request
   merged keeps an Issue that is still open in `in build` (seen on this repository's first live run,
@@ -990,6 +992,7 @@ label and commits nothing.
 - `in review` means a pull request is open and not a draft; it does not read the gate's verdict, so a
   pull request sent back with `REQUEST-CHANGES` still reads as `in review`.
 - A pull request that names the Issue only another way (a bare `#<n>`, another repository's form) is
-  not matched. A branch that does not follow `<type>/<n>-…` is not matched either.
+  not matched. A branch is matched only when `<n>` stands as a whole path segment followed by `-` or the
+  end of the name (`<type>/<n>-…`, `<n>-…`, `<type>/<n>`); any other branch name is not matched.
 - It reads one repository. An iteration that spans two repositories is two milestones, and the screen
   shows the one in the repository it ran in.
