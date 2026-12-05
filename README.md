@@ -130,7 +130,7 @@ artifacts, while those rows retain the last control-specific load/enforcement me
 | Workspace `ANTHROPIC_BASE_URL` redirect check, in `mhw status --project` and ~~`mhw scan`~~ the outbound scan script (#600) ([ADR-0003](docs/adr/0003-distribution-requirements-access-modes.md) h1, [#27](https://github.com/tedeuxx/mhw/issues/27)) | written and tested: names an `env.ANTHROPIC_BASE_URL` in a workspace's `.claude/settings.json` or `.claude/settings.local.json` as `file:line` and the category `anthropic-base-url`, never the value; a check you run, not *enforced*: no exit code changes and nothing blocks a session | not covered: Codex has no such workspace setting checked here | not covered | none | macOS, Linux (`mhw scan` and `mhw status --project`; on Windows `mhw status` is `install-windows --check`, which does not run it) | not installed |
 | Provenance stamp ([ADR-0029](docs/adr/0029-provenance-stamp-in-every-installed-file.md)) | written; stamped files loaded, probed | written; loaded, probed | written; documented | none | macOS, Linux, Windows (CI) | not installed. A record, not a protection |
 | `./mhw` (formerly `./mhw`), version key, `status` and `check` ([ADR-0030](docs/adr/0030-version-key-and-one-entry-point.md)) | written; the version-key instruction in the loaded brief, probed | written; in the model-visible prompt, probed | written; documented | none | macOS, Linux | not run. A report, never a block. Since [#38](https://github.com/tedeuxx/mhw/issues/38) the runtime summary (`status --summary`) names user- and admin-layer `--check` drift on its `protections` line, by category only, with `mhw install` as the next step: written and tested, not installed. Since [#453](https://github.com/tedeuxx/mhw/issues/453) a target whose content matches but carries another source's stamp is its own `stamp: N target(s) from <stamp>` clause, never counted as `drift:`, and the `workstation` line names the source it compared with (`package <release> @ <commit>` or `checkout <release> @ <commit>`): written and tested, not installed. Windows has no `status --summary` (read from `bin/mhw.js`, which maps `status` to ~~`install.ps1 -Check`~~ `mhw install-windows --check` (#497) and refuses `--summary`; not run on Windows), so this change does not reach it |
-| npm install from GitHub by tag, `mhw` command and its `postinstall` ([ADR-0034](docs/adr/0034-npm-distribution-from-github-by-tag.md)) | not an agent harness control | | | | macOS, Linux, Windows (CI) | written. Probed in throwaway prefixes and HOMEs from GitHub at the branch head (npm 11.13.0, macOS): the postinstall installed the stamped user layer and printed the sudo line; upgrade from v4.1.0, a local install and `npm uninstall -g` measured; not installed on the reference machine. Since [#113](https://github.com/tedeuxx/mhw/issues/113) the postinstall installs nothing and `mhw install` is the one door (RETURN, the password once, next steps): tested in throwaway prefixes, HOMEs and admin roots, and in a pty; the real `sudo` prompt is not exercised by any test |
+| npm install from GitHub by tag, `mhw` command ~~and its `postinstall`~~ (no postinstall since [#584](https://github.com/tedeuxx/mhw/issues/584)), and the one install command `npx -y github:tedeuxx/mhw install` ([ADR-0034](docs/adr/0034-npm-distribution-from-github-by-tag.md)) | not an agent harness control | | | | macOS, Linux, Windows (CI) | written. Probed in throwaway prefixes and HOMEs from GitHub at the branch head (npm 11.13.0, macOS): the postinstall installed the stamped user layer and printed the sudo line; upgrade from v4.1.0, a local install and `npm uninstall -g` measured; not installed on the reference machine. Since [#113](https://github.com/tedeuxx/mhw/issues/113) the postinstall installs nothing and `mhw install` is the one door (RETURN, the password once, next steps): tested in throwaway prefixes, HOMEs and admin roots, and in a pty; the real `sudo` prompt is not exercised by any test. Since [#584](https://github.com/tedeuxx/mhw/issues/584) `npx -y github:tedeuxx/mhw install` is the one command (macOS and Linux): one confirmation, `npm install -g` of the copy npx ran, then the installed `mhw install --yes`; tested with the real npm and npx offline in throwaway prefixes and HOMEs, and probed once from GitHub at the branch head (npm 11.13.0, Node 25.9.0, macOS; throwaway prefix, HOME and admin root; no terminal, so with `--yes`): `mhw` on PATH as a real package directory, `Installation successful!`, no installed file naming npx's cache, and `mhw check` exit 0 with that cache moved away. A terminal's RETURN and the real `sudo` prompt were not exercised by the probe; no rollback yet (#550, #551), so a failure can leave a partial install |
 | Prerequisites check, check-only ([#89](https://github.com/tedeuxx/mhw/issues/89)) | not an agent harness control | | | | macOS, Linux | written and tested with fake tools; one read-only run of `gh auth status` and the merge-settings check. Applies nothing |
 | GitHub repository standard: merge commits only, no squash ([#82](https://github.com/tedeuxx/mhw/issues/82)) | not an agent harness control | | | | any | ~~written and tested against a stub; `--apply` is the owner's act~~ *Since [#206](https://github.com/tedeuxx/mhw/issues/206):* `mhw check` reads it with `gh repo view --json mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed` (written and tested against a stub gh); applying it is the owner's `gh repo edit OWNER/REPO --enable-merge-commit --enable-squash-merge=false --enable-rebase-merge=false` |
 | MCP active set: servers outside the local definition turned off ([ADR-0041](docs/adr/0041-mcp-active-set-native-switch-off-per-harness.md), [#219](https://github.com/tedeuxx/mhw/issues/219)) | written: once the local definition declares `active_set`, `mhw install` appends a `deniedMcpServers` entry to `~/.claude/settings.json` for each server outside it: `serverName` for a `~/.claude.json` server and for a claude.ai connector declared `off`, `serverUrl` or `serverCommand` for a plugin server (installed and synced plugins). The switch is documented, not probed. A plugin server whose launch line carries `${...}`, or whose command or URL host equals a server kept on, is reported, not denied (a deny would block the kept one too); connectors are declared by hand and cannot be read locally | written: `enabled = false` on the server's table in `config.toml`, verified with tomllib; probed (0.163.0): `codex mcp list` shows it disabled | written: `"disabled": true` in `~/.kiro/settings/mcp.json`; documented, not probed (the CLI needs a login) | Claude desktop: report only, no per-server switch | macOS, Linux | not installed. Written and tested in throwaway homes: undeclared turns nothing off; uninstall turns back on only what install turned off (Codex byte for byte); exempt: `node_repl`, `claude-in-chrome`; `mhw status` names what is on outside the set and what is missing, by name and count, and says `not read` for an agent harness it could not read; ~~`mhw status --mcp-connect`~~ `mhw mcp check` (since v11, #595; opt-in, never in the status view) starts each set member as each agent harness has it and prints name and result (`ok`, `needs login`, `fail: ...`), never stderr or a body; written and tested against synthetic stubs, not run on the reference machine |
@@ -148,19 +148,30 @@ measured.
 New machine: start with [Install on another workstation](docs/new-workstation.md), which previews the
 controls without inheriting the reference owner's overlay.
 
-**With npm, from GitHub by tag** ([ADR-0034](docs/adr/0034-npm-distribution-from-github-by-tag.md),
-[runbook](docs/runbooks/npm-install.md)). Nothing is published to the npm registry. You need Node.js 18
+**With npm, from GitHub** ([ADR-0034](docs/adr/0034-npm-distribution-from-github-by-tag.md),
+[runbook](docs/runbooks/npm-install.md)). Nothing is published to the npm registry. You need Node.js ~~18~~ 26
 or later and git; on macOS and Linux also Python 3.9+ (still listed as a prerequisite until S32; since
 [#496](https://github.com/tedeuxx/mhw/issues/496) no installer runs it, and none runs `jq`). The package and its command are `mhw`
-(multi-harness managed workstation):
+(multi-harness managed workstation). One command ([#584](https://github.com/tedeuxx/mhw/issues/584), macOS
+and Linux):
+
+```sh
+npx -y github:tedeuxx/mhw install          # add #vX.Y.Z after mhw to pick a release
+```
+
+It asks once, puts `mhw` on PATH with `npm install -g` of the copy npx downloaded, then runs that
+installed `mhw install --yes`: one RETURN, the password once, and the workstation is set up from the
+installed copy, never from npx's cache. **Rollback is not built yet** ([#550](https://github.com/tedeuxx/mhw/issues/550),
+[#551](https://github.com/tedeuxx/mhw/issues/551)): a failure part way can leave a partial install; run
+the command again once the named cause is fixed. On Windows the npx route is refused; use the two steps:
 
 ```sh
 npm install -g github:tedeuxx/mhw#vX.Y.Z   # puts the mhw command on PATH; installs nothing else
 mhw install                                # sets up this workstation
 ```
 
-npm installs `mhw` like any global package and says one thing: run `mhw install`
-([#113](https://github.com/tedeuxx/mhw/issues/113)). `mhw install` is the one door. It lists what will
+npm installs `mhw` like any global package and ~~says one thing: run `mhw install`~~ runs no script of
+mhw since #584 ([#113](https://github.com/tedeuxx/mhw/issues/113)). `mhw install` is the one door. It lists what will
 change, waits for RETURN, asks for your administrator password once (only when the system-wide
 protections change, and it says why), installs them and then your settings, and ends with
 `Installation successful!` and numbered next steps. `--verbose` shows every file it writes; `--no-admin`
@@ -172,10 +183,11 @@ run (`mhw` never relies on a cached `sudo` credential). `mhw update` runs the np
 - **Remove:** `mhw uninstall` **before** `npm uninstall -g mhw`. npm 11.13.0 runs no uninstall script
   (measured), so after `npm uninstall -g` alone every user-level resource stays and no `mhw` command is
   left to remove it.
-- **`--ignore-scripts`** (or `ignore-scripts=true` in an npmrc): from GitHub the install **fails** and
+- ~~**`--ignore-scripts`** (or `ignore-scripts=true` in an npmrc): from GitHub the install **fails** and
   leaves a dangling `mhw` link, because npm's git preparation links a temporary clone that only the
   postinstall puts right (measured, npm 11.13.0). Install again without it. From a packed tarball the
-  install succeeds, and `mhw install` sets up the workstation as usual.
+  install succeeds, and `mhw install` sets up the workstation as usual.~~ *Since #584* mhw has no
+  lifecycle script, so npm does not prepare the git dependency and `--ignore-scripts` changes nothing for it.
 - **From v4.1.0**, whose package was named `personal-multi-harness-workstation-configuration`:
   remove the v4.1.0 package first: `npm uninstall -g personal-multi-harness-workstation-configuration`, then run the npm line and `mhw install`. ~~Otherwise npm refuses with `EEXIST`, because the old package owns the
   `workstation` alias name (measured). Do not use `--force`.~~ *Since v7 ([#206](https://github.com/tedeuxx/mhw/issues/206)):*

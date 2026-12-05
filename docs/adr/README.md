@@ -102,7 +102,7 @@ Each is raised one at a time, when a slice reaches it.
 | [0031](0031-pre-authorisation-allow-list-behind-the-admin-floor.md) | Inner-loop pre-authorisation behind the admin floor | ~~proposed~~ accepted 2026-11-17 |
 | [0032](0032-this-repository-is-the-single-source-of-the-working-method.md) | This repository is the single source of the working method | ~~proposed~~ accepted 2026-11-17 |
 | [0033](0033-paste-cleaning-wrapper-primary-hook-safety-net.md) | Paste cleaning: wrapper first, prompt hook as safety net | ~~proposed~~ accepted 2026-11-17; supersedes 0011; its term part superseded by 0047 (~~proposed~~ accepted 2026-11-24); its wrapper part by 0047's 2026-11-24 amendment (#590, proposed) |
-| [0034](0034-npm-distribution-from-github-by-tag.md) | npm distribution from GitHub by tag, with an archive stamp; the `mhw` command and its postinstall (2026-10-06) | ~~proposed~~ accepted 2026-11-17 |
+| [0034](0034-npm-distribution-from-github-by-tag.md) | npm distribution from GitHub by tag, with an archive stamp; the `mhw` command and its postinstall (2026-10-06), ~~the postinstall~~ removed for the one command `npx -y github:tedeuxx/mhw install` (2026-12-05, #584) | ~~proposed~~ accepted 2026-11-17 |
 | [0035](0035-workstation-blueprint-reconciliation.md) | Workstation harness blueprint reconciled item by item (2026-10-10) | accepted |
 | [0036](0036-kiro-shared-deny-floor-permissions-yaml.md) | Kiro IDE and Kiro CLI share one deny floor in the user-level `permissions.yaml` (2026-10-11) | ~~proposed~~ accepted 2026-10-11 |
 | [0037](0037-agents-md-is-the-only-root-brief.md) | `AGENTS.md` is the only root brief in every repository the owner authors; no `CLAUDE.md` (2026-10-11) | ~~proposed~~ accepted 2026-10-11 |

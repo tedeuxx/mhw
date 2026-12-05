@@ -74,7 +74,7 @@ Measured by searching the tree for each script's name, test files and decision r
 | `mhw` | POSIX entry point: ~~checks for `python3`, then runs `global/workstation.py`~~ a Node file since #495 that runs `bin/mhw.js`, so it answers exactly as the npm `mhw`. | The owner; `outbound-scan.yml`; `bin/mhw.js` on macOS and Linux. | None. CC `/status`, Cx `/status` and K `/context show` report the session, not the workstation (documented). | The one door to install, status, check, scan, update and uninstall. | **keep** |
 | `bin/mhw.js` | The npm package's command: ~~runs `./mhw`~~ answers every command in Node (`src/cli.js`; install, update and uninstall since #495), ~~or runs `install.ps1` on Windows~~ on Windows too since #497. | npm, which links it onto `PATH`. | None. npm is a distribution channel, not an agent harness. | The npm install route ([ADR-0034](adr/0034-npm-distribution-from-github-by-tag.md)). | **keep** |
 | ~~`global/workstation.py`~~ `src/commands/lifecycle.js`, `install.js`, `update.js`, `uninstall.js` (Node since #495) | The logic behind `mhw`: install, ~~status (stamp, version key, drift),~~ ~~check,~~ ~~scan,~~ update, uninstall. Status is Node since #493 (`src/commands/status.js`, its readers in `src/lib/readers/`), check since #494 (`src/commands/check.js`), scan since #486, and install, update and uninstall since #495, when `workstation.py` was deleted. | `mhw`. | None. No agent harness compares installed configuration with a versioned source (assumed: no vendor documents one). | ~~Status, drift report and version key~~ Install, ~~check,~~ update and uninstall; the status view, drift report, version key and check are in the Node commands. | **keep** |
-| `bin/postinstall.js` (its decisions in `src/commands/postinstall.js` since #495) | npm postinstall: repairs a dangling global install from a git dependency, then prints one next-step line. | npm. | None. It works around an npm defect (cited: measured earlier on npm 11.13.0 under Issue #68, 2026-10-06, per the script's header; not re-run today), not an agent harness gap. | A broken global install on affected npm versions. | **keep as the exception** |
+| ~~`bin/postinstall.js` (its decisions in `src/commands/postinstall.js` since #495)~~ | ~~npm postinstall: repairs a dangling global install from a git dependency, then prints one next-step line.~~ | ~~npm.~~ | ~~None. It works around an npm defect (cited: measured earlier on npm 11.13.0 under Issue #68, 2026-10-06, per the script's header; not re-run today), not an agent harness gap.~~ | ~~A broken global install on affected npm versions.~~ | ~~**keep as the exception**~~ **removed** (#584): with no lifecycle script npm does not prepare the git dependency, so there is no link to repair |
 
 ### Rendering into each agent harness
 
@@ -220,7 +220,7 @@ carrier. The change to watch for:
 
 | Script | What would make it replaceable |
 | --- | --- |
-| `bin/postinstall.js` | npm fixes the dangling global install from a git dependency. |
+| ~~`bin/postinstall.js`~~ | ~~npm fixes the dangling global install from a git dependency.~~ Removed by #584: mhw has no lifecycle script, so the defect is not reached. |
 | ~~`mcp_connect.py`~~ `mcp-connect.js` | Codex gains a native MCP health check, so all three report health. |
 | ~~`mcp-launch.sh`~~ `mhw mcp launch` | MCP configuration reads a secret from the OS keychain natively, on all three. |
 | `chrome_debugging.py` | The `chrome-devtools` server no longer needs the preference, or the owner prefers his own click. |
