@@ -876,8 +876,9 @@ property of the block below; no permission rule holds it.
 
 ## Run it
 
-From the root of a checkout of the repository, with `<owner>/<repo>` filled in its three places, run
-the block as it is written. Then print its output to the owner as it is, and stop.
+It needs `sh`, `gh`, `git` and `jq` on `PATH`; if `jq` is missing, say so and stop, because the block
+cannot read without it. From the root of a checkout of the repository, with `<owner>/<repo>` filled in
+its three places, run the block as it is written. Then print its output to the owner as it is, and stop.
 
 ```
 # autonomy-status: read
@@ -897,7 +898,8 @@ def names($n): test("(^|/)\($n)(-|$)");
 def refs($n): (.headRefName | names($n))
   or ((.body // "") | test("\\b(refs?|close[sd]?|fix(e[sd])?|resolve[sd]?):? #\($n)\\b"; "i"));
 def bucket($p; $b): .number as $n
-  | if .state == "CLOSED" then (if .stateReason == "COMPLETED" then "merged" else "closed, not planned" end)
+  | if .state == "CLOSED" then (if .stateReason == "COMPLETED" then "merged" elif .stateReason == "NOT_PLANNED" then "closed, not planned"
+      elif .stateReason == "DUPLICATE" then "closed, duplicate" else "closed, other reason" end)
     elif (.labels | map(.name) | index("blocked")) then "blocked"
     elif any($p[]; refs($n) and (.isDraft | not)) then "in review"
     elif any($p[]; refs($n) and .isDraft) then "in build"
@@ -913,18 +915,19 @@ segs as $s
    "git ls-remote --heads origin",
    "git worktree list --porcelain"]
 | to_entries | map("[\(.key + 1)] \(.value)") as $src
-| ($s.mode // fail("the read failed: \($src[0])")) | sub("^loop-mode: "; "") | gsub("[\r ]"; "") as $mode
+| ($s.mode // fail("the read failed: \($src[0])")) as $raw
+| reduce ([["issues", 1], ["prs", 2], ["remote", 3], ["worktrees", 4]][]) as $k (null;
+    if $s[$k[0]] == null then fail("the read failed: \($src[$k[1]])") else . end)
+| list($s.issues; 2000; 1; $src) as $iss
+| list($s.prs; 1000; 2; $src) as $prs
+| $raw | sub("^loop-mode: "; "") | gsub("[\r ]"; "") as $mode
 | if $mode == "kanban" then
     "/autonomy status: \($r), loop mode kanban [1]",
     "no committed figure: in kanban an iteration is a label and commits nothing [1]",
     "sources:", $src[0]
   elif $mode != "scrum" then fail("unrecognised loop mode \"\($mode)\": \($src[0])")
   else
-    ([["issues", 1], ["prs", 2], ["remote", 3], ["worktrees", 4]][]
-      | select($s[.[0]] == null) | fail("the read failed: \($src[.[1]])")),
-    (list($s.issues; 2000; 1; $src) as $iss
-    | list($s.prs; 1000; 2; $src) as $prs
-    | [($s.remote + "\n" + $s.worktrees) | split("\n")[]
+    ([($s.remote + "\n" + $s.worktrees) | split("\n")[]
         | select(test("\\srefs/heads/")) | capture("\\srefs/heads/(?<b>.+)$").b] as $br
     | [$iss[] | select(.state == "OPEN" and .milestone != null)
         | (.labels | map(.name)) as $l
@@ -941,7 +944,8 @@ segs as $s
         | ($it | map(.points // 0) | add) as $committed
         | "/autonomy status: \($r), iteration \($title) (milestone \($m)), loop mode scrum [1][2]",
           ([["merged", "[2]"], ["in review", "[2][3]"], ["in build", "[2][3][4][5]"], ["blocked", "[2]"],
-            ["not started", "[2][3][4][5]"], ["closed, not planned", "[2]"]][]
+            ["not started", "[2][3][4][5]"], ["closed, not planned", "[2]"],
+            ["closed, duplicate", "[2]"], ["closed, other reason", "[2]"]][]
            | .[0] as $k | .[1] as $c | [$it[] | select(.bucket == $k)] as $a
            | "\($k): \(count($a)), \($a | map(.points // 0) | add // 0) sp"
              + (if $a == [] then "" else ": " + ($a | map("#\(.number)") | join(" ")) end) + " \($c)"),
@@ -959,8 +963,9 @@ segs as $s
 - **The active iteration** is the one `/agents-configuration`'s rule 1 derives: the lowest milestone
   number carried by an open issue labelled `ready` and (`product` or `loop`). The milestone is never
   named in a query; the block reads every issue once [2] and selects by that number.
-- **One state per item, first match wins:** closed as completed → `merged`; closed for any other
-  reason → `closed, not planned`; open with `blocked` → `blocked`; an open pull request that names it
+- **One state per item, first match wins:** closed as completed → `merged`; closed as not planned → `closed, not
+  planned`; closed as a duplicate → `closed, duplicate`; closed with any other or no reason → `closed, other
+  reason`; open with `blocked` → `blocked`; an open pull request that names it
   (its head branch, matched as stated below, or `Refs`, `Closes`, `Fixes` or `Resolves #<n>` in its body) and is
   not a draft → `in review`; such a pull request as a draft, or a branch matched the same way on `origin` or
   in a local worktree → `in build`; anything else → `not started`.
@@ -971,9 +976,11 @@ segs as $s
   line.
 - **Every line cites its sources** by number, and the screen ends with each source's exact command.
 
-**A failed read exits non-zero and prints nothing**: each command's sentinel line is printed only when
-that command exits 0, so a failure never reads as an empty iteration. A list that comes back as long
-as its limit is refused as possibly truncated. An unrecognised or missing loop mode is refused by name.
+**A failed read exits non-zero and prints nothing, in either loop mode**: each command's sentinel line
+is printed only when that command exits 0, and every sentinel is checked before the mode is acted on,
+so a failure never reads as an empty iteration or as a kanban screen. A list that comes back as long as
+its limit is refused as possibly truncated, also before the mode. An unrecognised or missing loop mode
+is refused by name.
 In `kanban` it prints that there is no committed figure and stops, because there an iteration is a
 label and commits nothing.
 

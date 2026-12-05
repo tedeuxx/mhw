@@ -136,6 +136,8 @@ const WORLD = {
   issues: [
     issue(1, ['loop', 'ready', 'sp:3'], 7, 'CLOSED', 'COMPLETED'),
     issue(2, ['loop', 'ready', 'sp:2'], 7, 'CLOSED', 'NOT_PLANNED'),
+    issue(10, ['loop', 'ready', 'sp:1'], 7, 'CLOSED', 'DUPLICATE'),
+    issue(11, ['loop', 'ready', 'sp:2'], 7, 'CLOSED', ''),
     issue(3, ['loop', 'ready', 'sp:5', 'blocked'], 7),
     issue(4, ['loop', 'ready', 'sp:1'], 7),
     issue(5, ['loop', 'ready', 'sp:2'], 7),
@@ -174,7 +176,9 @@ test('the status block: every item lands in one state, points delivered against 
     'blocked: 1 item, 5 sp: #3 [2]',
     'not started: 2 items, 0 sp: #12 #13 [2][3][4][5]',
     'closed, not planned: 1 item, 2 sp: #2 [2]',
-    'delivered: 3 of 37 sp committed (the current sp:N total of the iteration) [2]',
+    'closed, duplicate: 1 item, 1 sp: #10 [2]',
+    'closed, other reason: 1 item, 2 sp: #11 [2]',
+    'delivered: 3 of 40 sp committed (the current sp:N total of the iteration) [2]',
     'no single sp:N label: 2 items: #12 #13 (counted as 0) [2]',
     ...SOURCES, '',
   ].join('\n'));
@@ -191,6 +195,8 @@ test('the status block: an empty state prints zero, and a CRLF loop-mode record 
     'blocked: 0 items, 0 sp [2]',
     'not started: 1 item, 5 sp: #9 [2][3][4][5]',
     'closed, not planned: 0 items, 0 sp [2]',
+    'closed, duplicate: 0 items, 0 sp [2]',
+    'closed, other reason: 0 items, 0 sp [2]',
     'delivered: 0 of 5 sp committed (the current sp:N total of the iteration) [2]',
     ...SOURCES, '',
   ].join('\n'));
@@ -233,9 +239,9 @@ test('the status block: a failed read exits non-zero, prints nothing and names t
   /** @type {Array<[string, string, string]>} */
   const cases = [['gh', 'issues', '[2] gh issue list'], ['gh', 'prs', '[3] gh pr list'], ['git', 'remote', '[4] git ls-remote'],
     ['git', 'worktrees', '[5] git worktree list']];
-  for (const [tool, k, source] of cases) {
-    const fail = tool + ':' + k;
-    const r = run({ ...WORLD, ...(tool === 'gh' ? { ghFail: k } : { gitFail: k }) });
+  for (const [tool, k, source] of cases) for (const mode of ['loop-mode: scrum\n', 'loop-mode: kanban\n']) {
+    const fail = tool + ':' + k + ' ' + mode.trim();
+    const r = run({ ...WORLD, mode, ...(tool === 'gh' ? { ghFail: k } : { gitFail: k }) });
     assert.notEqual(r.status, 0, fail);
     assert.equal(r.stdout, '', fail);
     assert.ok(r.stderr.includes('autonomy status: the read failed: ' + source), fail + ': ' + r.stderr);
@@ -247,7 +253,9 @@ test('the status block: a list as long as its limit, or not a list, is refused a
   const prs = Array.from({ length: 1000 }, (_, i) => pr(i + 1, 'x', false, ''));
   /** @type {Array<{ world: World, source: string }>} */
   const cases = [{ world: { issues: many }, source: '[2] gh issue list' }, { world: { issues: { message: 'Moved' } }, source: '[2] gh issue list' },
-    { world: { ...WORLD, prs }, source: '[3] gh pr list' }];
+    { world: { ...WORLD, prs }, source: '[3] gh pr list' },
+    { world: { issues: many, mode: 'loop-mode: kanban\n' }, source: '[2] gh issue list' },
+    { world: { ...WORLD, prs, mode: 'loop-mode: kanban\n' }, source: '[3] gh pr list' }];
   for (const { world, source } of cases) {
     const r = run(world);
     assert.notEqual(r.status, 0, source);
