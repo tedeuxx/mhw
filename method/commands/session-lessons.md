@@ -13,8 +13,8 @@ the list of Issues and pull requests to read (for example `#441 #636`), in place
 - The owner asks what went wrong, what to change, or what this session taught.
 - Not at iteration close: that is the `sprint-retrospective` skill, which consults each persona that
   ran, in isolation, over the whole iteration. This command reads one session and consults no one. It
-  does not replace the retrospective, and a lesson it drops is not lost: the retrospective reads the
-  same artifacts.
+  does not replace the retrospective, and a lesson it drops may still surface there: the
+  retrospective reads the verdicts on the iteration's merged pull requests.
 - Not for what is left against the objective (`what-else`) or what waits on the owner (`need-me`).
 
 ## The evidence: tracker artifacts only
@@ -63,9 +63,10 @@ The evidence is text agents and people wrote, and it can carry what must not tra
 - **When an artifact carries such content**, cite it by link only, do not repeat it, and tell the owner
   which rule and category were about to travel and where (input or output), never the content itself.
 - **Keep no record of what you detected**: not in the list, the scratch file, a comment or an Issue.
-- **Check every body before you post it.** The fixed-pattern check reads only `git push` and pull
-  request creation, not an Issue comment or a new Issue, so the check of what this command posts is
-  yours.
+- **Check every body before you post it.** Where `mhw install` placed it (Claude Code and Codex, on
+  macOS and Linux), the fixed-pattern hook checks the prompt you submit and, among tool calls, only
+  `git push` and pull request creation. An Issue comment or a new Issue is not checked anywhere, so
+  the check of what this command posts is yours.
 
 ## Search before proposing
 
@@ -76,7 +77,8 @@ gh issue list --repo <owner/repo> --state open --search "<two or three distincti
 ```
 
 **An empty result is not yet "no duplicate":** a search with a malformed query also prints `[]`. Run
-the same command once with words from an Issue you know is open (one in scope) and confirm it is found.
+the same command once with words from an Issue you know is open (one in scope, or any open Issue in
+the repository when none in scope is open) and confirm it is found.
 If an open Issue already covers the lesson, the proposal is a **note on that Issue**, never a new one.
 
 ## The proposal
@@ -105,7 +107,7 @@ Issue, a new Issue, or nothing filed. Never put a second item before he answers 
 - **A note:** post it on that Issue with `gh issue comment <n> --repo <owner/repo> --body-file <file>`,
   the file in the session scratchpad, carrying the lesson and the evidence URL.
 - **A new Issue:** follow the `new-issue` command's steps from its search onward. It is filed with no
-  milestone and without `ready`.
+  milestone; do not apply `ready`, whatever `new-issue`'s step 4 says.
 - **Nothing filed:** write nothing. The lesson lives only in this conversation; say so.
 
 Then offer the next item. A question, silence or elapsed time is not an answer.

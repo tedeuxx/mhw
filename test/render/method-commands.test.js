@@ -256,6 +256,7 @@ describe('/session-lessons', () => {
     const search = between('## Search before proposing', '## The proposal');
     assert.match(search, /gh issue list --repo <owner\/repo> --state open --search /);
     assert.ok(search.includes('confirm it is found'));
+    assert.ok(flatten(search).includes('or any open Issue in the repository when none in scope is open'));
     assert.ok(search.includes('the proposal is a **note on that Issue**, never a new one'));
   });
   test('opens and posts nothing before the owner confirms', () => {
@@ -264,6 +265,7 @@ describe('/session-lessons', () => {
       assert.ok(!before.includes(write), write);
     }
     assert.ok(between('## After he answers', '## What this command never does').includes('gh issue comment <n> --repo <owner/repo> --body-file'));
+    assert.ok(flatten(between('## After he answers', '## What this command never does')).includes("do not apply `ready`, whatever `new-issue`'s step 4 says"));
     assert.ok(flatten(between('## What this command never does', 'This is an instruction')).includes("posts no comment without the owner's confirmation of that item"));
   });
   test('sensitive content is cited by link and never recorded', () => {
