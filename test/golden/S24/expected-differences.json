@@ -543,5 +543,17 @@
     "head": "^mhw: unknown (subcommand postinstall \\([^)\\n]*\\)|argument for postinstall: --method)\\n$",
     "replace": "<refused since #584>",
     "why": "A break of the public interface (#584, the one install command `npx -y github:tedeuxx/mhw install`): the npm postinstall and `mhw postinstall` are removed, because npm no longer runs a script of mhw and the npx route replaces the line the postinstall printed. Where the original wrote nothing on stderr, the head refuses the word as it refuses any unknown one: `mhw: unknown subcommand postinstall (…)`, or, with --method (an argument only install takes now), `mhw: unknown argument for postinstall: --method`."
+  },
+  {
+    "case": [
+      "usage-and-refusals"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "(?<!it writes nothing in HOME \\(Issue #429\\); exit 1 when a check fails\\n)(?<=\\n)(?=    \\./mhw update \\[vX\\.Y\\.Z\\] \\[--yes\\])",
+    "head": "(?!)",
+    "replace": "    ./mhw verify                        after an install, measure each check that needs no person, one line\n                                          each, and print the one manual step for each item it cannot measure;\n                                          it writes nothing in HOME (Issue #429); exit 1 when a check fails\n",
+    "why": "A new subcommand (#429, section 1.2 of the blueprint-import PRD): `mhw verify` measures after an install what needs no person and prints the manual step for each item it cannot measure. The usage text gains its three lines before `./mhw update`; they are inserted on the original's side, only where they are not there yet, so the new text is compared and every other line is compared unchanged. Steps 0 to 3 (--help, -h, help and no argument) all print it."
   }
 ]
