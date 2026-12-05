@@ -23,7 +23,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { readGolden, writeGolden, UPDATE } from '../helpers/golden.js';
-import { throwawayHome, which } from '../helpers/home.js';
+import { throwawayHome, which, harnessStubs } from '../helpers/home.js';
 import { copyWorkingTree, snapshotTree } from '../helpers/parity.js';
 import { goldenName, differences as diffsOf, baseTree } from '../helpers/mcp-golden.js';
 import { CASES, git } from './cases.js';
@@ -85,6 +85,8 @@ function binDir(dir) {
   const bin = path.join(dir, 'bin');
   fs.mkdirSync(bin, { recursive: true });
   for (const t of TOOLS) fs.symlinkSync(t === 'node' ? NODE : /** @type {string} */ (which(t)), path.join(bin, t));
+  // A machine that carries Codex and Kiro, outside the recorded tree (#580: install configures only what it finds).
+  harnessStubs(bin);
   const npm = path.join(dir, 'npm-stand-in');
   fs.writeFileSync(npm, '#!/bin/sh\nfor a in "$@"; do printf \'%s\\n\' "$a" >> "$NPM_LOG"; done\nexit "${NPM_EXIT:-0}"\n');
   fs.chmodSync(npm, 0o700);

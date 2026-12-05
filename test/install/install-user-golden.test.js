@@ -27,6 +27,7 @@ import { extractRevision, normalise } from '../helpers/parity.js';
 import { SCENARIOS } from './cases.js';
 import { patternPath, stripFile, stripOutput } from '../helpers/s588.js';
 import { stripWrapper } from '../helpers/s590.js';
+import { harnessStubs } from '../helpers/home.js';
 
 const SLICE = 'S25';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -113,7 +114,8 @@ export function runScenario(sc, source, side) {
   for (const r of sc.runs) {
     for (const c of r.before || []) apply(c);
     /** @type {Record<string, string>} */
-    const env = { PATH: '/usr/bin:/bin', HOME: d.H, LANG: 'C', TMPDIR: path.join(T, 'tmp'), SHELL: '/bin/zsh', MHW_NODE: process.execPath };
+    // Codex and Kiro are on PATH, outside the recorded HOME tree: install-user configures only what it finds (#580).
+    const env = { PATH: harnessStubs(path.join(T, 'harness-bin')) + ':/usr/bin:/bin', HOME: d.H, LANG: 'C', TMPDIR: path.join(T, 'tmp'), SHELL: '/bin/zsh', MHW_NODE: process.execPath };
     for (const [k, v] of Object.entries({ ...sc.env, ...r.env })) {
       if (v === null) delete env[k];
       else env[k] = at(v);

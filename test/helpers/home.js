@@ -55,3 +55,18 @@ export function which(name) {
   }
   return null;
 }
+
+/**
+ * A directory holding a stub `codex` and `kiro-cli`, so a test's machine carries both optional harnesses
+ * without a file in its HOME: mhw install configures only the harnesses it finds (Issue #580). Put the
+ * returned directory first on the test's PATH. POSIX: each stub is a shell script printing a version.
+ * @param {string} dir created when absent
+ * @returns {string} dir
+ */
+export function harnessStubs(dir) {
+  fs.mkdirSync(dir, { recursive: true });
+  for (const name of ['codex', 'kiro-cli']) {
+    fs.writeFileSync(path.join(dir, name), '#!/bin/sh\necho "' + name + ' 0.0.0-stub"\n', { mode: 0o755 });
+  }
+  return dir;
+}

@@ -280,7 +280,8 @@ test('check after apply is clean, names each of the ten files with the source\'s
 test('mhw install-user\'s FLOOR report reads the admin Kiro copy (complete, a pattern missing, absent)', { skip: SKIP }, () => {
   const [all] = floorCounts();
   const hk = path.join(base, 'home-kiro-report');
-  fs.mkdirSync(hk, { recursive: true });
+  // Kiro is present on this machine, so its FLOOR line is the Kiro report (#580: an absent Kiro is skipped).
+  fs.mkdirSync(path.join(hk, '.kiro'), { recursive: true });
   const report = (/** @type {string} */ root) => spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', '--check', '--managed-root=' + root],
     { env: envFor({ HOME: hk }), encoding: 'utf8', timeout: 300000 }).stdout;
   assert.ok(report(r).includes('FLOOR   Kiro: admin managed-settings.json ' + all + '/' + all + ' floor patterns'));
