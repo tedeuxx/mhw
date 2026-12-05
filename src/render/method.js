@@ -86,8 +86,16 @@ export const KIRO_TOOLS = {
 const WRITING_TOOLS = new Set(['Write', 'Edit', 'Bash']);
 // A shell-allowlist entry: plain lower-case words, so it is a literal prefix in every carrier (#437).
 const SHELL_PREFIX_RE = /^[a-z][a-z0-9-]*( [a-z][a-z0-9-]*)+$/;
-// The characters the Kiro patterns refuse in a narrowed shell command, as allow-list.js renders them.
-const KIRO_REFUSED = [';', '&', '|', '<', '>', '$', '`', '(', ')', '{', '}', '\n', '\r'];
+// The characters a narrowed shell command's argument may carry, in the Kiro CLI 2.x pattern (#437, #635
+// lens): an allowlist, because a blocklist of shell metacharacters was bypassed by quoting, a backslash
+// and a tab ('--output=x', a backslash before --output=x, --"output=x"). '-' is listed last so the class stays literal.
+const KIRO_ARG = 'A-Za-z0-9._/:=,@%+';
+// The V3 globs cannot express a character allowlist, so V3 denies a blocklist: the shell metacharacters,
+// quotes, backslash, whitespace other than the separating space, and glob and history characters. A
+// literal '*' cannot be written in a V3 glob ('*' is the wildcard), so it is the one character the V3
+// form leaves to the 2.x-only allowlist and to the prompt.
+const KIRO_REFUSED = [';', '&', '|', '<', '>', '$', '`', '(', ')', '{', '}', '\n', '\r', '\t', "'", '"', '\\', '?', '[', ']',
+  '~', '!', '#'];
 const DESCRIPTION_MAX = 1024; // Agent Skills standard limit, read by Codex and Kiro
 export const SCRIPTS_TOKEN = '{{method-scripts}}';
 // A command's body may name the agent harness its copy is rendered for (#198): each carrier writer is passed
@@ -687,14 +695,17 @@ export function kiroAgent(a, name, stamp, kiroSkills, platform, resource = null)
   if (a.shell.length) {
     // #437: the CLI 2.x form (regex, denyByDefault) and the V3 form (glob rules, deny overrides allow);
     // a V3 engine skips an agent carrying 2.0 fields without a permissions block (ADR-0036).
-    // Each argument is one token free of the refused characters, and no option may start with "--o": that
-    // refuses git log/show --output=<file>, which writes a file through a read prefix (#635 lens). The
-    // 2.x engine is Rust's regex crate, which has no lookahead, so the refusal is built into the token.
-    const x = ' ;&|<>$`(){}\\n\\r';
-    const token = '(?:[^-' + x + '][^' + x + ']*|-[^-' + x + '][^' + x + ']*|--?|--[^o' + x + '][^' + x + ']*)';
+    // Each argument is one token of allowed characters only, separated by one literal space, and no option
+    // may start with "--o": that refuses git log/show --output=<file>, which writes a file through a read
+    // prefix (#635 lens). The 2.x engine is Rust's regex crate, which has no lookahead, so the refusal is
+    // built into the token: a plain word, a short option, '-' or '--', or a long option not starting "o".
+    const arg = '[' + KIRO_ARG + '-]';
+    const head = '[' + KIRO_ARG + ']';
+    const notO = '[' + KIRO_ARG.replace('a-z', 'a-np-z') + ']';
+    const token = '(?:' + head + arg + '*|-' + head + arg + '*|--?|--' + notO + arg + '*)';
     const re = (/** @type {string} */ c) => '^' + c + '( ' + token + ')*$';
     const globs = a.shell.flatMap((c) => [c, c + ' *']);
-    const refused = [...KIRO_REFUSED.map((c) => '*' + c + '*'), '* --o*'];
+    const refused = [...KIRO_REFUSED.map((c) => '*' + c + '*'), '*--o*'];
     doc.set('toolsSettings', new Map([['execute_bash', new Map(/** @type {Array<[string, unknown]>} */ ([
       ['allowedCommands', a.shell.map(re)], ['denyByDefault', true], ['autoAllowReadonly', false]]))]]));
     // V3: allow the prefixes; deny every other command; and deny, by construction, a command carrying a

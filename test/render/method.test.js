@@ -911,12 +911,17 @@ describe('render', () => {
         assert.ok(allowed(c + ' --repo o/r --limit 200 --json number,labels -s open -- x'), c);
       }
       assert.ok(allowed('git log --max-count=5 --format=%h %s'));
+      assert.ok(allowed('gh issue list --repo o/r --state open --limit 200 --json number,title,labels,milestone,updatedAt'));
+      assert.ok(allowed('git show 1a2b3c4:docs/loop-mode.md'));
       // The #635 lens: a read prefix must not auto-approve a program or a file write.
       const WRITES = ['git log --output=/x/f', 'git log --output /x/f', 'git show --output=/x/f HEAD', 'git log --oneline --output=f',
         'git ls-remote --upload-pack=mkdir p', 'git ls-remote --heads origin',
         'gh issue edit 1 --repo o/r --add-label x', 'gh issue create --title t', 'gh api repos/o/r/milestones -X POST',
         'git push origin main', 'gh issue list --repo o/r; gh issue close 1', 'gh issue list > f', 'gh pr view 1 | sh',
-        'xgh issue list', 'gh issue listing', 'gh issue list $(id)', 'gh issue list  --repo o/r'];
+        'xgh issue list', 'gh issue listing', 'gh issue list $(id)', 'gh issue list  --repo o/r',
+        // The #635 lens at a2184aa: quoting, a backslash and a tab bypassed a character blocklist.
+        "git log '--output=q1'", 'git log \\--output=q2', 'git log --"output=q3"', 'git log -1\t--output=q4',
+        'git log --format=*', 'git show HEAD?', 'git show HEAD~1', 'git log ---output=q5'];
       for (const c of WRITES) assert.ok(!allowed(c), name + ': ' + c);
       // V3, read the documented way: deny wins over allow; a glob '*' matches any run of characters.
       const glob = (/** @type {string} */ g) => new RegExp('^' + g.split('*').map((p) => p.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[\\s\\S]*') + '$');
@@ -927,8 +932,11 @@ describe('render', () => {
         return effects.includes('deny') ? 'deny' : effects.includes('allow') ? 'allow' : 'none';
       };
       for (const c of a.shell) assert.equal(v3(c + ' --repo o/r --json number'), 'allow', c);
-      // V3 splits a compound command and parses spacing itself, so those two shapes are 2.x-only checks here.
-      for (const c of WRITES.filter((w) => !w.includes(';') && !w.includes('  '))) assert.equal(v3(c), 'deny', name + ' V3: ' + c);
+      // V3 splits a compound command and parses spacing itself, so those two shapes are 2.x-only checks here;
+      // and a V3 glob cannot name a literal '*', so that one is left to the 2.x allowlist (ADR-0052).
+      for (const c of WRITES.filter((w) => !w.includes(';') && !w.includes('  ') && !w.includes('*'))) {
+        assert.equal(v3(c), 'deny', name + ' V3: ' + c);
+      }
       assert.deepEqual(doc.permissions.rules.map((/** @type {any} */ r) => [r.capability, r.effect]),
         [['shell', 'allow'], ['shell', 'deny'], ['shell', 'deny']], name);
     }
