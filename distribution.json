@@ -65,7 +65,7 @@
         "src/commands/install.js",
         "src/commands/update.js",
         "src/commands/uninstall.js",
-        "src/commands/postinstall.js",
+        "src/lib/package.js",
         "src/commands/usage.js",
         "src/lib/lifecycle.js",
         "global/prerequisites.json",

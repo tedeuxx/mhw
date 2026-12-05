@@ -328,6 +328,50 @@ PowerShell or `jq`. `python3` and `jq` left `global/prerequisites.json`, and a C
 `#!` script outside a declared allowance. The lockfile stays `npm-shrinkwrap.json`, so a git or tarball
 install resolves the same dependency tree as CI. `.bumpversion.toml` keeps its name; ADR-0050 says why.
 
+## Amendment 2026-12-05: one install command, and no postinstall ([Issue #584](https://github.com/tedeuxx/mhw/issues/584))
+
+The owner asked for installation in at most one command (*"I want the installation process to be simple,
+with at most 1 atomic command"*, 2026-11-23, translated), and decided its shape on 2026-12-05 (*"npx agora,
+atômico depois"*, recorded on the Issue): `npx -y github:tedeuxx/mhw install` ships now, with one
+confirmation and the password once; atomicity, the rollback of #550 and #551, comes after.
+
+- **The one command (macOS and Linux).** npx unpacks mhw into its cache (`<cache>/_npx/<hash>/node_modules/mhw`,
+  measured, npm 11.13.0) and runs `mhw install` there. That copy is temporary, so the workstation is never
+  installed from it: `mhw install` lists *the mhw command* as the first change, asks once, packs that very
+  copy and installs it with `npm install -g`, then runs the installed copy's `mhw install --yes`, which asks
+  for the password once through the one `sudo` call. The installed entry is found under the global prefix npx
+  hands over (`npm_config_global_prefix`), because npm masks a secret-like path segment in its own output
+  (measured: `npm root -g` printed `***` for a UUID-like directory name). On Windows the route is refused
+  with exit 2 and the two commands to run instead.
+- ~~**Package:** … one lifecycle script, `postinstall`~~ **No lifecycle script.** `bin/postinstall.js`,
+  `src/commands/postinstall.js`, the `postinstall` script and `mhw postinstall` are removed (a major cut:
+  `mhw postinstall` is now an unknown subcommand). Without a lifecycle script npm does not prepare the git
+  dependency, so the dangling-link repair (the 2026-10-06 amendment) has nothing to repair: measured from
+  GitHub at the branch head, with and without `--ignore-scripts`, the install is a real directory.
+  Adding any lifecycle script again brings the dangling install back unless it restores that repair.
+- **The two-step route stays** (`npm install -g github:tedeuxx/mhw#vX.Y.Z`, then `mhw install`), and
+  `./mhw install` stays for working on mhw itself. `mhw update` and `mhw uninstall` are unchanged.
+- Bad: **not atomic yet.** A failure part way (npm, the admin layer or the user layer) can leave mhw on PATH
+  and part of the workstation written; the run says `Installation incomplete:` and the fix is to run it
+  again. The write journal and rollback are #550 and #551.
+- ~~Bad: the command the no-terminal next step names is `npx -y github:tedeuxx/mhw install` unless npx was
+  given `--package`; a release pinned in the positional spec (`…mhw#vX.Y.Z`) is not repeated there.~~
+  *(Corrected before merge, on the `agents-lead` lens of PR #629.)* npx sets `npm_config_package` only for
+  `--package`, never for the positional spec the docs use, so every command a next step names (no terminal,
+  a failed `npm pack`, a missing installed copy) is pinned from the copy itself: the exact release tag of its
+  archive stamp, else its commit, else `v` and its `package.json` version. Following a hint reinstalls the
+  release that was confirmed, not the default branch.
+- A failed `npm install -g` names npm's global prefix and two ways on: a prefix the owner owns
+  (`npm config set prefix ~/.npm-global`), or the two-step route pinned to the same release. A prefix the
+  user cannot write to, such as the root-owned `/usr` of a distribution's node, is a likely cause and a
+  hypothesis: it is not measured, and mhw does not check it.
+- Bad: the install plan is printed twice, once by the npx copy before the confirmation and once by the
+  installed copy after it; only the first asks.
+- Evidence: *written and tested* (stand-in runner, and the real npm and npx offline in throwaway prefixes and
+  HOMEs), and *probed* once from GitHub at the branch head (npm 11.13.0, Node 25.9.0, macOS, no terminal, with
+  `--yes`). A terminal's RETURN and the real `sudo` prompt on this route were not exercised. Not installed on
+  the reference machine.
+
 ## Links
 
 - Measurements: npm 11.13.0, Node.js 25.9.0, macOS; branches `feat/npm-distribution` and
