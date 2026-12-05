@@ -8,7 +8,8 @@
 // red, the source restored, the suite run green again; nothing re-runs them):
 //   1. read block: `-f state=all` -> `-f state=open` (the closed milestone's line is lost)
 //   2. read block: `max_by(.date)` -> `min_by(.date)`
-//   3. read block: the failure guard `any(.[]; type != "array")` dropped (an error body reads as never ran)
+//   3. read block: the page-type guard `any(.[:-1][]; type != "array")` dropped (a non-array page with gh
+//      exiting 0 is read)
 //   4. read block: `gsub("\r"; "")` dropped (a CRLF description's lines stop matching)
 //   5. read block: the section end `.[:(... index(true)) // length]` dropped (a line under a later heading counts)
 //   6. read block: `jq -rs` -> `jq -r` (the second page is not merged)
@@ -18,7 +19,7 @@
 //   9. sprint-planning write block: `--arg rite sprint-planning` -> `--arg rite sprint-review`
 //  10. src/cli.js: a `rite-cadence` entry put back in MOVED (mapped to the profile command)
 //  11. sprint-review write block: the milestone-read guard dropped (a 502 body becomes an empty description)
-//  12. read block: the `gh-ok` sentinel check dropped (a failure after page 1 reads as never ran)
+//  12. read block: the `gh-ok` sentinel check dropped (a failure after two good pages reads as complete)
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -151,9 +152,17 @@ test('the read block: a failed read exits non-zero and never reads as never ran'
 });
 
 test('the read block: a failure after a good first page exits non-zero and never reads as never ran', { skip: NEED }, () => {
-  // gh printed page 1, then failed on page 2 with nothing more on stdout.
-  const page1 = JSON.stringify([{ title: 's', description: '## Rites ran\n' + row('sprint-review', '2026-12-01', 'https://e.x/r') }]) + '\n';
-  const r = run(fill(READ()), { exit: '1', failText: page1 });
+  // gh printed pages 1 and 2, then failed on page 3 with nothing more on stdout: without the sentinel the
+  // two good pages would read as a complete answer.
+  const page = (/** @type {string} */ t) => JSON.stringify([{ title: t, description: '## Rites ran\n' + row('sprint-review', '2026-12-01', 'https://e.x/r') }]) + '\n';
+  const r = run(fill(READ()), { exit: '1', failText: page('s1') + page('s2') });
+  assert.notEqual(r.status, 0);
+  assert.equal(r.stdout, '');
+  assert.match(r.stderr, /rite record: the milestone read failed/);
+});
+
+test('the read block: a page that is not an array is a failed read, even when gh exits 0', { skip: NEED }, () => {
+  const r = run(fill(READ()), { all: /** @type {any} */ ([{ message: 'Moved Permanently' }]) });
   assert.notEqual(r.status, 0);
   assert.equal(r.stdout, '');
   assert.match(r.stderr, /rite record: the milestone read failed/);
