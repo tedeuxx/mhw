@@ -50,8 +50,9 @@ asking.
 - **Files in the checkout:** `Read`, `Grep` and `Glob` — `docs/loop-mode.md`, a rite's artifact, a
   previous selection record.
 
-**Keep each command plain:** `--json <fields>` and no `--jq` program, none of
-`; & | < > $` backtick, parentheses or braces, one space between arguments, and **no option starting
+**Keep each command plain:** `--json <fields>` and no `--jq` program; arguments made only of letters,
+digits and `. _ / : = , @ % + -` (no quotes, backslash, `~`, `*` or other shell character, so `HEAD`
+rather than `HEAD~1`); one space between arguments; and **no option starting
 `--o`** (use `--format=…` rather than `--oneline`). Kiro refuses a narrowed command that breaks any of
 these, because `--output=<file>` makes `git log` and `git show` write a file; you rank the JSON
 yourself. **`gh api` is not on the list**, so you do not read a milestone directly:
@@ -69,7 +70,7 @@ construction:**
 
 | agent harness | what holds the list | evidence |
 |---|---|---|
-| Kiro | your agent file narrows the shell natively: CLI 2.x `toolsSettings.execute_bash.allowedCommands` (each prefix, plain arguments, no `--o` option) with `denyByDefault`, and a V3 `permissions` block that allows the list, denies every other shell command, and denies any command carrying a refused character or a `--o` option | the settings' meaning is **documented**; the patterns are tested against write spellings in the suite; **no Kiro build ran them** |
+| Kiro | your agent file narrows the shell natively: CLI 2.x `toolsSettings.execute_bash.allowedCommands` (each prefix, arguments of allowed characters only, no `--o` option) with `denyByDefault`, and a V3 `permissions` block that allows the list, denies every other shell command, and denies any command carrying a refused character or `--o` (V3 is a blocklist, weaker than the 2.x allowlist) | the settings' meaning is **documented**; the patterns are tested against write spellings in the suite; **no Kiro build ran them** |
 | Claude Code | **nothing narrows it**: an agent `tools:` entry such as `Bash(gh issue list:*)` was measured and is **not** honoured as a limit, so your grant is plain `Bash` and the list is an instruction. What stands is what stands for every agent: the workstation deny floor and the baseline's `gh api` write rules | **measured: not accepted** (Claude Code 2.1.337, ADR-0052) |
 | Codex | **you do not query.** A Codex agent has no tool list, so you keep the read-only sandbox, which has no network; the orchestrator runs the reads and hands you their raw output (`orchestration`, rule 8) | documented sandbox; the hand-off is an instruction |
 
