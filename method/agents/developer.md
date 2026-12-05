@@ -257,7 +257,7 @@ still matters for the permission matcher, per `shell`'s own rule.
 
 **It decides that you are next; it never decides what you build.** `scrum-master` ~~holds **no tools at
 all** — no dispatch, no `Edit`, no `Bash`, no label, no milestone —~~ holds **no dispatch, no `Write`, no
-`Edit`, and a `Bash` it uses only to read the tracker** (#437, read-only by instruction) — and its whole output is a selection
+`Edit`, and a `Bash` it uses only to read the tracker** (#437; natively narrowed only on Kiro, ADR-0052) — and its whole output is a selection
 record naming one profile and one stage. You are the most frequent value of that record's `profile:`
 line.
 

@@ -141,8 +141,8 @@ rendered file whose source was deleted is `STALE` and removed on install.
 - Bad: **Codex agents carry no tool list.** The limit is an instruction, ~~plus a read-only sandbox for
   `scrum-master`, the only agent granted no writing tool~~ *(struck 2026-12-05,
   [ADR-0052](0052-scrum-master-reads-the-tracker-read-only.md): `scrum-master` holds `Bash` to read the
-  tracker, so no agent is rendered with the read-only sandbox now; the renderer still gives it to any
-  agent granted no writing tool)*. Codex documents a per-agent `mcp_servers`
+  tracker, narrowed by a `shell-allowlist`, which the renderer counts as no writing tool, so it keeps
+  the read-only sandbox on Codex and does not query there)*. Codex documents a per-agent `mcp_servers`
   narrowing; this step does not render it, because the server names live in the owner's untracked MCP
   overlay (ADR-0017) and are not known here. So every Codex agent inherits the parent session's MCP
   servers, held back by an instruction only. Codex agents also have no preload field:

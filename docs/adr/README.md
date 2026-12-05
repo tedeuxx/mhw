@@ -96,9 +96,10 @@ Each is raised one at a time, when a slice reaches it.
    `runtime-guard` allowance.
 14. **Ratify [ADR-0052](0052-scrum-master-reads-the-tracker-read-only.md)**
    ([#437](https://github.com/tedeuxx/mhw/issues/437)): `scrum-master` holds `Read, Grep, Glob, Bash`
-   and reads Issues, pull requests and branches itself. The grant is his ruling (*read-only*, confirmed
-   at the 2026-11-22 grooming); that the read-only limit is an instruction, not a control, and the
-   rejected GitHub MCP subset are the agents', for his ratification.
+   with a `shell-allowlist` of reads. The grant (*read-only*) and the middle path (Kiro narrowed
+   natively, Codex sandboxed and handed the pool, Claude Code by instruction) are his rulings
+   ([middle path](https://github.com/tedeuxx/mhw/issues/437#issuecomment-7445285588)); the `shell-allowlist` field, the measured Claude Code result and the
+   rejected options are the agents', for his ratification.
 
 ## Index
 

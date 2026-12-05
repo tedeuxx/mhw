@@ -363,9 +363,10 @@ bias in a ranking."*
 ~~**Why dispatching it cannot leak placement, which is the property that makes this safe.** It holds
 `tools: []` — no `Bash`, no `Edit`, no dispatch — so it cannot assign a milestone, file an Issue or
 apply a label even if it tried.~~ **Struck 2026-12-05 (#437, ADR-0052): it holds `Read, Grep, Glob,
-Bash` now, read-only by instruction, so it CAN reach a milestone write, an Issue and a label, and only
-its brief says it does not.** The owner priced that against the hand-assembled pool and chose
-read-only access. The paragraphs below are the record of the empty grant; their warning is now the
+Bash` now, with a `shell-allowlist` of reads.** Kiro narrows that shell natively and Codex keeps it in a
+read-only sandbox, but **on Claude Code nothing narrows it, so there it CAN reach a milestone write, an
+Issue and a label, and only its brief says it does not.** The owner ruled *read-only* on #437, then the
+middle path for how it is held ([ruling](https://github.com/tedeuxx/mhw/issues/437#issuecomment-7445285588)). The paragraphs below are the record of the empty grant; their warning is now the
 current state. ~~And rule 10 denies `--milestone` to **every** non-empty `agent_type`
 regardless. Two independent layers, neither of which depends on the brief being obeyed.~~
 
@@ -395,7 +396,8 @@ holds, `Write` and `Edit` included).
 `loop-mode-repos` names (#522), with labels and
 `sp:N` where present.~~ **Struck 2026-12-05 (#437). What it is given:** the repositories
 `loop-mode-repos` names, the iteration title and the second input's candidates; **it runs step 1's
-query itself, read-only, and derives the three classes.** Step 1 stays the rite's own record in the
+query itself, read-only, and derives the three classes.** On Codex it cannot (a read-only sandbox
+with no network, ADR-0052), so there the rite hands it step 1's raw query output, unedited. Step 1 stays the rite's own record in the
 planning artifact; a difference between the pool the rite assembled and the pool the profile read is a
 process finding, written in *What could not be assembled*, never reconciled silently. **What it returns:** a ranked eligible pool and its process findings, in its
 own `SELECTION-RECORD` shape.

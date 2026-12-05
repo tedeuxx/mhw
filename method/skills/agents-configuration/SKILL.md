@@ -1296,8 +1296,8 @@ ADR-0004 records for the permission floor. **The reason: it ranks the pool.** A 
 which item is worked next and also assigns that item its weight is grading its own ruler, and the
 median it would join is the smallest one (`loop`, two names), where a third voice would move the answer
 most. ~~It has no tool to apply a label with either, so this is what the design already implies~~
-*(struck 2026-12-05, #437: it holds a read-only shell now, and applying a label is a write its brief
-forbids — an instruction, not a missing tool)*, so this is a rule written down where a reader looks for it.
+*(struck 2026-12-05, #437: it holds a shell limited to reads now; applying a label is outside that list,
+held natively on Kiro and by instruction on Claude Code)*, so this is a rule written down where a reader looks for it.
 
 **Isolation costs nothing extra here and is not a new ceremony** — a subagent cannot see another's
 output, so independence is a property of dispatch rather than a discipline anyone must keep. It is the
@@ -1615,8 +1615,8 @@ what the scope is worth and where it sits against the queue; `tech-lead` holds w
 and what it drags in. **Neither alone can compose an honest option set for a trade with both halves.**
 
 **`scrum-master` NAMES the leads a decision needs; it cannot dispatch them.** ~~It holds `tools: []` — no
-dispatch, no `Bash`, no label —~~ It holds no dispatch, and its `Bash` is read-only by instruction
-(#437, ADR-0052) — so the naming lands in its selection record and **the orchestrator
+dispatch, no `Bash`, no label —~~ It holds no dispatch, and its `Bash` is limited to reads
+(#437, ADR-0052: natively on Kiro, by instruction on Claude Code, not at all on Codex, where it does not query) — so the naming lands in its selection record and **the orchestrator
 dispatches**. Read any wording that sounds like it consults them as the naming, never the act.
 
 **Bounded, or this is the product ceremony returning through a side door.** They are consulted **to

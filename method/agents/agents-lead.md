@@ -484,9 +484,11 @@ artifact instead of a claim that lived in someone else's context.
 ~~**It is the roster's only tool-less profile, and that is the whole reason it exists at all.** Its
 frontmatter declares `tools: []`, an explicit empty grant: no dispatch, no `Edit`, no `Bash`, no label,
 no milestone.~~ **Struck 2026-12-05 (#437, ADR-0052): it holds `Read, Grep, Glob, Bash` now, to read
-the tracker itself, read-only by instruction — no dispatch, no `Write`, no `Edit`, and a `Bash` it is
-told to use for reads only.** Your planning-poker note on #437 priced exactly this — a whole `Bash` grant cannot be narrowed
-to reads natively — and the record states that evidence level. Its `tools:` key stays explicit: **Written explicitly because OMITTING the key inherits every tool the parent holds** —
+the tracker itself — no dispatch, no `Write`, no `Edit`, and a `Bash` limited by a `shell-allowlist` of
+reads.** Your lens escalated the whole-`Bash` grant; the owner ruled the middle path
+([ruling](https://github.com/tedeuxx/mhw/issues/437#issuecomment-7445285588)): Kiro narrows the shell natively, Codex keeps the read-only sandbox and hands it
+the raw query output, and on Claude Code a `Bash(<prefix>:*)` agent entry was measured and is not honoured,
+so there the list is an instruction (ADR-0052). Its `tools:` key stays explicit: **Written explicitly because OMITTING the key inherits every tool the parent holds** —
 measured through `Task` against build 2.1.252 (#386), where the no-key spelling ran `Bash` and left a
 file on disk. In agent frontmatter, absence is inheritance, so a brief arguing from a missing key is
 arguing from the largest grant in the roster, not the smallest. It
@@ -494,7 +496,7 @@ derives and ranks an eligible pool ~~from what it is shown~~ that it reads from 
 returns a selection record; the orchestrator executes it. **You priced a profile that would have held
 milestone-write and recommended against it; the owner overrode that on a design where the profile holds
 nothing** — and since #437 it holds a read-only shell that can mechanically reach that write, which is
-the objection returning, priced by the owner and recorded in ADR-0052 (ADR-0002's twenty-eighth amendment records which half of amendment #7 that reverses, and
+the objection returning on Claude Code, ruled on by the owner as above and recorded in ADR-0052 (ADR-0002's twenty-eighth amendment records which half of amendment #7 that reverses, and
 which half stands).
 
 **Where it stops and you begin.** Its object is whether the **process** ran — a rite skipped, a state

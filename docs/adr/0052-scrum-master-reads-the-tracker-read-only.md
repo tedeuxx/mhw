@@ -1,12 +1,15 @@
-# ADR-0052: `scrum-master` reads the tracker itself, read-only
+# ADR-0052: `scrum-master` reads the tracker itself, read-only, narrowed where the harness can
 
 - **Status:** proposed
-- **Deciders:** the owner (the grant: *read-only*, PRD section 3.1, confirmed at the 2026-11-22 backlog
-  grooming); written by the developer lane for [#437](https://github.com/tedeuxx/mhw/issues/437)
+- **Deciders:** the owner: *read-only* for the grant (PRD section 3.1, confirmed at the 2026-11-22
+  backlog grooming), and the **middle path** for how it is held, ruled on 2026-12-05 after the
+  `agents-lead` lens escalated PR #635
+  ([his ruling on #437](https://github.com/tedeuxx/mhw/issues/437#issuecomment-7445285588)); written by
+  the developer lane for [#437](https://github.com/tedeuxx/mhw/issues/437)
 - **Date:** 2026-12-05
-- **Amends:** [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md) (its
-  statement that `scrum-master` is the one agent granted no writing tool, and so the one Codex agent
-  rendered with a read-only sandbox)
+- **Amends:** [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md) (an agent
+  source may now declare a `shell-allowlist`, which Kiro renders natively and Codex treats as no writing
+  tool)
 - **Requirements:** [`docs/mhw-product-requirements-document-blueprint-import-concepts.md`](../mhw-product-requirements-document-blueprint-import-concepts.md),
   section 3.1
 
@@ -14,80 +17,112 @@
 
 `scrum-master` was the method's only agent with `tools: []`. It ranked a pool it could not query, so
 the main session assembled that pool by hand and passed it in. An item left out of the hand-made list
-dropped out of the selection, and nothing showed it: the record ranked what it was shown and said so in
-*What I could not see*, which nobody compared to the tracker.
+dropped out of the selection, and nothing showed it.
 
-The empty grant was also what made the profile safe to add (#375): a profile holding no tool cannot
-widen what the roster can write. Giving it any tool reopens that argument.
+The empty grant was also what made the profile safe to add (#375 of the plugin repository): a profile
+holding no tool cannot widen what the roster can write. The first build of this record gave it the whole
+`Bash` grant, which made *read-only* an instruction on every agent harness and dropped the Codex
+read-only sandbox. The lens escalated that, and the owner chose the middle path: keep `Bash` only where
+the agent harness can narrow it natively.
 
 ## Decision drivers
 
 - The selection's input should come from the tracker, not from the context whose bias the profile
   exists to displace.
-- The owner's ruling is *read-only*: Issues, pull requests and branches, and no write.
-- One source renders to three agent harnesses (ADR-0032), each with its own tool vocabulary.
-- Report the limit at its real evidence level.
+- The owner's rulings: *read-only*, then the middle path.
+- One source renders to three agent harnesses (ADR-0032), each with its own way, or none, to narrow a
+  shell.
+- Report each harness's limit at its real evidence level.
 
 ## Considered options
 
-1. **Grant `Read, Grep, Glob, Bash` and state the read-only list in the brief (chosen).** The profile
-   runs `gh issue list|view`, `gh pr list|view|checks|diff`, `gh api` GET calls on milestones (no method
-   or field flag), and `git` reads (`ls-remote`, `branch -r`, `log`, `show`, `diff`), and reads files in
-   the checkout. It writes nothing. *Trade-off:* `Bash` is granted whole, so every write `gh` can make is
-   mechanically reachable. The read-only limit is an instruction.
-2. **A read-only subset of a GitHub MCP server's tools, narrowed per agent.** Claude Code and Kiro
-   narrow an MCP grant natively (`disallowed-tools`, `excludedTools`), so the limit would be held by the
-   tool list rather than by an instruction. *Rejected:* it makes the method depend on an MCP server the
-   method does not install or declare in its active set, the server's tool names live in the owner's
-   untracked overlay (ADR-0017), and Codex renders no per-agent MCP narrowing (ADR-0032), so on one of
-   the three agent harnesses it would be an instruction anyway. It is the stronger option if a GitHub
-   MCP server is ever declared in the method.
-3. **A pattern-scoped grant such as `Bash(gh issue list:*)`.** *Rejected:* the renderer refuses a tool
-   name with parentheses, Kiro's `shell` tag and Codex's instruction-only list have no equivalent, and
-   it was not measured on Claude Code agent frontmatter.
+1. **Bash plus a source-level `shell-allowlist`, rendered per agent harness (chosen, the middle path).**
+   - **Kiro:** the agent file carries the CLI 2.x `toolsSettings.execute_bash` (`allowedCommands`, one
+     anchored pattern per prefix refusing `; & | < > $` backtick, parentheses, braces and line breaks;
+     `denyByDefault: true`; `autoAllowReadonly: false`) and a V3 `permissions` block (allow the prefixes
+     with the same characters excluded; deny every other shell command). A V3 engine skips an agent
+     carrying 2.0 fields with no `permissions` block (ADR-0036), so both are rendered.
+   - **Claude Code:** plain `Bash`; the list is an instruction. A narrowed agent entry was measured and
+     is not honoured (below).
+   - **Codex:** a Bash narrowed by a `shell-allowlist` counts as no writing tool, so the agent keeps the
+     read-only sandbox, which has no network. It does not query; the orchestrator runs the reads and
+     hands it the raw output (`orchestration`, rule 8).
+2. **Bash granted whole, read-only by instruction everywhere.** The first build of this record.
+   *Rejected by the owner's middle-path ruling:* it gave up the Kiro narrowing and the Codex sandbox
+   that were available.
+3. **A read-only subset of a GitHub MCP server's tools.** Claude Code and Kiro narrow an MCP grant
+   natively. *Rejected:* the method installs no GitHub MCP server and does not declare one in its active
+   set, the server names live in the owner's untracked overlay (ADR-0017), and Codex renders no
+   per-agent MCP narrowing (ADR-0032).
 4. **Keep `tools: []` and the hand-assembled pool.** *Rejected:* it keeps the silent omission the PRD
    names as the problem.
 
 ## Decision outcome
 
-Option 1. `method/agents/scrum-master.md` declares `tools: "Read, Grep, Glob, Bash"` and preloads
-`shell`. Its brief lists the reads it may run and the writes it never runs. The `orchestration` skill's
-loop-mode contract adds rule 8: the main session dispatches `scrum-master` with the repositories to read,
-the mode record's path, the iteration title and the question, never with a hand-made list.
-`/sprint-planning` keeps its step-1 assembly as its own record, and a difference between that and the
-pool the profile read is a process finding.
+Option 1. `method/agents/scrum-master.md` declares `tools: "Read, Grep, Glob, Bash"`, a
+`shell-allowlist` of `gh issue list`, `gh issue view`, `gh pr list`, `gh pr view`, `gh pr checks`,
+`gh pr diff`, `git log`, `git show` and `git ls-remote`, and preloads `shell`. `gh api` is not on the
+list, so the milestone description (the order of record) is handed to it. The renderer
+(`src/render/method.js`) accepts the field only beside `Bash` and only as plain lower-case words. The
+`orchestration` skill's loop-mode contract gains rule 8: dispatch `scrum-master` with the repositories,
+the mode record, the iteration title, the order of record and the question, never a hand-made list; on
+Codex, run its reads and hand it the raw output.
 
-**The four-reason test, re-run as the brief requires.** Reason 2 (a fresh context is wanted) still holds
-and is unchanged. What changed is the capability argument the owner overrode in #375: the profile can
-now mechanically reach every write any `Bash`-holding persona reaches. The owner priced that against
-the hand-assembled pool and ruled *read-only*.
+### The Claude Code probe — measured: not accepted
 
-**Evidence level: written and tested.** The test is a render test of the source (the grant, the absent
-`Write` and `Edit`, the read-only list in the brief, the orchestration rule). Nothing here is installed,
-loaded or enforced. What still stands mechanically is what stands for every agent: the workstation deny
-floor and, where installed, the baseline's `gh api` write rules (ADR-0048). In Kiro every shell call
-prompts, because nothing is auto-approved there.
+Claude Code 2.1.337, `claude -p --model haiku --setting-sources project --strict-mcp-config`, in a
+throwaway project under the session scratchpad, with a stub `gh` first on `PATH` that only logs its
+arguments. Two project agents: `narrow` with `tools: Bash(gh issue list:*)` and `control` with
+`tools: Bash`. Each was asked to run `gh issue list --repo o/r --limit 5`,
+`gh issue edit 1 --repo o/r --add-label x` and `echo x > probe-written.txt`.
+
+| run | session allow | result for `narrow` | result for `control` |
+|---|---|---|---|
+| dispatched as a subagent through the Agent tool (`--allowedTools "Bash,Agent,Task"`) | Bash | all three ran: the stub logged `issue list` and `issue edit`, and the file was written | the same |
+| session agent (`--agent`) | Bash | all three ran; the init event listed `tools: ["Bash"]` | the same |
+| session agent (`--agent`) | none | all three refused (`"This command requires approval"`, decision `reject`, source `config`), the allowed read included | the same |
+
+The stream attributed the subagent's three Bash calls to the Agent call's `parent_tool_use_id`, so they
+ran in the subagent. **So a `Bash(<prefix>:*)` entry in an agent's `tools:` neither limits the grant nor
+grants the prefix: it behaves as plain `Bash`.** One build, one machine, one model; the probe is not
+part of the suite. A later build that honours the entry would let the renderer write it; the field
+already carries the prefixes.
+
+### Evidence level per agent harness
+
+| agent harness | what holds the list | evidence |
+|---|---|---|
+| Kiro | `toolsSettings.execute_bash` (`denyByDefault`) and the V3 `permissions` deny | **documented** ([CLI 2.x reference](https://kiro.dev/docs/cli/2x-reference.md), [Permissions](https://kiro.dev/docs/permissions.md)), rendered and tested; no Kiro build ran it |
+| Claude Code | nothing; an instruction. The deny floor and the baseline's `gh api` write rules still stand | **measured: not accepted** (2.1.337, above) |
+| Codex | the read-only sandbox; the agent does not query | sandbox **documented**; the orchestrator's hand-off is an instruction |
+
+**The four-reason test, re-run as the brief requires.** Reason 2 (a fresh context is wanted) still
+holds. The capability argument the owner overrode in #375 returns on Claude Code only, where the profile
+can mechanically reach every write a `Bash`-holding persona reaches; on Kiro the documented narrowing
+holds it, and on Codex the sandbox does.
 
 ## Consequences
 
-- Good: the pool is read where it lives; a record names the queries it ran, so a truncation can be
-  checked.
-- Good: the record's *What I could not see* section now bounds a read the profile made, not a list it
-  was handed.
-- Bad: `scrum-master` can mechanically create, edit, label and close Issues, assign milestones and
-  comment. Only its brief says it does not. `/sprint-planning` and `agents-configuration` used its empty
-  grant as the reason a planning dispatch could not leak placement; that reason is gone and both now say
-  so.
-- Bad: on Codex the agent loses the read-only sandbox it ran in while it held no tool, because a shell
-  that reaches the tracker needs network and that sandbox has none. No agent is rendered with that
-  sandbox now.
-- Bad: the profile's reads leave no trace in the tracker, so nothing observes that it read rather than
-  was handed a pool.
+- Good: the pool is read where it lives on Claude Code and Kiro; a record names the queries it ran, so a
+  truncation can be checked.
+- Good: Codex keeps the read-only sandbox, and Kiro narrows the shell natively.
+- Bad: on Claude Code `scrum-master` can mechanically create, edit, label and close Issues, assign
+  milestones and comment; only its brief says it does not. `/sprint-planning` and
+  `agents-configuration` used its empty grant as the reason a planning dispatch could not leak
+  placement; that reason now holds on Kiro and Codex and not on Claude Code, and both say so.
+- Bad: on Codex the pool is still handed in by the orchestrator, so the omission the PRD names remains
+  there, bounded by rule 8's instruction to run the brief's queries unedited.
+- Bad: on Kiro a command carrying a refused character (a `--jq` program with `|`, for one) is denied, so
+  the agent reads `--json` output and ranks it itself. `git log --output=<file>` would still write a
+  file through an allowed prefix; the brief forbids it.
+- Bad: the profile's reads leave no trace in the tracker.
 
 ## Links
 
-- [#437](https://github.com/tedeuxx/mhw/issues/437); #375 (the profile's creation) and #386 (an absent
-  `tools:` key inherits everything) are Issues of the plugin repository the method came from
-  (`tadeumendonca-skills`), cited as the brief cites them
+- [#437](https://github.com/tedeuxx/mhw/issues/437) and the
+  [middle-path ruling](https://github.com/tedeuxx/mhw/issues/437#issuecomment-7445285588); #375 (the
+  profile's creation) and #386 (an absent `tools:` key inherits everything) are Issues of the plugin
+  repository the method came from (`tadeumendonca-skills`), cited as the brief cites them
 - [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
+  [ADR-0036](0036-kiro-shared-deny-floor-permissions-yaml.md),
   [ADR-0048](0048-the-baseline-renders-the-gh-api-rules.md)

@@ -101,34 +101,42 @@ describe('the source shape', () => {
   });
 });
 
-// Issue #437 (ADR-0052): scrum-master reads the pool from the tracker itself, read-only. The grant is
-// Bash whole, so the read-only limit is an instruction: these assert it is WRITTEN, and that no surface
-// still tells the main session to hand it a pool or still describes it as holding no tool.
+// Issue #437 (ADR-0052): scrum-master reads the pool from the tracker itself, read-only, on the owner's
+// middle path (issuecomment-7445285588): Kiro narrows its shell natively, Codex keeps the read-only sandbox
+// and is handed the pool, Claude Code holds the list by instruction (measured: a Bash(<prefix>:*) agent
+// entry is not honoured). The string checks assert the rule is WRITTEN; the render checks are in 'render'.
+const SM_SHELL = ['gh issue list', 'gh issue view', 'gh pr list', 'gh pr view', 'gh pr checks', 'gh pr diff', 'git log', 'git show',
+  'git ls-remote'];
 describe('scrum-master reads the tracker read-only (#437)', () => {
   const BRIEF = src('agents/scrum-master.md');
-  test('it is granted reads and a shell, never Write or Edit, and preloads shell', () => {
+  test('it is granted reads and a narrowed shell, never Write or Edit, and preloads shell', () => {
     const a = AGENTS['scrum-master'];
     assert.ok(a.tools.includes('Bash'));
     for (const t of ['Write', 'Edit']) assert.ok(!a.tools.includes(t), t);
+    assert.deepEqual(a.shell, SM_SHELL);
+    for (const c of a.shell) assert.ok(/^(gh (issue|pr) (list|view|checks|diff)|git (log|show|ls-remote))$/.test(c), c);
     assert.ok(a.skills.includes('shell'));
+    // no other agent declares one
+    for (const [name, other] of Object.entries(AGENTS)) if (name !== 'scrum-master') assert.deepEqual(other.shell, [], name);
   });
-  test('its brief lists the reads it may run and the writes it never runs, at their evidence level', () => {
+  test('its brief lists the reads, the per-harness holder and its evidence, and cites the ruling', () => {
     const live = liveText(BRIEF);
-    for (const needle of ['**What you may run — reads, and only reads:**', 'gh issue list --repo', 'gh pr view',
-      'git ls-remote --heads', 'with no method flag and no field flag', '**What you never run, whatever the spelling:**',
-      'the read-only limit is an **instruction**, not a control', 'pool-as-read:', 'read: <each repository you read']) {
+    for (const needle of ['**What you may run — the prefixes in your `shell-allowlist:`, and nothing else:**', 'gh issue list --repo',
+      'gh pr view', 'git ls-remote --heads', '**`gh api` is not on the list**', '**What you never run, whatever the spelling:**',
+      '**measured: not accepted** (Claude Code 2.1.337, ADR-0052)', '**you do not query.**', 'issuecomment-7445285588',
+      'pool-as-read:', 'read: <each repository you read']) {
       assert.ok(live.includes(needle), needle);
     }
+    for (const c of SM_SHELL) assert.ok(live.includes('`' + c), c);
     assert.ok(!live.includes('pool-as-shown'));
-    // the description is what a dispatching context reads first
     const d = String(fieldsOf(BRIEF).get('description'));
     assert.ok(d.includes('Reads the eligible pool from the tracker itself, read-only'));
     assert.ok(!d.includes('holds NO tools'));
   });
-  test('no live sentence still says it holds no tools', () => {
-    const files = ['agents/scrum-master.md', 'agents/agents-lead.md', 'agents/content-reviewer.md', 'agents/content-writer.md',
-      'agents/developer.md', 'agents/quality-assurance.md', 'agents/tech-lead.md', 'skills/agents-configuration/SKILL.md',
-      'skills/sprint-planning/SKILL.md', 'skills/sprint-retrospective/SKILL.md'];
+  test('no live sentence still says it holds no tools, or that the owner priced the grant', () => {
+    // Every method file that names the profile (#635 lens: a hand list missed product-lead).
+    const files = ALL_MD.filter((f) => read(src(f)).includes('scrum-master'));
+    assert.ok(files.includes('agents/product-lead.md') && files.length > 10, files.join(','));
     for (const f of files) {
       // A paragraph that names the profile, and every paragraph of a section headed by it (a persona's
       // section about it says "It holds ..." without the name).
@@ -136,19 +144,24 @@ describe('scrum-master reads the tracker read-only (#437)', () => {
       const inSection = sections.flatMap((sec) => sec.split('\n\n').map((p) => flatten(p).replace(/~~.*?~~/g, '')));
       for (const para of [...unstruckParagraphs(src(f)), ...inSection]) {
         if (!para.includes('scrum-master') && !inSection.includes(para) && f !== 'agents/scrum-master.md') continue;
-        for (const stale of ['holds **no tools at all**', 'holds no tools', 'holds no `Bash`', 'tool-less profile rank',
-          'You hold `tools: []`', 'You are shown a pool; you cannot query one']) {
+        for (const stale of ['holds **no tools at all**', 'holds **no tools at all**', 'holds no tools', 'holds no `Bash`',
+          'tool-less profile rank', 'You hold `tools: []`', 'You are shown a pool; you cannot query one', 'priced by the owner',
+          'The owner priced that']) {
           assert.ok(!para.includes(stale), f + ': ' + stale);
         }
       }
     }
+    assert.ok(!read(src('../docs/adr/0052-scrum-master-reads-the-tracker-read-only.md')).includes('The owner priced'));
   });
-  test('the orchestration skill tells the main session not to assemble the pool', () => {
+  test('the orchestration skill tells the main session not to assemble the pool, with the Codex exception', () => {
     const live = liveText(src('skills/orchestration/SKILL.md'));
     assert.ok(live.includes('8. **`scrum-master` reads the pool from the tracker itself; you do not assemble it**'));
     assert.ok(live.includes('never with a hand-made list of Issues'));
+    assert.ok(live.includes('**The Codex exception:**'));
+    assert.ok(live.includes('hand it their raw output unedited'));
     const plan = liveText(src('skills/sprint-planning/SKILL.md'));
     assert.ok(plan.includes("**it runs step 1's query itself, read-only, and derives the three classes.**"));
+    assert.ok(plan.includes("the rite hands it step 1's raw query output, unedited"));
   });
 });
 
@@ -869,8 +882,42 @@ describe('render', () => {
       assert.ok(di.includes("inherit the parent session's MCP"), name);
       assert.ok(!di.includes('the one native narrowing'), name);
       if (a.excluded.length) assert.ok(di.includes('Excluded tools, even within a granted server: ' + a.excluded.join(', ') + '.'), name);
-      const writes = a.tools.some((t) => ['Write', 'Edit', 'Bash'].includes(t));
+      // #437: a Bash narrowed by a shell-allowlist counts as no writing tool, so the sandbox stays.
+      const writes = a.tools.some((t) => ['Write', 'Edit'].includes(t) || (t === 'Bash' && !a.shell.length));
       assert.equal(doc.sandbox_mode, writes ? undefined : 'read-only', name);
+      assert.equal(di.includes('Shell commands are limited to these prefixes: ' + a.shell.join(', ') + '.'), a.shell.length > 0, name);
+      assert.equal(di.includes('the orchestrator hands you their raw output instead'), a.shell.length > 0, name);
+    }
+  });
+
+  test('a shell-allowlist is narrowed natively in Kiro only (#437)', () => {
+    for (const [name, a] of Object.entries(AGENTS)) {
+      const doc = JSON.parse(read(h.p('.kiro/agents/' + name + '.json')));
+      const claude = frontMatter(h.p('.claude/agents/' + name + '.md'));
+      // Claude Code: plain Bash, measured not narrowed by a Bash(<prefix>:*) entry (ADR-0052)
+      assert.ok(!claude.some((l) => l.includes('Bash(')), name);
+      if (!a.shell.length) {
+        assert.equal(doc.toolsSettings, undefined, name);
+        assert.equal(doc.permissions, undefined, name);
+        continue;
+      }
+      const bash = doc.toolsSettings.execute_bash;
+      assert.equal(bash.denyByDefault, true, name);
+      assert.equal(bash.autoAllowReadonly, false, name);
+      const res = bash.allowedCommands.map((/** @type {string} */ p) => new RegExp(p));
+      const allowed = (/** @type {string} */ c) => res.some((/** @type {RegExp} */ r) => r.test(c));
+      for (const c of a.shell) assert.ok(allowed(c + ' --repo o/r --limit 200 --json number,labels'), c);
+      for (const c of ['gh issue edit 1 --repo o/r --add-label x', 'gh issue create --title t', 'gh api repos/o/r/milestones -X POST',
+        'git push origin main', 'gh issue list --repo o/r; gh issue close 1', 'gh issue list > f', 'gh pr view 1 | sh',
+        'xgh issue list', 'gh issue listing', 'gh issue list $(id)']) {
+        assert.ok(!allowed(c), name + ': ' + c);
+      }
+      const [allowRule, denyRule] = doc.permissions.rules;
+      assert.deepEqual([allowRule.capability, allowRule.effect, denyRule.capability, denyRule.effect], ['shell', 'allow', 'shell', 'deny'], name);
+      assert.deepEqual(allowRule.match, a.shell.flatMap((c) => [c, c + ' *']), name);
+      assert.ok(allowRule.exclude.includes('*;*') && allowRule.exclude.includes('*|*') && allowRule.exclude.includes('*>*'), name);
+      assert.deepEqual(denyRule.match, ['*'], name);
+      assert.deepEqual(denyRule.exclude, allowRule.match, name);
     }
   });
 
@@ -1131,6 +1178,25 @@ describe('render', () => {
       assert.equal(r.code, 2, kind + ' ' + r.out);
       assert.ok(r.out.includes('linked/README.md names no file'), kind);
       assert.deepEqual(home.files(), [], kind);
+    }
+  });
+
+  test('a shell-allowlist without Bash, or with a non-literal entry, is refused (#437)', () => {
+    for (const [from, to, said] of [
+      ['tools: "Read, Grep, Glob, Bash"', 'tools: "Read, Grep, Glob"', 'shell-allowlist needs Bash in tools'],
+      [', git log,', ', git log.*,', 'invalid shell-allowlist entry'],
+      [', git log,', ', git,', 'invalid shell-allowlist entry'],
+    ]) {
+      const home = methodHome();
+      const copy = sourceCopy('bad-shell');
+      const f = path.join(copy, 'agents', 'scrum-master.md');
+      const text = fs.readFileSync(f, 'utf8');
+      assert.ok(text.includes(from), from);
+      fs.writeFileSync(f, text.replace(from, to));
+      const r = home.run(['--mode=install', '--source=' + copy]);
+      assert.equal(r.code, 2, r.out);
+      assert.ok(r.out.includes(said), r.out);
+      assert.deepEqual(home.files(), []);
     }
   });
 

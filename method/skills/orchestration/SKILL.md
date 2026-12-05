@@ -154,10 +154,14 @@ record and this contract disagree, this contract wins and the disagreement is a 
    worktree after its merge.
 8. **`scrum-master` reads the pool from the tracker itself; you do not assemble it** (#437,
    ADR-0052). Dispatch it with the repositories to read (those `loop-mode-repos` names), the mode
-   record's path, the iteration title and the question, never with a hand-made list of Issues: an item
-   left out of such a list disappears from the selection without anyone noticing. Its tracker access is
-   read-only by instruction, not by any control, so a selection record that reports a write it made is
-   a finding.
+   record's path, the iteration title, the order of record (the milestone description, which its
+   shell-allowlist cannot read) and the question, never with a hand-made list of Issues: an item left
+   out of such a list disappears from the selection without anyone noticing. **The Codex exception:**
+   there it runs in a read-only sandbox with no network and cannot query, so run the reads of its
+   `shell-allowlist` yourself, exactly as its brief spells them (`--limit 200`, `--json`, every
+   repository named), and hand it their raw output unedited. Its shell is narrowed natively only on
+   Kiro; on Claude Code the list is an instruction, so a selection record that reports a write it made
+   is a finding.
 
 **Read the mode from the record before any pool query, and never infer it from a result.** An empty
 active milestone ends an iteration in one mode and means nothing in the other, and the two outputs

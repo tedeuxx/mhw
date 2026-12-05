@@ -401,7 +401,7 @@ persona by hand when the owner knows it ran.
 name.** The rite's artifact is a file the consulted persona writes itself (step 4), so a profile whose
 `tools:` grant contains no `Write` cannot produce one — and the derivation above has no filter, so it
 will hand you such a profile the moment one has run. At head that is `scrum-master`
-(`agents/scrum-master.md`, ~~`tools: []`~~ no `Write`, and a `Bash` held read-only by instruction since
+(`agents/scrum-master.md`, ~~`tools: []`~~ no `Write`, and a `Bash` limited to reads since
 #437 — a shell redirect is not a grant to write the artifact); the clause is written as a **property** rather than a name so
 the next tool-less profile is covered without an edit here. It applies to a hand-added persona exactly
 as it applies to a derived one.

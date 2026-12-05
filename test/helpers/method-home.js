@@ -130,7 +130,7 @@ export const liveText = (file) => unstruckParagraphs(file).join(' ');
 /** Struck spans removed (across lines), then whitespace flattened. @param {string} text */
 export const unstruckFlat = (text) => flatten(text.replace(/~~.*?~~/gs, ''));
 
-/** @typedef {{ tools: string[], excluded: string[], skills: string[] }} SourceAgent */
+/** @typedef {{ tools: string[], excluded: string[], shell: string[], skills: string[] }} SourceAgent */
 
 /** name -> the tool list, the exclusions and the preloads, from the source. @returns {Record<string, SourceAgent>} */
 export function sourceAgents() {
@@ -140,7 +140,8 @@ export function sourceAgents() {
     const f = fieldsOf(path.join(SOURCE, 'agents', rel));
     /** @param {unknown} raw */
     const list = (raw) => (Array.isArray(raw) ? raw : String(raw ?? '').split(',').map((t) => t.trim()).filter(Boolean));
-    out[rel.slice(0, -3)] = { tools: list(f.get('tools')), excluded: list(f.get('disallowed-tools') ?? []), skills: /** @type {string[]} */ (f.get('skills') ?? []) };
+    out[rel.slice(0, -3)] = { tools: list(f.get('tools')), excluded: list(f.get('disallowed-tools') ?? []),
+      shell: list(f.get('shell-allowlist') ?? []), skills: /** @type {string[]} */ (f.get('skills') ?? []) };
   }
   return out;
 }
