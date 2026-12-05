@@ -2,6 +2,7 @@
 name: "autonomy"
 description: "Hand the wheel to the loop or take it back — `on` drains the ready pool the loop mode selects, end to end, without asking on in-pattern work, `off` finishes in-flight slices, starts nothing new and posts a closing summary. Use when the owner says to work the backlog or keep going, when several ready issues are queued, when in-pattern work keeps stalling for permission, or when he wants the wheel back. Not for capturing a new request (see new-issue)."
 purpose: "put both directions of the autonomy decision behind one canonical command whose first token names the mode, so the mode cannot be entered by accident and an unresolved token fails loudly instead of guessing"
+example: "/autonomy on"
 argument-hint: "on [repo] | off [repo] | (no argument prints help and does nothing)"
 ---
 
@@ -385,7 +386,9 @@ Follow `/agents-configuration`. Nothing here relaxes it:
   `mhw worklog` left the CLI.)* Write the event and its `usage` with the `worklog` skill, which reads the
   agent harness's own session log, and publish only through the existing file-backed Issue-comment
   route. This is an instruction, not automatic capture; unknown runtime or plugin evidence stays
-  unknown, and `dispatch-metrics` remains a separate instrument.
+  unknown, and `dispatch-metrics` remains a separate instrument. **Whatever else is in use, record
+  `usage` on each Issue you dispatch work for** (mhw#556): the `orchestration` skill's *Record usage on
+  each Issue you dispatched work for* says when, and which Issue carries the session total.
 - `product-lead` on reader-facing copy, long-form prose included — it holds the copy lens since
   `marketing-lead` merged into it (2026-08-04), and its **truth findings block**. ~~**Nothing enforces this
   dispatch** — no check, job or hook — so an undispatched lens fails silently. Where the repo's guide

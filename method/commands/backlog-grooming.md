@@ -2,6 +2,7 @@
 name: "backlog-grooming"
 description: "Refine the whole open backlog of the current repository before a sprint: read every open Issue in partitioned read-only dispatches, give each exactly one verdict (keep, rewrite, merge, close with a named criterion, type, propose ready, owner action, cross-repository twin), find duplicates and overlaps across the summaries, write a dated record, and put the whole proposal to the owner as ONE activation before any write. After his confirmation it applies the rulings and hands off to sprint-planning; it never creates a milestone. Use when the owner asks to groom, refine or consolidate the backlog before planning one sprint that drains it."
 purpose: "give backlog refinement one bounded pass with one confirmation, so consolidation and closing are reviewed together, no acceptance criterion is lost in a merge, and sprint planning starts from a backlog that says what it means"
+example: "/backlog-grooming"
 ---
 
 Refine the whole open backlog of the current repository, then hand off to `/sprint-planning`.

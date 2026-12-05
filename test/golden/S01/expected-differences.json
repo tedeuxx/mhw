@@ -258,5 +258,19 @@
     "pattern": "^\\.claude/settings\\.json$|^\\.codex/rules/workstation-deny-floor\\.rules$|^\\.codex/rules/workstation-allow-list\\.rules$|^\\.kiro/agents/workstation\\.json$|^\\.kiro/settings/permissions\\.yaml$|kiro-permissions-owned\\.json$",
     "whenBaseHas": "src/commands/milestone.js",
     "why": "#593 (ADR-0048, the owner's decisions «Abrir o deny» and «Mover para o baseline»): the eight gh api write entries left the deny floor, so the floor the settings, the Codex floor rules and the Kiro permissions.yaml carry is eight entries shorter (and so is the record of the Kiro floor rules install appended); and install renders the baseline's gh api rule set (global/gh-api.conf) into the settings, the Codex allow-list rules and the Kiro agent. Those files are compared by kind and mode only in the live arm while the base still ships src/commands/milestone.js; test/render/gh-api.test.js holds the rule set and its retirement, and test/render/allow-list.test.js the rendered counts."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.claude/CLAUDE\\.md$|^\\.codex/AGENTS\\.md$|^\\.kiro/steering/workstation-global-brief\\.md$",
+    "whenBaseLacks": "method/glossary.md",
+    "why": "#431 (conversation rules): the global brief gains the scenario line in rule 2 and the section Talking with the owner, so the three installed briefs differ from the base. Compared by kind and mode only while the base lacks method/glossary.md, which the same slice adds; test/render/method-glossary.test.js holds the brief text."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "(?<!\\(Issue #429\\); exit 1 when a\\n {42}check fails\\n)(?<=\\n)(?=    \\./mhw update \\[vX\\.Y\\.Z\\] \\[--yes\\])",
+    "replace": "    ./mhw verify                        (macOS and Linux) after an install, measure each check that needs no\n                                          person, one line each, and print the one manual step for each item it\n                                          cannot measure; it writes nothing in HOME (Issue #429); exit 1 when a\n                                          check fails\n",
+    "why": "A new subcommand (#429, section 1.2 of the blueprint-import PRD): `mhw verify` measures after an install what needs no person and prints the manual step for each item it cannot measure. The usage text gains its three lines before `./mhw update`; they are inserted on the original's side, only where they are not there yet, so the new text is compared and every other line is compared unchanged."
   }
 ]

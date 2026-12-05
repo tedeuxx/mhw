@@ -42,6 +42,14 @@ export const MAX_BYTES = 65536;
 export const NAMES = ['AGENTS.md', 'clipboard.conf', 'desktop-instructions.md', 'profile-plan.json'];
 /** @type {Record<string, string>} */
 const LANGUAGES = { en: 'English', 'pt-BR': 'Brazilian Portuguese' };
+// The global brief's fixed owner words (#431), as the owner says them in his language. Rendered only when a
+// profile selects conversation.owner_words=localized, so a profile without it compiles to the same bytes.
+// method/glossary.md carries the same pairs; test/render/method-glossary.test.js holds the two equal.
+/** @type {Record<string, [string, string][]>} */
+export const OWNER_WORDS = {
+  'pt-BR': [['register', 'registrar'], ['decide', 'decidir'], ['explain', 'explicar'], ['status', 'status'],
+    ['pause', 'pausar'], ['another', 'outro']],
+};
 /** @type {Record<string, string>} */
 const TONES = {
   concise: 'Keep decision requests concise and state the practical consequence.',
@@ -590,6 +598,11 @@ export function compileProfile(profile, root = ROOT) {
     + ' in everything made for the owner to read: chat, reports, artifacts and pickers. Only text for an outside audience is in '
     + LANGUAGES[conversation.publication_language]
     + ": public repository text (Issues, pull requests, commits, docs). Site copy and social posts follow their own surface's language rule, which may be per locale or bilingual.",
+    ...(conversation.owner_words === 'localized' && OWNER_WORDS[locale]
+      ? ['- **Owner words:** in ' + LANGUAGES[locale] + ", the global brief's fixed words are "
+        + OWNER_WORDS[locale].map(([en, own], i, all) => (i === all.length - 1 ? 'and ' : '') + own + ' (' + en + ')').join(', ')
+        + ", with the same effects as the English ones. No word is an approval."]
+      : []),
     '- **Decision tone:** ' + TONES[conversation.decision_tone],
     '- **Escalation limits:** one question per message; ' + length
     + '; the reasoning goes in a linked artifact, not in the message.',

@@ -39,6 +39,15 @@ of the problem each one solves, and aligned with the owner one item at a time.
   item it prints the one manual step. It raises the evidence from *installed* to *loaded* only where
   the check actually measured it. It never writes the station.
 - **Owner's answer:** in.
+- **Built (2026-12-05, [#429](https://github.com/tedeuxx/mhw/issues/429)):** `mhw verify` (macOS and Linux),
+  *written and tested*, not installed. Its fixed list: the user layer's files, each harness's brief, deny
+  floor and prompt hook. Only the Codex brief and deny floor are measured to *loaded* (`codex debug
+  prompt-input`, `codex execpolicy check`, no login and no model call); every other item stays at *installed*
+  at most, and drops to *none* when its installed file is missing, when its prompt hook check fails, or, for a
+  brief or deny floor item not measured to *loaded*, when the user layer differs, and each harness item prints
+  its manual step; the user layer item prints the fix command instead. Codex writes into its own home on every
+  run (measured on codex-cli 0.163.0), so its probes run in a throwaway one, outside HOME. This narrows the
+  target's "never writes the station" to "nothing in HOME".
 
 ### 1.3 First-run tour
 
@@ -123,6 +132,12 @@ of the problem each one solves, and aligned with the owner one item at a time.
   corrections, and rules not followed. It proposes a short list, each item citing a real artifact,
   and searches for an existing Issue first. It **opens nothing without the owner's confirmation**.
 - **Owner's answer:** it proposes, the owner opens.
+- **Built ([#441](https://github.com/tedeuxx/mhw/issues/441)):** `/session-lessons` reads only the
+  session's tracker artifacts (the owner's choice on 2026-12-05, *"Artefatos do tracker"*), never an
+  agent harness transcript, proposes at most three lessons each citing its artifact, searches the open
+  Issues first, and opens or posts nothing without the owner's confirmation of each item. *Written and
+  tested: the tests check the command's text, not a session's behaviour; reading no transcript and
+  opening nothing unconfirmed are instructions.*
 
 ### 3.7 Local test environment
 

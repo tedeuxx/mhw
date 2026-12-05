@@ -34,6 +34,10 @@ its risk and benefit. Every one of these is an instruction on every harness: the
 guard that once checked the option count was removed (Issue #60). See
 [ADR-0019](../../docs/adr/0019-paced-conversation-and-three-path-decisions.md).
 
+`conversation.owner_words=localized` optionally adds one line naming the global brief's six fixed
+owner words in the profile's language (Brazilian Portuguese only; an English profile gets no line),
+so a session outside this repository reads them ([#431](https://github.com/tedeuxx/mhw/issues/431)).
+
 `desktop.notifications=essential` optionally adds the owner's low-interruption notification intent.
 The compiler distributes instructions, not GUI toggles. The reference Claude account block and its
 permission-request notification switch were applied through the native UI; Codex notification UI

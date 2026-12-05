@@ -8,8 +8,8 @@
 //                    (src/commands/install-windows.js, #497, S27; it was global\install.ps1); update is
 //                    answered here; install --admin and uninstall do not exist there. Install from npx's
 //                    cache is refused there (#584): it would install from a copy npm may clear.
-// Moved commands (the strangler's later steps) are answered here on every OS: `mhw rite-cadence` (#477),
-// `mhw profile` (#479), `mhw chrome-debugging` (#480), `mhw mcp launch` (#483)
+// `mhw verify` (#429, macOS and Linux) is new in Node: after an install it measures what needs no person.
+// Moved commands (the strangler's later steps) are answered here on every OS: `mhw profile` (#479), `mhw chrome-debugging` (#480), `mhw mcp launch` (#483)
 // `mhw status` (#493, after its NODE line; macOS and Linux; the PASTE line left with the paste wrapper, #590), `mhw check`
 // (#494; macOS and Linux; on Windows both run `mhw install-windows --check`, #497); new in Node:
 // `mhw install-user` (#503, S25; macOS and Linux), the user-layer installer install, update, uninstall,
@@ -32,13 +32,14 @@
 // funnel-review skill writes the report with each figure citing its source, and onboarding is the
 // method skill `onboard`. All three are unknown subcommands.
 // `mhw milestone` (#475) left at #593 (the same section, ADR-0048): the method skills call `gh api` under
-// the baseline's gh api rule set, so `milestone` is an unknown subcommand as well.
+// the baseline's gh api rule set, so `milestone` is an unknown subcommand as well. `mhw rite-cadence` (#477)
+// left at #598 (the same section): each rite's skill writes a dated line into the iteration's milestone and
+// session check 3 reads those lines with `gh api`, so `rite-cadence` is unknown too.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { enginesNode, nodeLine } from './lib/version.js';
 import { runAbsolute } from './lib/run.js';
-import { main as riteCadenceMain } from './commands/rite-cadence.js';
 import { main as profileMain } from './commands/profile.js';
 import { main as chromeDebuggingMain } from './render/chrome-debugging.js';
 import { main as installUserMain } from './commands/install-user.js';
@@ -47,6 +48,7 @@ import { main as mcpLaunchMain } from './commands/mcp-launch.js';
 import { main as mcpCheckMain } from './commands/mcp-check.js';
 import { main as statusMain } from './commands/status.js';
 import { main as checkMain } from './commands/check.js';
+import { main as verifyMain } from './commands/verify.js';
 import { main as lifecycleMain } from './commands/lifecycle.js';
 import { updateLines } from './commands/update.js';
 import { npxCopy } from './lib/package.js';
@@ -135,7 +137,6 @@ function printNodeLine(nodeVersion) {
  * @type {Record<string, (argv: string[], env: Record<string, string | undefined>) => number>}
  */
 const MOVED = {
-  'rite-cadence': riteCadenceMain, // #477, S06
   profile: profileMain, // #479, S08
   // #480, S09: the install step install.sh spawns, and the status line mhw status reads.
   'chrome-debugging': chromeDebuggingMain,
@@ -205,6 +206,8 @@ export function main(argv, platform, env, opts = {}) {
   }
   // #494 (S23): mhw check is Node on macOS and Linux; on Windows it is install-windows --check (#497).
   if (argv[0] === 'check' && platform !== 'win32') return checkMain(argv.slice(1), env);
+  // #429: mhw verify measures what needs no person after an install; macOS and Linux, like check.
+  if (argv[0] === 'verify' && platform !== 'win32') return verifyMain(argv.slice(1), env);
   // #495 (S24): install, update, uninstall and the usage text are Node on macOS and Linux.
   if (platform !== 'win32') return lifecycleMain(argv, env);
   if (argv[0] === 'install' && npxCopy(ROOT)) {

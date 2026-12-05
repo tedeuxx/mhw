@@ -319,12 +319,13 @@ jobs:
       # ruby, and the agent's only route to GitHub, .github/scripts/method-issue-sync.js, against a stub gh
       # on PATH; no network) and its goldens, in the node job (npm test) and its S30 live step.
       # #170: the scripts the moved rites run, with their own suites (moved from the plugin with them).
-      # #128: the rite-cadence dater of session check 3, in throwaway git repositories.
+      # #128: the rite-cadence dater of session check 3, in throwaway git repositories, until #598 moved
+      # the check to the milestone's rite record (test/method/rite-record.test.js, in the node job).
       # #475: the milestone routes were Node; #593 removed them with `mhw milestone` (the skills call gh api,
       # and test/render/gh-api.test.js holds the gh api rule set, in the node job).
       # #476: so was mhw launch-line (the S05 goldens) until it left the CLI at #599; mhw worklog was too
       # until it left at #594 (test/method/worklog-skill.test.js holds the worklog skill that replaced it).
-      # #477: so is rite-cadence (mhw rite-cadence, test/method/rite-cadence.test.js).
+      # #477: so was rite-cadence (mhw rite-cadence) until it left the CLI at #598.
       # #478: and mhw funnel-review (the S07 goldens), until it left the CLI at #599; its rite's text is held
       # by test/method/funnel-review.test.js. With both moved, the method scripts step had nothing left to
       # run and was removed.

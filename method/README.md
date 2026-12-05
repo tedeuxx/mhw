@@ -10,7 +10,7 @@ decision and the carrier map are in
 | --- | --- | --- |
 | `agents/<name>.md` | one agent: `name`, `description`, `purpose`, `tools` (an explicit `[]` for none), optional `disallowed-tools` (`mcp__<server>__<tool>` of a granted server), `skills` (preloads), then its brief | Claude Code `~/.claude/agents/`, Codex `~/.codex/agents/<name>.toml`, Kiro `~/.kiro/agents/<name>.json` |
 | `skills/<name>/SKILL.md` | one skill: `name`, `description`, `purpose`, then its body | `~/.claude/skills/`, `~/.agents/skills/` (Codex), `~/.kiro/skills/` |
-| `commands/<name>.md` | one owner-typed command: `name`, `description`, `purpose`, `argument-hint`, then its body; any other front-matter field stops the render (~~`deprecated-aliases`~~, removed at #524) | `~/.claude/commands/`; a Codex skill with implicit invocation off; a Kiro skill |
+| `commands/<name>.md` | one owner-typed command: `name`, `description`, `purpose`, `argument-hint`, `example` (a one-line example for the first-run tour, #432; written into no carrier), then its body; any other front-matter field stops the render (~~`deprecated-aliases`~~, removed at #524) | `~/.claude/commands/`; a Codex skill with implicit invocation off; a Kiro skill |
 
 **The sprint rites are skills, not commands** (owner, 2026-10-26: *"para mim sao skills"*):
 `sprint-planning`, `sprint-review`, `sprint-retrospective` and `funnel-review` live in
@@ -24,6 +24,11 @@ renders it through `mhw install-user` (~~`global/install.sh`~~ until #503; on Wi
 `./mhw check`, `status` and `uninstall` cover it the same way. Every rendered file carries the
 provenance stamp (ADR-0029). No script is installed: the rites run `mhw` commands, and a script an
 earlier version installed is reported `STALE` by `check` and removed by the next install.
+
+**The first-run tour, `/welcome` (#432), is generated.** `method/commands/welcome.md` ends with a
+block that `node src/render/welcome.js` writes from every command's `purpose` and `example` and from
+the tables of `glossary.md`; `--check` and `test/render/method-welcome.test.js` fail while it is stale.
+After adding or changing a command or a glossary row, run the generator and commit the result.
 
 The method carries **no hooks**. Edit the source here, never a rendered file; the next install
 overwrites a rendered file and `check` reports the difference as `DRIFT`.
