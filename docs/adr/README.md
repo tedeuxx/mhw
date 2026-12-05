@@ -45,7 +45,7 @@ Each is raised one at a time, when a slice reaches it.
    vendored as the paste wrapper's pty, with the macOS binaries byte-identical to npm and the Linux ones
    built by this repository's CI from the pinned source (no npm integrity covers those). The Linux build
    is already the owner's decision on PR #521; the record as a whole is proposed.~~
-   *Ratified on 2026-11-20 ([«Ratificar»](https://github.com/tedeuxx/mhw/issues/487#issuecomment-7053800611)). ~~No record in this index is proposed.~~ ~~ADR-0045 is, since #591 (ask 8), and ADR-0046, since #592 (ask 9).~~ ~~None is, since the ratifications of 2026-11-24 (asks 8 to 10).~~ ~~ADR-0048 is, since #593 (ask 11).~~ ADR-0048 is, since #593 (ask 11), and ADR-0049, since #129 (ask 12).*
+   *Ratified on 2026-11-20 ([«Ratificar»](https://github.com/tedeuxx/mhw/issues/487#issuecomment-7053800611)). ~~No record in this index is proposed.~~ ~~ADR-0045 is, since #591 (ask 8), and ADR-0046, since #592 (ask 9).~~ ~~None is, since the ratifications of 2026-11-24 (asks 8 to 10).~~ ~~ADR-0048 is, since #593 (ask 11).~~ ~~ADR-0048 is, since #593 (ask 11), and ADR-0049, since #129 (ask 12).~~ ADR-0048 is, since #593 (ask 11), ADR-0049, since #129 (ask 12), and ADR-0050, since #502 (ask 13).*
 8. ~~**Ratify [ADR-0045](0045-delivery-route-on-github-rulesets-and-a-skill.md)**
    ([#591](https://github.com/tedeuxx/mhw/issues/591)): the review verdicts as commit statuses, their
    trust model, and the rulesets for `rc/next` and `main`. The route itself is already his ruling
@@ -69,11 +69,18 @@ Each is raised one at a time, when a slice reaches it.
    residuals, and the retirement of the hand-kept `Bash(gh api:*)` deny. Opening the floor's write denies
    and moving that deny into the baseline are already his decisions (*«Abrir o deny»*, *«Mover para o
    baseline»*); the rules' shape is the agents'. ~~Since #593 this is the one record here that is proposed.~~
-   Since #129 it is one of two proposed records here; ADR-0049 is the other (ask 12).
+   ~~Since #129 it is one of two proposed records here; ADR-0049 is the other (ask 12).~~ Since #502 it is one
+   of three proposed records here, with ADR-0049 (ask 12) and ADR-0050 (ask 13).
 12. **Ratify [ADR-0049](0049-editorial-harness-ongoing-book-and-visual-pair.md)**
    ([#129](https://github.com/tedeuxx/mhw/issues/129)): the editorial harness writes the site as an
    ongoing book. The rules themselves are his, ruled on #129 and its refinements; where they live, what
    was rejected and what they cost are the agents', for his ratification.
+13. **Choose how the owner-writable node is locked, then ratify [ADR-0050](0050-one-node-runtime.md)**
+   ([#502](https://github.com/tedeuxx/mhw/issues/502); his ruling «Aceitar agora, travar no fim», PR #536):
+   a root-owned, self-contained node in the admin layer, a refusal of an owner-writable one, or keeping the
+   reported residual. The record carries the criterion and the three options open; nothing is chosen.
+   Ratifying it also ratifies declaring `test/helpers/pty-run.py` (a CPython test-only pty driver) in the
+   `runtime-guard` allowance.
 
 ## Index
 
@@ -128,3 +135,4 @@ Each is raised one at a time, when a slice reaches it.
 | [0047](0047-third-party-terms-judged-by-the-model.md) | Third-party terms are judged by the model (the brief, and a Claude Code `prompt`-type hook); the term lists, their salt and `mhw add-term` removed; supersedes 0033's term part (2026-11-24, #589); amended 2026-11-24 (#590, proposed): the paste wrapper removed, a paste caught only on submit, no paste protection on Kiro CLI; supersedes 0033's wrapper part and 0042 | ~~proposed~~ accepted 2026-11-24 ([ratification](https://github.com/tedeuxx/mhw/issues/589#issuecomment-7132828476)) |
 | [0048](0048-the-baseline-renders-the-gh-api-rules.md) | The baseline renders the `gh api` rules (the milestones endpoint allowed, the method-first write spellings denied) and retires the owner's hand-kept `Bash(gh api:*)` deny; the floor's eight `gh api` write entries and `mhw milestone` removed; amends 0016 and 0031 (2026-11-24, #593) | proposed (the floor change is the owner's decision of 2026-11-23) |
 | [0049](0049-editorial-harness-ongoing-book-and-visual-pair.md) | The editorial harness writes the site as an ongoing book: `published-voice` rules 27–35 (the `THIS IS WHAT I THOUGHT` terminal signature, the cover and reflective footer on every article, and five refinements on terms, acronyms, cited people, inline video and pull quotes), the visual lane in `content-publishing`; rule 17 reconciled (2026-12-05, #129) | proposed |
+| [0050](0050-one-node-runtime.md) | One runtime, Node: a `runtime-guard` CI check fails on any tracked Python, shell or PowerShell program or workflow or composite-action step outside an explicit allowance; the recorders are deleted and the goldens frozen; `python3` and `jq` leave the prerequisites; the owner-writable node's lock-in criterion, with its options open; amends 0025, 0033 and 0034 (2026-11-22, brought current 2026-12-05) | proposed |

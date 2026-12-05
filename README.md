@@ -48,7 +48,9 @@ shows it) or *enforced* (it refused or cleaned a real input).
 
 What you need depends on the release you install. **v10.1.1**, the newest: Node.js 18 or later and
 git, and on macOS and Linux also Python 3.9+ and `jq` (on Windows, PowerShell and Python 3.9+).
-**v11**, not released: Node.js 26 or later and git (`engines` in `package.json` on `rc/next`).
+**v11**, not released: Node.js 26 or later and git (`engines` in `package.json` on `rc/next`), and
+nothing else: no Python, PowerShell or `jq` since [#502](https://github.com/tedeuxx/mhw/issues/502)
+([ADR-0050](docs/adr/0050-one-node-runtime.md), proposed).
 Nothing is published to the npm registry; the package is installed from GitHub by release tag:
 
 ```sh
@@ -287,10 +289,12 @@ controls without inheriting the reference owner's overlay.
 
 **With npm, from GitHub** ([ADR-0034](docs/adr/0034-npm-distribution-from-github-by-tag.md),
 [runbook](docs/runbooks/npm-install.md)). Nothing is published to the npm registry. You need Node.js ~~18~~ 26
-or later (`engines` in `package.json`) and git; on macOS and Linux also Python 3.9+ (still listed as a prerequisite until S32; since
-[#496](https://github.com/tedeuxx/mhw/issues/496) no installer runs it, and none runs `jq`). That is this source; a
-release tag needs what its own `package.json` and README state, so v10.1.1 needs Node.js 18 or later,
-and on macOS and Linux Python 3.9+ and `jq` ([Install](#install)). The package and its command are `mhw`
+or later (`engines` in `package.json`) and git, and nothing else: ~~on macOS and Linux also Python 3.9+ (still
+listed as a prerequisite until S32; since [#496](https://github.com/tedeuxx/mhw/issues/496) no installer runs it,
+and none runs `jq`)~~ since [#502](https://github.com/tedeuxx/mhw/issues/502) (S32 of #470) this source runs one
+runtime, Node, and needs no Python, PowerShell or `jq` ([ADR-0050](docs/adr/0050-one-node-runtime.md), proposed).
+That is this source; a release tag needs what its own `package.json` and README state, so v10.1.1 needs
+Node.js 18 or later, and on macOS and Linux Python 3.9+ and `jq` ([Install](#install)). The package and its command are `mhw`
 (multi-harness managed workstation). In this source, not yet released, one command installs it
 ([#584](https://github.com/tedeuxx/mhw/issues/584), macOS and Linux):
 
@@ -346,8 +350,8 @@ The first installable tag is the first release that carries `package.json`; olde
 `mhw` takes the same subcommands as `./mhw` below. On Windows `install`, `check` and `status` run `mhw install-windows`, in Node (~~`install.ps1`~~ until [#497](https://github.com/tedeuxx/mhw/issues/497)).
 
 **Or from a git clone**, the alternative. macOS and Linux, from the repository root (Node.js 26 or
-later and Python 3.9+ listed as a prerequisite until S32; `./mhw` is a Node file since #495, the same
-command as the npm `mhw`, and since #496 neither installer runs Python or `jq`). The
+later and git; ~~Python 3.9+ listed as a prerequisite until S32;~~ no Python since #502; `./mhw` is a Node
+file since #495, the same command as the npm `mhw`, and since #496 neither installer runs Python or `jq`). The
 same conversation as above, from the checkout
 ([runbook](docs/runbooks/deny-floor-admin-layer.md)):
 
@@ -365,6 +369,10 @@ node .github/scripts/outbound-scan.js [--base=REF | PATH... | --file=PATH]  # th
 ```
 
 `update` refuses while a tracked file is modified and leaves the checkout detached at the release tag.
+Updating to a release from v4.0.0 to v10.1.1 (before #495) runs that release's own installer,
+`global/workstation.py`, so it needs that release's prerequisite `python3`; without it `update` refuses with
+a line. A release before v4.0.0 has no `global/workstation.py`: its installer was `global/install.sh`,
+which `update` runs through `sh`, with that release's own prerequisites.
 In an npm install (no `.git`) it runs the npm update, then `mhw install` from the new package.
 `uninstall` removes only files carrying this repository's marker and, in `~/.claude/settings.json`, only
 its hook entries, the deny-floor rules the installer itself added (recorded in an ownership key, so a
@@ -378,7 +386,8 @@ user layer, `src/commands/install-user.js`; it was `global/install.sh` until
 [#496](https://github.com/tedeuxx/mhw/issues/496)) stay as the internals
 ([#67](https://github.com/tedeuxx/mhw/issues/67)). Each takes its script's flags and exit codes, and runs on
 the node that runs mhw. The admin layer's prompt hook names that node by absolute path; on Homebrew or nvm it
-is owner-writable, which the owner accepted until S32 (#536): `mhw install-admin` names its ownership, and
+is owner-writable, which the owner accepted (#536); its lock is open, with three options, in
+[ADR-0050](docs/adr/0050-one-node-runtime.md): `mhw install-admin` names its ownership, and
 `mhw status` flags an owner-writable one.
 The `sudo` route to turn a hook off is in the [breaking-glass runbook](docs/runbooks/breaking-glass.md).
 

@@ -482,6 +482,15 @@ blocks and shows a redacted copy. **Kiro CLI has no paste protection:** Kiro CLI
 prompt submit (measured once, #588). Read every sentence above that has the wrapper clean, mark or relay
 anything, or install write its snippet or block, as history.
 
+## Amendment 2026-12-05: one runtime (#502, [ADR-0050](0050-one-node-runtime.md), proposed)
+
+*S32 of #470.* This amendment was first written on 2026-11-22, before #590 removed the paste wrapper; it is
+narrowed to what still holds. The recorders that held this record's goldens (`test/helpers/s16-record.py`,
+`s17-record.py`) are deleted, and with the wrapper gone the question of a Windows measurement of it has no
+object: what was **not measured** on Windows (D7) is now history with the rest of the wrapper part. The
+fixed-pattern check's admin-layer copy is the hook whose node the lock-in criterion of ADR-0050 covers; the
+dated residual on that node moves there and stays open for the owner.
+
 ## Links
 
 - ADR-0011 (superseded; the history). ADR-0005 (no log). ADR-0008 (no persistence). ADR-0025 (admin
