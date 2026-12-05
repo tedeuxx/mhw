@@ -977,7 +977,7 @@ export function kiroAgent(p, stamp, gh = ghApi.NONE) {
   const shell = [
     ['capability', 'shell'],
     ['match', [...w.flatMap((x) => [x + ' *', x]), ...gh.kiroMatch]],
-    ['exclude', [';', '&', '|', '<', '>', '$', '`', '(', ')', '{', '}', '\n', '\r'].map((c) => '*' + c + '*')],
+    ['exclude', [...[';', '&', '|', '<', '>', '$', '`', '(', ')', '{', '}', '\n', '\r'].map((c) => '*' + c + '*'), ...gh.kiroExclude]],
     ['effect', 'allow'],
   ];
   const doc = new Map(/** @type {Array<[string, JqValue]>} */ ([

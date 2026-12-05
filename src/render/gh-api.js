@@ -50,7 +50,7 @@ const reLiteral = (s) => s.replace(/[.+?^${}()|[\]\\*]/g, '\\$&');
 /**
  * @typedef {{ methods: string[], endpoints: string[], retire: string[], repos: string[] }} Spec
  * @typedef {{ writePrefixes: string[], claudeAllow: string[], claudeDeny: string[], codexForbidden: string[],
- *   kiroAllowed: string[], kiroMatch: string[], retire: string[] }} Rules
+ *   kiroAllowed: string[], kiroMatch: string[], kiroExclude: string[], retire: string[] }} Rules
  */
 
 /**
@@ -94,6 +94,21 @@ export function parseSpec(text, origin = 'baseline') {
   return { spec, errors };
 }
 
+/** The globs that bound the milestones allow: another host, and a path traversal. */
+export const BOUNDS = ['gh api *--hostname*', 'gh api *..*'];
+
+// The Kiro CLI 2.x tail after the milestones path, with no look-around (the engine Kiro uses is not
+// assumed to have it): space-separated tokens of the characters the other patterns admit, none holding
+// "..", and none starting "--h" (so "--hostname" and "--hostname=<host>" are not admitted; "--help" and
+// "--header" are not either, and the skills use neither).
+const M = ' ;&|<>$`(){}\\n\\r';
+const B = '[^' + M + '.]';
+const NODOTS = B + '*(?:\\.' + B + '+)*\\.?';
+const REST = '(?:' + B + NODOTS + ')?';
+const TOKEN = '(?:[^' + M + '.-]' + NODOTS + '|\\.' + REST + '|-(?:[^' + M + '.-]' + NODOTS + '|\\.' + REST + ')?'
+  + '|--(?:[^' + M + '.h-]' + NODOTS + '|\\.' + REST + ')?)';
+const KIRO_TAIL = '(?: +' + TOKEN + ')* *';
+
 /**
  * The per-harness rules of a source.
  * @param {Spec} spec
@@ -104,13 +119,18 @@ export function rules(spec) {
   const writePrefixes = spec.methods.flatMap((m) => ['-X ' + m, '-X' + m, '--method ' + m, '--method=' + m]).map((w) => 'gh api ' + w);
   // One path per allowed endpoint and named repository; none when the overlay names no repository.
   const paths = spec.endpoints.flatMap((x) => spec.repos.map((r) => 'repos/' + r + '/' + x));
+  // What bounds the allow (PR #618, agents-lead lens at f109419): "--hostname" sends the request, and any
+  // -F @<file> body, to another host; ".." walks the path out of the milestones endpoint. Both are denied
+  // to every gh api call wherever an allow is rendered, so they hold whatever the allow's tail admits.
+  const bounds = paths.length ? BOUNDS : [];
   return {
     writePrefixes,
     claudeAllow: paths.map((p) => 'Bash(gh api ' + p + '*)'),
-    claudeDeny: writePrefixes.map((w) => 'Bash(' + w + ':*)'),
+    claudeDeny: [...writePrefixes.map((w) => 'Bash(' + w + ':*)'), ...bounds.map((b) => 'Bash(' + b + ')')],
     codexForbidden: writePrefixes,
-    kiroAllowed: paths.map((p) => '^gh api ' + reLiteral(p) + '(/[0-9]+)?( [^;&|<>$`(){}\\n\\r]*)?$'),
+    kiroAllowed: paths.map((p) => '^gh api ' + reLiteral(p) + '(/[0-9]+)?' + KIRO_TAIL + '$'),
     kiroMatch: paths.flatMap((p) => ['gh api ' + p, 'gh api ' + p + ' *', 'gh api ' + p + '/*']),
+    kiroExclude: bounds,
     retire: spec.retire,
   };
 }
