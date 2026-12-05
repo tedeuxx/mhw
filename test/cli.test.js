@@ -62,6 +62,7 @@ test('the entry points are ES modules with the exports the Python suites import'
   const cli = await import(pathToFileURL(path.join(ROOT, 'src', 'cli.js')).href);
   for (const name of ['main', 'updateLines', 'windowsPlan', 'ROOT']) assert.ok(name in cli, name);
   assert.equal(cli.ROOT, ROOT);
-  const post = await import(pathToFileURL(path.join(ROOT, 'bin', 'postinstall.js')).href);
-  for (const name of ['decide', 'undoPrepareLink', 'globalModules']) assert.ok(name in post, name);
+  // #584 removed the npm postinstall and `mhw postinstall`: no lifecycle entry is left beside bin/mhw.js.
+  assert.ok(!fs.existsSync(path.join(ROOT, 'bin', 'postinstall.js')));
+  assert.ok(!fs.existsSync(path.join(ROOT, 'src', 'commands', 'postinstall.js')));
 });

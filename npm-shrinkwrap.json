@@ -7,7 +7,6 @@
     "": {
       "name": "mhw",
       "version": "10.1.0",
-      "hasInstallScript": true,
       "bin": {
         "mhw": "bin/mhw.js"
       },

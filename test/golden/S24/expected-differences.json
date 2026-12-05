@@ -451,5 +451,62 @@
     "head": "(?!)",
     "replace": "<absent>",
     "why": "#590 (the CLI native baseline PRD, slice 4): the paste wrapper is removed, so install writes no shell snippet (paste-filter.sh) and no start-up block, and asks the owner to add no start-up line. The snippet the original wrote into the data directory is absent on the head side (an earlier install's copy is retired by install, test/install/install-user.test.js)."
+  },
+  {
+    "case": [
+      "usage-and-refusals"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "    \\./mhw postinstall {19}what npm's postinstall runs \\(bin/postinstall\\.js\\): one line naming\\n {42}`mhw install`; it installs nothing \\(Issue #113\\)\\n",
+    "head": "(?!)",
+    "replace": "",
+    "why": "A break of the public interface (#584, the one install command `npx -y github:tedeuxx/mhw install`): the npm postinstall and `mhw postinstall` are removed, because npm no longer runs a script of mhw and the npx route replaces the line the postinstall printed. The usage text drops the two lines of `./mhw postinstall`; every other line is compared unchanged. Steps 0 to 3 (--help, -h, help and no argument) all print it."
+  },
+  {
+    "case": [
+      "usage-and-refusals",
+      "package-install-and-uninstall"
+    ],
+    "stream": [
+      "step14 postinstall",
+      "step15 postinstall --method",
+      "step0 postinstall"
+    ],
+    "base": "^\\{\\n \"code\": 0\\n\\}$",
+    "head": "^\\{\\n \"code\": 2\\n\\}$",
+    "replace": "{\n \"code\": <0 before #584, 2 since: postinstall is an unknown subcommand>\n}",
+    "why": "A break of the public interface (#584, the one install command `npx -y github:tedeuxx/mhw install`): the npm postinstall and `mhw postinstall` are removed, because npm no longer runs a script of mhw and the npx route replaces the line the postinstall printed. `mhw postinstall` and `mhw postinstall --method` exited 0; the word is now refused like any unknown subcommand, exit 2. The steps stay in the cases so that refusal is pinned; `postinstall --yes`, `--admin` and `-v` were already refused with the same line and exit 2, so they are compared unchanged."
+  },
+  {
+    "case": [
+      "usage-and-refusals",
+      "package-install-and-uninstall"
+    ],
+    "stream": [
+      "step14 postinstall stdout",
+      "step15 postinstall --method stdout",
+      "step0 postinstall stdout"
+    ],
+    "base": "^mhw \\d+\\.\\d+\\.\\d+ is ready\\. Run `mhw install` to set up or update this workstation\\.\\n$",
+    "head": "(?!)",
+    "replace": "",
+    "why": "A break of the public interface (#584, the one install command `npx -y github:tedeuxx/mhw install`): the npm postinstall and `mhw postinstall` are removed, because npm no longer runs a script of mhw and the npx route replaces the line the postinstall printed. The one line it printed on stdout, naming `mhw install`, is gone: the head prints nothing on stdout for it."
+  },
+  {
+    "case": [
+      "usage-and-refusals",
+      "package-install-and-uninstall"
+    ],
+    "stream": [
+      "step14 postinstall stderr",
+      "step15 postinstall --method stderr",
+      "step0 postinstall stderr"
+    ],
+    "base": "^$",
+    "head": "^mhw: unknown (subcommand postinstall \\([^)\\n]*\\)|argument for postinstall: --method)\\n$",
+    "replace": "<refused since #584>",
+    "why": "A break of the public interface (#584, the one install command `npx -y github:tedeuxx/mhw install`): the npm postinstall and `mhw postinstall` are removed, because npm no longer runs a script of mhw and the npx route replaces the line the postinstall printed. Where the original wrote nothing on stderr, the head refuses the word as it refuses any unknown one: `mhw: unknown subcommand postinstall (…)`, or, with --method (an argument only install takes now), `mhw: unknown argument for postinstall: --method`."
   }
 ]

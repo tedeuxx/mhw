@@ -1,11 +1,13 @@
 // The mhw command line (#470). S01 (#472) was the strangler's first step; since S24 (#495) every command
 // on macOS and Linux is answered in Node, and the package's ./mhw is a Node file that runs bin/mhw.js.
 // `mhw status` prints a NODE line first (D11), naming the running node against engines.node.
-//   macOS and Linux: install, update, uninstall, postinstall and the usage text are
-//                    src/commands/lifecycle.js (#495), moved from global/workstation.py.
+//   macOS and Linux: install, update, uninstall and the usage text are src/commands/lifecycle.js (#495),
+//                    moved from global/workstation.py (`mhw postinstall` left with the npm postinstall, #584).
+//                    `npx -y github:tedeuxx/mhw install` reaches the same install (#584).
 //   Windows:         install, install --method, check and status (= check) run `mhw install-windows`
 //                    (src/commands/install-windows.js, #497, S27; it was global\install.ps1); update is
-//                    answered here; install --admin and uninstall do not exist there.
+//                    answered here; install --admin and uninstall do not exist there. Install from npx's
+//                    cache is refused there (#584): it would install from a copy npm may clear.
 // Moved commands (the strangler's later steps) are answered here on every OS: `mhw milestone` (#475), `mhw rite-cadence` (#477),
 // `mhw profile` (#479), `mhw chrome-debugging` (#480), `mhw mcp launch` (#483)
 // `mhw status` (#493, after its NODE line; macOS and Linux; the PASTE line left with the paste wrapper, #590), `mhw check`
@@ -46,6 +48,7 @@ import { main as statusMain } from './commands/status.js';
 import { main as checkMain } from './commands/check.js';
 import { main as lifecycleMain } from './commands/lifecycle.js';
 import { updateLines } from './commands/update.js';
+import { npxCopy } from './lib/package.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const USAGE = [
@@ -56,6 +59,10 @@ const USAGE = [
 /**
  * @typedef {{ code: number, out?: string[], err?: string, argv?: string[] }} Plan
  */
+
+// Issue #584: the npx route puts mhw on PATH with npm on macOS and Linux only; on Windows it says the two
+// commands instead of installing from npx's cache, which npm may clear.
+export const NPX_WINDOWS = 'mhw: on Windows, install with `npm install -g github:tedeuxx/mhw#vX.Y.Z`, then `mhw install` (the npx route is macOS and Linux only)';
 
 export { updateLines };
 
@@ -198,8 +205,12 @@ export function main(argv, platform, env, opts = {}) {
   }
   // #494 (S23): mhw check is Node on macOS and Linux; on Windows it is install-windows --check (#497).
   if (argv[0] === 'check' && platform !== 'win32') return checkMain(argv.slice(1), env);
-  // #495 (S24): install, update, uninstall, postinstall and the usage text are Node on macOS and Linux.
+  // #495 (S24): install, update, uninstall and the usage text are Node on macOS and Linux.
   if (platform !== 'win32') return lifecycleMain(argv, env);
+  if (argv[0] === 'install' && npxCopy(ROOT)) {
+    console.error(NPX_WINDOWS);
+    return 2;
+  }
   const plan = windowsPlan(argv);
   if (plan.err) {
     console.error(plan.err);

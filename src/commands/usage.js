@@ -31,8 +31,6 @@ export const USAGE = [
   '    ./mhw uninstall [--yes]             remove the admin layer (password asked once) and the user layer;',
   '                                          in an npm install, run it before npm uninstall -g mhw (npm runs',
   '                                          no uninstall script, measured with npm 11.13.0)',
-  '    ./mhw postinstall                   what npm\'s postinstall runs (bin/postinstall.js): one line naming',
-  '                                          `mhw install`; it installs nothing (Issue #113)',
 ].join('\n');
 
 export const DOC = [

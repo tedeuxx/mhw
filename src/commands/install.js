@@ -8,15 +8,25 @@
 //   mhw install --admin               the admin layer only
 //   mhw install --method              also render the working method (method/)
 //
+// Run by `npx -y github:tedeuxx/mhw install` (Issue #584), this copy sits in npx's cache, which npm may
+// clear at any time, so the workstation is never installed from it: after the one confirmation it puts
+// mhw on PATH with `npm install -g` of this very copy (packed, so the bits are the ones confirmed), then
+// runs the installed mhw's own install with --yes, which asks for the administrator password once. Until
+// the write journal and rollback of #550 and #551 land, a failure part way can leave a partial install.
+//
 // The parts it shares with update and uninstall are src/lib/lifecycle.js. node: modules only.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { adminInstalled, adminPresent } from '../lib/readers/admin.js';
 import { darwin } from '../lib/readers/common.js';
 import {
   NODE, FRESH, capture, installArgs, managedArgs, issues, isProblem, show, heading, nextSteps, styled, interactive,
-  confirm, adminAccess, adminApply, ownerSteps,
+  confirm, adminAccess, adminApply, ownerSteps, passThrough, uxFlags,
 } from '../lib/lifecycle.js';
 import { wordsOf } from './status.js';
-import { ROOT, packageVersion } from './postinstall.js';
+import { ROOT, packageVersion, packageName, npxCopy } from '../lib/package.js';
+import { npmBinary } from './update.js';
 
 /** @typedef {import('../lib/readers/common.js').Env} Env */
 /** @typedef {import('../lib/lifecycle.js').Io} Io */
@@ -56,6 +66,9 @@ export function installPlan(adminWanted, userWanted, env, run = capture) {
   return plan;
 }
 
+/** The line the npx route adds to the plan (Issue #584). @param {string} version */
+export const commandLine = (version) => 'The mhw command: install mhw ' + version.replace(/^v+/, '') + ' with npm, so `mhw` stays on PATH (no password needed)';
+
 /** @param {Plan} plan */
 export function planLines(plan) {
   /** @type {string[]} */
@@ -73,19 +86,24 @@ export function planLines(plan) {
  * @param {{ adminOnly?: boolean, method?: boolean, verbose?: boolean, yes?: boolean, noAdmin?: boolean }} o
  * @param {Env} env the environment the installers get (MHW_CMD, MHW_NODE and the overlay already set)
  * @param {Io} io
- * @param {{ asking?: boolean, access?: typeof adminAccess, confirm?: typeof confirm, run?: Runner, root?: string }} [t]
- *   tests only: a terminal or not, the admin-access and RETURN answers, the runner, the copy's root
+ * @param {{ asking?: boolean, access?: typeof adminAccess, confirm?: typeof confirm, run?: Runner, root?: string, npx?: boolean,
+ *   pass?: typeof passThrough }} [t]
+ *   tests only: a terminal or not, the admin-access and RETURN answers, the runner, the copy's root, whether
+ *   it is npx's copy, and what runs the installed mhw
  * @returns {number}
  */
 export function install(o, env, io, t = {}) {
   const { adminOnly = false, method = false, verbose = false, yes = false, noAdmin = false } = o;
   const run = t.run || capture;
-  const w = wordsOf(t.root || ROOT);
-  const cmd = w.cmd;
-  const version = w.npm ? packageVersion(t.root || ROOT) : 'this checkout';
+  const root = t.root || ROOT;
+  const w = wordsOf(root);
+  const npx = t.npx ?? npxCopy(root);
+  const cmd = npx ? 'npx -y ' + npxSpec(env) : w.cmd;
+  const version = w.npm ? packageVersion(root) : 'this checkout';
   const asking = t.asking ?? interactive();
   const plan = installPlan(!noAdmin, !adminOnly, env, run);
   const changes = planLines(plan);
+  if (npx) changes.unshift(commandLine(version));
   if (!changes.length && !method) {
     heading(w.npm ? 'mhw ' + version.replace(/^v+/, '') + ' is already installed and up to date' : 'This workstation already matches this checkout', env, io);
     nextSteps(['Run `' + cmd + ' status` to see what is installed.'], env, io);
@@ -105,6 +123,7 @@ export function install(o, env, io, t = {}) {
       return 1;
     }
   }
+  if (npx) return fromNpx(root, version, o, env, io, run, t.pass);
   /** @type {string[]} */
   const failed = [];
   /** @type {string[]} */
@@ -155,4 +174,66 @@ export function install(o, env, io, t = {}) {
   steps.push(FRESH, ...owner, 'Run `' + cmd + ' status` to see what is installed.');
   nextSteps(steps, env, io);
   return failed.length || pending ? 1 : 0;
+}
+
+/**
+ * The package spec the owner gave npx, as npm passes it on (npm_config_package), when it reads as one;
+ * otherwise the repository's own spec. It only names the command in a next step.
+ * @param {Env} env
+ */
+export function npxSpec(env) {
+  const spec = env.npm_config_package;
+  return spec && /^[A-Za-z0-9@:/._#^~*+=-]+$/.test(spec) ? spec : 'github:tedeuxx/mhw';
+}
+
+/**
+ * The npx route after the one confirmation (Issue #584): put this copy on PATH with npm, then run the
+ * installed copy's own install with --yes, so the owner confirms once and types the password once.
+ * @param {string} root this copy, in npx's cache @param {string} version @param {Parameters<typeof install>[0]} o
+ * @param {Env} env @param {Io} io @param {Runner} run @param {typeof passThrough} [pass] what runs the installed mhw
+ * @param {typeof npmBinary} [findNpm] tests only: where npm is
+ * @returns {number}
+ */
+export function fromNpx(root, version, o, env, io, run, pass = passThrough, findNpm = npmBinary) {
+  const { adminOnly = false, method = false, verbose = false, noAdmin = false } = o;
+  const again = 'Run `npx -y ' + npxSpec(env) + ' install` again.';
+  const npm = findNpm(env);
+  if (npm === null) {
+    io.out('\n' + styled('31;1', 'Installation incomplete:', env, io) + ' no npm beside the node running mhw (' + process.execPath + ').\n');
+    nextSteps(['Install mhw with npm (docs/runbooks/npm-install.md), then run `mhw install`.'], env, io);
+    return 1;
+  }
+  heading('Installing the mhw command', env, io);
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-npx-'));
+  try {
+    const quiet = ['--no-fund', '--no-audit', '--loglevel=error'];
+    const [pcode, plines] = run(npm, ['pack', root, '--pack-destination', tmp, ...quiet], env);
+    const tarball = plines.filter((l) => l.endsWith('.tgz')).map((l) => path.join(tmp, path.basename(l.trim()))).find((f) => fs.existsSync(f));
+    if (pcode !== 0 || !tarball) {
+      show(plines, true, io);
+      io.out('\n' + styled('31;1', 'Installation incomplete:', env, io) + ' npm pack exited ' + pcode + '; nothing was installed.\n');
+      nextSteps([again], env, io);
+      return pcode || 1;
+    }
+    const [icode, ilines] = run(npm, ['install', '-g', ...quiet, tarball], env);
+    show(ilines, verbose || icode !== 0, io);
+    if (icode !== 0) {
+      io.out('\n' + styled('31;1', 'Installation incomplete:', env, io) + ' npm install -g exited ' + icode + '; the workstation was not changed.\n');
+      nextSteps([again], env, io);
+      return icode;
+    }
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+  const [rcode, rlines] = run(npm, ['root', '-g'], env);
+  const modules = rlines.map((l) => l.trim()).find((l) => path.isAbsolute(l));
+  const entry = modules ? path.join(modules, packageName(root), 'bin', 'mhw.js') : '';
+  if (rcode !== 0 || !entry || !fs.existsSync(entry)) {
+    io.out('\n' + styled('31;1', 'Installation incomplete:', env, io) + ' the installed mhw was not found (npm root -g exited ' + rcode + ').\n');
+    nextSteps(['Run `mhw install` once `mhw` is on PATH, or ' + again.charAt(0).toLowerCase() + again.slice(1)], env, io);
+    return 1;
+  }
+  io.out('mhw ' + version.replace(/^v+/, '') + ' is on PATH (' + entry + ').\n');
+  const flags = [...(adminOnly ? ['--admin'] : []), ...(noAdmin ? ['--no-admin'] : []), ...(method ? ['--method'] : []), ...uxFlags(verbose, true)];
+  return pass(process.execPath, [entry, 'install', ...flags], env, io);
 }
