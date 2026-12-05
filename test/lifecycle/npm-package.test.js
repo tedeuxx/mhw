@@ -520,8 +520,12 @@ test('npx … install: one confirmation puts mhw on PATH and sets up from the in
   assert.ok(filesNaming(path.join(d, 'home'), fs.realpathSync(pkg)).length + filesUnder(path.join(d, 'root')).length > 0);
   // npm may clear its cache at any time: with it gone, the installed mhw still checks clean.
   fs.rmSync(path.join(d, 'npx-cache'), { recursive: true, force: true });
+  // `mhw check`'s exit code also counts missing prerequisites (claude and codex are absent on a CI runner),
+  // so the installed targets are read from its lines: every one OK, none differing.
   p = mhw(d, env, 'check');
-  assert.equal(p.status, 0, p.stdout + p.stderr);
+  const lines = p.stdout.split('\n');
+  assert.ok(lines.some((l) => /^OK +\/.*\/\.claude\/CLAUDE\.md /.test(l)), p.stdout);
+  assert.deepEqual(lines.filter((l) => /^(DRIFT|STALE|REFUSE|MISSING) +\//.test(l)), [], p.stdout);
   p = mhw(d, env, 'install', '--yes');
   assert.ok(p.stdout.includes('==> mhw ' + VERSION + ' is already installed and up to date\n'), p.stdout);
 });

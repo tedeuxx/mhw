@@ -18,31 +18,39 @@ which is a separate step.
   #496 neither installer runs it, and none runs `jq`).
 - Windows: nothing beyond Node and git (~~Windows PowerShell 5.1 or PowerShell 7~~, which install.ps1 needed until #497).
 
-## Install: one command
+## Install: one command (v11, not released)
 
-Since [#584](https://github.com/tedeuxx/mhw/issues/584) one command installs mhw and sets up the
-workstation (macOS and Linux):
+**Not in any release yet.** [#584](https://github.com/tedeuxx/mhw/issues/584) is on `rc/next` for v11.
+From v11 on, one command installs mhw and sets up the workstation (macOS and Linux):
 
 ```sh
-npx -y github:tedeuxx/mhw install
+npx -y github:tedeuxx/mhw#vX.Y.Z install   # X.Y.Z: v11.0.0 or later
 ```
 
-Add `#vX.Y.Z` after `mhw` to pick a release; without it npx takes the default branch. The first
-installable tag is the first release that carries `package.json`. Older tags fail with
-`Could not read package.json` (measured on `v4.0.0`).
+Pin the release. The bare form, `npx -y github:tedeuxx/mhw install`, takes the default branch, `main`,
+which holds the newest release: until v11 ships that is v10.1.1, which has no npx route, so the bare form
+runs v10.1.1's `mhw install` from npx's cache and does not put `mhw` on PATH (inferred from v10.1.1's
+code; not measured). **Until v11 ships, use the
+two-step route below.** The first installable tag is the first release that carries `package.json`.
+Older tags fail with `Could not read package.json` (measured on `v4.0.0`).
 
 npx downloads mhw into its own cache and runs `mhw install` from there. That copy is temporary (npm may
 clear its cache at any time), so after your one confirmation mhw first puts itself on PATH with
 `npm install -g` of that very copy (packed, so it is the release you confirmed), then runs the installed
-`mhw install --yes`: you press RETURN once and type your password once. The workstation is set up from
-the installed copy, never from npx's cache.
+`mhw install --yes`: you press RETURN once, and type your password once, only when the system-wide
+protections (the admin layer) change and never with `--no-admin`. The workstation is set up from the
+installed copy, never from npx's cache. Measured once from GitHub at the #584 branch head with npm
+11.13.0 on Node 25.9.0, below the `engines` floor of 26 (npm only warned), macOS, throwaway prefix, HOME
+and admin root, no terminal (`--yes`); a terminal's RETURN and the real `sudo` prompt were not exercised.
 
 **A failure part way can still leave a partial install.** Rollback is not built yet: it arrives with the
 write journal and rollback of [#550](https://github.com/tedeuxx/mhw/issues/550) and
 [#551](https://github.com/tedeuxx/mhw/issues/551). Until then, when the run ends with
 `Installation incomplete:`, `mhw` may already be on PATH and some files written: fix what it names and
 run the same command (or `mhw install`) again. Every command a next step names is pinned to the release
-you confirmed (its tag, else its commit), whatever spec you gave npx. When `npm install -g` itself fails,
+you confirmed, whatever spec you gave npx: its archive stamp's exact release tag, else its commit, else
+`v` and its `package.json` version, and only when none of those can be read, the unpinned
+`github:tedeuxx/mhw`. When `npm install -g` itself fails,
 the run names npm's global prefix: if you cannot write there (a root-owned prefix such as a distribution's
 `/usr` is one possible cause, not checked), set a prefix you own (`npm config set prefix ~/.npm-global`, with
 its `bin` on PATH) or use the two-step route below.
@@ -51,7 +59,7 @@ its `bin` on PATH) or use the two-step route below.
 (`npm install -g github:tedeuxx/mhw#vX.Y.Z`, then `mhw install`), because it would install from npx's
 cache.
 
-The two-step route stays valid on every OS:
+The two-step route stays valid on every OS, and is the only route for v10.1.1 and earlier:
 
 ```sh
 npm install -g github:tedeuxx/mhw#vX.Y.Z
@@ -126,7 +134,8 @@ and do not add a lifecycle script without restoring that repair.
 
 *Struck 2026-12-05 (#584):* mhw has no lifecycle script, so `--ignore-scripts` (or `ignore-scripts=true`
 in an npmrc) changes nothing for it: npm does not prepare the git dependency, and the install is the same
-with or without the flag. Measured 2026-12-05 from GitHub at the #584 branch head (npm 11.13.0, macOS,
+with or without the flag. Measured 2026-12-05 from GitHub at the #584 branch head (npm 11.13.0, Node 25.9.0, below the
+`engines` floor of 26, which npm only warned about; macOS,
 throwaway prefix and HOME): with and without `--ignore-scripts`, a real `mhw` directory and no link.
 
 ## Upgrade from v4.1.0

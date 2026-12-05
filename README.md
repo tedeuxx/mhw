@@ -1,36 +1,173 @@
-# personal-multi-harness-workstation-configuration
+# mhw: one governance baseline for every agent harness
 
-The managed workstation: one versioned source for how every agent harness (Claude Code, Codex and
-Kiro) behaves on the owner's devices. One release installs the same protection, standards and working
-method into every agent harness, on any of his machines.
+You work with Claude Code, Codex or Kiro, and each one is configured on its own: its own instructions,
+its own permissions, its own idea of what an agent may run. The agents work with your credentials and
+read whatever you paste, so one misconfigured session can push a client's code to a public repository,
+send a colleague's personal data to a model, or run a command you cannot undo. And every new project
+starts that configuration again.
 
-This page is the short version. The target behaviour and the reasons for it are in the
-[Product Requirements Document](docs/mhw-product-requirements-document-project.md).
-The mission, principles and hard rules for agents working here are in [`AGENTS.md`](AGENTS.md).
+mhw installs **one baseline** into all three, from one versioned source, using each agent harness's
+own native configuration:
 
-## Why it exists
+- **One set of rules and protections, rendered into each agent harness**: a deny floor for
+  irreversible commands, a prompt check for credentials and personal data, and one set of
+  instructions. What each one enforces differs: Kiro CLI 2.x, its default engine, reads neither deny
+  floor and runs no prompt check (neither measured), and on Kiro CLI V3 the prompt check does not
+  block (measured once, kiro-cli 3.5.0). Windows gets no admin floor, no prompt check and no allow list.
+  [Current state](#current-state) gives each case.
+- **Controls live only where something enforces them**: in the agent harness's own rules or in a
+  CI/CD pipeline, and what is only an instruction is called one. The v11 target is that nothing of
+  mhw runs between you and the tool; up to v10.1.1, on macOS and Linux, a paste wrapper still starts
+  the agent harness command lines.
+- **Projects extend the baseline.** A repository adds what it needs in its own settings and
+  `AGENTS.md`. With the admin layer installed (macOS and Linux), the floor sits in managed settings a
+  project cannot override (vendor documentation, not measured). With `--no-admin`, and always on
+  Windows, only the user layer is there, and
+  Claude Code's `--setting-sources project` drops it (measured) while Codex's `--ignore-rules` skips
+  it. Either way it is a prefix floor, not a wall.
+- **The same working method everywhere**: agents, skills and delivery rules, installed once.
 
-Work done with AI agents must respect other people: clients' and employers' confidential material,
-third parties' commercial rights and intellectual property, and everyone's personal data. Only the
-owner's own knowledge and learning is his. This repository is the protection layer that keeps that line
-for every agent at once, and stops credential reads, irreversible commands and unsafe actions while the
-agents run. It is also a rehearsal, on one person's workstations, of what a company would roll out to
-its engineers.
+The long-term goal is the governance order of an AI-native company (organisation policy, company
+baseline, project, local), applied first to one developer.
 
-The command-line agent harnesses come first: they are fast, tile well, scale to many parallel sessions,
-and keep configuration in files that can be versioned, tested in CI and installed by one command.
-Running the same behaviour on three agent harnesses protects against any one vendor's cost changes,
-feature changes and outages.
+From [What works today](#what-works-today-and-what-v11-brings) on, each claim is stated at its
+evidence level: *written* (in the source and tested in CI), *installed*, *loaded* (the agent harness
+shows it) or *enforced* (it refused or cleaned a real input).
 
-## Four layers
+## Who it is for
+
+- **Today: a developer who works with agentic command-line tools**: Claude Code, Codex and Kiro, on
+  macOS or Linux, and on Windows with fewer controls (the user-level brief, deny floor, model pins and
+  method only). This page is written for you.
+- **Next, not supported yet: administrative and knowledge workers** using Claude Cowork, ChatGPT's
+  agentic work surfaces, Quick and similar AI software. Those surfaces have no terminal, so only native
+  carriers (managed settings and the vendor's own controls) can reach them. mhw reaches none of them
+  today: at most its brief can be pasted into a desktop app by hand, as an instruction.
+
+## Install
+
+What you need depends on the release you install. **v10.1.1**, the newest: Node.js 18 or later and
+git, and on macOS and Linux also Python 3.9+ and `jq` (on Windows, PowerShell and Python 3.9+).
+**v11**, not released: Node.js 26 or later and git (`engines` in `package.json` on `rc/next`).
+Nothing is published to the npm registry; the package is installed from GitHub by release tag:
+
+```sh
+npm install -g github:tedeuxx/mhw#vX.Y.Z   # puts the mhw command on PATH; installs nothing else
+mhw install --method                       # lists what will change, asks for your password once if needed, installs
+```
+
+Replace `vX.Y.Z` with a [release](https://github.com/tedeuxx/mhw/releases). Drop `--method` to skip the
+working method; add `--no-admin` to install your user settings only, with no password. On macOS and
+Linux, remove with `mhw uninstall` **before** `npm uninstall -g mhw`. Windows has no `mhw uninstall`
+in v10.1.1 or on `rc/next`, so `npm uninstall -g mhw` removes only the command and the files mhw wrote
+stay (inferred from the missing uninstall; not measured on Windows).
+
+In v10.1.1 this is two commands. One install command, `npx -y github:tedeuxx/mhw#vX.Y.Z install` (macOS
+and Linux, X.Y.Z from v11.0.0; the bare form gets v10.1.1, which lacks it), is on `rc/next` for v11 and
+not released
+([#584](https://github.com/tedeuxx/mhw/issues/584)); it is not atomic yet, so until the rollback of
+[#550](https://github.com/tedeuxx/mhw/issues/550) and [#551](https://github.com/tedeuxx/mhw/issues/551) a
+failure part way can leave a partial install. On a new machine, start with
+[Install on another workstation](docs/new-workstation.md); every option, the git-clone route and
+Windows are in [Install in detail](#install-in-detail).
+
+## Check that it works
+
+1. `mhw status` names the installed release per layer and the protections it found; `mhw check` exits
+   non-zero if anything is missing or differs from the release. On Windows `mhw status` runs the same
+   check as `mhw check`.
+2. Open a **fresh** session (a configuration change is not read by a session that is already running).
+3. Ask the agent to run `sudo -n true`. With the deny floor loaded, Claude Code and Codex refuse it.
+   The command changes nothing either way. On Kiro, which engine reads the floor is in the table below.
+   Windows is not measured.
+
+`mhw status` reports what is installed; only step 3 shows a rule is enforced in your session.
+
+## What it puts on your machine
+
+This list is **v10.1.1**, the release the install line above installs today. What v11 removes or
+moves is in the next section.
+
+- **The global brief**, the same instructions for every session: `~/.claude/CLAUDE.md`,
+  `~/.codex/AGENTS.md` and `~/.kiro/steering/workstation-global-brief.md` (macOS, Linux and Windows).
+- **The deny floor**, native deny rules by command prefix (force-push, recursive delete, secret writes,
+  releases, `sudo` and more): in your user settings for each agent harness (macOS, Linux and Windows)
+  and, with your password on macOS and Linux, in each one's managed (system-wide) settings, which an
+  agent cannot change. Kiro CLI 2.x reads neither; Kiro IDE and the V3 engine read the user file
+  (documented) and the managed file (read from their bundles); neither is measured.
+- **A prompt check** (macOS and Linux; none on Windows) in Claude Code's and Codex's managed settings,
+  or their user settings without an admin layer, and as a Kiro CLI V3 hook file. In Claude Code and
+  Codex it blocks a prompt carrying a credential or personal data and shows a redacted copy. On Kiro
+  CLI V3 the hook does not block: Kiro passes its message to the model as a note (measured on 3.5.0;
+  on 3.1.0, in the v10.1.0 canary, the block itself was not reached).
+- **A paste wrapper** (macOS and Linux): one marked block in `~/.zshrc` or `~/.bashrc` that starts the
+  agent harness command lines through a cleaner, which redacts a pasted credential or reference before
+  the agent sees it.
+- **Session defaults**: Claude Code's and Codex's model pinned by ID with its effort, and Kiro CLI's
+  model (no effort; not the IDE), on all three systems; and on macOS and Linux a small allow list of
+  pre-authorised commands.
+- **With `--method`, the working method**: 8 agents, 20 skills and 8 commands, in each agent harness's
+  native folders (macOS, Linux and Windows).
+- **A browser MCP server definition** and, where you declare one, an active set that turns other
+  servers off (macOS and Linux).
+
+Each installed file carries a provenance stamp. On macOS and Linux `mhw uninstall` removes only what
+mhw wrote and restores the values it replaced; Windows has no uninstall, only a backup beside each
+changed file.
+
+## What works today and what v11 brings
+
+**Today**, in the newest release (v10.1.1):
+
+- *Written and tested in CI* on macOS and Linux, and on Windows where that release's own README names
+  it: everything in the list above. The table below describes the `rc/next` source, not this release.
+- *Enforced, probed* in throwaway homes: the deny floor, the prompt check, and the paste wrapper
+  cleaning a synthetic paste, each in Claude Code and Codex; not on Windows.
+- *Installed and loaded on the owner's reference machine*: only where the table below says so. On
+  2026-12-05 `mhw status` there read v10.1.0, both layers installed, the floor not locked and 83
+  targets drifting.
+- *Instructions, never enforced*: the global brief, the interaction rules and the working method's
+  rules. Whether a model follows them is not measured. Each method agent's tool list is native
+  configuration: *loaded, probed* in Claude Code 2.1.289.
+
+**v11, in progress and not shipped.** A major release planned in the
+[CLI native baseline requirements](docs/mhw-product-requirements-document-cli-native-baseline.md).
+Parts are merged into the integration branch `rc/next` (*written and tested*); none is in a release:
+
+- **The CLI only distributes**: `install`, `update`, `uninstall`, `status`, `check` and `mcp`
+  ([#596](https://github.com/tedeuxx/mhw/issues/596)). **One install command**, `npx -y github:tedeuxx/mhw install`, and no
+  `mhw postinstall` ([#584](https://github.com/tedeuxx/mhw/issues/584)); not atomic until
+  [#550](https://github.com/tedeuxx/mhw/issues/550) and [#551](https://github.com/tedeuxx/mhw/issues/551). `mhw mcp check` already replaced
+  `status --mcp-connect` on `rc/next` ([#595](https://github.com/tedeuxx/mhw/issues/595)).
+- **Runtime checks move into native carriers**: fixed-pattern checks run from an installed script by
+  Claude Code's, Codex's and Kiro CLI V3's own hooks on macOS and Linux (on Kiro V3 the prompt half does
+  not block, measured once) ([#588](https://github.com/tedeuxx/mhw/issues/588)), third-party terms
+  judged by the model instead of term lists, through the brief and, on Claude Code on macOS and Linux, a
+  prompt hook ([#589](https://github.com/tedeuxx/mhw/issues/589)), and the
+  paste wrapper, `mhw hook prompt` and `mhw scan` removed ([#590](https://github.com/tedeuxx/mhw/issues/590),
+  [#600](https://github.com/tedeuxx/mhw/issues/600)).
+- **The working method** on `rc/next` carries 8 agents, 24 skills and 9 commands.
+- **Delivery moves to the forge**: the merge route on GitHub rulesets and a skill
+  ([#591](https://github.com/tedeuxx/mhw/issues/591)), and the delivery gates as a reusable GitHub
+  Action a project references ([#592](https://github.com/tedeuxx/mhw/issues/592)).
+- **A major only for a break of the public interface** (the CLI and the overlay schema): the
+  [ADR-0002](docs/adr/0002-automatic-semver-cut-policy.md) amendment the owner ratified on 2026-11-23.
+- **Claude Code cloud sessions**, set up by mhw itself
+  ([cloud requirements](docs/mhw-product-requirements-document-cloud-environments.md),
+  [#580](https://github.com/tedeuxx/mhw/issues/580) to [#582](https://github.com/tedeuxx/mhw/issues/582)).
+
+The per-control record, per agent harness, operating system and evidence level, is
+[Current state](#current-state) below.
+
+## How it is layered
 
 ```mermaid
 block-beta
   columns 1
-  L5["Session (command line) · machine user"]
-  L4["Workspace (git repository / multi-root) · project contributors"]
-  L3["User (global) · machine user"]
-  L2["Managed (admin policy) · administrator only"]
+  L5["Local: one clone's adjustments, untracked · machine user"]
+  L4["Project: settings, AGENTS.md, CI workflows · project contributors"]
+  L3["Baseline: rules, skills, method, reusable delivery gates · mhw release"]
+  L2["Policy floor: deny floor, prompt check · administrator only"]
   L1["Built-in defaults: Claude Code · Codex · Kiro · vendor"]
   classDef admin fill:#F9D8C4,stroke:#D55E00,stroke-width:2px,color:#1d2228
   classDef project fill:#CDEDE2,stroke:#009E73,stroke-width:2px,color:#1d2228
@@ -43,34 +180,31 @@ block-beta
   class L1 vendor
 ```
 
-*Read bottom-up. Grey dashed: vendor. Orange: administrator only. Blue: machine user. Green: project
-contributors.*
+*Read bottom-up. Grey dashed: vendor. Orange: administrator only. Blue: the owner or machine user
+(the baseline changes only by an mhw release). Green: project contributors. The admin layer exists on
+macOS and Linux only. The deny floor is also installed at user level. The prompt check (macOS and Linux;
+none on Windows) is in the admin layer for Claude Code and Codex when there is one and at user level
+otherwise; Kiro's prompt-check hook file is always at user level. With `--no-admin`, and on Windows, no
+control has an administrator-only copy.*
 
-- **Managed:** a thin protection core that no agent can switch off, because changing it needs `sudo` and
-  `sudo` is denied to agents.
-- **User:** the global brief, the owner overlay, interaction standards and the working method (agents,
-  skills, commands), rendered into each agent harness's native mechanism.
-- **Workspace:** only what one project needs, plus a version key that names the workstation release
-  range it expects.
-- The `tadeumendonca-skills` plugin is a generated copy of the method, never a source and never a
-  protection, and nobody installs it once #130 removes it from the workstation (#63). Method demands
-  start here as Issues labelled `method`; the sync mirrors them there (#62).
-
-Hard locks are kept for irreversible or third-party harm only. Everything else is taught through
-instructions, native settings and automatic cleaning, and reported at its real evidence level.
+With the admin layer (macOS and Linux), the floor sits in each agent harness's managed layer: changing it needs `sudo`, and `sudo` is denied
+to agents. Hard locks are kept for irreversible or third-party harm only; everything else is taught
+through instructions and native settings. The reasons are in the
+[CLI native baseline requirements](docs/mhw-product-requirements-document-cli-native-baseline.md),
+sections 1 to 3, and the mission and rules for agents working here in [`AGENTS.md`](AGENTS.md).
 
 ## Workflow
 
 ```mermaid
 flowchart LR
-  W1["Idea"] --> W2["Requirements document"] --> W3["Issues"] --> W4["Build and gate"] --> W5["Release"]
+  W1["Idea"] --> W2["Requirements document"] --> W3["Issues"] --> W4["Build, gate, merge into rc/next"] --> W5["Release: the owner's go"] --> W6["Install and canary"]
   classDef owner fill:#CFE3F2,stroke:#0072B2,stroke-width:2px,color:#1d2228
   classDef agents fill:#CDEDE2,stroke:#009E73,stroke-width:2px,color:#1d2228
-  class W1,W2,W3 owner
-  class W4,W5 agents
+  class W1,W2,W3,W5,W6 owner
+  class W4 agents
 ```
 
-*Read left to right. Blue: the owner decides. Green: the agents carry the work to the end.*
+*Read left to right. Blue: the owner decides or acts. Green: the agents build, gate and merge each slice into `rc/next`. The release candidate `rc/next` → `main` waits for the owner's explicit go, and the install and canary after it are his.*
 
 ## Current state
 
@@ -82,12 +216,15 @@ stays in the git history.
 **Two claims per row, never mixed.** The agent harness columns describe **this source** (the
 `rc/next` release candidate, before its next release tag). The last column describes **the owner's reference
 machine** (macOS), from the last recorded install, and is not re-measured unless it says so.
-The reference machine currently has **mixed layers** (observed 2026-10-18): the user layer is
+~~The reference machine currently has **mixed layers** (observed 2026-10-18): the user layer is
 installed from this release candidate at `086a74aa1b2c960012e1ecb4b80981ca04ca8501`, while the admin
-layer remains at v5.8.0 (`8c4cec8a6aebfa2376e3333ef78ecdf543f480b0`). `mhw status` observes
-installation only; loading and enforcement still require their named fresh-session canaries. This
-snapshot supersedes older blanket `not installed` wording in individual rows for user-layer
-artifacts, while those rows retain the last control-specific load/enforcement measurement.
+layer remains at v5.8.0 (`8c4cec8a6aebfa2376e3333ef78ecdf543f480b0`).~~ *Re-observed 2026-12-05*
+with `./mhw status --summary`, run by the main session on the reference machine: workstation v10.1.0
+(`bfe73ad`); the managed and the user layer both *installed*; the deny floor **not locked**, because
+no layer is complete; 83 targets drift; next step `./mhw install`. That is the *installed* level, as
+`mhw status` reports it; which targets drift is not itemised there, and loading and enforcement were
+not canaried. This snapshot supersedes older blanket `not installed` wording in individual rows for
+user-layer artifacts, while those rows retain the last control-specific load/enforcement measurement.
 
 | Word | Meaning |
 | --- | --- |
@@ -99,8 +236,8 @@ artifacts, while those rows retain the last control-specific load/enforcement me
 
 | Control | Claude Code (CLI) | Codex (CLI) | Kiro (CLI, IDE) | Claude and ChatGPT desktop | OS | Reference machine (last recorded) |
 | --- | --- | --- | --- | --- | --- | --- |
-| Global brief, with the version key, runtime summary and session goal anchor ([ADR-0010](docs/adr/0010-global-brief-rendered-to-each-harness.md)) | written; loaded, probed (2.1.286) | written; loaded, probed (0.160.0): the goal anchor is in the model-visible prompt | written; documented | pasted by hand; instruction only | macOS, Linux, Windows | an earlier brief *installed*, *loaded* in Claude Code and Codex (2026-10-01). The RC sections are not installed. An instruction, never *enforced* |
-| Ten commandments, at the top of the global brief ([#77](https://github.com/tedeuxx/mhw/issues/77)) | written and tested; instruction only | same | same | pasted by hand | macOS, Linux, Windows | not installed: installing is the owner's act, in a fresh session. An instruction, never *enforced* |
+| Global brief, with the version key, runtime summary and session goal anchor ([ADR-0010](docs/adr/0010-global-brief-rendered-to-each-harness.md)) | written; loaded, probed (2.1.286) | written; loaded, probed (0.160.0): the goal anchor is in the model-visible prompt | written; documented | pasted by hand; instruction only | macOS, Linux, Windows | an earlier brief *installed*, *loaded* in Claude Code and Codex (2026-10-01). *Amended 2026-12-05:* the user layer, which carries the brief, is *installed* from v10.1.0 per `mhw status`, with 83 targets drifting (not itemised, so whether the brief is one is not read); *loaded* not re-measured. The RC sections are not installed. An instruction, never *enforced* |
+| Ten commandments, at the top of the global brief ([#77](https://github.com/tedeuxx/mhw/issues/77)) | written and tested; instruction only | same | same | pasted by hand | macOS, Linux, Windows | ~~not installed~~ *amended 2026-12-05:* the v10.1.0 brief carries them, and the user layer is *installed* from v10.1.0 per `mhw status`, with 83 targets drifting (not itemised); *loaded* not measured. Installing a newer release is the owner's act, in a fresh session. An instruction, never *enforced* |
 | ADR-0015 lock 1: the material-advancement refusal and its uncertainty rule, quoted from the ADR into the global brief ([ADR-0015](docs/adr/0015-master-of-first-principles-ethical-locks-on-own-aims.md), [#243](https://github.com/tedeuxx/mhw/issues/243)) | written and tested; instruction only | same | same | pasted by hand | macOS, Linux; Windows rendering only (`mhw install-windows`, CI; ~~`install.ps1`~~ until #497), the lock assertion not run there | not installed: installing is the owner's act, in a fresh session. An instruction, never *enforced*; the deployment evidence it points at has no carrier yet (#244 to #247) |
 | ADR-0015 lock 2: the versioned project-policy contract, a JSON Schema with a valid and an invalid example ([docs/project-policy-contract.md](docs/project-policy-contract.md), [#244](https://github.com/tedeuxx/mhw/issues/244)) | none: meant for a project's CI/CD, not an agent harness carrier | same | same | same | macOS, Linux, Windows (the suite runs on all three in CI) | written and tested. The validator, the delivery gates Action's `contract` gate since #592, validates a copy (#245, next row) and a reference CI/CD calls it (#246); no project declares the contract, so no project's CI/CD carries the evidence. Never *installed*, *loaded* or *enforced* in any repository |
 | ADR-0015 lock 3: ~~`mhw policy check`~~ the `contract` gate of the delivery gates Action since [#592](https://github.com/tedeuxx/mhw/issues/592), the fail-closed validator of the project-policy contract ([docs/project-policy-contract.md](docs/project-policy-contract.md), [#245](https://github.com/tedeuxx/mhw/issues/245)) | none: a command a project's CI/CD is meant to run, not an agent harness carrier | same | same | same | macOS, Linux, Windows (Node since [#498](https://github.com/tedeuxx/mhw/issues/498); the suite runs on all three in CI; no CLI command since #592) | written and tested: exit 0 only on a valid contract, 1 on missing, malformed, unknown version and each class #192 and #245 name, 2 when it cannot validate; every fail-closed branch mutation-checked against the source. Since [#523](https://github.com/tedeuxx/mhw/issues/523) it refuses a coverage threshold below 85 (it accepted 5) and blank free text, and validates the optional add-only `baseline_override` section ([ADR-0044](docs/adr/0044-documentation-and-dod-baseline-with-an-add-only-override.md), ~~proposed~~ accepted 2026-11-20). It reads the contract, never evidence or findings; `delivery_gate.py` (#246, next row) does. No project's CI/CD runs it, so never *installed*, *loaded* or *enforced* in any repository |
@@ -119,18 +256,18 @@ artifacts, while those rows retain the last control-specific load/enforcement me
 | Fixed-pattern check, `src/hooks/pattern-check.js` installed as a file and run by native command hooks, no `mhw` subcommand ([ADR-0033](docs/adr/0033-paste-cleaning-wrapper-primary-hook-safety-net.md) and [ADR-0035](docs/adr/0035-workstation-blueprint-reconciliation.md) decision 7, 2026-11-23 amendments, proposed; [#588](https://github.com/tedeuxx/mhw/issues/588)) | before each prompt (`UserPromptSubmit`) and before the `Bash` tool (`PreToolUse`): blocks a credential, e-mail address, card, CPF, CNPJ or phone number in the prompt, and a `git push` (`git -C DIR push` included) or `gh pr create` whose command text, body file or unpushed commits (added lines and messages) carry one; fails closed on the outbound act. ~~While `mhw hook prompt` still runs (until [#600](https://github.com/tedeuxx/mhw/issues/600)) its prompt half defers to it, so one prompt yields one block message.~~ Since #600 it is the only prompt hook, in every session: the paste wrapper's marker silences nothing, and the term categories it never checked are the model's (PRD section 6). Written and tested in throwaway homes per payload shape; not probed in a session | the same, in `~/.codex/hooks.json` (PreToolUse with no matcher); runs only after the owner trusts the changed hooks in `/hooks`. Written and tested; not probed | Kiro CLI V3: its own user-level file, `~/.kiro/hooks/personal-multi-harness-workstation-configuration-pattern-check.json` (UserPromptSubmit and PreToolUse). Written and tested. **Measured once (kiro-cli 3.5.0, V3, 2026-11-23): the prompt hook's exit 2 does not block**; Kiro passes its message to the model as a note and the model answers (CLI native baseline PRD, open question 2). The PreToolUse half on Kiro is not measured. 2.x engine and IDE: none | none | macOS, Linux; not on Windows (`mhw install-windows` installs no hook) | not installed |
 | Third-party term check ([ADR-0047](docs/adr/0047-third-party-terms-judged-by-the-model.md), ~~proposed~~ accepted 2026-11-24; [#589](https://github.com/tedeuxx/mhw/issues/589)): employer and client terms, colleague names and health data, judged by the model; no term list, no salt, no `mhw add-term` | the brief's instruction, and a `prompt`-type `UserPromptSubmit` hook in `~/.claude/settings.json`: written and tested in throwaway homes; its block, pass and fail-open paths measured on 2.1.331 against a local stand-in for the model API (no real model call); a real model's judgement not measured; not in the admin layer | the brief only: Codex parses a prompt hook and skips it (documented) | the brief only: its "Agent Prompt" only adds context (documented), and Kiro CLI V3 does not block at prompt submit (measured once, #588) | pasted by hand (the brief) | macOS and Linux (the hook); the brief everywhere | written and tested; not installed on the reference machine. Best effort, and it fails open on an evaluator error |
 | Pre-authorisation allow list ([ADR-0031](docs/adr/0031-pre-authorisation-allow-list-behind-the-admin-floor.md)) | written; the permission mode loaded, probed. Wide tier only behind the admin floor. Its `Edit` deny covers only the checkout that ran the installer | written; rules loaded, probed; decisions measured with `execpolicy check` | written, narrow tier; documented. Since 2026-10-11 the agent carries the 2.0 fields and the V3 `permissions` form, so Kiro CLI no longer asks to `/upgrade-agent` (read from the bundled V3 engine; not run). The IDE then loads the agent too ([ADR-0036](docs/adr/0036-kiro-shared-deny-floor-permissions-yaml.md) amendment) | none | macOS, Linux | not installed. Since [#145](https://github.com/tedeuxx/mhw/issues/145) install also removes the user-level `Bash(find:*)` and `Bash(awk:*)` (ADR-0035 decision 4; also the `Bash(x *)` and `Bash(x*)` spellings, per the Claude Code permissions documentation; the bare forms stay) from `~/.claude/settings.json`, with a backup: written and tested in throwaway homes; not installed |
-| Milestone read route pre-authorised ([#242](https://github.com/tedeuxx/mhw/issues/242), [owner decision 2026-11-02](https://github.com/tedeuxx/mhw/issues/242#issuecomment-6576468808)) | written and tested: ~~a `script` entry renders `Bash(python3 <installed method/scripts>/milestone-read.py:*)`, with an `Edit` deny on that file~~ since [#475](https://github.com/tedeuxx/mhw/issues/475) a `route` entry in `global/allow-list.conf` renders `Bash(mhw milestone read:*)` into `~/.claude/settings.json`, in the wide tier only. Only the read: create, update and close still ask. ~~`mhw` is resolved on `PATH`, so no `Edit` deny protects the code it runs~~ Run from an npm install, the installer also renders `Edit(/<installed package directory>/**)`, in every tier, and never from a checkout ([owner ruling 2026-11-19](https://github.com/tedeuxx/mhw/pull/509#issuecomment-7007902457)). Not covered: a directory earlier on `PATH` holding another `mhw` would run instead, and a write through Bash. The owner's broad `Bash(gh api:*)` user deny stays; the route's own `gh api` call runs in a subprocess no settings rule sees, which is the read path he chose. Without an npm install, `mhw` is not on `PATH` and the rule matches nothing | none (allow-list runners are Claude Code only) | none (narrow tier only) | none | macOS, Linux (Windows renders no allow list) | not installed. Written and tested in throwaway homes; installing is the owner's act, in a fresh session |
-| Working method: 8 agents, 19 skills, ~~8~~ 9 commands ([ADR-0032](docs/adr/0032-this-repository-is-the-single-source-of-the-working-method.md)) | written; loaded, probed (2.1.289), each agent's tool list applied | written; skills loaded, probed (0.160.0), commands kept out of implicit use; agents documented, with no tool list | written; documented (agents and skills; commands as skills) | Claude Code tab documented; otherwise none | macOS, Linux, Windows (`mhw install --method`, which runs `mhw install-windows --method`, CI; ~~`install.ps1 -Method`~~ until #497) | not installed: the plugin is still the running copy until #130 removes it (#63). ~~Since #130, `--method` also retires the plugin at user scope (Claude Code settings, install records and marketplace; Codex `config.toml`), with a 0600 backup that uninstall restores from; project scopes are reported, not touched. Written and tested in throwaway homes; not run on the reference machine;~~ *Removed in v7 ([#206](https://github.com/tedeuxx/mhw/issues/206)):* install no longer edits the plugin, and uninstall no longer restores one; a plugin still enabled is named by `mhw status` and disabled with the agent harness's own command. The owner's steps are in the [cutover runbook](docs/runbooks/method-cutover.md) |
+| The `gh api` rule set ([ADR-0048](docs/adr/0048-the-baseline-renders-the-gh-api-rules.md), proposed; [#593](https://github.com/tedeuxx/mhw/issues/593), the owner's decisions of 2026-11-23). It replaced the milestone read route of [#242](https://github.com/tedeuxx/mhw/issues/242) (`mhw milestone read`, removed with `mhw milestone`) and the floor's eight `gh api` write entries | written and tested in throwaway homes against a model of the matcher; ~~not measured in a session~~ *measured* in Claude Code 2.1.337 sessions by the PR #618 lens and gate ([verdicts](https://github.com/tedeuxx/mhw/pull/618#issuecomment-7436475279), read from `permission_denials`): in every tier, ~~`Bash(gh api repos/*/milestones*)`~~ `Bash(gh api repos/<owner>/<repo>/milestones*)` allowed for each repository `overlay/gh-api.conf` names (the milestone calls, endpoint first; none named, none allowed; PR #618 finding P1) and the 16 method-first write spellings denied; install removes the owner's hand-kept `Bash(gh api:*)` deny with a 0600 backup it never overwrites, and uninstall restores it. beside it, `Bash(gh api *--hostname*)` and `Bash(gh api *..*)` are denied (another host, a literal `..` path traversal; PR #618 lens). Residual: ~~the allow's wildcard also admits a write whose text carries `/milestones`~~ ~~a `milestones/../..` path traversal under a named repository, not measured~~ a host set outside the command (`GH_HOST`) is not seen; `-F description=@<file>` publishes any readable local file into a milestone of the named repositories with no prompt (ADR-0048); the percent-encoded traversal `milestones/%2e%2e/%2e%2e` passes the permission layer (measured: a `-X DELETE` of it ran under the gate's probe; a read-only GET returned 404 at the forge, per the lens); an endpoint-first write to another endpoint is asked | written; the 16 spellings `forbidden`, measured with `codex execpolicy check` (0.163.0) on the rendered file; no milestone allow (a token is exact), so the milestone calls are left to the sandbox and approval policy | written, modelled: the agent's CLI 2.x pattern and V3 match list allow the milestone calls of the overlay's repositories (the 2.x pattern anchors that path and a number and admits no `..` or `--h…` token; the V3 rule excludes both); no deny, so a write is asked | none | macOS, Linux (Windows renders no allow list) | not installed |
+| Working method: 8 agents, ~~19~~ 24 skills, ~~8~~ 9 commands ([ADR-0032](docs/adr/0032-this-repository-is-the-single-source-of-the-working-method.md)) | written; loaded, probed (2.1.289), each agent's tool list applied | written; skills loaded, probed (0.160.0), commands kept out of implicit use; agents documented, with no tool list | written; documented (agents and skills; commands as skills) | Claude Code tab documented; otherwise none | macOS, Linux, Windows (`mhw install --method`, which runs `mhw install-windows --method`, CI; ~~`install.ps1 -Method`~~ until #497) | not installed: the plugin is still the running copy until #130 removes it (#63). ~~Since #130, `--method` also retires the plugin at user scope (Claude Code settings, install records and marketplace; Codex `config.toml`), with a 0600 backup that uninstall restores from; project scopes are reported, not touched. Written and tested in throwaway homes; not run on the reference machine;~~ *Removed in v7 ([#206](https://github.com/tedeuxx/mhw/issues/206)):* install no longer edits the plugin, and uninstall no longer restores one; a plugin still enabled is named by `mhw status` and disabled with the agent harness's own command. The owner's steps are in the [cutover runbook](docs/runbooks/method-cutover.md) |
 | Method backlog sync: an mhw Issue labelled `method` mirrored as an adapted twin Issue in `tadeumendonca-skills` ([#62](https://github.com/tedeuxx/mhw/issues/62), [ADR-0032](docs/adr/0032-this-repository-is-the-single-source-of-the-working-method.md) 2026-10-12 amendment) | not an agent harness control: a CI workflow running `anthropics/claude-code-action` | | | | any (CI) | written and tested (the workflow's structure and its sync script, against a stub `gh`). **Works end to end on `main`, measured** (canary 4, 2026-10-12, v5.5.3): run 38324740491 created the twin tadeumendonca-skills#564 and linked it, run 38324871241 closed it, `verify` passed both times. Before that it failed three times before any write to tadeumendonca-skills: run 38269161317 (bubblewrap missing; fixed by [#163](https://github.com/tedeuxx/mhw/pull/163), its isolation then worked on the runner), run 38294048591 (most likely the env scrub dropping the token names: measured on Claude Code 2.1.296 on macOS, inferred on the runner; fixed by [#165](https://github.com/tedeuxx/mhw/pull/165), the inputs then reached the script) and run 38307434605 (the Write tool denied the body file, observed; the cause, a `Write(path)` rule that file permission checks ignore, measured on Claude Code 2.1.296 on macOS, inferred on the runner). The fix ([#167](https://github.com/tedeuxx/mhw/pull/167)) is what canary 4 ran ([runbook](docs/runbooks/method-issue-sync.md)). The secrets are stored (2026-10-12); it runs only from `main`. Without its secrets it skips with a notice |
 | Session-start model and effort, pinned by ID ([ADR-0035](docs/adr/0035-workstation-blueprint-reconciliation.md) slice B, [ADR-0007](docs/adr/0007-session-start-model-and-effort-defaults.md)) | written: `model`, `effortLevel` in the user settings; not checked in a new session. A workspace or environment value wins | written: `model`, `model_reasoning_effort`; not checked in a new session. A profile or `-m` wins | Kiro CLI written: `chat.defaultModel`, no effort; the model list measured (2.29.0). IDE: none | the Claude Code tab shares the user settings (documented); otherwise none | macOS, Linux | not installed. ~~The owner's own Claude Code `model` and Codex `model_reasoning_effort` are kept until he deletes them~~ Since [#145](https://github.com/tedeuxx/mhw/issues/145) install writes the pin over any value, reports old -> new, and uninstall restores the value it replaced: written and tested in throwaway homes |
 | Codex descriptor-limit configuration review ([ADR-0039](docs/adr/0039-codex-managed-daemon-version-and-headroom.md), [#200](https://github.com/tedeuxx/mhw/issues/200)) | not touched | review evidence only: no permanent FD/process monitor, daemon probe, alignment check or install-time update/restart is part of `mhw`. No supported native Codex setting for the managed daemon's descriptor limit was found. No global or process limit, hook, paste wrapper or native daemon configuration is changed | not touched | none | macOS | measured 2026-10-19: Codex CLI, managed package and app-server are aligned at 0.163.0; Codex Doctor's installation, configuration and persistent app-server checks are healthy; the current session soft descriptor limit is 4096 while the launchd default is 256. These are bounded observations, not continuous monitoring or enforcement |
 | Retired MCP server `aws-api` ([ADR-0035](docs/adr/0035-workstation-blueprint-reconciliation.md) decision 2, [#145](https://github.com/tedeuxx/mhw/issues/145)) | not touched | ~~written: `mhw install` removes the `aws-api` server (its table and sub-tables), as listed in `global/mcp/retired-servers.conf`, from `~/.codex/config.toml` (or `$CODEX_HOME/config.toml`); the edit is verified with tomllib and no server value is printed. The previous file is kept as `config.toml.pmhwc-mcp-backup`, owner-only (0600), which is the restore route; uninstall does not re-add the server~~ *Removed in v7 ([#206](https://github.com/tedeuxx/mhw/issues/206)):* install no longer edits the Codex configuration for it. An `aws-api` table still there is removed by hand; a `config.toml.pmhwc-mcp-backup` an earlier install left stays the restore route | not touched | none | macOS, Linux | ~~not installed. Written and tested in throwaway homes~~ the reference machine's Codex configuration carries no `aws-api` entry (the owner's read-only check on #206, 2026-10-18) |
 | Browser MCP server `chrome-devtools`, ~~bounded by origin~~ with no origin bound since D8 ([ADR-0038](docs/adr/0038-chrome-devtools-mcp-at-user-scope-bounded-by-origin.md), [#174](https://github.com/tedeuxx/mhw/issues/174)) | written: since [#224](https://github.com/tedeuxx/mhw/issues/224) (written and tested, not installed) it always attaches to the owner's running Chrome (`--autoConnect`), so it drives a browser holding his logins and Chrome asks him to allow the connection in any project whose agent calls it (measured in a [live probe](https://github.com/tedeuxx/mhw/issues/224#issuecomment-6427884355) of the package on 2026-10-26: attach, one approval prompt, the allowed origin opens and a disallowed one is refused; the `Local State` write and whether the prompt repeats per connection are not measured); ~~with no declared origin it is bound to the discard port and reaches nothing useful~~. **Since [decision D8](https://github.com/tedeuxx/mhw/issues/224#issuecomment-6511323788) (2026-10-29; written and tested, not installed) there is no origin bound:** the launch passes no `--allowedUrlPattern` and reads no variable, so the agent may navigate any site in his Chrome; the owner accepted the prompt-injection risk of browsing with his logins. D8 supersedes the bound and D7. Separately, `mhw install` turns on Chrome's remote-debugging toggle (the one Local State key `devtools.remote_debugging.user-enabled`, only while Chrome is closed), and `mhw status` reports that key in a `chrome debugging` line. `mhw install` writes it into the user configuration (`~/.claude.json`) from `global/mcp/policy-servers.json`, prints old -> new, keeps `~/.claude.json.pmhwc-mcp-policy-backup` (0600); uninstall removes it. `chrome-devtools-mcp@1.8.0` through `npx --ignore-scripts`; ~~its shell reads `HARNESS_SWEEP_ORIGIN` when the server starts, else (unset, empty or not `http(s)://`) the discard port `http://127.0.0.1:9/*`. Since [#220](https://github.com/tedeuxx/mhw/issues/220#issuecomment-6509761287) (decision D7, written and tested, not installed) the value is a list of origins separated by single spaces, each passed as its own `--allowedUrlPattern`; one failing or empty element sends the whole list to the discard port. Measured on 2.1.296 in throwaway homes: a project's settings `env` reaches the server's environment but not a `${VAR}` in its arguments, so the launch-time read is what carries it.~~ (struck by D8). ~~Not loaded, not enforced: that needs a fresh session and the canary in ADR-0038~~ Canary on 2026-10-15 ([#174](https://github.com/tedeuxx/mhw/issues/174#issuecomment-6202067041), 2.1.301 in tadeumendonca-io): loaded, because the tools are listed and the server process carries the bound; enforced for the origin bound, because `product-lead` reached the declared origin and example.com was refused. The error text does not name the flag, so attributing the refusal to `--allowedUrlPattern` is inference. That canary measured the bound D8 removed; the unbounded launch is not installed and not loaded anywhere. Not measured: the persona's tool exclusions, and which of the host's servers the session owns | ~~not rendered (a declared gap)~~ written and tested: since 2026-10-26 the owner's local MCP definition may extend it here ([ADR-0038](docs/adr/0038-chrome-devtools-mcp-at-user-scope-bounded-by-origin.md) amendment); not measured. D8 takes effect here only once the local definition's copy matches the policy server's command and args | ~~not rendered (a declared gap)~~ written and tested, the same way; not measured. D8 takes effect here only once the local definition's copy matches the policy server's command and args | ~~none~~ Claude desktop: written and tested, the same way; not measured. ChatGPT desktop: none | macOS, Linux | ~~not installed. Written and tested in throwaway homes~~ installed on the reference machine (workstation v5.7.0, per the canary); written and tested in throwaway homes |
-| Outbound scan, ~~`mhw scan`~~ (removed by [#600](https://github.com/tedeuxx/mhw/issues/600) with brief rule 8; in an agent harness the fixed-pattern check's `PreToolUse` hook, row above, carries the outbound check) and the `outbound-scan` CI check, which runs the engine from `.github/scripts/outbound-scan.js` ([ADR-0035](docs/adr/0035-workstation-blueprint-reconciliation.md) decision 7, 2026-11-23 amendment) | not an agent harness control | | | | any (CI) | not installed. *Since #600 every clause below about `mhw scan` describes the script, run from a checkout or by the workflow; no installed command carries it, and `content-publishing` step 10 no longer runs it on a post.* Written and tested; since [#487](https://github.com/tedeuxx/mhw/issues/487) its Keychain salt read lives in `src/lib/salt.js`, shared with the paste wrapper, with no change in what it reads or prints; the CI job runs on every pull request; findings never block; employer and client terms are not checked on the runner; no install-time component. Since [#34](https://github.com/tedeuxx/mhw/issues/34): `mhw scan --file=PATH` scans one text file whether or not git tracks it, inside a repository or outside one (a missing file exits 2), and `content-publishing` step 10 runs it on each social post's text before posting, rewriting a finding toward the abstract, never leaving a marker. Written and tested. Since [#36](https://github.com/tedeuxx/mhw/issues/36) it also reports `phone`, `postal-address`, `contract-value`, `health` and `colleague-name`, by category and length only, ~~with a NOTE for each private term list (health, colleague names) it cannot read~~ (no term list and no NOTE since [#589](https://github.com/tedeuxx/mhw/issues/589)); on the tracked text at `98b04f7e6632` each of the five found 0 (ADR-0035, 2026-11-01 amendment). Written and tested. Still out of reach: e-mail and other cloud connectors, text typed straight into a desktop or web app, and a post that differs from the file that was scanned |
-| Workspace `ANTHROPIC_BASE_URL` redirect check, in `mhw status --project` and ~~`mhw scan`~~ the outbound scan script (#600) ([ADR-0003](docs/adr/0003-distribution-requirements-access-modes.md) h1, [#27](https://github.com/tedeuxx/mhw/issues/27)) | written and tested: names an `env.ANTHROPIC_BASE_URL` in a workspace's `.claude/settings.json` or `.claude/settings.local.json` as `file:line` and the category `anthropic-base-url`, never the value; a check you run, not *enforced*: no exit code changes and nothing blocks a session | not covered: Codex has no such workspace setting checked here | not covered | none | macOS, Linux (`mhw scan` and `mhw status --project`; on Windows `mhw status` is `install-windows --check`, which does not run it) | not installed |
+| Outbound scan, ~~`mhw scan`~~ (removed by [#600](https://github.com/tedeuxx/mhw/issues/600) with brief rule 8; in an agent harness the fixed-pattern check's `PreToolUse` hook, row above, carries the outbound check) and the `outbound-scan` CI check, which runs the engine from `.github/scripts/outbound-scan.js` ([ADR-0035](docs/adr/0035-workstation-blueprint-reconciliation.md) decision 7, 2026-11-23 amendment) | not an agent harness control | | | | any (CI) | not installed. *Since #600 every clause below about `mhw scan` describes the script, run from a checkout or by the workflow; no installed command carries it, and `content-publishing` step 10 no longer runs it on a post.* Written and tested; ~~since [#487](https://github.com/tedeuxx/mhw/issues/487) its Keychain salt read lives in `src/lib/salt.js`, shared with the paste wrapper, with no change in what it reads or prints~~ (no salt and no `src/lib/salt.js` since [#589](https://github.com/tedeuxx/mhw/issues/589), no paste wrapper since #590); the CI job runs on every pull request; findings never block; employer and client terms are not checked on the runner; no install-time component. Since [#34](https://github.com/tedeuxx/mhw/issues/34): ~~`mhw scan --file=PATH`~~ the script's `--file=PATH` scans one text file whether or not git tracks it, inside a repository or outside one (a missing file exits 2)~~, and `content-publishing` step 10 runs it on each social post's text before posting, rewriting a finding toward the abstract, never leaving a marker~~ (step 10 no longer runs it since #600). Written and tested. Since [#36](https://github.com/tedeuxx/mhw/issues/36) it also reports `phone`, `postal-address`, `contract-value`, `health` and `colleague-name`, by category and length only, ~~with a NOTE for each private term list (health, colleague names) it cannot read~~ (no term list and no NOTE since [#589](https://github.com/tedeuxx/mhw/issues/589)); on the tracked text at `98b04f7e6632` each of the five found 0 (ADR-0035, 2026-11-01 amendment). Written and tested. Still out of reach: e-mail and other cloud connectors, text typed straight into a desktop or web app, and a post that differs from the file that was scanned |
+| Workspace `ANTHROPIC_BASE_URL` redirect check, in `mhw status --project` and ~~`mhw scan`~~ the outbound scan script (#600) ([ADR-0003](docs/adr/0003-distribution-requirements-access-modes.md) h1, [#27](https://github.com/tedeuxx/mhw/issues/27)) | written and tested: names an `env.ANTHROPIC_BASE_URL` in a workspace's `.claude/settings.json` or `.claude/settings.local.json` as `file:line` and the category `anthropic-base-url`, never the value; a check you run, not *enforced*: no exit code changes and nothing blocks a session | not covered: Codex has no such workspace setting checked here | not covered | none | macOS, Linux (~~`mhw scan`~~ the outbound scan script and `mhw status --project`; on Windows `mhw status` is `install-windows --check`, which does not run it) | not installed |
 | Provenance stamp ([ADR-0029](docs/adr/0029-provenance-stamp-in-every-installed-file.md)) | written; stamped files loaded, probed | written; loaded, probed | written; documented | none | macOS, Linux, Windows (CI) | not installed. A record, not a protection |
-| `./mhw` (formerly `./mhw`), version key, `status` and `check` ([ADR-0030](docs/adr/0030-version-key-and-one-entry-point.md)) | written; the version-key instruction in the loaded brief, probed | written; in the model-visible prompt, probed | written; documented | none | macOS, Linux | not run. A report, never a block. Since [#38](https://github.com/tedeuxx/mhw/issues/38) the runtime summary (`status --summary`) names user- and admin-layer `--check` drift on its `protections` line, by category only, with `mhw install` as the next step: written and tested, not installed. Since [#453](https://github.com/tedeuxx/mhw/issues/453) a target whose content matches but carries another source's stamp is its own `stamp: N target(s) from <stamp>` clause, never counted as `drift:`, and the `workstation` line names the source it compared with (`package <release> @ <commit>` or `checkout <release> @ <commit>`): written and tested, not installed. Windows has no `status --summary` (read from `bin/mhw.js`, which maps `status` to ~~`install.ps1 -Check`~~ `mhw install-windows --check` (#497) and refuses `--summary`; not run on Windows), so this change does not reach it |
-| npm install from GitHub by tag, `mhw` command ~~and its `postinstall`~~ (no postinstall since [#584](https://github.com/tedeuxx/mhw/issues/584)), and the one install command `npx -y github:tedeuxx/mhw install` ([ADR-0034](docs/adr/0034-npm-distribution-from-github-by-tag.md)) | not an agent harness control | | | | macOS, Linux, Windows (CI) | written. Probed in throwaway prefixes and HOMEs from GitHub at the branch head (npm 11.13.0, macOS): the postinstall installed the stamped user layer and printed the sudo line; upgrade from v4.1.0, a local install and `npm uninstall -g` measured; not installed on the reference machine. Since [#113](https://github.com/tedeuxx/mhw/issues/113) the postinstall installs nothing and `mhw install` is the one door (RETURN, the password once, next steps): tested in throwaway prefixes, HOMEs and admin roots, and in a pty; the real `sudo` prompt is not exercised by any test. Since [#584](https://github.com/tedeuxx/mhw/issues/584) `npx -y github:tedeuxx/mhw install` is the one command (macOS and Linux): one confirmation, `npm install -g` of the copy npx ran, then the installed `mhw install --yes`; tested with the real npm and npx offline in throwaway prefixes and HOMEs, and probed once from GitHub at the branch head (npm 11.13.0, Node 25.9.0, macOS; throwaway prefix, HOME and admin root; no terminal, so with `--yes`): `mhw` on PATH as a real package directory, `Installation successful!`, no installed file naming npx's cache, and `mhw check` exit 0 with that cache moved away. A terminal's RETURN and the real `sudo` prompt were not exercised by the probe; no rollback yet (#550, #551), so a failure can leave a partial install |
+| `./mhw` (formerly `./workstation`), version key, `status` and `check` ([ADR-0030](docs/adr/0030-version-key-and-one-entry-point.md)) | written; the version-key instruction in the loaded brief, probed | written; in the model-visible prompt, probed | written; documented | none | macOS, Linux | not run. A report, never a block. Since [#38](https://github.com/tedeuxx/mhw/issues/38) the runtime summary (`status --summary`) names user- and admin-layer `--check` drift on its `protections` line, by category only, with `mhw install` as the next step: written and tested, not installed. Since [#453](https://github.com/tedeuxx/mhw/issues/453) a target whose content matches but carries another source's stamp is its own `stamp: N target(s) from <stamp>` clause, never counted as `drift:`, and the `workstation` line names the source it compared with (`package <release> @ <commit>` or `checkout <release> @ <commit>`): written and tested, not installed. Windows has no `status --summary` (read from `bin/mhw.js`, which maps `status` to ~~`install.ps1 -Check`~~ `mhw install-windows --check` (#497) and refuses `--summary`; not run on Windows), so this change does not reach it |
+| npm install from GitHub by tag, `mhw` command ~~and its `postinstall`~~ (no postinstall since [#584](https://github.com/tedeuxx/mhw/issues/584)), and the one install command `npx -y github:tedeuxx/mhw install` ([ADR-0034](docs/adr/0034-npm-distribution-from-github-by-tag.md)) | not an agent harness control | | | | macOS, Linux, Windows (CI) | written. Probed in throwaway prefixes and HOMEs from GitHub at the branch head (npm 11.13.0, macOS): the postinstall installed the stamped user layer and printed the sudo line; upgrade from v4.1.0, a local install and `npm uninstall -g` measured; not installed on the reference machine. Since [#113](https://github.com/tedeuxx/mhw/issues/113) the postinstall installs nothing and `mhw install` is the one door (RETURN, the password once, next steps): tested in throwaway prefixes, HOMEs and admin roots, and in a pty; the real `sudo` prompt is not exercised by any test. Since [#584](https://github.com/tedeuxx/mhw/issues/584) `npx -y github:tedeuxx/mhw install` is the one command (macOS and Linux): one confirmation, `npm install -g` of the copy npx ran, then the installed `mhw install --yes`; tested with the real npm and npx offline in throwaway prefixes and HOMEs, and probed once from GitHub at the branch head (npm 11.13.0, Node 25.9.0, below the `engines` floor of 26, which npm only warned about; macOS; throwaway prefix, HOME and admin root; no terminal, so with `--yes`): `mhw` on PATH as a real package directory, `Installation successful!`, no installed file naming npx's cache, and `mhw check` exit 0 with that cache moved away. A terminal's RETURN and the real `sudo` prompt were not exercised by the probe; no rollback yet (#550, #551), so a failure can leave a partial install |
 | `mhw install` detects the machine it runs on, with no option ([ADR-0051](docs/adr/0051-install-detects-the-machine-it-runs-on.md), [#580](https://github.com/tedeuxx/mhw/issues/580)): the agent harnesses present, root, a Claude Code cloud VM (`CLAUDE_CODE_REMOTE=true`) | always configured | its user-layer files skipped when neither `codex` is on PATH nor its home (`CODEX_HOME`, else `~/.codex`) is a directory | its user-layer files skipped when neither `kiro-cli` nor `kiro` is on PATH nor `~/.kiro` is a directory | not reached | macOS, Linux (CI); not on Windows (`mhw install-windows` is unchanged) | written and tested in throwaway HOMEs and admin roots (`test/install/environment.test.js`): a cloud VM with neither harness gets the brief, the user and managed Claude Code layers and no Codex, Kiro or shell start-up file, exit 0, and `mhw status` names the cloud runtime; a harness installed later is named MISSING by `mhw install-user --check`. As root the managed layer is applied with no `sudo`: tested only as unit cases, never run as root. The managed layer still writes the Codex and Kiro admin documents. Not run in a cloud VM; not installed on the reference machine |
 | Prerequisites check, check-only ([#89](https://github.com/tedeuxx/mhw/issues/89)) | not an agent harness control | | | | macOS, Linux | written and tested with fake tools; one read-only run of `gh auth status` and the merge-settings check. Applies nothing |
 | GitHub repository standard: merge commits only, no squash ([#82](https://github.com/tedeuxx/mhw/issues/82)) | not an agent harness control | | | | any | ~~written and tested against a stub; `--apply` is the owner's act~~ *Since [#206](https://github.com/tedeuxx/mhw/issues/206):* `mhw check` reads it with `gh repo view --json mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed` (written and tested against a stub gh); applying it is the owner's `gh repo edit OWNER/REPO --enable-merge-commit --enable-squash-merge=false --enable-rebase-merge=false` |
@@ -144,27 +281,33 @@ wrapper~~ and, since [#590](https://github.com/tedeuxx/mhw/issues/590) removed t
 before it is submitted (on Kiro CLI, even after). Every protection that is an instruction is best effort: whether a model follows it is not
 measured.
 
-## Install
+## Install in detail
 
 New machine: start with [Install on another workstation](docs/new-workstation.md), which previews the
 controls without inheriting the reference owner's overlay.
 
 **With npm, from GitHub** ([ADR-0034](docs/adr/0034-npm-distribution-from-github-by-tag.md),
 [runbook](docs/runbooks/npm-install.md)). Nothing is published to the npm registry. You need Node.js ~~18~~ 26
-or later and git; on macOS and Linux also Python 3.9+ (still listed as a prerequisite until S32; since
-[#496](https://github.com/tedeuxx/mhw/issues/496) no installer runs it, and none runs `jq`). The package and its command are `mhw`
-(multi-harness managed workstation). One command ([#584](https://github.com/tedeuxx/mhw/issues/584), macOS
-and Linux):
+or later (`engines` in `package.json`) and git; on macOS and Linux also Python 3.9+ (still listed as a prerequisite until S32; since
+[#496](https://github.com/tedeuxx/mhw/issues/496) no installer runs it, and none runs `jq`). That is this source; a
+release tag needs what its own `package.json` and README state, so v10.1.1 needs Node.js 18 or later,
+and on macOS and Linux Python 3.9+ and `jq` ([Install](#install)). The package and its command are `mhw`
+(multi-harness managed workstation). In this source, not yet released, one command installs it
+([#584](https://github.com/tedeuxx/mhw/issues/584), macOS and Linux):
 
 ```sh
-npx -y github:tedeuxx/mhw install          # add #vX.Y.Z after mhw to pick a release
+npx -y github:tedeuxx/mhw#vX.Y.Z install   # X.Y.Z: v11.0.0 or later, once released
 ```
 
+Pin the release: the bare `npx -y github:tedeuxx/mhw install` takes `main`, which is v10.1.1 until v11
+ships, and v10.1.1 has no npx route (it runs its own install from npx's cache and leaves no `mhw` on PATH; inferred from v10.1.1's code; not measured).
 It asks once, puts `mhw` on PATH with `npm install -g` of the copy npx downloaded, then runs that
-installed `mhw install --yes`: one RETURN, the password once, and the workstation is set up from the
-installed copy, never from npx's cache. **Rollback is not built yet** ([#550](https://github.com/tedeuxx/mhw/issues/550),
+installed `mhw install --yes`: one RETURN, the password once and only when the system-wide protections
+change (never with `--no-admin`), and the workstation is set up from the installed copy, never from npx's
+cache. **Rollback is not built yet** ([#550](https://github.com/tedeuxx/mhw/issues/550),
 [#551](https://github.com/tedeuxx/mhw/issues/551)): a failure part way can leave a partial install; run
-the command again once the named cause is fixed. On Windows the npx route is refused; use the two steps:
+the command again once the named cause is fixed. On Windows, and for any release up to v10.1.1, the npx
+route does not apply; use the two steps:
 
 ```sh
 npm install -g github:tedeuxx/mhw#vX.Y.Z   # puts the mhw command on PATH; installs nothing else
@@ -173,7 +316,7 @@ mhw install                                # sets up this workstation
 
 npm installs `mhw` like any global package and ~~says one thing: run `mhw install`~~ runs no script of
 mhw since #584 ([#113](https://github.com/tedeuxx/mhw/issues/113)). `mhw install` is the one door. It lists what will
-change, waits for RETURN, asks for your administrator password once (only when the system-wide
+change, waits for RETURN, asks for your administrator password once on macOS and Linux (only when the system-wide
 protections change, and it says why), installs them and then your settings, and ends with
 `Installation successful!` and numbered next steps. `--verbose` shows every file it writes; `--no-admin`
 installs your settings only, with no password. Without a terminal it only says what it would do;
@@ -183,7 +326,9 @@ run (`mhw` never relies on a cached `sudo` credential). `mhw update` runs the np
 
 - **Remove:** `mhw uninstall` **before** `npm uninstall -g mhw`. npm 11.13.0 runs no uninstall script
   (measured), so after `npm uninstall -g` alone every user-level resource stays and no `mhw` command is
-  left to remove it.
+  left to remove it. That is macOS and Linux: on Windows there is no `mhw uninstall` (v10.1.1 and
+  this source alike), so `npm uninstall -g mhw` removes the command and the files mhw wrote stay
+  (inferred from the missing uninstall; not measured on Windows).
 - ~~**`--ignore-scripts`** (or `ignore-scripts=true` in an npmrc): from GitHub the install **fails** and
   leaves a dangling `mhw` link, because npm's git preparation links a temporary clone that only the
   postinstall puts right (measured, npm 11.13.0). Install again without it. From a packed tarball the
@@ -335,6 +480,8 @@ Every installation on the owner's machine is his act, in a fresh session.
 ## Further reading
 
 - [Product Requirements Document](docs/mhw-product-requirements-document-project.md)
+- [CLI native baseline requirements](docs/mhw-product-requirements-document-cli-native-baseline.md) (v11)
+- [Cloud environments requirements](docs/mhw-product-requirements-document-cloud-environments.md)
 - [Agent harness baseline vocabulary](docs/harness-baseline.md)
 - [Local persistence inventory](docs/persistence-inventory.md)
 - [Support script deprecation evaluation](docs/script-deprecation-evaluation.md)
