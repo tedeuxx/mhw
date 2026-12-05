@@ -110,14 +110,17 @@ by session check 3 below. The original wording is in the plugin's `commands/funn
 
 **In this method the clock is session check 3** in `agents-configuration`, *Session-start and
 end-of-turn checks*. It is an instruction the session follows, not a hook. The check runs
-`mhw rite-cadence --repo <repo> docs/funnel-review FUNNEL-REVIEW-RAN` (a Python script until mhw#477), which
+~~`mhw rite-cadence --repo <repo> docs/funnel-review FUNNEL-REVIEW-RAN` (a Python script until mhw#477), which
 considers only the files under the store whose committed content at `HEAD` carries
 `FUNNEL-REVIEW-RAN` as a whole line, and dates them by the author date of the latest commit that added
 more of those lines to one of them than it removed. It prints
 `docs/funnel-review: last ran <date> (<commit>), dated by files carrying FUNNEL-REVIEW-RAN`, or
 `docs/funnel-review: never landed a file carrying FUNNEL-REVIEW-RAN` while there is none, and it exits
 1 on a git failure, so a failure does not read as *never*. So *ran and found nothing* counts, and a
-README or a `FUNNEL-REVIEW-NOT-COLLECTED` report does not. **Noticing is not firing:** the check
+README or a `FUNNEL-REVIEW-NOT-COLLECTED` report does not.~~ *(Struck 2026-12-05, mhw#598: `mhw rite-cadence`
+left the CLI.)* **The check now reads the `## Rites ran` section of the iteration's milestone, and this
+rite writes its line there in step 3a only for a report carrying `FUNNEL-REVIEW-RAN`.** So *ran and found
+nothing* still counts, and a `FUNNEL-REVIEW-NOT-COLLECTED` report still does not. **Noticing is not firing:** the check
 reports and dispatches nothing, and it runs only when a session runs it. It decides no interval
 either: it prints a date, and nothing in this method says how old is too old.
 
@@ -557,6 +560,50 @@ small — #473's own body reports one read event reaching a single-digit number 
 weeks, a figure it publishes without a command, so nothing in this tree can re-derive it — so **a
 candidate is a story
 about that n**, and its evidence line shows the n precisely so the owner can weigh it.
+
+### 3a · Record the run in the iteration's milestone (mhw#598)
+
+**When the rite has finished, once the report is committed and pushed, record the run in the iteration whose retrospective this anchors to's milestone description.**
+This line is what proves the rite ran (owner, 2026-11-23: «Seção no milestone»), and session check 3 of
+`agents-configuration` reads it. The section is `## Rites ran`, one line per rite,
+`- funnel-review <YYYY-MM-DD> <report link>`; a second run for the same iteration replaces this rite's line.
+**Only a report carrying `FUNNEL-REVIEW-RAN` is a run.** A `FUNNEL-REVIEW-NOT-COLLECTED` report
+writes no line.
+Use today's UTC date and a link to the report at its commit
+(`https://github.com/<owner>/<repo>/blob/<commit>/<path>`), so the link survives the branch. Compose
+the new description from the current one:
+
+```
+# rite-record: funnel-review
+gh api repos/<owner>/<repo>/milestones/<number> | jq -r --arg rite funnel-review --arg date <date> --arg link <report-link> '
+def lines: (.description // "") | gsub("\r"; "") | sub("\n+$"; "") | split("\n");
+def section_end: (map(test("^## ")) | index(true)) // length;
+if ($rite | test("^(sprint-review|funnel-review|sprint-retrospective|sprint-planning)$") | not)
+  or ($date | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$") | not)
+  or ($link | test("^https://[^[:space:]]+$") | not)
+then error("rite record: a bad rite name, date or report link") else . end
+| lines as $ls
+| ("- " + $rite + " " + $date + " " + $link) as $row
+| ($ls | index("## Rites ran")) as $h
+| if $h == null then
+    (if ($ls | length) == 0 then [] else $ls + [""] end) + ["## Rites ran", $row]
+  else
+    ($ls[$h + 1:] | section_end) as $n
+    | $ls[:$h + 1]
+      + [$ls[$h + 1:$h + 1 + $n][] | select(. != "" and (startswith("- " + $rite + " ") | not))]
+      + [$row]
+      + (if $n < ($ls | length) - $h - 1 then [""] + $ls[$h + 1 + $n:] else [] end)
+  end
+| join("\n")'
+```
+
+It keeps the rest of the description and prints the new text; a bad date or link exits non-zero and
+prints nothing. `Write` that text to a scratchpad file, then update under the expect-before-update
+guard of `/sprint-planning` step 4a: keep the description the compose read, read it again
+(`gh api repos/<owner>/<repo>/milestones/<number> --jq .description`), and only if it is unchanged run
+`gh api repos/<owner>/<repo>/milestones/<number> -X PATCH -F description=@<path>`. If it changed,
+compose again. **If the update fails, say so in the rite's report to the owner**: until the line is
+written, session check 3 reads this rite as not having run. Nothing writes the line but this step.
 
 ### 4 · The output is a PROPOSAL, and the owner opens whatever becomes work
 

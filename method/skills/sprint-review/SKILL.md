@@ -356,6 +356,49 @@ what a broken sweep produces if it is allowed to. The conditions are in `agents/
 rule here is that **the two counts lead the report**, because a reader who sees no counts at all knows
 nothing and will assume the best.
 
+## Record the run in the iteration's milestone (mhw#598)
+
+**When the rite has finished, once `product-lead`'s report is committed and pushed, record the run in the iteration under review's milestone description.**
+This line is what proves the rite ran (owner, 2026-11-23: «Seção no milestone»), and session check 3 of
+`agents-configuration` reads it. The section is `## Rites ran`, one line per rite,
+`- sprint-review <YYYY-MM-DD> <report link>`; a second run for the same iteration replaces this rite's line.
+Write it for a FAILED sweep too: the rite ran, and its report says why it found nothing.
+Use today's UTC date and a link to the report at its commit
+(`https://github.com/<owner>/<repo>/blob/<commit>/<path>`), so the link survives the branch. Compose
+the new description from the current one:
+
+```
+# rite-record: sprint-review
+gh api repos/<owner>/<repo>/milestones/<number> | jq -r --arg rite sprint-review --arg date <date> --arg link <report-link> '
+def lines: (.description // "") | gsub("\r"; "") | sub("\n+$"; "") | split("\n");
+def section_end: (map(test("^## ")) | index(true)) // length;
+if ($rite | test("^(sprint-review|funnel-review|sprint-retrospective|sprint-planning)$") | not)
+  or ($date | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$") | not)
+  or ($link | test("^https://[^[:space:]]+$") | not)
+then error("rite record: a bad rite name, date or report link") else . end
+| lines as $ls
+| ("- " + $rite + " " + $date + " " + $link) as $row
+| ($ls | index("## Rites ran")) as $h
+| if $h == null then
+    (if ($ls | length) == 0 then [] else $ls + [""] end) + ["## Rites ran", $row]
+  else
+    ($ls[$h + 1:] | section_end) as $n
+    | $ls[:$h + 1]
+      + [$ls[$h + 1:$h + 1 + $n][] | select(. != "" and (startswith("- " + $rite + " ") | not))]
+      + [$row]
+      + (if $n < ($ls | length) - $h - 1 then [""] + $ls[$h + 1 + $n:] else [] end)
+  end
+| join("\n")'
+```
+
+It keeps the rest of the description and prints the new text; a bad date or link exits non-zero and
+prints nothing. `Write` that text to a scratchpad file, then update under the expect-before-update
+guard of `/sprint-planning` step 4a: keep the description the compose read, read it again
+(`gh api repos/<owner>/<repo>/milestones/<number> --jq .description`), and only if it is unchanged run
+`gh api repos/<owner>/<repo>/milestones/<number> -X PATCH -F description=@<path>`. If it changed,
+compose again. **If the update fails, say so in the rite's report to the owner**: until the line is
+written, session check 3 reads this rite as not having run. Nothing writes the line but this step.
+
 ## The output is a PROPOSAL, and the owner opens whatever becomes work
 
 **Nothing here files an Issue and nothing here changes anything.** The judgement findings are candidates
@@ -399,7 +442,10 @@ the one door its driver holds. **This is an instruction and nothing enforces it.
   repositories. A notice is a report; a report is not a trigger and cannot dispatch.
 - **Nothing observes that it ran, or that it ran over the right iteration.** A skipped sweep, a sweep
   run over the wrong iteration and a sweep that visited four routes of eighteen are indistinguishable
-  from the tracker.
+  from the tracker. *(Amended 2026-12-05, mhw#598: a run now writes a dated line into the iteration's
+  milestone, so a sweep whose line was written is visible there; a skipped sweep and a sweep that did
+  run but whose line was not written look the same, and the line says nothing about which iteration or
+  how many routes it covered.)*
 - **Nothing bounds what it reports.** There is no cap, deliberately: the mechanical half's size is a
   property of the site rather than of the reporter, and capping it would hide failures. The judgement
   half is bounded by the same instruction the retrospective uses and by nothing else.
