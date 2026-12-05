@@ -553,7 +553,7 @@
     ],
     "base": "(?<!it writes nothing in HOME \\(Issue #429\\); exit 1 when a check fails\\n)(?<=\\n)(?=    \\./mhw update \\[vX\\.Y\\.Z\\] \\[--yes\\])",
     "head": "(?!)",
-    "replace": "    ./mhw verify                        after an install, measure each check that needs no person, one line\n                                          each, and print the one manual step for each item it cannot measure;\n                                          it writes nothing in HOME (Issue #429); exit 1 when a check fails\n",
+    "replace": "    ./mhw verify                        (macOS and Linux) after an install, measure each check that needs no person, one line\n                                          each, and print the one manual step for each item it cannot measure;\n                                          it writes nothing in HOME (Issue #429); exit 1 when a check fails\n",
     "why": "A new subcommand (#429, section 1.2 of the blueprint-import PRD): `mhw verify` measures after an install what needs no person and prints the manual step for each item it cannot measure. The usage text gains its three lines before `./mhw update`; they are inserted on the original's side, only where they are not there yet, so the new text is compared and every other line is compared unchanged. Steps 0 to 3 (--help, -h, help and no argument) all print it."
   }
 ]

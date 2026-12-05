@@ -25,7 +25,7 @@ export const USAGE = [
   '    ./mhw check --project=DIR           also check DIR\'s root AGENTS.md merge-authority declaration against',
   '                                          the installed method contract (Issue #195): exit 1 on a finding,',
   '                                          2 when the installed method cannot validate it (fail closed)',
-  '    ./mhw verify                        after an install, measure each check that needs no person, one line',
+  '    ./mhw verify                        (macOS and Linux) after an install, measure each check that needs no person, one line',
   '                                          each, and print the one manual step for each item it cannot measure;',
   '                                          it writes nothing in HOME (Issue #429); exit 1 when a check fails',
   '    ./mhw update [vX.Y.Z] [--yes]       fetch tags, check out the newest release (or the one given), install;',
