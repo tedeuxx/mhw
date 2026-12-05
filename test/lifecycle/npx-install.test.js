@@ -138,6 +138,26 @@ test('the npx route forwards --admin, --no-admin and --method, and returns the i
   }
 });
 
+test("the installed mhw is found under the global prefix npx hands over, and only without it from npm root -g", () => {
+  const root = npxTree('prefix');
+  // npx sets npm_config_global_prefix; npm root -g is not asked (npm masks a secret-like path segment).
+  const prefix = fs.mkdtempSync(path.join(base, 'prefix-'));
+  fs.mkdirSync(path.join(prefix, 'lib', 'node_modules', 'mhw', 'bin'), { recursive: true });
+  fs.writeFileSync(path.join(prefix, 'lib', 'node_modules', 'mhw', 'bin', 'mhw.js'), '');
+  let r = runner({ modules: path.join(base, 'not-this-one') });
+  /** @type {string[]} */
+  let got = [];
+  assert.equal(fromNpx(root, 'v' + VERSION, {}, { ...ENV, npm_config_global_prefix: prefix }, sink().io, r.run, (_e, args) => { got = args; return 0; }), 0);
+  assert.equal(got[0], path.join(prefix, 'lib', 'node_modules', 'mhw', 'bin', 'mhw.js'));
+  assert.deepEqual(r.npm().map((c) => c[1]), ['pack', 'install']);
+  // A global prefix holding no mhw: npm root -g is asked.
+  const modules = globalModules();
+  r = runner({ modules });
+  assert.equal(fromNpx(root, 'v' + VERSION, {}, { ...ENV, npm_config_global_prefix: path.join(base, 'empty-prefix') }, sink().io, r.run, (_e, args) => { got = args; return 0; }), 0);
+  assert.equal(got[0], path.join(modules, 'mhw', 'bin', 'mhw.js'));
+  assert.deepEqual(r.npm().map((c) => c[1]), ['pack', 'install', 'root']);
+});
+
 test('the npx route stops, and says so, when a step of npm fails: nothing is handed over', () => {
   const root = npxTree('fail');
   for (const [o, words, code] of /** @type {const} */ ([[{ pack: 3 }, 'npm pack exited 3; nothing was installed.', 3], [{ inst: 4 }, 'npm install -g exited 4; the workstation was not changed.', 4],

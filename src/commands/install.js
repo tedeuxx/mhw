@@ -225,10 +225,20 @@ export function fromNpx(root, version, o, env, io, run, pass = passThrough, find
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
-  const [rcode, rlines] = run(npm, ['root', '-g'], env);
-  const modules = rlines.map((l) => l.trim()).find((l) => path.isAbsolute(l));
-  const entry = modules ? path.join(modules, packageName(root), 'bin', 'mhw.js') : '';
-  if (rcode !== 0 || !entry || !fs.existsSync(entry)) {
+  // Where npm install -g put it: npx hands npm's global prefix to the command it runs. npm's own output is
+  // read only without it, because npm masks a path segment that looks like a secret (measured, npm 11.13.0:
+  // a UUID-like directory name came back as ***).
+  /** @param {string | null | undefined} modules */
+  const entryIn = (modules) => (modules && path.isAbsolute(modules) ? path.join(modules, packageName(root), 'bin', 'mhw.js') : '');
+  const prefix = env.npm_config_global_prefix;
+  let entry = prefix && path.isAbsolute(prefix) ? entryIn(path.join(prefix, 'lib', 'node_modules')) : '';
+  let rcode = 0;
+  if (!entry || !fs.existsSync(entry)) {
+    const [code, rlines] = run(npm, ['root', '-g'], env);
+    rcode = code;
+    entry = code === 0 ? entryIn(rlines.map((l) => l.trim()).find((l) => path.isAbsolute(l))) : '';
+  }
+  if (!entry || !fs.existsSync(entry)) {
     io.out('\n' + styled('31;1', 'Installation incomplete:', env, io) + ' the installed mhw was not found (npm root -g exited ' + rcode + ').\n');
     nextSteps(['Run `mhw install` once `mhw` is on PATH, or ' + again.charAt(0).toLowerCase() + again.slice(1)], env, io);
     return 1;
