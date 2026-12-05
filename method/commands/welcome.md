@@ -11,6 +11,9 @@ Show the first-run tour below to the user, then stop.
 
 - Print everything under **The tour**, from the line about Codex to the last row of the glossary, as it
   is written: every card, in order, then the glossary. Do not shorten, reorder or add cards.
+- Language: where the user's brief carries an owner overlay that sets a language for owner-facing
+  text, present the cards in that language, keeping every command name, every example and every
+  glossary term verbatim. With no overlay language, print the tour as generated.
 - Before the tour, one line at most: that this is the tour of the owner commands, generated from their
   sources.
 - After the tour, nothing more. Do not offer to run a command, and do not start one.

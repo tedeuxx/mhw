@@ -75,7 +75,10 @@ const PHRASES = {
     '**This command creates no milestone and admits nothing to one**', '`/sprint-planning <iteration title>`', '--body-file'],
   // #432: it writes nothing, and the tour reaches every carrier with its glossary.
   welcome: ['It writes no file, edits nothing and changes no setting.', 'It runs no tool', 'It posts nothing',
-    '<!-- welcome:tour:begin', '#### Loop terms', '| canary |', '**Example:** `/what-else`'],
+    '<!-- welcome:tour:begin', '#### Loop terms', '| canary |', '**Example:** `/what-else`',
+    // The main session's decision on PR #633, from the overlay's language rule: cards in the owner's language.
+    'present the cards in that language, keeping every command name, every example and every\n  glossary term verbatim',
+    'With no overlay language, print the tour as generated.'],
 };
 
 /** A throwaway home with method/ rendered into it. */
