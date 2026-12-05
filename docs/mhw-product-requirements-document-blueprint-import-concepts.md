@@ -139,10 +139,14 @@ of the problem each one solves, and aligned with the owner one item at a time.
 
 ### 4.1 Generated ADR index
 
-- **Problem:** `docs/adr/README.md` is hand-written. No duplicate number and no merge conflict were
+- **Problem:** `docs/adr/README.md` ~~is~~ was hand-written. No duplicate number and no merge conflict were
   found (`ls docs/adr`, last 30 merges), but parallel builds (3.2) raise the risk.
 - **Target:** the index is generated from the records, and a check fails when it is stale.
 - **Owner's answer:** generate, against the recommendation to leave it out.
+- **Built ([#430](https://github.com/tedeuxx/mhw/issues/430)):** `node docs/adr/generate-index.js`
+  writes the table from each record's title and `Status` field and refuses a duplicate number;
+  `test/adr-index.test.js`, in `npm test`, fails while the committed table is stale. The owner asks
+  stay hand-written, as the index says. *Written and tested.*
 
 ### 4.2 Short vocabulary and labels
 
