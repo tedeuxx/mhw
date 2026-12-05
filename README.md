@@ -347,8 +347,10 @@ node .github/scripts/outbound-scan.js [--base=REF | PATH... | --file=PATH]  # th
 ```
 
 `update` refuses while a tracked file is modified and leaves the checkout detached at the release tag.
-Updating to a release from before #495 runs that release's own installer, `global/workstation.py`, so it
-needs that release's prerequisite `python3`; without it `update` refuses with a line.
+Updating to a release from v4.0.0 to v10.1.1 (before #495) runs that release's own installer,
+`global/workstation.py`, so it needs that release's prerequisite `python3`; without it `update` refuses with
+a line. A release before v4.0.0 has no `global/workstation.py`: its installer was `global/install.sh`,
+which `update` runs through `sh`, with that release's own prerequisites.
 In an npm install (no `.git`) it runs the npm update, then `mhw install` from the new package.
 `uninstall` removes only files carrying this repository's marker and, in `~/.claude/settings.json`, only
 its hook entries, the deny-floor rules the installer itself added (recorded in an ownership key, so a
