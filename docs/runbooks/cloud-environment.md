@@ -108,8 +108,9 @@ access key id that belongs to no account.
    open question 1 (network): Limited was enough | needed allowed domains: <domains>
    ```
 
-   Each `yes`, `denied` or `blocked` moves that layer from *written* to *enforced, measured once in a
-   cloud VM*. Anything else stays *written*, and the line says what was seen. Never paste a real secret
+   `brief loaded: yes` moves the brief from *written* to *loaded, measured once in a cloud VM*; each
+   `denied` or `blocked` moves that control from *written* to *enforced, measured once in a cloud VM*.
+   Anything else stays *written*, and the line says what was seen. Never paste a real secret
    or the full synthetic key into the comment.
 
 Optional, for PRD section 7, question 5: put these two lines before the install line, in a second run,
