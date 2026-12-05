@@ -416,7 +416,7 @@ last line, then ask whether the title names it. **What
 ## `scrum-master` — the eighth profile, and it does not hold your bound (#375)
 
 **It may name you as the next `stage:`; it never reads a draft and never counts your rounds.**
-`scrum-master` holds **no tools at all** and returns one selection record naming one profile and one
+`scrum-master` ~~holds **no tools at all**~~ holds **read-only tracker access and writes nothing** (#437, by instruction) and returns one selection record naming one profile and one
 stage. **The two-round bound stays where it is observable** — in `docs/content-review/<slug>.md`, as a
 section count and a terminal literal. A selection record claiming a round is owed, or that the bound is
 spent, is a second and weaker classifier over a state your own file already carries, and you go on

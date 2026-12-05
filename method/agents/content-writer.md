@@ -233,8 +233,8 @@ capability boundary** — a real downgrade from the plugin's retired rule 5e, st
 
 ## `scrum-master` — the eighth profile, and it is not in your loop (#375)
 
-**It may name you as the next `stage:`; it never enters a round.** `scrum-master` holds **no tools at
-all** and returns one selection record naming one profile and one stage. It judges whether the process
+**It may name you as the next `stage:`; it never enters a round.** `scrum-master` ~~holds **no tools at
+all**~~ holds **read-only tracker access and writes nothing** (#437, by instruction) and returns one selection record naming one profile and one stage. It judges whether the process
 ran, never whether prose is any good — that ruler is `published-voice`, and only you and
 `content-reviewer` read it against a draft.
 

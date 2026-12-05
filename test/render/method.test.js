@@ -94,9 +94,57 @@ describe('the source shape', () => {
 
   test('every agent declares tools and preloads known skills', () => {
     for (const [name, a] of Object.entries(AGENTS)) for (const s of a.skills) assert.ok(SKILLS.includes(s), name);
-    assert.deepEqual(AGENTS['scrum-master'].tools, []);
+    // #437 (ADR-0052): scrum-master reads the tracker itself; it holds no Write and no Edit.
+    assert.deepEqual(AGENTS['scrum-master'].tools, ['Read', 'Grep', 'Glob', 'Bash']);
     // the browser grant stays read-only natively: the input-carrying tools are excluded
     assert.ok(AGENTS['product-lead'].excluded.includes('mcp__chrome-devtools__evaluate_script'));
+  });
+});
+
+// Issue #437 (ADR-0052): scrum-master reads the pool from the tracker itself, read-only. The grant is
+// Bash whole, so the read-only limit is an instruction: these assert it is WRITTEN, and that no surface
+// still tells the main session to hand it a pool or still describes it as holding no tool.
+describe('scrum-master reads the tracker read-only (#437)', () => {
+  const BRIEF = src('agents/scrum-master.md');
+  test('it is granted reads and a shell, never Write or Edit, and preloads shell', () => {
+    const a = AGENTS['scrum-master'];
+    assert.ok(a.tools.includes('Bash'));
+    for (const t of ['Write', 'Edit']) assert.ok(!a.tools.includes(t), t);
+    assert.ok(a.skills.includes('shell'));
+  });
+  test('its brief lists the reads it may run and the writes it never runs, at their evidence level', () => {
+    const live = liveText(BRIEF);
+    for (const needle of ['**What you may run — reads, and only reads:**', 'gh issue list --repo', 'gh pr view',
+      'git ls-remote --heads', 'with no method flag and no field flag', '**What you never run, whatever the spelling:**',
+      'the read-only limit is an **instruction**, not a control', 'pool-as-read:', 'read: <each repository you read']) {
+      assert.ok(live.includes(needle), needle);
+    }
+    assert.ok(!live.includes('pool-as-shown'));
+    // the description is what a dispatching context reads first
+    const d = String(fieldsOf(BRIEF).get('description'));
+    assert.ok(d.includes('Reads the eligible pool from the tracker itself, read-only'));
+    assert.ok(!d.includes('holds NO tools'));
+  });
+  test('no live sentence still says it holds no tools', () => {
+    const files = ['agents/scrum-master.md', 'agents/agents-lead.md', 'agents/content-reviewer.md', 'agents/content-writer.md',
+      'agents/developer.md', 'agents/quality-assurance.md', 'agents/tech-lead.md', 'skills/agents-configuration/SKILL.md',
+      'skills/sprint-planning/SKILL.md', 'skills/sprint-retrospective/SKILL.md'];
+    for (const f of files) {
+      for (const para of unstruckParagraphs(src(f))) {
+        if (!para.includes('scrum-master') && f !== 'agents/scrum-master.md') continue;
+        for (const stale of ['holds **no tools at all**', 'holds no tools', 'holds no `Bash`', 'tool-less profile rank',
+          'You hold `tools: []`', 'You are shown a pool; you cannot query one']) {
+          assert.ok(!para.includes(stale), f + ': ' + stale);
+        }
+      }
+    }
+  });
+  test('the orchestration skill tells the main session not to assemble the pool', () => {
+    const live = liveText(src('skills/orchestration/SKILL.md'));
+    assert.ok(live.includes('8. **`scrum-master` reads the pool from the tracker itself; you do not assemble it**'));
+    assert.ok(live.includes('never with a hand-made list of Issues'));
+    const plan = liveText(src('skills/sprint-planning/SKILL.md'));
+    assert.ok(plan.includes("**it runs step 1's query itself, read-only, and derives the three classes.**"));
   });
 });
 

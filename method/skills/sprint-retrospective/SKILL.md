@@ -401,7 +401,8 @@ persona by hand when the owner knows it ran.
 name.** The rite's artifact is a file the consulted persona writes itself (step 4), so a profile whose
 `tools:` grant contains no `Write` cannot produce one — and the derivation above has no filter, so it
 will hand you such a profile the moment one has run. At head that is `scrum-master`
-(`agents/scrum-master.md`, `tools: []`); the clause is written as a **property** rather than a name so
+(`agents/scrum-master.md`, ~~`tools: []`~~ no `Write`, and a `Bash` held read-only by instruction since
+#437 — a shell redirect is not a grant to write the artifact); the clause is written as a **property** rather than a name so
 the next tool-less profile is covered without an edit here. It applies to a hand-added persona exactly
 as it applies to a derived one.
 
@@ -473,8 +474,8 @@ adds no findings of its own.**
 **A comment was NOT chosen, and four of the eight personas are why.** `permission-guard.sh` rule 5e
 allowlists `gh pr comment` / `gh issue comment` / `gh issue create` to the orchestrator, `developer`,
 `tech-lead`, `agents-lead` and `quality-assurance`, and **denies `product-lead`, `content-writer` and
-`content-reviewer` by name — and `scrum-master` by name too (#375), for its own reason: it holds
-no `Bash` at all.** The
+`content-reviewer` by name — and `scrum-master` by name too (#375), for its own reason: it ~~holds
+no `Bash` at all~~ holds a `Bash` it may use only to read (#437), so posting is outside its brief.** The
 criterion is *every persona not on rule 5e's allowlist*, and the count follows from it: **four of the
 eight cannot post their own answer at all**, and relaying them through the orchestrator reintroduces
 exactly the aggregation this rite exists to avoid. A file lands in a diff he already reads, goes through the gate

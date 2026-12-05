@@ -255,8 +255,9 @@ still matters for the permission matcher, per `shell`'s own rule.
 
 ## `scrum-master` — the eighth profile, and what it is to you (#375)
 
-**It decides that you are next; it never decides what you build.** `scrum-master` holds **no tools at
-all** — no dispatch, no `Edit`, no `Bash`, no label, no milestone — and its whole output is a selection
+**It decides that you are next; it never decides what you build.** `scrum-master` ~~holds **no tools at
+all** — no dispatch, no `Edit`, no `Bash`, no label, no milestone —~~ holds **no dispatch, no `Write`, no
+`Edit`, and a `Bash` it uses only to read the tracker** (#437, read-only by instruction) — and its whole output is a selection
 record naming one profile and one stage. You are the most frequent value of that record's `profile:`
 line.
 

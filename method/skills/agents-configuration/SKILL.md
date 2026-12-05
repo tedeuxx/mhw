@@ -1295,8 +1295,9 @@ would otherwise read as a persona nobody remembered to place — the exact *abse
 ADR-0004 records for the permission floor. **The reason: it ranks the pool.** A profile that orders
 which item is worked next and also assigns that item its weight is grading its own ruler, and the
 median it would join is the smallest one (`loop`, two names), where a third voice would move the answer
-most. It has no tool to apply a label with either, so this is what the design already implies, written
-down where a reader looks for it.
+most. ~~It has no tool to apply a label with either, so this is what the design already implies~~
+*(struck 2026-12-05, #437: it holds a read-only shell now, and applying a label is a write its brief
+forbids — an instruction, not a missing tool)*, so this is a rule written down where a reader looks for it.
 
 **Isolation costs nothing extra here and is not a new ceremony** — a subagent cannot see another's
 output, so independence is a property of dispatch rather than a discipline anyone must keep. It is the
@@ -1387,7 +1388,7 @@ NOTICING moved from impossible-looking to built; FIRING did not move.**
 By this loop's own test — *would something stop me, or only my memory?* — **neither rite is engineered.**
 A notice does not change that: it is a report, and a report is not a bound.
 **And the one profile whose mandate is *"did the rite run"* — `scrum-master` (#375) — cannot fire it
-either.** It holds no tools, so it can only *say* a rite is owed, in a selection record nothing reads.
+either.** ~~It holds no tools, so~~ It dispatches nothing and its shell is read-only (#437), so it can only *say* a rite is owed, in a selection record nothing reads.
 That is a smaller claim than "the gap is closed" and it is the honest one: the rite went from
 *unobserved* to *observable by a profile somebody has to remember to dispatch*.
 Stated here rather than only in the rite because this is the file all eight personas carry always-on, so
@@ -1455,7 +1456,7 @@ carried over), not a gate.
   (#378) — PLANNING IS BUILT, and this sentence is struck IN THE PRELOAD because that is where it did
   its damage.** `skills/sprint-planning/SKILL.md` is a rite the owner invokes by name: it assembles the
   eligible unmilestoned work in both repositories plus the previous iteration's retrospective
-  proposals, has a tool-less profile rank it, ~~presents each item alone for his ruling~~ **composes the
+  proposals, has a ~~tool-less~~ read-only profile rank it (#437: `scrum-master` reads the pool itself), ~~presents each item alone for his ruling~~ **composes the
   iteration from that ranking and puts the WHOLE composition to him as ONE activation he confirms or
   changes (struck 2026-09-02, #393 — the walked form stopped at item 1 of 15 on the rite's first real
   run)**, and **produces the iteration object** — his wording, *«o rito deveria sim criar a iteracao como produto ao final
@@ -1613,8 +1614,9 @@ lead e o technical lead»*.
 what the scope is worth and where it sits against the queue; `tech-lead` holds what it costs to build
 and what it drags in. **Neither alone can compose an honest option set for a trade with both halves.**
 
-**`scrum-master` NAMES the leads a decision needs; it cannot dispatch them.** It holds `tools: []` — no
-dispatch, no `Bash`, no label — so the naming lands in its selection record and **the orchestrator
+**`scrum-master` NAMES the leads a decision needs; it cannot dispatch them.** ~~It holds `tools: []` — no
+dispatch, no `Bash`, no label —~~ It holds no dispatch, and its `Bash` is read-only by instruction
+(#437, ADR-0052) — so the naming lands in its selection record and **the orchestrator
 dispatches**. Read any wording that sounds like it consults them as the naming, never the act.
 
 **Bounded, or this is the product ceremony returning through a side door.** They are consulted **to
