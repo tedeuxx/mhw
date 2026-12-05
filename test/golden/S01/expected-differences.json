@@ -126,6 +126,13 @@
     "why": "#588: the install plan counts the files it writes, which grows by the fixed-pattern check's five; the line is left out on both sides while the base lacks the check, and every other line is compared."
   },
   {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/pattern-check/src/lib/clean(?:-unicode)?\\.js$",
+    "whenBaseHas": "test/helpers/s15-record.py",
+    "why": "#502 (S32 of #470): the head edits only comments in src/lib/clean.js and src/lib/clean-unicode.js (their recorder, test/helpers/s15-record.py, is deleted, so the tables are frozen), and install copies both files verbatim into the fixed-pattern check's core. Their content is compared by kind and mode only while the base still holds the recorder; once #502 is the base the entry retires. test/clean/ holds the code itself."
+  },
+  {
     "case": "help",
     "stream": "stdout",
     "pattern": "^    \\./mhw scan \\[--base=REF \\| PATH\\.\\.\\.\\][^\\n]*\\n(?: {42}[^\\n]*\\n)*    \\./mhw scan --file=PATH[^\\n]*\\n(?: {42}[^\\n]*\\n)*",
