@@ -1,4 +1,4 @@
-# ADR-0048: The editorial harness writes the site as an ongoing book, signed `THIS IS WHAT I THOUGHT`, with a cover and a reflective footer on every article
+# ADR-0049: The editorial harness writes the site as an ongoing book, signed `THIS IS WHAT I THOUGHT`, with a cover and a reflective footer on every article
 
 - **Status:** proposed, for the owner's ratification (the rules themselves are his, ruled on
   [#129](https://github.com/tedeuxx/mhw/issues/129) and its refinements; this record states where they
