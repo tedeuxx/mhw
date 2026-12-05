@@ -332,7 +332,8 @@ the stem"*. The owner made #431 (conversation rules) `ready` at the 2026-11-22 g
   about or the deny floor refuses.
 - The effect of «another» is the owner's decision of 2026-12-05 ([PR #630 (conversation rules), his comment](https://github.com/tedeuxx/mhw/pull/630#issuecomment-7440813560)): *"Novas opções"*. The agent asks the same question again with three options different from those already offered, and does not move on to the next pending item.
 - A versioned glossary of loop terms, English beside Brazilian Portuguese, at `method/glossary.md`.
-  The first-run tour (#432, `/welcome`) renders it and does not author it.
+  A first-run tour, `/welcome`, is planned in #432 (first-run tour) to render it without authoring
+  it; that tour is not built.
 - The `need-me` command's pointer summary names the scenario lines and the labels, so it does not
   restate the rules in a weaker form.
 

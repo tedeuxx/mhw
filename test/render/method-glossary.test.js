@@ -109,3 +109,27 @@ test("another re-asks the same question with new options and keeps the queue (#4
   assert.ok(row[1].includes("do not move on to the next pending item"));
   for (const text of [brief, read("method/glossary.md")]) assert.ok(!/pending the owner.s answer/i.test(text));
 });
+
+test("the glossary claims no built tour, a true deny floor and the README evidence levels (#431, copy lens on PR #630)", () => {
+  const glossary = read("method/glossary.md");
+  const adr = read("docs/adr/0013-hitl-escalation-calibration.md");
+  // Whitespace is collapsed first: the claim can wrap across a line break.
+  for (const text of [glossary, adr].map((s) => s.replace(/\s+/g, " "))) {
+    assert.ok(!/\/welcome`?,? (the tour of #432 \(first-run tour\), )?renders/.test(text), "a present-tense tour claim");
+    assert.ok(!/\(#432, `\/welcome`\) renders/.test(text), "a present-tense tour claim");
+  }
+  assert.ok(glossary.includes("is not built yet"));
+  assert.ok(adr.includes("that tour is not built."));
+  const rows = new Map(table(section(glossary, "Loop terms")).map((r) => [r[0], r]));
+  const floor = rows.get("deny floor");
+  assert.ok(floor && floor[1].includes("command prefixes and credential files") && floor[1].includes("Current state"));
+  assert.ok(floor[3].includes("arquivos de credenciais"));
+  assert.ok(!/every harness/i.test(floor[1]) && !/todo harness/i.test(floor[3]));
+  // The evidence levels say what the README says (its opening definition of the four words).
+  const readme = read("README.md");
+  assert.ok(readme.includes("*written* (in the source and tested in CI)"));
+  assert.ok(readme.includes("*enforced* (it refused or cleaned a real input)"));
+  assert.equal(rows.get("written")?.[1], "Evidence level: in the source and tested in CI.");
+  assert.equal(rows.get("loaded")?.[1], "Evidence level: the agent harness shows it.");
+  assert.equal(rows.get("enforced")?.[1], "Evidence level: it refused or cleaned a real input.");
+});

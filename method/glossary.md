@@ -2,9 +2,9 @@
 
 The terms the working method uses with the owner, in English and in the owner's language (Brazilian
 Portuguese) side by side. It is versioned here, in the method's single source, so every reader
-quotes one list. The global brief points here ("Talking with the owner"), and `/welcome`, the
-tour of #432 (first-run tour), renders this file; it does not author it ([#431 (conversation
-rules)](https://github.com/tedeuxx/mhw/issues/431)).
+quotes one list. The global brief points here ("Talking with the owner"). A first-run tour, `/welcome`, is
+planned in #432 (first-run tour) to render this file without authoring it; it is not built yet
+([#431 (conversation rules)](https://github.com/tedeuxx/mhw/issues/431)).
 
 **The table is a parsing contract.** One row per term, four cells, none empty, each term once:
 the term, its meaning in English, the term in Portuguese and its meaning in Portuguese. A test in
@@ -50,11 +50,11 @@ an approval.
 | decision | A pending item where the owner supplies judgement; it gets a picker. | decisão | Uma pendência em que o dono fornece julgamento; recebe um seletor de opções. |
 | action | A pending item where the decision is taken and only the owner's hand remains; it gets one line. | ação | Uma pendência em que a decisão já foi tomada e só falta a mão do dono; recebe uma linha. |
 | scenario line | One or two plain lines before a question, on what is happening and why it matters. | linha de cenário | Uma ou duas linhas simples antes de uma pergunta, sobre o que está acontecendo e por que importa. |
-| deny floor | The command prefixes every harness on the workstation refuses. | piso de negação | Os prefixos de comando que todo harness da estação recusa. |
+| deny floor | The deny rules mhw renders into each harness's settings: command prefixes and credential files. What each harness enforces is in the README's Current state. | piso de negação | As regras de negação que o mhw grava nas configurações de cada harness: prefixos de comando e arquivos de credenciais. O que cada harness aplica está em Current state, no README. |
 | overlay | The owner's personal profile, appended to the global brief. | overlay | O perfil pessoal do dono, anexado ao brief global. |
 | brief | The instruction file an agent harness loads at session start. | brief | O arquivo de instruções que o harness carrega no início da sessão. |
-| written | Evidence level: the change exists in the source. | escrito | Nível de evidência: a mudança existe no código-fonte. |
+| written | Evidence level: in the source and tested in CI. | escrito | Nível de evidência: no código-fonte e testado no CI. |
 | installed | Evidence level: the change is on the machine. | instalado | Nível de evidência: a mudança está na máquina. |
-| loaded | Evidence level: a session was seen reading the change. | carregado | Nível de evidência: uma sessão foi vista lendo a mudança. |
-| enforced | Evidence level: the change was seen refusing or allowing an act. | aplicado | Nível de evidência: a mudança foi vista recusando ou permitindo um ato. |
+| loaded | Evidence level: the agent harness shows it. | carregado | Nível de evidência: o harness mostra a mudança. |
+| enforced | Evidence level: it refused or cleaned a real input. | aplicado | Nível de evidência: a mudança recusou ou limpou uma entrada real. |
 | canary | A harmless pass-and-block test, run in a fresh session after an install. | canário | Um teste inofensivo de passa-e-bloqueia, feito numa sessão nova depois de uma instalação. |
