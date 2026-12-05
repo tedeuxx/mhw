@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { OWNER_WORDS, compileProfile, loadProfile, plain } from '../../src/commands/profile.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 /** @param {string} rel */
@@ -103,7 +104,9 @@ test('the rules and their pointers carry no bare reference (#431)', () => {
 
 test("another re-asks the same question with new options and keeps the queue (#431, owner decision on PR #630)", () => {
   const brief = section(read("global/AGENTS.md"), "Talking with the owner");
-  assert.ok(brief.includes("**another**: ask the same question again with three options different from those already\n     offered; do not move on to the next pending item."));
+  assert.ok(brief.includes("**another**: ask the same question again with as many new options as the escalation rules\n     allow, none of them already offered; do not move on to the next pending item."));
+  // The generic brief names no count; the owner's three comes from his overlay.
+  assert.ok(!/\*\*another\*\*:[^\n]*three/.test(brief));
   const row = table(section(read("method/glossary.md"), "Owner words")).find((r) => r[0] === "another");
   assert.ok(row && row[1].startsWith("Ask the same question again with three options different"));
   assert.ok(row[1].includes("do not move on to the next pending item"));
@@ -132,4 +135,23 @@ test("the glossary claims no built tour, a true deny floor and the README eviden
   assert.equal(rows.get("written")?.[1], "Evidence level: in the source and tested in CI.");
   assert.equal(rows.get("loaded")?.[1], "Evidence level: the agent harness shows it.");
   assert.equal(rows.get("enforced")?.[1], "Evidence level: it refused or cleaned a real input.");
+});
+
+test("the owner words in his language load from the overlay and equal the glossary (#431, agents-lead lens F1 on PR #630)", () => {
+  const owner = table(section(read("method/glossary.md"), "Owner words")).map((r) => [r[0], r[2]]);
+  assert.deepEqual(OWNER_WORDS["pt-BR"], owner);
+  const profile = plain(loadProfile("overlay/profile.json", { cwd: ROOT, platform: process.platform }));
+  assert.equal(profile.conversation.owner_words, "localized");
+  assert.equal(profile.conversation.language, "pt-BR");
+  const line = owner.map(([en, pt], i) => (i === owner.length - 1 ? "and " : "") + pt + " (" + en + ")").join(", ");
+  const expected = "- **Owner words:** in Brazilian Portuguese, the global brief's fixed words are " + line
+    + ", with the same effects as the English ones. No word is an approval.";
+  for (const file of ["overlay/AGENTS.md", "overlay/desktop-instructions.md"]) assert.ok(read(file).includes(expected), file);
+  assert.ok(compileProfile(profile)["AGENTS.md"].includes(expected));
+  assert.ok(read("global/AGENTS.md").includes("as the owner overlay below gives it in his language"));
+  // Without the field, or in English, the generator adds no line: older profiles compile to the same bytes.
+  const { owner_words: _unused, ...rest } = profile.conversation;
+  const without = { ...profile, conversation: rest };
+  const english = { ...profile, conversation: { ...profile.conversation, language: "en" } };
+  for (const p of [without, english]) assert.ok(!compileProfile(p)["AGENTS.md"].includes("Owner words"));
 });

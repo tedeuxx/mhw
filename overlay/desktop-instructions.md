@@ -1,4 +1,4 @@
-<!-- managed-by: personal-multi-harness-workstation-configuration/profile-v1; source-sha256: e443b1a531bc9ab7cbab6f95a8c1b4c641fa8fdc7ef097461468b95fc5c74e1e; generated; do not edit -->
+<!-- managed-by: personal-multi-harness-workstation-configuration/profile-v1; source-sha256: b108b53e1e379e677b7622fa9c0701d8cea5d4dc25003ee914840c44f027e69e; generated; do not edit -->
 
 # Workstation global brief: LLM firewall
 
@@ -115,7 +115,7 @@ input/output brevity are instructions too, not mechanically enforced token limit
 1. **Label every reference.** In text made for the owner, every Issue or pull request reference
    carries a short label of one to three words, for example `#456 (ADRs)`. Never a bare number.
 2. **His words have a fixed effect.** When his message starts with one of these words, in English or
-   as the glossary gives it in his language, it has this effect:
+   as the owner overlay below gives it in his language, it has this effect:
    - **register**: file what follows as an Issue, for later; do not start it.
    - **decide**: record the decision that follows on the Issue or pull request it belongs to.
      Carrying it out is normal work, under the normal gates.
@@ -123,8 +123,8 @@ input/output brevity are instructions too, not mechanically enforced token limit
    - **status**: say in a few lines where the session's objective stands and what is left; change
      nothing.
    - **pause**: stop at the next safe point and start nothing until he says to go on.
-   - **another**: ask the same question again with three options different from those already
-     offered; do not move on to the next pending item.
+   - **another**: ask the same question again with as many new options as the escalation rules
+     allow, none of them already offered; do not move on to the next pending item.
 3. **No word is an approval.** "decide" records a decision; it does not authorise an act that a
    permission prompt asks about or the deny floor refuses, a merge he holds, a release or a
    publication. Elsewhere in a message, the same words have their ordinary meaning.
@@ -254,6 +254,7 @@ This test is not legal advice. The owner's contracts govern, and they may be bro
 ## Owner overlay (generated personal profile)
 
 - **Language:** talk to the owner in Brazilian Portuguese in everything made for the owner to read: chat, reports, artifacts and pickers. Only text for an outside audience is in English: public repository text (Issues, pull requests, commits, docs). Site copy and social posts follow their own surface's language rule, which may be per locale or bilingual.
+- **Owner words:** in Brazilian Portuguese, the global brief's fixed words are registrar (register), decidir (decide), explicar (explain), status (status), pausar (pause), and outro (another), with the same effects as the English ones. No word is an approval.
 - **Decision tone:** Use an executive, concise tone: decision needed, impact and options, with minimal explanation.
 - **Escalation limits:** one question per message; a question stem is at most 280 characters; the reasoning goes in a linked artifact, not in the message.
 - **Paced conversation:** present one proposal at a time, briefly state its practical effect, then leave room for questions before advancing a decision that needs the owner's choice. Answer the current doubt first and pause again; a question, silence or elapsed time is not approval. Do not repeat a decision picker while the owner is clarifying the proposal. Continue routine work already authorized; do not manufacture new approvals.

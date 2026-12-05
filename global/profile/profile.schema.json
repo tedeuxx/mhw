@@ -16,7 +16,8 @@
         "publication_language": { "type": "string", "enum": ["en", "pt-BR"] },
         "decision_tone": { "type": "string", "enum": ["concise", "executive-concise", "conversational", "didactic"] },
         "cadence": { "type": "string", "enum": ["paced"] },
-        "context_discipline": { "type": "string", "enum": ["minimum-sufficient"] }
+        "context_discipline": { "type": "string", "enum": ["minimum-sufficient"] },
+        "owner_words": { "type": "string", "enum": ["localized"] }
       }
     },
     "interaction": {

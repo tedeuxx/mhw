@@ -15,7 +15,9 @@ none exists yet.
 ## Owner words
 
 A word at the start of an owner message, with the fixed effect the global brief gives it. No word is
-an approval.
+an approval. This file is not installed: the Portuguese words reach every session through the owner
+overlay, which `mhw profile` renders from `conversation.owner_words` (`src/commands/profile.js`,
+`OWNER_WORDS`); a test holds the two lists equal.
 
 | Term | Meaning | Termo | Significado |
 | --- | --- | --- | --- |

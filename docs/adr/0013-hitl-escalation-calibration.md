@@ -334,6 +334,13 @@ the stem"*. The owner made #431 (conversation rules) `ready` at the 2026-11-22 g
 - A versioned glossary of loop terms, English beside Brazilian Portuguese, at `method/glossary.md`.
   A first-run tour, `/welcome`, is planned in #432 (first-run tour) to render it without authoring
   it; that tour is not built.
+- Where the owner-language words load from: the generated owner overlay. A profile that selects
+  `conversation.owner_words: "localized"` gets one line naming the six words in its language
+  (`OWNER_WORDS` in `src/commands/profile.js`; Brazilian Portuguese only), appended to every
+  harness's user brief by the installers. A profile without the field compiles to the same bytes as
+  before. The glossary is not installed; a test holds its Portuguese column equal to the overlay's.
+- The generic brief's «another» asks again with as many new options as the escalation rules allow;
+  the owner overlay sets three.
 - The `need-me` command's pointer summary names the scenario lines and the labels, so it does not
   restate the rules in a weaker form.
 
