@@ -77,10 +77,22 @@ test("npxCopy: only npx's cache layout, with the package's own directory last", 
   assert.equal(npxCopy(path.join(base, 'missing', '_npx', 'h', 'node_modules', 'mhw')), false, 'a path that does not exist');
 });
 
-test('npxSpec names the spec npx was given, or the repository', () => {
-  assert.equal(npxSpec({ npm_config_package: 'github:tedeuxx/mhw#v11.0.0' }), 'github:tedeuxx/mhw#v11.0.0');
-  assert.equal(npxSpec({}), 'github:tedeuxx/mhw');
-  assert.equal(npxSpec({ npm_config_package: 'x; rm -rf ~' }), 'github:tedeuxx/mhw');
+const SHA = '0123456789abcdef0123456789abcdef01234567';
+/** @param {string} root @param {string} text */
+const stamp = (root, text) => fs.writeFileSync(path.join(root, '.workstation-archive'), text);
+
+test('npxSpec pins the release this copy is: its exact tag, else its commit, else its version', () => {
+  const root = npxTree('spec');
+  // No stamp: package.json's version.
+  assert.equal(npxSpec({}, root), 'github:tedeuxx/mhw#v' + VERSION);
+  stamp(root, 'commit: ' + SHA + '\ndescribe: v11.0.0\n');
+  assert.equal(npxSpec({}, root), 'github:tedeuxx/mhw#v11.0.0');
+  // npx's --package value is not trusted over the copy: the copy is what was confirmed.
+  assert.equal(npxSpec({ npm_config_package: 'github:tedeuxx/mhw' }, root), 'github:tedeuxx/mhw#v11.0.0');
+  stamp(root, 'commit: ' + SHA + '\ndescribe: v11.0.0-3-g0123456\n');
+  assert.equal(npxSpec({}, root), 'github:tedeuxx/mhw#' + SHA);
+  stamp(root, 'commit: $Format:%H$\ndescribe: $Format:%(describe)$\n');
+  assert.equal(npxSpec({}, root), 'github:tedeuxx/mhw#v' + VERSION);
 });
 
 test('the npx route lists putting mhw on PATH, and without a terminal changes nothing', () => {
@@ -88,7 +100,10 @@ test('the npx route lists putting mhw on PATH, and without a terminal changes no
   const r = runner();
   const s = sink();
   let passed = false;
-  const code = install({}, { ...ENV, npm_config_package: 'github:tedeuxx/mhw#v11.0.0' }, s.io, { root, asking: false, run: r.run, pass: () => { passed = true; return 0; } });
+  // The positional form the docs use (`npx -y github:tedeuxx/mhw#v11.0.0 install`): npx sets no
+  // npm_config_package for it, so the pin comes from the copy's own stamp.
+  stamp(root, 'commit: ' + SHA + '\ndescribe: v11.0.0\n');
+  const code = install({}, ENV, s.io, { root, asking: false, run: r.run, pass: () => { passed = true; return 0; } });
   assert.equal(code, 0, s.text);
   assert.ok(s.text.includes('  - ' + commandLine('v' + VERSION) + '\n'), s.text);
   assert.ok(s.text.includes('Nothing was changed: no terminal to confirm in.'));
@@ -169,8 +184,18 @@ test('the npx route stops, and says so, when a step of npm fails: nothing is han
     assert.equal(fromNpx(root, 'v' + VERSION, {}, ENV, s.io, r.run, () => { passed = true; return 0; }), code, JSON.stringify(o));
     assert.ok(s.text.includes('Installation incomplete: ' + words), s.text);
     assert.equal(passed, false, JSON.stringify(o));
-    if ('inst' in o) assert.ok(s.text.includes('npm ERR! install failed'), 'npm\'s own error is shown');
+    if ('inst' in o) {
+      assert.ok(s.text.includes('npm ERR! install failed'), 'npm\'s own error is shown');
+      assert.ok(s.text.includes('npm installs global packages under (see `npm prefix -g`).'), s.text);
+      assert.ok(s.text.includes('Or install in two steps: `npm install -g github:tedeuxx/mhw#v' + VERSION + '`, then `mhw install`.'), s.text);
+    } else {
+      assert.ok(s.text.includes('`npx -y github:tedeuxx/mhw#v' + VERSION + ' install` again'), s.text);
+    }
   }
+  // A failed npm install -g names the global prefix npx handed over.
+  const g = sink();
+  fromNpx(root, 'v' + VERSION, {}, { ...ENV, npm_config_global_prefix: '/opt/prefix' }, g.io, runner({ inst: 4 }).run, () => 0);
+  assert.ok(g.text.includes('npm installs global packages under /opt/prefix. If you cannot write there'), g.text);
   // No npm beside node: nothing runs.
   const s = sink();
   const r = runner();
