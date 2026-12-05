@@ -19,7 +19,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { adminInstalled, adminPresent } from '../lib/readers/admin.js';
-import { darwin } from '../lib/readers/common.js';
+import { darwin, homeOf } from '../lib/readers/common.js';
+import { harnesses, isRoot } from '../lib/environment.js';
+import { managedRoot } from '../lib/readers/common.js';
 import {
   NODE, FRESH, capture, installArgs, managedArgs, issues, isProblem, show, heading, nextSteps, styled, interactive,
   confirm, adminAccess, adminApply, ownerSteps, passThrough, uxFlags,
@@ -69,15 +71,29 @@ export function installPlan(adminWanted, userWanted, env, run = capture) {
 /** The line the npx route adds to the plan (Issue #584). @param {string} version */
 export const commandLine = (version) => 'The mhw command: install mhw ' + version.replace(/^v+/, '') + ' with npm, so `mhw` stays on PATH (no password needed)';
 
-/** @param {Plan} plan */
-export function planLines(plan) {
+/**
+ * The agent harnesses this install configures, in words (Issue #580): Claude Code, and Codex and Kiro when found.
+ * @param {Env} env
+ */
+export function harnessWords(env) {
+  const present = harnesses(env, homeOf(env)).present;
+  const names = ['Claude Code', ...(present.includes('codex') ? ['Codex'] : []), ...(present.includes('kiro') ? ['Kiro'] : [])];
+  return names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
+}
+
+/**
+ * @param {Plan} plan @param {string} [names] the agent harnesses configured, in words
+ * @param {boolean} [root] this process runs as root (Issue #580): the admin layer needs no password
+ */
+export function planLines(plan, names = 'Claude Code, Codex and Kiro', root = false) {
+  const how = root ? '(as root: no password needed)' : '(needs your administrator password, once)';
   /** @type {string[]} */
   const out = [];
-  if (plan.user) out.push('Your settings in Claude Code, Codex and Kiro: ' + plan.user + ' file(s) to write (no password needed)');
+  if (plan.user) out.push('Your settings in ' + names + ': ' + plan.user + ' file(s) to write (no password needed)');
   if (plan.admin === 'absent') {
-    out.push('System-wide protections that no session can switch off: install them (needs your administrator password, once)');
+    out.push('System-wide protections that no session can switch off: install them ' + how);
   } else if (plan.admin === 'differs') {
-    out.push('System-wide protections: ' + plan.admin_count + ' file(s) to update (needs your administrator password, once)');
+    out.push('System-wide protections: ' + plan.admin_count + ' file(s) to update ' + how);
   }
   return out;
 }
@@ -102,7 +118,7 @@ export function install(o, env, io, t = {}) {
   const version = w.npm ? packageVersion(root) : 'this checkout';
   const asking = t.asking ?? interactive();
   const plan = installPlan(!noAdmin, !adminOnly, env, run);
-  const changes = planLines(plan);
+  const changes = planLines(plan, harnessWords(env), !managedRoot(env) && isRoot());
   if (npx) changes.unshift(commandLine(version));
   if (!changes.length && !method) {
     heading(w.npm ? 'mhw ' + version.replace(/^v+/, '') + ' is already installed and up to date' : 'This workstation already matches this checkout', env, io);
@@ -171,7 +187,7 @@ export function install(o, env, io, t = {}) {
   } else {
     io.out(styled('32;1', 'Installation successful!', env, io) + '\n');
   }
-  steps.push(FRESH, ...owner, 'Run `' + cmd + ' status` to see what is installed.');
+  steps.push(FRESH.replace('Claude Code, Codex and Kiro', harnessWords(env)), ...owner, 'Run `' + cmd + ' status` to see what is installed.');
   nextSteps(steps, env, io);
   return failed.length || pending ? 1 : 0;
 }

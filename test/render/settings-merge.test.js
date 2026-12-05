@@ -14,6 +14,7 @@ import { merged, unmerged, jqIndexed, pasteGroup, judgeGroup, dedupe, stampOf, s
   from '../../src/render/settings-merge.js';
 import { JUDGE_ID, JUDGE_PROMPT } from '../../src/render/term-judge.js';
 import { denied, report } from '../../src/render/floor-report.js';
+import { harnessPath } from '../helpers/home.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const POSIX = process.platform !== 'win32';
@@ -65,7 +66,7 @@ function installer(dir, args, extra = {}) {
   const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', '--overlay=none', '--shell-rc=none',
     '--managed-root=' + path.join(dir, 'admin'), ...args], {
     encoding: 'utf8',
-    env: { PATH: process.env.PATH || '', HOME: path.join(dir, 'home'), TMPDIR: path.join(dir, 'tmp'), LANG: 'C', MHW_NODE: process.execPath, ...extra },
+    env: { PATH: harnessPath(), HOME: path.join(dir, 'home'), TMPDIR: path.join(dir, 'tmp'), LANG: 'C', MHW_NODE: process.execPath, ...extra },
   });
   return { code: p.status, out: p.stdout, err: p.stderr };
 }

@@ -100,6 +100,8 @@ function play(c, tree, o = {}) {
   const root = path.join(base, 'root');
   const tmp = path.join(base, 'tmp');
   for (const d of [home, root, tmp]) fs.mkdirSync(d);
+  // A machine that carries Codex and Kiro (#580: install configures only the harnesses it finds).
+  for (const d of ['.codex', '.kiro']) fs.mkdirSync(path.join(home, d));
   const w = { home, root, dir: base, tree };
   const bin = binDir(base, c.stubs || {});
   c.setup?.(w);

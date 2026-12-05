@@ -4,7 +4,10 @@
 // until #496), and its drift is mhw install-admin --check's to report.
 //
 //   node src/render/floor-report.js --settings=FILE --floor-claude=FILE --floor-codex=FILE --floor=FILE
-//        --stamp=STAMP --codex-rules=FILE [--floor-from=TEXT] [--managed-root=DIR] [--cmd=TEXT]
+//        --stamp=STAMP --codex-rules=FILE [--floor-from=TEXT] [--managed-root=DIR] [--cmd=TEXT] [--absent=codex,kiro]
+//
+// --absent names the agent harnesses mhw install found absent (Issue #580): their line says so, and the user
+// layer is complete without their rules file.
 //
 // The Kiro lines are src/render/kiro-permissions.js --mode=report, run in this process between the Codex
 // line and the carrier line, as install.sh's kiro_step ran it; the exit code is its exit code. node: modules only.
@@ -95,16 +98,21 @@ export function report(o, io) {
     nCodexAdmin = codexAdminWords(textOf(mCodex)).filter((l) => codexWords.includes(l)).length;
   }
   const rules = o['--codex-rules'];
+  const absent = (o['--absent'] || '').split(',');
+  const codexAbsent = absent.includes('codex');
   const codexUser = isFile(rules) && isManaged(textOf(rules)) ? 'present' : 'absent';
   io.out('FLOOR   Claude Code: user layer ' + nUser + '/' + nWant + ' rules' + user.note + '; admin layer ' + nAdmin + '/' + nWant + ' rules' + admin.note + '\n');
-  io.out('FLOOR   Codex: user rules file ' + codexUser + '; admin requirements ' + nCodexAdmin + '/' + nCodex + ' prefix rules\n');
+  if (codexAbsent) io.out('FLOOR   Codex: not found on this machine, so no user rules file; admin requirements ' + nCodexAdmin + '/' + nCodex + ' prefix rules\n');
+  else io.out('FLOOR   Codex: user rules file ' + codexUser + '; admin requirements ' + nCodexAdmin + '/' + nCodex + ' prefix rules\n');
   const kiroArgs = ['--mode=report', '--stamp=' + o['--stamp'], '--floor=' + o['--floor']];
   if (o['--floor-from']) kiroArgs.push('--floor-from=' + o['--floor-from']);
   kiroArgs.push('--admin=' + mKiro);
-  const code = kiroMain(kiroArgs, { out: io.out, err: io.err, ...(io.env ? { env: io.env } : {}) });
+  let code = 0;
+  if (absent.includes('kiro')) io.out('FLOOR   Kiro: not found on this machine, so no user permissions.yaml\n');
+  else code = kiroMain(kiroArgs, { out: io.out, err: io.err, ...(io.env ? { env: io.env } : {}) });
   if (nAdmin === nWant && nCodexAdmin === nCodex) {
     io.out('FLOOR   carried by: the admin layer; the user copy stays as a fallback until it is retired (ADR-0016)\n');
-  } else if (nUser !== nWant || codexUser !== 'present') {
+  } else if (nUser !== nWant || (codexUser !== 'present' && !codexAbsent)) {
     io.out('FLOOR   carried by: NO complete layer; run ' + cmd + ' install\n');
   } else if (nAdmin > 0 || nCodexAdmin > 0) {
     io.out('FLOOR   carried by: the user layer; the admin copy is INCOMPLETE (run ' + cmd + ' install)\n');
@@ -116,7 +124,7 @@ export function report(o, io) {
 }
 
 const OPTIONS = new Set(['--settings', '--floor-claude', '--floor-codex', '--floor', '--floor-from', '--stamp', '--codex-rules',
-  '--managed-root', '--cmd']);
+  '--managed-root', '--cmd', '--absent']);
 const REQUIRED = ['--settings', '--floor-claude', '--floor-codex', '--floor', '--stamp', '--codex-rules'];
 
 /**
@@ -134,14 +142,14 @@ export function main(argv, io = {}) {
     const k = at < 0 ? a : a.slice(0, at);
     if (at < 0 || !OPTIONS.has(k) || Object.hasOwn(o, k)) {
       err('usage: ' + PROG + ' --settings=FILE --floor-claude=FILE --floor-codex=FILE --floor=FILE --stamp=STAMP --codex-rules=FILE'
-        + ' [--floor-from=TEXT] [--managed-root=DIR] [--cmd=TEXT]\n');
+        + ' [--floor-from=TEXT] [--managed-root=DIR] [--cmd=TEXT] [--absent=codex,kiro]\n');
       return 2;
     }
     o[k] = a.slice(at + 1);
   }
   if (REQUIRED.some((k) => !o[k])) {
     err('usage: ' + PROG + ' --settings=FILE --floor-claude=FILE --floor-codex=FILE --floor=FILE --stamp=STAMP --codex-rules=FILE'
-      + ' [--floor-from=TEXT] [--managed-root=DIR] [--cmd=TEXT]\n');
+      + ' [--floor-from=TEXT] [--managed-root=DIR] [--cmd=TEXT] [--absent=codex,kiro]\n');
     return 2;
   }
   return report(o, { out, err, platform: io.platform || process.platform });

@@ -303,6 +303,10 @@ export function render(ctx, st) {
   const { t } = ctx;
   fs.mkdirSync(path.join(st, 'home'), { recursive: true });
   fs.mkdirSync(path.join(st, 'bin'), { recursive: true });
+  // The stage renders every harness's form, whatever this machine carries: install-user skips a harness it
+  // finds absent (Issue #580), and the Codex and Kiro admin documents are built from what it renders here, so
+  // the stage home holds both harnesses' directories and the admin layer stays complete.
+  for (const d of ['.codex', '.kiro']) fs.mkdirSync(path.join(st, 'home', d), { recursive: true });
   // The user-layer installer renders every hook file (overlay included) into a throwaway home; reuse, never
   // duplicate. It runs on the node found, by absolute path.
   /** @type {Env} */

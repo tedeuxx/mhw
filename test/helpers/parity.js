@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { throwawayHome, which } from './home.js';
+import { throwawayHome, which, harnessPath } from './home.js';
 
 /**
  * @typedef {{ name: string, args: string[], env?: Record<string, string> }} Case
@@ -74,7 +74,8 @@ export function normalise(text, subs) {
  * @returns {Transcript}
  */
 export function transcript(root, c) {
-  const h = throwawayHome('parity', c.env || {});
+  // Codex and Kiro on PATH, for both sides alike (#580: install configures only the harnesses it finds).
+  const h = throwawayHome('parity', { PATH: harnessPath(), ...(c.env || {}) });
   try {
     const p = spawnSync(process.execPath, [path.join(root, 'bin', 'mhw.js'), ...c.args], {
       env: h.env, cwd: h.dir, encoding: 'utf8', timeout: 120000,
