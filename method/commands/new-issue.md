@@ -100,6 +100,13 @@ asking and open the Issue.
   article?"*). Optional here — the intake lens can run this one itself.
 - **Who is it for, and what should they do differently after reading it?** → `published-voice`'s goal and
   filter: connection with the two personas is the goal, value to them is the filter.
+- **The visual direction, only when the source does not settle it** (mhw#129) → `published-voice` rule
+  30's cover and reflective footer, and the visual brief of `content-publishing` step 4a. **Ask one
+  question at a time, and only the one the source leaves open:** first *"What memory or image opens this
+  piece?"* (the cover), then, if he is still answering, *"What question does it leave with you at the
+  end?"* (the footer and the terminal quotation of rule 28). Record each answer verbatim, like the take.
+  If the source already settles the direction, ask nothing; if he does not answer, the Issue still
+  opens, and the drafting pair raises the gap at the draft rather than inventing an image.
 
 **Two standing owner constraints, both stated by him and both broken at least once:** **one question at a
 time**, and **no multiple choice**. A questionnaire is not an interview — four questions in one message is
