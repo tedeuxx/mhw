@@ -100,6 +100,24 @@ its spelling.
 
 - **A slice:** `gh pr view N --repo OWNER/REPO --json state,mergeCommit` shows `MERGED` and a merge
   commit. No tag or release is expected. Report the merged pull request.
+- **A slice into `rc/next`: close its Issues** (#434). GitHub runs a closing keyword only on a merge
+  into the default branch, so an Issue a slice delivers into `rc/next` would stay open until the release
+  candidate lands. Close it now, only when `baseRefName` is `rc/next`:
+  1. **The Issues are the set `quality-assurance` already selects for the `owner-check:` line**: the
+     PR body's line-anchored `Refs #N` or closing keyword, unioned with the forge's
+     `closingIssuesReferences` (`method/agents/quality-assurance.md`, criterion 11, the selector
+     command). Do not write a second selector. On its `EMPTY:` marker, read the body and name the
+     Issue yourself, or report that the PR references none.
+  2. **The merge commit is the one this merge made**: `mergeCommit.oid` from the read above.
+  3. **For each Issue that is still open**, close it as completed with a one-line comment citing that
+     commit:
+     `gh issue close ISSUE --repo OWNER/REPO --reason completed --comment "Delivered into rc/next by #N, merge commit MERGE_SHA."`
+     Leave open an Issue the verdict says this PR delivers only in part, and say so on it with
+     `gh issue comment`.
+
+  **Never on a merge into `main`.** The release candidate's merge is into the default branch, where
+  closing keywords run themselves, and the slices it carries closed their Issues here already. Commits
+  keep a non-closing `Refs #N`, so no commit closes an Issue on its own.
 - **The release candidate:** do not announce a release until all of these hold:
   1. the pull request is `MERGED` with a merge commit;
   2. the newest run of the version workflow for the pull request's head succeeded
@@ -118,4 +136,5 @@ The rulesets are *written* here; they hold nothing until the owner applies them 
 applied, GitHub refuses a merge whose required statuses are not green, whatever command is used. The
 statuses are only as trustworthy as who can write them: anyone with write access can post a comment the
 workflow accepts, and any workflow of the repository with permission to write statuses can post one
-under the same name. Conditions 8 and 12, and this skill itself, are instructions.
+under the same name. Conditions 8 and 12, the Issue close after a slice merges into `rc/next`, and
+this skill itself, are instructions.

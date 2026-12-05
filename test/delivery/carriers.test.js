@@ -126,3 +126,47 @@ test('the global brief and its renderings carry no rule to run mhw scan (#600)',
     assert.deepEqual(must.match(/^\d+\. /gm), ['1. ', '2. ', '3. ', '4. ', '5. ', '6. ', '7. '], carrier);
   }
 });
+
+// #434: a slice's Issue closes at its merge into rc/next, by the skill's After-the-merge step.
+/** The `## <heading>` section of a Markdown text, CRLF normalised, whitespace collapsed. */
+const sectionOf = (/** @type {string} */ text, /** @type {string} */ heading) => {
+  const body = text.replace(/\r\n?/g, '\n').split('\n## ' + heading)[1];
+  return body === undefined ? '' : body.split('\n## ')[0].split(/\s+/).filter(Boolean).join(' ');
+};
+
+/** @param {string} skill the skill text @param {string} qa the quality-assurance brief text */
+function assertCloseStep(skill, qa) {
+  const after = sectionOf(skill, 'After the merge');
+  const step = after.split('**A slice into `rc/next`: close its Issues** (#434).')[1];
+  assert.ok(step, 'the close step sits in After the merge');
+  const close = step.split('- **The release candidate:**')[0];
+  // The base condition, both ways.
+  assert.ok(close.includes('only when `baseRefName` is `rc/next`'));
+  assert.ok(close.includes('**Never on a merge into `main`.**'));
+  // The Issue set is quality-assurance's selector, reused, and that selector still unions both sources.
+  assert.ok(close.includes('`method/agents/quality-assurance.md`, criterion 11, the selector command'));
+  assert.ok(close.includes('Do not write a second selector.'));
+  assert.ok(!close.includes('scan('), 'no second selector in the skill');
+  const selector = qa.replace(/\r\n?/g, '\n').split('- **The Issues are the ones the PR body references')[1];
+  assert.ok(selector, 'the quality-assurance selector exists');
+  const command = selector.split('```')[1];
+  assert.match(command, /refs\?/);
+  assert.match(command, /closingIssuesReferences\[\]\.number/);
+  assert.match(command, /EMPTY:/);
+  // The close cites the merge commit this merge made.
+  assert.ok(close.includes('`mergeCommit.oid` from the read above'));
+  assert.match(close, /`gh issue close ISSUE --repo OWNER\/REPO --reason completed --comment "[^"`]*merge commit MERGE_SHA[^"`]*"`/);
+  assert.ok(close.includes('keep a non-closing `Refs #N`'));
+}
+
+test('the merge skill closes a slice\'s Issues after its merge into rc/next, citing the merge commit (#434)', () => {
+  const skill = read('method/skills/merge-pull-request/SKILL.md');
+  const qa = read('method/agents/quality-assurance.md');
+  assertCloseStep(skill, qa);
+  assertCloseStep(skill.replace(/\n/g, '\r\n'), qa.replace(/\n/g, '\r\n'));
+  assert.ok(sectionOf(skill, 'What holds this, at its real level')
+    .includes('the Issue close after a slice merges into `rc/next`'), 'stated as an instruction');
+  const route = flat('workspace/README.md');
+  assert.ok(route.includes('After a slice merges into `rc/next`, the executor closes the Issues it delivers, citing the merge commit, by the skill\'s *After the merge* step (#434)'));
+  assert.ok(route.includes('commits therefore keep a non-closing `Refs #N`'));
+});
