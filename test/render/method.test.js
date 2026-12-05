@@ -105,8 +105,8 @@ describe('the source shape', () => {
 // middle path (issuecomment-7445285588): Kiro narrows its shell natively, Codex keeps the read-only sandbox
 // and is handed the pool, Claude Code holds the list by instruction (measured: a Bash(<prefix>:*) agent
 // entry is not honoured). The string checks assert the rule is WRITTEN; the render checks are in 'render'.
-const SM_SHELL = ['gh issue list', 'gh issue view', 'gh pr list', 'gh pr view', 'gh pr checks', 'gh pr diff', 'git log', 'git show',
-  'git ls-remote'];
+// git ls-remote is off the list: --upload-pack=<program> runs a program (#635 lens, measured).
+const SM_SHELL = ['gh issue list', 'gh issue view', 'gh pr list', 'gh pr view', 'gh pr checks', 'gh pr diff', 'git log', 'git show'];
 describe('scrum-master reads the tracker read-only (#437)', () => {
   const BRIEF = src('agents/scrum-master.md');
   test('it is granted reads and a narrowed shell, never Write or Edit, and preloads shell', () => {
@@ -114,7 +114,7 @@ describe('scrum-master reads the tracker read-only (#437)', () => {
     assert.ok(a.tools.includes('Bash'));
     for (const t of ['Write', 'Edit']) assert.ok(!a.tools.includes(t), t);
     assert.deepEqual(a.shell, SM_SHELL);
-    for (const c of a.shell) assert.ok(/^(gh (issue|pr) (list|view|checks|diff)|git (log|show|ls-remote))$/.test(c), c);
+    for (const c of a.shell) assert.ok(/^(gh (issue|pr) (list|view|checks|diff)|git (log|show))$/.test(c), c);
     assert.ok(a.skills.includes('shell'));
     // no other agent declares one
     for (const [name, other] of Object.entries(AGENTS)) if (name !== 'scrum-master') assert.deepEqual(other.shell, [], name);
@@ -122,7 +122,7 @@ describe('scrum-master reads the tracker read-only (#437)', () => {
   test('its brief lists the reads, the per-harness holder and its evidence, and cites the ruling', () => {
     const live = liveText(BRIEF);
     for (const needle of ['**What you may run — the prefixes in your `shell-allowlist:`, and nothing else:**', 'gh issue list --repo',
-      'gh pr view', 'git ls-remote --heads', '**`gh api` is not on the list**', '**What you never run, whatever the spelling:**',
+      'gh pr view', '`git ls-remote` is off the list', '**no option starting `--o`**', '**`gh api` is not on the list**', '**What you never run, whatever the spelling:**',
       '**measured: not accepted** (Claude Code 2.1.337, ADR-0052)', '**you do not query.**', 'issuecomment-7445285588',
       'pool-as-read:', 'read: <each repository you read']) {
       assert.ok(live.includes(needle), needle);
@@ -906,18 +906,31 @@ describe('render', () => {
       assert.equal(bash.autoAllowReadonly, false, name);
       const res = bash.allowedCommands.map((/** @type {string} */ p) => new RegExp(p));
       const allowed = (/** @type {string} */ c) => res.some((/** @type {RegExp} */ r) => r.test(c));
-      for (const c of a.shell) assert.ok(allowed(c + ' --repo o/r --limit 200 --json number,labels'), c);
-      for (const c of ['gh issue edit 1 --repo o/r --add-label x', 'gh issue create --title t', 'gh api repos/o/r/milestones -X POST',
-        'git push origin main', 'gh issue list --repo o/r; gh issue close 1', 'gh issue list > f', 'gh pr view 1 | sh',
-        'xgh issue list', 'gh issue listing', 'gh issue list $(id)']) {
-        assert.ok(!allowed(c), name + ': ' + c);
+      for (const c of a.shell) {
+        assert.ok(allowed(c), c);
+        assert.ok(allowed(c + ' --repo o/r --limit 200 --json number,labels -s open -- x'), c);
       }
-      const [allowRule, denyRule] = doc.permissions.rules;
-      assert.deepEqual([allowRule.capability, allowRule.effect, denyRule.capability, denyRule.effect], ['shell', 'allow', 'shell', 'deny'], name);
-      assert.deepEqual(allowRule.match, a.shell.flatMap((c) => [c, c + ' *']), name);
-      assert.ok(allowRule.exclude.includes('*;*') && allowRule.exclude.includes('*|*') && allowRule.exclude.includes('*>*'), name);
-      assert.deepEqual(denyRule.match, ['*'], name);
-      assert.deepEqual(denyRule.exclude, allowRule.match, name);
+      assert.ok(allowed('git log --max-count=5 --format=%h %s'));
+      // The #635 lens: a read prefix must not auto-approve a program or a file write.
+      const WRITES = ['git log --output=/x/f', 'git log --output /x/f', 'git show --output=/x/f HEAD', 'git log --oneline --output=f',
+        'git ls-remote --upload-pack=mkdir p', 'git ls-remote --heads origin',
+        'gh issue edit 1 --repo o/r --add-label x', 'gh issue create --title t', 'gh api repos/o/r/milestones -X POST',
+        'git push origin main', 'gh issue list --repo o/r; gh issue close 1', 'gh issue list > f', 'gh pr view 1 | sh',
+        'xgh issue list', 'gh issue listing', 'gh issue list $(id)', 'gh issue list  --repo o/r'];
+      for (const c of WRITES) assert.ok(!allowed(c), name + ': ' + c);
+      // V3, read the documented way: deny wins over allow; a glob '*' matches any run of characters.
+      const glob = (/** @type {string} */ g) => new RegExp('^' + g.split('*').map((p) => p.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[\\s\\S]*') + '$');
+      const hits = (/** @type {any} */ r, /** @type {string} */ c) => r.match.some((/** @type {string} */ g) => glob(g).test(c))
+        && !(r.exclude || []).some((/** @type {string} */ g) => glob(g).test(c));
+      const v3 = (/** @type {string} */ c) => {
+        const effects = doc.permissions.rules.filter((/** @type {any} */ r) => hits(r, c)).map((/** @type {any} */ r) => r.effect);
+        return effects.includes('deny') ? 'deny' : effects.includes('allow') ? 'allow' : 'none';
+      };
+      for (const c of a.shell) assert.equal(v3(c + ' --repo o/r --json number'), 'allow', c);
+      // V3 splits a compound command and parses spacing itself, so those two shapes are 2.x-only checks here.
+      for (const c of WRITES.filter((w) => !w.includes(';') && !w.includes('  '))) assert.equal(v3(c), 'deny', name + ' V3: ' + c);
+      assert.deepEqual(doc.permissions.rules.map((/** @type {any} */ r) => [r.capability, r.effect]),
+        [['shell', 'allow'], ['shell', 'deny'], ['shell', 'deny']], name);
     }
   });
 

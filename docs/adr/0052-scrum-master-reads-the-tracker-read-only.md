@@ -38,9 +38,12 @@ the agent harness can narrow it natively.
 
 1. **Bash plus a source-level `shell-allowlist`, rendered per agent harness (chosen, the middle path).**
    - **Kiro:** the agent file carries the CLI 2.x `toolsSettings.execute_bash` (`allowedCommands`, one
-     anchored pattern per prefix refusing `; & | < > $` backtick, parentheses, braces and line breaks;
-     `denyByDefault: true`; `autoAllowReadonly: false`) and a V3 `permissions` block (allow the prefixes
-     with the same characters excluded; deny every other shell command). A V3 engine skips an agent
+     anchored pattern per prefix whose arguments are single-space-separated tokens free of `; & | < > $`,
+     backtick, parentheses, braces and line breaks, none an option starting `--o`; `denyByDefault: true`;
+     `autoAllowReadonly: false`) and a V3 `permissions` block (allow the prefixes with those characters
+     and `* --o*` excluded; deny every other shell command; deny any command carrying a refused character
+     or a `--o` option). The 2.x refusal is built into the token because the 2.x engine's regex has no
+     lookahead. A V3 engine skips an agent
      carrying 2.0 fields with no `permissions` block (ADR-0036), so both are rendered.
    - **Claude Code:** plain `Bash`; the list is an instruction. A narrowed agent entry was measured and
      is not honoured (below).
@@ -61,7 +64,7 @@ the agent harness can narrow it natively.
 
 Option 1. `method/agents/scrum-master.md` declares `tools: "Read, Grep, Glob, Bash"`, a
 `shell-allowlist` of `gh issue list`, `gh issue view`, `gh pr list`, `gh pr view`, `gh pr checks`,
-`gh pr diff`, `git log`, `git show` and `git ls-remote`, and preloads `shell`. `gh api` is not on the
+`gh pr diff`, `git log` and `git show`, and preloads `shell`. `gh api` is not on the
 list, so the milestone description (the order of record) is handed to it. The renderer
 (`src/render/method.js`) accepts the field only beside `Bash` and only as plain lower-case words. The
 `orchestration` skill's loop-mode contract gains rule 8: dispatch `scrum-master` with the repositories,
@@ -88,33 +91,52 @@ grants the prefix: it behaves as plain `Bash`.** One build, one machine, one mod
 part of the suite. A later build that honours the entry would let the renderer write it; the field
 already carries the prefixes.
 
+### The #635 lens finding: a read prefix that runs a program or writes a file
+
+The first rendering of this record auto-approved, on Kiro, more than reads. Measured by the
+`agents-lead` lens of PR #635: its `git ls-remote` pattern accepted
+`git ls-remote --upload-pack=<program> <path>`, which ran the program (`--upload-pack=mkdir` created a
+directory), and its `git log` and `git show` patterns accepted `--output=<file>`, which writes a file. On
+Kiro an `allowedCommands` match runs without a prompt, so those spellings went from asked to approved:
+the permissive direction. Fixed by dropping `git ls-remote` from the list (branch names come from
+`gh pr list --json headRefName`) and by refusing every option starting `--o` in both Kiro forms; git
+2.52.0 rejects `-o` and the abbreviation `--out=` for `git log`, so `--output` has no shorter spelling
+there. The remaining prefixes' own flags were read from `gh` help: none writes a file (`--web` opens a
+browser). **What this does not cover:** a diff driver or `textconv` program that the repository's own
+configuration names runs on `git log -p` and `git show`, as it does for every git read; that is
+configuration, not an argument the agent passes.
+
 ### Evidence level per agent harness
 
 | agent harness | what holds the list | evidence |
 |---|---|---|
-| Kiro | `toolsSettings.execute_bash` (`denyByDefault`) and the V3 `permissions` deny | **documented** ([CLI 2.x reference](https://kiro.dev/docs/cli/2x-reference.md), [Permissions](https://kiro.dev/docs/permissions.md)), rendered and tested; no Kiro build ran it |
+| Kiro | `toolsSettings.execute_bash` (`denyByDefault`) and the V3 `permissions` denies | the settings' meaning is **documented** ([CLI 2.x reference](https://kiro.dev/docs/cli/2x-reference.md), [Permissions](https://kiro.dev/docs/permissions.md)); the rendered patterns are **tested** against write and program spellings with JavaScript's regex engine, not Kiro's; **no Kiro build ran them**, so the narrowing is rendered, not enforced-measured |
 | Claude Code | nothing; an instruction. The deny floor and the baseline's `gh api` write rules still stand | **measured: not accepted** (2.1.337, above) |
 | Codex | the read-only sandbox; the agent does not query | sandbox **documented**; the orchestrator's hand-off is an instruction |
 
 **The four-reason test, re-run as the brief requires.** Reason 2 (a fresh context is wanted) still
 holds. The capability argument the owner overrode in #375 returns on Claude Code only, where the profile
-can mechanically reach every write a `Bash`-holding persona reaches; on Kiro the documented narrowing
-holds it, and on Codex the sandbox does.
+can mechanically reach every write a `Bash`-holding persona reaches. On Kiro it is held by a rendered
+narrowing whose meaning is documented and which no Kiro build has run, and on Codex by the sandbox.
 
 ## Consequences
 
 - Good: the pool is read where it lives on Claude Code and Kiro; a record names the queries it ran, so a
   truncation can be checked.
-- Good: Codex keeps the read-only sandbox, and Kiro narrows the shell natively.
+- Good: Codex keeps the read-only sandbox, and Kiro's agent file carries a native narrowing (documented,
+  not run on a Kiro build).
 - Bad: on Claude Code `scrum-master` can mechanically create, edit, label and close Issues, assign
   milestones and comment; only its brief says it does not. `/sprint-planning` and
   `agents-configuration` used its empty grant as the reason a planning dispatch could not leak
   placement; that reason now holds on Kiro and Codex and not on Claude Code, and both say so.
 - Bad: on Codex the pool is still handed in by the orchestrator, so the omission the PRD names remains
   there, bounded by rule 8's instruction to run the brief's queries unedited.
-- Bad: on Kiro a command carrying a refused character (a `--jq` program with `|`, for one) is denied, so
-  the agent reads `--json` output and ranks it itself. `git log --output=<file>` would still write a
-  file through an allowed prefix; the brief forbids it.
+- Bad: on Kiro, as rendered, a command carrying a refused character (a `--jq` program with `|`, for
+  one) or an option starting `--o` (`--oneline` included) is denied, so the agent reads `--json` output,
+  uses `--format=…`, and ranks the JSON itself. That the V3 engine applies the third deny rule to such a
+  command is the documented deny-overrides rule, not a measurement.
+- Bad: on Claude Code, where nothing narrows the shell, `git log --output=<file>` still writes a file;
+  the brief forbids it.
 - Bad: the profile's reads leave no trace in the tracker.
 
 ## Links

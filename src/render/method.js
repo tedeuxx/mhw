@@ -687,14 +687,23 @@ export function kiroAgent(a, name, stamp, kiroSkills, platform, resource = null)
   if (a.shell.length) {
     // #437: the CLI 2.x form (regex, denyByDefault) and the V3 form (glob rules, deny overrides allow);
     // a V3 engine skips an agent carrying 2.0 fields without a permissions block (ADR-0036).
-    const re = (/** @type {string} */ c) => '^' + c + '( [^;&|<>$`(){}\\n\\r]*)?$';
+    // Each argument is one token free of the refused characters, and no option may start with "--o": that
+    // refuses git log/show --output=<file>, which writes a file through a read prefix (#635 lens). The
+    // 2.x engine is Rust's regex crate, which has no lookahead, so the refusal is built into the token.
+    const x = ' ;&|<>$`(){}\\n\\r';
+    const token = '(?:[^-' + x + '][^' + x + ']*|-[^-' + x + '][^' + x + ']*|--?|--[^o' + x + '][^' + x + ']*)';
+    const re = (/** @type {string} */ c) => '^' + c + '( ' + token + ')*$';
     const globs = a.shell.flatMap((c) => [c, c + ' *']);
+    const refused = [...KIRO_REFUSED.map((c) => '*' + c + '*'), '* --o*'];
     doc.set('toolsSettings', new Map([['execute_bash', new Map(/** @type {Array<[string, unknown]>} */ ([
       ['allowedCommands', a.shell.map(re)], ['denyByDefault', true], ['autoAllowReadonly', false]]))]]));
+    // V3: allow the prefixes; deny every other command; and deny, by construction, a command carrying a
+    // refused character or a "--o" option, which the first rule's exclude would otherwise leave to the
+    // engine's unmeasured default.
     doc.set('permissions', new Map([['rules', [
-      new Map(/** @type {Array<[string, unknown]>} */ ([['capability', 'shell'], ['match', globs],
-        ['exclude', KIRO_REFUSED.map((c) => '*' + c + '*')], ['effect', 'allow']])),
+      new Map(/** @type {Array<[string, unknown]>} */ ([['capability', 'shell'], ['match', globs], ['exclude', refused], ['effect', 'allow']])),
       new Map(/** @type {Array<[string, unknown]>} */ ([['capability', 'shell'], ['match', ['*']], ['exclude', globs], ['effect', 'deny']])),
+      new Map(/** @type {Array<[string, unknown]>} */ ([['capability', 'shell'], ['match', refused], ['effect', 'deny']])),
     ]]]));
   }
   if (a.excluded.length) {
