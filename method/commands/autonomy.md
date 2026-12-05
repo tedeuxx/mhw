@@ -386,7 +386,9 @@ Follow `/agents-configuration`. Nothing here relaxes it:
   `mhw worklog` left the CLI.)* Write the event and its `usage` with the `worklog` skill, which reads the
   agent harness's own session log, and publish only through the existing file-backed Issue-comment
   route. This is an instruction, not automatic capture; unknown runtime or plugin evidence stays
-  unknown, and `dispatch-metrics` remains a separate instrument.
+  unknown, and `dispatch-metrics` remains a separate instrument. **Whatever else is in use, record
+  `usage` on each Issue you dispatch work for** (mhw#556): the `orchestration` skill's *Record usage on
+  each Issue you dispatched work for* says when, and which Issue carries the session total.
 - `product-lead` on reader-facing copy, long-form prose included — it holds the copy lens since
   `marketing-lead` merged into it (2026-08-04), and its **truth findings block**. ~~**Nothing enforces this
   dispatch** — no check, job or hook — so an undispatched lens fails silently. Where the repo's guide

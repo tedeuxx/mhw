@@ -1,6 +1,6 @@
 ---
 name: "orchestration"
-description: "Apply three main-session rules — the review a merge request gets for its type, what a loop mode may never change, how to ask the owner, and what the owner reads before a content merge (preview mode, never a Claude Artifact). Use when routing or asking. Use before dispatching a review, before any pool query or rite, and before any question, decision or action you put to the owner. Not for the state machine (see agents-configuration) or escalation's argument (see engineering-standards)."
+description: "Apply three main-session rules — the review a merge request gets for its type, what a loop mode may never change, how to ask the owner, and what the owner reads before a content merge (preview mode, never a Claude Artifact). Use when routing or asking. Use before dispatching a review, before any pool query or rite, and before any question, decision or action you put to the owner. Use when work you dispatched on an Issue ends, to record its usage on that Issue. Not for the state machine (see agents-configuration) or escalation's argument (see engineering-standards)."
 purpose: "keep the review routing, the loop-mode contract and the ask rules in the method that every project installs, so a project's root brief does not have to carry them and no method file points at a block a project may delete"
 ---
 
@@ -204,6 +204,28 @@ brief is the floor: where the two ever differ, follow the stricter. Language and
 from the owner overlay. The argument behind the escalation standard is in `engineering-standards`;
 how this loop applies it is in `agents-configuration`.
 
+## Record usage on each Issue you dispatched work for
+
+**Commandment 8 (mhw#556): every Issue you dispatch work for gets one worklog event carrying `usage`,
+posted by you.** When the work you dispatched on an Issue ends in this session (its merge request merged
+or sent back, the Issue handed off, or the session ending with the Issue still open), record it with the
+`worklog` skill: read the usage from your agent harness's own session log, write the event with persona
+`orchestrator`, check it, and post it on that Issue. `mhw worklog prepare-event`, which the Issue's
+acceptance criterion names, left the CLI at mhw#594; the `worklog` skill replaced it. A dispatched agent
+records nothing: on Claude Code its consumption is already in your session's log, and on Codex and Kiro
+it is not attributable.
+
+**One session total, on one Issue, never split.** The harness reports a running total for the whole
+session, so the total goes on one Issue only: the one the session was opened for or, when it was opened
+for none, the last Issue whose work ends in it, read when that work ends. Every other Issue you
+dispatched work for in the same session gets its event with `usage_provenance: unavailable` and every
+number null, and its `evidence` names the Issue that carries the total. Here `unavailable` means that no
+number is attributable to that Issue. Never divide a total between Issues by guess, and never post the
+same total twice.
+
+**Nothing makes you do this.** It is an instruction: no hook, check or gate reads whether an Issue got
+its event, and a missing one shows only as partial usage coverage when the Issue's consumption is summed.
+
 ## What holds these rules
 
 **Nothing mechanical. All three sections are instructions**, held by review: no hook, permission rule
@@ -217,4 +239,4 @@ read. Other phrasings pass. It also asserts that the sentence on reporting a `co
 published is in *How to ask the owner*, and that `content-publishing` steps 9 and 10 carry the
 definition and the order (mhw#238). It also pins the clauses of *Before the gate* here, the matching
 clauses in `autonomy`, `quality-assurance` and `product-lead`, and the rendered skill in the Claude
-Code, Codex and Kiro carriers (mhw#197). It pins the clauses of *the head the builder reported* and the matching clause in each builder brief (mhw#439). It asserts the rules are *written*, never that a session followed them.
+Code, Codex and Kiro carriers (mhw#197). It pins the clauses of *the head the builder reported* and the matching clause in each builder brief (mhw#439). A second test pins the clauses of *Record usage on each Issue you dispatched work for* and the pointers to it in `worklog` and `autonomy` (mhw#556). It asserts the rules are *written*, never that a session followed them.

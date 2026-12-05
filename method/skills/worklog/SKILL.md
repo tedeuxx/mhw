@@ -17,10 +17,16 @@ the workstation repository. Since mhw#594 nothing else produces the event: `mhw 
 agent does not record usage; its consumption is in the main session's log already (Claude Code) or is not
 attributable (Codex, Kiro). **One `usage` object per run** (`run_id`) on an Issue, on the event that ends
 the run's work there: a `checkpoint`, a `handoff` or the `outcome`. Never on `implementation_start`.
+**An orchestrating session records one event on each Issue it dispatched work for** (mhw#556); when, and
+which Issue carries the session total, is the `orchestration` skill's *Record usage on each Issue you
+dispatched work for*.
 
 **What the numbers are.** Each harness reports a running total for the whole session. So the record is
 what the session consumed up to the moment you read it. If one session worked on more than one Issue,
-record the total on the Issue it was opened for and say so in `evidence`; never split a total by guess.
+record the total on the Issue it was opened for (when it was opened for none, on the last Issue whose
+work ends in it) and say so in `evidence`; never split a total by guess.
+Each other Issue gets its event with `usage_provenance: unavailable` and every number null, naming in
+`evidence` the Issue that carries the total.
 A number the harness did not show is never estimated and never written as zero:
 `usage_provenance` is then `unavailable` and every number is null.
 
