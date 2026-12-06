@@ -142,25 +142,30 @@ function assertCloseStep(skill, qa) {
   const close = step.split('- **The release candidate:**')[0];
   // The base condition, both ways.
   assert.ok(close.includes('Run this only when `baseRefName` is the integration branch:'));
-  assert.ok(close.includes('**The release candidate\'s merge closes nothing, so never run this on a merge into `main`.**'));
-  assert.ok(close.includes('This step is the only close.'));
+  assert.ok(close.includes('**Never run this on a merge into `main`, and do not count on that merge to close a slice\'s Issue.**'));
+  assert.ok(close.includes('The release candidate\'s body carries no closing keyword (`closingIssuesReferences` was `[]` on #468, #461 and #451), and commits use `Refs #N` by convention.'));
+  assert.ok(close.includes('A stray closing keyword in a commit message still closes its Issue when the release candidate merges, so this step is the close a slice relies on, not the only possible one.'));
+  assert.ok(!/candidate.s merge closes nothing|is the only close\./.test(close), 'no claim that the RC merge closes nothing');
   assert.ok(!/closing keywords run themselves/.test(close));
   // The Issue set is the verdict's closes: line at the merged head, never the body.
   assert.ok(close.includes('**The Issues are exactly the `closes:` line of the `APPROVE-AND-MERGE` verdict at the merged head**, the verdict whose `head:` line equals the `headRefOid` the merge was pinned to.'));
   assert.ok(close.includes('With no `closes:` line, close nothing and report that.'));
   assert.ok(close.includes('Never widen the set from the PR body'));
   assert.ok(close.includes('An Issue the selector returns and `closes:` does not name stays open'));
+  assert.ok(close.includes('it is not declared delivered on the gate\'s `closes:` line'));
   assert.ok(!close.includes('scan('), 'no selector of its own in the skill');
   assert.ok(!/delivers only in part/.test(close), 'no partial-delivery exception');
   // Only open Issues, as completed, citing the merge commit this merge made.
   assert.ok(close.includes('`mergeCommit.oid` from the read above'));
   assert.ok(close.includes('**For each Issue on the `closes:` line that is still open**'));
   assert.match(close, /`gh issue close ISSUE --repo OWNER\/REPO --reason completed --comment "[^"`]*merge commit MERGE_SHA[^"`]*"`/);
+  assert.ok(close.includes('"Delivered into INTEGRATION_BRANCH by #N'));
   // The gate writes the line on such a slice, with only the Issues it verified delivered.
   const shape = qa.replace(/\r\n?/g, '\n').split(/\s+/).join(' ');
   assert.ok(shape.includes('**On a slice into the declared integration branch (`rc/next` here), write the line although the forge closes nothing (#434).**'));
   assert.ok(shape.includes('Name on `closes:` the Issues you verified this PR delivers at this head, and only those'));
-  assert.ok(shape.includes('closes: <every Issue number this PR will close, space-separated'));
+  assert.ok(shape.includes('closes: <every Issue number this PR delivers, space-separated'));
+  assert.ok(shape.includes('A stray closing keyword in a commit message still closes its Issue when the release candidate merges'));
 }
 
 test('the merge skill closes a slice\'s Issues after its merge into rc/next, citing the merge commit (#434)', () => {
@@ -172,8 +177,8 @@ test('the merge skill closes a slice\'s Issues after its merge into rc/next, cit
     .includes('the Issue close after a slice merges into the integration branch'), 'stated as an instruction');
   const route = flat('workspace/README.md');
   assert.ok(route.includes('After a slice merges into `rc/next`, the executor closes the Issues on the gate verdict\'s `closes:` line, citing the merge commit, by the skill\'s *After the merge* step (#434).'));
-  assert.ok(route.includes('commits keep a non-closing `Refs #N`, and the release candidate\'s merge closes nothing'));
+  assert.ok(route.includes('the release candidate\'s body carries none, and commits keep a non-closing `Refs #N` by convention, so that step is the close a slice relies on (a stray closing keyword in a commit message still closes its Issue when the release candidate merges).'));
   const status = liveOf('method/commands/autonomy.md').split(/\s+/).join(' ');
-  assert.ok(status.includes('until someone closes the Issue by hand: the release candidate\'s merge closes nothing'));
+  assert.ok(status.includes('until someone closes the Issue by hand. The release candidate\'s merge does not close it: its body carries no closing keyword, and commits use `Refs #N` by convention (a stray closing keyword in a commit message would still close its Issue then).'));
   assert.ok(!status.includes('until the release candidate lands'), 'no RC-merge fallback in live text');
 });

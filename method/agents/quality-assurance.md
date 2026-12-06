@@ -421,7 +421,7 @@ Required shape, because the reader is a record and not only a person:
 APPROVE-AND-MERGE   ← or APPROVE-PENDING-HUMAN, or APPROVE-EXECUTOR-BLOCKED, or REQUEST-CHANGES
 head: <the headRefOid you reviewed>
 owner-check: none   ← or exactly one live act the owner should do after the merge; ALWAYS present, line 4
-closes: <every Issue number this PR will close, space-separated — omit the line if it closes none>
+closes: <every Issue number this PR delivers, space-separated — omit the line if it delivers none>
 authorization: <URL of the owner's own comment> — <the criterion or hold it discharges, and for which head>
                 ← one line per owner authorization the verdict relies on; omit when it relies on none
 
@@ -477,8 +477,9 @@ closes nothing (#434).** A closing keyword runs only on a merge into the default
 references with `Refs #N`, so the forge's set is `[]` there and the comparison above will differ by
 design. Name on `closes:` the Issues you verified this PR delivers at this head, and only those: an
 Issue the body references without the PR delivering it stays off the line. After the merge, the
-`merge-pull-request` skill closes exactly these Issues, so the line is the only input that closes a
-slice's Issue.
+`merge-pull-request` skill closes exactly these Issues, so the line is the input a slice's Issue
+closes by. (A stray closing keyword in a commit message still closes its Issue when the release
+candidate merges; the forge's set above does not show it, because it reads only the PR body.)
 
 **Why a declared line and not "the verdict mentions #N".** Measured on the live instance: PR #356 closed
 Issue #355 with nothing #355 asked for built, and **both** gatekeeper verdicts on that PR contain the

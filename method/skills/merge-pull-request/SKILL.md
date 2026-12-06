@@ -101,8 +101,8 @@ its spelling.
 - **A slice:** `gh pr view N --repo OWNER/REPO --json state,mergeCommit` shows `MERGED` and a merge
   commit. No tag or release is expected. Report the merged pull request.
 - **A slice into the declared integration branch (`rc/next` here): close the Issues it delivered**
-  (#434). GitHub runs a closing keyword only on a merge into the default branch, so nothing else
-  closes them. Run this only when `baseRefName` is the integration branch:
+  (#434). GitHub runs a closing keyword only on a merge into the default branch, so the slice merge
+  closes nothing. Run this only when `baseRefName` is the integration branch:
   1. **The Issues are exactly the `closes:` line of the `APPROVE-AND-MERGE` verdict at the merged
      head**, the verdict whose `head:` line equals the `headRefOid` the merge was pinned to. The gate
      writes that line with the Issues it verified delivered (the `quality-assurance` brief, the
@@ -110,16 +110,18 @@ its spelling.
      the PR body: a `Refs #N` there may name an Issue the PR does not deliver.
   2. **You may cross-check it** with the gate's owner-check Issue selector (criterion 11 of the
      `quality-assurance` brief). An Issue the selector returns and `closes:` does not name stays
-     open; comment on it with `gh issue comment` that this PR referenced it without delivering it.
+     open; comment on it with `gh issue comment` that this PR referenced it but it is not declared
+     delivered on the gate's `closes:` line.
   3. **The merge commit is the one this merge made**: `mergeCommit.oid` from the read above.
   4. **For each Issue on the `closes:` line that is still open**, close it as completed with a
      one-line comment citing that commit:
-     `gh issue close ISSUE --repo OWNER/REPO --reason completed --comment "Delivered into rc/next by #N, merge commit MERGE_SHA."`
+     `gh issue close ISSUE --repo OWNER/REPO --reason completed --comment "Delivered into INTEGRATION_BRANCH by #N, merge commit MERGE_SHA."`
 
-  **The release candidate's merge closes nothing, so never run this on a merge into `main`.** Commits
-  carry only `Refs #N` and the release candidate's body carries no closing keyword, so its merge
-  closes no Issue (`closingIssuesReferences` was `[]` on #468, #461 and #451). This step is the only
-  close.
+  **Never run this on a merge into `main`, and do not count on that merge to close a slice's Issue.**
+  The release candidate's body carries no closing keyword (`closingIssuesReferences` was `[]` on
+  #468, #461 and #451), and commits use `Refs #N` by convention. A stray closing keyword in a commit
+  message still closes its Issue when the release candidate merges, so this step is the close a slice
+  relies on, not the only possible one.
 - **The release candidate:** do not announce a release until all of these hold:
   1. the pull request is `MERGED` with a merge commit;
   2. the newest run of the version workflow for the pull request's head succeeded
