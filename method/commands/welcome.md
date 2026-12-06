@@ -59,6 +59,12 @@ Each card shows a command as Claude Code and Kiro type it; in Codex, type `$` in
 
 **Example:** `/blueprint export`
 
+### `/cleanup`
+
+**What it is for:** the worktrees and local branches that merged slices leave behind are cleared under one confirmation, and nothing that is not proven merged, or that would lose a file, is touched.
+
+**Example:** `/cleanup`
+
 ### `/handoff`
 
 **What it is for:** a session can be continued in a fresh one without losing its anchor or publishing anything.

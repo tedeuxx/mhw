@@ -90,6 +90,11 @@ of the problem each one solves, and aligned with the owner one item at a time.
   acting, and reports sizes, never contents.
 - **Owner's answer:** all classes, against the recommendation to start with git only. The single
   confirmation and the proof per item are therefore mandatory.
+- **Built, git classes ([#435](https://github.com/tedeuxx/mhw/issues/435)):** the `/cleanup` command
+  scans merged worktrees and merged local branches, and removes them under one confirmation with the
+  proof of section 2.1 ([ADR-0054](adr/0054-the-method-removes-local-git-paths-proven-merged.md),
+  proposed). Tool caches, container images and old backups are not built yet. *Written and tested*;
+  not installed.
 
 ## 3. The delivery loop
 
