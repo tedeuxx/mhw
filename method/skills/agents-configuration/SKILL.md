@@ -101,7 +101,8 @@ execution. The fleet executes (the leads consolidate one demand → `developer` 
 `quality-assurance` gates it); `product-lead` guards that the flow is *honest* (tracked,
 ~~WIP-respected~~ one issue per worktree, the gate serial — struck 2026-10-19, #216). What has no other owner is the loop **as a system**:
 
-1. **Cadence & flow** — thin vertical slices bounded by file overlap, finish-through-merge. Not "is
+1. **Cadence & flow** — thin vertical slices ~~bounded by file overlap~~ (a shared file bars no
+   parallel slice since #438; the later one merges its base and re-runs every gate), finish-through-merge. Not "is
    each slice tracked" (`product-lead`'s bookkeeping) but "is the loop *shaped* so work flows — is
    the human's residual small, and does the slice boundary fall where the human's attention is
    actually worth spending?" A loop that asks the human on in-pattern work is a **design defect**,
@@ -1961,8 +1962,9 @@ action before ending the turn, or say plainly that there is none.
    re-permits. **Nothing enforces any of it**: `wip-guard.sh` is deleted and `gh pr create` is
    allowlisted in both settings layers, so nothing observes how many slices are open, and nothing
    holds the serial gate either.
-   **Integrate the trunk before requesting review** if it has moved — rebase onto the current trunk
-   before the gate (*The loop-mode contract*, rule 6). ~~**Integrate `main` before requesting review** if
+   **Integrate the trunk before requesting review** if it has moved — ~~rebase onto the current trunk
+   before the gate~~ merge the current trunk into the branch, keep both sides and re-run every gate
+   before review (*The loop-mode contract*, rule 6; amended 2026-12-06, #438). ~~**Integrate `main` before requesting review** if
    `main` has moved.~~
 3. **Develop locally**, against whatever backing services the repo actually has — see `/ci` and `/provisioning`.
 4. **Validate locally**: run the repo's **functional regression** and self-verify the gates (lint,
@@ -2119,8 +2121,9 @@ is `wip:` in `docs/loop-mode.md` (`2` at the time of writing), development paral
 owner rulings, 2026-09-10).~~ **Struck 2026-10-19 (#216).** The owner retired the numeric count that
 replaced WIP=1, choosing that over keeping the count or moving it to the gate, in his words as
 recorded on the Issue: *«o wip nao sei pq continua em pé. ja alinhamos paralelismo por issue baseado em git worktrees há algum tempo.»* **The rule now:
-one issue, one git worktree, any number at once; the review gate stays serial; rebase onto the
-current trunk before the gate; remove a slice's worktree after its merge** (*The loop-mode contract*
+one issue, one git worktree, any number at once; the review gate stays serial; ~~rebase onto the
+current trunk before the gate~~ merge the current trunk in, keep both sides and re-run every gate
+before review (#438); remove a slice's worktree after its merge** (*The loop-mode contract*
 in the `orchestration` skill, rules 5 to 7). The mode record no longer carries the count. The count
 had already drifted — one repository's record said `1` while two said `2` — and on 2026-10-19 a
 session held back a slice on the stale value (both as #216's body reports them), which is what a number nobody enforces costs. **Everything
@@ -2328,8 +2331,9 @@ and since #383 neither of them has one.
 **Since #216 (2026-10-19) each object has its own instruction, and neither is a count.** The working
 tree is protected by **one issue, one worktree** — a slice never shares a checkout, which closes the
 2026-08-28 class by construction as long as the rule is followed. The merge queue is protected by the
-**serial gate and rebase-before-gate** — one merge request in review at a time, rebased onto the
-current trunk. Both are instructions; nothing enforces either.
+**serial gate and ~~rebase-before-gate~~ merge-base-before-gate** — one merge request in review at a
+time, ~~rebased onto the current trunk~~ with the current trunk merged in, both sides kept and every
+gate re-run on the merged head (#438). Both are instructions; nothing enforces either.
 
 ## Using this skill
 

@@ -379,7 +379,8 @@ Follow `/agents-configuration`. Nothing here relaxes it:
   restatement.~~ **Struck 2026-10-19 (#216, the owner's decision): no count bounds development. One
   issue, one git worktree, each on its own branch, and any number of them at once; remove a slice's
   worktree after its merge.** The review gate stays serial: one merge request in review at a time, and
-  rebase onto the current trunk before the gate (the `orchestration` skill, *The loop-mode contract*,
+  ~~rebase onto the current trunk before the gate~~ the later merge request merges its base, keeps both
+  sides and re-runs every gate before review (#438; the `orchestration` skill, *The loop-mode contract*,
   rules 5 and 6). ~~and note the guard enforcing it may lag the rule (`product-lead` carries the
   caveat)~~ ~~**Struck 2026-09-26 (#521): `wip-guard.sh` was deleted at #383, so there is no guard to
   lag; nothing enforces the bound.**~~ Nothing enforces the serial gate either; it is an instruction.

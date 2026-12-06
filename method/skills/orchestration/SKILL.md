@@ -146,9 +146,16 @@ record and this contract disagree, this contract wins and the disagreement is a 
    The next goes to the gate only after the previous one merged or was sent back. *(Struck 2026-10-19,
    #216, the owner's decision: the numeric work-in-progress ceiling is retired; the serial gate is
    not.)*
-6. **Rebase onto the current trunk before the gate.** Ask *has the trunk moved since the head I
-   attested?*, not only *does a named branch overlap?*. The author resolves conflicts at merge-request
-   time.
+6. ~~**Rebase onto the current trunk before the gate.**~~ **The later merge request merges its base,
+   keeps both sides and re-runs every gate before review.** Ask *has the trunk moved since the head I
+   attested?*, not only *does a named branch overlap?*. Shared files do not bar parallel development:
+   when a sibling slice merged first, the later branch merges the current trunk into itself with a real
+   merge commit, resolves each conflict by keeping the intent of both sides, and re-runs every gate
+   (the tests, the CI checks and the review) on the merged head before it goes to review. The re-run is
+   what catches a semantic coupling that no textual conflict shows. The author resolves conflicts at
+   merge-request time. *(Amended 2026-12-06, #438: a merge, not a rebase, because a rebased branch
+   needs a force-push and the history a reviewer read; the owner chose maximal parallelism, PRD
+   section 3.2.)*
 7. **The sequence inside an iteration is the machine's.** `scrum-master` proposes, the orchestrator
    opens a worktree per slice and dispatches, and there is no per-item approval. Remove a slice's
    worktree after its merge.

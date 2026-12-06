@@ -228,11 +228,27 @@ describe('orchestration owns the blocks', () => {
     const section = orchestrationSection('The loop-mode contract');
     for (const clause of ['never a permission rule', 'the permission floor', 'the gate and its lenses', 'head-scoped verdicts', 'only-the-owner-opens-work',
       '(`sp:N` in both modes)', "the routing labels or the container's existence", '`content` has no second mode', 'never on an empty pool',
-      'Development parallelises; review does not.', 'Rebase onto the current trunk before the gate.', '`docs/loop-mode.md`', 'this contract wins',
+      'Development parallelises; review does not.', 'The later merge request merges its base, keeps both sides and re-runs every gate before review.', '`docs/loop-mode.md`', 'this contract wins',
       'One issue, one git worktree; no count bounds development.', 'At most one merge request is in review at a time',
       "Remove a slice's worktree after its merge."]) {
       assert.ok(section.includes(clause), clause);
     }
+  });
+  test('shared files bar no parallel slice; the later one merges its base and review stays serial', () => {
+    // Issue #438 (PRD section 3.2, the owner's answer: maximal parallelism).
+    const contract = liveText(ORCHESTRATION);
+    for (const clause of ['merges the current trunk into itself with a real merge commit', 'keeping the intent of both sides',
+      're-runs every gate', 'on the merged head before it goes to review', 'Shared files do not bar parallel development']) {
+      assert.ok(contract.includes(clause), clause);
+    }
+    const sm = liveText(src('agents/scrum-master.md'));
+    for (const clause of ['shared files no longer bar a selection between the drain\'s own slices', 'both go into the set',
+      '**Review stays serial**', '`shared-files:` is a note for that merge, not a criterion']) {
+      assert.ok(sm.includes(clause), clause);
+    }
+    // The retired rule may survive only inside a struck span, anywhere in the method.
+    const retired = /prefer a smaller set over a colliding one|An item you cannot clear on this criterion does not go into the set|rebase onto the current trunk|rebase-before-gate|non-collision: </gi;
+    assert.deepEqual(hitsIn(retired, unstruckParagraphs), [], 'a method file still states the retired collision or rebase rule');
   });
   test('no method file reads the retired wip count', () => {
     // Issue #216 (owner, 2026-10-19): the numeric work-in-progress ceiling is retired. The record's field may

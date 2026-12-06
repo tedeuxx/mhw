@@ -229,7 +229,8 @@ emit** — never a target, and never a quota you pad to reach. **At `wip: 1` not
 anything**: one block, exactly as before.~~ **Struck 2026-10-19 (#216, the owner's decision): the
 record carries no development count, so there is no line to read and no ceiling to apply.** Each
 selected item becomes one issue in one git worktree, and any number of them may be in development at
-once. **What bounds the set now is the criteria below, never a number** — `non-collision:` first.
+once. **What bounds the set now is the criteria below, never a number** — ~~`non-collision:` first~~
+and shared files are not one of them between the drain's own slices (#438, below).
 **No count is a target either**: a set of one is a correct answer whenever only one item clears the
 criteria. **The review gate stays serial whatever the set's size** (*The loop-mode contract*, rule 5).
 
@@ -243,28 +244,40 @@ profile: <one persona name>
 stage: <intake | build | gate | draft | review | rite>
 item: #<n>
 because: <one sentence, and it cites a rule or an artifact, never a preference>
-non-collision: <the files/areas this item is expected to touch, and why it does not overlap
-                selections 2..N — or "UNASSESSED: <what you were not shown>">
+shared-files: <the files/areas this item is expected to touch that selections 2..N are also
+               expected to touch, or "none" — or "UNASSESSED: <what you were not shown>">
 
 ### Selection 2 of <N>
 ...
 ```
 
-**`non-collision:` is a CRITERION of the selection, not a note on it.** Owner ruling 3 (2026-09-10) —
+*(The field was `non-collision:`, a criterion, until 2026-12-06; #438 made it the note below.)*
+
+~~**`non-collision:` is a CRITERION of the selection, not a note on it.** Owner ruling 3 (2026-09-10) —
 *«o proprio planejamento de issues dentro do sprint pode ajudar a mitigar. responsabilidade do techlead
 e product lead junto ao scrum master»* — makes composition the preventive mitigation, and a criterion
 that is not written into the record is not a criterion. **An item you cannot clear on this criterion
-does not go into the set.** ~~Selecting N-1 and saying why is a correct answer; selecting N by waving at
-the question is not.~~ Leaving an item out and saying why is a correct answer; putting it in by waving
-at the question is not. *(Reworded 2026-10-19, #216: N was the retired count.)*
+does not go into the set.**~~ ~~Selecting N-1 and saying why is a correct answer; selecting N by waving at
+the question is not.~~ ~~Leaving an item out and saying why is a correct answer; putting it in by waving
+at the question is not.~~ *(Reworded 2026-10-19, #216: N was the retired count.)* **Struck 2026-12-06
+(#438): shared files no longer bar a selection between the drain's own slices.** The owner chose
+maximal parallelism over a declared list of additive-only files (PRD
+`docs/mhw-product-requirements-document-blueprint-import-concepts.md`, section 3.2). **Two of the
+drain's own slices that touch the same file both go into the set.** The cost moves to the later merge
+request, which merges its base, keeps both sides and re-runs every gate before review (*The loop-mode
+contract* of the `orchestration` skill, rule 6). **`shared-files:` is a note for that merge, not a
+criterion**: it tells the builder of the later slice where its base will move. **Review stays serial**:
+at most one merge request is in review at a time, whatever the set's size (rule 5 of the same
+contract).
 
 **You are NOT solely accountable for it, and the brief says so because a record signed by one profile
 reads as one profile's judgement.** `tech-lead` and `product-lead` are accountable for the composition
 alongside you: `tech-lead` for whether two items touch the same system surface, `product-lead` for
-whether they can ship independently. **You hold no tool to consult either of them** — you name them in
+whether they can ship independently. *(Since #438 a shared surface between the drain's own slices is
+named in `shared-files:` and does not keep an item out.)* **You hold no tool to consult either of them** — you name them in
 *Process findings* when the set turns on a question you cannot answer, and the orchestrator dispatches.
 
-**What you can actually see, and it is less than the criterion needs.** You are shown Issue bodies and
+**What you can actually see, and it is less than ~~the criterion~~ the `shared-files:` note needs.** You are shown Issue bodies and
 labels. **A file list is not a label**, so on most items your honest answer is a prediction from the
 body, not a measurement — and `UNASSESSED` is a real value that you should use rather than guess. **The
 one thing you CAN cite is the measured base rate**, re-derived at head over `v2.0.0..origin/main`,
@@ -293,12 +306,17 @@ argues for a larger set than the tree supports.
 
 **So the `loop` lane is the WORST parallelism candidate in this repository** — its items converge on a
 handful of files by construction, because they edit the loop's own rules. **Say that in the record when
-you are asked for a `loop`-heavy set**, and prefer a smaller set over a colliding one.
+you are asked for a `loop`-heavy set**, ~~and prefer a smaller set over a colliding one~~ and fill in
+`shared-files:`, but do not shrink the set for it. *(Struck 2026-12-06, #438: between the drain's own
+slices a shared file is the later merge request's cost, not a reason to leave an item out.)*
 
-**What this does NOT prevent, and it must never be cited as covering it.** Composition prevents **merge
-conflicts** — textual overlap, which is exactly the condition git can see. It does **not** prevent the
+**What this does NOT prevent, and it must never be cited as covering it.** ~~Composition prevents **merge
+conflicts** — textual overlap, which is exactly the condition git can see.~~ *(Struck 2026-12-06, #438:
+composition no longer avoids shared files, so it prevents no merge conflict; the later merge request
+resolves them when it merges its base.)* Nothing you select prevents the
 **composition hazard**: two branches whose verdicts each attest a head not containing the other's diff.
-That one is dissolved by the **serial gate** (owner ruling 1), stated in *The loop-mode contract* of
+That one is dissolved by the **serial gate** (owner ruling 1) and by the later merge request re-running
+every gate on its merged head, both stated in *The loop-mode contract* of
 the `orchestration` skill, and by nothing you do.
 
 **What holds any of this: nothing.** No layer sees which set you selected, `SELECTION-RECORD` has
