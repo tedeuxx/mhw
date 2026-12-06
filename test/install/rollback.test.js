@@ -20,6 +20,8 @@ const BIN = path.resolve(import.meta.dirname, '..', '..', 'bin', 'mhw.js');
 const cleanups = /** @type {Array<() => void>} */ ([]);
 after(() => cleanups.forEach((c) => c()));
 const sha = (/** @type {string} */ s) => crypto.createHash('sha256').update(s).digest('hex');
+/** A path under home as ~/a/b, with / on every platform. @param {string} home @param {string} p */
+const tilde = (home, p) => '~/' + path.relative(home, p).split(path.sep).join('/');
 
 /** A throwaway HOME and admin root, and an environment naming only them. @param {string} label */
 function box(label) {
@@ -93,7 +95,7 @@ test('the plan restores from a backup, removes what the run created, and the res
   const b = box('rb-plan');
   const r = stoppedRun(b);
   const plan = planRollback(r.file, b.env);
-  const by = Object.fromEntries(plan.targets.map((t) => [t.path.replace(b.home, '~'), t.action]));
+  const by = Object.fromEntries(plan.targets.map((t) => [tilde(b.home, t.path), t.action]));
   assert.deepEqual(by, { '~/settings.json.pmhwc-backup': 'remove', '~/settings.json': 'restore', '~/new.md': 'remove' });
   const results = applyRollback(plan);
   assert.ok(results.every((x) => x.ok), JSON.stringify(results));
@@ -301,7 +303,7 @@ test('a file moved aside is put back, and the backup the move made (no intent of
   append(file, { event: 'done', op: 'move-aside', path: f, after: null, backup: bak, backup_sha256: sha('the owner wrote this\n') });
   const results = applyRollback(planRollback(file, b.env));
   assert.ok(results.every((r) => r.ok), JSON.stringify(results));
-  assert.deepEqual(results.map((r) => [r.path.replace(b.home, '~'), r.action]), [['~/old.md', 'restore'], ['~/old.md.pmhwc-backup', 'remove']]);
+  assert.deepEqual(results.map((r) => [tilde(b.home, r.path), r.action]), [['~/old.md', 'restore'], ['~/old.md.pmhwc-backup', 'remove']]);
   assert.deepEqual(differ(before, snapshot([b.home, b.root]), b.dir), []);
 });
 
@@ -310,7 +312,7 @@ test('B1: a backup of a file the roll-back leaves is never removed (an edited ta
   const r = stoppedRun(b);
   fs.writeFileSync(r.settings, '{"edited": "after the run"}\n');
   const results = applyRollback(planRollback(r.file, b.env));
-  const by = Object.fromEntries(results.map((x) => [x.path.replace(b.home, '~'), [x.action, x.ok]]));
+  const by = Object.fromEntries(results.map((x) => [tilde(b.home, x.path), [x.action, x.ok]]));
   assert.deepEqual(by['~/settings.json'], ['left', false]);
   assert.deepEqual(by['~/settings.json.pmhwc-backup'], ['left', false]);
   assert.match(String(results.find((x) => x.path === r.settings + '.pmhwc-backup')?.why), /holds the earlier content of a file that was not restored/);
@@ -435,4 +437,23 @@ test('A4: the npx copy hands the declined run to the installed mhw it runs', { s
   });
   assert.equal(code, 0);
   assert.equal(passed[DECLINED_ENV], r.file);
+});
+
+test('the roots bound is on the real path: a link inside HOME to a directory outside it is not followed', { skip: !POSIX && 'POSIX symbolic links' }, () => {
+  const b = box('rb-link');
+  const file = run(b);
+  const elsewhere = path.join(b.dir, 'elsewhere');
+  fs.mkdirSync(elsewhere);
+  fs.symlinkSync(elsewhere, path.join(b.home, 'linked'));
+  const through = path.join(b.home, 'linked', 'f.txt');
+  wrote(file, through, 'x\n');
+  const plain = path.join(b.home, 'plain.txt');
+  wrote(file, plain, 'y\n');
+  const t = planRollback(file, b.env).targets;
+  assert.deepEqual(t.map((x) => [path.basename(x.path), x.action]), [['f.txt', 'left'], ['plain.txt', 'remove']]);
+  assert.match(String(t[0].why), /outside HOME and the XDG and Codex directories/);
+  // A HOME that is itself reached through a link is still HOME: the roots are compared on their real paths too.
+  const alias = path.join(b.dir, 'home-alias');
+  fs.symlinkSync(b.home, alias);
+  assert.equal(planRollback(file, { ...b.env, HOME: alias }).targets[1].action, 'remove');
 });

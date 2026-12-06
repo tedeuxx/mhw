@@ -9,7 +9,8 @@
 //   - present before: its bytes come from any file the run recorded with that digest (a backup, in practice),
 //     read and checked before anything is written;
 //   - already as before: nothing to do.
-// What it leaves, and says so: a file outside HOME and the XDG and Codex roots; a file whose content is not
+// What it leaves, and says so: a file outside HOME and the XDG and Codex roots, on real paths (a parent
+// reached through a symbolic link counts where it lands); a file whose content is not
 // one the run recorded for it (changed after the run stopped: never overwritten), or that changed between
 // the plan and the roll-back (each target is digested again just before it is touched); a file whose
 // earlier content has no backup; the system-wide files root wrote (op "apply": no backup, and rolling back
@@ -59,7 +60,28 @@ const lexists = (p) => {
 export function rollbackRoots(env) {
   return [env.HOME, env.XDG_CONFIG_HOME, env.XDG_DATA_HOME, env.XDG_STATE_HOME, env.CODEX_HOME]
     .filter((d) => typeof d === 'string' && path.isAbsolute(d) && path.resolve(d) !== path.parse(path.resolve(d)).root)
-    .map((d) => path.resolve(/** @type {string} */ (d)));
+    .map((d) => realish(/** @type {string} */ (d)));
+}
+
+/**
+ * A path with its nearest existing ancestor resolved through symbolic links, the rest appended: the bound is
+ * on where a write would land, not on how the path is spelled (lens advisory on PR #647).
+ * @param {string} p an absolute path
+ */
+export function realish(p) {
+  let head = path.resolve(p);
+  /** @type {string[]} */
+  const rest = [];
+  for (;;) {
+    try {
+      return path.join(fs.realpathSync(head), ...rest);
+    } catch {
+      const up = path.dirname(head);
+      if (up === head) return path.resolve(p);
+      rest.unshift(path.basename(head));
+      head = up;
+    }
+  }
 }
 
 /**
@@ -146,7 +168,8 @@ function firstAdmin(entries, p) {
  */
 function planOne(p, before, seen, holders, roots) {
   if (!path.isAbsolute(p)) return { path: p, before, action: 'left', why: 'not an absolute path' };
-  const r = path.resolve(p);
+  // The target's parent on its real path (the target itself may be a link the install wrote through).
+  const r = path.join(realish(path.dirname(p)), path.basename(p));
   if (!roots.some((d) => r.startsWith(d + path.sep))) {
     return { path: p, before, action: 'left', why: 'outside HOME and the XDG and Codex directories; not touched' };
   }

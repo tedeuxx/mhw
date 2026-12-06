@@ -127,7 +127,9 @@ CLI native baseline's six commands stand.
     the next step.
 - **What it leaves, and says so.** A file left as it is is named, or, for the system-wide files, counted:
   - a file outside HOME and the absolute `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME` and
-    `CODEX_HOME`;
+    `CODEX_HOME`. The bound is on real paths, not on spelling: the target's parent and each root are
+    resolved through symbolic links first, so a directory linked from inside HOME to somewhere outside it
+    is outside;
   - a file whose current content is not one the run recorded for it, because it changed after the run
     stopped or after the plan (it is never overwritten);
   - a file whose earlier content has no backup, and any backup still holding the earlier content of a
@@ -166,6 +168,9 @@ CLI native baseline's six commands stand.
 - **Bad:** a re-install whose files have no backups (most generated files) can only be rolled back in
   part. The interrupted run itself is never atomic: a failure still leaves a partial install until the next
   `mhw install` rolls it back or finishes it.
+- **Windows:** never reached there. `mhw install` on Windows runs `mhw install-windows`, which writes no
+  journal, so there is no stopped run to offer. The roll-back's library tests run on Windows CI too; the
+  end-to-end ones are POSIX only.
 - Evidence: *written and tested* in throwaway homes and admin roots, including a real `mhw install` killed
   mid-run (`test/install/rollback.test.js`). Not installed on the reference machine.
 
