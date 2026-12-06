@@ -162,14 +162,16 @@ pool reads both trees, and a session opened in one never counts the other's unas
 
 **Since #365 this count is a BACKLOG SIZE, not a defect signal, and reading it the old way would be
 worse than not reading it.** Nothing is admitted to a running iteration automatically any more, so every
-newly-filed item is in this count by construction. A non-zero result is the normal state between
+newly-filed item is in this count by construction. *(Amended 2026-12-06, #532: the owner may also admit
+a newly-filed item through `/new-issue`'s admission picker. That is his answer, never a default, and an
+item he admits leaves this count.)* A non-zero result is the normal state between
 plannings; what it tells the owner is how much is waiting to be composed, not that a rule was broken.
 
 **Run the POOL predicate ONCE, at entry, and hold the issue numbers it returned — that set is the drain's
 terminal set** (#338). The iteration itself keeps growing while the drain runs; the snapshot does not. See
 *The pool grows while it drains* under *Stop when* for why, and for what a second invocation does.
 **#365 narrows what makes the pool grow and does not remove it** — the owner still admits items at
-planning, `blocked` still clears, `ready` still lands mid-drain — so the snapshot stands unchanged.
+planning and, since #532, through the admission picker, `blocked` still clears, `ready` still lands mid-drain — so the snapshot stands unchanged.
 
 Before #326, `ready` was sufficient to be worked. After it, `ready` is necessary and not sufficient — so
 **every `ready` item with no milestone silently stops being worked**, and the only thing standing between
@@ -276,6 +278,13 @@ prose.
 | **an item with no estimate** | open, in the active iteration, **no `sp:` label** |
 | a decision pending on the owner | the **`blocked`** label — already queried by the *Reporting* section below |
 | an outstanding `APPROVE-PENDING-HUMAN` at the current head | the same artifact `agents-configuration`'s end-of-turn check 6 reads (formerly the plugin's `zombie-loop-detect.sh`) — read it the same way |
+| **a sprint admission candidate** (#532) — an Issue filed while the sprint runs, never answered | open, **no milestone**, filed after the active milestone's `created_at`, not rite output, and no `sprint-admission:` answer for that milestone or a `deferred` one that now carries `ready` and `sp:N`. The query is published once, as the `# sprint-admission: candidates` block of `agents-configuration`'s session-start check 10; run that block. In `kanban` it asks the tracker nothing and returns no candidate |
+
+**The admission class is answered, not resolved by the drain.** Ask `/new-issue`'s admission picker for
+each candidate, one per activation, record the answer as that step says, and enter only once the set
+is empty. *Keep for the next planning* and *Decide when it is ready* both empty it as surely as *Admit*
+does. An admitted item joins the active iteration and so becomes subject to the two classes above it:
+the drain still refuses until it carries `ready` and `sp:N`.
 
 **The estimate class is the one that is new**, and `/agents-configuration`'s *Estimation* section is where
 its vocabulary, its estimator sets per issue type and the median-of-isolated-dispatches rule live. Read
@@ -297,7 +306,10 @@ that it ran, and a session that skipped it looks exactly like one that found the
 eats the accepted behaviour.** ~~(#338)~~ — **the attribution is struck 2026-08-30 (#365)**: nothing is
 filed into the active iteration any more, so #338 is no longer what produces an arrival. **The rule below
 is unchanged and its subject is wider than #338 ever was** — an arrival is now the owner assigning an
-item at planning, or a `blocked` item clearing, both of which outlive the strike. An Issue that joins the
+item at planning, or a `blocked` item clearing, both of which outlive the strike, **or the owner
+admitting an Issue filed while the sprint runs, through `/new-issue`'s admission picker (#532)**. An
+admission is asked only with the owner present, at filing, at session start or in this preflight,
+**never mid-drain**: an Issue filed during an AFK drain waits, unasked, for the next of those. An Issue that joins the
 active iteration after the drain entered is
 outside the entry snapshot, so it blocks nothing and escalates nothing; it is the *next* invocation's
 preflight problem, where it will refuse on `sp:` and — on the `loop` lane — on `ready`. Escalating per

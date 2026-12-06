@@ -644,7 +644,8 @@ indistinguishable, from the repository, from one delivered correctly.
 1. ~~A `loop` Issue joins the **active** iteration at filing (#338).~~ **Struck 2026-08-30 (#365): a
    ratified finding is filed with NO milestone and reaches the NEXT iteration's planning**, which is the
    owner's own rule for exactly this source of items — *«review e retrospective geram issues somente ao
-   final do sprint e submetidos a priorizacao do backlog do proximo»*.
+   final do sprint e submetidos a priorizacao do backlog do proximo»*. Since #532 the filing writes a
+   column-0 `rite-output:` line into the body, so the sprint admission picker never offers it.
 2. Every eligible `loop` item is composed **ahead of every `product` item** at planning (#339).
 
 **The displacement is UNCHANGED and only its timing moved — which is the part worth reading twice.**

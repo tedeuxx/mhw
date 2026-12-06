@@ -43,7 +43,8 @@ the citation honest in both directions.
 ## What this is, and the one thing it is not
 
 **It ASSEMBLES and RANKS. It does not PLACE.** Placement — an item acquiring a milestone — is the
-owner's act (#365). ~~held by `permission-guard.sh` rule 10, whose prompt reaches him and nobody else.
+owner's act (#365): here at the confirmation, and between plannings through `/new-issue`'s admission
+picker (#532). ~~held by `permission-guard.sh` rule 10, whose prompt reaches him and nobody else.
 Nothing in this rite may set a milestone without his answer to that prompt~~ — **STRUCK 2026-09-04
 (#383): rules 10 and 11 are deleted, on the owner's own pricing of the act
 (*«mexer em milestones nao é um risco crucial a iniciativa»*).**
@@ -307,7 +308,10 @@ step 3's ONE activation as a COUNT, and the default is that none becomes an Issu
 wants filed under the *change* option; **an Issue exists only where he says so**, it is filed with **no
 milestone** like every other Issue (#365), and it reaches a composition at the **next** planning rather
 than this one — it has no `ready` and no estimate, so it is not eligible for this pool by predicate.
-The per-finding detail lives in `docs/planning/<iteration>.md`, where he pulls it if he wants it.
+**Its body carries the column-0 line `rite-output: /sprint-planning <iteration>`** (#532), so the
+sprint admission check never offers it for the sprint this rite just created: rite output belongs to
+the next planning, by the owner's #365 rule. The same holds of a candidate rule filed from the funnel
+reports below. The per-finding detail lives in `docs/planning/<iteration>.md`, where he pulls it if he wants it.
 
 **The handoff shape is unexercised and this rite is its first test.** `sprint-01`'s rite produced seven
 files and none of them has ever been ruled on. Read a mismatch between what those files carry and what
@@ -337,7 +341,7 @@ line under each open candidate, in the same PR as `docs/planning/<iteration>.md`
 
 | his answer | the line | what follows |
 |---|---|---|
-| names it adopted | `Ruled: adopted <date> at /sprint-planning <iteration>` | filed as an Issue with **no milestone**, like a retrospective finding he names. The `published-voice` edit is that Issue's work, and nothing here edits the ruler |
+| names it adopted | `Ruled: adopted <date> at /sprint-planning <iteration>` | filed as an Issue with **no milestone** and a `rite-output:` line, like a retrospective finding he names. The `published-voice` edit is that Issue's work, and nothing here edits the ruler |
 | names it held | `Ruled: held <date> at /sprint-planning <iteration>` | stays open and is counted again next planning |
 | does not name it | `Ruled: not adopted <date> at /sprint-planning <iteration>` | closed. His confirmation of the default is the ruling |
 

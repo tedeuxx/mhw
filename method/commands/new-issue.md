@@ -320,10 +320,109 @@ times in one session.
 > *«review e retrospective geram issues somente ao final do sprint e submetidos a priorizacao do backlog
 > do proximo. itens nao podem ser criados dentro do sprint automaticamente sem verificacao HITL.»*
 
-**So this command sets no milestone, for any type.** An Issue is born unassigned; composing it into an
-iteration is the owner's act at planning, where he is present and the iteration exists. **Say in your
-return that the Issue carries no milestone** — an omission the reader has to notice is how the rule
-quietly stops being applied.
+~~**So this command sets no milestone, for any type.** An Issue is born unassigned; composing it into an
+iteration is the owner's act at planning, where he is present and the iteration exists.~~ *(Struck
+2026-12-06, #532, ADR-0055: the sentence went further than the rule it quotes. The rule forbids
+admission that is **automatic** and **without HITL verification**; an admission the owner confirms at
+the moment it happens is neither.)* **So the filing itself still sets no milestone, for any type**, and
+an Issue is still born unassigned. What changed is the step after it: when a sprint is running, the
+owner is asked, once, whether the Issue joins it (*Sprint admission*, immediately below). **Say in your
+return whether the Issue carries a milestone, and why** — an omission the reader has to notice is how
+the rule quietly stops being applied.
+
+#### Sprint admission — the owner confirms, the default is a recommendation, nothing is automatic (#532)
+
+**The owner's ask, verbatim, 2026-11-20:**
+
+> *«verifiquei que itens abertos no issue tracker por fora da sessao nao sao refletidos automaticamente
+> em um sprint atual que esteja em vigor em outra sessao. gostaria de pensar solucoes para assim que
+> abrir um issue caso tenha um sprint em andamento na abertura voce possa confirmar se ele deve
+> integrar-se ao sprint atual. algo como enter para seguir com esse comportamento por default.»*
+
+**After `gh issue create` returns, ask the admission picker once, and only when ALL of these hold:**
+
+1. `loop-mode: scrum` is **read from the record** (`grep -m1 '^loop-mode: ' docs/loop-mode.md`), never
+   inferred from what a query returns. In `kanban` no picker runs: the container is a label there and
+   bounds nothing, so there is nothing to admit into;
+2. the Issue's repository is named on the record's `loop-mode-repos:` line;
+3. an **active open milestone** exists: the active-iteration derivation in this step returns one, and the milestones
+   endpoint reads it as `open` (`gh api repos/<owner>/<repo>/milestones/<number>`);
+4. **the owner is present**: this is the main session, and his own prompt started this filing. A
+   dispatched subagent, a headless run (`claude -p`, `codex exec`), an AFK `/autonomy on` drain and a
+   harness with no picker are none of them present;
+5. the Issue is **not rite output**. The rule's first sentence still applies: what `/sprint-review`,
+   `/sprint-retrospective`, `/funnel-review` and `/sprint-planning` file belongs to the **next**
+   sprint's prioritisation and is never offered. A rite that files an Issue writes the column-0 line
+   `rite-output: /<rite> <iteration>` into its body, and the candidate check below skips that line.
+
+**When any condition fails, the Issue keeps no milestone and nothing is asked now.** Conditions 1 to 3
+and 5 failing means there is no admission to offer. Condition 4 failing does not lose the question: the
+candidate check in `agents-configuration` (session-start check 10) and `/autonomy on`'s preflight find
+the Issue at the next session the owner opens.
+
+**No answer is never an admission.** The *default* is only the option the picker recommends, which
+the owner still has to choose. No answer, no picker, a subagent context or a headless run admits
+nothing, and the Issue keeps no milestone. ADR-0055 states the same rule.
+
+**The picker: one question, exactly three options, the first recommended.** It follows the owner's
+escalation rules (the `orchestration` skill, *How to ask the owner*): it is rendered in the owner
+overlay's language, the stem is at most 280 characters, and each option states its consequence. The
+canonical labels, and this owner's Brazilian Portuguese rendering:
+
+- **Stem:** `#<n> foi aberto com a <milestone title> em andamento. Ele entra nesta sprint?`
+- `Admit to <milestone title> (Recommended)` / `Admitir na <milestone title> (Recomendado)`.
+  The Issue gets the milestone and goes to the tail of the ranked body. It is worked from the
+  **next** `/autonomy on` (a running drain's entry snapshot is fixed). Until it carries `ready` and an
+  `sp:N`, the next drain's preflight refuses on it.
+- `Keep for the next planning` / `Manter para o próximo planning`. No milestone. It reaches the
+  next `/sprint-planning` pool and is not offered again for this sprint.
+- `Decide when it is ready` / `Decidir quando estiver pronto`. No milestone now, so no drain
+  refuses on it. It is offered again once it carries `ready` and an `sp:N`.
+
+The two outer options are the extremes and the third is the middle ground. Admission is recommended
+because the owner asked for it as the default. Admission trades scope for time on the sprint, which is
+why it is his.
+
+**What Enter does is a hypothesis, not a measurement.** In Claude Code, `AskUserQuestion` highlights
+the first option, so Enter is expected to choose *Admit*. Nobody has watched that happen. The probe
+owed by #532's criterion 9 settles it, and until then nothing here claims Enter admits.
+
+**Record every answer, then act on it.** Post one comment on the Issue whose body is one column-0
+line, through a file (`gh issue comment <n> --repo <owner>/<repo> --body-file <path>`):
+
+```
+sprint-admission: admitted|declined|deferred <milestone title> <YYYY-MM-DD>
+```
+
+*Admit* is `admitted`, *Keep for the next planning* is `declined` and *Decide when it is ready* is
+`deferred`. The title is copied from the milestone read, never typed. The date is the last token, so a
+title that contains spaces still parses. **On *admitted*, before posting the marker:**
+
+1. **Re-read just before writing.** Read the milestone again (`gh api repos/<owner>/<repo>/milestones/<number>`)
+   and the Issue's comments. If the milestone is no longer open, the Issue already has a milestone, or
+   a newer `sprint-admission:` line for this milestone exists, write nothing and report it. The newest
+   marker wins, because another session may have answered first.
+2. **Assign:** `gh issue edit <n> --repo <owner>/<repo> --milestone "<milestone title as read>"`.
+3. **Append to the tail of the ranked body.** Add the line `Admitted <YYYY-MM-DD> (sprint admission, #532): #<n>`
+   to the end of the milestone description. Use `/sprint-planning`'s expect-before-update guard (step
+   4, *Where the milestone already exists*): keep the text you read, read it again just before the
+   `gh api repos/<owner>/<repo>/milestones/<number> -X PATCH -F description=@<path>`, and do not write if
+   it changed.
+4. **Re-read to confirm.** Read the milestone description and the Issue's milestone again. The PATCH
+   is not a compare-and-swap, so a write that landed between your read and your PATCH is only visible
+   here. If either is missing, say so and do not post `admitted`.
+
+**Admission moves the sprint's completion bar.** That is the scope change #365 objects to when it
+happens silently. Here the owner chooses it and a marker records it. `gh issue edit --remove-milestone`
+reverses it, and the owner priced milestone acts as non-critical at #383.
+
+**Permission friction is expected and is not this rule's to remove.** `gh issue edit` is not on the
+workstation allow list, so a native permission prompt may follow the picker. The allow list is not
+widened here; that is the owner's call.
+
+**What nothing enforces.** No layer observes the picker, the conditions or the marker. A session that
+skips the picker looks the same as one that found no sprint running, and a `--milestone` added without
+an answer still executes silently. This is an instruction.
 
 ~~#### A `loop` Issue is filed INTO the active iteration (#338)~~
 
