@@ -357,6 +357,15 @@ indented, blockquoted, mid-line and posted by an account with association `NONE`
 each. With the fence limb removed from the filter, the same fixture returns two gate rounds, so the limb
 is what keeps the quote out.
 
+**The same reader, in Node, behind the effectiveness report (mhw#552).** In the workstation repository,
+`method/scripts/effectiveness-report.js` ports this filter and extends it into a read-only, per-PR JSON
+report over a window: rounds, each round's verdict literal (the envelope's next line only, so
+`REQUEST-CHANGES` in prose is never a reversal), merge reverts from git, reopened Issues, owner
+authorization URLs and the summed worklog `usage`, each metric naming its provenance. Its test runs this
+command's jq, read out of this file, on the same calibration fixture and requires the same four figures,
+so an edit to the filter above that is not made in the port goes red there. It is a script, not an `mhw`
+subcommand: the CLI only distributes.
+
 **Read the ceiling as work plus waiting, never as effort.** A gap holds the build, the review, the
 author's next push and any time nobody was working. It bounds review time from above; it does not
 measure it.
