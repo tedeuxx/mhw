@@ -14,8 +14,10 @@
 // runs the installed mhw's own install with --yes, which asks for the administrator password once.
 //
 // Every write of a run is recorded as it happens in a write journal (#550, src/lib/journal.js): paths and
-// digests only, never content. A run that stops part-way is named by `mhw status`. Until the roll-back of
-// #551 lands, re-running install is what finishes it.
+// digests only, never content. A run that stops part-way is named by `mhw status`, and the next install
+// offers to roll it back from its backups (#551, src/lib/rollback.js): after one y, in a terminal, before its
+// own plan. Without a terminal or with --yes it never rolls back; it says so and goes on, and the install
+// that goes on finishes the stopped run instead. No seventh command: the owner's ruling on #551.
 //
 // The parts it shares with update and uninstall are src/lib/lifecycle.js. node: modules only.
 import fs from 'node:fs';
@@ -27,13 +29,14 @@ import { harnesses, isRoot } from '../lib/environment.js';
 import { managedRoot } from '../lib/readers/common.js';
 import {
   NODE, FRESH, capture, installArgs, managedArgs, issues, isProblem, show, heading, nextSteps, styled, interactive,
-  confirm, adminAccess, adminApply, ownerSteps, passThrough, uxFlags,
+  confirm, askYes, adminAccess, adminApply, ownerSteps, passThrough, uxFlags,
 } from '../lib/lifecycle.js';
 import { wordsOf } from './status.js';
 import { ROOT, packageVersion, packageName, npxCopy } from '../lib/package.js';
 import { npmBinary } from './update.js';
 import { targets as adminTargets, FILES as ADMIN_FILES, LEGACY as ADMIN_LEGACY } from '../lib/admin-paths.js';
-import { JOURNAL_ENV, openRun, closeRun, journaled } from '../lib/journal.js';
+import { JOURNAL_ENV, openRun, closeRun, journaled, incompleteRun } from '../lib/journal.js';
+import { planRollback, applyRollback, recordRollback, pidAlive } from '../lib/rollback.js';
 
 /** @typedef {import('../lib/readers/common.js').Env} Env */
 /** @typedef {import('../lib/lifecycle.js').Io} Io */
@@ -110,10 +113,10 @@ export function planLines(plan, names = 'Claude Code, Codex and Kiro', root = fa
  * @param {{ adminOnly?: boolean, method?: boolean, verbose?: boolean, yes?: boolean, noAdmin?: boolean }} o
  * @param {Env} env the environment the installers get (MHW_CMD, MHW_NODE and the overlay already set)
  * @param {Io} io
- * @param {{ asking?: boolean, access?: typeof adminAccess, confirm?: typeof confirm, run?: Runner, root?: string, npx?: boolean,
- *   pass?: typeof passThrough }} [t]
- *   tests only: a terminal or not, the admin-access and RETURN answers, the runner, the copy's root, whether
- *   it is npx's copy, and what runs the installed mhw
+ * @param {{ asking?: boolean, access?: typeof adminAccess, confirm?: typeof confirm, ask?: typeof askYes, run?: Runner, root?: string,
+ *   npx?: boolean, pass?: typeof passThrough }} [t]
+ *   tests only: a terminal or not, the admin-access, RETURN and roll-back answers, the runner, the copy's root,
+ *   whether it is npx's copy, and what runs the installed mhw
  * @returns {number}
  */
 export function install(o, env, io, t = {}) {
@@ -125,6 +128,12 @@ export function install(o, env, io, t = {}) {
   const cmd = npx ? 'npx -y ' + npxSpec(env, root) : w.cmd;
   const version = w.npm ? packageVersion(root) : 'this checkout';
   const asking = t.asking ?? interactive();
+  // #551: a run that stopped part-way is offered for a roll-back first, before this run's own plan.
+  const stopped = incompleteRun(env);
+  if (stopped) {
+    const rolled = offerRollback(stopped, cmd, asking, yes, env, io, t.ask || askYes);
+    if (rolled !== null) return rolled;
+  }
   const plan = installPlan(!noAdmin, !adminOnly, env, run);
   const changes = planLines(plan, harnessWords(env), !managedRoot(env) && isRoot());
   if (npx) changes.unshift(commandLine(version));
@@ -159,6 +168,74 @@ export function install(o, env, io, t = {}) {
   const code = installSteps(o, plan, cmd, asking, jenv, io, run, t.access);
   if (opened.file !== null) closeRun(opened.file, code, code === 0 ? 'complete' : (code === PARTLY ? 'partly' : 'incomplete'));
   return code === PARTLY ? 1 : code;
+}
+
+/**
+ * Offer to roll back the newest run that stopped part-way (#551). It asks once, in a terminal and without
+ * --yes, and only y rolls back; anything else, or no terminal, or --yes, goes on with this install, said in
+ * one line, so a roll-back is never silent and never holds an install up. A run whose process is still alive
+ * is not offered. The exit code of the roll-back when it ran (0 when every target verified), else null.
+ * @param {NonNullable<ReturnType<typeof incompleteRun>>} stopped @param {string} cmd @param {boolean} asking
+ * @param {boolean} yes @param {Env} env @param {Io} io @param {typeof askYes} ask
+ * @returns {number | null}
+ */
+export function offerRollback(stopped, cmd, asking, yes, env, io, ask) {
+  heading('An earlier install stopped part-way', env, io);
+  io.out('  It started ' + stopped.started + ' and recorded ' + stopped.writes + ' write(s) (journal: ' + stopped.file + ').\n');
+  if (pidAlive(stopped.pid)) {
+    io.out('  Its process ' + stopped.pid + ' is still running, so it is not offered for a roll-back.\n');
+    return null;
+  }
+  if (!asking || yes) {
+    io.out('  Not rolled back: a roll-back asks first, and ' + (yes ? '--yes answers no question' : 'there is no terminal to ask in')
+      + '. `' + cmd + ' install` in a terminal offers it; an install that runs to the end finishes it instead.\n');
+    return null;
+  }
+  const plan = planRollback(stopped.file);
+  const n = (/** @type {string} */ a) => plan.targets.filter((x) => x.action === a).length;
+  const left = plan.targets.filter((x) => x.action === 'left');
+  if (!n('restore') && !n('remove') && !left.length && !plan.admin.length) {
+    // Every file it touched is as it was before: recorded as rolled back, with no write and so no question.
+    recordRollback(stopped.file, plan.targets.map((x) => ({ ...x, ok: true })));
+    io.out('  Every file it touched is already as it was before it; recorded as rolled back.\n\n');
+    return null;
+  }
+  if (!n('restore') && !n('remove')) {
+    io.out('  Nothing of it can be rolled back' + (left.length ? ' (' + left.length + ' file(s) cannot be, named below)' : '') + '; this install goes on and finishes it.\n');
+    for (const x of left) io.out('    LEFT     ' + x.path + ': ' + x.why + '\n');
+    if (plan.admin.length) io.out('    LEFT     ' + plan.admin.length + ' system-wide file(s): written by root with no backup\n');
+    return null;
+  }
+  io.out('  A roll-back restores ' + n('restore') + ' file(s) from their backups and removes ' + n('remove') + ' file(s) it created;'
+    + ' each is verified by its digest afterwards.\n');
+  for (const x of left) io.out('    LEFT     ' + x.path + ': ' + x.why + '\n');
+  if (plan.admin.length) {
+    io.out('    LEFT     ' + plan.admin.length + ' system-wide file(s): written by root with no backup; `' + cmd + ' install` brings them up to date\n');
+  }
+  io.out('\n');
+  if (!ask('Press ' + styled('1', 'y', env, io) + ' to roll it back, or any other key to go on with this install:', io)) {
+    io.out('Not rolled back.\n\n');
+    return null;
+  }
+  heading('Rolling back the install of ' + stopped.started, env, io);
+  const results = applyRollback(plan);
+  for (const r of results) {
+    if (r.action === 'restore' && r.ok) io.out('  RESTORED ' + r.path + '\n');
+    else if (r.action === 'remove' && r.ok) io.out('  REMOVED  ' + r.path + '\n');
+    else if (!r.ok) io.out('  LEFT     ' + r.path + ': ' + r.why + '\n');
+  }
+  const rec = recordRollback(stopped.file, results, plan.admin.length);
+  io.out('\n');
+  const done = rec.restored + rec.removed;
+  if (!rec.left) {
+    io.out(styled('32;1', 'Rolled back:', env, io) + ' ' + done + ' file(s) are as they were before ' + stopped.started + ', each verified.\n');
+    nextSteps(['Run `' + cmd + ' install` to install again.'], env, io);
+    return 0;
+  }
+  io.out(styled('33;1', 'Rolled back in part:', env, io) + ' ' + done + ' file(s) are as they were before ' + stopped.started
+    + ', each verified; ' + rec.left + ' file(s) are not (named above).\n');
+  nextSteps(['Run `' + cmd + ' install` to bring every file up to date instead.'], env, io);
+  return 1;
 }
 
 /**

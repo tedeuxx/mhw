@@ -434,19 +434,22 @@ export function methodText(m) {
  */
 export function renderStatus(f, verbose = false) {
   const lines = ['Workstation status'];
-  // #550: an install that stopped part-way comes first, with the command that finishes it.
+  // #550: an install that stopped part-way comes first, with the command that rolls it back or finishes it.
   if (f.install_run) lines.push('  install run      ' + installRunText(f.install_run));
   return renderRest(f, verbose, lines);
 }
 
 /**
- * The status line for an install run its journal records as stopped part-way (#550). Until `mhw recover`
- * (#551) rolls a run back, the command that recovers it is install itself: it writes every target again.
+ * The status line for an install run its journal records as stopped part-way (#550). Install is the command
+ * that recovers it (#551, the owner's ruling: no seventh command): in a terminal it offers to roll the run
+ * back from its backups; an install that runs to the end finishes it instead.
  * @param {NonNullable<ReturnType<typeof incompleteRun>>} r
  */
 export function installRunText(r) {
   return 'INCOMPLETE: the install started ' + r.started + ' stopped part-way after ' + r.writes + ' recorded write(s)'
-    + (r.open ? ' (' + r.open + ' begun, not finished)' : '') + '; run ' + W.fix + ' to finish it (journal: ' + r.file + ')';
+    + (r.open ? ' (' + r.open + ' begun, not finished)' : '')
+    + (r.left ? ' (a roll-back left ' + r.left + ' file(s) as they are)' : '')
+    + '; ' + W.fix + ' in a terminal offers to roll it back, or finishes it (journal: ' + r.file + ')';
 }
 
 /** renderStatus after its first lines. @param {Facts} f @param {boolean} verbose @param {string[]} lines */
@@ -526,7 +529,7 @@ export function renderSummary(f, env) {
   const keyText = key === null ? 'no ' + KEY_FILE + ' in the workspace' : key.required + ' ' + key.state;
   const owner = f.owner_actions ? ' · owner actions: ' + f.owner_actions : '';
   // #550: an incomplete install rides on the workstation item, so the summary keeps its ten-line limit.
-  const run = f.install_run ? ' · INCOMPLETE INSTALL (' + W.fix + ' finishes it)' : '';
+  const run = f.install_run ? ' · INCOMPLETE INSTALL (' + W.fix + ' rolls it back or finishes it)' : '';
   lines.push('  workstation      ' + stamp + ' · source: ' + sourceText(f.source || 'none') + ' · version key: ' + keyText + owner + run);
   const ws = f.workspace;
   // The root-brief check rides on the workspace item, so the summary keeps its ten-line limit.

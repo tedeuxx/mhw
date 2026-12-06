@@ -7,11 +7,15 @@
 //    "backup":"/abs/target.pmhwc-backup","backup_sha256":"<sha256>"}               after it (backup optional)
 //   {"event":"failed","op":"write","path":"/abs/target","after":...,"error":"EACCES"} when it threw
 //   {"event":"end","code":N,"outcome":"complete"|"partly"|"incomplete","ended":"<ISO time>"}
+//   {"event":"rollback","outcome":"rolled-back"|"partial","restored":N,"removed":N,"unchanged":N,"left":N,
+//    "ended":"<ISO time>"}                         appended by the roll-back of a stopped run (#551)
+//   {"event":"superseded","by":"uninstall","ended":"<ISO time>"}   appended when uninstall removed the settings
 //
-// A run whose newest file has no "end" line, or ends "incomplete", stopped part-way; `mhw status` names it.
-// `mhw install` opens the run and hands its file to every step it runs in MHW_JOURNAL; a step with no
-// MHW_JOURNAL (an installer run on its own, or by update or uninstall) records nothing. The roll-back that
-// reads this journal is slice (b), #551. node: modules only.
+// A run whose newest file has no "end" line, or ends "incomplete", stopped part-way; `mhw status` names it,
+// until a roll-back restores all of it or an uninstall supersedes it. `mhw install` opens the run and hands
+// its file to every step it runs in MHW_JOURNAL; a step with no MHW_JOURNAL (an installer run on its own, or
+// by update or uninstall) records nothing. `mhw install` offers to roll a stopped run back (#551,
+// src/lib/rollback.js). node: modules only.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -198,9 +202,11 @@ export function readRun(file) {
 
 /**
  * The newest run when it stopped part-way: no "end" line, or an end whose outcome is "incomplete". Null when
- * there is no run or the newest one finished. A run still going reads as incomplete too.
+ * there is no run, the newest one finished, a roll-back restored all of it (#551) or an uninstall superseded
+ * it. A run still going reads as incomplete too. pid is the run's process; left, the files a partial roll-back
+ * could not restore (0 when none was tried).
  * @param {Env} env
- * @returns {{ file: string, started: string, writes: number, open: number } | null}
+ * @returns {{ file: string, started: string, writes: number, open: number, pid: number, left: number } | null}
  */
 export function incompleteRun(env) {
   const dir = journalDir(env);
@@ -215,9 +221,24 @@ export function incompleteRun(env) {
   const entries = readRun(file);
   const end = entries.find((e) => e.event === 'end');
   if (end && end.outcome !== 'incomplete') return null;
+  if (entries.some((e) => e.event === 'superseded' || (e.event === 'rollback' && e.outcome === 'rolled-back'))) return null;
+  const rollback = entries.filter((e) => e.event === 'rollback').at(-1);
   const begin = entries.find((e) => e.event === 'begin');
   const done = entries.filter((e) => e.event === 'done').length;
   const intents = entries.filter((e) => e.event === 'intent').length;
   const settled = entries.filter((e) => e.event === 'done' || e.event === 'failed').length;
-  return { file, started: typeof begin?.started === 'string' ? begin.started : 'unknown', writes: done, open: Math.max(0, intents - settled) };
+  return {
+    file, started: typeof begin?.started === 'string' ? begin.started : 'unknown', writes: done, open: Math.max(0, intents - settled),
+    pid: typeof begin?.pid === 'number' ? begin.pid : 0, left: typeof rollback?.left === 'number' ? rollback.left : 0,
+  };
+}
+
+/**
+ * Mark the newest run, when it stopped part-way, as superseded: `mhw uninstall` removed the settings it
+ * wrote, so there is nothing left to roll back or finish (lens advisory on PR #644).
+ * @param {Env} env @param {string} by @param {Date} [now]
+ */
+export function supersede(env, by, now = new Date()) {
+  const run = incompleteRun(env);
+  if (run) append(run.file, { event: 'superseded', by, ended: now.toISOString() });
 }

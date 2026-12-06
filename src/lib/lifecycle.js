@@ -237,7 +237,27 @@ function readByte() {
  * @param {Env} env @param {Io} io
  */
 export function confirm(env, io) {
-  const prompt = 'Press ' + styled('1', 'RETURN', env, io) + ' to continue or any other key to abort:';
+  const key = oneKey('Press ' + styled('1', 'RETURN', env, io) + ' to continue or any other key to abort:', io);
+  return key === 0x0d || key === 0x0a;
+}
+
+/**
+ * True on y or Y; any other key, RETURN included, is no (#551: a roll-back is never the default). The same
+ * one-key reading as confirm.
+ * @param {string} prompt @param {Io} io
+ */
+export function askYes(prompt, io) {
+  const key = oneKey(prompt, io);
+  return key === 0x79 || key === 0x59;
+}
+
+/**
+ * Show the prompt and read one key, the terminal out of line mode, echo and signals for that key. Without
+ * terminal modes, the first character of a line; at the end of input, 'x'.
+ * @param {string} prompt @param {Io} io
+ * @returns {number}
+ */
+function oneKey(prompt, io) {
   const saved = stty(['-g']);
   /** @type {number | null} */
   let key = null;
@@ -254,10 +274,9 @@ export function confirm(env, io) {
     key = readByte();
     // The rest of the line, up to its newline or the end of input.
     for (let b = key; b !== null && b !== 0x0a;) b = readByte();
-    if (key === null) key = 0x78;
   }
   io.out('\n');
-  return key === 0x0d || key === 0x0a;
+  return key === null ? 0x78 : key;
 }
 
 /** @param {boolean} verbose @param {boolean} yes */

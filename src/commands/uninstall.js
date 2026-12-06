@@ -11,6 +11,7 @@ import {
 import { adminSupported } from './install.js';
 import { wordsOf } from './status.js';
 import { ROOT, packageName } from '../lib/package.js';
+import { supersede } from '../lib/journal.js';
 
 /** @typedef {import('../lib/readers/common.js').Env} Env */
 /** @typedef {import('../lib/lifecycle.js').Io} Io */
@@ -67,6 +68,9 @@ export function uninstall(o, env, io, t = {}) {
   const [code, lines] = run(NODE, installArgs(['--uninstall'], env), env);
   show(lines, verbose, io);
   if (code !== 0) failed.push('Your settings (exit ' + code + '; `' + cmd + ' uninstall --verbose` shows why)');
+  // Its settings removed, an install that had stopped part-way has nothing left to roll back or finish: its
+  // journal says so, and `mhw status` stops naming it (#551; lens advisory on PR #644).
+  else supersede(env, 'uninstall');
   // The admin layer still on disk (skipped or failed): not a success, and the package that holds the only
   // tool able to remove it (mhw install-admin --remove) must stay (PR #114 lens).
   const left = admin && adminPresent(env);
