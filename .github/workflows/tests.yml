@@ -13,7 +13,7 @@ jobs:
   # Stable mechanical gate for the workspace's checked merge command.
   delivery-ci:
     if: always()
-    needs: [shellcheck, runtime-guard, profiles, suites, node, git-route, windows, isolation-smoke, prod-canary-installed-not-enforced]
+    needs: [shellcheck, runtime-guard, skills-structural-check, profiles, suites, node, git-route, windows, isolation-smoke, prod-canary-installed-not-enforced]
     runs-on: ubuntu-latest
     steps:
       - name: Require every suite to pass
@@ -90,6 +90,34 @@ jobs:
         env:
           TMPDIR: ${{ runner.temp }}
         run: node --test test/ci/runtime-guard.test.js
+
+  # #553 (slice (b) of #531; owner ruling D1, https://github.com/tedeuxx/mhw/issues/531#issuecomment-7050884946):
+  # the structural, deterministic skills eval, blocking through delivery-ci. Named for what it proves: over the
+  # rendered method sources, front matter loads through the renderer's parser, relative links and backticked
+  # /names resolve (or are declared in .github/skills-structural-allowance.json, stale entries red), and the
+  # in-memory render carries every source into each carrier unchanged, with the merge-authority projections
+  # equal to the contract. It calls no model, reads no secret and opens no network connection beyond the
+  # checkout; it does not prove that a skill triggers, helps or is followed (that eval is model-graded, run
+  # locally before the release candidate and informative, D1). Its suite turns each arm red by a mutation.
+  skills-structural-check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26.13.1
+      - name: the method's skills, commands and agents are structurally sound (front matter, references, renders)
+        run: |
+          node --version
+          node .github/scripts/skills-structural-check.js
+      - name: the check's suite (each arm turned red by a mutation; a clean copy stays green)
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: node --test test/ci/skills-structural-check.test.js
 
   # Issue #472 (S01 of #470): the Node CLI base. On the Active LTS line engines.node names (D11; 26 since
   # 2026-10-28, read from nodejs.org's release index on 2026-11-17), on all three operating systems:
