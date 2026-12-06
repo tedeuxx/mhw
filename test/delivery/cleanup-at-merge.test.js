@@ -31,15 +31,17 @@ function assertCleanupStep(skill) {
   assert.ok(!step.includes('this session created'), 'not keyed on the session');
   // Why the fetch runs, and the conjunction.
   assert.ok(step.includes('Run `git fetch origin` first, so `origin/rc/next` holds the merge the third condition reads.'));
-  assert.ok(step.includes('Remove it only when all three hold:'));
+  assert.ok(step.includes('Remove it only when all four hold:'));
   // Refusal: a moved head.
   assert.ok(step.includes('**the merged head is the local head**: `git -C WORKTREE rev-parse HEAD` equals the PR\'s `headRefOid`'));
   // Refusal: an uncommitted or a non-regenerable ignored file.
-  assert.ok(step.includes('**nothing would be lost**: `git -C WORKTREE status --porcelain --ignored` prints no line but `!!` entries, and every `!!` entry is regenerable (`node_modules/`, `__pycache__/`, `.DS_Store`), matched on the entry\'s last path segment, so `app/node_modules/` is regenerable.'));
+  assert.ok(step.includes('**nothing would be lost**: `git -C WORKTREE status --porcelain --ignored --untracked-files=normal` prints no line but `!!` entries, and every `!!` entry is regenerable (`node_modules/`, `__pycache__/`, `.DS_Store`), matched on the entry\'s last path segment, so `app/node_modules/` is regenerable.'));
   assert.ok(step.includes('Any other `!!` path keeps the worktree; report the paths'));
   assert.doesNotMatch(step, /status --porcelain(?! --ignored)/, 'every status read includes ignored files');
+  // Refusal: an edit hidden from status by a skip-worktree or assume-unchanged flag (#435 lens B2).
+  assert.ok(step.includes('**no edit is hidden from status**: `git -C WORKTREE ls-files -v` prints no line starting with `S` or a lowercase letter.'));
   // Refusal: an unmerged branch.
-  assert.ok(step.includes('**the branch is merged**: `git merge-base --is-ancestor BRANCH origin/rc/next` exits 0.'));
+  assert.ok(step.includes('**the branch is merged**: `git merge-base --is-ancestor BRANCH origin/rc/next` exits 0;'));
   // The removal, unforced, and the honest deny claim.
   assert.ok(step.includes('`git worktree remove WORKTREE` and `git branch -d BRANCH`'));
   assert.ok(step.includes('Never `--force` and never `-D`.'));
