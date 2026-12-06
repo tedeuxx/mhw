@@ -24,6 +24,7 @@ function assertCleanupStep(skill) {
   const step = slice.split('- **The release candidate:**')[0]
     .split('**Then remove the slice\'s worktree and local branch** (#433).')[1];
   assert.ok(step, 'the cleanup step is part of the slice bullet');
+  assert.ok(!slice.split('**Then remove the slice')[0].includes('- **'), 'no other bullet between the slice bullet and its step');
   assert.ok(slice.startsWith(' `gh pr view N --repo OWNER/REPO --json state,mergeCommit,headRefName,headRefOid`'));
   // Which worktree: the PR's headRefName in this repository's list; never the main checkout.
   assert.ok(step.includes('The worktree is the entry of `git worktree list --porcelain`, in this repository, whose `branch refs/heads/...` line names the PR\'s `headRefName`; never the main checkout, and nothing when no entry names it.'));
