@@ -18,26 +18,44 @@ const sectionOf = (text, heading) => {
 
 /** @param {string} skill */
 function assertCleanupStep(skill) {
-  const step = sectionOf(skill, 'After the merge')
-    .split('**A slice into `rc/next`: remove its worktree and local branch** (#433).')[1];
-  assert.ok(step, 'the cleanup step sits in After the merge');
-  // Refusal: a worktree outside this repository, or not this session's.
-  assert.ok(step.includes('Only a worktree this session created for the slice, registered in this repository (`git worktree list --porcelain`), and never the main checkout.'));
+  const after = sectionOf(skill, 'After the merge');
+  const slice = after.split('- **A slice:**')[1];
+  assert.ok(slice, 'the slice bullet exists');
+  const step = slice.split('- **The release candidate:**')[0]
+    .split('**Then remove the slice\'s worktree and local branch** (#433).')[1];
+  assert.ok(step, 'the cleanup step is part of the slice bullet');
+  assert.ok(slice.startsWith(' `gh pr view N --repo OWNER/REPO --json state,mergeCommit,headRefName,headRefOid`'));
+  // Which worktree: the PR's headRefName in this repository's list; never the main checkout.
+  assert.ok(step.includes('The worktree is the entry of `git worktree list --porcelain`, in this repository, whose `branch refs/heads/...` line names the PR\'s `headRefName`; never the main checkout, and nothing when no entry names it.'));
+  assert.ok(!step.includes('this session created'), 'not keyed on the session');
+  // Why the fetch runs, and the conjunction.
+  assert.ok(step.includes('Run `git fetch origin` first, so `origin/rc/next` holds the merge the third condition reads.'));
+  assert.ok(step.includes('Remove it only when all three hold:'));
   // Refusal: a moved head.
-  assert.ok(step.includes('**the merged head is the local head**: `git -C WORKTREE rev-parse HEAD` equals the `headRefOid` the merge was pinned to'));
-  // Refusal: an uncommitted file.
-  assert.ok(step.includes('**nothing is uncommitted**: `git -C WORKTREE status --porcelain` prints nothing.'));
-  // The removal, unforced.
+  assert.ok(step.includes('**the merged head is the local head**: `git -C WORKTREE rev-parse HEAD` equals the PR\'s `headRefOid`'));
+  // Refusal: an uncommitted or a non-regenerable ignored file.
+  assert.ok(step.includes('**nothing would be lost**: `git -C WORKTREE status --porcelain --ignored` prints no line but `!!` entries, and every `!!` entry is regenerable (`node_modules/`, `__pycache__/`, `.DS_Store`).'));
+  assert.ok(step.includes('Any other `!!` path keeps the worktree; report the paths'));
+  assert.doesNotMatch(step, /status --porcelain(?! --ignored)/, 'every status read includes ignored files');
+  // Refusal: an unmerged branch.
+  assert.ok(step.includes('**the branch is merged**: `git merge-base --is-ancestor BRANCH origin/rc/next` exits 0.'));
+  // The removal, unforced, and the honest deny claim.
   assert.ok(step.includes('`git worktree remove WORKTREE` and `git branch -d BRANCH`'));
-  assert.ok(step.includes('Never `--force` and never `-D`'));
-  assert.doesNotMatch(step, /git worktree remove (--force|-f)|git branch -D/);
+  assert.ok(step.includes('Never `--force` and never `-D`.'));
+  assert.ok(step.includes('A forced removal is denied by prefix where the deny floor is installed'));
+  assert.doesNotMatch(step, /git worktree remove (--force|-f)|git branch -D /);
+  assert.ok(step.includes('report the refusal and keep the branch'));
   assert.ok(step.includes('keep the worktree and the branch and report which one and why'));
   // The remote is not touched.
   assert.ok(step.includes('**The remote branch is not touched**: no `git push --delete`'));
+  assert.doesNotMatch(step.replace('no `git push --delete`', ''), /git push[^`]*--delete|git push[^`]* :/);
   assert.ok(step.includes('This step is an instruction; nothing mechanical runs it.'));
 }
 
 test('the merge skill removes a merged slice\'s worktree and local branch, unforced (#433)', () => {
   assertCleanupStep(SKILL);
+  const prd = fs.readFileSync(path.join(ROOT, 'docs/mhw-product-requirements-document-blueprint-import-concepts.md'), 'utf8')
+    .split(/\s+/).join(' ');
+  assert.ok(prd.includes('no ignored file that is not regenerable'), 'the PRD target names ignored files');
   assertCleanupStep(SKILL.replace(/\n/g, '\r\n'));
 });
