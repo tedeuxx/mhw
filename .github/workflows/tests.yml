@@ -504,7 +504,8 @@ jobs:
       - name: npm package under Git Bash (npm install -g into a throwaway prefix, then mhw install, check, status, verify, uninstall)
         shell: bash
         run: |
-          set -u
+          # The runner starts bash with -e and pipefail; each exit code here is read and judged, so -e is off.
+          set +e -u
           fail() { echo "FAIL  $1"; exit 1; }
           echo "bash $BASH_VERSION; MSYSTEM=${MSYSTEM:-unset}"; uname -s; git config --get core.autocrlf || true
           node -e 'if (process.platform !== "win32") process.exit(1)' || fail 'node under Git Bash is not the Windows node'
