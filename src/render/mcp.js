@@ -56,6 +56,7 @@ import { PyOSError, pyOSError, utf8Error } from './kiro-permissions.js';
 import { splitLines } from './model-defaults.js';
 import { ci, py } from '../lib/clean.js';
 import { SPACE as PY_SPACE_RANGES, IGNORE_CASE } from '../lib/clean-unicode.js';
+import { journaled } from '../lib/journal.js';
 
 export { PROJECT, MARKER_ID };
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -1120,18 +1121,20 @@ export function atomicWrite(file, text, backup, suffix = BACKUP, ctx = undefined
   let mode = 0o600;
   if (exists(file)) {
     mode = fs.statSync(file).mode & 0o7777;
-    if (backup) privateCopy(file, file + suffix, ctx ? { platform, env: ctx.env } : {});
+    if (backup) journaled('backup', file + suffix, () => privateCopy(file, file + suffix, ctx ? { platform, env: ctx.env } : {}));
   }
   const tmp = file + '.new.' + process.pid;
   try {
-    const fd = fs.openSync(tmp, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_TRUNC, mode);
-    try {
-      fs.writeSync(fd, platform === 'win32' ? text.replaceAll('\n', '\r\n') : text);
-    } finally {
-      fs.closeSync(fd);
-    }
-    fs.chmodSync(tmp, mode);
-    fs.renameSync(tmp, file);
+    journaled('write', file, () => {
+      const fd = fs.openSync(tmp, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_TRUNC, mode);
+      try {
+        fs.writeSync(fd, platform === 'win32' ? text.replaceAll('\n', '\r\n') : text);
+      } finally {
+        fs.closeSync(fd);
+      }
+      fs.chmodSync(tmp, mode);
+      fs.renameSync(tmp, file);
+    });
   } catch (e) {
     if (exists(tmp)) fs.unlinkSync(tmp);
     throw e;
@@ -1305,7 +1308,7 @@ class Run {
     if (why) this.say('KEPT', old, 'the retired shell launcher; ' + why);
     else if (this.mode === 'dry-run') this.ctx.out('WOULD REMOVE ' + old + ' (the retired shell launcher)\n');
     else {
-      fs.unlinkSync(old);
+      journaled('remove', old, () => fs.unlinkSync(old));
       this.say('REMOVED', old, 'the retired shell launcher');
     }
   }
@@ -1685,7 +1688,7 @@ export function renderPolicy(mode, stamp, ctx, file = POLICY_SRC) {
     mdoc.set('policy_stamps', pstamps);
     if (MANIFEST_KEYS.some((k) => truthy(get(mdoc, k)))) writeManifest(mdoc, ctx);
     else if (exists(manifestPath(ctx))) {
-      fs.unlinkSync(manifestPath(ctx));
+      journaled('remove', manifestPath(ctx), () => fs.unlinkSync(manifestPath(ctx)));
       ctx.out('REMOVED ' + manifestPath(ctx) + ' (it recorded only the policy MCP servers)\n');
     }
   }

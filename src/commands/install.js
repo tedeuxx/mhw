@@ -11,8 +11,11 @@
 // Run by `npx -y github:tedeuxx/mhw install` (Issue #584), this copy sits in npx's cache, which npm may
 // clear at any time, so the workstation is never installed from it: after the one confirmation it puts
 // mhw on PATH with `npm install -g` of this very copy (packed, so the bits are the ones confirmed), then
-// runs the installed mhw's own install with --yes, which asks for the administrator password once. Until
-// the write journal and rollback of #550 and #551 land, a failure part way can leave a partial install.
+// runs the installed mhw's own install with --yes, which asks for the administrator password once.
+//
+// Every write of a run is recorded as it happens in a write journal (#550, src/lib/journal.js): paths and
+// digests only, never content. A run that stops part-way is named by `mhw status`. Until the roll-back of
+// #551 lands, re-running install is what finishes it.
 //
 // The parts it shares with update and uninstall are src/lib/lifecycle.js. node: modules only.
 import fs from 'node:fs';
@@ -29,11 +32,16 @@ import {
 import { wordsOf } from './status.js';
 import { ROOT, packageVersion, packageName, npxCopy } from '../lib/package.js';
 import { npmBinary } from './update.js';
+import { targets as adminTargets, FILES as ADMIN_FILES, LEGACY as ADMIN_LEGACY } from '../lib/admin-paths.js';
+import { JOURNAL_ENV, openRun, closeRun, journaled } from '../lib/journal.js';
 
 /** @typedef {import('../lib/readers/common.js').Env} Env */
 /** @typedef {import('../lib/lifecycle.js').Io} Io */
 /** @typedef {import('../lib/lifecycle.js').Runner} Runner */
 /** @typedef {{ user: number, admin: 'skipped' | 'absent' | 'current' | 'differs', admin_count: number }} Plan */
+
+/** installSteps' code for a run whose user layer is in place and whose admin layer was not asked for (no terminal). */
+const PARTLY = -1;
 
 /** The admin layer exists on macOS and Linux only. */
 export function adminSupported() {
@@ -109,7 +117,7 @@ export function planLines(plan, names = 'Claude Code, Codex and Kiro', root = fa
  * @returns {number}
  */
 export function install(o, env, io, t = {}) {
-  const { adminOnly = false, method = false, verbose = false, yes = false, noAdmin = false } = o;
+  const { adminOnly = false, method = false, yes = false, noAdmin = false } = o;
   const run = t.run || capture;
   const root = t.root || ROOT;
   const w = wordsOf(root);
@@ -140,6 +148,43 @@ export function install(o, env, io, t = {}) {
     }
   }
   if (npx) return fromNpx(root, version, o, env, io, run, t.pass);
+  // The write journal (#550): opened after the one confirmation, before the first write; every step this run
+  // starts gets its file in MHW_JOURNAL. A journal that cannot be opened is said, and the install goes on.
+  const opened = openRun(env, 'install');
+  if (opened.file === null) io.out('NOTE    write journal: not opened (' + opened.why + '); this run is not recorded\n');
+  // Not opened: an inherited MHW_JOURNAL is dropped, so no step appends to a file this run did not open.
+  const jenv = { ...env };
+  if (opened.file === null) delete jenv[JOURNAL_ENV];
+  else jenv[JOURNAL_ENV] = opened.file;
+  const code = installSteps(o, plan, cmd, asking, jenv, io, run, t.access);
+  if (opened.file !== null) closeRun(opened.file, code, code === 0 ? 'complete' : (code === PARTLY ? 'partly' : 'incomplete'));
+  return code === PARTLY ? 1 : code;
+}
+
+/**
+ * The admin layer's files as `mhw install-admin --apply` writes or removes them, for the journal.
+ * @param {Env} env
+ */
+export function adminPaths(env) {
+  const t = adminTargets(managedRoot(env) || '');
+  /** @type {string[]} */
+  let switches = [];
+  try {
+    switches = fs.readdirSync(t.switches).filter((n) => n.endsWith('.json') && !n.startsWith('.')).map((n) => t.switches + '/' + n);
+  } catch {
+    // none
+  }
+  return [...ADMIN_FILES.map((f) => t.bin + '/' + f), t.claude, t.codex, t.kiro, ...ADMIN_LEGACY.map((f) => t.bin + '/' + f), ...switches];
+}
+
+/**
+ * The install proper, after the one confirmation: the admin layer, the user layer, the check and the result.
+ * @param {Parameters<typeof install>[0]} o @param {Plan} plan @param {string} cmd @param {boolean} asking
+ * @param {Env} env @param {Io} io @param {Runner} run @param {typeof adminAccess} [access]
+ * @returns {number} the exit code, or PARTLY
+ */
+function installSteps(o, plan, cmd, asking, env, io, run, access) {
+  const { adminOnly = false, method = false, verbose = false, noAdmin = false } = o;
   /** @type {string[]} */
   const failed = [];
   /** @type {string[]} */
@@ -148,9 +193,11 @@ export function install(o, env, io, t = {}) {
   let owner = [];
   let pending = false;
   if (plan.admin === 'absent' || plan.admin === 'differs') {
-    if ((t.access || adminAccess)(asking, env, io)) {
+    if ((access || adminAccess)(asking, env, io)) {
       heading('Installing the system-wide protections', env, io);
-      const [code] = adminApply(verbose, env, io, run);
+      // The admin layer is written by root, which never writes the owner's journal: its files are recorded
+      // from here, before and after the one root step (they are not backed up; the step replaces them).
+      const [code] = journaled('apply', adminPaths(env), () => adminApply(verbose, env, io, run), { env });
       if (code !== 0) failed.push('System-wide protections (exit ' + code + '; `' + cmd + ' install --verbose` shows why)');
     } else {
       pending = true;
@@ -189,7 +236,8 @@ export function install(o, env, io, t = {}) {
   }
   steps.push(FRESH.replace('Claude Code, Codex and Kiro', harnessWords(env)), ...owner, 'Run `' + cmd + ' status` to see what is installed.');
   nextSteps(steps, env, io);
-  return failed.length || pending ? 1 : 0;
+  if (failed.length) return 1;
+  return pending ? PARTLY : 0;
 }
 
 /**

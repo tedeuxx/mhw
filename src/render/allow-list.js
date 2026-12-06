@@ -40,6 +40,7 @@ import { privateCopy } from '../lib/private-copy.js';
 import { parse as parseJson, classify, stringify, equal, contains, alt, get, codepointCompare } from '../lib/jq-json.js';
 import { unifiedHunks } from '../lib/unified-diff.js';
 import * as ghApi from './gh-api.js';
+import { journaled } from '../lib/journal.js';
 
 /** @typedef {import('../lib/jq-json.js').JqValue} JqValue */
 /** @typedef {Map<string, JqValue>} JqObject */
@@ -612,9 +613,11 @@ function replaceFile(file, text, keepMode) {
       mode = null;
     }
   }
-  fs.writeFileSync(tmp, text);
-  if (mode !== null) fs.chmodSync(tmp, mode);
-  fs.renameSync(tmp, file);
+  journaled('write', file, () => {
+    fs.writeFileSync(tmp, text);
+    if (mode !== null) fs.chmodSync(tmp, mode);
+    fs.renameSync(tmp, file);
+  });
 }
 
 /** The wide tier keeps a permission mode the owner set himself, and says so. @param {Ctx} ctx @param {JqObject} cur */
@@ -729,13 +732,13 @@ function retireStep(ctx) {
   if (p.size) out.set('permissions', p);
   else out.delete('permissions');
   try {
-    privateCopy(settings, backup);
+    journaled('backup', backup, () => privateCopy(settings, backup));
   } catch {
     ctx.err('REFUSE  ' + backup + ': the backup could not be created exclusively; no backup written\n');
     raise(ctx, 1);
     return false;
   }
-  fs.writeFileSync(settings, indent4(out));
+  journaled('write', settings, () => fs.writeFileSync(settings, indent4(out)));
   ctx.out('CHANGED ' + settings + ': permissions.allow ' + what + ' (retired, ADR-0035 decision 4; previous file kept as ' + backup + ')\n');
   return true;
 }
@@ -832,7 +835,7 @@ function retireGhApiStep(ctx) {
   if (p.size) out.set('permissions', p);
   else out.delete('permissions');
   try {
-    privateCopy(settings, backup);
+    journaled('backup', backup, () => privateCopy(settings, backup));
   } catch {
     ctx.err('REFUSE  ' + backup + ': the backup could not be created exclusively; no backup written\n');
     raise(ctx, 1);
@@ -878,7 +881,7 @@ function restoreGhApi(ctx) {
     fs.mkdirSync(path.dirname(settings), { recursive: true });
     replaceFile(settings, indent4(out), there);
   }
-  fs.rmSync(backup, { force: true });
+  journaled('remove', backup, () => fs.rmSync(backup, { force: true }));
   ctx.out('RESTORED ' + settings + ': permissions.deny ' + rule + ' (from ' + backup + ', now removed; ADR-0048)\n');
 }
 
@@ -1049,7 +1052,7 @@ export function uninstall(ctx) {
   const t = targets(ctx);
   for (const u of [t.rules, t.profile, t.kiro]) {
     if (isFile(u) && managed(u)) {
-      fs.rmSync(u, { force: true });
+      journaled('remove', u, () => fs.rmSync(u, { force: true }));
       ctx.out('REMOVED ' + u + '\n');
     } else if (exists(u)) ctx.out('NOTE    ' + u + ' exists and is NOT managed by this project; left alone\n');
   }

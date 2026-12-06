@@ -44,6 +44,7 @@ import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { onPath } from '../lib/onpath.js';
 import { loads, dumps, isPyWs, pyStr } from '../lib/py.js';
+import { journaled } from '../lib/journal.js';
 
 const KEY = ['devtools', 'remote_debugging', 'user-enabled'];
 export const KEY_NAME = KEY.join('.');
@@ -291,7 +292,8 @@ function closeQuietly(fd, io) {
  * @param {Io} [io]
  */
 export function setOn(p, io = IO) {
-  replaceBeside(p, withKeyOn(p, io), io);
+  const text = withKeyOn(p, io);
+  journaled('write', p, () => replaceBeside(p, text, io));
   // Durability of the rename itself: fsync the directory that holds it. The file is already replaced
   // here, so a failure is reported as such, never as "nothing was written".
   try {

@@ -37,6 +37,7 @@ import { privateCopy } from '../lib/private-copy.js';
 import { classify, stringify, compact, equal, typeOf, JqNumber } from '../lib/jq-json.js';
 import { unifiedHunks } from '../lib/unified-diff.js';
 import { JUDGE_ID, JUDGE_MODEL, JUDGE_PROMPT, JUDGE_TIMEOUT } from './term-judge.js';
+import { journaled } from '../lib/journal.js';
 
 /** @typedef {import('../lib/jq-json.js').JqValue} JqValue */
 /** @typedef {Map<string, JqValue>} JqObject */
@@ -437,7 +438,7 @@ function raise(ctx, n) {
  */
 function backup(ctx, file) {
   try {
-    privateCopy(file, file + '.pmhwc-backup');
+    journaled('backup', file + '.pmhwc-backup', () => privateCopy(file, file + '.pmhwc-backup'));
     return true;
   } catch {
     ctx.err('REFUSE  ' + file + '.pmhwc-backup: the backup could not be created exclusively; no backup written\n');
@@ -449,9 +450,11 @@ function backup(ctx, file) {
 function replace(file, text, keepMode) {
   const tmp = file + '.new.' + process.pid;
   const mode = keepMode ? fs.statSync(file).mode & 0o7777 : null;
-  fs.writeFileSync(tmp, text);
-  if (mode !== null) fs.chmodSync(tmp, mode);
-  fs.renameSync(tmp, file);
+  journaled('write', file, () => {
+    fs.writeFileSync(tmp, text);
+    if (mode !== null) fs.chmodSync(tmp, mode);
+    fs.renameSync(tmp, file);
+  });
 }
 
 /**

@@ -4,6 +4,14 @@
     {
       "case": ["*"],
       "stream": ["stdout"],
+      "base": "uninstall leaves no file of mhw in HOME \\(backups and empty documents aside\\)",
+      "head": "uninstall leaves no file of mhw in HOME \\(backups, the install's write journal and empty documents aside\\)",
+      "replace": "uninstall leaves no file of mhw in HOME (<what is set aside>)",
+      "why": "#550 (ADR-0053): mhw install leaves a write journal under ~/.local/state, a record kept on purpose like a backup (uninstall stays as it is, and the roll-back of #551 reads it), so the canary sets its run files aside and its label says so. Only the label differs; any other file left in HOME still fails the check, pinned in test/ci/prod-canary.test.js."
+    },
+    {
+      "case": ["*"],
+      "stream": ["stdout"],
       "head": "^PASS  the installed package carries no \\.py, \\.sh or \\.ps1 file\\n",
       "replace": "",
       "why": "The check the acceptance criteria of #501 add: the Node canary prints one more PASS line after the stamp check on every run that installed the head. The fixture package carries no such file and no run here names --legacy, so the line is that one PASS; its FAIL and its --legacy forms are pinned in test/ci/prod-canary.test.js."

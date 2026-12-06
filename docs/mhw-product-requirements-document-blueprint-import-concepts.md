@@ -30,6 +30,13 @@ of the problem each one solves, and aligned with the owner one item at a time.
   content). `mhw recover` rolls the newest incomplete run back from its backups, after one
   confirmation. `mhw status` names an incomplete run.
 - **Owner's answer:** record and recover.
+- **Built, the record (2026-12-06, [#550](https://github.com/tedeuxx/mhw/issues/550)):** the file writes of
+  `mhw install`'s steps are recorded as they happen in a journal under `${XDG_STATE_HOME:-~/.local/state}`
+  (paths and SHA-256 digests only; the npx route's `npm pack` and `npm install -g`, directories, modes and
+  the Windows installer are not, per ADR-0053's Consequences),
+  and `mhw status` names a run that stopped part-way, naming `mhw install` as the command that finishes it
+  until `mhw recover` ([#551](https://github.com/tedeuxx/mhw/issues/551)) lands
+  ([ADR-0053](adr/0053-install-records-every-write-in-a-journal.md)). *Written and tested*, not installed.
 
 ### 1.2 Post-install verification
 

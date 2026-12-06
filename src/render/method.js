@@ -76,6 +76,7 @@ import { MARKER_ID } from '../lib/marker.js';
 import { loads, dumps, pyStrip, pyRepr, pyLen, isPyWs, isDict, cmpStr } from '../lib/py.js';
 import { pyPath } from './model-defaults.js';
 import { parse as parseToml } from '../vendor/smol-toml/dist/index.js';
+import { journaled } from '../lib/journal.js';
 
 const SOURCE_TAG = 'source: method/';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -1052,8 +1053,10 @@ function processTarget(st, mode, [file, text, fmt, tag = SOURCE_TAG], stamp, say
   } else {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     const tmp = file + '.new.' + process.pid;
-    writeText(tmp, text, platform);
-    fs.renameSync(tmp, file);
+    journaled(restamp ? 'restamp' : 'write', file, () => {
+      writeText(tmp, text, platform);
+      fs.renameSync(tmp, file);
+    });
     say((restamp ? 'RESTAMPED' : 'WROTE  ') + ' ' + file + ' (' + stamp + ')');
   }
 }
@@ -1073,7 +1076,7 @@ function prune(file, stop, platform) {
 
 /** @param {string} file @param {Ctx} ctx @param {string[] | null} [stops] the carrier roots to prune up to */
 function remove(file, ctx, stops = null) {
-  fs.unlinkSync(file);
+  journaled('remove', file, () => fs.unlinkSync(file), { env: ctx.env });
   const h = homes(ctx);
   for (const stop of stops ?? [h.claude, h.codex, h.agents, h.kiro, h.scripts]) {
     if (isUnder(stop, file, ctx.platform)) {
@@ -1357,14 +1360,16 @@ function readHolds(ctx) {
 function writeHolds(ctx, holds, say) {
   const file = holdsFile(ctx);
   if (!holds.length) {
-    if (lexists(file)) fs.unlinkSync(file);
+    if (lexists(file)) journaled('remove', file, () => fs.unlinkSync(file), { env: ctx.env });
     say('HOLDS   ' + file + ': no Codex user copy is held');
     return;
   }
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = file + '.new.' + process.pid;
-  writeText(tmp, JSON.stringify({ holds }, null, 2) + '\n', ctx.platform);
-  fs.renameSync(tmp, file);
+  journaled('write', file, () => {
+    writeText(tmp, JSON.stringify({ holds }, null, 2) + '\n', ctx.platform);
+    fs.renameSync(tmp, file);
+  }, { env: ctx.env });
   say('HOLDS   ' + file + ': ' + holds.length + ' Codex user copies held until their project is trusted');
 }
 

@@ -58,7 +58,7 @@ Each is raised one at a time, when a slice reaches it.
    vendored as the paste wrapper's pty, with the macOS binaries byte-identical to npm and the Linux ones
    built by this repository's CI from the pinned source (no npm integrity covers those). The Linux build
    is already the owner's decision on PR #521; the record as a whole is proposed.~~
-   *Ratified on 2026-11-20 ([«Ratificar»](https://github.com/tedeuxx/mhw/issues/487#issuecomment-7053800611)). ~~No record in this index is proposed.~~ ~~ADR-0045 is, since #591 (ask 8), and ADR-0046, since #592 (ask 9).~~ ~~None is, since the ratifications of 2026-11-24 (asks 8 to 10).~~ ~~ADR-0048 is, since #593 (ask 11).~~ ~~ADR-0048 is, since #593 (ask 11), and ADR-0049, since #129 (ask 12).~~ ADR-0048 is, since #593 (ask 11), ADR-0049, since #129 (ask 12), and ADR-0050, since #502 (ask 13). ADR-0052 is too, since #437 (ask 14).*
+   *Ratified on 2026-11-20 ([«Ratificar»](https://github.com/tedeuxx/mhw/issues/487#issuecomment-7053800611)). ~~No record in this index is proposed.~~ ~~ADR-0045 is, since #591 (ask 8), and ADR-0046, since #592 (ask 9).~~ ~~None is, since the ratifications of 2026-11-24 (asks 8 to 10).~~ ~~ADR-0048 is, since #593 (ask 11).~~ ~~ADR-0048 is, since #593 (ask 11), and ADR-0049, since #129 (ask 12).~~ ADR-0048 is, since #593 (ask 11), ADR-0049, since #129 (ask 12), and ADR-0050, since #502 (ask 13). ADR-0052 is too, since #437 (ask 14), and ADR-0053, since #550 (ask 15).*
 8. ~~**Ratify [ADR-0045](0045-delivery-route-on-github-rulesets-and-a-skill.md)**
    ([#591](https://github.com/tedeuxx/mhw/issues/591)): the review verdicts as commit statuses, their
    trust model, and the rulesets for `rc/next` and `main`. The route itself is already his ruling
@@ -100,6 +100,12 @@ Each is raised one at a time, when a slice reaches it.
    natively, Codex sandboxed and handed the pool, Claude Code by instruction) are his rulings
    ([middle path](https://github.com/tedeuxx/mhw/issues/437#issuecomment-7445285588)); the `shell-allowlist` field, the measured Claude Code result and the
    rejected options are the agents', for his ratification.
+15. **Ratify [ADR-0053](0053-install-records-every-write-in-a-journal.md)**
+   ([#550](https://github.com/tedeuxx/mhw/issues/550)): `mhw install` records every file write of the install
+   steps in a journal (paths and digests only, in the XDG state directory) and `mhw status` names a run that stopped part-way.
+   The direction (*record and recover*) is his, in the blueprint-import PRD; the journal's shape, what it
+   leaves out and the interim recovery command (`mhw install` until #551's `mhw recover`) are the agents',
+   for his ratification.
 
 ## Index
 
@@ -158,4 +164,5 @@ Each is raised one at a time, when a slice reaches it.
 | [0050](0050-one-node-runtime.md) | One runtime, Node, held by a CI check | proposed |
 | [0051](0051-install-detects-the-machine-it-runs-on.md) | `mhw install` detects the machine it runs on: the harnesses present, root, and a Claude Code cloud VM | proposed |
 | [0052](0052-scrum-master-reads-the-tracker-read-only.md) | `scrum-master` reads the tracker itself, read-only, narrowed where the harness can | proposed |
+| [0053](0053-install-records-every-write-in-a-journal.md) | `mhw install` records every write in a journal, and `mhw status` names a run that stopped part-way | proposed |
 <!-- adr-index:end -->

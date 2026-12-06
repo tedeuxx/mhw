@@ -40,6 +40,8 @@ const expected = readGolden(SLICE, 'expected-differences.json');
 const RECORDED = readGolden(SLICE, 'recorded-from.json');
 const COMMIT = 'c'.repeat(40);
 const TOOLS = ['node', 'python3', 'jq', 'git'];
+/** The write journal under the state directory (#550): ~/.local/state, the project's directory, the journal, its run files. */
+const JOURNAL = /^\.local\/state(\/personal-multi-harness-workstation-configuration(\/journal(\/[0-9]{8}T[0-9]{9}Z-[0-9]+\.jsonl)?)?)?$/;
 const h = throwawayHome('lifecycle-golden');
 // Development only: MHW_S24_ONLY=<case,...> plays (and with MHW_UPDATE_GOLDEN=1 records) those cases.
 const ONLY = (process.env.MHW_S24_ONLY || '').split(',').filter(Boolean);
@@ -156,7 +158,13 @@ function play(c, from) {
   /** @type {Record<string, string>} */
   const files = {};
   for (const [label, dir] of /** @type {const} */ ([['home', home], ['admin', root]])) {
-    for (const e of snapshotTree(dir, subs)) {
+    const entries = snapshotTree(dir, subs);
+    // #550 (ADR-0053): the install's write journal, one file per run named by its start and pid, whose digests
+    // change with every rendered byte; it is left out here, with a ~/.local that holds nothing else, and held by
+    // test/install/journal.test.js.
+    const localElse = entries.some((e) => e.path.startsWith('.local/') && !JOURNAL.test(e.path));
+    for (const e of entries) {
+      if (JOURNAL.test(e.path) || (e.path === '.local' && !localElse)) continue;
       // npm's and the installers' own backups carry a timestamp in their name; their content is compared.
       files[label + '/' + e.path.replaceAll(/\d{8}T?\d{6}(\.\d+)?/g, '<STAMP>')] = e.kind + ' ' + e.mode + ' ' + e.data;
     }

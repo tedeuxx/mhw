@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { buildFixture, nodeRunner, git, toolPath, SCRIPT } from '../helpers/s31.js';
-import { readTar, extractData, runText, kiroHookCommand, KIRO_NOTICE } from '../../.github/scripts/prod-canary.js';
+import { readTar, extractData, runText, kiroHookCommand, KIRO_NOTICE, setAside } from '../../.github/scripts/prod-canary.js';
 import { which } from '../helpers/home.js';
 
 const POSIX = process.platform !== 'win32';
@@ -292,4 +292,18 @@ test('container runs the runtime with the packages read-only and the canary of s
   assert.match(script, /exec su node -s \/bin\/sh -c "node \/pkg\/src-HEAD\/\.github\/scripts\/prod-canary\.js run --source \/pkg\/src-HEAD/);
   assert.match(script, /--tgz \/pkg\/mhw-HEAD\.tgz \$3 --work \/tmp\/prod-canary-\$2 --commit \$1 --legacy '\$4'"/);
   assert.doesNotMatch(script, /python/);
+});
+
+test("uninstall's leftovers: a backup and a journal run file are set aside; any other file of mhw is not (#550)", () => {
+  const d = tmp();
+  const home = path.join(d, 'home');
+  const J = '.local/state/personal-multi-harness-workstation-configuration/journal/';
+  for (const rel of [J + '20261206T192638194Z-1721.jsonl', '.claude/settings.json.pmhwc-backup']) assert.ok(setAside(rel, home), rel);
+  // A file the canary must still report, beside the journal: written so it is not an empty document.
+  for (const rel of [J + 'other.txt', J + '20261206T192638194Z-1721.jsonl.tmp', '.local/state/personal-multi-harness-workstation-configuration/x.jsonl',
+    '.local/share/personal-multi-harness-workstation-configuration/journal/20261206T192638194Z-1721.jsonl', '.mhw-leftover']) {
+    fs.mkdirSync(path.dirname(path.join(home, rel)), { recursive: true });
+    fs.writeFileSync(path.join(home, rel), 'mhw\n');
+    assert.ok(!setAside(rel, home), rel);
+  }
 });

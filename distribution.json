@@ -53,7 +53,7 @@
     {
       "id": "managed-installer",
       "layer": "managed",
-      "paths": ["src/commands/install-admin.js"]
+      "paths": ["src/commands/install-admin.js", "src/lib/admin-paths.js"]
     },
     {
       "id": "user-installer",
@@ -77,6 +77,7 @@
         "src/lib/merge-authority.js",
         "src/render/chrome-debugging.js",
         "src/lib/private-copy.js",
+        "src/lib/journal.js",
         "mhw",
         "bin/",
         "package.json",
