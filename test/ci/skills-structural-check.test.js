@@ -32,10 +32,14 @@ function copy() {
   return dir;
 }
 
-/** Replace the first occurrence of `from` in root/rel, which must be present. @param {string} root @param {string} rel @param {string} from @param {string} to */
+/**
+ * Replace the first occurrence of `from` in root/rel, which must be present. The file is read with \r\n as \n
+ * (a Windows checkout with core.autocrlf=true carries CRLF), and written back as LF, which the check accepts.
+ * @param {string} root @param {string} rel @param {string} from @param {string} to
+ */
 function edit(root, rel, from, to) {
   const file = path.join(root, ...rel.split('/'));
-  const text = fs.readFileSync(file, 'utf8');
+  const text = fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
   assert.ok(text.includes(from), rel + ' no longer holds the text this mutation edits: ' + JSON.stringify(from));
   fs.writeFileSync(file, text.replace(from, to));
 }
@@ -134,6 +138,51 @@ describe('references arm', () => {
     assert.deepEqual(referenceFindings(root, names), ['references: stale allowance entry: /scm']);
   });
 
+  test('the fence reader closes a fence only with its own character', () => {
+    const text = ['```', '~~~', '[a](inside.md)', '```', '[b](after.md)'].join('\n');
+    assert.deepEqual(relativeLinks(text), [[5, 'after.md']]);
+  });
+
+  test('red: an agent name is not a /name (only skills and commands are)', () => {
+    const root = copy();
+    edit(root, 'method/skills/shell/SKILL.md', '\n## Working files', '\nAsk `/developer`.\n\n## Working files');
+    assert.deepEqual(referenceFindings(root, REAL).map((f) => f.replace(/:\d+:/, ':N:')),
+      ['references: method/skills/shell/SKILL.md:N: /developer names no method skill or command']);
+  });
+
+  /** @type {Array<[string, string, RegExp]>} */
+  const shapes = [
+    ['a titled link', '[t](../../../docs/none.md "a title")', /the link \.\.\/\.\.\/\.\.\/docs\/none\.md names no file$/],
+    ['a reference definition', '[ref]: ../../../docs/none.md', /the link \.\.\/\.\.\/\.\.\/docs\/none\.md names no file$/],
+    ['a target above the repository root', '[o](../../../../outside.md)', /the link \.\.\/\.\.\/\.\.\/\.\.\/outside\.md resolves outside the repository$/],
+    ['an absolute target', '[a](/etc/hosts)', /the link \/etc\/hosts resolves outside the repository$/],
+  ];
+  for (const [what, line, expected] of shapes) {
+    test('red: ' + what, () => {
+      const root = copy();
+      edit(root, 'method/skills/shell/SKILL.md', '\n## Working files', '\n' + line + '\n\n## Working files');
+      const found = referenceFindings(root, REAL);
+      assert.equal(found.length, 1, found.join('\n'));
+      assert.match(found[0], expected);
+    });
+  }
+
+  test('red: a target outside the repository is refused even when declared', () => {
+    const root = copy();
+    edit(root, 'method/skills/shell/SKILL.md', '\n## Working files', '\n[o](../../../../outside.md)\n\n## Working files');
+    const declared = { ...REAL, links: [...REAL.links, { file: 'method/skills/shell/SKILL.md', target: '../../../../outside.md', reason: 'r' }] };
+    const found = referenceFindings(root, declared);
+    assert.ok(found.some((f) => /resolves outside the repository$/.test(f)), found.join('\n'));
+  });
+
+  test('red: an allowance entry declared twice', () => {
+    const root = copy();
+    const twice = { ...REAL, names: [...REAL.names, REAL.names[0]] };
+    assert.deepEqual(referenceFindings(root, twice), ['references: the allowance declares an entry twice']);
+    const twiceLink = { ...REAL, links: [...REAL.links, REAL.links[0]] };
+    assert.deepEqual(referenceFindings(root, twiceLink), ['references: the allowance declares an entry twice']);
+  });
+
   test('red: a declared link stops being exempt for another file', () => {
     const root = copy();
     const entry = REAL.links[0];
@@ -190,6 +239,22 @@ describe('renders arm', () => {
       /\.kiro\/agents\/developer\.json .*the preloaded skills differ/],
     ['an agent body is cut in its Codex carrier', (f) => f.endsWith('.codex/agents/developer.toml'),
       (t) => t.replace(/[^"]{2}(?="\n$)/, ''), /\.codex\/agents\/developer\.toml .*the instructions do not end with the source body/],
+    ['an agent name changes in its Kiro carrier', (f) => f.endsWith('.kiro/agents/developer.json'),
+      (t) => { const d = JSON.parse(t); d.name = 'developerx'; return JSON.stringify(d); },
+      /\.kiro\/agents\/developer\.json .*the name differs/],
+    ['an agent description changes in its Kiro carrier', (f) => f.endsWith('.kiro/agents/developer.json'),
+      (t) => { const d = JSON.parse(t); d.description = 'X' + d.description; return JSON.stringify(d); },
+      /\.kiro\/agents\/developer\.json .*the description differs/],
+    ['an agent description changes in its Codex carrier', (f) => f.endsWith('.codex/agents/developer.toml'),
+      (t) => t.replace(/^description = "/m, 'description = "X'), /\.codex\/agents\/developer\.toml .*the description differs/],
+    ['an agent description changes in its Claude Code carrier', (f) => f.endsWith('.claude/agents/developer.md'),
+      (t) => t.replace(/^description: "/m, 'description: "X'), /\.claude\/agents\/developer\.md .*the description differs/],
+    ['a skill name changes in its Claude Code carrier', (f) => f.endsWith('.claude/skills/shell/SKILL.md'),
+      (t) => t.replace(/^name: "shell"$/m, 'name: "shellx"'), /\.claude\/skills\/shell\/SKILL\.md .*the name differs/],
+    ['a command description changes in its Claude Code carrier', (f) => f.endsWith('.claude/commands/cleanup.md'),
+      (t) => t.replace(/^description: "/m, 'description: "X'), /\.claude\/commands\/cleanup\.md .*the description differs/],
+    ['a command description loses its source half in its Kiro skill', (f) => f.endsWith('.kiro/skills/cleanup/SKILL.md'),
+      (t) => t.replace(/^(description: ".*)"$/m, '$1 X"'), /\.kiro\/skills\/cleanup\/SKILL\.md .*the description differs/],
   ];
   for (const [what, pick, f, expected] of cases) {
     test('red: ' + what, () => {
@@ -209,6 +274,16 @@ describe('renders arm', () => {
     assert.deepEqual(renderFindings(root), ['renders: method/skills/quality-gates/SKILL.md: the merge-authority projection block differs from the contract']);
   });
 
+  test('red: a second, drifted projection block in a file whose first block is current', () => {
+    const root = copy();
+    const file = path.join(root, 'method', 'commands', 'autonomy.md');
+    const text = fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
+    const at = text.indexOf('\n<!-- merge-authority:projection') + 1;
+    const block = text.slice(at, text.indexOf('<!-- merge-authority:end -->', at) + '<!-- merge-authority:end -->'.length);
+    fs.writeFileSync(file, text + '\n' + block.replace('safe class -> `APPROVE-AND-MERGE`', 'safe class -> `APPROVE-PENDING-HUMAN`') + '\n');
+    assert.deepEqual(renderFindings(root), ['renders: method/commands/autonomy.md: the merge-authority projection block differs from the contract']);
+  });
+
   test('red: no source carries a projection block, so that half would check nothing', () => {
     const root = copy();
     for (const rel of ['method/skills/agents-configuration/SKILL.md', 'method/skills/quality-gates/SKILL.md', 'method/agents/quality-assurance.md', 'method/commands/autonomy.md']) {
@@ -220,7 +295,7 @@ describe('renders arm', () => {
 
 describe('wiring', () => {
   test('tests.yml runs the check in its own job, and delivery-ci needs that job', () => {
-    const yml = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'tests.yml'), 'utf8');
+    const yml = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'tests.yml'), 'utf8').replaceAll('\r\n', '\n');
     const needs = /^ {4}needs: \[([^\]]*)\]/m.exec(yml);
     assert.ok(needs, 'delivery-ci has a needs list');
     assert.ok(needs[1].split(',').map((s) => s.trim()).includes('skills-structural-check'), needs[1]);

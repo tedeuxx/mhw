@@ -4,42 +4,42 @@
     {
       "file": "method/skills/agents-configuration/SKILL.md",
       "target": "../../docs/adr/0002-roster-and-dev-loop.md",
-      "reason": "A decision record of the tadeumendonca-skills plugin, where this text was written before ADR-0032 moved the method's source here (#61). This repository's docs/adr/ has no file of that name, so the link has not resolved here since the move. Re-pointing the method's plugin-era ADR citations is a change to the method's prose, not this check's."
+      "reason": "A decision record of the tadeumendonca-skills plugin, where this text was written before ADR-0032 moved the method here (#61). Resolved from this file the link names method/docs/adr/0002-roster-and-dev-loop.md, which does not exist, and docs/adr/ holds no record named 0002-roster-and-dev-loop.md either. Re-pointing the method's plugin-era ADR citations is a change to the method's prose, not to this check."
     },
     {
       "file": "method/skills/agents-configuration/SKILL.md",
       "target": "../../docs/adr/0004-controls-and-enforcement.md",
-      "reason": "A decision record of the tadeumendonca-skills plugin, where this text was written before ADR-0032 moved the method's source here (#61). This repository's docs/adr/ has no file of that name."
+      "reason": "A decision record of the tadeumendonca-skills plugin, where this text was written before ADR-0032 moved the method here (#61). Resolved from this file the link names method/docs/adr/0004-controls-and-enforcement.md, which does not exist, and docs/adr/ holds no record named 0004-controls-and-enforcement.md either. Re-pointing the method's plugin-era ADR citations is a change to the method's prose, not to this check."
     },
     {
       "file": "method/skills/agents-configuration/SKILL.md",
       "target": "../../docs/adr/0006-verification-and-its-artifacts.md",
-      "reason": "A decision record of the tadeumendonca-skills plugin, where this text was written before ADR-0032 moved the method's source here (#61). This repository's docs/adr/ has no file of that name."
+      "reason": "A decision record of the tadeumendonca-skills plugin, where this text was written before ADR-0032 moved the method here (#61). Resolved from this file the link names method/docs/adr/0006-verification-and-its-artifacts.md, which does not exist, and docs/adr/ holds no record named 0006-verification-and-its-artifacts.md either. Re-pointing the method's plugin-era ADR citations is a change to the method's prose, not to this check."
     },
     {
       "file": "method/skills/agents-configuration/SKILL.md",
       "target": "../../docs/adr/0011-skills-and-preload.md",
-      "reason": "A decision record of the tadeumendonca-skills plugin, where this text was written before ADR-0032 moved the method's source here (#61). This repository's docs/adr/ has no file of that name."
+      "reason": "A decision record of the tadeumendonca-skills plugin, where this text was written before ADR-0032 moved the method here (#61). Resolved from this file the link names method/docs/adr/0011-skills-and-preload.md, which does not exist, and docs/adr/ holds no record named 0011-skills-and-preload.md either. Re-pointing the method's plugin-era ADR citations is a change to the method's prose, not to this check."
     },
     {
       "file": "method/skills/documentation-standard/SKILL.md",
       "target": "../../docs/adr/0020-an-adr-earns-its-place-by-explaining-the-current-codebase.md",
-      "reason": "A decision record of the tadeumendonca-skills plugin, where this text was written before ADR-0032 moved the method's source here (#61). This repository's docs/adr/ has no file of that name."
+      "reason": "A decision record of the tadeumendonca-skills plugin, where this text was written before ADR-0032 moved the method here (#61). Resolved from this file the link names method/docs/adr/0020-an-adr-earns-its-place-by-explaining-the-current-codebase.md, which does not exist, and docs/adr/ holds no record named 0020-an-adr-earns-its-place-by-explaining-the-current-codebase.md either. Re-pointing the method's plugin-era ADR citations is a change to the method's prose, not to this check."
     },
     {
       "file": "method/agents/quality-assurance.md",
       "target": "../docs/adr/0006-verification-and-its-artifacts.md",
-      "reason": "A decision record of the tadeumendonca-skills plugin, where this text was written before ADR-0032 moved the method's source here (#61). This repository's docs/adr/ has no file of that name."
+      "reason": "A decision record of the tadeumendonca-skills plugin, where this text was written before ADR-0032 moved the method here (#61). Resolved from this file the link names method/docs/adr/0006-verification-and-its-artifacts.md, which does not exist, and docs/adr/ holds no record named 0006-verification-and-its-artifacts.md either. Re-pointing the method's plugin-era ADR citations is a change to the method's prose, not to this check."
     },
     {
       "file": "method/agents/scrum-master.md",
       "target": "../docs/adr/0002-roster-and-dev-loop.md",
-      "reason": "A decision record of the tadeumendonca-skills plugin, where this text was written before ADR-0032 moved the method's source here (#61). This repository's docs/adr/ has no file of that name."
+      "reason": "A decision record of the tadeumendonca-skills plugin, where this text was written before ADR-0032 moved the method here (#61). Resolved from this file the link names method/docs/adr/0002-roster-and-dev-loop.md, which does not exist, and docs/adr/ holds no record named 0002-roster-and-dev-loop.md either. Re-pointing the method's plugin-era ADR citations is a change to the method's prose, not to this check."
     },
     {
       "file": "method/agents/tech-lead.md",
       "target": "../docs/adr/0020-an-adr-earns-its-place-by-explaining-the-current-codebase.md",
-      "reason": "A decision record of the tadeumendonca-skills plugin, where this text was written before ADR-0032 moved the method's source here (#61). This repository's docs/adr/ has no file of that name."
+      "reason": "A decision record of the tadeumendonca-skills plugin, where this text was written before ADR-0032 moved the method here (#61). Resolved from this file the link names method/docs/adr/0020-an-adr-earns-its-place-by-explaining-the-current-codebase.md, which does not exist, and docs/adr/ holds no record named 0020-an-adr-earns-its-place-by-explaining-the-current-codebase.md either. Re-pointing the method's plugin-era ADR citations is a change to the method's prose, not to this check."
     }
   ],
   "names": [

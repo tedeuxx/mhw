@@ -9,22 +9,29 @@
 //   1. front-matter: every source loads through the renderer's own parser (src/render/method.js load()): the
 //      front matter parses, carries only its kind's fields, names itself after its file, declares a
 //      description, an agent declares its tools, and every skill an agent preloads exists.
-//   2. references: every relative Markdown link outside a code span or fence names a file that exists,
-//      resolved from the source file in this checkout; and every backticked `/name` names a method skill or
-//      command. A target or name that does not resolve must be declared in
-//      .github/skills-structural-allowance.json with its reason; an entry that no longer matches an unresolved
-//      reference is stale, and stale is red.
+//   2. references: every relative Markdown link outside a code span or fence, inline (a title after the target
+//      is allowed) or a reference definition, names a file that exists inside the repository root, resolved
+//      from the source file in this checkout (a target that resolves outside the root is refused); and every
+//      backticked `/name` names a method skill or command (an agent's name is not one). A target or name that
+//      does not resolve must be declared in .github/skills-structural-allowance.json with its reason; an
+//      entry that no longer matches an unresolved reference is stale, a duplicate entry is refused, and both
+//      are red.
 //   3. renders: the render, built in memory for a throwaway home, carries every source into each of its
 //      carriers (skills 3, commands 4, agents 3), each with the provenance stamp naming its source, the
-//      source's name and description, and the source body unchanged (a command's with its harness token
-//      substituted; an agent's preload list intact). And every merge-authority projection block in a source
-//      equals the projection of the contract in the merge-authority skill.
+//      source's name and description, and the source body: unchanged for a skill and an agent, and for a
+//      command with its harness token substituted per carrier and, in Codex and Kiro, after the owner-typed
+//      preface; an agent's preload list intact. And every column-0 merge-authority projection block in a
+//      source equals the projection of the contract in the merge-authority skill.
 //
 // What it does NOT prove, and its name claims no more: that a skill triggers when it should, that it helps,
 // or that an agent follows it (that is the model-graded eval, run locally and informative, D1). A link
-// resolves by existence, not by meaning: a link that lands on the wrong file passes. Repository paths named
-// in backticks are not checked, because the method is project-agnostic and names a consumer's paths. Only
-// the bare backticked `/name` form is read. method/README.md and method/scripts/ are not rendered sources.
+// resolves by existence in this checkout, not by meaning and not from an installed carrier: a link that
+// lands on the wrong file passes, and a relative link resolves nowhere once installed. A link target that
+// itself contains a parenthesis or a space is not read. A declared /name is exempt in every source, not only
+// in the one that motivated it. Which sources must carry a projection block is test/check's subject, not
+// this check's. Repository paths named in backticks are not checked, because the method is project-agnostic
+// and names a consumer's paths. Only the bare backticked `/name` form is read. method/README.md and
+// method/scripts/ are not rendered sources.
 //
 // Usage: node .github/scripts/skills-structural-check.js [--root=DIR] [--allowance=FILE]. Exit 0 clean,
 // 1 findings, 2 usage or an unreadable allowance. node: modules and this repository's own src/ only.
@@ -120,8 +127,11 @@ export function relativeLinks(text) {
   /** @type {Array<[number, string]>} */
   const out = [];
   withoutFences(text).split('\n').forEach((line, i) => {
-    for (const m of withoutCodeSpans(line).matchAll(/\]\(([^)\s]+)\)/g)) {
-      const target = m[1];
+    const plain = withoutCodeSpans(line);
+    // Inline, with an optional "title" or 'title' after the target; and a reference definition, [label]: target.
+    const inline = [...plain.matchAll(/\]\(\s*([^)\s]+)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g)].map((m) => m[1]);
+    const definition = /^ {0,3}\[[^\]]+\]:\s+(\S+)/.exec(plain);
+    for (const target of definition ? [...inline, definition[1]] : inline) {
       if (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(target) || target.startsWith('#') || target.startsWith('<')) continue;
       out.push([i + 1, target]);
     }
@@ -175,6 +185,9 @@ export function referenceFindings(root, allowance) {
   const unresolvedNames = new Set();
   const declaredLinks = new Set(allowance.links.map((e) => e.file + '\n' + e.target));
   const declaredNames = new Set(allowance.names.map((e) => e.name));
+  if (declaredLinks.size !== allowance.links.length || declaredNames.size !== allowance.names.length) {
+    found.push('references: the allowance declares an entry twice');
+  }
   for (const s of all) {
     const text = readText(s.file);
     for (const [line, target] of relativeLinks(text)) {
@@ -184,7 +197,14 @@ export function referenceFindings(root, allowance) {
       } catch {
         // a malformed escape is checked as written
       }
-      if (clean && fs.existsSync(path.resolve(path.dirname(s.file), clean))) continue;
+      const abs = path.resolve(path.dirname(s.file), clean);
+      const inRoot = path.relative(path.resolve(root), abs);
+      if (inRoot === '..' || inRoot.startsWith('..' + path.sep) || path.isAbsolute(inRoot)) {
+        // Never exempt: the runner's file system outside the checkout is not the method's to name.
+        found.push('references: ' + s.rel + ':' + line + ': the link ' + target + ' resolves outside the repository');
+        continue;
+      }
+      if (clean && fs.existsSync(abs)) continue;
       unresolvedLinks.add(s.rel + '\n' + target);
       if (!declaredLinks.has(s.rel + '\n' + target)) found.push('references: ' + s.rel + ':' + line + ': the link ' + target + ' names no file');
     }
@@ -326,11 +346,18 @@ export function renderFindings(root, render = targets) {
   let blocks = 0;
   for (const s of sources(root)) {
     const text = readText(s.file);
-    // A block starts at column 0; the contract skill names the marker in prose, inside a code span.
-    const at = text.startsWith(PROJECTION_BEGIN) ? 0 : text.indexOf('\n' + PROJECTION_BEGIN) + 1;
-    if (at === 0 && !text.startsWith(PROJECTION_BEGIN)) continue;
-    blocks++;
-    if (projectionBlock(text.slice(at)) !== expectedBlock) found.push('renders: ' + s.rel + ': the merge-authority projection block differs from the contract');
+    // Every block that starts at column 0; the contract skill names the marker in prose, inside a code span.
+    const lines = text.split('\n');
+    let offset = 0;
+    for (const line of lines) {
+      if (line.startsWith(PROJECTION_BEGIN)) {
+        blocks++;
+        if (projectionBlock(text.slice(offset)) !== expectedBlock) {
+          found.push('renders: ' + s.rel + ': the merge-authority projection block differs from the contract');
+        }
+      }
+      offset += line.length + 1;
+    }
   }
   // Zero blocks would make this half check nothing; which sources must carry one is test/check's subject.
   if (!blocks) found.push('renders: no source carries a merge-authority projection block');

@@ -32,10 +32,10 @@ After adding or changing a command or a glossary row, run the generator and comm
 
 **CI checks this source structurally on every pull request (#553).** The `skills-structural-check`
 job runs `node .github/scripts/skills-structural-check.js` and blocks through `delivery-ci`: every
-skill, command and agent loads through the renderer's parser, every relative link names a file and
-every backticked `/name` names a method skill or command (or is declared, with its reason, in
-`.github/skills-structural-allowance.json`), and the in-memory render carries each source unchanged
-into every carrier. It is structural only: it does not show that a skill triggers or helps. A new
+skill, command and agent loads through the renderer's parser, every relative link names a file inside
+the repository and every backticked `/name` names a method skill or command (or is declared, with its
+reason, in `.github/skills-structural-allowance.json`), and the in-memory render carries each source's
+body into every carrier (a command's with its harness token substituted per carrier). It is structural only: it does not show that a skill triggers or helps. A new
 link or `/name` that does not resolve fails it; fix the reference, or declare it there with a reason.
 
 The method carries **no hooks**. Edit the source here, never a rendered file; the next install
