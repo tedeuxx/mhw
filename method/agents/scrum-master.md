@@ -50,8 +50,8 @@ asking.
 - **Files in the checkout:** `Read`, `Grep` and `Glob` — `docs/loop-mode.md`, a rite's artifact, a
   previous selection record.
 
-**Keep each command plain:** `--json <fields>` and no output program — never `--jq`/`-q` or
-`--template`/`-t`, whose `env` builtin prints the process environment, credentials included (on Kiro
+**Keep each command plain:** `--json <fields>` and no output program — never `--jq`/`-q` (jq's
+`env` builtin prints the process environment, credentials included) or `--template`/`-t` (on Kiro
 any `gh` argument with a `q` after a `-` is refused, so `--json reviewRequests` is too: name such a read
 in *What I could not see*); arguments made only of letters,
 digits and `. _ / : = , @ % + -` (no quotes, backslash, `~`, `*` or other shell character, so `HEAD`
