@@ -43,14 +43,16 @@ installed copy, never from npx's cache. Measured once from GitHub at the #584 br
 11.13.0 on Node 25.9.0, below the `engines` floor of 26 (npm only warned), macOS, throwaway prefix, HOME
 and admin root, no terminal (`--yes`); a terminal's RETURN and the real `sudo` prompt were not exercised.
 
-**A failure part way can still leave a partial install.** Rollback is not built yet: it arrives with
-[#551](https://github.com/tedeuxx/mhw/issues/551). Since [#550](https://github.com/tedeuxx/mhw/issues/550)
+**A failure part way can still leave a partial install.** The next `mhw install`, in a terminal, offers
+to roll it back ([#551](https://github.com/tedeuxx/mhw/issues/551)): it names the stopped run, asks once,
+and only `y` restores each file from its backup, verified by its digest. Any other key, `--yes` or no
+terminal goes on with the install instead, which finishes the run. Since [#550](https://github.com/tedeuxx/mhw/issues/550)
 the file writes of the installed `mhw install`'s steps are recorded in a journal (paths and digests only)
 and `mhw status` names a run that stopped part-way. The npx copy's own `npm pack` and `npm install -g`
 run before the journal opens: when one of them fails, there is no run file and `mhw status` names
 nothing (the exclusions are in
-[ADR-0053, Consequences](../adr/0053-install-records-every-write-in-a-journal.md#consequences)). Until the
-rollback, when the run ends with
+[ADR-0053, Consequences](../adr/0053-install-records-every-write-in-a-journal.md#consequences)). ~~Until the
+rollback,~~ When the run ends with
 `Installation incomplete:`, `mhw` may already be on PATH and some files written: fix what it names and
 run the same command (or `mhw install`) again. Every command a next step names is pinned to the release
 you confirmed, whatever spec you gave npx: its archive stamp's exact release tag, else its commit, else

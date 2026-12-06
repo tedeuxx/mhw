@@ -104,8 +104,10 @@ Each is raised one at a time, when a slice reaches it.
    ([#550](https://github.com/tedeuxx/mhw/issues/550)): `mhw install` records every file write of the install
    steps in a journal (paths and digests only, in the XDG state directory) and `mhw status` names a run that stopped part-way.
    The direction (*record and recover*) is his, in the blueprint-import PRD; the journal's shape, what it
-   leaves out and the interim recovery command (`mhw install` until #551's `mhw recover`) are the agents',
-   for his ratification.
+   leaves out and the interim recovery command (~~`mhw install` until #551's `mhw recover`~~ `mhw install`,
+   which since #551 offers the roll-back; no `mhw recover`, on his ruling) are the agents', for his
+   ratification. Its 2026-12-06 amendment (#551) adds the roll-back inside `mhw install`; the placement is his,
+   and the rest of the amendment is the agents' (what is left, never on `--yes`, uninstall supersedes).
 
 ## Index
 
