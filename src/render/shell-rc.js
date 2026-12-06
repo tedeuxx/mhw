@@ -32,6 +32,7 @@ import { fileURLToPath } from 'node:url';
 import { NAME } from '../lib/marker.js';
 import { keyOptions } from '../lib/key-options.js';
 import { privateCopy } from '../lib/private-copy.js';
+import { journaled } from '../lib/journal.js';
 
 const PROG = 'shell-rc.js';
 export const BEGIN_PREFIX = '# >>> ' + NAME + ': paste wrapper';
@@ -280,13 +281,13 @@ export function freeBackup(file) {
 function write(ctx, file, data) {
   const bak = freeBackup(file);
   try {
-    privateCopy(file, bak);
+    journaled('backup', bak, () => privateCopy(file, bak));
   } catch {
     ctx.err('REFUSE  ' + bak + ': the backup could not be created exclusively; no backup written\n');
     throw new IoFailure();
   }
   try {
-    fs.writeFileSync(file, Buffer.from(data, 'latin1'));
+    journaled('write', file, () => fs.writeFileSync(file, Buffer.from(data, 'latin1')));
   } catch (e) {
     ctx.err('REFUSE  ' + file + ': could not be written (' + message(e) + ')\n');
     throw new IoFailure();
@@ -351,7 +352,7 @@ function removeStep(ctx) {
       if (created) ctx.out('WOULD REMOVE ' + rc + ' (an earlier install created it and only the paste-wrapper block is in it)\n');
       else ctx.out('WOULD CHANGE ' + rc + ': paste-wrapper start-up block present -> absent (backup ' + freeBackup(rc) + ')\n');
     } else if (created) {
-      fs.rmSync(rc, { force: true });
+      journaled('remove', rc, () => fs.rmSync(rc, { force: true }));
       ctx.out('REMOVED ' + rc + ' (an earlier install created it and only the paste-wrapper block was in it)\n');
     } else {
       const bak = write(ctx, rc, s.stripped);
@@ -360,7 +361,11 @@ function removeStep(ctx) {
   }
   // A refused file (damaged markers, unreadable) still holds its block: the list stays, so the run that
   // finally removes it can still delete a file an earlier install created (PR #543 QA advisory).
-  if ((ctx.mode === 'install' || ctx.mode === 'uninstall') && ctx.status < 3) fs.rmSync(createdList(ctx), { force: true });
+  if ((ctx.mode === 'install' || ctx.mode === 'uninstall') && ctx.status < 3) {
+    // Recorded only when there is a name to remove (a dangling link included), so a clean run adds no line.
+    if (lstatOf(createdList(ctx))) journaled('remove', createdList(ctx), () => fs.rmSync(createdList(ctx), { force: true }));
+    else fs.rmSync(createdList(ctx), { force: true });
+  }
 }
 
 // ---- The command line ----------------------------------------------------------------------------------

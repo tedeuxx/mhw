@@ -22,6 +22,7 @@ import { runAbsolute } from '../lib/run.js';
 import { deriveStamp, parseFloor } from '../lib/user-layer.js';
 import { termLeftovers } from '../lib/term-leftovers.js';
 import { harnesses, remote } from '../lib/environment.js';
+import { journaled } from '../lib/journal.js';
 
 /** @typedef {Record<string, string | undefined>} Env */
 /** @typedef {{ out: (text: string | Buffer) => void, err: (text: string | Buffer) => void }} Io */
@@ -674,21 +675,27 @@ export function processTarget(ctx, kind, dest, keepBackup = false) {
       throw new Exit(1);
     }
     let kept = '';
-    if (keepBackup && !restamp && isFile(dest)) { // a restamp changes no content
-      if (!backup(ctx, dest, dest + '.pmhwc-backup')) {
-        raise(ctx, 3);
-        return;
+    const bak = keepBackup && !restamp && isFile(dest) ? dest + '.pmhwc-backup' : ''; // a restamp changes no content
+    // The backup and the write are one journaled write (#550): its intent before the backup, its digests after.
+    const written = journaled(restamp ? 'restamp' : 'write', dest, () => {
+      if (bak) {
+        if (!backup(ctx, dest, bak)) return false;
+        kept = ' (previous version kept as ' + bak + ')';
       }
-      kept = ' (previous version kept as ' + dest + '.pmhwc-backup)';
-    }
-    const tmp = dest + '.new.' + process.pid;
-    try {
-      fs.writeFileSync(tmp, data);
-      fs.renameSync(tmp, dest);
-    } catch (e) {
-      rmF(tmp);
-      warn(ctx, 'REFUSE  ' + dest + ': could not be written (' + (e instanceof Error ? e.message : String(e)) + ')');
-      throw new Exit(1);
+      const tmp = dest + '.new.' + process.pid;
+      try {
+        fs.writeFileSync(tmp, data);
+        fs.renameSync(tmp, dest);
+      } catch (e) {
+        rmF(tmp);
+        warn(ctx, 'REFUSE  ' + dest + ': could not be written (' + (e instanceof Error ? e.message : String(e)) + ')');
+        throw new Exit(1);
+      }
+      return true;
+    }, { env: ctx.env, backup: bak });
+    if (!written) {
+      raise(ctx, 3);
+      return;
     }
     say(ctx, (restamp ? 'RESTAMPED ' : 'WROTE   ') + dest + ' (' + ctx.stamp + ')' + kept);
   }
@@ -706,7 +713,7 @@ export function retire(ctx, file, what) {
       raise(ctx, 1);
     } else if (ctx.mode === 'dry-run') say(ctx, 'WOULD REMOVE ' + file + ' (' + what + ')');
     else if (ctx.mode === 'install') {
-      rmF(file);
+      journaled('remove', file, () => rmF(file), { env: ctx.env });
       say(ctx, 'REMOVED ' + file + ' (' + what + ')');
     }
   } else if (exists(file) || isLink(file)) say(ctx, 'NOTE    ' + file + ' exists and is NOT managed by this project; left alone');
@@ -1153,7 +1160,7 @@ export function termListsStep(ctx) {
       raise(ctx, 1);
     } else if (ctx.mode === 'dry-run') say(ctx, 'WOULD REMOVE ' + f + ' (' + what + '; a 0600 copy would be kept as ' + f + '.pmhwc-backup)');
     else if (ctx.mode === 'install' || ctx.mode === 'uninstall') {
-      const [ok, line] = asideNotice(f, moveAside(f), what);
+      const [ok, line] = asideNotice(f, journaled('move-aside', f, () => moveAside(f), { env: ctx.env, backup: (r) => r.bak }), what);
       if (ok) say(ctx, line);
       else {
         warn(ctx, line);
@@ -1225,7 +1232,7 @@ function plist(ctx) {
     raise(ctx, 1);
   } else if (ctx.mode === 'dry-run') say(ctx, 'WOULD REMOVE ' + f + " (the withdrawn clipboard watcher's LaunchAgent)");
   else {
-    rmF(f);
+    journaled('remove', f, () => rmF(f), { env: ctx.env });
     say(ctx, 'REMOVED ' + f + " (the withdrawn clipboard watcher's LaunchAgent, ADR-0011)");
     say(ctx, 'NOTE    if the watcher is still loaded, unload it yourself (this installer never runs launchctl):');
     say(ctx, '        launchctl bootout gui/$(id -u)/' + CLIP_LABEL);

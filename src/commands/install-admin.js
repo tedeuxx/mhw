@@ -18,7 +18,6 @@
 // S32 (#536, #502: «Aceitar agora, travar no fim»): this command names the node's ownership on its NODE line,
 // and `mhw status` flags an owner-writable one (src/lib/readers/hooks.js).
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -30,23 +29,15 @@ import { dumps } from '../lib/py.js';
 import { nodeOwnership } from '../lib/readers/hooks.js';
 import { adminDoc, adminValidate, wantFromYaml } from '../render/kiro-permissions.js';
 import { nodeLookup, pasteWrap, toolWrap } from './install-user.js';
+import { DROPIN, HOOK_FILES, FILES, LEGACY, targets } from '../lib/admin-paths.js';
+
+export { HOOK_FILES, FILES, LEGACY, targets };
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const MHW_JS = path.join(ROOT, 'bin', 'mhw.js');
-const DROPIN = '50-' + NAME + '.json';
 /** What the admin documents name as their source: kept as install-managed.sh wrote it, so an installed layer reads OK, not DRIFT. */
 const SOURCE = 'global/install-managed.sh';
-// The fixed-pattern check (#588) in Node: a root-owned copy of the hook's own JavaScript, so no process
-// running as the owner can change THOSE files. It does NOT make the admin layer's hook root-owned end to end:
-// it runs the node `mhw install-user` found (see the header). The script imports the core copy (hook/src/lib).
-// Until #600 the copy also held `mhw hook prompt`'s entry and module (hook/src/commands/); both are LEGACY now.
-export const HOOK_FILES = ['hook/package.json', 'hook/src/lib/clean.js', 'hook/src/lib/clean-unicode.js', 'hook/src/hooks/pattern-check.js'];
-export const FILES = ['clipboard.conf', ...HOOK_FILES];
-// Removed by ADR-0028 (restart guard, switches) and by ADR-0013's 2026-10-05 amendment (HITL picker guard),
-// the Python hook core (#488), and `mhw hook prompt`'s entry and module (#600); an earlier --apply installed
-// them. Deleted by --apply and --remove, reported by --check.
-export const LEGACY = ['restart_guard.py', 'breaking_glass.py', 'hitl-escalation-guard.sh', 'hitl.conf', 'clipboard_guard.py',
-  'hook/src/commands/hook-entry.js', 'hook/src/commands/hook-prompt.js'];
+// HOOK_FILES, FILES, LEGACY, DROPIN and targets() live in src/lib/admin-paths.js since #550; re-exported here.
 const STAGE_EXTRA = ['../claude.json', '../requirements.toml', '../kiro.json'];
 const PASTE_ENV = '/usr/bin/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE';
 const QUOTED = /["\\$`']/;
@@ -129,25 +120,6 @@ function readBin(p) {
   } catch {
     return null;
   }
-}
-
-/**
- * The paths of the admin layer under root (empty on a real run).
- * @param {string} root
- */
-export function targets(root) {
-  const darwin = os.type() === 'Darwin';
-  const base = root + (darwin ? '/Library/Application Support/' : '/etc/') + NAME;
-  const claudeDir = root + (darwin ? '/Library/Application Support/ClaudeCode' : '/etc/claude-code') + '/managed-settings.d';
-  return {
-    base,
-    bin: base + '/bin',
-    switches: base + '/breaking-glass',
-    claudeDir,
-    claude: claudeDir + '/' + DROPIN,
-    codex: root + '/etc/codex/requirements.toml',
-    kiro: root + (darwin ? '/Library/Application Support/Kiro/managed-settings.json' : '/etc/kiro/managed-settings.json'),
-  };
 }
 
 /** The last `; release: …; commit: …` followed by ';' (sed's greedy `.*; \(…\);`), or ''. @param {string} line @param {boolean} quotes */

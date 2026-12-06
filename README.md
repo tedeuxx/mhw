@@ -68,8 +68,9 @@ In v10.1.1 this is two commands. One install command, `npx -y github:tedeuxx/mhw
 and Linux, X.Y.Z from v11.0.0; the bare form gets v10.1.1, which lacks it), is on `rc/next` for v11 and
 not released
 ([#584](https://github.com/tedeuxx/mhw/issues/584)); it is not atomic yet, so until the rollback of
-[#550](https://github.com/tedeuxx/mhw/issues/550) and [#551](https://github.com/tedeuxx/mhw/issues/551) a
-failure part way can leave a partial install. On a new machine, start with
+[#551](https://github.com/tedeuxx/mhw/issues/551) a failure part way can leave a partial install. Since
+[#550](https://github.com/tedeuxx/mhw/issues/550) each write is recorded in a journal and `mhw status`
+names a run that stopped part-way. On a new machine, start with
 [Install on another workstation](docs/new-workstation.md); every option, the git-clone route and
 Windows are in [Install in detail](#install-in-detail).
 
@@ -143,7 +144,8 @@ Parts are merged into the integration branch `rc/next` (*written and tested*); n
 - **The CLI only distributes**: `install`, `update`, `uninstall`, `status`, `check` and `mcp`
   ([#596](https://github.com/tedeuxx/mhw/issues/596)). **One install command**, `npx -y github:tedeuxx/mhw install`, and no
   `mhw postinstall` ([#584](https://github.com/tedeuxx/mhw/issues/584)); not atomic until
-  [#550](https://github.com/tedeuxx/mhw/issues/550) and [#551](https://github.com/tedeuxx/mhw/issues/551). `mhw mcp check` already replaced
+  [#551](https://github.com/tedeuxx/mhw/issues/551), whose roll-back reads the write journal of
+  [#550](https://github.com/tedeuxx/mhw/issues/550). `mhw mcp check` already replaced
   `status --mcp-connect` on `rc/next` ([#595](https://github.com/tedeuxx/mhw/issues/595)).
 - **Runtime checks move into native carriers**: fixed-pattern checks run from an installed script by
   Claude Code's, Codex's and Kiro CLI V3's own hooks on macOS and Linux (on Kiro V3 the prompt half does
@@ -316,9 +318,12 @@ ships, and v10.1.1 has no npx route (it runs its own install from npx's cache an
 It asks once, puts `mhw` on PATH with `npm install -g` of the copy npx downloaded, then runs that
 installed `mhw install --yes`: one RETURN, the password once and only when the system-wide protections
 change (never with `--no-admin`), and the workstation is set up from the installed copy, never from npx's
-cache. **Rollback is not built yet** ([#550](https://github.com/tedeuxx/mhw/issues/550),
-[#551](https://github.com/tedeuxx/mhw/issues/551)): a failure part way can leave a partial install; run
-the command again once the named cause is fixed. On Windows, and for any release up to v10.1.1, the npx
+cache. **Rollback is not built yet** ([#551](https://github.com/tedeuxx/mhw/issues/551)): a failure part
+way can leave a partial install; run the command again once the named cause is fixed. Since
+[#550](https://github.com/tedeuxx/mhw/issues/550) every write of `mhw install` (macOS and Linux) is recorded as it
+happens in a journal under `${XDG_STATE_HOME:-~/.local/state}/personal-multi-harness-workstation-configuration/journal/` (paths and SHA-256 digests only, never content;
+[ADR-0052](docs/adr/0052-install-records-every-write-in-a-journal.md)), and `mhw status` opens with an
+`install run` line naming a run that stopped part-way, its journal and the command that finishes it. On Windows, and for any release up to v10.1.1, the npx
 route does not apply; use the two steps:
 
 ```sh

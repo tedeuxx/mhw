@@ -28,6 +28,7 @@ import * as ownerActions from '../lib/readers/owner-actions.js';
 import { workspaceFindings as baseUrlFindings } from '../lib/base-url.js';
 import { statusText as chromeStatus, systemName } from '../render/chrome-debugging.js';
 import { cmpStr, isPyWs } from '../lib/py.js';
+import { incompleteRun } from '../lib/journal.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export { MARKER };
@@ -43,7 +44,9 @@ export { MARKER };
  *   runtime: string, admin_state?: string, admin_code?: number, settings?: Setting[], permissions?: string,
  *   method?: { installed: boolean | null, duplicate: string[], unread?: string }, npm?: string[], chrome_debugging?: string | null,
  *   unread?: import('../lib/readers/settings.js').Unread[],
- *   owner_actions?: string, hook_node?: string, terms?: [boolean, string], base_url?: string[] }} Facts
+ *   owner_actions?: string, hook_node?: string, terms?: [boolean, string], base_url?: string[],
+ *   install_run?: ReturnType<typeof incompleteRun> }} Facts
+ *   install_run: #550, the newest `mhw install` run when its write journal says it stopped part-way
  *   hook_node, terms: #488 (the prompt hook's node); terms since #589: what an earlier install left of the term lists
  */
 
@@ -431,6 +434,23 @@ export function methodText(m) {
  */
 export function renderStatus(f, verbose = false) {
   const lines = ['Workstation status'];
+  // #550: an install that stopped part-way comes first, with the command that finishes it.
+  if (f.install_run) lines.push('  install run      ' + installRunText(f.install_run));
+  return renderRest(f, verbose, lines);
+}
+
+/**
+ * The status line for an install run its journal records as stopped part-way (#550). Until `mhw recover`
+ * (#551) rolls a run back, the command that recovers it is install itself: it writes every target again.
+ * @param {NonNullable<ReturnType<typeof incompleteRun>>} r
+ */
+export function installRunText(r) {
+  return 'INCOMPLETE: the install started ' + r.started + ' stopped part-way after ' + r.writes + ' recorded write(s)'
+    + (r.open ? ' (' + r.open + ' begun, not finished)' : '') + '; run ' + W.fix + ' to finish it (journal: ' + r.file + ')';
+}
+
+/** renderStatus after its first lines. @param {Facts} f @param {boolean} verbose @param {string[]} lines */
+function renderRest(f, verbose, lines) {
   lines.push('  source           ' + shortStamp(f.source) + ' (' + W.source + ')');
   const user = sortedSet(Object.values(f.user_stamps));
   const userText = user.length ? user.map(shortStamp).join(' / ') : 'none';
@@ -505,7 +525,9 @@ export function renderSummary(f, env) {
   const key = f.key;
   const keyText = key === null ? 'no ' + KEY_FILE + ' in the workspace' : key.required + ' ' + key.state;
   const owner = f.owner_actions ? ' · owner actions: ' + f.owner_actions : '';
-  lines.push('  workstation      ' + stamp + ' · source: ' + sourceText(f.source || 'none') + ' · version key: ' + keyText + owner);
+  // #550: an incomplete install rides on the workstation item, so the summary keeps its ten-line limit.
+  const run = f.install_run ? ' · INCOMPLETE INSTALL (' + W.fix + ' finishes it)' : '';
+  lines.push('  workstation      ' + stamp + ' · source: ' + sourceText(f.source || 'none') + ' · version key: ' + keyText + owner + run);
   const ws = f.workspace;
   // The root-brief check rides on the workspace item, so the summary keeps its ten-line limit.
   const brief = (ws.brief || []).length;
@@ -650,6 +672,7 @@ export function gather(project, env, cwd) {
     owner_actions: ownerActions.text(ownerActions.read({ env })),
     // #27: a workspace env.ANTHROPIC_BASE_URL, as file:line and a category; it informs and never blocks.
     base_url: baseUrlFindings(ws.root),
+    install_run: incompleteRun(env),
   };
 }
 

@@ -67,6 +67,7 @@ import { loads, dumps, pyRepr, isPyWs, isDict, JsonDecodeError } from '../lib/py
 import { privateCopy } from '../lib/private-copy.js';
 import { realpathLoose } from '../lib/confine.js';
 import { NAME, MARKER_ID } from '../lib/marker.js';
+import { journaled } from '../lib/journal.js';
 
 export { Refuse };
 export const BACKUP = '.pmhwc-backup';
@@ -427,9 +428,15 @@ function mkdirs(dir, mode = 0o777) {
  * Kiro creates it; an existing file keeps its mode. The temporary file has a random name and is created
  * exclusively in the same directory, so a link planted at a predictable name cannot redirect the write.
  * Text is written as Python's text mode writes it: "\n" becomes "\r\n" on Windows.
+ * Recorded in the install's write journal when there is one (#550).
  * @param {string} p @param {string} text @param {Ctx} ctx
  */
 export function write(p, text, ctx) {
+  journaled('write', p, () => writeThrough(p, text, ctx));
+}
+
+/** write()'s body. @param {string} p @param {string} text @param {Ctx} ctx */
+function writeThrough(p, text, ctx) {
   const real = realpath(p, ctx);
   let mode = 0o600;
   if (exists(real)) mode = fs.statSync(real).mode & 0o7777;
@@ -881,7 +888,7 @@ export function run(mode, stamp, want, floorFrom, ctx) {
   const created = rec ? rec.created : text === null;
   const appended = [...kept, ...CAPS.filter((c) => miss[c].length).map((c) => ({ capability: c, match: [...miss[c]] }))];
   const backup = p + BACKUP;
-  if (text !== null) privateCopy(realpath(p, ctx), backup);
+  if (text !== null) journaled('backup', backup, () => privateCopy(realpath(p, ctx), backup));
   ctx.appended = nMiss;
   ctx.ops.write(p, newText, ctx);
   ctx.ops.writeOwned(appended, created, stamp, ctx);
