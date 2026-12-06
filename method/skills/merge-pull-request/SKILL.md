@@ -98,8 +98,33 @@ its spelling.
 
 ## After the merge: the proof the removed verify gave
 
-- **A slice:** `gh pr view N --repo OWNER/REPO --json state,mergeCommit` shows `MERGED` and a merge
-  commit. No tag or release is expected. Report the merged pull request.
+- **A slice:** `gh pr view N --repo OWNER/REPO --json state,mergeCommit,headRefName,headRefOid` shows
+  `MERGED` and a merge commit. No tag or release is expected. Report the merged pull request.
+
+  **Then remove the slice's worktree and local branch** (#433). The worktree is the entry of
+  `git worktree list --porcelain`, in this repository, whose `branch refs/heads/...` line names the
+  PR's `headRefName`; never the main checkout, and nothing when no entry names it. Run
+  `git fetch origin` first, so `origin/rc/next` holds the merge the third condition reads. Remove it
+  only when all three hold:
+  1. **the merged head is the local head**: `git -C WORKTREE rev-parse HEAD` equals the PR's
+     `headRefOid`;
+  2. **nothing would be lost**: `git -C WORKTREE status --porcelain --ignored` prints no line but
+     `!!` entries, and every `!!` entry is regenerable (`node_modules/`, `__pycache__/`, `.DS_Store`),
+     matched on the entry's last path segment, so `app/node_modules/` is regenerable.
+     A plain `--porcelain` hides ignored files, an unforced `git worktree remove` deletes them, and
+     this repository ignores local-only files (`.env`, `*.local.json`, `auth.json`, `secrets/`). Any
+     other `!!` path keeps the worktree; report the paths;
+  3. **the branch is merged**: `git merge-base --is-ancestor BRANCH origin/rc/next` exits 0.
+
+  Then, from the main checkout, `git worktree remove WORKTREE` and `git branch -d BRANCH`. Never
+  `--force` and never `-D`. A forced removal is denied by prefix where the deny floor is installed,
+  and the prefix misses a flag after the path, `git -C`, `git branch -D` and Kiro 2.x, so this is an
+  instruction. `git branch -d` may still refuse when the main checkout's `HEAD` (for example a local
+  `rc/next` behind `origin/rc/next`) does not contain the branch: condition 3 already proved the
+  merge, so report the refusal and keep the branch. If any condition fails or git refuses, keep the
+  worktree and the branch and report which one and why. **The remote branch is not touched**: no
+  `git push --delete`, no branch deletion on the forge. This step is an instruction; nothing
+  mechanical runs it.
 - **A slice into the declared integration branch (`rc/next` here): close the Issues it delivered**
   (#434). GitHub runs a closing keyword only on a merge into the default branch, so the slice merge
   closes nothing. Run this only when `baseRefName` is the integration branch:

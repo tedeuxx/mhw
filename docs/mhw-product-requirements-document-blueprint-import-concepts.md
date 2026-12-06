@@ -64,8 +64,12 @@ of the problem each one solves, and aligned with the owner one item at a time.
 - **Problem, measured:** this clone holds 53 worktrees (`git worktree list | wc -l`) and 159 local
   branches already merged into `rc/next` (`git branch --merged rc/next | wc -l`). Nothing in
   `workspace/` or `method/` removes them.
-- **Target:** after a slice merges, ~~`delivery.py merge`~~ `mhw delivery merge` (Node since #474) removes that slice's worktree and local branch.
-  It does so only when the merged head equals the local head and nothing is uncommitted. The remote
+- **Target:** after a slice merges, ~~`delivery.py merge`~~ ~~`mhw delivery merge` (Node since #474)~~
+  the executor, by the `merge-pull-request` skill's *After the merge* step (#433; the CLI command left
+  at #591), removes that slice's worktree and local branch.
+  It does so only when the merged head equals the local head, the branch is merged, and nothing
+  ~~is uncommitted~~ would be lost: no uncommitted file, and no ignored file that is not regenerable
+  (an unforced `git worktree remove` deletes ignored files). The remote
   branch is not touched.
 - **Owner's answer:** local only, after proof.
 
