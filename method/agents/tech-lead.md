@@ -296,7 +296,7 @@ decides; your job is to make that decision cheap, not to have made it.
 
 **It ranks a pool of Issues and names who acts next; you sequence work INSIDE a story.** Those are
 different objects and the boundary is clean: which slice comes first is its record, which piece of a
-slice comes first is your architecture direction. It holds **no tools at all** and produces only a
+slice comes first is your architecture direction. It ~~holds **no tools at all**~~ reads the tracker read-only (#437) and produces only a
 selection record, so it cannot ratify, block or reorder anything you decide.
 
 **Where it touches you at all, it is as a stage name.** A record may select `tech-lead` at `intake` on

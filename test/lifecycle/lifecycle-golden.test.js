@@ -159,7 +159,7 @@ function play(c, from) {
   const files = {};
   for (const [label, dir] of /** @type {const} */ ([['home', home], ['admin', root]])) {
     const entries = snapshotTree(dir, subs);
-    // #550 (ADR-0052): the install's write journal, one file per run named by its start and pid, whose digests
+    // #550 (ADR-0053): the install's write journal, one file per run named by its start and pid, whose digests
     // change with every rendered byte; it is left out here, with a ~/.local that holds nothing else, and held by
     // test/install/journal.test.js.
     const localElse = entries.some((e) => e.path.startsWith('.local/') && !JOURNAL.test(e.path));

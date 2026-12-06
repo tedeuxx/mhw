@@ -34,7 +34,7 @@ of the problem each one solves, and aligned with the owner one item at a time.
   `mhw install` is recorded as it happens in a journal under `${XDG_STATE_HOME:-~/.local/state}` (paths and SHA-256 digests only),
   and `mhw status` names a run that stopped part-way, naming `mhw install` as the command that finishes it
   until `mhw recover` ([#551](https://github.com/tedeuxx/mhw/issues/551)) lands
-  ([ADR-0052](adr/0052-install-records-every-write-in-a-journal.md)). *Written and tested*, not installed.
+  ([ADR-0053](adr/0053-install-records-every-write-in-a-journal.md)). *Written and tested*, not installed.
 
 ### 1.2 Post-install verification
 
@@ -69,8 +69,12 @@ of the problem each one solves, and aligned with the owner one item at a time.
 - **Problem, measured:** this clone holds 53 worktrees (`git worktree list | wc -l`) and 159 local
   branches already merged into `rc/next` (`git branch --merged rc/next | wc -l`). Nothing in
   `workspace/` or `method/` removes them.
-- **Target:** after a slice merges, ~~`delivery.py merge`~~ `mhw delivery merge` (Node since #474) removes that slice's worktree and local branch.
-  It does so only when the merged head equals the local head and nothing is uncommitted. The remote
+- **Target:** after a slice merges, ~~`delivery.py merge`~~ ~~`mhw delivery merge` (Node since #474)~~
+  the executor, by the `merge-pull-request` skill's *After the merge* step (#433; the CLI command left
+  at #591), removes that slice's worktree and local branch.
+  It does so only when the merged head equals the local head, the branch is merged, and nothing
+  ~~is uncommitted~~ would be lost: no uncommitted file, and no ignored file that is not regenerable
+  (an unforced `git worktree remove` deletes ignored files). The remote
   branch is not touched.
 - **Owner's answer:** local only, after proof.
 
@@ -117,7 +121,8 @@ of the problem each one solves, and aligned with the owner one item at a time.
 - **Problem:** slices merge into `rc/next`, and GitHub runs a closing keyword only on a merge into the
   default branch. A slice's Issue stays open until the release candidate lands, unless it is closed by
   hand.
-- **Target:** ~~`delivery.py merge`~~ `mhw delivery merge` (Node since #474) closes the slice's Issue right after the merge into `rc/next`. Commits
+- **Target:** ~~`delivery.py merge`~~ ~~`mhw delivery merge` (Node since #474)~~ the executor, by the
+  `merge-pull-request` skill's *After the merge* step (#434; the CLI command left at #591), closes the slice's Issue right after the merge into `rc/next`. Commits
   keep a non-closing `Refs #N`.
 - **Owner's answer:** at the slice merge.
 

@@ -1,4 +1,4 @@
-# ADR-0052: `mhw install` records every write in a journal, and `mhw status` names a run that stopped part-way
+# ADR-0053: `mhw install` records every write in a journal, and `mhw status` names a run that stopped part-way
 
 - **Status:** proposed, for the owner's ratification (the direction is his, *"record and recover"*, in the
   [requirements document](../mhw-product-requirements-document-blueprint-import-concepts.md#11-recoverable-install);

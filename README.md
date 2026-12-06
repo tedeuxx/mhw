@@ -322,7 +322,7 @@ cache. **Rollback is not built yet** ([#551](https://github.com/tedeuxx/mhw/issu
 way can leave a partial install; run the command again once the named cause is fixed. Since
 [#550](https://github.com/tedeuxx/mhw/issues/550) every write of `mhw install` (macOS and Linux) is recorded as it
 happens in a journal under `${XDG_STATE_HOME:-~/.local/state}/personal-multi-harness-workstation-configuration/journal/` (paths and SHA-256 digests only, never content;
-[ADR-0052](docs/adr/0052-install-records-every-write-in-a-journal.md)), and `mhw status` opens with an
+[ADR-0053](docs/adr/0053-install-records-every-write-in-a-journal.md)), and `mhw status` opens with an
 `install run` line naming a run that stopped part-way, its journal and the command that finishes it. On Windows, and for any release up to v10.1.1, the npx
 route does not apply; use the two steps:
 

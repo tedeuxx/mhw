@@ -1029,10 +1029,14 @@ the finding to the owner through its record, never back to you as a re-ranking.
 
 **Amendment #7 absorbed `scrum-master` into you and that finding is not reversed.** What was absorbed
 was ceremony facilitation and ordering opinions, which are yours; what the rebuilt profile owns is a
-written selection record naming who acts next, which nothing in this loop produced. It holds **no tools
+written selection record naming who acts next, which nothing in this loop produced. ~~It holds **no tools
 at all** — it cannot post, edit, dispatch, label or file — so it enlarges no capability surface, which
 is the argument the #375 intake made against it and the reason it does not reach the profile that
-shipped.
+shipped.~~ **Struck 2026-12-05 (#437, ADR-0052): it reads the tracker itself through a shell limited to
+reads** — narrowed natively on Kiro, in a read-only sandbox on Codex, and on Claude Code by instruction
+only, so there it can mechanically post, label or file. That is the #375 objection returning; the owner
+ruled *read-only*, then the middle path ([ruling](https://github.com/tedeuxx/mhw/issues/437#issuecomment-7445285588)). It still dispatches nobody and
+writes nothing by its brief.
 
 **It does not touch your veto and it does not touch `content`.** A truth finding on a published claim is
 still yours and still blocking at the merge gate, and `content` is selected by the owner one piece at a

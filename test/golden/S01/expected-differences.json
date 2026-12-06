@@ -45,7 +45,7 @@
     "case": "*",
     "stream": "tree-drop",
     "pattern": "^\\.local/state(/personal-multi-harness-workstation-configuration(/journal(/[0-9]{8}T[0-9]{9}Z-[0-9]+\\.jsonl)?)?)?$",
-    "why": "#550 (ADR-0052): mhw install records each write in a journal under the state directory (~/.local/state/<project>/journal), one file per run named by its UTC start and pid. The name and the digests in it differ on every run, so the state directory, the journal and its run files are left out of the comparison on both sides, permanently; test/install/journal.test.js holds what the journal records."
+    "why": "#550 (ADR-0053): mhw install records each write in a journal under the state directory (~/.local/state/<project>/journal), one file per run named by its UTC start and pid. The name and the digests in it differ on every run, so the state directory, the journal and its run files are left out of the comparison on both sides, permanently; test/install/journal.test.js holds what the journal records."
   },
   {
     "case": "install-user-layer",
