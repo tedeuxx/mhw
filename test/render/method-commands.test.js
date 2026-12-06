@@ -31,6 +31,9 @@ const REQUIRED = {
   // #441: the session's lessons, from its tracker artifacts only.
   'session-lessons': [...SHARED, '## When to use', '## The evidence: tracker artifacts only', '## Read the evidence', '## Sensitive content',
     '## Search before proposing', '## The proposal', '## Ask the owner, one item at a time', '## After he answers'],
+  // #435: merged worktrees and branches, one confirmation, a re-check per item.
+  cleanup: [...SHARED, '## When to use', '## The base: what "merged" means here', '## The proof, per item', '## Scan: read-only after the fetch, per class',
+    '## Ask the owner, once', '## Remove: re-check each item just before acting', '## Report', '## What nothing enforces'],
   // #522 (owner, 2026-11-20): one bounded refinement pass, one confirmation, then the handoff.
   'backlog-grooming': [...SHARED, '## When to use', '## The shape: unattended, then ONE confirmation, then the writes', '## Steps',
     '### 6 · ONE owner activation, before any write', '### 8 · Hand off to sprint-planning', '## What nothing enforces'],
@@ -73,6 +76,8 @@ const PHRASES = {
     'Put **only the first** to him', '**Never manufacture an ask**', '--state open --label owner-action', 'queue was **not read**', '--body-file', 'quoting his'],
   'session-lessons': ['**Never read:** any agent harness', 'Do not ask the harness for one.', '**No URL, no lesson;**', '**At most three lessons.**', '--state open --search',
     '**An empty result is not yet "no duplicate":**', '**note on that Issue**', '**Keep no record of what you detected**', '--body-file'],
+  cleanup: ['`git -C WORKTREE status --porcelain --ignored --untracked-files=normal`', '`git -C WORKTREE ls-files -v`', '**The confirmation covers exactly the items listed in the scan.**',
+    'Never `--force`, `-f` or `-D`.', '**The remote is not touched**'],
   'backlog-grooming': ['*Product Backlog refinement*', '--limit 200', '**If the count equals 200, stop and say so**', 'partitioned read-only dispatches',
     '**exactly one** verdict', '**"Premise no longer holds" needs a measured command and its output.**', 'never consolidate across repositories',
     '`docs/backlog-grooming/<YYYY-MM-DD>.md`', 'verbatim', '**No comment, label, edit or close happens before step 6.**', '## Consolidated from #N',

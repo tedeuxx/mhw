@@ -1763,7 +1763,8 @@ below were hooks that reported; they are now steps you run yourself.** By this l
    is spelled endpoint first: pre-authorised by the rendered Claude Code and Kiro rules (ADR-0048; Kiro
    written, not measured, and whether Kiro matches this pipeline form is unmeasured); Codex asks.
 4. **Finished worktrees.** `git worktree list`, and name each whose branch is merged and so removable.
-   Report; remove one only as part of the work it belongs to.
+   Report; remove one only as part of the work it belongs to. The backlog of merged worktrees and
+   branches is cleared by `/cleanup`, when the owner runs it (#435).
 5. **Tooling.** If `git`, `gh` or `jq` is missing, say so before the first command that needs it.
 
 **At the end of a turn:**

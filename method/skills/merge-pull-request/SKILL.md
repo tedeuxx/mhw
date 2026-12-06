@@ -105,16 +105,21 @@ its spelling.
   `git worktree list --porcelain`, in this repository, whose `branch refs/heads/...` line names the
   PR's `headRefName`; never the main checkout, and nothing when no entry names it. Run
   `git fetch origin` first, so `origin/rc/next` holds the merge the third condition reads. Remove it
-  only when all three hold:
+  only when all four hold:
   1. **the merged head is the local head**: `git -C WORKTREE rev-parse HEAD` equals the PR's
      `headRefOid`;
-  2. **nothing would be lost**: `git -C WORKTREE status --porcelain --ignored` prints no line but
+  2. **nothing would be lost**: `git -C WORKTREE status --porcelain --ignored --untracked-files=normal` prints no line but
      `!!` entries, and every `!!` entry is regenerable (`node_modules/`, `__pycache__/`, `.DS_Store`),
      matched on the entry's last path segment, so `app/node_modules/` is regenerable.
      A plain `--porcelain` hides ignored files, an unforced `git worktree remove` deletes them, and
      this repository ignores local-only files (`.env`, `*.local.json`, `auth.json`, `secrets/`). Any
-     other `!!` path keeps the worktree; report the paths;
-  3. **the branch is merged**: `git merge-base --is-ancestor BRANCH origin/rc/next` exits 0.
+     other `!!` path keeps the worktree; report the paths. `--untracked-files=normal` is there because
+     a `status.showUntrackedFiles=no` setting hides untracked and ignored files from `status` and from
+     git's own refusal alike;
+  3. **the branch is merged**: `git merge-base --is-ancestor BRANCH origin/rc/next` exits 0;
+  4. **no edit is hidden from status**: `git -C WORKTREE ls-files -v` prints no line starting with `S` or a lowercase letter.
+     A file flagged skip-worktree (`S`) or assume-unchanged (lowercase) can be edited without `status`
+     showing it, and the removal deletes the edit. Any such line keeps the worktree; report it.
 
   Then, from the main checkout, `git worktree remove WORKTREE` and `git branch -d BRANCH`. Never
   `--force` and never `-D`. A forced removal is denied by prefix where the deny floor is installed,
