@@ -116,7 +116,8 @@ of the problem each one solves, and aligned with the owner one item at a time.
 - **Problem:** slices merge into `rc/next`, and GitHub runs a closing keyword only on a merge into the
   default branch. A slice's Issue stays open until the release candidate lands, unless it is closed by
   hand.
-- **Target:** ~~`delivery.py merge`~~ `mhw delivery merge` (Node since #474) closes the slice's Issue right after the merge into `rc/next`. Commits
+- **Target:** ~~`delivery.py merge`~~ ~~`mhw delivery merge` (Node since #474)~~ the executor, by the
+  `merge-pull-request` skill's *After the merge* step (#434; the CLI command left at #591), closes the slice's Issue right after the merge into `rc/next`. Commits
   keep a non-closing `Refs #N`.
 - **Owner's answer:** at the slice merge.
 

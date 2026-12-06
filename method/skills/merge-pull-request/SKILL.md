@@ -125,6 +125,28 @@ its spelling.
   worktree and the branch and report which one and why. **The remote branch is not touched**: no
   `git push --delete`, no branch deletion on the forge. This step is an instruction; nothing
   mechanical runs it.
+- **A slice into the declared integration branch (`rc/next` here): close the Issues it delivered**
+  (#434). GitHub runs a closing keyword only on a merge into the default branch, so the slice merge
+  closes nothing. Run this only when `baseRefName` is the integration branch:
+  1. **The Issues are exactly the `closes:` line of the `APPROVE-AND-MERGE` verdict at the merged
+     head**, the verdict whose `head:` line equals the `headRefOid` the merge was pinned to. The gate
+     writes that line with the Issues it verified delivered (the `quality-assurance` brief, the
+     verdict shape). With no `closes:` line, close nothing and report that. Never widen the set from
+     the PR body: a `Refs #N` there may name an Issue the PR does not deliver.
+  2. **You may cross-check it** with the gate's owner-check Issue selector (criterion 11 of the
+     `quality-assurance` brief). An Issue the selector returns and `closes:` does not name stays
+     open; comment on it with `gh issue comment` that this PR referenced it but it is not declared
+     delivered on the gate's `closes:` line.
+  3. **The merge commit is the one this merge made**: `mergeCommit.oid` from the read above.
+  4. **For each Issue on the `closes:` line that is still open**, close it as completed with a
+     one-line comment citing that commit:
+     `gh issue close ISSUE --repo OWNER/REPO --reason completed --comment "Delivered into INTEGRATION_BRANCH by #N, merge commit MERGE_SHA."`
+
+  **Never run this on a merge into `main`, and do not count on that merge to close a slice's Issue.**
+  The release candidate's body carries no closing keyword (`closingIssuesReferences` was `[]` on
+  #468, #461 and #451), and commits use `Refs #N` by convention. A stray closing keyword in a commit
+  message still closes its Issue when the release candidate merges, so this step is the close a slice
+  relies on, not the only possible one.
 - **The release candidate:** do not announce a release until all of these hold:
   1. the pull request is `MERGED` with a merge commit;
   2. the newest run of the version workflow for the pull request's head succeeded
@@ -143,4 +165,5 @@ The rulesets are *written* here; they hold nothing until the owner applies them 
 applied, GitHub refuses a merge whose required statuses are not green, whatever command is used. The
 statuses are only as trustworthy as who can write them: anyone with write access can post a comment the
 workflow accepts, and any workflow of the repository with permission to write statuses can post one
-under the same name. Conditions 8 and 12, and this skill itself, are instructions.
+under the same name. Conditions 8 and 12, the Issue close after a slice merges into the integration branch, and
+this skill itself, are instructions.

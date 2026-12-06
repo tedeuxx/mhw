@@ -988,12 +988,16 @@ label and commits nothing.
 
 **What it cannot tell, said before anyone reads the screen as more than it is:**
 
-- `merged` reads the tracker's *closed as completed*, not a merge. In this repository a slice's Issue
+- `merged` reads the tracker's *closed as completed*, not a merge. ~~In this repository a slice's Issue
   is not closed at its merge into `rc/next`: closing keywords run only on the default branch, and #434,
-  which would make `mhw delivery merge` close it, is still open. A slice that is merged but whose Issue
-  is still open reads `in build` while its branch remains, or `not started` once the branch is deleted,
-  until the release candidate lands or someone closes the Issue by hand. An Issue closed as completed by
-  hand reads as merged.
+  which would make `mhw delivery merge` close it, is still open.~~ Closing keywords run only on the
+  default branch, so after a slice merges into `rc/next` the executor closes its Issues by the
+  `merge-pull-request` skill's *After the merge* step (#434). That step is an instruction: a slice
+  whose Issue was not closed there reads `in build` while its branch remains, or `not started` once
+  the branch is deleted, ~~until the release candidate lands or~~ until someone closes the Issue by
+  hand. The release candidate's merge does not close it: its body carries no closing keyword, and
+  commits use `Refs #N` by convention (a stray closing keyword in a commit message would still close
+  its Issue then). An Issue closed as completed by hand reads as merged.
 - `in build` sees only what reached `origin` or a worktree of this checkout. A build on another machine
   that has pushed nothing reads as `not started`, and a branch left on `origin` after its pull request
   merged keeps an Issue that is still open in `in build` (seen on this repository's first live run,
