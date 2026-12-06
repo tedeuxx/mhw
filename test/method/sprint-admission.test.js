@@ -1,20 +1,26 @@
-// Sprint admission (#532, ADR-0055): an Issue filed while a sprint runs is offered to the owner, never
+// Sprint admission (#532, ADR-0056): an Issue filed while a sprint runs is offered to the owner, never
 // admitted automatically. Session check 10 of agents-configuration publishes the candidate block; this
 // suite runs it, read out of SKILL.md, under sh and jq with a stub gh on PATH that serves a synthetic
-// issue list and synthetic milestones (no network, no real gh). Every value is synthetic.
+// issue list (no network, no real gh). The block calls `gh issue list` only, never `gh api`: the sprint's
+// start is the `- sprint-planning <date>` line /sprint-planning writes under `## Rites ran` in the
+// milestone description, which the issue list's milestone object carries. Every value is synthetic.
 //
 // Mutation calibration (#532, one time, on the worktree: each mutation applied to the SOURCE block, the
 // suite run red, the source restored, the suite run green again; nothing re-runs them):
-//   1. `select(.createdAt > $m.created_at)` dropped (an Issue filed before the sprint is offered)
+//   1. `select(.createdAt[0:10] >= $start)` dropped (an Issue filed before the sprint is offered)
 //   2. the `rite-output:` exclusion dropped (rite output is offered)
 //   3. the authorAssociation filter dropped (a drive-by comment declines for the owner)
 //   4. `| last` -> `| first` (an older answer wins over the newest)
 //   5. the deferred clause's `sp:` limb dropped (a deferred Issue with no estimate is offered again)
 //   6. the kanban guard dropped (kanban reaches the tracker)
-//   7. `min_by(.number)` -> `max_by(.number)` (the newest open milestone is taken for the active one)
+//   7. `min_by(.number)` -> `max_by(.number)` (the newest milestone is taken for the active one)
 //   8. the `gh-ok` sentinel check dropped (a failed read prints a no-candidate line)
 //   9. `select(.t == $m.title)` dropped (an answer for another sprint counts for this one)
 //  10. method/commands/new-issue.md: the "No answer is never an admission" sentence removed
+//  11. `>= $start` -> `> $start` (an Issue filed on the planning day is lost)
+//  12. the `## Rites ran` section end dropped (a planning line under a later heading moves the start)
+//  13. the no-planning-line error -> a no-candidate line (an unknown start reads as nothing to offer)
+//  14. a `gh api` call put back in the block (the block must stay gh-api-free)
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -44,15 +50,15 @@ function block(text, first) {
   return lines.slice(at, end).map((l) => l.slice(indent)).join('\n');
 }
 
-const BLOCK = () => block(read('method/skills/agents-configuration/SKILL.md'), '# sprint-admission: candidates')
-  .split('<owner>/<repo>').join('acme/site');
+const RAW = () => block(read('method/skills/agents-configuration/SKILL.md'), '# sprint-admission: candidates');
+const BLOCK = () => RAW().split('<owner>/<repo>').join('acme/site');
 
+// The stub answers `gh issue list` only; any other call, `gh api` included, fails loudly.
 const STUB = `#!/bin/sh
 printf '%s\\n' "$*" >> "$GH_LOG"
 if [ -n "$GH_EXIT" ]; then printf '%s' "$GH_FAIL_TEXT"; exit "$GH_EXIT"; fi
 case "$1 $2" in
   "issue list") cat "$GH_ISSUES" ;;
-  "api repos/acme/site/milestones") cat "$GH_MS"; if [ -n "$GH_MS_EXIT" ]; then exit "$GH_MS_EXIT"; fi ;;
   *) echo "stub gh: unexpected $*" >&2; exit 1 ;;
 esac
 `;
@@ -60,7 +66,7 @@ esac
 const RECORD_SCRUM = '# The loop mode of record\n\nloop-mode: scrum\n~~loop-mode: kanban~~\nloop-mode-repos: acme/other acme/site\n';
 
 /**
- * @param {{ record?: string, issues?: unknown[], ms?: unknown[][], exit?: string, failText?: string, msExit?: string }} world
+ * @param {{ record?: string, issues?: unknown[], exit?: string, failText?: string }} world
  */
 function run(world) {
   const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-532-')));
@@ -71,38 +77,45 @@ function run(world) {
   fs.writeFileSync(path.join(bin, 'gh'), STUB, { mode: 0o755 });
   if (world.record !== undefined) fs.writeFileSync(path.join(dir, 'docs', 'loop-mode.md'), world.record);
   fs.writeFileSync(path.join(dir, 'issues.json'), JSON.stringify(world.issues ?? []) + '\n');
-  fs.writeFileSync(path.join(dir, 'ms.json'), (world.ms ?? [[]]).map((p) => JSON.stringify(p)).join('\n') + '\n');
   const env = {
     PATH: bin + path.delimiter + (process.env.PATH || ''), HOME: dir, GH_LOG: path.join(dir, 'gh.log'),
-    GH_ISSUES: path.join(dir, 'issues.json'), GH_MS: path.join(dir, 'ms.json'),
+    GH_ISSUES: path.join(dir, 'issues.json'),
     ...(world.exit ? { GH_EXIT: world.exit, GH_FAIL_TEXT: world.failText || '' } : {}),
-    ...(world.msExit ? { GH_MS_EXIT: world.msExit } : {}),
   };
   const p = spawnSync(/** @type {string} */ (SH), ['-c', BLOCK()], { encoding: 'utf8', cwd: dir, env });
   const log = fs.existsSync(env.GH_LOG) ? fs.readFileSync(env.GH_LOG, 'utf8') : '';
   return { status: p.status, stdout: p.stdout, stderr: p.stderr, log };
 }
 
-const SPRINT = { number: 2, title: 'sprint 02', state: 'open', created_at: '2026-11-20T10:00:00Z' };
-const LATER = { number: 3, title: 'sprint 03', state: 'open', created_at: '2026-11-25T10:00:00Z' };
+// Milestone objects as `gh issue list --json milestone` returns them: number, title, description, dueOn.
+const SPRINT = {
+  number: 2, title: 'sprint 02', dueOn: null,
+  // CRLF, as a description edited in the browser can carry; a later planning line under another heading.
+  description: ['Ranked body: #10.', '', '## Rites ran', '- sprint-review 2026-11-19 https://github.com/acme/site/blob/a/r.md',
+    '- sprint-planning 2026-11-20 https://github.com/acme/site/blob/b/p.md', '', '## Notes',
+    '- sprint-planning 2026-11-23 https://github.com/acme/site/blob/c/p.md'].join('\r\n'),
+};
+const LATER = {
+  number: 3, title: 'sprint 03', dueOn: null,
+  description: '## Rites ran\n- sprint-planning 2026-11-25 https://github.com/acme/site/blob/d/p.md',
+};
 /** @param {...string} names */
 const labels = (...names) => names.map((name) => ({ name }));
 /** @param {string} body @param {string} [who] */
 const c = (body, who = 'OWNER') => ({ body, authorAssociation: who });
-/** @param {number} number @param {string} createdAt @param {{ m?: number, l?: string[], body?: string, comments?: unknown[] }} [o] */
+/** @param {number} number @param {string} createdAt @param {{ m?: unknown, l?: string[], body?: string, comments?: unknown[] }} [o] */
 const issue = (number, createdAt, o = {}) => ({
   number, title: 'issue ' + number, createdAt, labels: labels(...(o.l || [])),
-  milestone: o.m ? { number: o.m, title: o.m === 2 ? SPRINT.title : LATER.title } : null,
-  body: o.body ?? 'A body.', comments: o.comments || [],
+  milestone: o.m || null, body: o.body ?? 'A body.', comments: o.comments || [],
 });
 const AFTER = '2026-11-21T09:00:00Z';
 
-test('scrum: the candidates are exactly the unanswered or ready-deferred Issues filed after the sprint', { skip: NEED }, () => {
+test('scrum: the candidates are exactly the unanswered or ready-deferred Issues filed since planning', { skip: NEED }, () => {
   const issues = [
-    issue(10, '2026-11-01T00:00:00Z', { m: 2, l: ['loop', 'ready'] }), // a pool item: makes sprint 02 active
-    issue(11, '2026-11-02T00:00:00Z', { m: 3, l: ['loop', 'ready'] }), // a later sprint, also held
+    issue(11, '2026-11-02T00:00:00Z', { m: LATER, l: ['loop', 'ready'] }), // a later sprint, also held
+    issue(10, '2026-11-01T00:00:00Z', { m: SPRINT, l: ['loop', 'ready'] }), // a pool item: sprint 02 is active
     issue(20, AFTER), // candidate: no answer
-    issue(21, '2026-11-19T00:00:00Z'), // filed before the sprint
+    issue(21, '2026-11-19T23:59:59Z'), // filed the day before planning
     issue(22, AFTER, { body: 'Proposal.\r\nrite-output: /sprint-planning sprint 03\r\n' }), // rite output
     issue(23, AFTER, { comments: [c('sprint-admission: declined sprint 02 2026-11-21')] }),
     issue(24, AFTER, { l: ['ready', 'sp:3'], comments: [c('sprint-admission: deferred sprint 02 2026-11-21')] }), // candidate again
@@ -111,28 +124,35 @@ test('scrum: the candidates are exactly the unanswered or ready-deferred Issues 
     issue(27, AFTER, { comments: [c('sprint-admission: declined sprint 01 2026-11-01')] }), // candidate: other sprint
     issue(28, AFTER, { l: ['ready', 'sp:2'], comments: [c('sprint-admission: deferred sprint 02 2026-11-21'), c('sprint-admission: declined sprint 02 2026-11-22')] }),
     issue(29, AFTER, { l: ['ready', 'sp:2'], comments: [c('Thanks.\nsprint-admission: declined sprint 02 2026-11-21'), c('sprint-admission: deferred sprint 02 2026-11-22')] }), // candidate
-    issue(30, SPRINT.created_at), // filed at the same second: not after
+    issue(30, '2026-11-20T00:00:01Z'), // filed on the planning day: offered (the anchor is a day)
   ];
-  // The active milestone (the oldest open one holding an item) sits on the second page.
-  const r = run({ record: RECORD_SCRUM, issues, ms: [[LATER], [SPRINT]] });
+  const r = run({ record: RECORD_SCRUM, issues });
   assert.equal(r.status, 0, r.stderr);
   const got = r.stdout.trim().split('\n').map((l) => l.split(' ')[0]);
-  assert.deepEqual(got, ['#20', '#24', '#26', '#27', '#29']);
-  assert.match(r.stdout, /^#24 issue 24 \(filed 2026-11-21T09:00:00Z; sprint 02 created 2026-11-20T10:00:00Z; last answer deferred\)$/m);
+  assert.deepEqual(got, ['#20', '#24', '#26', '#27', '#29', '#30']);
+  assert.match(r.stdout, /^#24 issue 24 \(filed 2026-11-21T09:00:00Z; sprint 02 planned 2026-11-20; last answer deferred\)$/m);
   assert.match(r.stdout, /^#20 issue 20 .*; last answer none\)$/m);
-  assert.match(r.log, /^issue list --repo acme\/site --state open --limit 200 --json number,title,createdAt,labels,milestone,body,comments$/m);
-  assert.match(r.log, /^api repos\/acme\/site\/milestones -X GET -f state=open -f per_page=100 --paginate$/m);
+  assert.equal(r.log, 'issue list --repo acme/site --state open --limit 200 --json number,title,createdAt,labels,milestone,body,comments\n');
 });
 
-test('scrum: an item held only by a closed milestone gives no active sprint', { skip: NEED }, () => {
-  const issues = [issue(10, '2026-11-01T00:00:00Z', { m: 2, l: ['loop', 'ready'] }), issue(20, AFTER)];
-  const r = run({ record: RECORD_SCRUM, issues, ms: [[{ ...SPRINT, state: 'closed' }]] });
+test('the block makes no gh api call', () => {
+  assert.doesNotMatch(RAW(), /\bgh\s+api\b/);
+});
+
+test('scrum: a sprint with no planning line is not read, loudly, and offers nothing', { skip: NEED }, () => {
+  const bare = { number: 2, title: 'sprint 02', dueOn: null, description: 'Ranked body: #10.\n## Notes\n- sprint-planning 2026-11-20 https://x/p' };
+  const issues = [issue(10, '2026-11-01T00:00:00Z', { m: bare, l: ['loop', 'ready'] }), issue(20, AFTER)];
+  const r = run({ record: RECORD_SCRUM, issues });
+  assert.notEqual(r.status, 0);
+  assert.equal(r.stdout, '');
+  assert.match(r.stderr, /sprint admission: not read: sprint 02 carries no sprint-planning line under ## Rites ran/);
+});
+
+test('scrum: no active milestone, and no candidate, are each said as such', { skip: NEED }, () => {
+  let r = run({ record: RECORD_SCRUM, issues: [issue(20, AFTER), issue(9, '2026-11-01T00:00:00Z', { m: SPRINT, l: ['loop'] })] });
   assert.equal(r.status, 0, r.stderr);
-  assert.equal(r.stdout, 'sprint admission: no active open milestone; no candidate is offered\n');
-});
-
-test('scrum: no candidate is said as such, naming the sprint', { skip: NEED }, () => {
-  const r = run({ record: RECORD_SCRUM, issues: [issue(10, '2026-11-01T00:00:00Z', { m: 2, l: ['product', 'ready'] })], ms: [[SPRINT]] });
+  assert.equal(r.stdout, 'sprint admission: no active milestone; no candidate is offered\n');
+  r = run({ record: RECORD_SCRUM, issues: [issue(10, '2026-11-01T00:00:00Z', { m: SPRINT, l: ['product', 'ready'] })] });
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout, 'sprint admission: no candidate for sprint 02\n');
 });
@@ -167,15 +187,6 @@ test('a failed read exits non-zero and never reads as no candidate', { skip: NEE
     assert.notEqual(r.status, 0, 'failure text: ' + failText);
     assert.equal(r.stdout, '', 'failure text: ' + failText);
   }
-});
-
-test('a milestone read failing after a good page exits non-zero, though the issue list was read', { skip: NEED }, () => {
-  // gh printed two good milestone pages, then failed: without the sentinel the pages read as complete.
-  const issues = [issue(10, '2026-11-01T00:00:00Z', { m: 2, l: ['loop', 'ready'] }), issue(20, AFTER)];
-  const r = run({ record: RECORD_SCRUM, issues, ms: [[LATER], [SPRINT]], msExit: '1' });
-  assert.notEqual(r.status, 0);
-  assert.equal(r.stdout, '');
-  assert.match(r.stderr, /sprint admission: a tracker read failed/);
 });
 
 test('new-issue states the rule: owner-confirmed, three options, no answer admits nothing', () => {

@@ -278,7 +278,7 @@ prose.
 | **an item with no estimate** | open, in the active iteration, **no `sp:` label** |
 | a decision pending on the owner | the **`blocked`** label — already queried by the *Reporting* section below |
 | an outstanding `APPROVE-PENDING-HUMAN` at the current head | the same artifact `agents-configuration`'s end-of-turn check 6 reads (formerly the plugin's `zombie-loop-detect.sh`) — read it the same way |
-| **a sprint admission candidate** (#532) — an Issue filed while the sprint runs, never answered | open, **no milestone**, filed after the active milestone's `created_at`, not rite output, and no `sprint-admission:` answer for that milestone or a `deferred` one that now carries `ready` and `sp:N`. The query is published once, as the `# sprint-admission: candidates` block of `agents-configuration`'s session-start check 10; run that block. In `kanban` it asks the tracker nothing and returns no candidate |
+| **a sprint admission candidate** (#532) — an Issue filed while the sprint runs, never answered | open, **no milestone**, filed on or after the day the active sprint's `sprint-planning` line records, not rite output, and no `sprint-admission:` answer for that milestone or a `deferred` one that now carries `ready` and `sp:N`. The query is published once, as the `# sprint-admission: candidates` block of `agents-configuration`'s session-start check 10; run that block. In `kanban` it asks the tracker nothing and returns no candidate |
 
 **The admission class is answered, not resolved by the drain.** Ask `/new-issue`'s admission picker for
 each candidate, one per activation, record the answer as that step says, and enter only once the set

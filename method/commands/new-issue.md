@@ -322,7 +322,7 @@ times in one session.
 
 ~~**So this command sets no milestone, for any type.** An Issue is born unassigned; composing it into an
 iteration is the owner's act at planning, where he is present and the iteration exists.~~ *(Struck
-2026-12-06, #532, ADR-0055: the sentence went further than the rule it quotes. The rule forbids
+2026-12-06, #532, ADR-0056: the sentence went further than the rule it quotes. The rule forbids
 admission that is **automatic** and **without HITL verification**; an admission the owner confirms at
 the moment it happens is neither.)* **So the filing itself still sets no milestone, for any type**, and
 an Issue is still born unassigned. What changed is the step after it: when a sprint is running, the
@@ -345,8 +345,10 @@ the rule quietly stops being applied.
    inferred from what a query returns. In `kanban` no picker runs: the container is a label there and
    bounds nothing, so there is nothing to admit into;
 2. the Issue's repository is named on the record's `loop-mode-repos:` line;
-3. an **active open milestone** exists: the active-iteration derivation in this step returns one, and the milestones
-   endpoint reads it as `open` (`gh api repos/<owner>/<repo>/milestones/<number>`);
+3. an **active milestone** exists, and it records when it was planned: the candidate check below
+   (`agents-configuration`, session-start check 10) derives it and reads the `- sprint-planning <date>`
+   line its description carries. It returns a candidate line for this Issue, or exits non-zero with
+   *not read* when the sprint carries no planning line, which counts as a failed condition;
 4. **the owner is present**: this is the main session, and his own prompt started this filing. A
    dispatched subagent, a headless run (`claude -p`, `codex exec`), an AFK `/autonomy on` drain and a
    harness with no picker are none of them present;
@@ -362,7 +364,7 @@ the Issue at the next session the owner opens.
 
 **No answer is never an admission.** The *default* is only the option the picker recommends, which
 the owner still has to choose. No answer, no picker, a subagent context or a headless run admits
-nothing, and the Issue keeps no milestone. ADR-0055 states the same rule.
+nothing, and the Issue keeps no milestone. ADR-0056 states the same rule.
 
 **The picker: one question, exactly three options, the first recommended.** It follows the owner's
 escalation rules (the `orchestration` skill, *How to ask the owner*): it is rendered in the owner
@@ -398,19 +400,26 @@ sprint-admission: admitted|declined|deferred <milestone title> <YYYY-MM-DD>
 `deferred`. The title is copied from the milestone read, never typed. The date is the last token, so a
 title that contains spaces still parses. **On *admitted*, before posting the marker:**
 
-1. **Re-read just before writing.** Read the milestone again (`gh api repos/<owner>/<repo>/milestones/<number>`)
-   and the Issue's comments. If the milestone is no longer open, the Issue already has a milestone, or
-   a newer `sprint-admission:` line for this milestone exists, write nothing and report it. The newest
-   marker wins, because another session may have answered first.
+1. **Re-read just before writing.** Run the candidate check again and read the Issue
+   (`gh issue view <n> --repo <owner>/<repo> --json milestone,comments`). If the Issue is no longer a
+   candidate, already has a milestone, or carries a newer `sprint-admission:` line for this milestone,
+   write nothing and report it. The newest marker wins, because another session may have answered
+   first. Neither read calls `gh api`.
 2. **Assign:** `gh issue edit <n> --repo <owner>/<repo> --milestone "<milestone title as read>"`.
 3. **Append to the tail of the ranked body.** Add the line `Admitted <YYYY-MM-DD> (sprint admission, #532): #<n>`
-   to the end of the milestone description. Use `/sprint-planning`'s expect-before-update guard (step
-   4, *Where the milestone already exists*): keep the text you read, read it again just before the
+   to the end of the milestone description. Read the description gh-api-free, from the Issue you just
+   assigned (`gh issue view <n> --repo <owner>/<repo> --json milestone --jq .milestone.description`),
+   and use `/sprint-planning`'s expect-before-update guard (step 4, *Where the milestone already
+   exists*): keep the text you read, read it again just before the
    `gh api repos/<owner>/<repo>/milestones/<number> -X PATCH -F description=@<path>`, and do not write if
-   it changed.
-4. **Re-read to confirm.** Read the milestone description and the Issue's milestone again. The PATCH
-   is not a compare-and-swap, so a write that landed between your read and your PATCH is only visible
-   here. If either is missing, say so and do not post `admitted`.
+   it changed. **This PATCH is the one `gh api` call in the sequence, and `gh` has no other route to a
+   milestone description.** Where a settings layer refuses it (an owner rule denying `Bash(gh api:*)`),
+   do not route around it: the assignment stands, post `admitted`, and report that the ranked body was
+   not appended, as an action for the owner (the line to add, and the milestone).
+4. **Re-read to confirm.** Read the Issue's milestone and its description again with the same
+   `gh issue view`. The PATCH is not a compare-and-swap, so a write that landed between your read and
+   your PATCH is only visible here. If the milestone is missing, say so and do not post `admitted`; if
+   only the line is missing, report it as in step 3.
 
 **Admission moves the sprint's completion bar.** That is the scope change #365 objects to when it
 happens silently. Here the owner chooses it and a marker records it. `gh issue edit --remove-milestone`

@@ -1,4 +1,4 @@
-# ADR-0055: Sprint admission is offered to the owner, never automatic
+# ADR-0056: Sprint admission is offered to the owner, never automatic
 
 - **Status:** proposed
 - **Deciders:** the owner, through his ask on [#532](https://github.com/tedeuxx/mhw/issues/532)
@@ -59,18 +59,20 @@ the `# sprint-admission: candidates` block of `agents-configuration`'s session-s
 `autonomy.md`'s preflight runs as a pendency class.
 
 - **The picker runs only when all hold:** `loop-mode: scrum` read from the record, the repository in
-  `loop-mode-repos`, an active open milestone, the owner present, and the Issue not rite output.
+  `loop-mode-repos`, an active milestone carrying its planning line, the owner present, and the Issue not rite output.
 - **No answer admits nothing.** *Default* means only the option the picker recommends, which the owner
   still chooses. No answer, no picker, a subagent context, a headless run or an AFK drain admits
   nothing, and the Issue keeps no milestone. The question waits for the next session-start check or
   preflight.
 - **The marker:** `sprint-admission: admitted|declined|deferred <milestone title> <YYYY-MM-DD>`, posted
   by the owner's account. The newest one for that milestone wins.
-- **An admission** re-reads the milestone and the markers just before writing, assigns the milestone,
+- **An admission** re-reads the candidate and its markers just before writing, assigns the milestone,
   appends `Admitted <date> (sprint admission, #532): #<n>` to the tail of the milestone description, and
-  re-reads both to confirm. The milestone PATCH is not a compare-and-swap.
-- **A candidate** is open, has no milestone, was filed after the active milestone's `created_at`, is
-  not rite output, and has no answer for that milestone or a `deferred` one while it now carries
+  re-reads both to confirm. The milestone PATCH is not a compare-and-swap, and it is the only `gh api`
+  call; where a layer refuses it, the assignment and the marker stand and the missing line is reported
+  to the owner as his action.
+- **A candidate** is open, has no milestone, was filed on or after the UTC day of the active
+  milestone's `- sprint-planning <date> <link>` line under `## Rites ran`, is not rite output, and has no answer for that milestone or a `deferred` one while it now carries
   `ready` and an `sp:N`.
 - **Rite output** is marked by a column-0 `rite-output: /<rite> <iteration>` line in the Issue body,
   written by the rite that files it, and is never offered.
@@ -80,11 +82,19 @@ the `# sprint-admission: candidates` block of `agents-configuration`'s session-s
   admitted item is worked from the next `/autonomy on`, and its preflight refuses until it carries
   `ready` and `sp:N`.
 
-**#532's criterion 5 dissolved before this slice.** It asked `mhw milestone read` to print
-`created_at`. That verb was removed with `mhw milestone` at #593; the method reads milestones through
-`gh api repos/<owner>/<repo>/milestones`, which returns `created_at` (*documented* by GitHub's REST
-reference; not measured here). The check reads that field, and its suite asserts the comparison
-against a stub `gh`.
+**#532's criterion 5 dissolved before this slice, and its anchor is replaced.** It asked `mhw
+milestone read` to print `created_at`. That verb was removed with `mhw milestone` at #593. The milestones
+endpoint returns `created_at`, but only through `gh api`, and the owner's own user settings on the
+reference workstation may deny `Bash(gh api:*)`; an agent refused there must not route around it. So the
+check makes no `gh api` call. Its anchor is the date `/sprint-planning` writes into the milestone
+description at its step 5a (mhw#598), read from the `milestone` object that `gh issue list` returns.
+Its suite asserts the comparison against a stub `gh`.
+
+**What that anchor costs, named as limits:** it is a UTC day, not an instant, so an Issue filed on the
+planning day before the rite ran is offered too (an extra question, never a silent admission); a sprint
+with no planning line (composed before mhw#598, as `mhw-sprint-01` was) is *not read*: the check exits
+non-zero and says so, and nothing is offered until a planning line exists; a re-run of planning moves
+the start later.
 
 ### The strike sweep
 
@@ -98,7 +108,8 @@ arrival paragraph), `sprint-planning` (placement, and the `rite-output:` line on
 
 - Good: an Issue filed while a sprint runs reaches the owner's decision in the first session he opens,
   and the answer survives that session.
-- Good: no new mechanism; two reviewed queries and one comment format.
+- Good: no new mechanism; one reviewed query, one write sequence and one comment format, and only the
+  ranked-body PATCH needs `gh api`.
 - Bad: nothing enforces any of it. A session that skips the picker looks like one that found no sprint
   running, and a `--milestone` added without an answer still executes silently.
 - Bad: `gh issue edit` is not on the workstation allow list, so a native permission prompt may follow
