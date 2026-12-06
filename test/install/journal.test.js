@@ -72,7 +72,8 @@ test('a run: begin, intent before the write, done after it with digests, end; no
   assert.equal(fs.existsSync(journalDir(b.env)), false);
   const r = openRun(b.env, 'install');
   assert.ok(r.file);
-  assert.equal(fs.statSync(r.file).mode & 0o777, 0o600);
+  // POSIX modes only: Windows reports 0o666 for any writable file.
+  if (POSIX) assert.equal(fs.statSync(r.file).mode & 0o777, 0o600);
   const env = { ...b.env, [JOURNAL_ENV]: r.file };
   const bak = target + '.bak';
   journaled('write', target, () => { fs.copyFileSync(target, bak); fs.writeFileSync(target, 'two'); }, { env, backup: bak });

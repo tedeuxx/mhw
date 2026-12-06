@@ -86,6 +86,11 @@ Option 1. Two further decisions ride on it:
 - The journal sits in a state directory, not in the data directory: `mhw uninstall` removes the data
   directory once it is empty, and a journal inside it would have kept it, changing what uninstall does (the
   Issue's seam: uninstall stays as it is). The lifecycle golden holds uninstall's output unchanged.
+- The journal is a record mhw leaves on purpose, like a backup, and uninstall does not remove it: the Issue
+  keeps uninstall as it is, and the roll-back of #551 reads the journal, so removing it would erase what a
+  roll-back needs. The prod canary's "uninstall leaves no file of mhw in HOME" check sets aside exactly the
+  journal's run files (`.github/scripts/prod-canary.js`, `setAside`), as it sets aside backups; any other
+  file still fails it.
 - Bad: `mhw uninstall` stays as it is, so it leaves the journal directory behind, and an admin-only install
   (`--admin`) now creates `~/.local/state/<project>/journal` where it created nothing in HOME before.
 - Evidence: *written and tested* in throwaway homes and admin roots; not installed on the reference

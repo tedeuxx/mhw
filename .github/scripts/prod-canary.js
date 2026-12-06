@@ -934,6 +934,17 @@ function jsonEqual(a, b) {
   return a === b;
 }
 
+/** A run file of the install's write journal, relative to HOME (#550): ~/.local/state/<project>/journal/<start>-<pid>.jsonl. */
+export const JOURNAL_RUN = /^\.local\/state\/personal-multi-harness-workstation-configuration\/journal\/[0-9]{8}T[0-9]{9}Z-[0-9]+\.jsonl$/;
+
+/**
+ * A file uninstall may leave in HOME, relative to it: a backup, a run file of the write journal, or an empty
+ * document. @param {string} rel @param {string} home
+ */
+export function setAside(rel, home) {
+  return rel.includes('.pmhwc-') || JOURNAL_RUN.test(rel) || emptyDoc(path.join(home, rel));
+}
+
 /**
  * @param {Box} box
  * @param {Map<string, string>} before
@@ -955,8 +966,11 @@ function checkUninstall(box, before, seeded, exp) {
   const changed = Object.keys(seeded).filter((r) => !same(r));
   check(!changed.length, 'uninstall restores every file the owner had (' + Object.keys(seeded).length + '; JSON as a document, the rest byte '
     + 'for byte)', 'changed or missing: ' + pyRepr(changed));
-  const leftover = [...after.keys()].filter((r) => !before.has(r) && !r.includes('.pmhwc-') && !emptyDoc(path.join(box.home, r)));
-  check(!leftover.length, 'uninstall leaves no file of mhw in HOME (backups and empty documents aside)', 'left: ' + pyRepr(leftover));
+  // The install's write journal (#550, ADR-0053) is a record mhw leaves on purpose, like a backup: uninstall
+  // stays as it is, and the roll-back of #551 reads it. Only run files under the journal directory are set aside.
+  const leftover = [...after.keys()].filter((r) => !before.has(r) && !setAside(r, box.home));
+  check(!leftover.length, "uninstall leaves no file of mhw in HOME (backups, the install's write journal and empty documents aside)",
+    'left: ' + pyRepr(leftover));
   const rootLeft = [...snapshot(box.root).keys()];
   check(!rootLeft.length, 'uninstall removes the admin layer from the throwaway root', 'left: ' + pyRepr(rootLeft.slice(0, 10)));
   const s = readJson(path.join(box.home, CLAUDE_SETTINGS));
