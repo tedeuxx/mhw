@@ -95,9 +95,74 @@ describe('the source shape', () => {
 
   test('every agent declares tools and preloads known skills', () => {
     for (const [name, a] of Object.entries(AGENTS)) for (const s of a.skills) assert.ok(SKILLS.includes(s), name);
-    assert.deepEqual(AGENTS['scrum-master'].tools, []);
+    // #437 (ADR-0052): scrum-master reads the tracker itself; it holds no Write and no Edit.
+    assert.deepEqual(AGENTS['scrum-master'].tools, ['Read', 'Grep', 'Glob', 'Bash']);
     // the browser grant stays read-only natively: the input-carrying tools are excluded
     assert.ok(AGENTS['product-lead'].excluded.includes('mcp__chrome-devtools__evaluate_script'));
+  });
+});
+
+// Issue #437 (ADR-0052): scrum-master reads the pool from the tracker itself, read-only, on the owner's
+// middle path (issuecomment-7445285588): Kiro narrows its shell natively, Codex keeps the read-only sandbox
+// and is handed the pool, Claude Code holds the list by instruction (measured: a Bash(<prefix>:*) agent
+// entry is not honoured). The string checks assert the rule is WRITTEN; the render checks are in 'render'.
+// git ls-remote is off the list: --upload-pack=<program> runs a program (#635 lens, measured).
+const SM_SHELL = ['gh issue list', 'gh issue view', 'gh pr list', 'gh pr view', 'gh pr checks', 'gh pr diff', 'git log', 'git show'];
+describe('scrum-master reads the tracker read-only (#437)', () => {
+  const BRIEF = src('agents/scrum-master.md');
+  test('it is granted reads and a narrowed shell, never Write or Edit, and preloads shell', () => {
+    const a = AGENTS['scrum-master'];
+    assert.ok(a.tools.includes('Bash'));
+    for (const t of ['Write', 'Edit']) assert.ok(!a.tools.includes(t), t);
+    assert.deepEqual(a.shell, SM_SHELL);
+    for (const c of a.shell) assert.ok(/^(gh (issue|pr) (list|view|checks|diff)|git (log|show))$/.test(c), c);
+    assert.ok(a.skills.includes('shell'));
+    // no other agent declares one
+    for (const [name, other] of Object.entries(AGENTS)) if (name !== 'scrum-master') assert.deepEqual(other.shell, [], name);
+  });
+  test('its brief lists the reads, the per-harness holder and its evidence, and cites the ruling', () => {
+    const live = liveText(BRIEF);
+    for (const needle of ['**What you may run — the prefixes in your `shell-allowlist:`, and nothing else:**', 'gh issue list --repo',
+      'gh pr view', '`git ls-remote` is off the list', '**no option starting `--o`**', '**`gh api` is not on the list**', '**What you never run, whatever the spelling:**',
+      '**measured: not accepted** (Claude Code 2.1.337, ADR-0052)', '**you do not query.**', 'issuecomment-7445285588',
+      'pool-as-read:', 'read: <each repository you read']) {
+      assert.ok(live.includes(needle), needle);
+    }
+    for (const c of SM_SHELL) assert.ok(live.includes('`' + c), c);
+    assert.ok(!live.includes('pool-as-shown'));
+    const d = String(fieldsOf(BRIEF).get('description'));
+    assert.ok(d.includes('Reads the eligible pool from the tracker itself, read-only'));
+    assert.ok(!d.includes('holds NO tools'));
+  });
+  test('no live sentence still says it holds no tools, or that the owner priced the grant', () => {
+    // Every method file that names the profile (#635 lens: a hand list missed product-lead).
+    const files = ALL_MD.filter((f) => read(src(f)).includes('scrum-master'));
+    assert.ok(files.includes('agents/product-lead.md') && files.length > 10, files.join(','));
+    for (const f of files) {
+      // A paragraph that names the profile, and every paragraph of a section headed by it (a persona's
+      // section about it says "It holds ..." without the name).
+      const sections = read(src(f)).split(/\n(?=## )/).filter((sec) => sec.split('\n')[0].includes('scrum-master'));
+      const inSection = sections.flatMap((sec) => sec.split('\n\n').map((p) => flatten(p).replace(/~~.*?~~/g, '')));
+      for (const para of [...unstruckParagraphs(src(f)), ...inSection]) {
+        if (!para.includes('scrum-master') && !inSection.includes(para) && f !== 'agents/scrum-master.md') continue;
+        for (const stale of ['holds **no tools at all**', 'holds **no tools at all**', 'holds no tools', 'holds no `Bash`',
+          'tool-less profile rank', 'You hold `tools: []`', 'You are shown a pool; you cannot query one', 'priced by the owner',
+          'The owner priced that']) {
+          assert.ok(!para.includes(stale), f + ': ' + stale);
+        }
+      }
+    }
+    assert.ok(!read(src('../docs/adr/0052-scrum-master-reads-the-tracker-read-only.md')).includes('The owner priced'));
+  });
+  test('the orchestration skill tells the main session not to assemble the pool, with the Codex exception', () => {
+    const live = liveText(src('skills/orchestration/SKILL.md'));
+    assert.ok(live.includes('8. **`scrum-master` reads the pool from the tracker itself; you do not assemble it**'));
+    assert.ok(live.includes('never with a hand-made list of Issues'));
+    assert.ok(live.includes('**The Codex exception:**'));
+    assert.ok(live.includes('hand it their raw output unedited'));
+    const plan = liveText(src('skills/sprint-planning/SKILL.md'));
+    assert.ok(plan.includes("**it runs step 1's query itself, read-only, and derives the three classes.**"));
+    assert.ok(plan.includes("the rite hands it step 1's raw query output, unedited"));
   });
 });
 
@@ -818,8 +883,72 @@ describe('render', () => {
       assert.ok(di.includes("inherit the parent session's MCP"), name);
       assert.ok(!di.includes('the one native narrowing'), name);
       if (a.excluded.length) assert.ok(di.includes('Excluded tools, even within a granted server: ' + a.excluded.join(', ') + '.'), name);
-      const writes = a.tools.some((t) => ['Write', 'Edit', 'Bash'].includes(t));
+      // #437: a Bash narrowed by a shell-allowlist counts as no writing tool, so the sandbox stays.
+      const writes = a.tools.some((t) => ['Write', 'Edit'].includes(t) || (t === 'Bash' && !a.shell.length));
       assert.equal(doc.sandbox_mode, writes ? undefined : 'read-only', name);
+      assert.equal(di.includes('Shell commands are limited to these prefixes: ' + a.shell.join(', ') + '.'), a.shell.length > 0, name);
+      assert.equal(di.includes('the orchestrator hands you their raw output instead'), a.shell.length > 0, name);
+    }
+  });
+
+  test('a shell-allowlist is narrowed natively in Kiro only (#437)', () => {
+    for (const [name, a] of Object.entries(AGENTS)) {
+      const doc = JSON.parse(read(h.p('.kiro/agents/' + name + '.json')));
+      const claude = frontMatter(h.p('.claude/agents/' + name + '.md'));
+      // Claude Code: plain Bash, measured not narrowed by a Bash(<prefix>:*) entry (ADR-0052)
+      assert.ok(!claude.some((l) => l.includes('Bash(')), name);
+      if (!a.shell.length) {
+        assert.equal(doc.toolsSettings, undefined, name);
+        assert.equal(doc.permissions, undefined, name);
+        continue;
+      }
+      const bash = doc.toolsSettings.execute_bash;
+      assert.equal(bash.denyByDefault, true, name);
+      assert.equal(bash.autoAllowReadonly, false, name);
+      const res = bash.allowedCommands.map((/** @type {string} */ p) => new RegExp(p));
+      const allowed = (/** @type {string} */ c) => res.some((/** @type {RegExp} */ r) => r.test(c));
+      for (const c of a.shell) {
+        assert.ok(allowed(c), c);
+        assert.ok(allowed(c + ' --repo o/r --limit 200 --json number,labels -s open -- x'), c);
+      }
+      assert.ok(allowed('git log --max-count=5 --format=%h %s'));
+      assert.ok(allowed('gh issue list --repo o/r --state open --limit 200 --json number,title,labels,milestone,updatedAt'));
+      assert.ok(allowed('git show 1a2b3c4:docs/loop-mode.md'));
+      assert.ok(allowed('gh pr list --repo o/r -s open -L 200 -R o/r --json number,headRefName'));
+      assert.ok(allowed('gh issue view 7 -c --repo o/r --json title,body,comments'));
+      // The #635 lens: a read prefix must not auto-approve a program or a file write.
+      const WRITES = ['git log --output=/x/f', 'git log --output /x/f', 'git show --output=/x/f HEAD', 'git log --oneline --output=f',
+        'git ls-remote --upload-pack=mkdir p', 'git ls-remote --heads origin',
+        'gh issue edit 1 --repo o/r --add-label x', 'gh issue create --title t', 'gh api repos/o/r/milestones -X POST',
+        'git push origin main', 'gh issue list --repo o/r; gh issue close 1', 'gh issue list > f', 'gh pr view 1 | sh',
+        'xgh issue list', 'gh issue listing', 'gh issue list $(id)', 'gh issue list  --repo o/r',
+        // The #635 lens at a2184aa: quoting, a backslash and a tab bypassed a character blocklist.
+        "git log '--output=q1'", 'git log \\--output=q2', 'git log --"output=q3"', 'git log -1\t--output=q4',
+        'git log --format=*', 'git show HEAD?', 'git show HEAD~1', 'git log ---output=q5',
+        // The #635 lens at be443c8: gh's jq and template programs print the environment (env.HOME measured).
+        'gh issue list --json number --jq env', 'gh issue list --json number --jq=env', 'gh issue list --json number -q env',
+        'gh issue list --json number -qenv', 'gh issue view 1 --json body --template=x', 'gh issue view 1 --json body --template x',
+        'gh pr list --json number -t x', 'gh pr list --json number -tx', 'gh pr view 1 --json body -cq env', 'gh pr view 1 --json body -cqenv'];
+      for (const c of WRITES) assert.ok(!allowed(c), name + ': ' + c);
+      // V3, read the documented way: deny wins over allow; a glob '*' matches any run of characters.
+      const glob = (/** @type {string} */ g) => new RegExp('^' + g.split('*').map((p) => p.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[\\s\\S]*') + '$');
+      const hits = (/** @type {any} */ r, /** @type {string} */ c) => r.match.some((/** @type {string} */ g) => glob(g).test(c))
+        && !(r.exclude || []).some((/** @type {string} */ g) => glob(g).test(c));
+      const v3 = (/** @type {string} */ c) => {
+        const effects = doc.permissions.rules.filter((/** @type {any} */ r) => hits(r, c)).map((/** @type {any} */ r) => r.effect);
+        return effects.includes('deny') ? 'deny' : effects.includes('allow') ? 'allow' : 'none';
+      };
+      for (const c of a.shell) assert.equal(v3(c + ' --repo o/r --json number'), 'allow', c);
+      // the gh 'q' glob still lets the ordinary reads through (#635 lens)
+      assert.equal(v3('gh issue list --repo o/r --json number,title,labels,milestone --limit 200 -L200 -s open'), 'allow');
+      assert.equal(v3('gh pr list --repo o/r --json number,headRefName --state open'), 'allow');
+      // V3 splits a compound command and parses spacing itself, so those two shapes are 2.x-only checks here;
+      // and a V3 glob cannot name a literal '*', so that one is left to the 2.x allowlist (ADR-0052).
+      for (const c of WRITES.filter((w) => !w.includes(';') && !w.includes('  ') && !w.includes('*'))) {
+        assert.equal(v3(c), 'deny', name + ' V3: ' + c);
+      }
+      assert.deepEqual(doc.permissions.rules.map((/** @type {any} */ r) => [r.capability, r.effect]),
+        [['shell', 'allow'], ['shell', 'deny'], ['shell', 'deny']], name);
     }
   });
 
@@ -1080,6 +1209,25 @@ describe('render', () => {
       assert.equal(r.code, 2, kind + ' ' + r.out);
       assert.ok(r.out.includes('linked/README.md names no file'), kind);
       assert.deepEqual(home.files(), [], kind);
+    }
+  });
+
+  test('a shell-allowlist without Bash, or with a non-literal entry, is refused (#437)', () => {
+    for (const [from, to, said] of [
+      ['tools: "Read, Grep, Glob, Bash"', 'tools: "Read, Grep, Glob"', 'shell-allowlist needs Bash in tools'],
+      [', git log,', ', git log.*,', 'invalid shell-allowlist entry'],
+      [', git log,', ', git,', 'invalid shell-allowlist entry'],
+    ]) {
+      const home = methodHome();
+      const copy = sourceCopy('bad-shell');
+      const f = path.join(copy, 'agents', 'scrum-master.md');
+      const text = fs.readFileSync(f, 'utf8');
+      assert.ok(text.includes(from), from);
+      fs.writeFileSync(f, text.replace(from, to));
+      const r = home.run(['--mode=install', '--source=' + copy]);
+      assert.equal(r.code, 2, r.out);
+      assert.ok(r.out.includes(said), r.out);
+      assert.deepEqual(home.files(), []);
     }
   });
 

@@ -522,7 +522,7 @@ Where an agent harness lacks the native component, the gap is measured and state
 | tech-lead | Architecture, cost of choices, decision-record author | documentation-standard, agents-configuration, engineering-standards, definition-of-ready, shell, scm, ci, provisioning | user |
 | developer | Builds a slice end to end with tests | definition-of-done, quality-gates, agents-configuration, engineering-standards, shell, scm, ci, provisioning | user |
 | quality-assurance | Single merge gate: definition of done plus production risk | agents-configuration, engineering-standards, definition-of-done, quality-gates, scm, ci, provisioning, shell | user |
-| scrum-master | Ranks the pool, names who acts next; no tools | agents-configuration, engineering-standards | user |
+| scrum-master | Reads the pool from the tracker itself, read-only, ranks it, names who acts next; writes nothing (#437, ADR-0052) | agents-configuration, engineering-standards, orchestration, shell | user |
 | product-lead | Product and market side of the owner's public presence; uses the browser connector | agents-configuration, engineering-standards, definition-of-ready, shell | user (decided on #61, ADR-0032) |
 | content-writer | Drafts what the owner publishes, in his voice, in every external channel | agents-configuration, engineering-standards, shell, published-voice | user |
 | content-reviewer | Repairs drafts against the voice skill before the owner reads them | same as content-writer | user |
