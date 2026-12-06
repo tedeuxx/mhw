@@ -509,7 +509,9 @@ jobs:
           echo "bash $BASH_VERSION; MSYSTEM=${MSYSTEM:-unset}"; uname -s; git config --get core.autocrlf || true
           node -e 'if (process.platform !== "win32") process.exit(1)' || fail 'node under Git Bash is not the Windows node'
           node --version; npm --version
-          t="$RUNNER_TEMP/git-bash"; rm -rf "$t"; mkdir -p "$t/prefix" "$t/cache" "$t/home" "$t/src"
+          # RUNNER_TEMP is a Windows path (D:\...); tar reads "D:" as a remote host, so the work tree is named
+          # in its POSIX form (/d/...), which Git Bash converts for the Windows programs it starts.
+          t="$(cygpath -u "$RUNNER_TEMP")/git-bash"; rm -rf "$t"; mkdir -p "$t/prefix" "$t/cache" "$t/home" "$t/src"
           sha=$(git rev-parse HEAD)
           git archive --format=tar -o "$t/src.tar" HEAD || fail 'git archive'
           tar -xf "$t/src.tar" -C "$t/src" || fail 'tar -x'
