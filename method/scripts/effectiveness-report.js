@@ -20,7 +20,8 @@
 //                          ported here; a parity fixture compares its figures with the skill's jq: a trusted
 //                          author (OWNER, MEMBER, COLLABORATOR), a line opening with the envelope at column 0,
 //                          outside a fenced block; a comment counts once and a gatekeeper line wins.
-//   a round's literal      read from the strict header of .github/scripts/review-status.js only: the gate
+//   a round's literal      read from lines 1 to 3 of the strict header of .github/scripts/review-status.js
+//                          only (line 4, `owner-check:`, is not required: verdicts before #134 lack it): the gate
 //                          envelope `<!-- gatekeeper-verdict: quality-assurance -->` as the comment's FIRST
 //                          line, then the literal on line 2 and `head: <SHA>` on line 3. The literal is
 //                          compared whole to a closed set (anything else is OTHER); a round without that

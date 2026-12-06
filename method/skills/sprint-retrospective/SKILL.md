@@ -359,12 +359,12 @@ is what keeps the quote out.
 
 **The same reader, in Node, behind the effectiveness report (mhw#552).** In the workstation repository,
 `method/scripts/effectiveness-report.js` ports this filter and extends it into a read-only, per-PR JSON
-report over a window: rounds, each round's verdict literal (from the strict verdict header only, so
+report over a window: rounds, each round's verdict literal (from lines 1 to 3 of the strict verdict header only, so
 `REQUEST-CHANGES` in prose is never a reversal), merge reverts from git, owner authorization URLs and the
 summed worklog `usage`, each metric naming its provenance. Reopened Issues are reported as unknown: the
 script does not call `gh api`, and no other read exposes a reopen. Its test runs this command's jq, read
 out of this file, on a fixture built from the calibration described above, and compares the port's four
-figures with the jq's. The fixture adds a `CONTRIBUTOR` author, a `~~~` fence and an indented fence, so a
+figures with the jq's. The fixture adds a `CONTRIBUTOR` author, a tilde fence and an indented fence, so a
 widened trusted set or a narrowed fence pattern, on either side, changes a figure and goes red. That holds
 where `jq` is installed; without it the comparison is skipped locally and fails in CI. Evidence level:
 *written and tested* against synthetic data. It is a script, not an `mhw` subcommand: the CLI only
