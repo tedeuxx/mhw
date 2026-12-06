@@ -276,7 +276,7 @@ export const fileName = (w) => w.since + '_' + w.until + '.json';
  * @param {string[]} argv
  */
 function options(argv) {
-  /** @type {Record<string, string>} */
+  /** An argument not given is absent, so every value may be undefined. @type {Partial<Record<string, string>>} */
   const o = {};
   for (let i = 0; i < argv.length; i++) {
     const m = /^--([a-z]+)(=[\s\S]*)?$/.exec(argv[i]);
@@ -305,8 +305,9 @@ export function parseArgs(argv, cwd) {
   if (['since', 'until', 'git', 'ref'].some((k) => k in o)) {
     throw new UsageError('--input reads a saved report; --since, --until, --git and --ref run one, not both');
   }
-  if (!REPO.test(o.repo || '')) throw new UsageError('--input needs --repo=OWNER/REPO, the repository the report must be of');
-  return { input: path.resolve(cwd, o.input), repo: o.repo, out, report: null };
+  const repo = o.repo || '';
+  if (!REPO.test(repo)) throw new UsageError('--input needs --repo=OWNER/REPO, the repository the report must be of');
+  return { input: path.resolve(cwd, o.input), repo, out, report: null };
 }
 
 export const USAGE = [
