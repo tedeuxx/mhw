@@ -43,7 +43,7 @@ Each card shows a command as Claude Code and Kiro type it; in Codex, type `$` in
 
 ### `/autonomy`
 
-**What it is for:** put both directions of the autonomy decision behind one canonical command whose first token names the mode, so the mode cannot be entered by accident and an unresolved token fails loudly instead of guessing.
+**What it is for:** put both directions of the autonomy decision, and a read-only status of the active sprint, behind one canonical command whose first token names the mode, so the mode cannot be entered by accident and an unresolved token fails loudly instead of guessing.
 
 **Example:** `/autonomy on`
 
@@ -88,6 +88,12 @@ Each card shows a command as Claude Code and Kiro type it; in Codex, type `$` in
 **What it is for:** an agreed document becomes tracked scope the owner can sequence, so work never starts untracked.
 
 **Example:** `/prd-to-issues weekly-digest`
+
+### `/session-lessons`
+
+**What it is for:** lessons from one session become a short, evidenced list the owner can act on the same day, without waiting for the retrospective and without a finding turning into tracked work he did not decide.
+
+**Example:** `/session-lessons`
 
 ### `/welcome`
 

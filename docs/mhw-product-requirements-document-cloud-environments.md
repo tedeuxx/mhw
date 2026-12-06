@@ -16,7 +16,11 @@ environment's setup produced by mhw itself.
 
 ## Evidence level
 
-Three levels are used. The target behaviour is *written*: nothing is built. Vendor facts are
+Three levels are used. The target behaviour is *written*: ~~nothing is built~~ items 3 and 5 of
+section 3 are *written and tested* in throwaway homes since #580 (2026-12-05), not yet run in a cloud VM;
+items 1 (as amended), 2 and 6 are *written* since #581 (2026-12-05): the documented line is in the
+[cloud environment runbook](runbooks/cloud-environment.md), not yet run in a cloud VM;
+the rest is not built. Vendor facts are
 *documented* (code.claude.com/docs/en/cloud-environments). One canary was *measured once* in one
 cloud session (section 2).
 
@@ -55,33 +59,56 @@ The cloud VM is treated as one more workstation. The setup script runs mhw's own
 
 ```mermaid
 flowchart LR
-  A["mhw cloud setup-script prints the script"] --> B["Owner pastes it into the environment"]
-  B --> C["VM, as root: latest mhw, mhw install --cloud"]
+  A["The documented install line"] --> B["Owner pastes it into the environment"]
+  B --> C["VM, as root: latest mhw, mhw install (it detects the VM)"]
   C --> D["Session: brief, layers, method, prompt hook"]
 ```
 
-1. **`mhw cloud setup-script`** prints the setup script. It holds no secret and no term.
+*(Diagram amended 2026-12-05, [#580](https://github.com/tedeuxx/mhw/issues/580): it showed
+`mhw cloud setup-script` and `mhw install --cloud`, which the owner's decisions of 2026-11-23 and
+2026-12-05 removed; see items 1 and 3.)*
+
+1. ~~**`mhw cloud setup-script`** prints the setup script. It holds no secret and no term.~~ *(Struck
+   2026-12-05 on the owner's decision of 2026-11-23 on [#580](https://github.com/tedeuxx/mhw/issues/580):
+   no such command. The setup script is the same one install line as everywhere, documented, not
+   generated. It holds no secret and no term.)*
 2. **The script installs the latest published mhw release** each time it runs (the environment caches it
    for about seven days and reruns it when the script changes). Owner: *"Always the latest"* (this replaces the tag-pinned script first proposed in #561). A release
    exists only after the owner's go on the release candidate, so "latest" is never unreviewed work.
-3. **`mhw install --cloud`** detects the VM (`CLAUDE_CODE_REMOTE=true`), installs the Claude Code
+3. ~~**`mhw install --cloud`** detects the VM (`CLAUDE_CODE_REMOTE=true`), installs the Claude Code
    parts (global brief, managed layer, user layer with deny floor, allow list and model defaults, the
    method, the prompt hook) and skips what does not exist there: the paste wrapper, Codex, Kiro,
-   shell profile edits.
+   shell profile edits.~~ *(Amended 2026-12-05, owner: "Detectar sozinho", [#580](https://github.com/tedeuxx/mhw/issues/580);
+   [ADR-0051](adr/0051-install-detects-the-machine-it-runs-on.md).)* **`mhw install`**, with no option,
+   detects the machine: the harnesses present (Codex and Kiro by program on PATH or home directory),
+   whether it runs as root, and `CLAUDE_CODE_REMOTE=true`. It installs the Claude Code parts (global brief,
+   managed layer, user layer with deny floor, allow list and model defaults, the method when opted in,
+   the prompt hook), skips the user-layer files of an absent Codex or Kiro, and in the VM reads and edits
+   no shell start-up file. As root it applies the managed layer directly, with no `sudo`. Without a
+   terminal it changes nothing unless given `--yes`. The managed layer still carries the Codex and Kiro
+   admin documents (an open question below).
 4. ~~**The prompt hook checks the employer, client and colleague terms in the cloud too.** The salted term
    hashes and the salt reach the VM as environment variables of the environment, which the hook reads at
    session time. Owner chose this option (*"Terms via variable"*) over pattern-only checking, accepting
    the risk below.~~ *(Without object since 2026-11-24, [#589](https://github.com/tedeuxx/mhw/issues/589),
    [ADR-0047](adr/0047-third-party-terms-judged-by-the-model.md): no term list and no salt exist, so there
    is nothing to carry into the VM. Third-party terms are judged by the model there as everywhere: the
-   global brief, and the Claude Code `prompt`-type hook that `mhw install --cloud` renders with the rest of
+   global brief, and the Claude Code `prompt`-type hook that `mhw install` ~~`--cloud`~~ renders with the rest of
    the user layer. The cloud carries the fixed-pattern check (#588) and that hook, with no term variable.
    The owner's choice is recorded here as made; the CLI native baseline PRD's section 7 is what removed its
    object.)*
 5. **`mhw status`** run inside the session reports what is installed there, at its real evidence level.
+   *(Built 2026-12-05, #580: its runtime line names a Claude Code cloud VM, and the brief count names an
+   absent harness instead of counting it as missing.)*
 6. **The owner pastes the script once per environment** ~~, and the term variables when the list
    changes~~ *(no term variables since #589)*.
-   `mhw cloud setup-script` prints the exact steps. That act is recorded as an `owner-action` Issue.
+   ~~`mhw cloud setup-script` prints the exact steps.~~ The documented install line is the exact step
+   (no command prints it since 2026-11-23, #580). That act is recorded as an `owner-action` Issue.
+   *(Written 2026-12-05, [#581](https://github.com/tedeuxx/mhw/issues/581): the line is
+   `npx -y 'github:tedeuxx/mhw#semver:>=11.0.0' install --yes --method`, in the
+   [cloud environment runbook](runbooks/cloud-environment.md) with what it installs and skips, its
+   evidence levels and the canary. The range takes the newest release from v11, the first with the npx
+   route; before v11 is released the line fails, measured.)*
 
 ## 4. Accepted risks
 
@@ -102,20 +129,33 @@ flowchart LR
 
 ## 6. Acceptance
 
-- `mhw cloud setup-script` output, pasted into a fresh environment, yields a session where a canary
+- ~~`mhw cloud setup-script` output~~ The documented install line, pasted into a fresh environment, yields a session where a canary
   shows the brief loaded, a deny-floor rule denied, and ~~a synthetic term prompt blocked~~ a synthetic
   credential prompt blocked by the fixed-pattern check (since #589 a term is judged by a model, so it is no
-  deterministic canary).
-- `mhw install --cloud` is tested in a throwaway root on Linux, and exits cleanly where the paste
-  wrapper, Codex or Kiro are absent.
+  deterministic canary). The canary's steps and its record are in the
+  [cloud environment runbook](runbooks/cloud-environment.md) (#581); it has not run.
+- ~~`mhw install --cloud`~~ `mhw install`, with no option and `CLAUDE_CODE_REMOTE=true`, is tested in a
+  throwaway root, and exits cleanly where the paste wrapper, Codex or Kiro are absent
+  (`test/install/environment.test.js`, #580; it runs on the Linux CI runner and on macOS).
 - The script and `mhw status` never print a ~~term, the salt or a~~ secret value *(no term or salt
   exists since #589)*.
 
 ## 7. Open questions
 
 1. Whether the default "Limited" network level reaches the GitHub release download, or the environment
-   needs an allowed domain. To be measured in the first build.
+   needs an allowed domain. To be measured in the first build. The canary's record line names it
+   ([runbook](runbooks/cloud-environment.md), #581).
 2. Whether a user-layer rule can override a managed deny in the VM (the separation of the two layers).
 3. ~~The environment-variable size limit, against the size of the hashed term list.~~ *(Without object
    since #589.)*
 4. Whether the setup script finishes inside the roughly five-minute cache threshold.
+5. Whether `CLAUDE_CODE_REMOTE=true` is set while the setup script runs, or only in the session. If only
+   in the session, install still skips the absent harnesses there (they are found by program and
+   directory, not by that variable); only the shell start-up step would run, and it only removes a block
+   that a fresh VM does not hold. Not measured (#580).
+6. Whether the managed layer in the VM should also skip the Codex and Kiro admin documents. Today it
+   writes them: the stage renders every harness, so the floor is complete if either is installed later.
+   An owner question (#580).
+7. Whether `install` without a terminal and without `--yes` should proceed in the VM. Today it changes
+   nothing there, so the documented line needs `--yes`. An owner question (#580). The documented line
+   carries `--yes` (#581), so it works under either answer.

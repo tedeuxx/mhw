@@ -30,6 +30,8 @@ after(() => {
 function install(home, args, extra = {}) {
   const env = { PATH: '/usr/bin:/bin', HOME: home, TMPDIR: path.join(BASE, 'tmp'), SHELL: '/bin/zsh', LANG: 'C', MHW_NODE: process.execPath, ...extra };
   fs.mkdirSync(env.TMPDIR, { recursive: true });
+  // A machine that carries Codex and Kiro: install-user configures only the harnesses it finds (#580).
+  for (const d of ['.codex', '.kiro']) fs.mkdirSync(path.join(home, d), { recursive: true });
   const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', '--overlay=none',
     '--managed-root=' + path.join(BASE, 'admin'), ...args], { env, encoding: 'utf8', timeout: 120000 });
   return { code: p.status, out: p.stdout + p.stderr };

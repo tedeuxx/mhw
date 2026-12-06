@@ -734,8 +734,10 @@ healthy pool. Nothing detects this.
 
 ## Step 5 — the artifact, and what it is standing in for
 
-**The orchestrator writes `docs/planning/<iteration>.md`** on a branch, and **it is the only durable
-record that this rite ran** — no `docs/selection/` file is written, per step 2.
+**The orchestrator writes `docs/planning/<iteration>.md`** on a branch, and ~~**it is the only durable
+record that this rite ran**~~ **it is the rite's report**; the line step 5a writes into the new
+milestone, linking it, is what session check 3 reads as the run *(struck 2026-12-05, mhw#598)* — no
+`docs/selection/` file is written, per step 2.
 
 **This rite costs a branch, a PR and a gate pass**, exactly as `/sprint-retrospective` says of itself.
 That is correct rather than regrettable — it is a `loop` diff and it is reviewed like one. Two things
@@ -744,7 +746,9 @@ follow that the retrospective does not have to face, and they are stated rather 
 - **The branch does not exist when the rite starts.** Planning precedes work by construction, so the
   branch is cut *for the artifact*, not found.
 - **The tracker writes in step 4 are LIVE and the artifact is not.** If the PR carrying this file is
-  rejected, the milestone and the N admissions stand and the only record that the rite ran does not.
+  rejected, the milestone and the N admissions stand and the ~~only~~ record that the rite ran does not
+  *(struck 2026-12-05, mhw#598: step 5a's milestone line stands with the milestone, and its link then
+  names a commit on a branch that never merged)*.
   **So write and commit the pool, the ranking, the proposed composition and the activation log BEFORE
   step 4 runs**, and append the confirmed composition, the pendency and the failures after. That does not make the writes reversible — nothing
   here does; `--remove-milestone` is the corrective act and it is the owner's — it makes them
@@ -803,6 +807,52 @@ the acting contexts still prepare explicit events, ~~and `mhw worklog` (until mh
 with the `worklog` skill. *(Struck at mhw#594: `mhw worklog` left the CLI, and with it the only reader
 of this file. Nothing computes a sprint report from it now; whether one is owed belongs to the reusable
 workflow, mhw#592.)*
+
+### Step 5a — record the run in the new iteration's milestone (mhw#598)
+
+**When the rite has finished, once `docs/planning/<iteration>.md` is committed and pushed, record the run in the iteration created in step 4a's milestone description.**
+This line is what proves the rite ran (owner, 2026-11-23: «Seção no milestone»), and session check 3 of
+`agents-configuration` reads it. The section is `## Rites ran`, one line per rite,
+`- sprint-planning <YYYY-MM-DD> <report link>`; a second run for the same iteration replaces this rite's line.
+Planning writes into the milestone it created, which it can only do after step 4a; if 4a failed,
+there is no milestone and no line, and step 4a's failure is already the report.
+Use today's UTC date and a link to the report at its commit
+(`https://github.com/<owner>/<repo>/blob/<commit>/<path>`), so the link survives the branch. Compose
+the new description from the current one:
+
+```
+# rite-record: sprint-planning
+gh api repos/<owner>/<repo>/milestones/<number> | jq -rs --arg rite sprint-planning --arg date <date> --arg link <report-link> '
+def lines: (.description // "") | gsub("\r"; "") | sub("\n+$"; "") | split("\n");
+def section_end: (map(test("^## ")) | index(true)) // length;
+if length != 1 or (.[0] | type != "object" or (has("number") | not))
+then error("rite record: the milestone read failed") else .[0] end
+| if ($rite | test("^(sprint-review|funnel-review|sprint-retrospective|sprint-planning)$") | not)
+  or ($date | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$") | not)
+  or ($link | test("^https://[^[:space:]]+$") | not)
+then error("rite record: a bad rite name, date or report link") else . end
+| lines as $ls
+| ("- " + $rite + " " + $date + " " + $link) as $row
+| ($ls | index("## Rites ran")) as $h
+| if $h == null then
+    (if ($ls | length) == 0 then [] else $ls + [""] end) + ["## Rites ran", $row]
+  else
+    ($ls[$h + 1:] | section_end) as $n
+    | $ls[:$h + 1]
+      + [$ls[$h + 1:$h + 1 + $n][] | select(. != "" and (startswith("- " + $rite + " ") | not))]
+      + [$row]
+      + (if $n < ($ls | length) - $h - 1 then [""] + $ls[$h + 1 + $n:] else [] end)
+  end
+| join("\n")'
+```
+
+It keeps the rest of the description and prints the new text; a failed read, a bad date or a bad link
+exits non-zero and prints nothing. `Write` that text to a scratchpad file, then update under the expect-before-update
+guard of `/sprint-planning` step 4a: keep the description the compose read, read it again
+(`gh api repos/<owner>/<repo>/milestones/<number> --jq .description`), and only if it is unchanged run
+`gh api repos/<owner>/<repo>/milestones/<number> -X PATCH -F description=@<path>`. If it changed,
+compose again. **If the update fails, say so in the rite's report to the owner**: until the line is
+written, session check 3 reads this rite as not having run. Nothing writes the line but this step.
 
 ## Step 6 — report the pendency the drain will refuse on, and do not resolve it
 

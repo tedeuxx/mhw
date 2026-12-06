@@ -234,7 +234,11 @@ release that ships this document is the major (v11) that sets the new interface.
    day: the owner chose to measure it, accepting a small credit cost; the result is above.)*
 3. How the quality-assurance verdict becomes a GitHub status check that a ruleset can require.
 4. Which native carrier checks a publication made through the browser tool.
-5. How the cloud environments document's `mhw cloud setup-script` and `mhw install --cloud` fit the
+5. ~~How the cloud environments document's `mhw cloud setup-script` and `mhw install --cloud` fit the
    six-command CLI of section 4. Both are distribution, so they fall inside the CLI's purpose; whether
    the setup script becomes an option of `install` or its own command is to be settled before that
-   document's slices (#580, #581) are built.
+   document's slices (#580, #581) are built.~~ *(Settled by the owner on 2026-11-23 and 2026-12-05
+   ([#580](https://github.com/tedeuxx/mhw/issues/580)): neither exists. `install` detects the machine by
+   itself (the harnesses present, root, `CLAUDE_CODE_REMOTE=true`), with no option
+   ([ADR-0051](adr/0051-install-detects-the-machine-it-runs-on.md)); the cloud setup script is the same
+   one install line, documented rather than generated.)*

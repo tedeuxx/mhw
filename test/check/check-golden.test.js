@@ -114,6 +114,9 @@ function play(c, tree, o = {}) {
   const root = path.join(base, 'root');
   const tmp = path.join(base, 'tmp');
   for (const d of [home, root, tmp, path.join(base, 'overlay'), path.join(base, 'work')]) fs.mkdirSync(d, { recursive: true });
+  // A machine that carries Codex and Kiro (#580: install configures only the harnesses it finds). Their home
+  // directories, not stubs on PATH: a stub would answer the prerequisites section.
+  for (const d of ['.codex', '.kiro']) fs.mkdirSync(path.join(home, d), { recursive: true });
   const w = { home, root, dir: base, tree };
   const bin = binDir(base, c.mode);
   c.setup?.(w);

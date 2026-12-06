@@ -21,6 +21,7 @@ import { onPath } from '../lib/onpath.js';
 import { runAbsolute } from '../lib/run.js';
 import { deriveStamp, parseFloor } from '../lib/user-layer.js';
 import { termLeftovers } from '../lib/term-leftovers.js';
+import { harnesses, remote } from '../lib/environment.js';
 
 /** @typedef {Record<string, string | undefined>} Env */
 /** @typedef {{ out: (text: string | Buffer) => void, err: (text: string | Buffer) => void }} Io */
@@ -267,7 +268,8 @@ export const jsonBody = (s) => s.replaceAll('\\', '\\\\').replaceAll('"', '\\"')
  *   floor: string, floorFrom: string, floorClaude: string, floorCodex: string, floorCodexWords: string[],
  *   clipConf: Buffer, allowNode: string | null, allowWhy: string, settingsWhy: string, mergeRefused: boolean,
  *   codexFloorRefused: boolean, kiroFloorRefused: boolean, pasteOk: boolean, wrapNode: string, wrapRefused: boolean,
- *   processRefused: boolean, cmd: string, uname?: string, patternOff?: boolean, legacyPasteCmd?: string
+ *   processRefused: boolean, cmd: string, uname?: string, patternOff?: boolean, legacyPasteCmd?: string,
+ *   absent?: Array<{ harness: string, why: string }>, remote?: boolean
  * }} Ctx
  */
 
@@ -426,6 +428,8 @@ export function prepare(argv, env, io, repoRoot = ROOT) {
     env, io, home, ...a, scriptDir, repoRoot, dataDir: paths.dataDir, stamp, work, status: 0, paths,
     cmd: env.MHW_CMD || './mhw', mergeRefused: false, codexFloorRefused: false, kiroFloorRefused: false,
     processRefused: false,
+    // What this machine carries (Issue #580): the optional harnesses found absent, and a Claude Code cloud VM.
+    absent: harnesses(env, home).absent, remote: remote(env),
   }));
   try {
     const code = prepareTargets(ctx, src, floorSrc, clipConfSrc);
@@ -721,6 +725,31 @@ function removeJson(dir) {
 
 // ------------------------------------------------------------------------------------------- the steps
 
+const HARNESS_NAME = /** @type {Record<string, string>} */ ({ codex: 'Codex', kiro: 'Kiro' });
+
+/** Why an optional harness reads as absent on this machine (Issue #580), or '' when it is present. @param {Ctx} ctx @param {string} h */
+export function absentWhy(ctx, h) {
+  return (ctx.absent || []).find((a) => a.harness === h)?.why || '';
+}
+
+/** The absent harnesses' ids, comma-separated, for a renderer's --skip or --absent. @param {Ctx} ctx */
+function absentList(ctx) {
+  return (ctx.absent || []).map((a) => a.harness).join(',');
+}
+
+/**
+ * processTarget, unless the target's harness is absent here (Issue #580): then one SKIP line, nothing written,
+ * and --check asks nothing of it.
+ * @param {Ctx} ctx @param {string} harness codex|kiro @param {string} kind @param {string} dest
+ */
+function harnessTarget(ctx, harness, kind, dest) {
+  const why = absentWhy(ctx, harness);
+  if (why) {
+    ctx.processRefused = false;
+    say(ctx, 'SKIP    ' + dest + ': ' + HARNESS_NAME[harness] + ' not found on this machine (' + why + ')');
+  } else processTarget(ctx, kind, dest);
+}
+
 /**
  * $SHELL as install.sh saw it. Unset, /bin/sh on macOS (bash) set it to the user's login shell, and on
  * Linux (dash) left it unset; both are kept, so a run without SHELL picks the same start-up file as before.
@@ -744,6 +773,11 @@ export function shellOf(env) {
  * @param {Ctx} ctx
  */
 export function startupStep(ctx) {
+  if (ctx.remote && ctx.mode !== 'uninstall') {
+    // A Claude Code cloud VM (Issue #580): no shell start-up file is read or edited there.
+    say(ctx, 'SKIP    the shell start-up files: a Claude Code cloud VM (CLAUDE_CODE_REMOTE=true); none is read or changed');
+    return;
+  }
   if (ctx.settingsWhy) {
     say(ctx, 'REFUSE  the shell start-up block: ' + ctx.settingsWhy + '; no start-up file changed');
     raise(ctx, 2);
@@ -875,6 +909,7 @@ export function methodStep(ctx) {
   if (!node) return;
   const args = [ctx.scriptDir + '/../src/render/method.js', '--mode=' + ctx.mode, '--stamp=' + ctx.stamp];
   if (ctx.methodOptin) args.push('--opt-in');
+  if (ctx.mode !== 'uninstall' && absentList(ctx)) args.push('--skip=' + absentList(ctx));
   raise(ctx, runNode(ctx, node, args));
 }
 
@@ -887,7 +922,8 @@ export function modelsStep(ctx) {
   const node = stepNode(ctx, 'the session-start model defaults', 'the session-start model defaults: node (26 or later) is required');
   if (!node) return;
   const policy = ctx.overlay && isFile(ctx.overlay + '/model-defaults.json') ? ctx.overlay + '/model-defaults.json' : 'none';
-  raise(ctx, runNode(ctx, node, [ctx.scriptDir + '/../src/render/model-defaults.js', '--mode=' + ctx.mode, '--stamp=' + ctx.stamp, '--policy=' + policy]));
+  const skip = ctx.mode === 'uninstall' || !absentList(ctx) ? [] : ['--skip=' + absentList(ctx)];
+  raise(ctx, runNode(ctx, node, [ctx.scriptDir + '/../src/render/model-defaults.js', '--mode=' + ctx.mode, '--stamp=' + ctx.stamp, '--policy=' + policy, ...skip]));
 }
 
 /**
@@ -896,6 +932,11 @@ export function modelsStep(ctx) {
  * @param {Ctx} ctx
  */
 export function kiroStep(ctx) {
+  const why = ctx.mode === 'uninstall' ? '' : absentWhy(ctx, 'kiro');
+  if (why) {
+    say(ctx, 'SKIP    the Kiro deny floor: Kiro not found on this machine (' + why + ')');
+    return;
+  }
   ctx.kiroFloorRefused = true; // until the renderer says otherwise
   const node = stepNode(ctx, 'the Kiro deny floor', 'the Kiro deny floor: node (26 or later) is required');
   if (!node) return;
@@ -966,7 +1007,8 @@ export function allowStep(ctx) {
     '--codex-home=' + (ctx.env.CODEX_HOME || ''), '--repo-root=' + ctx.repoRoot, '--cmd=' + ctx.cmd, '--refused-floor=' + refused.join(','),
     // #593 (ADR-0048): the baseline's gh api rule set, and the retirement of the hand-kept "Bash(gh api:*)",
     // whenever its source is beside the others (a tree assembled from older frozen sources has none).
-    ...(fs.existsSync(ctx.scriptDir + '/gh-api.conf') ? ['--gh-api=' + ctx.scriptDir + '/gh-api.conf'] : [])]));
+    ...(fs.existsSync(ctx.scriptDir + '/gh-api.conf') ? ['--gh-api=' + ctx.scriptDir + '/gh-api.conf'] : []),
+    ...(absentList(ctx) ? ['--absent=' + absentList(ctx)] : [])]));
 }
 
 /**
@@ -1015,7 +1057,8 @@ export function reportFloor(ctx) {
   }
   raise(ctx, runNode(ctx, /** @type {string} */ (ctx.allowNode), [ctx.scriptDir + '/../src/render/floor-report.js', '--settings=' + ctx.paths.settings,
     '--floor-claude=' + ctx.floorClaude, '--floor-codex=' + ctx.floorCodex, '--floor=' + ctx.floor, '--floor-from=' + ctx.floorFrom,
-    '--stamp=' + ctx.stamp, '--codex-rules=' + ctx.paths.codexRules, '--managed-root=' + ctx.managedRoot, '--cmd=' + ctx.cmd]));
+    '--stamp=' + ctx.stamp, '--codex-rules=' + ctx.paths.codexRules, '--managed-root=' + ctx.managedRoot, '--cmd=' + ctx.cmd,
+    ...(absentList(ctx) ? ['--absent=' + absentList(ctx)] : [])]));
 }
 
 /**
@@ -1136,7 +1179,7 @@ function patternFiles(ctx) {
   const p = ctx.paths;
   processTarget(ctx, 'patpkg', p.patternDir + '/package.json');
   for (const f of PATTERN_FILES) processTarget(ctx, 'patfile:' + f, p.patternDir + '/' + f);
-  processTarget(ctx, 'kiropattern', p.kiroPattern);
+  harnessTarget(ctx, 'kiro', 'kiropattern', p.kiroPattern);
 }
 
 /**
@@ -1155,7 +1198,7 @@ function pasteFiles(ctx) {
     retire(ctx, p.snippetDest, snippet);
     return;
   }
-  if (ctx.hooksMode === 'user') processTarget(ctx, 'codexhooks', p.codexHooks);
+  if (ctx.hooksMode === 'user') harnessTarget(ctx, 'codex', 'codexhooks', p.codexHooks);
   else retire(ctx, p.codexHooks, 'the user-level Codex hooks, now registered in the admin layer (ADR-0025)');
   // The Kiro hook file that ran `mhw hook prompt` (#455), retired with that command (#600); the fixed-pattern
   // check's own Kiro file carries the prompt half there.
@@ -1210,15 +1253,15 @@ export function run(ctx) {
   }
   say(ctx, 'SOURCE  ' + ctx.stamp);
   processTarget(ctx, 'plain', p.claudeBrief);
-  processTarget(ctx, 'plain', p.codexBrief);
-  processTarget(ctx, 'kiro', p.kiroBrief);
+  harnessTarget(ctx, 'codex', 'plain', p.codexBrief);
+  harnessTarget(ctx, 'kiro', 'kiro', p.kiroBrief);
   retire(ctx, p.hookDest, 'the removed HITL picker guard (ADR-0013, 2026-10-05 amendment)');
   retire(ctx, p.hookConfDest, "the removed HITL picker guard's limits (ADR-0013, 2026-10-05 amendment)");
   retire(ctx, p.glassDest, 'the removed breaking-glass switch module (ADR-0028)');
   retire(ctx, p.glasscmdDest, 'the removed /breaking-glass command (ADR-0028)');
   retire(ctx, p.restartDest, 'the removed restart guard (ADR-0028)');
   restartState(ctx);
-  processTarget(ctx, 'codexrules', p.codexRules);
+  harnessTarget(ctx, 'codex', 'codexrules', p.codexRules);
   ctx.codexFloorRefused = ctx.processRefused; // the Codex allow list is not written beside a refused floor (#491)
   retire(ctx, p.clipDest, 'the Python prompt hook core, replaced by mhw hook prompt (Node, #488; removed by #600)');
   processTarget(ctx, 'clipconf', p.clipConfDest);
@@ -1235,7 +1278,11 @@ export function run(ctx) {
   methodStep(ctx);
   reportFloor(ctx);
   if (ctx.mode === 'install') {
-    say(ctx, 'RESTART REQUIRED: open fresh Claude Code, Codex and Kiro sessions before further work; Codex hook trust remains an owner action in /hooks.');
+    const absentCodex = absentWhy(ctx, 'codex') !== '';
+    const names = ['Claude Code', ...(absentCodex ? [] : ['Codex']), ...(absentWhy(ctx, 'kiro') ? [] : ['Kiro'])];
+    const list = names.length === 3 ? 'Claude Code, Codex and Kiro' : names.join(' and ');
+    say(ctx, 'RESTART REQUIRED: open fresh ' + list + ' sessions before further work'
+      + (absentCodex ? '.' : '; Codex hook trust remains an owner action in /hooks.'));
   }
   return ctx.status;
 }

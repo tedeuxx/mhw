@@ -13,6 +13,7 @@ import { pathToFileURL } from 'node:url';
 import { claudeCommand, commandAsSkill, codexPolicy, marker, SourceError, HARNESS_TOKEN } from '../../src/render/method.js';
 import { parseToml } from '../../src/lib/toml.js';
 import { asUri } from '../../src/render/method.js';
+import { harnessPath } from '../helpers/home.js';
 import {
   ROOT, SOURCE, MARKER, STAMP, OTHER, SCRIPTS_DIR, SKILLS, COMMANDS, byCode, methodHome, sourceCopy, tempDir, read, frontMatter,
   fieldsOf, markerLine, flatten, unstruckParagraphs, liveText, methodFiles, sourceAgents, filesUnder,
@@ -70,9 +71,9 @@ describe('the source shape', () => {
       'onboard',
       // The four rites moved at #130 (owner, 2026-10-12) and became skills on 2026-10-26 (owner: "para mim sao skills").
       'sprint-planning', 'sprint-review', 'sprint-retrospective', 'funnel-review'].sort(byCode));
-    // #198 added /handoff; #522 added /backlog-grooming; #432 added /welcome.
+    // #198 added /handoff; #522 added /backlog-grooming; #432 added /welcome; #441 added /session-lessons.
     assert.deepEqual(COMMANDS, ['autonomy', 'new-issue', 'new-prd', 'prd-to-issues', 'what-else', 'blueprint', 'handoff', 'need-me',
-      'backlog-grooming', 'welcome'].sort(byCode));
+      'backlog-grooming', 'welcome', 'session-lessons'].sort(byCode));
   });
 
   test('no old command name is left', () => {
@@ -957,7 +958,7 @@ describe('render', () => {
       assert.ok(read(h.p('.agents/skills/' + c + '/SKILL.md')).includes('Owner-typed command $' + c));
       assert.ok(read(h.p('.kiro/skills/' + c + '/SKILL.md')).includes('Owner-typed command /' + c));
       // #196: argument-hint only on the plugin standard's allowlisted owner-typed commands.
-      const hinted = !['prd-to-issues', 'new-prd', 'what-else', 'need-me', 'backlog-grooming', 'welcome'].includes(c);
+      const hinted = !['prd-to-issues', 'new-prd', 'what-else', 'need-me', 'backlog-grooming', 'welcome', 'session-lessons'].includes(c);
       assert.equal(frontMatter(h.p('.claude/commands/' + c + '.md')).join('\n').includes('argument-hint:'), hinted, c);
     }
   });
@@ -1282,7 +1283,7 @@ describe('through the installer', { skip: !POSIX && 'the user-layer installer is
   // node that runs mhw; uninstall removes it. The admin root is a throwaway directory, as every installer run here.
   /** @param {string} home @param {string[]} args */
   function installer(home, args) {
-    const env = { PATH: process.env.PATH || '', HOME: home, MHW_NODE: process.execPath, WORKSTATION_MANAGED_ROOT: path.join(home, '..', 'admin'), TMPDIR: path.join(home, '..', 'tmp') };
+    const env = { PATH: harnessPath(), HOME: home, MHW_NODE: process.execPath, WORKSTATION_MANAGED_ROOT: path.join(home, '..', 'admin'), TMPDIR: path.join(home, '..', 'tmp') };
     fs.mkdirSync(env.TMPDIR, { recursive: true });
     const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', ...args, '--managed-root=' + env.WORKSTATION_MANAGED_ROOT], { env, encoding: 'utf8' });
     return { code: p.status, out: p.stdout + p.stderr, stdout: p.stdout };
@@ -1330,7 +1331,7 @@ describe('through the installer', { skip: !POSIX && 'the user-layer installer is
     const root = tempDir('installer');
     const home = path.join(root, 'home');
     fs.mkdirSync(home);
-    const env = { PATH: process.env.PATH || '', HOME: home, MHW_NODE: path.join(root, 'no-node'), WORKSTATION_MANAGED_ROOT: path.join(root, 'admin'), TMPDIR: root };
+    const env = { PATH: harnessPath(), HOME: home, MHW_NODE: path.join(root, 'no-node'), WORKSTATION_MANAGED_ROOT: path.join(root, 'admin'), TMPDIR: root };
     const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', '--method', '--overlay=none', '--managed-root=' + path.join(root, 'admin')], { env, encoding: 'utf8' });
     assert.ok(p.stdout.includes('REFUSE  the working method (method/): MHW_NODE (' + env.MHW_NODE + ') is not an executable file; nothing written'), p.stdout + p.stderr);
     assert.ok(!fs.existsSync(path.join(home, '.claude', 'agents')));

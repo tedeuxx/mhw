@@ -11,6 +11,8 @@
 // (/usr/bin/sudo, by absolute path) runs only for install-admin --apply or --remove, after the owner confirmed in a terminal (or passed --yes), and sudo itself asks for the
 // password: `-k` makes it ignore any cached credential. Without a terminal it is never run. Under
 // WORKSTATION_MANAGED_ROOT (tests and probes) the admin root is a directory of theirs and no sudo runs.
+// A process that already runs as root (a Claude Code cloud VM's setup script, Issue #580) runs the admin step
+// directly, with no sudo and no password, terminal or not: root needs no barrier to write what it owns.
 // node: modules only.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,6 +22,7 @@ import { fileURLToPath } from 'node:url';
 import { managedRoot, splitlines } from './readers/common.js';
 import { leadingWord } from './readers/admin.js';
 import { runAbsolute } from './run.js';
+import { isRoot } from './environment.js';
 
 /** @typedef {import('./readers/common.js').Env} Env */
 /** @typedef {{ out: (text: string) => void, err: (text: string) => void, tty?: boolean }} Io */
@@ -133,10 +136,12 @@ export function managedArgs(extra, env) {
  * with -k, sudo does not cache, per its manual; PR #114 lens.) Under WORKSTATION_MANAGED_ROOT (tests) the
  * admin root is a directory of the tests and no sudo runs.
  * @param {string[]} args the command, its program first (an absolute path) @param {Env} env
+ * @param {boolean} [root] tests only: whether this process runs as root
  * @returns {[string, string[]]}
  */
-export function asRoot(args, env) {
+export function asRoot(args, env, root = isRoot()) {
   if (managedRoot(env)) return [args[0], [...args.slice(1), '--root=' + managedRoot(env)]];
+  if (root) return [args[0], args.slice(1)]; // already root (Issue #580): no sudo, which a minimal image may lack
   return [SUDO, ['-k', '-p', 'Password for %u: ', ...args]];
 }
 
@@ -144,17 +149,17 @@ const RENDERED = /--apply="([^"]+)" --sha256=([0-9a-f]+)/;
 
 /**
  * Render the admin stage as the owner, then apply it as root (asRoot). -> [code, lines].
- * @param {boolean} verbose @param {Env} env @param {Io} io @param {Runner} [run]
+ * @param {boolean} verbose @param {Env} env @param {Io} io @param {Runner} [run] @param {boolean} [root] tests only
  * @returns {[number, string[]]}
  */
-export function adminApply(verbose, env, io, run = capture) {
+export function adminApply(verbose, env, io, run = capture, root = isRoot()) {
   const [code, lines] = run(NODE, managedArgs([], env), env);
   show(lines.filter((l) => !l.startsWith('RUN ') && !l.startsWith('THEN')), verbose, io);
   if (code !== 0) return [code, lines];
   const runLine = lines.find((l) => l.startsWith('RUN ')) || '';
   const m = RENDERED.exec(runLine);
   if (!m) return [3, ['REFUSE  the admin stage did not render']];
-  const [exe, args] = asRoot([NODE, ...ADMIN, '--apply=' + m[1], '--sha256=' + m[2]], env);
+  const [exe, args] = asRoot([NODE, ...ADMIN, '--apply=' + m[1], '--sha256=' + m[2]], env, root);
   const [acode, alines] = run(exe, args, env);
   show(alines.filter((l) => !l.startsWith('THEN')), verbose, io);
   return [acode, alines];
@@ -165,11 +170,17 @@ export function adminApply(verbose, env, io, run = capture) {
  * needed. The barrier is the password itself, asked by the one sudo call of asRoot with `-k`, so a
  * process that only fakes a terminal (an agent can, with `script`) meets a prompt it cannot answer
  * (PR #114 lens). Without a terminal, sudo is not run at all. Under WORKSTATION_MANAGED_ROOT (tests) no
- * sudo runs, so this is true.
- * @param {boolean} asking @param {Env} env @param {Io} io
+ * sudo runs, so this is true. Already root (Issue #580: a cloud VM's setup script, which has no terminal),
+ * no sudo runs either, so this is true too, and the step runs without asking.
+ * @param {boolean} asking @param {Env} env @param {Io} io @param {boolean} [root] tests only
  */
-export function adminAccess(asking, env, io) {
+export function adminAccess(asking, env, io, root = isRoot()) {
   if (managedRoot(env)) return true;
+  if (root) {
+    heading('Administrator access', env, io);
+    io.out('mhw runs as root here, so the system-wide protections are installed directly: no sudo, no password.\n');
+    return true;
+  }
   if (!asking) return false;
   heading('Administrator access', env, io);
   io.out('The system-wide protections live in folders only an administrator can change, so that no agent\n');

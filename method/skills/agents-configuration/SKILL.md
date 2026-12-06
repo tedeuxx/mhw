@@ -1332,8 +1332,9 @@ wrong, empty, and a chart drawn over it would be inventing its own subject.
 snapshot ends the drain and **fires no rite** — an empty container means nothing there, and a ceremony
 fired on it would be firing on noise. What exists in both modes instead is a **clock**:
 session check 3 (formerly the plugin's `cadence-notice.sh`) reports at session start how long since each
-rite's own artifact root last moved, reads no mode, no container and no queue, and **reports rather than
-fires**. So *"nothing fires either rite"* below is unchanged by it in either mode — a report cannot
+~~rite's own artifact root last moved~~ rite last wrote its dated line into an iteration's milestone
+*(struck 2026-12-05, mhw#598: the check reads the milestones' `## Rites ran` section now)*, reads no
+mode, no container and no queue, and **reports rather than fires**. So *"nothing fires either rite"* below is unchanged by it in either mode — a report cannot
 dispatch — and the honest
 comparison the carrier was built on is **clock versus nothing**, never clock versus boundary.
 
@@ -1382,8 +1383,10 @@ slice C) — the sentence was true about FIRING and read as true about NOTICING,
 built.** The reason it gave still holds for firing: **nothing reads the queue on its own** — no hook runs in
 this method (#61) — so no layer here can observe a snapshot going empty.
 **What session check 3 (formerly the plugin's `cadence-notice.sh`) does is sidestep that reason: it
-reads a CLOCK — the version-control date of each rite's own artifact root — and makes no tracker call
-at all.** It says a rite is owed; it cannot run one. **The distinction is the whole content of this correction:
+reads a CLOCK~~ — the version-control date of each rite's own artifact root — and makes no tracker call
+at all~~.** *(Struck 2026-12-05, mhw#598: the clock is now the dated line each rite writes into its
+iteration's milestone, so the check makes one tracker read, of the milestones. It still reads no queue
+and still cannot observe a snapshot going empty.)* It says a rite is owed; it cannot run one. **The distinction is the whole content of this correction:
 NOTICING moved from impossible-looking to built; FIRING did not move.**
 By this loop's own test — *would something stop me, or only my memory?* — **neither rite is engineered.**
 A notice does not change that: it is a report, and a report is not a bound.
@@ -1695,8 +1698,7 @@ below were hooks that reported; they are now steps you run yourself.** By this l
    and name any whose newest gate verdict is `REQUEST-CHANGES`, or names a head the PR no longer points
    at. An inherited queue is told, not remembered.
 2. **The workstation version key.** The user brief carries this check; follow it there.
-3. **The rite cadence.** Where the repository keeps rite artifacts, say how long since each rite last
-   ran. ~~say how long since each artifact root last changed (`git log -1 --format=%cs -- <root>`)~~
+3. **The rite cadence.** Say how long since each rite last ran. ~~say how long since each artifact root last changed (`git log -1 --format=%cs -- <root>`)
    *(struck 2026-10-16, #128: dating the root also dates scaffolding, so a README or a report saying
    nothing was collected reads as a run.)* **Where a rite declares a ran-marker, consider only the
    files under its root whose committed content at `HEAD` carries that marker as a whole line, and
@@ -1713,7 +1715,52 @@ below were hooks that reported; they are now steps you run yourself.** By this l
    the root is dated as the struck command dated it, by the committer date of the newest commit that
    touched a path under it (a deletion included), except that the root is read as a literal path, never
    as a pattern. Only the ran-marker path reads the author date. Report it; it fires nothing, and
-   nothing runs it but you.
+   nothing runs it but you.~~
+   *(Struck 2026-12-05, mhw#598: `mhw rite-cadence` left the CLI, and a rite is no longer dated by the
+   files it committed. The owner chose what proves a rite ran on 2026-11-23: «Seção no milestone».)*
+   **Read it from the issue tracker: the `## Rites ran` section of the iteration's milestone
+   description.** Each rite's skill writes one line there when it finishes, and replaces its own line
+   if it runs again for the same iteration:
+
+   ```
+   ## Rites ran
+   - sprint-review 2026-12-05 https://github.com/<owner>/<repo>/blob/<commit>/<report path>
+   ```
+
+   The heading is exactly `## Rites ran`, and the section ends at the next `## ` heading. A line is
+   `- <rite> <YYYY-MM-DD> <https link to the report>`, single spaces, where `<rite>` is one of
+   `sprint-review`, `funnel-review`, `sprint-retrospective` and `sprint-planning`. **A rite's last run is
+   its latest dated line across the repository's milestones, open and closed.** Run, in this repository:
+
+   ```
+   # rite-cadence: read
+   (gh api repos/<owner>/<repo>/milestones -X GET -f state=all -f per_page=100 --paginate && echo '"gh-ok"') | jq -rs '
+   if length < 2 or .[-1] != "gh-ok" or any(.[:-1][]; type != "array")
+   then error("rite record: the milestone read failed") else .[:-1] | add end
+   | [.[] | .title as $t
+      | (.description // "") | gsub("\r"; "") | split("\n") as $ls
+      | ($ls | index("## Rites ran")) as $h
+      | select($h != null)
+      | $ls[$h + 1:] | .[:((map(test("^## ")) | index(true)) // length)][]
+      | capture("^- (?<rite>sprint-review|funnel-review|sprint-retrospective|sprint-planning) (?<date>[0-9]{4}-[0-9]{2}-[0-9]{2}) (?<link>https://[^[:space:]]+)$")
+      | . + {milestone: $t}] as $rows
+   | ("sprint-review", "funnel-review", "sprint-retrospective", "sprint-planning") as $r
+   | ([$rows[] | select(.rite == $r)] | max_by(.date)) as $last
+   | if $last == null then "\($r): never ran (no milestone carries its line)"
+     else "\($r): last ran \($last.date) (\($last.milestone), \($last.link))" end'
+   ```
+
+   It prints one line per rite: `<rite>: last ran <date> (<milestone>, <report link>)`, or
+   `<rite>: never ran (no milestone carries its line)`. **A failed read exits non-zero and prints no
+   rite line**, on any page: the `gh-ok` sentinel is printed only when `gh` exits 0, so a failure never
+   reads as *never ran*; report it as a failure. Report the lines; the
+   check fires nothing, decides no interval, and nothing runs it but you. **What it cannot tell:** a
+   rite that ran without writing its line reads as never ran, and a line that does not match the format
+   is not counted (it reads as never ran too, which is the visible direction); nothing compares a line's
+   date with its report. `/funnel-review` writes its line only for a report carrying
+   `FUNNEL-REVIEW-RAN`, so a `FUNNEL-REVIEW-NOT-COLLECTED` report is still not a run. The milestone call
+   is spelled endpoint first: pre-authorised by the rendered Claude Code and Kiro rules (ADR-0048; Kiro
+   written, not measured, and whether Kiro matches this pipeline form is unmeasured); Codex asks.
 4. **Finished worktrees.** `git worktree list`, and name each whose branch is merged and so removable.
    Report; remove one only as part of the work it belongs to.
 5. **Tooling.** If `git`, `gh` or `jq` is missing, say so before the first command that needs it.

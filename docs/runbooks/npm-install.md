@@ -75,8 +75,10 @@ nothing for it.*
 `mhw install` is the one door, in the style of Homebrew's installer (the npx route runs the same
 conversation, with the confirmation moved before the npm step):
 
-1. it lists what will change: your settings in Claude Code, Codex and Kiro, and the system-wide
-   protections no session can switch off (the admin layer);
+1. it lists what will change: your settings in Claude Code, and in Codex and Kiro when it finds them
+   (since [#580](https://github.com/tedeuxx/mhw/issues/580): a program on PATH, or the harness's home
+   directory; an absent one gets none of its files), and the system-wide protections no session can switch
+   off (the admin layer);
 2. it waits for RETURN (any other key aborts and changes nothing);
 3. when the system-wide protections change, it says why it needs administrator access and lets `sudo`
    ask for your password, once. You never type a `sudo` line yourself;
@@ -89,8 +91,11 @@ conversation, with the confirmation moved before the npm step):
 password. Without a terminal (CI, a pipe, an agent's shell) `mhw install` only says what it would do;
 `--yes` skips the question, but the system-wide protections need **your password, typed for that run**
 (`mhw` makes `sudo` ignore any cached credential). With no terminal they stay a next step and the result
-reads `Partly installed:` (exit 1), not `Installation successful!`. `mhw install --method` also
-renders the working method; once rendered, every later install keeps it current.
+reads `Partly installed:` (exit 1), not `Installation successful!`. **Already root** (a Claude Code cloud
+VM's setup script, #580), there is no `sudo` and no password: with `--yes` the system-wide protections are
+installed directly. In a cloud VM (`CLAUDE_CODE_REMOTE=true`) no shell start-up file is read or changed.
+`mhw install --method` also renders the working method; once rendered, every later install keeps it
+current.
 
 ## Update
 
@@ -207,7 +212,9 @@ dependency. If you suspect the package was changed, reinstall the tag with `npm 
   `npx -y github:tedeuxx/mhw install` reaches it (#584).
 - Do not run `npm publish` or `npm login`. The registry is not a distribution route here.
 - Do not run `npm install -g` as root, or `sudo npm`. `mhw install` asks for administrator access
-  itself, only for the admin layer.
+  itself, only for the admin layer. The one exception is a Claude Code cloud VM, whose setup script
+  already runs as root: there the npx route's `npm install -g` runs as root
+  ([cloud environment runbook](cloud-environment.md), #581).
 
 ## Remove
 

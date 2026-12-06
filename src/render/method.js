@@ -7,6 +7,10 @@
 //   node src/render/method.js --mode=install|check|dry-run|uninstall [--stamp="release: R; commit: C"]
 //                             [--source=DIR] [--home=DIR] [--opt-in] [--project=DIR]
 //
+// --skip=codex,kiro names agent harnesses mhw install found absent (Issue #580, src/lib/environment.js): their
+// carriers are neither written nor checked (Codex: CODEX_HOME and ~/.agents; Kiro: ~/.kiro). Uninstall
+// ignores it and removes every file of ours.
+//
 // --project=DIR also renders DIR/.mhw/method/{agents,skills} into DIR's project carriers, first: see
 // "The project target" below (#576).
 //
@@ -41,8 +45,9 @@
 //                  so a rite carries the contract its driver reads (#181). In a rendered body,
 //                  {{method-scripts}} becomes that directory; a {{method-scripts}}/<name> naming no such
 //                  document stops the render.
-//     Scripts      none since #489. The rites run mhw commands (mhw milestone, rite-cadence; worklog
-//                  until #594, funnel-review and launch-line until #599), so no method/scripts/*.py or *.sh
+//     Scripts      none since #489. The rites ran mhw commands (milestone until #593, rite-cadence until
+//                  #598, worklog until #594, funnel-review and launch-line until #599); they call gh api now,
+//                  and no method/scripts/*.py or *.sh
 //                  is read or installed. No method file names a document since #599 either.
 //                  A copy an earlier version installed carries the managed-by line with "source: method/",
 //                  so check reports it STALE and install removes it, as for any file no longer rendered.
@@ -118,7 +123,7 @@ export class SourceError extends Error {}
  * @typedef {{ description: string, purpose: Field, hint: Field, body: string, where: string }} Command
  * @typedef {{ description: string, purpose: Field, tools: string[], excluded: string[], shell: string[], skills: string[], body: string, where: string }} Agent
  * @typedef {{ claude: string, codex: string, agents: string, kiro: string, scripts: string }} Homes
- * @typedef {{ env: Record<string, string | undefined>, platform: string, cwd: string, home: string | null }} Ctx
+ * @typedef {{ env: Record<string, string | undefined>, platform: string, cwd: string, home: string | null, skip?: string[] }} Ctx
  * @typedef {[string, string, string] | [string, string, string, string]} Target path, text, format, and the source tag
  *   a project target carries (#576); a user-level target omits it
  */
@@ -762,6 +767,21 @@ export function homes(ctx) {
 }
 
 /**
+ * The carrier directories of the harnesses ctx.skip names (Issue #580).
+ * @param {Ctx} ctx @returns {string[]}
+ */
+function skippedRoots(ctx) {
+  const h = homes(ctx);
+  const skip = ctx.skip || [];
+  return [...(skip.includes('codex') ? [h.codex, h.agents] : []), ...(skip.includes('kiro') ? [h.kiro] : [])];
+}
+
+/** Whether p is under a skipped harness's carrier. @param {Ctx} ctx @param {string} p */
+function skippedFile(ctx, p) {
+  return skippedRoots(ctx).some((r) => isUnder(r, p, ctx.platform));
+}
+
+/**
  * Every file the method renders.
  * @param {ReturnType<typeof load>} src @param {Map<string, string>} documents @param {string} stamp @param {Ctx} ctx
  * @returns {Target[]}
@@ -803,7 +823,7 @@ export function targets(src, documents, stamp, ctx) {
       [join(platform, h.kiro, 'agents', name + '.json'), kiroAgent(a, name, stamp, kiroSkills, platform), 'json'],
     );
   }
-  return out;
+  return out.filter(([f]) => !skippedFile(ctx, f));
 }
 
 /**
@@ -828,7 +848,7 @@ export function candidateFiles(ctx) {
     if (!isDir(base)) continue;
     for (const p of glob(base, pattern, platform)) if (isFile(p) && !isLink(p)) found.push(p);
   }
-  return found;
+  return found.filter((p) => !skippedFile(ctx, p));
 }
 
 // --------------------------------------------------------------------------------------------------
@@ -1092,6 +1112,7 @@ export function run(argv, opts = {}) {
     else if (arg.startsWith('--home=')) ctx.home = arg.slice(7);
     else if (arg.startsWith('--project=')) projectArg = arg.slice(10);
     else if (arg === '--opt-in') optIn = true;
+    else if (arg.startsWith('--skip=') && arg.slice(7).split(',').every((x) => x === 'codex' || x === 'kiro')) ctx.skip = arg.slice(7).split(',');
     else {
       warn('method_render: unknown argument ' + arg);
       return 2;
@@ -1143,6 +1164,7 @@ export function run(argv, opts = {}) {
     }
   }
   if (mode === 'uninstall') {
+    ctx.skip = [];
     for (const file of candidateFiles(ctx)) {
       if (ours(file, null)) {
         remove(file, ctx);

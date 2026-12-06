@@ -465,7 +465,8 @@ of the artifact instead of by an instruction.
 
 ~~**There is no index and no summary, deliberately.**~~ **There is no index in this directory,
 deliberately.** The directory is the artifact; `ls
-docs/retrospective/<iteration>/` answers *"did the rite run"*. ~~Anyone composing the sections into one
+docs/retrospective/<iteration>/` answers *"did the rite run"* (and since mhw#598 step 4a's line in the
+iteration's milestone is what session check 3 reads as the run). ~~Anyone composing the sections into one
 narrative would be performing the aggregation the isolation exists to prevent, which is why no step here
 asks for one.~~ *(Struck 2026-11-01, #131: Step 6 now asks for one composition.)* **Step 6 is the only
 composition: it runs after every per-persona file has landed, so no consulted persona reads it, and it
@@ -514,6 +515,52 @@ brief says its `Write` grant exists for one purpose — composing its verdict bo
 scratchpad — and that *a Write to any repo path is a defect in the review*. That sentence is scoped to a
 **review** dispatch, and `agents/quality-assurance.md` now says so. The cost is real and is named where
 it lands: an absolute rule became a conditional one, and conditionality is what erodes rules.
+
+### Step 4a — record the run in the iteration's milestone (mhw#598)
+
+**When the rite has finished, once every per-persona file is committed and pushed, record the run in the iteration being closed's milestone description.**
+This line is what proves the rite ran (owner, 2026-11-23: «Seção no milestone»), and session check 3 of
+`agents-configuration` reads it. The section is `## Rites ran`, one line per rite,
+`- sprint-retrospective <YYYY-MM-DD> <report link>`; a second run for the same iteration replaces this rite's line.
+Link the directory rather than one persona's file.
+Use today's UTC date and a link to the directory at its commit
+(`https://github.com/<owner>/<repo>/tree/<commit>/docs/retrospective/<iteration>`), so the link
+survives the branch. Compose
+the new description from the current one:
+
+```
+# rite-record: sprint-retrospective
+gh api repos/<owner>/<repo>/milestones/<number> | jq -rs --arg rite sprint-retrospective --arg date <date> --arg link <report-link> '
+def lines: (.description // "") | gsub("\r"; "") | sub("\n+$"; "") | split("\n");
+def section_end: (map(test("^## ")) | index(true)) // length;
+if length != 1 or (.[0] | type != "object" or (has("number") | not))
+then error("rite record: the milestone read failed") else .[0] end
+| if ($rite | test("^(sprint-review|funnel-review|sprint-retrospective|sprint-planning)$") | not)
+  or ($date | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$") | not)
+  or ($link | test("^https://[^[:space:]]+$") | not)
+then error("rite record: a bad rite name, date or report link") else . end
+| lines as $ls
+| ("- " + $rite + " " + $date + " " + $link) as $row
+| ($ls | index("## Rites ran")) as $h
+| if $h == null then
+    (if ($ls | length) == 0 then [] else $ls + [""] end) + ["## Rites ran", $row]
+  else
+    ($ls[$h + 1:] | section_end) as $n
+    | $ls[:$h + 1]
+      + [$ls[$h + 1:$h + 1 + $n][] | select(. != "" and (startswith("- " + $rite + " ") | not))]
+      + [$row]
+      + (if $n < ($ls | length) - $h - 1 then [""] + $ls[$h + 1 + $n:] else [] end)
+  end
+| join("\n")'
+```
+
+It keeps the rest of the description and prints the new text; a failed read, a bad date or a bad link
+exits non-zero and prints nothing. `Write` that text to a scratchpad file, then update under the expect-before-update
+guard of `/sprint-planning` step 4a: keep the description the compose read, read it again
+(`gh api repos/<owner>/<repo>/milestones/<number> --jq .description`), and only if it is unchanged run
+`gh api repos/<owner>/<repo>/milestones/<number> -X PATCH -F description=@<path>`. If it changed,
+compose again. **If the update fails, say so in the rite's report to the owner**: until the line is
+written, session check 3 reads this rite as not having run. Nothing writes the line but this step.
 
 ## Step 5 — the output is a PROPOSAL, and the owner rules on it
 
