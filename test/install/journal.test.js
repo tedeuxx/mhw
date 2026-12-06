@@ -1,5 +1,6 @@
 // The write journal of `mhw install` (#550): every write recorded as it happens, paths and digests only,
-// never content; `mhw status` names a run that stopped part-way and the command that finishes it.
+// never content; `mhw status` names a run that stopped part-way and the command that rolls it back or
+// finishes it (#551; the roll-back itself is test/install/rollback.test.js).
 // Throwaway HOMEs and admin roots only (WORKSTATION_MANAGED_ROOT, so no sudo ever runs).
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -98,7 +99,7 @@ test('an intent with no done is counted as begun and not finished; outcomes: inc
   const r = openRun(b.env, 'install', new Date('2026-01-01T00:00:00.000Z'));
   assert.ok(r.file);
   fs.appendFileSync(r.file, JSON.stringify({ event: 'intent', op: 'write', path: '/x', before: null }) + '\n{"event":"do');
-  assert.deepEqual({ ...incompleteRun(b.env), file: '' }, { file: '', started: '2026-01-01T00:00:00.000Z', writes: 0, open: 1 });
+  assert.deepEqual({ ...incompleteRun(b.env), file: '' }, { file: '', started: '2026-01-01T00:00:00.000Z', writes: 0, open: 1, pid: process.pid, left: 0 });
   fs.appendFileSync(r.file, '\n');
   closeRun(r.file, 1, 'incomplete');
   assert.ok(incompleteRun(b.env));
@@ -191,7 +192,7 @@ test('mhw install records every write as it happens, paths and digests only, nev
   assert.equal(incompleteRun(env), null);
 });
 
-test('an install that stops part-way is named by mhw status, with the command that finishes it (#550)', { skip: (!POSIX || !JQ) && 'POSIX sh and jq' }, () => {
+test('an install that stops part-way is named by mhw status, with the command that rolls it back or finishes it (#550)', { skip: (!POSIX || !JQ) && 'POSIX sh and jq' }, () => {
   const b = box('journal-stop');
   // A file where a harness directory must be: the user layer stops part-way.
   fs.writeFileSync(path.join(b.home, '.claude'), 'not a directory\n');
@@ -211,7 +212,7 @@ test('an install that stops part-way is named by mhw status, with the command th
   })).find((l) => l.startsWith('  install run'));
   assert.ok(line);
   assert.match(line, /INCOMPLETE: the install started \S+ stopped part-way/);
-  assert.ok(line.includes('run ' + W.fix + ' to finish it'), line);
+  assert.ok(line.includes('; ' + W.fix + ' in a terminal offers to roll it back, or finishes it'), line);
   assert.ok(line.includes(newest(b.env)), line);
   // Run again once the cause is gone: the newest run finishes, and status names nothing.
   fs.rmSync(path.join(b.home, '.claude'));
@@ -220,11 +221,13 @@ test('an install that stops part-way is named by mhw status, with the command th
 });
 
 test('status: the incomplete-run line comes first, and the summary carries it on the workstation item', () => {
-  const run = { file: '/h/j.jsonl', started: '2026-01-01T00:00:00.000Z', writes: 3, open: 1 };
+  const run = { file: '/h/j.jsonl', started: '2026-01-01T00:00:00.000Z', writes: 3, open: 1, pid: 0, left: 0 };
   st.useWordsOf(path.resolve(import.meta.dirname, '..', '..'));
   const W = st.words();
   assert.equal(st.installRunText(run), 'INCOMPLETE: the install started 2026-01-01T00:00:00.000Z stopped part-way after 3 recorded write(s)'
-    + ' (1 begun, not finished); run ' + W.fix + ' to finish it (journal: /h/j.jsonl)');
+    + ' (1 begun, not finished); ' + W.fix + ' in a terminal offers to roll it back, or finishes it (journal: /h/j.jsonl)');
+  // A partial roll-back (#551) is named on the same line.
+  assert.match(st.installRunText({ ...run, left: 2 }), /\(1 begun, not finished\) \(a roll-back left 2 file\(s\) as they are\); /);
   const f = /** @type {st.Facts} */ ({
     source: 'none', user_stamps: {}, admin: false, admin_stamp: 'none', user_issues: 0, admin_issues: 0, user_lines: [], admin_lines: [],
     harnesses: { 'Claude Code': null }, workspace: { name: '', root: '', carriers: [] }, plugins: [], brief: '', floor: '', hooks: '', key: null,
@@ -234,7 +237,7 @@ test('status: the incomplete-run line comes first, and the summary carries it on
   assert.equal(st.renderStatus({ ...f, install_run: run })[1], '  install run      ' + st.installRunText(run));
   const summary = st.renderSummary({ ...f, install_run: run }, { HOME: '/h' });
   assert.ok(summary.length <= 11);
-  assert.ok(summary.find((l) => l.startsWith('  workstation'))?.endsWith(' · INCOMPLETE INSTALL (' + W.fix + ' finishes it)'));
+  assert.ok(summary.find((l) => l.startsWith('  workstation'))?.endsWith(' · INCOMPLETE INSTALL (' + W.fix + ' rolls it back or finishes it)'));
   assert.ok(!st.renderSummary(f, { HOME: '/h' }).some((l) => l.includes('INCOMPLETE')));
 });
 

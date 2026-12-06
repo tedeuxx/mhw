@@ -6,8 +6,9 @@
 - **Deciders:** the owner (written by developer)
 - **Date:** 2026-12-06
 - **Issue:** [#550](https://github.com/tedeuxx/mhw/issues/550) (slice (a) of
-  [#428](https://github.com/tedeuxx/mhw/issues/428); slice (b), `mhw recover`, is
-  [#551](https://github.com/tedeuxx/mhw/issues/551))
+  [#428](https://github.com/tedeuxx/mhw/issues/428); slice (b), ~~`mhw recover`~~ the roll-back inside
+  `mhw install`, is [#551](https://github.com/tedeuxx/mhw/issues/551); amended 2026-12-06 by #551, see
+  [Amendment](#amendment-2026-12-06-551-the-roll-back-is-inside-mhw-install))
 
 ## Context and problem
 
@@ -63,8 +64,12 @@ Option 1. Two further decisions ride on it:
   reads the newest run: with no `end` line, or ending `incomplete`, it prints an `install run` line first
   (the start time, the number of recorded writes, those begun and not finished, and the journal's path) and
   `--summary` adds `INCOMPLETE INSTALL` to its workstation item, so it keeps its ten lines. Running install
-  again writes every target again and closes a new run, after which status names nothing. When #551 lands
-  the line names `mhw recover` instead.
+  again writes every target again and closes a new run, after which status names nothing. ~~When #551 lands
+  the line names `mhw recover` instead.~~ *(Struck 2026-12-06, #551: there is no `mhw recover`. The owner
+  ruled the roll-back goes inside `mhw install` (*"Dentro do install"*,
+  [comment on #551](https://github.com/tedeuxx/mhw/issues/551#issuecomment-7464577137)), so the CLI keeps
+  its six commands. The line still names `mhw install`, now as the command that offers the roll-back in a
+  terminal or finishes the run; see the amendment below.)*
 
 ## Consequences
 
@@ -91,13 +96,86 @@ Option 1. Two further decisions ride on it:
   roll-back needs. The prod canary's "uninstall leaves no file of mhw in HOME" check sets aside exactly the
   journal's run files (`.github/scripts/prod-canary.js`, `setAside`), as it sets aside backups; any other
   file still fails it.
-- Bad: `mhw uninstall` stays as it is, so it leaves the journal directory behind, and an admin-only install
+- Bad: `mhw uninstall` stays as it is, so it leaves the journal directory behind (*amended 2026-12-06,
+  #551: it now appends one `superseded` line to a run that had stopped part-way, so status stops naming
+  it; see the amendment below*), and an admin-only install
   (`--admin`) now creates `~/.local/state/<project>/journal` where it created nothing in HOME before.
 - Evidence: *written and tested* in throwaway homes and admin roots; not installed on the reference
   machine.
+
+## Amendment 2026-12-06 (#551): the roll-back is inside `mhw install`
+
+The owner ruled where the roll-back lives: *"Dentro do install"* (inside install), recorded on
+[#551](https://github.com/tedeuxx/mhw/issues/551#issuecomment-7464577137). There is no `mhw recover`; the
+CLI native baseline's six commands stand.
+
+- **What it does.** Before its own plan, `mhw install` reads the newest run. If that run stopped part-way,
+  install says so. In a terminal without `--yes`, it lists every file it would restore or remove, then
+  asks once. Only `y` or `Y` rolls the run back. `src/lib/rollback.js` brings each file the run recorded
+  back to the **content** it had before the run's first write to it:
+  - A file that existed before gets its bytes back from a file the run recorded with that digest (a
+    backup, in practice). Those bytes are read and checked before anything is written.
+  - A file the run created is removed. Removals run after every restore. A file is never removed while it
+    holds the earlier content of a target that did not end restored or unchanged, because it may be that
+    target's only backup.
+  - Each target is digested again just before it is touched, and left if it changed since the plan. So an
+    edit made while the question was open is never overwritten.
+  - Before anything is written, install checks the run is still the newest stopped one. If another install
+    ran meanwhile, it changes nothing.
+  - Each target is then checked by its content digest. A `rollback` line closes the run's journal,
+    `rolled-back` or `partial`, with counts and no paths. Install stops there and names `mhw install` as
+    the next step.
+- **What it leaves, and says so.** A file left as it is is named, or, for the system-wide files, counted:
+  - a file outside HOME and the absolute `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME` and
+    `CODEX_HOME`. The bound is on real paths, not on spelling: the target's parent and each root are
+    resolved through symbolic links first, so a directory linked from inside HOME to somewhere outside it
+    is outside;
+  - a file whose current content is not one the run recorded for it, because it changed after the run
+    stopped or after the plan (it is never overwritten);
+  - a file whose earlier content has no backup, and any backup still holding the earlier content of a
+    file not restored;
+  - the system-wide files root wrote (`apply` entries), counted, not listed. They have no backup, and
+    rolling back protections is not something the owner's process should do.
+
+  Any of these makes the roll-back `partial`. Status keeps naming the run and shows how many files were
+  left. Only content is compared:
+  - Directories are not in the journal, so a directory the run created stays.
+  - A file that existed before is restored with its backup's mode, which is `0600` for mhw's backups.
+  - A symbolic link the run replaced with a regular file comes back as a regular file holding the earlier
+    content, not as the link.
+- **The question, and a run with no terminal.** Install never rolls back without asking and never waits
+  for an answer it cannot get:
+  - With `--yes` or with no terminal, install asks nothing and rolls nothing back. It says so in a
+    three-line notice (the stopped run, its start and journal, and why it is not rolled back) and goes on.
+    The install that goes on finishes the stopped run, as before.
+  - In the npx route, the npx copy asks. When the owner declines there, the installed mhw it runs with
+    `--yes` is told so: the notice says he declined instead of offering again. The variable that carries
+    this names the run's journal file, so it shortens only that run's notice.
+  - Any key other than `y` also goes on with the install.
+  - A run whose process is still alive is not offered, and neither is any run when install runs as root
+    and the journal is not root's.
+  - In a terminal, a run with nothing left to undo is recorded as rolled back without a question, because
+    nothing is written.
+- **Uninstall supersedes a stopped run** (lens advisory on PR #644). When `mhw uninstall` has removed the
+  settings, it appends `{"event":"superseded","by":"uninstall"}` to a run that had stopped part-way.
+  Status stops naming that run, and no later install offers to roll it back over the uninstalled state.
+  This is the one change to uninstall: it writes this line, and only into a journal that already holds a
+  stopped run.
+- **Rejected: a seventh command, `mhw recover`.** This was #428's wording. It is rejected by the owner's
+  ruling and by the CLI native baseline requirements document, section 4.
+- **Rejected: roll back on `--yes`.** `--yes` answers the install's question, not this one. A roll-back
+  that no one confirmed would be a silent change to the owner's files.
+- **Bad:** a re-install whose files have no backups (most generated files) can only be rolled back in
+  part. The interrupted run itself is never atomic: a failure still leaves a partial install until the next
+  `mhw install` rolls it back or finishes it.
+- **Windows:** never reached there. `mhw install` on Windows runs `mhw install-windows`, which writes no
+  journal, so there is no stopped run to offer. The roll-back's library tests run on Windows CI too; the
+  end-to-end ones are POSIX only.
+- Evidence: *written and tested* in throwaway homes and admin roots, including a real `mhw install` killed
+  mid-run (`test/install/rollback.test.js`). Not installed on the reference machine.
 
 ## Links
 
 - [Requirements document, 1.1 Recoverable install](../mhw-product-requirements-document-blueprint-import-concepts.md#11-recoverable-install)
 - [ADR-0005](0005-detection-response-hitl-without-log.md), [ADR-0008](0008-personal-workstation-no-confidential-persistence.md)
-- `src/lib/journal.js`, `src/commands/install.js`, `src/commands/status.js`, `test/install/journal.test.js`
+- `src/lib/journal.js`, `src/lib/rollback.js`, `src/commands/install.js`, `src/commands/status.js`, `test/install/journal.test.js`, `test/install/rollback.test.js`

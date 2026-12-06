@@ -353,7 +353,9 @@ confirmation and the password once; atomicity, the rollback of #550 and #551, co
   `./mhw install` stays for working on mhw itself. `mhw update` and `mhw uninstall` are unchanged.
 - Bad: **not atomic yet.** A failure part way (npm, the admin layer or the user layer) can leave mhw on PATH
   and part of the workstation written; the run says `Installation incomplete:` and the fix is to run it
-  again. The write journal and rollback are #550 and #551.
+  again. The write journal and rollback are #550 and #551 (*amended 2026-12-06:* the roll-back is offered
+  by the next `mhw install` in a terminal, [ADR-0053](0053-install-records-every-write-in-a-journal.md)'s
+  amendment; the run itself is still not atomic).
 - ~~Bad: the command the no-terminal next step names is `npx -y github:tedeuxx/mhw install` unless npx was
   given `--package`; a release pinned in the positional spec (`…mhw#vX.Y.Z`) is not repeated there.~~
   *(Corrected before merge, on the `agents-lead` lens of PR #629.)* npx sets `npm_config_package` only for

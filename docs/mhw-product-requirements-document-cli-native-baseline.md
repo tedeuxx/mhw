@@ -77,7 +77,10 @@ flowchart TB
 Installation becomes one atomic command ([#584](https://github.com/tedeuxx/mhw/issues/584)), so
 `postinstall` leaves too. *(2026-12-05, the owner's decision on #584: the one command,
 `npx -y github:tedeuxx/mhw install`, ships first and `postinstall` leaves with it; atomicity, the
-rollback, follows with #550 and #551, and until then a failure can leave a partial install.)*
+rollback, follows with #550 and #551, and until then a failure can leave a partial install.)* *(2026-12-06,
+the owner's ruling on [#551](https://github.com/tedeuxx/mhw/issues/551): the roll-back lives inside
+`install`, not in a seventh command. The next `mhw install` offers to roll a stopped run back after one
+confirmation; a failure can still leave a partial install until then.)*
 
 ## 5. Where each removed command goes
 

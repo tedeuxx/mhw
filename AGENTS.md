@@ -281,8 +281,10 @@ from GitHub at the branch head into throwaway prefixes and HOMEs with npm 11.13.
 v4.1.0, `--ignore-scripts`, local install, `npm uninstall -g`). Not installed on the reference machine.
 *Amended 2026-12-05 ([#584](https://github.com/tedeuxx/mhw/issues/584)):* the postinstall and
 `mhw postinstall` are removed, and `npx -y github:tedeuxx/mhw install` is the one install command (one
-confirmation, the password once; macOS and Linux). *Written and tested*; not installed. No rollback yet
-(#550, #551): a failure can leave a partial install.
+confirmation, the password once; macOS and Linux). *Written and tested*; not installed. ~~No rollback yet
+(#550, #551): a failure can leave a partial install.~~ *Amended 2026-12-06 (#551):* a failure can still
+leave a partial install; the next `mhw install`, in a terminal, offers to roll it back from the write
+journal of #550, after one `y` (*written and tested*, not installed).
 
 - **Session-start model and effort defaults** ([ADR-0035](docs/adr/0035-workstation-blueprint-reconciliation.md)
   slice B, amending [ADR-0007](docs/adr/0007-session-start-model-and-effort-defaults.md)): each

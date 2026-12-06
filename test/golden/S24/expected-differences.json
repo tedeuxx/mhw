@@ -555,5 +555,16 @@
     "head": "(?!)",
     "replace": "    ./mhw verify                        (macOS and Linux) after an install, measure each check that needs no\n                                          person, one line each, and print the one manual step for each item it\n                                          cannot measure; it writes nothing in HOME (Issue #429); exit 1 when a\n                                          check fails\n",
     "why": "A new subcommand (#429, section 1.2 of the blueprint-import PRD): `mhw verify` measures after an install what needs no person and prints the manual step for each item it cannot measure. The usage text gains its three lines before `./mhw update`; they are inserted on the original's side, only where they are not there yet, so the new text is compared and every other line is compared unchanged. Steps 0 to 3 (--help, -h, help and no argument) all print it."
+  },
+  {
+    "case": [
+      "refused-install"
+    ],
+    "stream": [
+      "step1 install --yes --overlay=none stdout"
+    ],
+    "head": "^==> An earlier install stopped part-way\\n  It started [^\\n]* and recorded \\d+ write\\(s\\) \\(journal: <HOME>/\\.local/state/personal-multi-harness-workstation-configuration/journal/\\d{8}T\\d{9}Z-\\d+\\.jsonl\\)\\.\\n  Not rolled back: a roll-back asks first, and --yes answers no question\\. `\\./mhw install` in a terminal offers it; an install that runs to the end finishes it instead\\.\\n",
+    "replace": "",
+    "why": "#551 (ADR-0053, amendment of 2026-12-06): the second install of this case finds the first one's run stopped part-way in the write journal (#550) and names it before its own plan. With --yes it never rolls back and says so in these three lines, then goes on exactly as workstation.py did; the roll-back itself is held by test/install/rollback.test.js."
   }
 ]
