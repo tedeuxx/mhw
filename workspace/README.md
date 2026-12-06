@@ -54,6 +54,12 @@ pending; a pause for questions publishes nothing.
    gh pr merge N --merge --match-head-commit SHA
    ```
 
+   After a slice merges into `rc/next`, the executor closes the Issues on the gate verdict's `closes:`
+   line, citing the merge commit, by the skill's *After the merge* step (#434). GitHub runs closing
+   keywords only on the default branch, the release candidate's body carries none, and commits keep a
+   non-closing `Refs #N` by convention, so that step is the close a slice relies on (a stray closing
+   keyword in a commit message still closes its Issue when the release candidate merges).
+
    **The three review statuses** are posted on the PR's current head by
    `.github/workflows/review-status.yml`, which runs `.github/scripts/review-status.js`: `review/route`
    (a slice from its own branch into `rc/next`; into `main` only from `rc/next`; never from another
