@@ -20,8 +20,9 @@ export const LEFTOVER = 'removed picker guard still registered (Claude Code)';
 // installed as a file by #588); it was `mhw hook prompt` (Node since #488) until then. Its command, as both
 // installers render it: /usr/bin/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE
 // "<node>" "<.../pattern-check.js>" prompt --harness H --config "<conf>". It counts only when its entry is
-// registered AND the node and the script it runs are files. Status still names it the paste filter: its
-// notices are the paste filter's, and the wrapper beside it is too (until #590). An entry of `mhw hook prompt`,
+// registered AND the node and the script it runs are files. ~~Status still names it the paste filter: its
+// notices are the paste filter's, and the wrapper beside it is too (until #590).~~ Since #606 status names it
+// the fixed-pattern check on its hooks line, the wrapper being gone (#590). An entry of `mhw hook prompt`,
 // or of the Python core before it, that an earlier install left registered is named as a leftover.
 export const PASTE = '--harness ';
 export const OLD_PASTE = 'clipboard_guard.py';
@@ -56,7 +57,7 @@ export function pasteFail(cmds, harness) {
     const p = pasteParts(c);
     if (!p) continue;
     const gone = p.filter((x) => !isFile(x));
-    if (gone.length) return 'paste filter (' + harness + ') FAIL: ' + gone.join(' and ') + ' not found, the prompt hook cannot start';
+    if (gone.length) return 'fixed-pattern check (' + harness + ') FAIL: ' + gone.join(' and ') + ' not found, the prompt hook cannot start';
   }
   return null;
 }
@@ -121,7 +122,7 @@ export function kiroHookState(env, data) {
   const p = inHome(env, '.kiro', 'hooks', KIRO_HOOK);
   if (!exists(p)) return [null, 'absent'];
   const [doc, state] = readJson(p);
-  if (state === 'not read') return ['paste filter (Kiro CLI V3, modified: not JSON)', state];
+  if (state === 'not read') return ['fixed-pattern check (Kiro CLI V3, modified: not JSON)', state];
   const hooks = get(doc, 'hooks');
   const ours = Array.isArray(hooks) ? hooks.filter((h) => isDict(h)) : [];
   const first = ours.find((h) => ['UserPromptSubmit', 'promptSubmit'].includes(/** @type {string} */ (get(h, 'trigger')))) || ours[0];
@@ -137,7 +138,7 @@ export function kiroHookState(env, data) {
   void data;
   const fail = isDict(action) ? pasteFail([str(get(action, 'command'))], 'Kiro CLI V3') : null;
   if (!good && fail) return [fail, state];
-  return [good ? 'paste filter (Kiro CLI V3)' : 'paste filter (Kiro CLI V3, modified)', state];
+  return [good ? 'fixed-pattern check (Kiro CLI V3)' : 'fixed-pattern check (Kiro CLI V3, modified)', state];
 }
 
 /**
@@ -159,7 +160,7 @@ export function readHooks(env) {
   unread ||= state === 'not read';
   if (commands(doc, 'PreToolUse').some((c) => c.includes(GUARD))) found.push(LEFTOVER);
   if (restartRegistered(doc)) found.push(restartLeftover('Claude Code'));
-  if (pasteOk(commands(doc, 'UserPromptSubmit'))) found.push('paste filter (Claude Code)');
+  if (pasteOk(commands(doc, 'UserPromptSubmit'))) found.push('fixed-pattern check (Claude Code)');
   const failC = pasteFail(commands(doc, 'UserPromptSubmit'), 'Claude Code');
   if (failC) found.push(failC);
   if (commands(doc, 'UserPromptSubmit').some((c) => c.includes(OLD_PASTE))) found.push(oldPasteLeftover('Claude Code'));
@@ -167,7 +168,7 @@ export function readHooks(env) {
   [doc, state] = readJson(pathlibJoin(codexHome(env), ['hooks.json']));
   unread ||= state === 'not read';
   if (restartRegistered(doc)) found.push(restartLeftover('Codex'));
-  if (pasteOk(commands(doc, 'UserPromptSubmit'))) found.push('paste filter (Codex)');
+  if (pasteOk(commands(doc, 'UserPromptSubmit'))) found.push('fixed-pattern check (Codex)');
   const failX = pasteFail(commands(doc, 'UserPromptSubmit'), 'Codex');
   if (failX) found.push(failX);
   if (commands(doc, 'UserPromptSubmit').some((c) => c.includes(OLD_PASTE))) found.push(oldPasteLeftover('Codex'));
@@ -185,7 +186,7 @@ export function readHooks(env) {
   unread ||= state === 'not read';
   if (commands(doc, 'PreToolUse').some((c) => c.includes(GUARD))) found.push(LEFTOVER);
   if (restartRegistered(doc)) found.push(restartLeftover('Claude Code'));
-  if (pasteOk(commands(doc, 'UserPromptSubmit'))) found.push('paste filter (Claude Code)');
+  if (pasteOk(commands(doc, 'UserPromptSubmit'))) found.push('fixed-pattern check (Claude Code)');
   const failAC = pasteFail(commands(doc, 'UserPromptSubmit'), 'Claude Code');
   if (failAC) found.push(failAC);
   if (commands(doc, 'UserPromptSubmit').some((c) => c.includes(OLD_PASTE))) found.push(oldPasteLeftover('Claude Code'));
@@ -206,7 +207,7 @@ export function readHooks(env) {
       // not a TOML basic string JSON can read: not ours
     }
   }
-  if (text.includes(MARKER) && text.includes('[[hooks.UserPromptSubmit') && pasteOk(codexCmds)) found.push('paste filter (Codex)');
+  if (text.includes(MARKER) && text.includes('[[hooks.UserPromptSubmit') && pasteOk(codexCmds)) found.push('fixed-pattern check (Codex)');
   const failA = text.includes(MARKER) ? pasteFail(codexCmds, 'Codex') : null;
   if (failA) found.push(failA);
   if (text.includes(MARKER) && text.includes(OLD_PASTE)) found.push(oldPasteLeftover('Codex'));

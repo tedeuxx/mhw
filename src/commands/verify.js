@@ -28,7 +28,8 @@
 // hook writes nothing (src/hooks/pattern-check.js) and runs with that directory as its working directory.
 // The synthetic credential is assembled at run time and never printed. Exit 0 when every measured check
 // passed, 1 when one failed, 2 on a usage error; an item that was not measured never fails the run.
-// macOS and Linux; on Windows `verify` is not a subcommand (src/cli.js). node: modules only.
+// One route on every OS since #606 (ADR-0055): Windows runs it under WSL or Git Bash; until then `verify` was
+// not a subcommand there. node: modules only.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

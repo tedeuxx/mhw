@@ -179,3 +179,10 @@ CLI native baseline's six commands stand.
 - [Requirements document, 1.1 Recoverable install](../mhw-product-requirements-document-blueprint-import-concepts.md#11-recoverable-install)
 - [ADR-0005](0005-detection-response-hitl-without-log.md), [ADR-0008](0008-personal-workstation-no-confidential-persistence.md)
 - `src/lib/journal.js`, `src/lib/rollback.js`, `src/commands/install.js`, `src/commands/status.js`, `test/install/journal.test.js`, `test/install/rollback.test.js`
+
+## Amendment 2026-12-06: Windows under Git Bash (#606)
+
+[ADR-0055](0055-windows-through-wsl-or-git-bash.md) removes `mhw install-windows`. On Windows `mhw install`
+now runs the same journaled install under WSL or Git Bash, so the *Windows: never reached there* bullet
+above describes the native path until #606. Under Git Bash the journal is *written and CI-tested* only
+through the install the windows job runs; a stopped run and its roll-back are not exercised there.

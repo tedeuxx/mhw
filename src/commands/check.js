@@ -13,8 +13,9 @@
 // straight to this process's stdout and stderr) and, when an admin layer of ours is on disk,
 // `mhw install-admin --check` on this node (global/install-managed.sh until #496), and names
 // what differs there. The validated --overlay reaches the installers and the prerequisites through
-// WORKSTATION_OVERLAY, never their argv. The exit code is the largest of the sections'. macOS and Linux;
-// on Windows `mhw check` is `mhw install-windows --check` (src/cli.js, #497). node: modules only.
+// WORKSTATION_OVERLAY, never their argv. The exit code is the largest of the sections'. One route on
+// every OS since #606 (ADR-0055): Windows runs it under WSL or Git Bash (`mhw install-windows --check` until
+// then). node: modules only.
 import fs from 'node:fs';
 import path from 'node:path';
 import { managedRoot, homeOf, resolvePath, runLines } from '../lib/readers/common.js';

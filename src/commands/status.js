@@ -11,7 +11,8 @@
 // itself. The validated --overlay reaches the installers through WORKSTATION_OVERLAY, never their argv.
 // git, gh and the agent harness CLIs are the first on PATH, run by absolute path (src/lib/onpath.js).
 // Status never fails on what it reads: exit 0, 2 on a usage error.
-// macOS and Linux; on Windows `mhw status` is `mhw install-windows --check` after its NODE and PASTE lines (src/cli.js, #497). node: modules only.
+// One route on every OS since #606 (ADR-0055): Windows runs it under WSL or Git Bash (`mhw install-windows --check`
+// after the NODE line until then). node: modules only.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

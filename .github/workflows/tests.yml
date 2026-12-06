@@ -472,12 +472,17 @@ jobs:
           node .github/scripts/prod-canary.js run --source "$CANARY_PKG/src-HEAD" --tgz "$CANARY_PKG/mhw-HEAD.tgz" \
             --from-tgz "$CANARY_PKG/mhw-from.tgz" --work "$RUNNER_TEMP/prod-canary-upgrade" --commit "$CANARY_HEAD" --legacy "$CANARY_LEGACY"
 
-  # The Windows user layer on a real Windows host (Issue #9, ADR-0010): `mhw install-windows`, which mhw
-  # install, check and status run there since #497 (S27 of #470; it was global/install.ps1). Throwaway
-  # USERPROFILEs under RUNNER_TEMP only. The runner's git checks out with core.autocrlf=true, so this also
-  # exercises a CRLF source tree. No PowerShell runs mhw any more; the S27 live parity step against the base
-  # revision's install.ps1 retired when #497 merged and was removed by #502 (S32 of #470). The npm package
-  # step below keeps `shell: pwsh`, the Windows runner's own shell (ADR-0050 states that bound).
+  # Windows through Git Bash (#606, ADR-0055): the native Windows path (`mhw install-windows`, #497; it was
+  # global/install.ps1) is removed, and Windows runs the same commands as macOS and Linux, under WSL or Git
+  # Bash. WSL is Linux: the ubuntu legs of the node and suites jobs stand in for it, and no WSL distribution is
+  # started on this runner (not measured). This job measures the Git Bash route: `shell: bash` on
+  # windows-latest is Git for Windows' bash, and the node it runs is the Windows node (process.platform
+  # win32). Throwaway HOME and USERPROFILE under RUNNER_TEMP only. The runner's git checks out with
+  # core.autocrlf=true, so this also exercises a CRLF source tree. What it measures, at its evidence level:
+  # the npm package installs; `mhw install --yes` writes the user layer (briefs, deny floor, model defaults,
+  # method when asked) and registers no fixed-pattern hook (the declared gap: hooks need WSL there); check,
+  # status and verify answer; uninstall removes what install wrote. Not measured: an agent harness reading the
+  # files, the admin layer (macOS and Linux only), and any shell but Git Bash.
   windows:
     runs-on: windows-latest
     permissions:
@@ -493,71 +498,53 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 26.13.1
-      # The cases of the deleted global/install.test.ps1, as node:test (test/install/windows.test.js), and the
-      # golden arm against install.ps1's recorded transcripts (test/install/windows-golden.test.js). The node
-      # job's npm test runs both too, on every OS; this step names them on Windows.
-      - name: Windows installer suite (mhw install-windows, node:test)
+      # Issue #68, ADR-0034, and #606: the npm package under Git Bash. git archive of HEAD (what GitHub
+      # serves, with .workstation-archive filled in), npm pack, npm install -g into a throwaway prefix and
+      # cache (no lifecycle script runs, #584), then the mhw npm put there, through its sh shim.
+      - name: npm package under Git Bash (npm install -g into a throwaway prefix, then mhw install, check, status, verify, uninstall)
         shell: bash
-        env:
-          TMPDIR: ${{ runner.temp }}
         run: |
-          git config --get core.autocrlf
-          node --version
-          node --test --test-reporter=tap test/install/windows.test.js test/install/windows-golden.test.js
-      # Issue #68, ADR-0034: the npm package on Windows. git archive of HEAD (what GitHub serves, with
-      # .workstation-archive filled in), npm pack, npm install -g into a throwaway prefix and cache; its
-      # no lifecycle script runs (#584); then mhw.cmd install, check, update and uninstall against a
-      # throwaway USERPROFILE (set BEFORE npm runs). No workstation.cmd alias since #206. No registry is
-      # contacted.
-      - name: npm package (npm install -g into a throwaway prefix, then mhw)
-        if: ${{ !cancelled() }}
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          function Fail([string]$m) { Write-Output "FAIL  $m"; exit 1 }
+          set -u
+          fail() { echo "FAIL  $1"; exit 1; }
+          echo "bash $BASH_VERSION; MSYSTEM=${MSYSTEM:-unset}"; uname -s; git config --get core.autocrlf || true
+          node -e 'if (process.platform !== "win32") process.exit(1)' || fail 'node under Git Bash is not the Windows node'
           node --version; npm --version
-          $t = Join-Path $env:RUNNER_TEMP "npm-package"
-          $prefix = Join-Path $t 'prefix'; $cache = Join-Path $t 'cache'; $prof = Join-Path $t 'profile'
-          $src = Join-Path $t 'src'
-          New-Item -ItemType Directory -Force -Path $t, $prefix, $prof, $src | Out-Null
-          $sha = (git rev-parse HEAD).Trim()
-          git archive --format=tar -o (Join-Path $t 'src.tar') HEAD
-          if ($LASTEXITCODE) { Fail 'git archive' }
-          tar -xf (Join-Path $t 'src.tar') -C $src
-          if ($LASTEXITCODE) { Fail 'tar -x' }
-          Push-Location $src
-          npm pack --pack-destination $t --cache $cache
-          if ($LASTEXITCODE) { Fail 'npm pack' }
-          Pop-Location
-          $tgz = (Get-ChildItem -LiteralPath $t -Filter '*.tgz' | Select-Object -First 1).FullName
-          # mhw install writes the user layer (npm installs nothing else, #113, #584): point every
-          # user-level path at the throwaway profile first.
-          $env:USERPROFILE = $prof; $env:HOME = $prof; $env:CODEX_HOME = Join-Path $prof '.codex'
-          Push-Location $env:RUNNER_TEMP
-          npm install -g --offline --foreground-scripts --prefix $prefix --cache $cache $tgz
-          if ($LASTEXITCODE) { Fail 'npm install -g' }
-          $pkg = Join-Path $prefix 'node_modules\mhw'
-          if (Test-Path -LiteralPath (Join-Path $pkg '.git')) { Fail 'the installed package carries .git' }
-          if (Test-Path -LiteralPath (Join-Path $pkg 'global\install.ps1')) { Fail 'the installed package carries the deleted install.ps1 (#497)' }
-          $archive = (Get-Content -LiteralPath (Join-Path $pkg '.workstation-archive')) -join ' | '
-          if (-not $archive.Contains("commit: $sha")) { Fail "the archive stamp is not filled in: $archive" }
-          $stamp = "commit: $sha"
-          if (Test-Path -LiteralPath (Join-Path $prof '.claude\CLAUDE.md')) { Fail 'npm installed the brief (#113, #584: npm installs nothing else)' }
-          $mhw = Join-Path $prefix 'mhw.cmd'
-          & $mhw install
-          if ($LASTEXITCODE) { Fail "mhw install exited $LASTEXITCODE" }
-          $brief = Get-Content -LiteralPath (Join-Path $prof '.claude\CLAUDE.md') -TotalCount 1
-          if (-not $brief.Contains("; release: ") -or -not $brief.Contains("; $stamp;")) { Fail "mhw install did not install the stamped brief: $brief" }
-          & $mhw check
-          if ($LASTEXITCODE) { Fail "mhw check exited $LASTEXITCODE" }
-          $st = @(& $mhw status)
-          if ($LASTEXITCODE) { Fail "mhw status exited $LASTEXITCODE" }
-          if (-not ($st[0] -like 'NODE    *' -and -not ($st | Where-Object { $_ -like 'PASTE   *' }) -and ($st | Where-Object { $_ -like 'OK      *CLAUDE.md (release: *' }))) { Fail "mhw status: $($st -join ' | ')" }
-          if (Test-Path -LiteralPath (Join-Path $prefix 'workstation.cmd')) { Fail 'the removed workstation alias was installed (#206)' }
-          $out = (& $mhw update v4.2.0) -join ' | '
-          if ($LASTEXITCODE -or -not $out.Contains('npm install -g github:tedeuxx/mhw#v4.2.0')) { Fail "update: $out" }
-          & $mhw uninstall 2>$null
-          if ($LASTEXITCODE -ne 2) { Fail "uninstall should be refused on Windows, exited $LASTEXITCODE" }
-          Pop-Location
-          Write-Output "PASS  npm package ($brief)"
-          exit 0
+          t="$RUNNER_TEMP/git-bash"; rm -rf "$t"; mkdir -p "$t/prefix" "$t/cache" "$t/home" "$t/src"
+          sha=$(git rev-parse HEAD)
+          git archive --format=tar -o "$t/src.tar" HEAD || fail 'git archive'
+          tar -xf "$t/src.tar" -C "$t/src" || fail 'tar -x'
+          (cd "$t/src" && npm pack --pack-destination "$t" --cache "$t/cache") || fail 'npm pack'
+          tgz=$(ls "$t"/*.tgz | head -n 1)
+          home=$(cygpath -w "$t/home")
+          export HOME="$home" USERPROFILE="$home" CODEX_HOME="$home\.codex"
+          unset XDG_DATA_HOME MHW_NODE
+          mkdir -p "$t/home/.codex" "$t/home/.kiro"
+          cd "$RUNNER_TEMP"
+          npm install -g --offline --foreground-scripts --prefix "$(cygpath -w "$t/prefix")" --cache "$t/cache" "$tgz" || fail 'npm install -g'
+          pkg="$t/prefix/node_modules/mhw"
+          [ ! -e "$pkg/.git" ] || fail 'the installed package carries .git'
+          [ ! -e "$pkg/src/commands/install-windows.js" ] || fail 'the installed package carries the removed install-windows module (#606)'
+          grep -q "commit: $sha" "$pkg/.workstation-archive" || fail 'the archive stamp is not filled in'
+          [ ! -e "$t/home/.claude/CLAUDE.md" ] || fail 'npm installed the brief (#113, #584: npm installs nothing else)'
+          mhw="$t/prefix/mhw"
+          [ -f "$mhw" ] || fail "no sh shim at $mhw"
+          out=$("$mhw" install-windows 2>&1); rc=$?
+          [ "$rc" = 2 ] || fail "install-windows exited $rc, want 2: $out"
+          case "$out" in *'WSL or Git Bash'*) ;; *) fail "install-windows: $out" ;; esac
+          "$mhw" install --yes --overlay=none; rc=$?
+          [ "$rc" = 0 ] || fail "mhw install exited $rc"
+          head -n 1 "$t/home/.claude/CLAUDE.md" | grep -q "; commit: $sha;" || fail 'mhw install did not install the stamped brief'
+          grep -q '"deny"' "$t/home/.claude/settings.json" || fail 'no deny floor in the Claude Code settings'
+          if grep -q 'pattern-check.js' "$t/home/.claude/settings.json"; then fail 'a fixed-pattern hook was registered outside WSL'; fi
+          "$mhw" check --overlay=none; rc=$?
+          [ "$rc" = 0 ] || fail "mhw check exited $rc"
+          st=$("$mhw" status --overlay=none); rc=$?
+          printf '%s\n' "$st"
+          [ "$rc" = 0 ] || fail "mhw status exited $rc"
+          printf '%s\n' "$st" | head -n 1 | grep -q '^NODE    ' || fail 'status: no NODE line first'
+          printf '%s\n' "$st" | grep -q 'hooks registered: admin: none · user: none' || fail 'status: the hooks line'
+          "$mhw" verify; echo "verify exited $? (reported, not asserted: it measures the harnesses on the runner)"
+          "$mhw" uninstall --yes; rc=$?
+          [ "$rc" = 0 ] || fail "mhw uninstall exited $rc"
+          [ ! -e "$t/home/.claude/CLAUDE.md" ] || fail 'uninstall left the brief'
+          echo "PASS  npm package under Git Bash (Windows node; HOME $home)"

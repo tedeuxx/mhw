@@ -410,5 +410,17 @@
     "head": "(?<=wide tier, )22(?= allow rules)|(?<=acceptEdits \\(user\\), )22(?= allow rules)",
     "replace": "<N>",
     "why": "#593 (ADR-0048) and PR #618 finding P1: the wide-tier Claude Code allow list lost the `mhw milestone read` route (`mhw milestone` left the CLI), and the baseline's milestones allow is pinned to the repositories overlay/gh-api.conf names (the owner's route 2), so a run with --overlay=none renders no milestones allow and the wide count is one lower. The narrow-tier and Kiro counts are unchanged under --overlay=none for the same reason. Only the wide-tier Claude Code count is read as <N> on both sides; test/render/gh-api.test.js and test/render/allow-list.test.js hold the rules themselves."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "\\bpaste filter (?=\\((?:Claude Code|Codex|Kiro CLI V3)[,)])",
+    "head": "\\b(?:fixed-pattern check|paste filter) (?=\\((?:Claude Code|Codex|Kiro CLI V3)[,)])",
+    "replace": "<the prompt hook> ",
+    "why": "#606: the hooks line names the fixed-pattern check's prompt hook by that name, no longer `paste filter`, the wrapper that the old name also covered being gone (#590). Only the name before a harness in parentheses is read as <the prompt hook> on both sides (on the head side also the `paste filter (...)` the S17 entry above writes for a Python leftover, so that line keeps comparing as before); every other word of the line is still compared, and test/status/status.test.js holds the new name."
   }
 ]

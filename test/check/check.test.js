@@ -58,7 +58,7 @@ describe('arguments', () => {
   });
 });
 
-describe('the --project section', { skip: process.platform === 'win32' && 'mhw check is mhw install-windows --check on Windows (#497); the --project section is POSIX only' }, () => {
+describe('the --project section', { skip: process.platform === 'win32' && 'POSIX only: the throwaway trees of this suite are POSIX; Windows (WSL or Git Bash since #606) is measured by the Git Bash leg of the windows job (until #606: mhw install-windows --check, #497); the --project section is POSIX only' }, () => {
   /** @type {import('../helpers/home.js').Home} */
   let h;
   /** @type {string} */

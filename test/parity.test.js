@@ -134,7 +134,7 @@ test('live: the head matches the base revision run on its own throwaway HOMEs', 
 });
 
 // The status case is retired since S27 (#497): it ran install.ps1 -Check, which is gone, so what follows the
-// NODE line is now mhw install-windows --check (test/install/windows.test.js). The PASTE line S16 (#487) added
+// NODE line was mhw install-windows --check until #606 (ADR-0055), and is the status view itself since. The PASTE line S16 (#487) added
 // after it left with the paste wrapper (#590).
 test('the expected difference is real: status prints a NODE line first, and no PASTE line since #590', () => {
   const c = spec.cases.find((/** @type {{ name: string }} */ x) => x.name === 'windows-status-relative-powershell');

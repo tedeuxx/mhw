@@ -215,7 +215,7 @@ function answersAsNode(node, env) {
   return r.stdout.replace(/\n+$/, '') === 'mhw-node-ok';
 }
 
-// The stamp and the deny floor: src/lib/user-layer.js since #497 (mhw install-windows uses them too).
+// The stamp and the deny floor: src/lib/user-layer.js since #497 (mhw install-windows, removed by #606, used them too).
 export { deriveStamp, parseFloor } from '../lib/user-layer.js';
 
 // ------------------------------------------------------------------------------------------- the paste filter
@@ -273,6 +273,10 @@ export const jsonBody = (s) => s.replaceAll('\\', '\\\\').replaceAll('"', '\\"')
  *   absent?: Array<{ harness: string, why: string }>, remote?: boolean
  * }} Ctx
  */
+
+/** The line install prints on Windows outside WSL, where the fixed-pattern check's hooks are not registered (#606). */
+export const WINDOWS_HOOKS_NOTE = 'NOTE    the fixed-pattern check\'s hooks are not registered on Windows outside WSL (#606, ADR-0055): '
+  + 'run mhw under WSL for them; under Git Bash the briefs, the deny floor, the model defaults and the method are installed';
 
 /** raise: the status only goes up. @param {Ctx} ctx @param {number} n */
 export function raise(ctx, n) {
@@ -521,6 +525,14 @@ function prepareTargets(ctx, src, floorSrc, clipConfSrc) {
   } else ctx.wrapNode = pathNode;
   const p = ctx.paths;
   ctx.pasteOk = true;
+  // Windows outside WSL (#606, ADR-0055): under Git Bash this runs on a Windows node, whose paths the hooks'
+  // /bin/sh command lines cannot name, so the fixed-pattern check's hooks are not registered there; a
+  // declared gap, as on the native Windows path before it, and no failure (WINDOWS_HOOKS_NOTE).
+  if (process.platform === 'win32') {
+    ctx.pasteOk = false;
+    say(ctx, WINDOWS_HOOKS_NOTE);
+    return null;
+  }
   // A single quote too: the hook command is a /bin/sh -c '...' (#488).
   if (/["\\$`']/.test(p.clipDest + p.clipConfDest + p.patternDir + ctx.wrapNode)) {
     ctx.pasteOk = false;
@@ -1201,8 +1213,8 @@ function pasteFiles(ctx) {
   const p = ctx.paths;
   const snippet = "the paste wrapper's shell snippet, removed (#590: a pasted credential is caught by the hook on submit)";
   if (!ctx.pasteOk) {
-    raise(ctx, 2);
-    say(ctx, 'SKIP    ' + p.codexHooks + ': the paste filter cannot run here (see the REFUSE line above)');
+    if (process.platform !== 'win32') raise(ctx, 2);
+    say(ctx, 'SKIP    ' + p.codexHooks + ': the paste filter cannot run here (see the ' + (process.platform === 'win32' ? 'NOTE' : 'REFUSE') + ' line above)');
     say(ctx, 'SKIP    ' + p.patternDir + ' and ' + p.kiroPattern + ': the fixed-pattern check cannot run here either (#588)');
     retire(ctx, p.snippetDest, snippet);
     return;

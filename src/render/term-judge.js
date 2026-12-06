@@ -4,7 +4,9 @@
 // (employer, client, colleague, health) are judged, never matched against a list. The global brief carries
 // the same instruction for every harness (global/AGENTS.md).
 //
-// Rendered on Claude Code on macOS and Linux only: `mhw install-windows` installs no hook.
+// Rendered on Claude Code by `mhw install-user`. ~~macOS and Linux only: `mhw install-windows` installs no
+// hook.~~ Since #606 (ADR-0055) Windows runs the same installer under WSL or Git Bash, which places this entry
+// too (it needs no node and no script); on Windows that is written, not measured.
 //
 // Evidence, at its real level (ADR-0047):
 // - The entry's shape ({"type": "prompt", "prompt": ..., "timeout": 30}) and the answer's ({"ok": true|false,

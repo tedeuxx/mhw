@@ -13,7 +13,9 @@ own native configuration:
   irreversible commands, a prompt check for credentials and personal data, and one set of
   instructions. What each one enforces differs: Kiro CLI 2.x, its default engine, reads neither deny
   floor and runs no prompt check (neither measured), and on Kiro CLI V3 the prompt check does not
-  block (measured once, kiro-cli 3.5.0). Windows gets no admin floor, no prompt check and no allow list.
+  block (measured once, kiro-cli 3.5.0). Windows gets no admin floor, no prompt check and no allow list
+  in v10.1.1; on `rc/next` Windows means WSL (as Linux) or Git Bash (user layer, allow list included, and
+  no prompt check) ([#606](https://github.com/tedeuxx/mhw/issues/606)).
   [Current state](#current-state) gives each case.
 - **Controls live only where something enforces them**: in the agent harness's own rules or in a
   CI/CD pipeline, and what is only an instruction is called one. The v11 target is that nothing of
@@ -22,7 +24,7 @@ own native configuration:
 - **Projects extend the baseline.** A repository adds what it needs in its own settings and
   `AGENTS.md`. With the admin layer installed (macOS and Linux), the floor sits in managed settings a
   project cannot override (vendor documentation, not measured). With `--no-admin`, and always on
-  Windows, only the user layer is there, and
+  Windows outside WSL, only the user layer is there, and
   Claude Code's `--setting-sources project` drops it (measured) while Codex's `--ignore-rules` skips
   it. Either way it is a prefix floor, not a wall.
 - **The same working method everywhere**: agents, skills and delivery rules, installed once.
@@ -38,7 +40,8 @@ shows it) or *enforced* (it refused or cleaned a real input).
 
 - **Today: a developer who works with agentic command-line tools**: Claude Code, Codex and Kiro, on
   macOS or Linux, and on Windows with fewer controls (the user-level brief, deny floor, model pins and
-  method only). This page is written for you.
+  method only). On `rc/next`, Windows means WSL, which is Linux, or Git Bash, with the user layer and no
+  prompt check ([#606](https://github.com/tedeuxx/mhw/issues/606)). This page is written for you.
 - **Next, not supported yet: administrative and knowledge workers** using Claude Cowork, ChatGPT's
   agentic work surfaces, Quick and similar AI software. Those surfaces have no terminal, so only native
   carriers (managed settings and the vendor's own controls) can reach them. mhw reaches none of them
@@ -61,8 +64,9 @@ mhw install --method                       # lists what will change, asks for yo
 Replace `vX.Y.Z` with a [release](https://github.com/tedeuxx/mhw/releases). Drop `--method` to skip the
 working method; add `--no-admin` to install your user settings only, with no password. On macOS and
 Linux, remove with `mhw uninstall` **before** `npm uninstall -g mhw`. Windows has no `mhw uninstall`
-in v10.1.1 or on `rc/next`, so `npm uninstall -g mhw` removes only the command and the files mhw wrote
-stay (inferred from the missing uninstall; not measured on Windows).
+in v10.1.1, so `npm uninstall -g mhw` removes only the command and the files mhw wrote stay (inferred
+from the missing uninstall; not measured on Windows). On `rc/next` Windows runs mhw under WSL or Git
+Bash, where `mhw uninstall` is the same command ([#606](https://github.com/tedeuxx/mhw/issues/606)).
 
 In v10.1.1 this is two commands. One install command, `npx -y github:tedeuxx/mhw#vX.Y.Z install` (macOS
 and Linux, X.Y.Z from v11.0.0; the bare form gets v10.1.1, which lacks it), is on `rc/next` for v11 and
@@ -77,8 +81,8 @@ Windows are in [Install in detail](#install-in-detail).
 ## Check that it works
 
 1. `mhw status` names the installed release per layer and the protections it found; `mhw check` exits
-   non-zero if anything is missing or differs from the release. On Windows `mhw status` runs the same
-   check as `mhw check`.
+   non-zero if anything is missing or differs from the release. On Windows in v10.1.1 `mhw status` runs
+   the same check as `mhw check`; on `rc/next` it is the same status view under WSL or Git Bash (#606).
    `mhw verify` (macOS and Linux) then measures what needs no person, one line per check: the Codex brief
    and deny floor up to *loaded*, and each installed prompt hook run on a test credential. For each item it
    cannot measure it prints the one manual step. It writes nothing in HOME: the Codex probes run in a private
@@ -158,6 +162,9 @@ Parts are merged into the integration branch `rc/next` (*written and tested*); n
 - **Delivery moves to the forge**: the merge route on GitHub rulesets and a skill
   ([#591](https://github.com/tedeuxx/mhw/issues/591)), and the delivery gates as a reusable GitHub
   Action a project references ([#592](https://github.com/tedeuxx/mhw/issues/592)).
+- **Windows means WSL or Git Bash**: the native Windows installer, `mhw install-windows`, is removed and
+  Windows runs the same commands as macOS and Linux; under Git Bash no fixed-pattern hook is registered
+  ([#606](https://github.com/tedeuxx/mhw/issues/606), [ADR-0055](docs/adr/0055-windows-through-wsl-or-git-bash.md)).
 - **A major only for a break of the public interface** (the CLI and the overlay schema): the
   [ADR-0002](docs/adr/0002-automatic-semver-cut-policy.md) amendment the owner ratified on 2026-11-23.
 - **Claude Code cloud sessions**, set up by mhw itself
@@ -194,8 +201,8 @@ block-beta
 *Read bottom-up. Grey dashed: vendor. Orange: administrator only. Blue: the owner or machine user
 (the baseline changes only by an mhw release). Green: project contributors. The admin layer exists on
 macOS and Linux only. The deny floor is also installed at user level. The prompt check (macOS and Linux;
-none on Windows) is in the admin layer for Claude Code and Codex when there is one and at user level
-otherwise; Kiro's prompt-check hook file is always at user level. With `--no-admin`, and on Windows, no
+none on Windows outside WSL) is in the admin layer for Claude Code and Codex when there is one and at user level
+otherwise; Kiro's prompt-check hook file is always at user level. With `--no-admin`, and on Windows outside WSL, no
 control has an administrator-only copy.*
 
 With the admin layer (macOS and Linux), the floor sits in each agent harness's managed layer: changing it needs `sudo`, and `sudo` is denied
@@ -239,7 +246,7 @@ user-layer artifacts, while those rows retain the last control-specific load/enf
 
 | Word | Meaning |
 | --- | --- |
-| *written* | in the source and covered by the CI suites (Ubuntu and macOS; Windows where `mhw install-windows` is named, `install.ps1` until [#497](https://github.com/tedeuxx/mhw/issues/497)) |
+| *written* | in the source and covered by the CI suites (Ubuntu and macOS; ~~Windows where `mhw install-windows` is named, `install.ps1` until [#497](https://github.com/tedeuxx/mhw/issues/497)~~ Windows under Git Bash where the windows job is named, since [#606](https://github.com/tedeuxx/mhw/issues/606); WSL is Linux, and the Ubuntu runners stand in for it) |
 | *probed* | installed into a throwaway home on the named version and observed there: *loaded* (the agent harness lists or shows it) or *enforced* (it refused or cleaned on a synthetic input). Never on the owner's machine |
 | *documented* | vendor documentation only; not exercised |
 | *none* | the agent harness has no carrier for it; the gap is stated, not filled by a hook |
@@ -329,8 +336,8 @@ are recorded as they happen in a journal under `${XDG_STATE_HOME:-~/.local/state
 `install run` line naming a run that stopped part-way, its journal and the command that rolls it back or finishes it
 (*written and tested*, not installed). The npx route's own steps (`npm pack`, `npm install -g`) run before
 the journal opens, so a failure there leaves no run file and `mhw status` names nothing; the other
-exclusions are in [ADR-0053, Consequences](docs/adr/0053-install-records-every-write-in-a-journal.md#consequences). On Windows, and for any release up to v10.1.1, the npx
-route does not apply; use the two steps:
+exclusions are in [ADR-0053, Consequences](docs/adr/0053-install-records-every-write-in-a-journal.md#consequences). ~~On Windows, and~~ For any release up to v10.1.1, the npx
+route does not apply; on Windows under Git Bash it is not measured ([#606](https://github.com/tedeuxx/mhw/issues/606)), and the CI job there runs the two steps; use the two steps:
 
 ```sh
 npm install -g github:tedeuxx/mhw#vX.Y.Z   # puts the mhw command on PATH; installs nothing else
@@ -349,9 +356,10 @@ run (`mhw` never relies on a cached `sudo` credential). `mhw update` runs the np
 
 - **Remove:** `mhw uninstall` **before** `npm uninstall -g mhw`. npm 11.13.0 runs no uninstall script
   (measured), so after `npm uninstall -g` alone every user-level resource stays and no `mhw` command is
-  left to remove it. That is macOS and Linux: on Windows there is no `mhw uninstall` (v10.1.1 and
-  this source alike), so `npm uninstall -g mhw` removes the command and the files mhw wrote stay
-  (inferred from the missing uninstall; not measured on Windows).
+  left to remove it. ~~That is macOS and Linux: on Windows there is no `mhw uninstall` (v10.1.1 and
+  this source alike)~~ In v10.1.1 there is no `mhw uninstall` on Windows, so `npm uninstall -g mhw` removes the command and the files mhw wrote stay
+  (inferred from the missing uninstall; not measured on Windows). On `rc/next` (#606) Windows runs it
+  under WSL or Git Bash, where `mhw uninstall` removes what install wrote (CI-tested under Git Bash).
 - ~~**`--ignore-scripts`** (or `ignore-scripts=true` in an npmrc): from GitHub the install **fails** and
   leaves a dangling `mhw` link, because npm's git preparation links a temporary clone that only the
   postinstall puts right (measured, npm 11.13.0). Install again without it. From a packed tarball the
@@ -367,7 +375,7 @@ run (`mhw` never relies on a cached `sudo` credential). `mhw update` runs the np
 - The install line names this repository. It changes when the repository is renamed (a separate step).
 
 The first installable tag is the first release that carries `package.json`; older tags fail in npm.
-`mhw` takes the same subcommands as `./mhw` below. On Windows `install`, `check` and `status` run `mhw install-windows`, in Node (~~`install.ps1`~~ until [#497](https://github.com/tedeuxx/mhw/issues/497)).
+`mhw` takes the same subcommands as `./mhw` below. ~~On Windows `install`, `check` and `status` run `mhw install-windows`, in Node (~~`install.ps1`~~ until [#497](https://github.com/tedeuxx/mhw/issues/497)).~~ On Windows, run it under WSL or Git Bash: the same commands as on macOS and Linux ([#606](https://github.com/tedeuxx/mhw/issues/606), [ADR-0055](docs/adr/0055-windows-through-wsl-or-git-bash.md)); `mhw install-windows` is removed.
 
 **Or from a git clone**, the alternative. macOS and Linux, from the repository root (Node.js 26 or
 later and git; ~~Python 3.9+ listed as a prerequisite until S32;~~ no Python since #502; `./mhw` is a Node
@@ -448,23 +456,30 @@ nothing blocks ([#57](https://github.com/tedeuxx/mhw/issues/57)).
 An install from an untagged checkout of `rc/next` stamps `unreleased, after vX.Y.Z`, which compares as
 X.Y.Z, so it matches here only when that last release is inside the range.
 
-Windows ~~(PowerShell 5.1 and 7, tested in CI)~~ (tested in CI on a Windows runner; since
-[#497](https://github.com/tedeuxx/mhw/issues/497) the same Node CLI, `mhw install-windows`, which
-replaced `install.ps1`; no PowerShell is needed) renders the brief and the deny floor (Kiro's
-`permissions.yaml` included), and the working method with `--method`. Since the #145 follow-up it also
-~~removes the `aws-api` MCP server from Codex,~~ (removed in v7, #206) pins the session-start model and effort, and removes the
-retired `find` and `awk` allows, as `mhw install-user` does; ~~these steps need Python 3.9 or later~~ these
-steps run on Node 26 or later. The paste filter is not installed on Windows, and since
-[#590](https://github.com/tedeuxx/mhw/issues/590) there is no paste wrapper anywhere, so no shell start-up
-file is written or read. There is no uninstall on Windows. Every backup is owner-only there too: its access list grants
-the current user alone, inheritance disabled (0600 has no Windows equivalent). From a clone, or through
-the npm `mhw` command, which runs the same code:
+**Windows means WSL or Git Bash** (owner decision 2026-11-23 on
+[#606](https://github.com/tedeuxx/mhw/issues/606), [ADR-0055](docs/adr/0055-windows-through-wsl-or-git-bash.md)).
+mhw runs the same commands there as on macOS and Linux, with no Windows-native installer and no PowerShell:
 
-```powershell
-node bin\mhw.js install
-node bin\mhw.js install-windows --dry-run
-node bin\mhw.js check
+- **WSL** is Linux, so everything in this README for Linux applies, the fixed-pattern hooks and the admin
+  layer included. The Ubuntu CI runners stand in for it; no WSL distribution is started in CI (not measured).
+- **Git Bash** runs the Windows node. `mhw install` writes the user layer: the briefs, the deny floor (Kiro's
+  `permissions.yaml` included), the session-start model and effort, the allow list and, with `--method`, the
+  working method. It registers **no fixed-pattern hook** there and says so in one `NOTE` line: the hooks'
+  command lines need POSIX paths the Windows node cannot name, so a pasted credential is not caught on
+  submit under Git Bash; use WSL for that. There is no admin layer on Windows. `check`, `status`, `verify`,
+  `update` and `uninstall` answer as on macOS and Linux. Measured by the windows CI job on a Windows runner
+  under Git Bash, throwaway HOME only; no agent harness was run there.
+
+```bash
+mhw install --yes
+mhw check
+mhw status
 ```
+
+~~Windows (tested in CI on a Windows runner; since [#497] the same Node CLI, `mhw install-windows`, which
+replaced `install.ps1`) rendered the brief, the deny floor, the model pins and the method, with no uninstall
+and owner-only backups by access list.~~ *Struck 2026-12-06 ([#606](https://github.com/tedeuxx/mhw/issues/606)):
+`mhw install-windows` is removed; `mhw install-windows` now exits 2 with a line naming WSL and Git Bash.*
 
 ~~Paste wrapper, the primary paste cleaner: the installer writes a snippet of shell functions and, since
 [#145](https://github.com/tedeuxx/mhw/issues/145), one marked block that sources it in the start-up file
@@ -486,7 +501,7 @@ backup is already there, so an existing backup is never overwritten; `--check` n
 Client and employer terms, colleague names and health data are not registered anywhere: since
 [#589](https://github.com/tedeuxx/mhw/issues/589) ([ADR-0047](docs/adr/0047-third-party-terms-judged-by-the-model.md))
 the model judges them, through the global brief and, on Claude Code on macOS and Linux, a `prompt`-type hook
-install renders (Windows gets none). It is best effort: a term can pass, a common word can be flagged, and
+install renders (~~Windows gets none~~ since [#606](https://github.com/tedeuxx/mhw/issues/606) also on Windows under Git Bash, written, not measured; WSL is Linux). It is best effort: a term can pass, a common word can be flagged, and
 the hook lets a prompt through when its evaluator fails. `mhw add-term`, the term lists and
 their salt are gone. Install moves a list or salt an earlier install left aside, as `<file>.pmhwc-backup`
 (0600), and says so; delete the backup when you no longer need it.

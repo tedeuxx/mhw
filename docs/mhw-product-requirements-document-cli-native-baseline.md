@@ -101,7 +101,7 @@ confirmation; a failure can still leave a partial install until then.)*
 | `funnel-review` | The skill's instruction; each figure cites its source | applied by principle 5 |
 | `onboard` | A method skill | applied by principle 4 |
 | `profile`, `chrome-debugging` | Inside `install`, no separate command | applied by principle 4 |
-| `install-user`, `install-admin`, `install-windows` | Internal, off the CLI surface | applied by principle 4 |
+| `install-user`, `install-admin`, ~~`install-windows`~~ | Internal, off the CLI surface | applied by principle 4. *`install-windows` struck 2026-12-06: removed by [#606](https://github.com/tedeuxx/mhw/issues/606) (ADR-0055), the owner's decision of 2026-11-23 that Windows means WSL or Git Bash; the word is refused with a line naming both.* |
 
 ## 6. Outbound and prompt checks, per harness
 

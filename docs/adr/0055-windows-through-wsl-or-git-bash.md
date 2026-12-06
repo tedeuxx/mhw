@@ -1,0 +1,102 @@
+# ADR-0055: Windows means WSL or Git Bash; the native Windows installer is removed
+
+- **Status:** proposed, for the owner's ratification (the decision is his, ruled on
+  [#606](https://github.com/tedeuxx/mhw/issues/606) on 2026-11-23; this record states how it is carried,
+  what was rejected and what it costs)
+- **Deciders:** the owner (written by developer)
+- **Date:** 2026-12-06
+- **Issue:** [#606](https://github.com/tedeuxx/mhw/issues/606) (CLI v11, slice 2c of the
+  [CLI native baseline requirements](../mhw-product-requirements-document-cli-native-baseline.md))
+
+## Context and problem
+
+Until this record mhw had two installers for the user layer. On macOS and Linux, `mhw install`, `check`,
+`status` and `uninstall` ran `mhw install-user` (`src/commands/install-user.js`). On Windows, `src/cli.js`
+mapped `install`, `check` and `status` onto `mhw install-windows` (`src/commands/install-windows.js`, #497;
+it was `global/install.ps1`), refused `uninstall`, `install --admin`, `verify` and the npx route, and
+printed its own usage line. The Windows installer was a second implementation of the same layer with
+fewer steps (no hooks, no allow list, no uninstall), its own tests, its own golden transcripts (S27) and
+its own CI step under PowerShell.
+
+The owner ruled on #606 on 2026-11-23, translated from Portuguese: *"mhw's Windows compatibility should be
+based on WSL or Git Bash"*; asked what then happens to the native path, he chose **«Só WSL/Git Bash»** and
+added: *"that way it simplifies."* He also named it a break of the public interface (a major).
+
+This passes the significance gate: it changes how an operating system is supported and removes a command.
+
+## Decision drivers
+
+- One implementation of the user layer, so a control added on macOS and Linux reaches Windows without a
+  second port.
+- The CLI's public interface (ADR-0002, 2026-11-23 amendment): a removed command is a major, and the word
+  must not fail silently.
+- Report at the real evidence level: WSL and Git Bash are two different routes and are measured separately.
+
+## Considered options
+
+1. **Remove the native path; Windows runs the same commands under WSL or Git Bash (chosen).** `src/cli.js`
+   has one route on every OS. `mhw install-windows` exits 2 with one line naming WSL and Git Bash, and runs
+   nothing. Under Git Bash the node is the Windows node (`process.platform` is `win32`): `mhw install-user`
+   then registers no fixed-pattern hook, because the hooks' `/bin/sh -c` command lines name POSIX paths
+   (`/usr/bin/env`, the node, the script) that the Windows node cannot check or name, and says so in one
+   `NOTE` line without failing the install. Trade-off: Git Bash gets the user layer without the prompt
+   check, as the native path had none; the full set needs WSL.
+2. **Keep `mhw install-windows` as an internal fallback for PowerShell and cmd.** Rejected: it keeps the
+   second implementation and its tests, which is what the owner removed, and it would leave a Windows shell
+   the owner did not name supported by default.
+3. **Refuse to run on a Windows node at all, so only WSL is supported.** Rejected: the owner named Git Bash,
+   and the user layer works there.
+
+## Decision outcome
+
+Option 1.
+
+- `src/commands/install-windows.js`, its tests (`test/install/windows*.test.js`, `test/helpers/s27-windows.js`)
+  and its golden transcripts (`test/golden/S27/`) are deleted. `src/cli.js` keeps no platform mapping;
+  `WORKSTATION_LAUNCHER_PLATFORM`, which let tests run the mapping on every runner, is gone with it. The
+  S01 parity cases that ran the mapping are retired in `test/golden/S01/cases.json`, each with this reason.
+- `mhw install-windows` is refused by name (exit 2, nothing written), so a user with an old instruction
+  meets the route that replaced it.
+- `mhw status` names the fixed-pattern check's prompt hook as `fixed-pattern check (<harness>)` on its
+  hooks line, no longer `paste filter`; the wrapper that name also covered left with #590. The S22 golden
+  reads both names as one, declared in its `expected-differences.json`.
+- The windows CI job runs the npm package under Git Bash on a Windows runner (git archive, `npm pack`,
+  `npm install -g` into a throwaway prefix), then `mhw install --yes`, `check`, `status`, `verify` and
+  `uninstall --yes` with a throwaway HOME, and asserts the refusal of `install-windows`. It replaces the
+  PowerShell step and the native installer's suites.
+- WSL is Linux: the ubuntu legs of the node and suites jobs stand in for it, and that is stated where the
+  claim is made. No WSL distribution is started in CI.
+
+## Consequences
+
+- Good: one user-layer installer. Windows under Git Bash gains `uninstall`, the allow list and the Claude
+  Code term check (`prompt`-type, no node or script), which the native path did not carry.
+- Good: the PowerShell step, the last `shell: pwsh` in this repository's workflows, is gone.
+- Bad: a user who ran `mhw install` from PowerShell or cmd has no supported route; the same code runs there
+  (it is the same Windows node as under Git Bash), but only Git Bash is measured.
+- Bad: under Git Bash no fixed-pattern hook is registered, so a pasted credential is not caught on submit
+  there. That is a declared gap, as it was on the native path, not a regression.
+- Bad: what runs under Git Bash is measured only by the windows CI job, with no agent harness installed
+  on the runner: *written and CI-tested*, not loaded or enforced anywhere. WSL is not measured at all
+  beyond its Linux stand-in.
+- Neutral: the user-layer suites still skip on a Windows runner, because their throwaway trees are POSIX;
+  `test/install/windows-git-bash.test.js` runs the win32 branch of install-user on a POSIX runner with
+  `process.platform` read as `win32`, a simulation of the platform word only.
+
+## Amends
+
+- [ADR-0016](0016-user-level-deny-floor-rendered-per-harness.md), [ADR-0034](0034-npm-distribution-from-github-by-tag.md)
+  and [ADR-0035](0035-workstation-blueprint-reconciliation.md)'s 2026-10-11 Windows parity amendment: the
+  Windows installer they name (`install.ps1`, then `mhw install-windows`) is removed; Windows runs
+  `mhw install-user` under WSL or Git Bash.
+- [ADR-0047](0047-third-party-terms-judged-by-the-model.md): "`mhw install-windows` installs no hook" no
+  longer applies; under Git Bash install places the `prompt`-type term check too (written, not measured).
+- [ADR-0053](0053-install-records-every-write-in-a-journal.md): Windows is no longer "never reached"; under
+  Git Bash `mhw install` is the journaled install.
+
+## Links
+
+- [#606](https://github.com/tedeuxx/mhw/issues/606), the owner's decision of 2026-11-23 on it.
+- [#497](https://github.com/tedeuxx/mhw/issues/497): `install.ps1` became `mhw install-windows`.
+- [#588](https://github.com/tedeuxx/mhw/issues/588): the fixed-pattern check's hooks.
+- [CLI native baseline requirements](../mhw-product-requirements-document-cli-native-baseline.md), section 5.

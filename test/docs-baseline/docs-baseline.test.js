@@ -274,7 +274,7 @@ test('check: through the delivery gates Action\'s engine (#592)', { skip: !GIT }
   const gone = run('bin/mhw.js', ['docs-baseline', 'check', '--base=main']);
   assert.equal(gone.status, 2);
   assert.equal(gone.stdout, '');
-  assert.match(gone.stderr, /^mhw: (?:unknown (?:subcommand|argument for) docs-baseline|docs-baseline is not available on Windows)/);
+  assert.match(gone.stderr, /^mhw: unknown (?:subcommand|argument for) docs-baseline\b/);
 });
 
 test('check: a malformed escape line is fatal even when every capability is satisfied', { skip: !GIT }, () => {

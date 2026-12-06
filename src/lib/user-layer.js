@@ -1,7 +1,7 @@
 // The provenance stamp derived from git (ADR-0029) and the deny floor's parser (ADR-0016), shared by the two
-// user-layer installers: `mhw install-user` (macOS and Linux, #503) and `mhw install-windows` (Windows, #497).
-// They lived in src/commands/install-user.js until #497 moved them here, so that neither installer imports
-// the other. node: modules only.
+// user-layer installers: `mhw install-user` (#503) and `mhw install-windows` (Windows, #497; removed by #606,
+// ADR-0055). They lived in src/commands/install-user.js until #497 moved them here, so that neither installer
+// imported the other; install-user is the one caller left. node: modules only.
 import fs from 'node:fs';
 import path from 'node:path';
 import { onPath } from './onpath.js';

@@ -213,7 +213,7 @@ function toolPayload(harness, command, cwd) {
 }
 
 const HARNESSES = ['claude', 'codex', 'kiro'];
-// The outbound half runs from POSIX hooks only: mhw install-windows registers no hook (#588), so these cases are POSIX.
+// The outbound half runs from POSIX hooks only: on Windows outside WSL no hook is registered (#588; #606, ADR-0055), so these cases are POSIX.
 const skipGit = (!GIT && 'git is not on PATH') || (process.platform === 'win32' && 'Windows carries no hook (#588)');
 
 test('pre-tool: a token in an unpushed commit\'s added line blocks git push, on every harness payload shape', { skip: skipGit }, () => {

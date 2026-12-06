@@ -27,11 +27,9 @@ macOS/Linux:
 node bin/mhw.js install-user --overlay=none --dry-run
 ```
 
-Windows (PowerShell or any shell; `install.ps1` until #497):
-
-```powershell
-node bin\mhw.js install-windows --overlay=none --dry-run
-```
+~~Windows (PowerShell or any shell; `install.ps1` until #497): `node bin\mhw.js install-windows --overlay=none --dry-run`~~
+*Struck 2026-12-06 ([#606](https://github.com/tedeuxx/mhw/issues/606), ADR-0055):* on Windows, open WSL or
+Git Bash and run the `sh` lines above; `install-windows` is removed.
 
 For a personal profile, copy `global/profile/profile.example.json` into a directory you control and
 edit its choices. Validate and render it with the [profile compiler](../global/profile/README.md):

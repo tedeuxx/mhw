@@ -14,7 +14,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { which } from '../helpers/home.js';
 import { NOT_RUN, UPGRADE_FIRST, LEGACY_PACKAGE } from '../../src/commands/status.js';
@@ -165,47 +165,9 @@ test('the workstation alias is gone (Issue #206), and mhw prints no rename notic
   assert.ok(!fs.existsSync(path.join(ROOT, 'workstation')));
   assert.ok(!fs.existsSync(path.join(ROOT, 'bin', 'workstation.js')));
   for (const args of [['--help'], ['no-such-subcommand']]) {
-    const p = spawnSync(NODE, [path.join(ROOT, 'bin', 'mhw.js'), ...args], { encoding: 'utf8', env: { ...process.env, WORKSTATION_LAUNCHER_PLATFORM: 'linux' } });
+    const p = spawnSync(NODE, [path.join(ROOT, 'bin', 'mhw.js'), ...args], { encoding: 'utf8' });
     assert.ok(!(p.stderr + p.stdout).includes('renamed'));
   }
-});
-
-test('the Windows mapping onto mhw install-windows (#497; install.ps1 until then)', async () => {
-  const { windowsPlan } = await import(pathToFileURL(path.join(ROOT, 'src', 'cli.js')).href);
-  assert.deepEqual(windowsPlan(['install']), { code: 0, argv: [] });
-  assert.deepEqual(windowsPlan(['install', '--method', '--overlay=none']), { code: 0, argv: ['--method', '--overlay=none'] });
-  assert.deepEqual(windowsPlan(['check']), { code: 0, argv: ['--check'] });
-  assert.deepEqual(windowsPlan(['status', '--overlay=x']), { code: 0, argv: ['--check', '--overlay=x'] });
-  // End to end on a throwaway profile: install, then check and status, through bin/mhw.js on the Windows path.
-  const prof = fresh('win-profile');
-  /** @type {Record<string, string | undefined>} */
-  const env = { ...process.env, WORKSTATION_LAUNCHER_PLATFORM: 'win32', USERPROFILE: prof, HOME: prof };
-  delete env.CODEX_HOME;
-  delete env.MHW_NODE;
-  /** @param {string[]} args */
-  const run = (...args) => {
-    const p = spawnSync(NODE, [path.join(ROOT, 'bin', 'mhw.js'), ...args], { env, encoding: 'utf8' });
-    return { code: p.status, out: p.stdout.split(/\r?\n/).filter(Boolean), err: p.stderr };
-  };
-  const inst = run('install', '--overlay=none');
-  assert.equal(inst.code, 0, inst.out.join('\n') + inst.err);
-  assert.ok(inst.out.some((l) => l.startsWith('WROTE   ') && l.includes('CLAUDE.md')), inst.out.join('\n'));
-  assert.ok(fs.existsSync(path.join(prof, '.claude', 'CLAUDE.md')));
-  assert.equal(run('check', '--overlay=none').code, 0);
-  const st = run('status', '--overlay=none');
-  assert.equal(st.code, 0, st.out.join('\n'));
-  assert.match(st.out[0], /^NODE {4}(ok|FAIL) {2}/);
-  // No PASTE line since #590: the paste wrapper is removed.
-  assert.ok(!st.out.some((l) => l.startsWith('PASTE')), st.out.join('\n'));
-  assert.match(st.out[1], /^OK {6}.*CLAUDE\.md \(release: /);
-  for (const args of [['install', '--admin'], ['uninstall'], ['check', '--method'], ['install', '--overlay=']]) {
-    const r = run(...args);
-    assert.deepEqual([r.code, r.out], [2, []], args.join(' '));
-    assert.ok(r.err.startsWith('mhw: '), r.err);
-  }
-  const u = run('update', 'v4.2.0');
-  assert.equal(u.code, 0);
-  assert.ok(u.out.includes('RUN     npm install -g github:tedeuxx/mhw#v4.2.0'));
 });
 
 test('package.json: name, bin, ESM, no runtime dependency, no lifecycle script', () => {
@@ -293,7 +255,7 @@ test('the packed file list: what mhw needs, no Python file, nothing private (npm
     'npm-shrinkwrap.json', 'src/vendor/smol-toml/dist/index.js', 'src/vendor/smol-toml/LICENSE', 'src/commands/install.js', 'src/commands/update.js',
     'src/commands/uninstall.js', 'src/commands/lifecycle.js', 'src/lib/lifecycle.js', 'src/commands/status.js',
     'src/commands/check.js', 'src/lib/prerequisites.js', 'src/lib/http-get.js', 'src/lib/merge-authority.js', 'src/commands/install-user.js', 'src/commands/install-admin.js',
-    'src/commands/install-windows.js', 'global/AGENTS.md', 'global/deny-floor.conf', 'global/project-policy/project-policy.schema.json', 'overlay/profile.json', 'package.json']) {
+    'global/AGENTS.md', 'global/deny-floor.conf', 'global/project-policy/project-policy.schema.json', 'overlay/profile.json', 'package.json']) {
     assert.ok(names.has(needed), needed);
   }
   const all = [...names];

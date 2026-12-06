@@ -50,7 +50,7 @@ after(() => h.cleanup());
 
 /** Why the cases cannot run here, or ''. */
 export function missing() {
-  if (!POSIX) return 'POSIX only: on Windows install is mhw install-windows (#497), update is answered by src/cli.js, and uninstall does not exist';
+  if (!POSIX) return 'POSIX only: the throwaway trees of this suite are POSIX; Windows (WSL or Git Bash since #606) is measured by the Git Bash leg of the windows job';
   for (const t of TOOLS) if (!which(t)) return t + ' is not on PATH';
   return '';
 }

@@ -234,3 +234,10 @@ paste-time cleaning, not a check of typed text.
   (fixed patterns), [#590](https://github.com/tedeuxx/mhw/issues/590) (the wrapper), and
   [#563](https://github.com/tedeuxx/mhw/issues/563) and [#583](https://github.com/tedeuxx/mhw/issues/583),
   which lose their object.
+
+## Amendment 2026-12-06: Windows under Git Bash (#606)
+
+[ADR-0055](0055-windows-through-wsl-or-git-bash.md) removes `mhw install-windows`. On Windows mhw runs
+`mhw install-user` under WSL (Linux) or Git Bash. Under Git Bash install places the `prompt`-type term
+check in Claude Code's settings too, as it needs no node and no script (*written*, not measured in a
+session); the sentences above that say Windows gets no hook describe the native path until #606.
