@@ -152,7 +152,10 @@ export function install(o, env, io, t = {}) {
   // starts gets its file in MHW_JOURNAL. A journal that cannot be opened is said, and the install goes on.
   const opened = openRun(env, 'install');
   if (opened.file === null) io.out('NOTE    write journal: not opened (' + opened.why + '); this run is not recorded\n');
-  const jenv = opened.file === null ? env : { ...env, [JOURNAL_ENV]: opened.file };
+  // Not opened: an inherited MHW_JOURNAL is dropped, so no step appends to a file this run did not open.
+  const jenv = { ...env };
+  if (opened.file === null) delete jenv[JOURNAL_ENV];
+  else jenv[JOURNAL_ENV] = opened.file;
   const code = installSteps(o, plan, cmd, asking, jenv, io, run, t.access);
   if (opened.file !== null) closeRun(opened.file, code, code === 0 ? 'complete' : (code === PARTLY ? 'partly' : 'incomplete'));
   return code === PARTLY ? 1 : code;

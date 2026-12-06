@@ -15,6 +15,7 @@ import { uninstall } from './uninstall.js';
 import { ROOT } from '../lib/package.js';
 import { wordsOf, validOverlay, OVERLAY_ENV } from './status.js';
 import { USAGE, DOC } from './usage.js';
+import { JOURNAL_ENV } from '../lib/journal.js';
 
 /** @typedef {import('../lib/readers/common.js').Env} Env */
 /** @typedef {import('../lib/lifecycle.js').Io} Io */
@@ -68,6 +69,8 @@ export function main(argv, env, o = {}) {
   // The installers' messages name the same command this process was reached by (Issue #68).
   /** @type {Env} */
   const child = { ...env, MHW_CMD: wordsOf(ROOT).cmd, MHW_NODE: process.execPath };
+  // Only install opens a write journal (#550); an inherited MHW_JOURNAL never reaches update or uninstall.
+  delete child[JOURNAL_ENV];
   if (p.overlay !== null) {
     const valid = validOverlay(p.overlay, env, cwd);
     if (valid === null) {

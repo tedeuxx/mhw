@@ -101,8 +101,8 @@ Each is raised one at a time, when a slice reaches it.
    ([middle path](https://github.com/tedeuxx/mhw/issues/437#issuecomment-7445285588)); the `shell-allowlist` field, the measured Claude Code result and the
    rejected options are the agents', for his ratification.
 15. **Ratify [ADR-0053](0053-install-records-every-write-in-a-journal.md)**
-   ([#550](https://github.com/tedeuxx/mhw/issues/550)): `mhw install` records every write in a journal
-   (paths and digests only, in the XDG state directory) and `mhw status` names a run that stopped part-way.
+   ([#550](https://github.com/tedeuxx/mhw/issues/550)): `mhw install` records every file write of the install
+   steps in a journal (paths and digests only, in the XDG state directory) and `mhw status` names a run that stopped part-way.
    The direction (*record and recover*) is his, in the blueprint-import PRD; the journal's shape, what it
    leaves out and the interim recovery command (`mhw install` until #551's `mhw recover`) are the agents',
    for his ratification.

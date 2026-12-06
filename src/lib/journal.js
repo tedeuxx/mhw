@@ -35,7 +35,9 @@ export const RUN_FILE = /^\d{8}T\d{9}Z-\d+\.jsonl$/;
  * @param {Env} env
  */
 export function journalDir(env) {
-  const base = env.XDG_STATE_HOME || (env.HOME || '') + '/.local/state';
+  // The XDG spec: a relative path in XDG_STATE_HOME is invalid and ignored.
+  const x = env.XDG_STATE_HOME || '';
+  const base = path.isAbsolute(x) ? x : (env.HOME || '') + '/.local/state';
   return path.join(base, NAME, 'journal');
 }
 
@@ -48,6 +50,9 @@ export function digest(p) {
     return null;
   }
 }
+
+/** The line a step prints when it cannot append to the journal; `mhw install` shows it without --verbose. */
+export const JOURNAL_NOTE = 'NOTE    write journal: ';
 
 let warned = false;
 
@@ -68,7 +73,7 @@ export function append(file, entry) {
     if (!warned) {
       warned = true;
       const code = /** @type {NodeJS.ErrnoException} */ (e).code || 'error';
-      fs.writeSync(2, 'NOTE    write journal: ' + file + ' could not be appended (' + code + '); this run is not fully recorded\n');
+      fs.writeSync(2, JOURNAL_NOTE + file + ' could not be appended (' + code + '); this run is not fully recorded\n');
     }
   }
 }

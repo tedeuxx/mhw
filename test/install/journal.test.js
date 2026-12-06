@@ -8,9 +8,11 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { throwawayHome, harnessPath, which } from '../helpers/home.js';
 import { install } from '../../src/commands/install.js';
+import { show } from '../../src/lib/lifecycle.js';
+import { prepare, processTarget, finish } from '../../src/commands/install-user.js';
 import * as st from '../../src/commands/status.js';
 import {
-  JOURNAL_ENV, KEEP, RUN_FILE, journalDir, openRun, closeRun, journaled, readRun, incompleteRun, digest,
+  JOURNAL_ENV, JOURNAL_NOTE, KEEP, RUN_FILE, journalDir, openRun, closeRun, journaled, readRun, incompleteRun, digest,
 } from '../../src/lib/journal.js';
 
 const POSIX = process.platform !== 'win32';
@@ -172,6 +174,13 @@ test('mhw install records every write as it happens, paths and digests only, nev
     const recorded = entries.filter((e) => e.event === 'done' && e.path === p).length;
     assert.ok(recorded >= n, p.replace(b.dir, '') + ': said ' + n + ' time(s), recorded ' + recorded);
   }
+  // Only station files: every recorded path (and backup) is under HOME or the admin root, never the admin
+  // stage's throwaway home under TMPDIR (lens B1 on PR #644).
+  const station = (/** @type {unknown} */ p) => [b.home, b.root].some((d) => String(p).startsWith(d + path.sep));
+  for (const e of entries.filter((x) => 'path' in x)) {
+    assert.ok(station(e.path), 'not a station path: ' + String(e.path).replace(b.dir, ''));
+    if (e.backup) assert.ok(station(e.backup), 'not a station backup: ' + String(e.backup).replace(b.dir, ''));
+  }
   // Each intent comes before its done.
   const seen = new Set();
   for (const e of entries) {
@@ -232,4 +241,56 @@ test('digest: a regular file only', () => {
   const b = box('journal-digest');
   assert.equal(digest(b.home), null);
   assert.equal(digest(path.join(b.home, 'absent')), null);
+});
+
+test('the journal directory: XDG_STATE_HOME when absolute, else ~/.local/state (a relative one is ignored)', () => {
+  const NAME = 'personal-multi-harness-workstation-configuration';
+  assert.equal(journalDir({ HOME: '/h' }), path.join('/h/.local/state', NAME, 'journal'));
+  assert.equal(journalDir({ HOME: '/h', XDG_STATE_HOME: '/s' }), path.join('/s', NAME, 'journal'));
+  assert.equal(journalDir({ HOME: '/h', XDG_STATE_HOME: 'rel/state' }), path.join('/h/.local/state', NAME, 'journal'));
+});
+
+test("a step's journal NOTE is shown without --verbose; an OK line is not", () => {
+  const s = sink();
+  show(['OK      /h/a', JOURNAL_NOTE + '/h/j.jsonl could not be appended (EACCES); this run is not fully recorded'], false, s.io);
+  assert.equal(s.text, '    ' + JOURNAL_NOTE + '/h/j.jsonl could not be appended (EACCES); this run is not fully recorded\n');
+});
+
+test('a journal that cannot be opened drops an inherited MHW_JOURNAL: no step appends to another file', { skip: (!POSIX || !JQ) && 'POSIX sh and jq' }, () => {
+  const b = box('journal-unopened');
+  // A file where the state directory must be: openRun fails.
+  fs.mkdirSync(path.join(b.home, '.local'), { recursive: true });
+  fs.writeFileSync(path.join(b.home, '.local', 'state'), 'not a directory\n');
+  const other = path.join(b.dir, 'other.jsonl');
+  fs.writeFileSync(other, '');
+  const s = sink();
+  assert.equal(install({ yes: true, noAdmin: true }, { ...b.env, [JOURNAL_ENV]: other }, s.io, { asking: false }), 0, s.text);
+  assert.match(s.text, /^NOTE    write journal: not opened \(/m);
+  assert.equal(fs.readFileSync(other, 'utf8'), '', 'an inherited journal was appended to');
+});
+
+test('replacing an earlier backup records its removal (install-user processTarget with a kept backup)', { skip: !POSIX && 'POSIX' }, () => {
+  const b = box('journal-backup');
+  const r = openRun(b.env, 'install');
+  assert.ok(r.file);
+  const env = { ...b.env, [JOURNAL_ENV]: r.file };
+  const ctx = prepare(['--overlay=none'], env, { out: () => {}, err: () => {} });
+  assert.ok(typeof ctx !== 'number', 'prepare stopped');
+  const dest = path.join(b.home, '.claude', 'CLAUDE.md');
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  try {
+    ctx.mode = 'install';
+    processTarget(ctx, 'plain', dest);
+    fs.appendFileSync(dest, 'edited\n');
+    fs.writeFileSync(dest + '.pmhwc-backup', 'old backup\n');
+    processTarget(ctx, 'plain', dest, true);
+  } finally {
+    finish(ctx, () => 0);
+  }
+  const e = readRun(r.file);
+  const intent = e.filter((x) => x.event === 'intent' && x.op === 'remove' && x.path === dest + '.pmhwc-backup');
+  assert.equal(intent.length, 1, JSON.stringify(e.map((x) => [x.event, x.op, String(x.path).replace(b.dir, '')])));
+  assert.equal(intent[0].before, sha('old backup\n'));
+  const write = e.filter((x) => x.event === 'done' && x.op === 'write' && x.path === dest).at(-1);
+  assert.equal(write?.backup, dest + '.pmhwc-backup');
 });

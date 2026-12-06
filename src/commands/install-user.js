@@ -616,7 +616,9 @@ export function render(ctx, kind) {
  * @param {Ctx} ctx @param {string} src @param {string} dst
  */
 function backup(ctx, src, dst) {
-  rmF(dst);
+  // An earlier backup is replaced: its removal is a write of its own in the journal (#550).
+  if (exists(dst) || isLink(dst)) journaled('remove', dst, () => rmF(dst), { env: ctx.env });
+  else rmF(dst);
   if (exists(dst) || isLink(dst)) {
     warn(ctx, 'REFUSE  ' + dst + ': something is still there after the unlink; no backup written');
     return false;

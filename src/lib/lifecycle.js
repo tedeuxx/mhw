@@ -23,6 +23,7 @@ import { managedRoot, splitlines } from './readers/common.js';
 import { leadingWord } from './readers/admin.js';
 import { runAbsolute } from './run.js';
 import { isRoot } from './environment.js';
+import { JOURNAL_NOTE } from './journal.js';
 
 /** @typedef {import('./readers/common.js').Env} Env */
 /** @typedef {{ out: (text: string) => void, err: (text: string) => void, tty?: boolean }} Io */
@@ -81,7 +82,8 @@ export function nextSteps(steps, env, io) {
  */
 export function show(lines, verbose, io) {
   for (const line of lines) {
-    if (verbose || leadingWord(line, PROBLEM) || line.startsWith('CHANGED ')) io.out('    ' + line + '\n');
+    // A step that could not append to the write journal (#550) says so whatever --verbose.
+    if (verbose || leadingWord(line, PROBLEM) || line.startsWith('CHANGED ') || line.startsWith(JOURNAL_NOTE)) io.out('    ' + line + '\n');
   }
 }
 

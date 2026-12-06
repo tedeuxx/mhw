@@ -71,11 +71,17 @@ Option 1. Two further decisions ride on it:
 - Good: a run that stops part-way is visible in `mhw status`, with the file that lists what it wrote.
 - Good: the journal holds paths, digests, error codes and times only; a test writes a sentinel into the
   brief and the settings and finds it in neither the journal nor any key outside the fixed set.
-- Bad: what is not recorded. Directories the steps create, mode changes, the npm install of the npx route,
-  writes made by `mhw update`, `mhw uninstall` or an installer run on its own (no `MHW_JOURNAL`), and the
-  Windows installer (`mhw install-windows`), which is not instrumented.
+- Bad: what is not recorded. Directories the steps create, mode changes, the npx route's own `npm pack` and
+  `npm install -g` (they run before the journal opens, so a failure there leaves no run file and `mhw
+  status` names nothing), writes made by `mhw update`, `mhw uninstall` or an installer run on its own (no
+  `MHW_JOURNAL`; `mhw update` and `mhw uninstall` drop an inherited one), the admin step's throwaway stage
+  (its child runs without `MHW_JOURNAL`), and the Windows installer (`mhw install-windows`), which is not
+  instrumented.
 - Bad: a journal file that cannot be opened or appended to is said once and the install goes on: the
-  install matters more than its record, so that run is not fully recorded.
+  install matters more than its record, so that run is not fully recorded. When it cannot be opened, an
+  inherited `MHW_JOURNAL` is dropped, so no step appends to a file this run did not open; a step's append
+  failure is shown by `mhw install` without `--verbose`. A relative `XDG_STATE_HOME` is ignored, as the XDG
+  specification requires.
 - Bad: `mhw status` run while an install is still going reads that run as incomplete.
 - The journal sits in a state directory, not in the data directory: `mhw uninstall` removes the data
   directory once it is empty, and a journal inside it would have kept it, changing what uninstall does (the
