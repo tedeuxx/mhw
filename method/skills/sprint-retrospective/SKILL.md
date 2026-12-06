@@ -370,6 +370,14 @@ where `jq` is installed; without it the comparison is skipped locally and fails 
 *written and tested* against synthetic data. It is a script, not an `mhw` subcommand: the CLI only
 distributes.
 
+**Its aggregate, in a versioned file (mhw#555).** `method/scripts/effectiveness-aggregate.js` reduces that
+report to one file, `docs/effectiveness/<since>_<until>.json` in the workstation repository: counts, sums,
+medians, closed enums, dates and PR numbers, with no URL and no comment text, and the same provenance
+legend. It runs the report in process or reads a saved one, writes nothing to the tracker, and writes the
+same bytes on a re-run over the same report. When a retrospective wants the window's review cost in one
+place, generate the file for the iteration's dates and read it; the raw figures stay on the tracker.
+Evidence level: *written and tested* against synthetic data.
+
 **Read the ceiling as work plus waiting, never as effort.** A gap holds the build, the review, the
 author's next push and any time nobody was working. It bounds review time from above; it does not
 measure it.
