@@ -498,31 +498,41 @@ export const USAGE = [
 ].join('\n');
 
 /**
+ * The command-line frame both effectiveness scripts share: --help, then body(), whose return is printed;
+ * a UsageError prints the usage and exits 2, a Truncated listing exits 1, any other error exits 2.
+ * @param {string[]} argv @param {string} name @param {string} usage
+ * @param {{ write?: (s: string) => void, error?: (s: string) => void }} io @param {() => string} body
+ * @returns {number}
+ */
+export function cli(argv, name, usage, io, body) {
+  const write = io.write || ((s) => process.stdout.write(s));
+  const error = io.error || ((s) => process.stderr.write(s));
+  if (argv.length === 1 && ['-h', '--help'].includes(argv[0])) {
+    write(usage + '\n');
+    return 0;
+  }
+  try {
+    write(body());
+    return 0;
+  } catch (e) {
+    const err = /** @type {Error} */ (e);
+    const tail = err instanceof UsageError ? '\n' + usage : '';
+    error(name + ': ' + err.message + tail + '\n');
+    return err instanceof Truncated ? 1 : 2;
+  }
+}
+
+/**
  * @param {string[]} argv @param {Record<string, string | undefined>} env
  * @param {{ cwd?: string, run?: Runner, write?: (s: string) => void, error?: (s: string) => void }} [io]
  * @returns {number}
  */
 export function main(argv, env, io = {}) {
-  const write = io.write || ((s) => process.stdout.write(s));
-  const error = io.error || ((s) => process.stderr.write(s));
-  if (argv.length === 1 && ['-h', '--help'].includes(argv[0])) {
-    write(USAGE + '\n');
-    return 0;
-  }
-  try {
+  return cli(argv, 'effectiveness-report', USAGE, io, () => {
     const o = parseArgs(argv, io.cwd || process.cwd());
     const run = io.run || toolRunner(o.git, env, process.platform);
-    write(JSON.stringify(report(o, run), null, 2) + '\n');
-    return 0;
-  } catch (e) {
-    const err = /** @type {Error} */ (e);
-    if (err instanceof UsageError) {
-      error('effectiveness-report: ' + err.message + '\n' + USAGE + '\n');
-      return 2;
-    }
-    error('effectiveness-report: ' + err.message + '\n');
-    return err instanceof Truncated ? 1 : 2;
-  }
+    return JSON.stringify(report(o, run), null, 2) + '\n';
+  });
 }
 
 if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
