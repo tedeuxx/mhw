@@ -38,8 +38,11 @@ const lens = (state = 'the lens is CLOSED') => '<!-- harness-lead-verdict: summa
 const PROSE_GATE = gate('APPROVE-AND-MERGE',
   '\nThe previous round was REQUEST-CHANGES; this one clears it.\nREQUEST-CHANGES is not the literal here.\n');
 
-// The skill's calibration fixture: one real gate, one real lens, both envelopes quoted in a fence, indented,
-// blockquoted, mid-line and posted by an account with association NONE; plus a gate quoting a lens line.
+// A fixture built from the calibration the skill describes in prose (it committed none): one real gate, one
+// real lens, both envelopes quoted in a backtick fence, indented, blockquoted, mid-line and posted by an
+// account with association NONE; plus a gate quoting a lens line, a gate posted by a CONTRIBUTOR, and a gate
+// quoted at column 0 inside a ~~~ fence and inside a fence indented by two spaces. Each of those is a case
+// where a widened trusted set or a narrowed fence pattern, in the skill's jq or in the port, adds a round.
 const PARITY_PR = {
   createdAt: '2026-11-01T10:00:00Z',
   comments: [
@@ -49,6 +52,9 @@ const PARITY_PR = {
     comment('> ' + gate(), '2026-11-01T11:41:00Z'),
     comment('see ' + gate(), '2026-11-01T11:42:00Z'),
     comment(gate(), '2026-11-01T11:43:00Z', 'NONE'),
+    comment(gate(), '2026-11-01T11:44:00Z', 'CONTRIBUTOR'),
+    comment('~~~\n' + gate() + '~~~\n', '2026-11-01T11:45:00Z'),
+    comment('  ```\n' + gate() + '  ```\n', '2026-11-01T11:46:00Z'),
     comment(PROSE_GATE + '\n' + lens(), '2026-11-01T12:33:00Z'),
   ],
 };
@@ -62,7 +68,8 @@ function skillJq() {
   return RETRO.slice(from, end);
 }
 
-test('parity: the JS reader returns what the skill jq returns on the calibration fixture', { skip: !JQ && 'needs jq on PATH' }, () => {
+test('parity: the port\'s figures equal the skill jq\'s on a fixture built from its calibration', { skip: !JQ && !process.env.CI && 'needs jq on PATH (in CI a missing jq fails instead)' }, () => {
+  assert.ok(JQ, 'jq is not on PATH: the parity arm cannot run, and in CI that is a failure, not a skip');
   const r = spawnSync(/** @type {string} */ (JQ), [skillJq()], { input: JSON.stringify(PARITY_PR), encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   const jq = JSON.parse(r.stdout);
@@ -83,10 +90,21 @@ test('a REQUEST-CHANGES in prose under an APPROVE-AND-MERGE literal is zero reve
 test('control: a REQUEST-CHANGES literal on the envelope second line is one reversal', () => {
   const f = reviewFigures({ createdAt: '2026-11-01T10:00:00Z', comments: [
     comment(gate('REQUEST-CHANGES'), '2026-11-01T11:00:00Z'),
-    comment('A preamble line.\n' + gate(), '2026-11-01T12:00:00Z'),
+    comment(gate(), '2026-11-01T12:00:00Z'),
   ] }, REPO);
   assert.deepEqual(f.gate_literals, ['REQUEST-CHANGES', 'APPROVE-AND-MERGE']);
   assert.equal(f.reversals, 1);
+});
+
+test('a gate round without the strict header is MALFORMED, and never a reversal', () => {
+  const f = reviewFigures({ createdAt: '2026-11-01T10:00:00Z', comments: [
+    comment('A preamble line.\n' + gate('REQUEST-CHANGES'), '2026-11-01T11:00:00Z'),
+    comment('<!-- gatekeeper-verdict: security -->\nREQUEST-CHANGES\nhead: ' + SHA + '\n', '2026-11-01T11:10:00Z'),
+    comment('<!-- gatekeeper-verdict: quality-assurance -->\nREQUEST-CHANGES\nhead: abc\n', '2026-11-01T11:20:00Z'),
+  ] }, REPO);
+  assert.equal(f.gate_rounds, 3);
+  assert.deepEqual(f.gate_literals, ['MALFORMED', 'MALFORMED', 'MALFORMED']);
+  assert.equal(f.reversals, 0);
 });
 
 test('a literal outside the closed set is OTHER, never the text', () => {
@@ -94,11 +112,14 @@ test('a literal outside the closed set is OTHER, never the text', () => {
   assert.deepEqual(f.gate_literals, ['OTHER']);
 });
 
-test('lens states read line 3 of the lens header', () => {
+test('lens states read the strict lens header: CLOSED exactly, OPEN otherwise, MALFORMED without it', () => {
   const f = reviewFigures({ createdAt: '2026-11-01T10:00:00Z', comments: [
     comment(lens('the lens is OPEN'), '2026-11-01T11:00:00Z'), comment(lens(), '2026-11-01T12:00:00Z'),
+    comment(lens('the lens is CLOSED, mostly'), '2026-11-01T12:10:00Z'),
+    comment('<!-- harness-lead-verdict: plugin shape -->\nCLOSED\n', '2026-11-01T12:20:00Z'),
+    comment('Preamble.\n' + lens(), '2026-11-01T12:30:00Z'),
   ] }, REPO);
-  assert.deepEqual(f.lens_states, ['OPEN', 'CLOSED']);
+  assert.deepEqual(f.lens_states, ['OPEN', 'CLOSED', 'OPEN', 'MALFORMED', 'MALFORMED']);
 });
 
 test('the envelope must be at column 0 outside a fence', () => {
@@ -126,8 +147,12 @@ test('owner authorizations: own-repository comment URLs kept, others counted, fe
 
 test('referenced Issues: anchored Refs and closing keywords, the forge set united, mid-line ignored', () => {
   const body = 'Refs #12\n`Refs #13`\n**Closes #14**\nSee also Refs #99 in passing.\nfixes #15\n';
-  assert.deepEqual(referencedIssues(body, [{ number: 16 }, { number: 12 }], 40), [12, 13, 14, 15, 16]);
-  assert.deepEqual(referencedIssues('Refs #40\n', [], 40), []);
+  const own = { owner: { login: 'acme' }, name: 'widgets' };
+  assert.deepEqual(referencedIssues(body, [{ number: 16, repository: own }, { number: 12, repository: own }], 40, REPO), [12, 13, 14, 15, 16]);
+  assert.deepEqual(referencedIssues('Refs #40\n', [], 40, REPO), []);
+  // The forge's closing set may name another repository's Issue: it is not this repository's number.
+  assert.deepEqual(referencedIssues('', [{ number: 17, repository: { owner: { login: 'other' }, name: 'widgets' } },
+    { number: 18, url: 'https://github.com/acme/widgets/issues/18' }, { number: 19, url: 'https://github.com/other/x/issues/19' }], 40, REPO), [18]);
 });
 
 /** @param {Record<string, any>} usage @param {string} [who] */
@@ -214,14 +239,13 @@ function tracker(merges, calls, opts = {}) {
         + 'authorization: https://github.com/acme/widgets/issues/20#issuecomment-5 — hold 3\n', '2026-11-03T12:00:00Z'),
       comment(lens(), '2026-11-03T12:30:00Z'), comment('A plain comment with free text.', '2026-11-03T12:40:00Z')] },
     11: { number: 11, createdAt: '2026-11-04T10:00:00Z', mergedAt: '2026-11-04T11:00:00Z', mergeCommit: { oid: 'c'.repeat(40) },
-      body: 'Refs #21\n', closingIssuesReferences: [{ number: 21 }], comments: [] },
+      body: 'Refs #21\n', closingIssuesReferences: [{ number: 21, repository: { owner: { login: 'acme' }, name: 'widgets' } }], comments: [] },
   };
   const issues = {
     20: { number: 20, state: 'CLOSED', stateReason: 'COMPLETED', closedAt: '2026-11-05T00:00:00Z', comments: [worklog(NATIVE), comment('prose', '2026-11-05T00:00:00Z')] },
     21: { number: 21, state: 'CLOSED', stateReason: 'COMPLETED', closedAt: '2026-11-06T00:00:00Z', comments: [] },
     22: { number: 22, state: 'OPEN', stateReason: null, closedAt: null, comments: [worklog(UNAVAILABLE)] },
   };
-  const reopened = { 20: ['1', '1'], 21: ['0'], 22: ['0'] };
   /** @type {import('../../method/scripts/effectiveness-report.js').Runner} */
   return (tool, args) => {
     calls.push([tool, ...args]);
@@ -235,14 +259,13 @@ function tracker(merges, calls, opts = {}) {
     if (verb === 'issue list') return ok([{ number: 21 }, { number: 20 }]);
     if (verb === 'pr view') return ok(/** @type {any} */ (prs)[args[2]]);
     if (verb === 'issue view') return /** @type {any} */ (issues)[args[2]] ? ok(/** @type {any} */ (issues)[args[2]]) : { code: 1, stdout: '', stderr: 'not an issue' };
-    if (args[0] === 'api') return ok(/** @type {any} */ (reopened)[args[1].split('/')[4]].join('\n') + '\n');
     return { code: 9, stdout: '', stderr: 'unexpected' };
   };
 }
 
 const NEED_GIT = !GIT && 'needs git on PATH';
 
-test('the report: per-PR figures, provenance named, reverts from git, reopened Issues, usage coverage', { skip: NEED_GIT }, () => {
+test('the report: per-PR figures, provenance named, reverts from git, reopens unknown, usage coverage', { skip: NEED_GIT }, () => {
   const { dir, merges } = repository();
   /** @type {Array<string[]>} */
   const calls = [];
@@ -257,13 +280,12 @@ test('the report: per-PR figures, provenance named, reverts from git, reopened I
   assert.deepEqual(p10.metrics.lens_states, ['CLOSED']);
   assert.equal(p10.metrics.merge_reverts, 1);
   assert.equal(p11.metrics.merge_reverts, null, 'a merge commit outside the history is unknown, not 0');
-  assert.equal(p10.metrics.reopened, null, 'PR 10 references 99, which is not readable: unknown, not a sum');
-  assert.equal(p11.metrics.reopened, 0);
+  for (const p of r.pull_requests) assert.deepEqual([p.metrics.reopened, p.metrics.reopened_source], [null, 'unavailable']);
   assert.deepEqual(p10.metrics.owner_authorization_urls, ['https://github.com/acme/widgets/issues/20#issuecomment-5']);
   assert.deepEqual(p10.metrics.usage, { records: 2, native: 1, tokens_input: 100, tokens_output: 10, credits: null, coverage: 'partial' });
   assert.equal(p11.metrics.usage.coverage, 'none');
   const i20 = r.issues.find((/** @type {any} */ i) => i.number === 20);
-  assert.deepEqual(i20.metrics.reopened, 2, 'reopen counts are summed across event pages');
+  assert.deepEqual([i20.metrics.reopened, i20.metrics.reopened_source], [null, 'unavailable']);
   assert.equal(i20.closed_in_window, true);
   assert.equal(r.issues.find((/** @type {any} */ i) => i.number === 22).closed_in_window, false);
   assert.equal(r.issues.find((/** @type {any} */ i) => i.number === 99).readable, false);
@@ -304,7 +326,6 @@ test('the report is read-only and deterministic', { skip: NEED_GIT }, () => {
   assert.equal(a, b);
   for (const c of calls) {
     if (c[0] === 'git') assert.ok(['rev-parse', 'log'].includes(c[3]), c.join(' '));
-    else if (c[1] === 'api') assert.ok(!c.some((x) => /^(?:-X|--method|-f|-F|--field|--raw-field|--input)/.test(x)) && c[2].endsWith('/events'), c.join(' '));
     else assert.ok(['pr list', 'pr view', 'issue list', 'issue view'].includes(c.slice(1, 3).join(' ')), c.join(' '));
   }
   assert.ok(calls.some((c) => c[1] === 'pr' && c.includes('merged:2026-11-01..2026-11-30')));
@@ -359,4 +380,12 @@ test('end to end: the script as a process, with a stub gh on PATH', { skip: (pro
   assert.equal(out.pull_requests[0].metrics.merge_reverts, 0);
   assert.equal(out.pull_requests[0].metrics.usage.coverage, 'none');
   assert.equal(fs.readFileSync(log, 'utf8').trim().split('\n').length, 3);
+});
+
+test('--help states the read-only contract and the exit codes', () => {
+  let out = '';
+  assert.equal(main(['--help'], {}, { write: (s) => { out += s; }, error: () => {} }), 0);
+  assert.match(out, /Read-only/);
+  assert.match(out, /never gh api/);
+  assert.match(out, /Exit codes: 0 printed; 1 a listing reached its limit/);
 });

@@ -8,28 +8,41 @@
 // It reads the repository's PRs merged in the window and its Issues closed in the window (plus every Issue a
 // PR in the window references), and the history of REF in the clone DIR (default: the current directory and
 // HEAD). It prints one JSON document on stdout, keys in a fixed order, and writes nothing anywhere: no tracker
-// comment, no file. Every value is a number, an enum, a date or a URL into the repository's own tracker;
-// no comment text is carried. Firewall interventions are never read or counted (ADR-0005).
+// comment, no file. Its only calls are `gh pr list`, `gh pr view`, `gh issue list`, `gh issue view`,
+// `git rev-parse` and `git log`; it never calls `gh api` (the owner's user settings deny that command, and a
+// child process of this script would route around the rule). No comment or body text is carried: every
+// value is a number, a boolean, null, an enum or a fixed identifier (the schema id, the legend's source and
+// class words, a literal or state), a date, a 40-character commit SHA, the repository's OWNER/REPO, or a URL
+// into that repository's own tracker. Firewall interventions are never read or counted (ADR-0005).
 //
 // What it reads, and the provenance each metric names (the METRICS legend below):
 //   gate and lens rounds   the column-0 reader of the sprint-retrospective skill (Review cost per PR, #138),
-//                          ported here and held to the skill's jq by a parity fixture: a trusted author
-//                          (OWNER, MEMBER, COLLABORATOR), a line opening with the envelope at column 0,
+//                          ported here; a parity fixture compares its figures with the skill's jq: a trusted
+//                          author (OWNER, MEMBER, COLLABORATOR), a line opening with the envelope at column 0,
 //                          outside a fenced block; a comment counts once and a gatekeeper line wins.
-//   a round's literal      the line right after the envelope line, compared whole to a closed set; any other
-//                          text there is OTHER. Prose further down the comment is never read, so a verdict
-//                          that discusses REQUEST-CHANGES under APPROVE-AND-MERGE is not a reversal.
+//   a round's literal      read from the strict header of .github/scripts/review-status.js only: the gate
+//                          envelope `<!-- gatekeeper-verdict: quality-assurance -->` as the comment's FIRST
+//                          line, then the literal on line 2 and `head: <SHA>` on line 3. The literal is
+//                          compared whole to a closed set (anything else is OTHER); a round without that
+//                          header is MALFORMED. Prose below the header is never read, so a verdict that
+//                          discusses REQUEST-CHANGES under APPROVE-AND-MERGE is not a reversal.
+//   a lens round's state   the strict lens header: the envelope as the first line, `commit: <SHA>` on line 2,
+//                          and line 3 exactly `the lens is CLOSED` (CLOSED) or anything else (OPEN);
+//                          MALFORMED when lines 1 and 2 are not that header.
 //   reversals              the gate rounds whose literal is REQUEST-CHANGES.
 //   merge reverts          commits in REF's history whose message says "This reverts commit <merge commit>";
 //                          null when the merge commit is not in that history (unknown, never a false 0).
-//   reopened Issues        the Issue's own "reopened" events, read from the tracker's event list.
+//   reopened Issues        null, with reopened_source "unavailable": a reopen is visible only in the Issue's
+//                          event timeline, which `gh issue view --json` does not expose and `gh api` is not
+//                          called. Unknown, never a false 0.
 //   owner authorizations   `authorization: <URL>` lines at column 0 of the gate rounds; only a URL to a
 //                          comment on this repository's Issues or PRs is kept, any other is counted.
 //   usage                  the worklog skill's events (<!-- worklog-event:v1 --> and a json fence) on the
 //                          Issues a PR references, from trusted authors, summed; coverage is complete, partial
 //                          or none, never a silent 0.
 // Which Issues a PR references: the quality-assurance brief's anchored selector (Refs, closes, fixes or
-// resolves #N at a line start, leading backtick, * or _ allowed) united with the forge's closing set.
+// resolves #N at a line start, leading backtick, * or _ allowed) united with the forge's closing set, kept
+// only where the forge names this repository.
 //
 // Exit codes: 0 the report was printed; 1 a listing reached its limit, so the set would be truncated and
 // nothing is printed; 2 a usage error, or gh or git failed. node: modules only, plus src/lib/gh.js.
@@ -40,6 +53,7 @@ import { toolRunner } from '../../src/lib/gh.js';
 export const SCHEMA = 'mhw-effectiveness-report:v1';
 export const LIMIT = 1000;
 export const GATE_ENVELOPE = '<!-- gatekeeper-verdict';
+export const GATE_HEADER = '<!-- gatekeeper-verdict: quality-assurance -->';
 export const LENS_ENVELOPE = '<!-- harness-lead-verdict';
 export const WORKLOG_MARKER = '<!-- worklog-event:v1 -->';
 export const TRUSTED = Object.freeze(['OWNER', 'MEMBER', 'COLLABORATOR']);
@@ -59,7 +73,8 @@ export const METRICS = Object.freeze({
   ceiling_h: { source: 'gate-or-lens-marker', class: 'model-cross-context' },
   gaps_h: { source: 'gate-or-lens-marker', class: 'model-cross-context' },
   merge_reverts: { source: 'git', class: 'objective' },
-  reopened: { source: 'tracker-event', class: 'objective' },
+  reopened: { source: 'unavailable', class: 'objective' },
+  reopened_source: { source: 'unavailable', class: 'objective' },
   owner_authorization_urls: { source: 'owner-comment', class: 'human' },
   owner_authorization_unrecognised: { source: 'owner-comment', class: 'human' },
   usage: { source: 'worklog-usage', class: 'self-reported' },
@@ -67,12 +82,17 @@ export const METRICS = Object.freeze({
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
-const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+const REPO = /^[\w.-]+\/[\w.-]+$/;
+const SHA = /^[0-9a-f]{40}$/;
 const FENCE = /^ {0,3}(```|~~~)/;
-const REFERENCE = /^[`*_]*(?:refs?|close[sd]?|fix(?:e[sd])?|resolve[sd]?) #([0-9]+)/gim;
+const REFERENCE = /^[`*_]*(?:refs?|close[sd]?|fix(?:e[sd])?|resolve[sd]?) #(\d+)/gim;
 const REVERT = /This reverts commit ([0-9a-f]{40})/g;
+const HEAD_LINE = /^head: [0-9a-f]{40}$/;
+const COMMIT_LINE = /^commit: [0-9a-f]{40}$/;
+const LENS_HEADER = /^<!-- harness-lead-verdict: (?:(?!-->)[^\n])* -->$/;
 const ISSUE_STATES = Object.freeze(['OPEN', 'CLOSED']);
 const STATE_REASONS = Object.freeze(['COMPLETED', 'NOT_PLANNED', 'REOPENED', 'DUPLICATE']);
+const ARG_NAMES = new Set(['repo', 'since', 'until', 'git', 'ref']);
 
 export class UsageError extends Error {}
 export class ToolError extends Error {}
@@ -90,6 +110,10 @@ const jqRound = (x) => Math.sign(x) * Math.round(Math.abs(x));
 const seconds = (t) => Math.floor(Date.parse(t) / 1000);
 /** Hours rounded to two decimals, as the skill's reader rounds them. @param {number} s */
 const hours = (s) => jqRound(s / 36) / 100;
+/** Code-unit order, so the output never depends on a locale. @param {string} a @param {string} b */
+const byCodeUnit = (a, b) => (a < b ? -1 : Number(a > b));
+/** @param {string} l */
+const noCR = (l) => (l.endsWith('\r') ? l.slice(0, -1) : l);
 
 /**
  * The index of the first line opening with envelope at column 0, outside a fenced block, or -1. The column-0
@@ -107,31 +131,37 @@ export function envelopeLine(body, envelope) {
 }
 
 /**
- * The lines from the envelope line on, each with only a CRLF's CR removed.
- * @param {string} body @param {number} at
- */
-const linesFrom = (body, at) => body.split('\n').slice(at).map((l) => (l.endsWith('\r') ? l.slice(0, -1) : l));
-
-/**
  * One comment as a round: a gate round, a lens round, or null. A gatekeeper line wins.
  * @param {unknown} comment
- * @returns {null | { kind: 'gate' | 'lens', at: number, lines: string[] }}
+ * @returns {null | { kind: 'gate' | 'lens', header: string[] }}
  */
 export function round(comment) {
   if (!trusted(comment)) return null;
   const body = bodyOf(comment);
-  const gate = envelopeLine(body, GATE_ENVELOPE);
-  if (gate >= 0) return { kind: 'gate', at: gate, lines: linesFrom(body, gate) };
-  const lens = envelopeLine(body, LENS_ENVELOPE);
-  if (lens >= 0) return { kind: 'lens', at: lens, lines: linesFrom(body, lens) };
+  const header = body.split('\n').slice(0, 3).map(noCR);
+  if (envelopeLine(body, GATE_ENVELOPE) >= 0) return { kind: 'gate', header };
+  if (envelopeLine(body, LENS_ENVELOPE) >= 0) return { kind: 'lens', header };
   return null;
 }
 
-/** The gate literal: the envelope's second line only, compared whole. @param {string[]} lines */
-export const gateLiteral = (lines) => (GATE_LITERALS.includes(lines[1] ?? '') ? /** @type {string} */ (lines[1]) : 'OTHER');
+/**
+ * The gate literal, from the strict header only: the envelope as line 1, the literal on line 2, head on line 3.
+ * @param {string[]} header
+ */
+export function gateLiteral(header) {
+  if (header[0] !== GATE_HEADER || !HEAD_LINE.test(header[2] ?? '')) return 'MALFORMED';
+  const literal = header[1] ?? '';
+  return GATE_LITERALS.includes(literal) ? literal : 'OTHER';
+}
 
-/** The lens state: line 3 of the strict lens header (envelope, commit, state). @param {string[]} lines */
-export const lensState = (lines) => ((lines[2] ?? '') === LENS_CLOSED ? 'CLOSED' : 'OPEN');
+/**
+ * The lens state, from the strict header only: the envelope as line 1, commit on line 2, the state on line 3.
+ * @param {string[]} header
+ */
+export function lensState(header) {
+  if (!LENS_HEADER.test(header[0] ?? '') || !COMMIT_LINE.test(header[1] ?? '')) return 'MALFORMED';
+  return header[2] === LENS_CLOSED ? 'CLOSED' : 'OPEN';
+}
 
 /**
  * `authorization:` lines at column 0, outside a fence, in one gate round's body.
@@ -139,21 +169,21 @@ export const lensState = (lines) => ((lines[2] ?? '') === LENS_CLOSED ? 'CLOSED'
  * @returns {{ urls: string[], unrecognised: number }}
  */
 export function authorizations(body, repo) {
-  const own = new RegExp('^https://github\\.com/' + repo.replace(/[.]/g, '\\.') + '/(?:issues|pull)/[1-9][0-9]*#issuecomment-[1-9][0-9]*$');
+  const prefix = 'https://github.com/' + repo + '/';
+  const tail = /^(?:issues|pull)\/[1-9]\d*#issuecomment-[1-9]\d*$/;
   /** @type {string[]} */
   const urls = [];
   let unrecognised = 0;
   let fenced = false;
   for (const raw of body.split('\n')) {
-    const line = raw.endsWith('\r') ? raw.slice(0, -1) : raw;
+    const line = noCR(raw);
     if (FENCE.test(line)) {
       fenced = !fenced;
-      continue;
+    } else if (!fenced && line.startsWith('authorization:')) {
+      const token = line.slice('authorization:'.length).trim().split(/\s/)[0] || '';
+      if (token.startsWith(prefix) && tail.test(token.slice(prefix.length))) urls.push(token);
+      else unrecognised++;
     }
-    if (fenced || !line.startsWith('authorization:')) continue;
-    const token = line.slice('authorization:'.length).trim().split(/\s/)[0] || '';
-    if (own.test(token)) urls.push(token);
-    else unrecognised++;
   }
   return { urls, unrecognised };
 }
@@ -165,12 +195,11 @@ export function authorizations(body, repo) {
  */
 export function reviewFigures(pr, repo) {
   const t0 = seconds(pr.createdAt);
-  /** @type {{ kind: string, t: number, lines: string[], body: string }[]} */
+  /** @type {{ kind: string, t: number, header: string[], body: string }[]} */
   const marks = [];
   for (const c of pr.comments || []) {
     const r = round(c);
-    if (!r) continue;
-    marks.push({ kind: r.kind, t: seconds(/** @type {any} */ (c).createdAt), lines: r.lines, body: bodyOf(c) });
+    if (r) marks.push({ kind: r.kind, t: seconds(/** @type {any} */ (c).createdAt), header: r.header, body: bodyOf(c) });
   }
   const gates = marks.filter((m) => m.kind === 'gate');
   const lenses = marks.filter((m) => m.kind === 'lens');
@@ -183,28 +212,41 @@ export function reviewFigures(pr, repo) {
     urls.push(...a.urls);
     unrecognised += a.unrecognised;
   }
-  const literals = gates.map((g) => gateLiteral(g.lines));
+  const literals = gates.map((g) => gateLiteral(g.header));
+  const last = marks.at(-1);
   return {
     gate_rounds: gates.length,
     lens_rounds: lenses.length,
     gate_literals: literals,
-    lens_states: lenses.map((l) => lensState(l.lines)),
+    lens_states: lenses.map((l) => lensState(l.header)),
     reversals: literals.filter((l) => l === 'REQUEST-CHANGES').length,
-    ceiling_h: marks.length === 0 ? null : hours(marks[marks.length - 1].t - t0),
+    ceiling_h: last ? hours(last.t - t0) : null,
     gaps_h: times.slice(1).map((t, i) => hours(t - times[i])),
-    owner_authorization_urls: [...new Set(urls)].sort(),
+    owner_authorization_urls: [...new Set(urls)].sort(byCodeUnit),
     owner_authorization_unrecognised: unrecognised,
   };
 }
 
 /**
- * The Issues a PR references: the anchored selector united with the forge's closing set.
- * @param {string} body @param {unknown[]} closing @param {number} self
+ * Whether a closing reference names this repository: by its repository object, or by its URL when the forge
+ * gave none.
+ * @param {Record<string, any>} c @param {string} repo
  */
-export function referencedIssues(body, closing, self) {
+function ownReference(c, repo) {
+  const r = c.repository;
+  if (isDict(r) && isDict(r.owner)) return (String(r.owner.login) + '/' + String(r.name)).toLowerCase() === repo.toLowerCase();
+  return typeof c.url === 'string' && c.url.toLowerCase().startsWith(('https://github.com/' + repo + '/issues/').toLowerCase());
+}
+
+/**
+ * The Issues a PR references: the anchored selector united with the forge's closing set (this repository's
+ * entries only).
+ * @param {string} body @param {unknown[]} closing @param {number} self @param {string} repo
+ */
+export function referencedIssues(body, closing, self, repo) {
   const found = new Set();
   for (const m of (body || '').matchAll(REFERENCE)) found.add(Number(m[1]));
-  for (const c of closing || []) if (isDict(c) && Number.isInteger(c.number)) found.add(c.number);
+  for (const c of closing || []) if (isDict(c) && Number.isInteger(c.number) && ownReference(c, repo)) found.add(c.number);
   found.delete(self);
   return [...found].sort((a, b) => a - b);
 }
@@ -246,8 +288,8 @@ export function usageSum(perIssue) {
   const native = records.filter((u) => u.usage_provenance === 'native');
   /** @param {string} k */
   const sum = (k) => {
-    const v = records.map((u) => count(u[k])).filter((x) => x !== null);
-    return v.length ? /** @type {number[]} */ (v).reduce((a, b) => a + b, 0) : null;
+    const v = /** @type {number[]} */ (records.map((u) => count(u[k])).filter((x) => x !== null));
+    return v.length ? v.reduce((a, b) => a + b, 0) : null;
   };
   let coverage = 'complete';
   if (records.length === 0) coverage = 'none';
@@ -272,7 +314,7 @@ export function revertMap(log) {
   const reverted = new Map();
   for (const record of log.split('\x1e')) {
     const [sha, message] = record.replace(/^\n/, '').split('\x00');
-    if (!/^[0-9a-f]{40}$/.test(sha || '')) continue;
+    if (!SHA.test(sha || '')) continue;
     commits.add(sha);
     for (const m of (message || '').matchAll(REVERT)) reverted.set(m[1], (reverted.get(m[1]) || 0) + 1);
   }
@@ -280,7 +322,10 @@ export function revertMap(log) {
 }
 
 /** @param {unknown} v @param {readonly string[]} set */
-const oneOf = (v, set) => (v === null || v === undefined ? null : set.includes(String(v)) ? String(v) : 'OTHER');
+function oneOf(v, set) {
+  if (typeof v !== 'string') return null;
+  return set.includes(v) ? v : 'OTHER';
+}
 /** @param {unknown} v */
 const stamp = (v) => (typeof v === 'string' && TIMESTAMP.test(v) ? v : null);
 
@@ -291,16 +336,15 @@ const stamp = (v) => (typeof v === 'string' && TIMESTAMP.test(v) ? v : null);
 export function parseArgs(argv, cwd) {
   /** @type {Record<string, string>} */
   const o = { git: cwd, ref: 'HEAD' };
-  const names = ['repo', 'since', 'until', 'git', 'ref'];
   for (let i = 0; i < argv.length; i++) {
-    const m = /^--([a-z]+)(?:=([\s\S]*))?$/.exec(argv[i]);
-    if (!m || !names.includes(m[1])) throw new UsageError('unknown argument: ' + argv[i]);
-    let value = m[2];
-    if (value === undefined) {
+    const m = /^--([a-z]+)(=[\s\S]*)?$/.exec(argv[i]);
+    if (!m || !ARG_NAMES.has(m[1])) throw new UsageError('unknown argument: ' + argv[i]);
+    if (m[2]) {
+      o[m[1]] = m[2].slice(1);
+    } else {
       if (i + 1 >= argv.length) throw new UsageError('--' + m[1] + ' needs a value');
-      value = argv[++i];
+      o[m[1]] = argv[++i];
     }
-    o[m[1]] = value;
   }
   if (!REPO.test(o.repo || '')) throw new UsageError('--repo=OWNER/REPO is required');
   for (const k of ['since', 'until']) {
@@ -314,6 +358,7 @@ export function parseArgs(argv, cwd) {
 /**
  * @typedef {{ code: number, stdout: string, stderr: string, error?: Error }} ToolResult
  * @typedef {(tool: string, args: string[]) => ToolResult} Runner
+ * @typedef {{ repo: string, since: string, until: string, git: string, ref: string }} Options
  */
 
 /** @param {Runner} run @param {string} tool @param {string[]} args */
@@ -323,14 +368,14 @@ function call(run, tool, args) {
   return r.stdout;
 }
 /** @param {Runner} run @param {string[]} args */
-const ghJson = (run, args) => {
+function ghJson(run, args) {
   const text = call(run, 'gh', args);
   try {
     return JSON.parse(text);
   } catch {
     throw new ToolError('gh ' + args.slice(0, 2).join(' ') + ' did not print JSON');
   }
-};
+}
 
 /** Numbers from a listing, refusing a truncated one. @param {unknown} list @param {string} what */
 function numbers(list, what) {
@@ -339,74 +384,75 @@ function numbers(list, what) {
   return list.map((x) => (isDict(x) ? x.number : null)).filter((n) => Number.isInteger(n) && n > 0).sort((a, b) => a - b);
 }
 
+/** The history of REF: its commit, and the reverts in it. @param {Options} o @param {Runner} run */
+function readHistory(o, run) {
+  const head = call(run, 'git', ['-C', o.git, 'rev-parse', '--verify', o.ref + '^{commit}']).trim();
+  if (!SHA.test(head)) throw new ToolError('git rev-parse did not name a commit');
+  return { head, ...revertMap(call(run, 'git', ['-C', o.git, 'log', '--format=%H%x00%B%x1e', head])) };
+}
+
+/** One merged PR. @param {Options} o @param {Runner} run @param {number} n */
+function readPr(o, run, n) {
+  const pr = ghJson(run, ['pr', 'view', String(n), '--repo', o.repo, '--json',
+    'number,createdAt,mergedAt,mergeCommit,body,closingIssuesReferences,comments']);
+  if (!isDict(pr) || !stamp(pr.createdAt)) throw new ToolError('gh pr view ' + n + ' did not print a pull request');
+  const merge = isDict(pr.mergeCommit) && SHA.test(pr.mergeCommit.oid || '') ? pr.mergeCommit.oid : null;
+  const body = typeof pr.body === 'string' ? pr.body : '';
+  return { n, pr, merge, issues: referencedIssues(body, pr.closingIssuesReferences, n, o.repo) };
+}
+
+/**
+ * One Issue. A number a PR references that is not a readable Issue (a PR, a deleted Issue) is unreadable:
+ * unknown, never 0. An Issue closed in the window that cannot be read stops the report.
+ * @param {Options} o @param {Runner} run @param {number} n @param {boolean} inWindow
+ */
+function readIssue(o, run, n, inWindow) {
+  const url = 'https://github.com/' + o.repo + '/issues/' + n;
+  const view = run('gh', ['issue', 'view', String(n), '--repo', o.repo, '--json', 'number,state,stateReason,closedAt,comments']);
+  let data = null;
+  if (!view.error && view.code === 0) {
+    try {
+      data = JSON.parse(view.stdout);
+    } catch {
+      data = null;
+    }
+  }
+  if (!isDict(data)) {
+    if (inWindow) throw new ToolError('gh issue view ' + n + ' failed');
+    return { records: null,
+      entry: { number: n, url, readable: false, closed_in_window: false, state: null, state_reason: null, closed_at: null } };
+  }
+  return { records: usageRecords(Array.isArray(data.comments) ? data.comments : []),
+    entry: { number: n, url, readable: true, closed_in_window: inWindow, state: oneOf(data.state, ISSUE_STATES),
+      state_reason: oneOf(data.stateReason, STATE_REASONS), closed_at: stamp(data.closedAt) } };
+}
+
 /**
  * The report. Read-only: every call is a read.
- * @param {{ repo: string, since: string, until: string, git: string, ref: string }} o @param {Runner} run
+ * @param {Options} o @param {Runner} run
  */
 export function report(o, run) {
   const window = o.since + '..' + o.until;
-  const head = call(run, 'git', ['-C', o.git, 'rev-parse', '--verify', o.ref + '^{commit}']).trim();
-  if (!/^[0-9a-f]{40}$/.test(head)) throw new ToolError('git rev-parse did not name a commit');
-  const history = revertMap(call(run, 'git', ['-C', o.git, 'log', '--format=%H%x00%B%x1e', head]));
-
+  const history = readHistory(o, run);
   const prNumbers = numbers(ghJson(run, ['pr', 'list', '--repo', o.repo, '--state', 'merged', '--search', 'merged:' + window,
     '--limit', String(LIMIT), '--json', 'number']), 'gh pr list');
-  const closedNumbers = numbers(ghJson(run, ['issue', 'list', '--repo', o.repo, '--state', 'closed', '--search', 'closed:' + window,
-    '--limit', String(LIMIT), '--json', 'number']), 'gh issue list');
-
-  const prs = prNumbers.map((n) => {
-    const pr = ghJson(run, ['pr', 'view', String(n), '--repo', o.repo, '--json',
-      'number,createdAt,mergedAt,mergeCommit,body,closingIssuesReferences,comments']);
-    if (!isDict(pr) || !stamp(pr.createdAt)) throw new ToolError('gh pr view ' + n + ' did not print a pull request');
-    const merge = isDict(pr.mergeCommit) && /^[0-9a-f]{40}$/.test(pr.mergeCommit.oid || '') ? pr.mergeCommit.oid : null;
-    return { n, pr, merge, issues: referencedIssues(typeof pr.body === 'string' ? pr.body : '', pr.closingIssuesReferences, n) };
-  });
-
-  const issueSet = new Set(closedNumbers);
+  const closed = new Set(numbers(ghJson(run, ['issue', 'list', '--repo', o.repo, '--state', 'closed', '--search', 'closed:' + window,
+    '--limit', String(LIMIT), '--json', 'number']), 'gh issue list'));
+  const prs = prNumbers.map((n) => readPr(o, run, n));
+  const issueSet = new Set(closed);
   for (const p of prs) for (const i of p.issues) issueSet.add(i);
-  const closed = new Set(closedNumbers);
-  /** @type {Map<number, { readable: boolean, entry: Record<string, any>, records: Record<string, any>[] | null, reopened: number | null }>} */
-  const issues = new Map();
-  for (const n of [...issueSet].sort((a, b) => a - b)) {
-    const url = 'https://github.com/' + o.repo + '/issues/' + n;
-    const view = run('gh', ['issue', 'view', String(n), '--repo', o.repo, '--json', 'number,state,stateReason,closedAt,comments']);
-    let data = null;
-    if (!view.error && view.code === 0) {
-      try {
-        data = JSON.parse(view.stdout);
-      } catch {
-        data = null;
-      }
-    }
-    if (!isDict(data)) {
-      // A number a PR references that is not a readable Issue (a PR, a deleted Issue): unknown, never 0.
-      if (closed.has(n)) throw new ToolError('gh issue view ' + n + ' failed');
-      issues.set(n, { readable: false, records: null, reopened: null,
-        entry: { number: n, url, readable: false, closed_in_window: false, state: null, state_reason: null, closed_at: null } });
-      continue;
-    }
-    const pages = call(run, 'gh', ['api', 'repos/' + o.repo + '/issues/' + n + '/events', '--paginate', '--jq',
-      '[.[] | select(.event == "reopened")] | length']);
-    const reopened = pages.split('\n').filter((l) => l.trim() !== '').reduce((a, l) => {
-      const v = Number(l.trim());
-      if (!Number.isInteger(v) || v < 0) throw new ToolError('gh api issue events did not print a count');
-      return a + v;
-    }, 0);
-    issues.set(n, { readable: true, records: usageRecords(Array.isArray(data.comments) ? data.comments : []), reopened,
-      entry: { number: n, url, readable: true, closed_in_window: closed.has(n), state: oneOf(data.state, ISSUE_STATES),
-        state_reason: oneOf(data.stateReason, STATE_REASONS), closed_at: stamp(data.closedAt) } });
-  }
+  const issues = new Map([...issueSet].sort((a, b) => a - b).map((n) => [n, readIssue(o, run, n, closed.has(n))]));
 
   return {
     schema: SCHEMA,
     repo: o.repo,
     window: { since: o.since, until: o.until },
-    git: { commit: head },
+    git: { commit: history.head },
     metrics: METRICS,
     not_counted: NOT_COUNTED,
     pull_requests: prs.map(({ n, pr, merge, issues: refs }) => {
-      const linked = refs.map((i) => /** @type {any} */ (issues.get(i)));
       const review = reviewFigures({ createdAt: pr.createdAt, comments: Array.isArray(pr.comments) ? pr.comments : [] }, o.repo);
+      const reverts = merge && history.commits.has(merge) ? history.reverted.get(merge) || 0 : null;
       return {
         number: n,
         url: 'https://github.com/' + o.repo + '/pull/' + n,
@@ -422,22 +468,33 @@ export function report(o, run) {
           reversals: review.reversals,
           ceiling_h: review.ceiling_h,
           gaps_h: review.gaps_h,
-          merge_reverts: merge && history.commits.has(merge) ? history.reverted.get(merge) || 0 : null,
-          reopened: linked.some((i) => i.reopened === null) ? null : linked.reduce((a, i) => a + i.reopened, 0),
+          merge_reverts: reverts,
+          reopened: null,
+          reopened_source: 'unavailable',
           owner_authorization_urls: review.owner_authorization_urls,
           owner_authorization_unrecognised: review.owner_authorization_unrecognised,
-          usage: usageSum(linked.map((i) => i.records)),
+          usage: usageSum(refs.map((i) => /** @type {any} */ (issues.get(i)).records)),
         },
       };
     }),
     issues: [...issues.values()].map((i) => ({
       ...i.entry,
-      metrics: { reopened: i.reopened, usage: usageSum([i.records]) },
+      metrics: { reopened: null, reopened_source: 'unavailable', usage: usageSum([i.records]) },
     })),
   };
 }
 
-export const USAGE = 'usage: node method/scripts/effectiveness-report.js --repo=OWNER/REPO --since=YYYY-MM-DD --until=YYYY-MM-DD [--git=DIR] [--ref=REF]';
+export const USAGE = [
+  'usage: node method/scripts/effectiveness-report.js --repo=OWNER/REPO --since=YYYY-MM-DD --until=YYYY-MM-DD [--git=DIR] [--ref=REF]',
+  '',
+  'Prints one JSON document on stdout: per merged PR in the window, the gate and lens rounds, their literals and',
+  'states, reversals, merge reverts in REF (default HEAD) of the clone DIR (default the current directory),',
+  'owner authorization URLs and the summed worklog usage, each metric naming its provenance.',
+  'Read-only: it runs gh pr list|view, gh issue list|view, git rev-parse and git log, never gh api, and writes',
+  'nothing to the tracker or to a file. No comment or body text is printed.',
+  'Exit codes: 0 printed; 1 a listing reached its limit of ' + LIMIT + ' (nothing printed; narrow the window);',
+  '2 a usage error, or gh or git failed.',
+].join('\n');
 
 /**
  * @param {string[]} argv @param {Record<string, string | undefined>} env

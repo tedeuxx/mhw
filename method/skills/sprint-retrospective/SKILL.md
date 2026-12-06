@@ -359,12 +359,16 @@ is what keeps the quote out.
 
 **The same reader, in Node, behind the effectiveness report (mhw#552).** In the workstation repository,
 `method/scripts/effectiveness-report.js` ports this filter and extends it into a read-only, per-PR JSON
-report over a window: rounds, each round's verdict literal (the envelope's next line only, so
-`REQUEST-CHANGES` in prose is never a reversal), merge reverts from git, reopened Issues, owner
-authorization URLs and the summed worklog `usage`, each metric naming its provenance. Its test runs this
-command's jq, read out of this file, on the same calibration fixture and requires the same four figures,
-so an edit to the filter above that is not made in the port goes red there. It is a script, not an `mhw`
-subcommand: the CLI only distributes.
+report over a window: rounds, each round's verdict literal (from the strict verdict header only, so
+`REQUEST-CHANGES` in prose is never a reversal), merge reverts from git, owner authorization URLs and the
+summed worklog `usage`, each metric naming its provenance. Reopened Issues are reported as unknown: the
+script does not call `gh api`, and no other read exposes a reopen. Its test runs this command's jq, read
+out of this file, on a fixture built from the calibration described above, and compares the port's four
+figures with the jq's. The fixture adds a `CONTRIBUTOR` author, a `~~~` fence and an indented fence, so a
+widened trusted set or a narrowed fence pattern, on either side, changes a figure and goes red. That holds
+where `jq` is installed; without it the comparison is skipped locally and fails in CI. Evidence level:
+*written and tested* against synthetic data. It is a script, not an `mhw` subcommand: the CLI only
+distributes.
 
 **Read the ceiling as work plus waiting, never as effort.** A gap holds the build, the review, the
 author's next push and any time nobody was working. It bounds review time from above; it does not
