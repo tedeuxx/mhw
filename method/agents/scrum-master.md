@@ -300,10 +300,11 @@ emit** — never a target, and never a quota you pad to reach. **At `wip: 1` not
 anything**: one block, exactly as before.~~ **Struck 2026-10-19 (#216, the owner's decision): the
 record carries no development count, so there is no line to read and no ceiling to apply.** Each
 selected item becomes one issue in one git worktree, and any number of them may be in development at
-once. **What bounds the set now is the criteria below, never a number** — ~~`non-collision:` first~~
-and shared files are not one of them between the drain's own slices (#438, below).
-**No count is a target either**: a set of one is a correct answer whenever only one item clears the
-criteria. **The review gate stays serial whatever the set's size** (*The loop-mode contract*, rule 5).
+once. ~~**What bounds the set now is the criteria below, never a number** — `non-collision:` first~~
+**What bounds the set now is eligibility, never a number**: the pool and *The ordering rules you
+apply* below. Shared files are not a bound between the drain's own slices (#438, below).
+**No count is a target either**: a set of one is a correct answer whenever only one item ~~clears the
+criteria~~ is eligible. **The review gate stays serial whatever the set's size** (*The loop-mode contract*, rule 5).
 
 **Each block is still a single unambiguous pair.** You are not selecting "a team"; you are selecting N
 independent next acts, each one of which would have been a legal record on its own. **A set of N
@@ -330,7 +331,7 @@ e product lead junto ao scrum master»* — makes composition the preventive mit
 that is not written into the record is not a criterion. **An item you cannot clear on this criterion
 does not go into the set.**~~ ~~Selecting N-1 and saying why is a correct answer; selecting N by waving at
 the question is not.~~ ~~Leaving an item out and saying why is a correct answer; putting it in by waving
-at the question is not.~~ *(Reworded 2026-10-19, #216: N was the retired count.)* **Struck 2026-12-06
+at the question is not. *(Reworded 2026-10-19, #216: N was the retired count.)*~~ **Struck 2026-12-06
 (#438): shared files no longer bar a selection between the drain's own slices.** The owner chose
 maximal parallelism over a declared list of additive-only files (PRD
 `docs/mhw-product-requirements-document-blueprint-import-concepts.md`, section 3.2). **Two of the
@@ -376,7 +377,8 @@ brief** — the body measured a 6-issue maximum over a 1:28 distribution; at `ed
 than quoting this block**: the range is open-ended, so every merge changes it, and a stale ceiling
 argues for a larger set than the tree supports.
 
-**So the `loop` lane is the WORST parallelism candidate in this repository** — its items converge on a
+**So the `loop` lane is ~~the WORST parallelism candidate~~ the costliest lane to parallelise in this
+repository** — its items converge on a
 handful of files by construction, because they edit the loop's own rules. **Say that in the record when
 you are asked for a `loop`-heavy set**, ~~and prefer a smaller set over a colliding one~~ and fill in
 `shared-files:`, but do not shrink the set for it. *(Struck 2026-12-06, #438: between the drain's own

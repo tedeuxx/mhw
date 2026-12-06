@@ -439,12 +439,16 @@ that reads *"it becomes a prompt"* does not fire under autonomy.**
 
 ## Between dispatch and verdict
 
-While a reviewer runs, **begin the next non-overlapping slice**. Do not end a turn with the next
-action merely named — naming it and doing it are indistinguishable from outside, and a turn that ends
-on a description reads as a stall.
+While a reviewer runs, ~~**begin the next non-overlapping slice**~~ **begin the next slice: any
+eligible Issue that is not the same Issue and not the merge request in review**, whatever files it
+shares (#438). Do not end a turn with the next action merely named — naming it and doing it are
+indistinguishable from outside, and a turn that ends on a description reads as a stall.
 
-If there is genuinely nothing disjoint to start, say so. *"Waiting on X, nothing disjoint in the
-queue"* is honest status; silence is indistinguishable from being stuck.
+If there is genuinely nothing to start, say so. ~~*"Waiting on X, nothing disjoint in the
+queue"*~~ *"Waiting on X, no other eligible Issue in the queue"* is honest status; silence is
+indistinguishable from being stuck. *(Struck 2026-12-06, #438: "non-overlapping" and "disjoint" held
+back slices that share a file; a shared file no longer bars a slice, and the later merge request
+merges its base.)*
 
 ## Reporting
 
