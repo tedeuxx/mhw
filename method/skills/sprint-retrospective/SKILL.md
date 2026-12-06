@@ -372,8 +372,8 @@ distributes.
 
 **Its aggregate, in a versioned file (mhw#555).** `method/scripts/effectiveness-aggregate.js` reduces that
 report to one file, `docs/effectiveness/<since>_<until>.json` in the workstation repository: counts, sums,
-medians, closed enums, dates and PR numbers, with no URL and no comment text, and the same provenance
-legend. It runs the report in process or reads a saved one, writes nothing to the tracker, and writes the
+medians, closed enums, dates and PR numbers, with no URL and no comment text, and a provenance legend
+keyed per group of figures, with one group added for Issues. It runs the report in process or reads a saved one, writes nothing to the tracker, and writes the
 same bytes on a re-run over the same report. When a retrospective wants the window's review cost in one
 place, generate the file for the iteration's dates and read it; the raw figures stay on the tracker.
 Evidence level: *written and tested* against synthetic data.

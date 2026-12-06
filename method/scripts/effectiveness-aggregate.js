@@ -3,21 +3,25 @@
 // tracker as the source; the aggregate is generated on demand into a repository file; no tracker comment is
 // written. It is a method script, not an mhw subcommand: the CLI only distributes.
 //
-//   node method/scripts/effectiveness-aggregate.js --input=REPORT.json [--out=DIR]
+//   node method/scripts/effectiveness-aggregate.js --input=REPORT.json --repo=OWNER/REPO [--out=DIR]
 //   node method/scripts/effectiveness-aggregate.js --repo=OWNER/REPO --since=YYYY-MM-DD --until=YYYY-MM-DD
 //                                                  [--git=DIR] [--ref=REF] [--out=DIR]
 //
-// The first form reads a report already printed by effectiveness-report.js. The second runs that report in
+// The first form reads a report already printed by effectiveness-report.js, and refuses it unless its repo is
+// the --repo given. The second runs that report in
 // process, with the same read-only calls (gh pr list|view, gh issue list|view, git rev-parse, git log; never
 // gh api). Either way it writes ONE file, DIR/<since>_<until>.json (DIR defaults to docs/effectiveness under
 // the current directory), prints its path, and writes nothing to the tracker.
 //
 // What the file carries: counts, sums, medians and maxima; the closed enums of the report (verdict literals,
 // lens states, Issue state reasons, usage coverage); the window's dates; the 40-character commit the history
-// was read at; the repository's OWNER/REPO; and the provenance legend. No URL, no comment text and no author
-// is carried: PRs and Issues are named by number. Every value is re-derived from a validated input field,
-// never copied as a string, and an input that is not an effectiveness report is refused whole (exit 2), so
-// free text in a malformed input cannot reach the file. No timestamp of the run is written, so a re-run over
+// was read at; the repository's OWNER/REPO; the two schema ids; and the provenance legend. No URL, no comment
+// text and no author is carried: PRs are named by number, Issues are only counted. Three strings are copied
+// from the input once their shape passes: repo (OWNER/REPO, and equal to --repo), the window's two dates
+// (real calendar dates, since not after until) and git.commit (40 hexadecimal characters). Every other value
+// is re-derived from a validated field: a count, or a member of a closed set. An input that is not an
+// effectiveness report, or holds a PR or Issue number twice, is refused whole (exit 2), so free text in a
+// malformed input cannot reach the file. No timestamp of the run is written, so a re-run over
 // the same report is byte-identical. Firewall interventions are never counted (ADR-0005).
 //
 // Exit codes: 0 the file was written; 1 the report's listing reached its limit (nothing written); 2 a usage
@@ -28,7 +32,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { toolRunner } from '../../src/lib/gh.js';
 import {
-  SCHEMA as REPORT_SCHEMA, GATE_LITERALS, NOT_COUNTED, report, parseArgs as parseReportArgs, UsageError, Truncated,
+  SCHEMA as REPORT_SCHEMA, GATE_LITERALS, NOT_COUNTED, report, parseArgs as parseReportArgs, cli, UsageError,
 } from './effectiveness-report.js';
 
 export const SCHEMA = 'mhw-effectiveness-aggregate:v1';
@@ -49,10 +53,10 @@ export const METRICS = Object.freeze({
   issues: { source: 'tracker-state', class: 'objective' },
 });
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const REPO = /^[\w.-]+\/[\w.-]+$/;
 const SHA = /^[0-9a-f]{40}$/;
 const ARG_NAMES = new Set(['input', 'out', 'repo', 'since', 'until', 'git', 'ref']);
+const REPORT_ARGS = ['repo', 'since', 'until', 'git', 'ref'];
 
 export class InputError extends Error {}
 
@@ -129,17 +133,36 @@ function sumKnown(xs) {
   return known.length ? round2(known.reduce((a, b) => a + b, 0)) : null;
 }
 
+/** A real calendar date in YYYY-MM-DD. @param {unknown} v */
+export function isDate(v) {
+  if (typeof v !== 'string') return false;
+  const t = Date.parse(v + 'T00:00:00Z');
+  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === v;
+}
+
 /**
- * The aggregate of one report. Throws InputError on anything that is not the report's shape.
- * @param {unknown} r
+ * Refuse a number held twice in one list.
+ * @template {{ number: number }} T @param {T[]} rows @param {string} what @returns {T[]}
  */
-export function aggregate(r) {
+function unique(rows, what) {
+  if (new Set(rows.map((x) => x.number)).size !== rows.length) throw bad(what + ' holds a number twice');
+  return rows;
+}
+
+/**
+ * The aggregate of one report of the repository `repo`. Throws InputError on anything that is not the
+ * report's shape, or a report of another repository.
+ * @param {unknown} r @param {string} repo
+ */
+export function aggregate(r, repo) {
   if (!isDict(r) || r.schema !== REPORT_SCHEMA) throw bad('schema');
   if (typeof r.repo !== 'string' || !REPO.test(r.repo)) throw bad('repo');
-  if (!isDict(r.window) || !DATE.test(String(r.window.since)) || !DATE.test(String(r.window.until))) throw bad('window');
+  if (r.repo !== repo) throw bad('repo is not the --repo given');
+  if (!isDict(r.window) || !isDate(r.window.since) || !isDate(r.window.until)) throw bad('window');
+  if (r.window.since > r.window.until) throw bad('window: since is after until');
   if (!isDict(r.git) || !SHA.test(String(r.git.commit))) throw bad('git.commit');
 
-  const prs = list(r.pull_requests, 'pull_requests').map((p, i) => {
+  const prs = unique(list(r.pull_requests, 'pull_requests').map((p, i) => {
     const where = 'pull_requests[' + i + ']';
     if (!isDict(p) || !isDict(p.metrics)) throw bad(where);
     const m = p.metrics;
@@ -161,8 +184,8 @@ export function aggregate(r) {
       unrecognised: count(m.owner_authorization_unrecognised, where + ' owner_authorization_unrecognised'),
       usage: usageOf(m.usage, where),
     };
-  });
-  const issues = list(r.issues, 'issues').map((x, i) => {
+  }), 'pull_requests');
+  const issues = unique(list(r.issues, 'issues').map((x, i) => {
     const where = 'issues[' + i + ']';
     if (!isDict(x) || typeof x.readable !== 'boolean' || typeof x.closed_in_window !== 'boolean' || !isDict(x.metrics)) throw bad(where);
     return {
@@ -172,7 +195,7 @@ export function aggregate(r) {
       reason: x.state_reason === null ? 'NONE' : member(x.state_reason, STATE_REASONS, where + ' state_reason'),
       usage: usageOf(x.metrics.usage, where),
     };
-  });
+  }), 'issues');
 
   const ceilings = /** @type {number[]} */ (prs.map((p) => p.ceiling_h).filter((c) => c !== null));
   const reverts = prs.map((p) => p.merge_reverts);
@@ -249,49 +272,77 @@ export const render = (agg) => JSON.stringify(agg, null, 2) + '\n';
 export const fileName = (w) => w.since + '_' + w.until + '.json';
 
 /**
- * Parse the arguments: --input and --out, or the report's own arguments plus --out.
- * @param {string[]} argv @param {string} cwd
+ * The arguments as a map, in the spaced and the attached form, each given at most once.
+ * @param {string[]} argv
  */
-export function parseArgs(argv, cwd) {
+function options(argv) {
   /** @type {Record<string, string>} */
   const o = {};
-  /** @type {string[]} */
-  const reportArgs = [];
   for (let i = 0; i < argv.length; i++) {
     const m = /^--([a-z]+)(=[\s\S]*)?$/.exec(argv[i]);
     if (!m || !ARG_NAMES.has(m[1])) throw new UsageError('unknown argument: ' + argv[i]);
-    let value;
-    if (m[2]) {
-      value = m[2].slice(1);
-    } else {
-      if (i + 1 >= argv.length) throw new UsageError('--' + m[1] + ' needs a value');
-      value = argv[++i];
-    }
     if (m[1] in o) throw new UsageError('--' + m[1] + ' is given twice');
-    o[m[1]] = value;
-    if (m[1] !== 'input' && m[1] !== 'out') reportArgs.push('--' + m[1] + '=' + value);
+    if (m[2]) o[m[1]] = m[2].slice(1);
+    else if (i + 1 < argv.length) o[m[1]] = argv[++i];
+    else throw new UsageError('--' + m[1] + ' needs a value');
   }
-  if (o.out !== undefined && !o.out) throw new UsageError('--out names a directory');
+  return o;
+}
+
+/**
+ * Parse the arguments: --input, --repo and --out, or the report's own arguments plus --out.
+ * @param {string[]} argv @param {string} cwd
+ */
+export function parseArgs(argv, cwd) {
+  const o = options(argv);
+  if (o.out === '') throw new UsageError('--out names a directory');
   const out = path.resolve(cwd, o.out || path.join('docs', 'effectiveness'));
-  if (o.input !== undefined) {
-    if (reportArgs.length) throw new UsageError('--input reads a saved report; the report arguments run one, not both');
-    if (!o.input) throw new UsageError('--input names a file');
-    return { input: path.resolve(cwd, o.input), out, report: null };
+  if (o.input === undefined) {
+    const ro = parseReportArgs(REPORT_ARGS.filter((k) => k in o).map((k) => '--' + k + '=' + o[k]), cwd);
+    return { input: null, repo: ro.repo, out, report: ro };
   }
-  return { input: null, out, report: parseReportArgs(reportArgs, cwd) };
+  if (!o.input) throw new UsageError('--input names a file');
+  if (['since', 'until', 'git', 'ref'].some((k) => k in o)) {
+    throw new UsageError('--input reads a saved report; --since, --until, --git and --ref run one, not both');
+  }
+  if (!REPO.test(o.repo || '')) throw new UsageError('--input needs --repo=OWNER/REPO, the repository the report must be of');
+  return { input: path.resolve(cwd, o.input), repo: o.repo, out, report: null };
 }
 
 export const USAGE = [
-  'usage: node method/scripts/effectiveness-aggregate.js --input=REPORT.json [--out=DIR]',
+  'usage: node method/scripts/effectiveness-aggregate.js --input=REPORT.json --repo=OWNER/REPO [--out=DIR]',
   '       node method/scripts/effectiveness-aggregate.js --repo=OWNER/REPO --since=YYYY-MM-DD --until=YYYY-MM-DD',
   '                                                      [--git=DIR] [--ref=REF] [--out=DIR]',
   '',
   'Writes the aggregate of an effectiveness report to DIR/<since>_<until>.json (DIR defaults to',
-  'docs/effectiveness) and prints the path. Counts, sums, medians, enums, dates and numbers only; no URL and',
-  'no comment text. It writes nothing to the tracker; the second form runs the read-only report in process.',
+  'docs/effectiveness) and prints the path. The file holds counts, sums, medians and maxima, closed enums,',
+  'PR numbers, the two schema ids, OWNER/REPO, the window\'s dates, the commit SHA the history was read at',
+  'and the provenance legend; no URL and no comment text. It writes nothing to the tracker; the second form',
+  'runs the read-only report in process.',
   'Exit codes: 0 written; 1 the report reached its listing limit (nothing written); 2 a usage error, an input',
-  'that is not a report, or gh, git or the file system failed.',
+  'that is not a report of --repo, or gh, git or the file system failed.',
 ].join('\n');
+
+/**
+ * The report to aggregate: read from --input, or run in process.
+ * @param {ReturnType<typeof parseArgs>} o @param {Record<string, string | undefined>} env
+ * @param {import('./effectiveness-report.js').Runner | undefined} run
+ */
+function source(o, env, run) {
+  if (o.report) return report(o.report, run || toolRunner(o.report.git, env, process.platform));
+  const file = /** @type {string} */ (o.input);
+  let text;
+  try {
+    text = fs.readFileSync(file, 'utf8');
+  } catch (e) {
+    throw new InputError('cannot read ' + file + ': ' + /** @type {Error} */ (e).message);
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw bad('not JSON');
+  }
+}
 
 /**
  * @param {string[]} argv @param {Record<string, string | undefined>} env
@@ -300,46 +351,14 @@ export const USAGE = [
  * @returns {number}
  */
 export function main(argv, env, io = {}) {
-  const write = io.write || ((s) => process.stdout.write(s));
-  const error = io.error || ((s) => process.stderr.write(s));
-  if (argv.length === 1 && ['-h', '--help'].includes(argv[0])) {
-    write(USAGE + '\n');
-    return 0;
-  }
-  try {
+  return cli(argv, 'effectiveness-aggregate', USAGE, io, () => {
     const o = parseArgs(argv, io.cwd || process.cwd());
-    let source;
-    if (o.input) {
-      let text;
-      try {
-        text = fs.readFileSync(o.input, 'utf8');
-      } catch (e) {
-        throw new InputError('cannot read ' + o.input + ': ' + /** @type {Error} */ (e).message);
-      }
-      try {
-        source = JSON.parse(text);
-      } catch {
-        throw bad('not JSON');
-      }
-    } else {
-      const ro = /** @type {import('./effectiveness-report.js').Options} */ (o.report);
-      source = report(ro, io.run || toolRunner(ro.git, env, process.platform));
-    }
-    const agg = aggregate(source);
+    const agg = aggregate(source(o, env, io.run), o.repo);
     const file = path.join(o.out, fileName(agg.source.window));
     fs.mkdirSync(o.out, { recursive: true });
     fs.writeFileSync(file, render(agg));
-    write(file + '\n');
-    return 0;
-  } catch (e) {
-    const err = /** @type {Error} */ (e);
-    if (err instanceof UsageError) {
-      error('effectiveness-aggregate: ' + err.message + '\n' + USAGE + '\n');
-      return 2;
-    }
-    error('effectiveness-aggregate: ' + err.message + '\n');
-    return err instanceof Truncated ? 1 : 2;
-  }
+    return file + '\n';
+  });
 }
 
 if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
