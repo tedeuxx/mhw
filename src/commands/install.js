@@ -36,7 +36,13 @@ import { ROOT, packageVersion, packageName, npxCopy } from '../lib/package.js';
 import { npmBinary } from './update.js';
 import { targets as adminTargets, FILES as ADMIN_FILES, LEGACY as ADMIN_LEGACY } from '../lib/admin-paths.js';
 import { JOURNAL_ENV, openRun, closeRun, journaled, incompleteRun } from '../lib/journal.js';
-import { planRollback, applyRollback, recordRollback, pidAlive } from '../lib/rollback.js';
+import { planRollback, applyRollback, recordRollback, pidAlive, journalOwnerOk } from '../lib/rollback.js';
+
+/**
+ * Set by the npx copy for the installed mhw it runs with --yes, naming the run whose roll-back the owner just
+ * declined. Only that run's notice is shortened; the notice is never dropped.
+ */
+export const DECLINED_ENV = 'MHW_ROLLBACK_DECLINED';
 
 /** @typedef {import('../lib/readers/common.js').Env} Env */
 /** @typedef {import('../lib/lifecycle.js').Io} Io */
@@ -130,9 +136,11 @@ export function install(o, env, io, t = {}) {
   const asking = t.asking ?? interactive();
   // #551: a run that stopped part-way is offered for a roll-back first, before this run's own plan.
   const stopped = incompleteRun(env);
+  let declined = '';
   if (stopped) {
     const rolled = offerRollback(stopped, cmd, asking, yes, env, io, t.ask || askYes);
-    if (rolled !== null) return rolled;
+    if (typeof rolled === 'number') return rolled;
+    if (rolled === 'declined') declined = stopped.file;
   }
   const plan = installPlan(!noAdmin, !adminOnly, env, run);
   const changes = planLines(plan, harnessWords(env), !managedRoot(env) && isRoot());
@@ -156,7 +164,8 @@ export function install(o, env, io, t = {}) {
       return 1;
     }
   }
-  if (npx) return fromNpx(root, version, o, env, io, run, t.pass);
+  // The installed mhw runs with --yes: told that the owner already declined, it does not repeat the offer (A4, #647).
+  if (npx) return fromNpx(root, version, o, declined ? { ...env, [DECLINED_ENV]: declined } : env, io, run, t.pass);
   // The write journal (#550): opened after the one confirmation, before the first write; every step this run
   // starts gets its file in MHW_JOURNAL. A journal that cannot be opened is said, and the install goes on.
   const opened = openRun(env, 'install');
@@ -173,17 +182,28 @@ export function install(o, env, io, t = {}) {
 /**
  * Offer to roll back the newest run that stopped part-way (#551). It asks once, in a terminal and without
  * --yes, and only y rolls back; anything else, or no terminal, or --yes, goes on with this install, said in
- * one line, so a roll-back is never silent and never holds an install up. A run whose process is still alive
- * is not offered. The exit code of the roll-back when it ran (0 when every target verified), else null.
+ * the notice, so a roll-back is never silent and never holds an install up. Every file it would restore or
+ * remove is listed before the question. Not offered: a run whose process is still alive, and, as root, a
+ * journal root does not own. Just before it writes, it checks the run is still the newest stopped one.
  * @param {NonNullable<ReturnType<typeof incompleteRun>>} stopped @param {string} cmd @param {boolean} asking
  * @param {boolean} yes @param {Env} env @param {Io} io @param {typeof askYes} ask
- * @returns {number | null}
+ * @param {number | undefined} [uid] tests only: this process's uid
+ * @returns {number | null | 'declined'} the roll-back's exit code when it ran (0 when every target verified),
+ *   'declined' when the owner answered no, else null
  */
-export function offerRollback(stopped, cmd, asking, yes, env, io, ask) {
+export function offerRollback(stopped, cmd, asking, yes, env, io, ask, uid = process.getuid?.()) {
   heading('An earlier install stopped part-way', env, io);
   io.out('  It started ' + stopped.started + ' and recorded ' + stopped.writes + ' write(s) (journal: ' + stopped.file + ').\n');
   if (pidAlive(stopped.pid)) {
     io.out('  Its process ' + stopped.pid + ' is still running, so it is not offered for a roll-back.\n');
+    return null;
+  }
+  if (!journalOwnerOk(stopped.file, uid)) {
+    io.out('  Not offered for a roll-back: this runs as root and the journal belongs to another user; run `' + cmd + ' install` as that user.\n');
+    return null;
+  }
+  if (env[DECLINED_ENV] === stopped.file) {
+    io.out('  Not rolled back: you declined above; this install finishes it.\n');
     return null;
   }
   if (!asking || yes) {
@@ -191,31 +211,39 @@ export function offerRollback(stopped, cmd, asking, yes, env, io, ask) {
       + '. `' + cmd + ' install` in a terminal offers it; an install that runs to the end finishes it instead.\n');
     return null;
   }
-  const plan = planRollback(stopped.file);
+  const plan = planRollback(stopped.file, env);
   const n = (/** @type {string} */ a) => plan.targets.filter((x) => x.action === a).length;
   const left = plan.targets.filter((x) => x.action === 'left');
   if (!n('restore') && !n('remove') && !left.length && !plan.admin.length) {
-    // Every file it touched is as it was before: recorded as rolled back, with no write and so no question.
+    // Every file it touched has its content as before: recorded as rolled back, with no write and so no question.
     recordRollback(stopped.file, plan.targets.map((x) => ({ ...x, ok: true })));
-    io.out('  Every file it touched is already as it was before it; recorded as rolled back.\n\n');
+    io.out('  Every file it touched already has its content as before it; recorded as rolled back.\n\n');
     return null;
   }
+  const adminLine = '    LEFT     ' + plan.admin.length + ' system-wide file(s), counted, not listed: written by root with no backup; `' + cmd + ' install` brings them up to date\n';
   if (!n('restore') && !n('remove')) {
     io.out('  Nothing of it can be rolled back' + (left.length ? ' (' + left.length + ' file(s) cannot be, named below)' : '') + '; this install goes on and finishes it.\n');
     for (const x of left) io.out('    LEFT     ' + x.path + ': ' + x.why + '\n');
-    if (plan.admin.length) io.out('    LEFT     ' + plan.admin.length + ' system-wide file(s): written by root with no backup\n');
+    if (plan.admin.length) io.out(adminLine);
     return null;
   }
-  io.out('  A roll-back restores ' + n('restore') + ' file(s) from their backups and removes ' + n('remove') + ' file(s) it created;'
-    + ' each is verified by its digest afterwards.\n');
-  for (const x of left) io.out('    LEFT     ' + x.path + ': ' + x.why + '\n');
-  if (plan.admin.length) {
-    io.out('    LEFT     ' + plan.admin.length + ' system-wide file(s): written by root with no backup; `' + cmd + ' install` brings them up to date\n');
+  io.out('  A roll-back brings back the content each file had before it, from the backups, and checks each by its digest:\n');
+  for (const x of plan.targets) {
+    if (x.action === 'restore') io.out('    RESTORE  ' + x.path + '\n');
+    else if (x.action === 'remove') io.out('    REMOVE   ' + x.path + '\n');
   }
+  for (const x of left) io.out('    LEFT     ' + x.path + ': ' + x.why + '\n');
+  if (plan.admin.length) io.out(adminLine);
   io.out('\n');
   if (!ask('Press ' + styled('1', 'y', env, io) + ' to roll it back, or any other key to go on with this install:', io)) {
     io.out('Not rolled back.\n\n');
-    return null;
+    return 'declined';
+  }
+  // A newer run may have started or finished while the question was open: then this plan is stale.
+  if (incompleteRun(env)?.file !== stopped.file) {
+    io.out(styled('33;1', 'Not rolled back:', env, io) + ' another install ran while the question was open; nothing was changed.\n');
+    nextSteps(['Run `' + cmd + ' status` to see what is installed.'], env, io);
+    return 1;
   }
   heading('Rolling back the install of ' + stopped.started, env, io);
   const results = applyRollback(plan);
@@ -228,12 +256,12 @@ export function offerRollback(stopped, cmd, asking, yes, env, io, ask) {
   io.out('\n');
   const done = rec.restored + rec.removed;
   if (!rec.left) {
-    io.out(styled('32;1', 'Rolled back:', env, io) + ' ' + done + ' file(s) are as they were before ' + stopped.started + ', each verified.\n');
+    io.out(styled('32;1', 'Rolled back:', env, io) + ' ' + done + ' file(s) have their content as before ' + stopped.started + ', each verified by its digest.\n');
     nextSteps(['Run `' + cmd + ' install` to install again.'], env, io);
     return 0;
   }
-  io.out(styled('33;1', 'Rolled back in part:', env, io) + ' ' + done + ' file(s) are as they were before ' + stopped.started
-    + ', each verified; ' + rec.left + ' file(s) are not (named above).\n');
+  io.out(styled('33;1', 'Rolled back in part:', env, io) + ' ' + done + ' file(s) have their content as before ' + stopped.started
+    + ', each verified by its digest; ' + rec.left + ' file(s) do not (named or counted above).\n');
   nextSteps(['Run `' + cmd + ' install` to bring every file up to date instead.'], env, io);
   return 1;
 }

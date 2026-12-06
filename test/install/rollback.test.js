@@ -9,10 +9,10 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { throwawayHome, harnessPath, which } from '../helpers/home.js';
-import { install, offerRollback } from '../../src/commands/install.js';
+import { install, offerRollback, DECLINED_ENV } from '../../src/commands/install.js';
 import { uninstall } from '../../src/commands/uninstall.js';
 import { RUN_FILE, journalDir, openRun, readRun, incompleteRun, append } from '../../src/lib/journal.js';
-import { planRollback, applyRollback, recordRollback, pidAlive } from '../../src/lib/rollback.js';
+import { planRollback, applyRollback, recordRollback, pidAlive, journalOwnerOk } from '../../src/lib/rollback.js';
 
 const POSIX = process.platform !== 'win32';
 const JQ = !!which('jq');
@@ -92,7 +92,7 @@ function stoppedRun(b) {
 test('the plan restores from a backup, removes what the run created, and the result verifies (#551)', () => {
   const b = box('rb-plan');
   const r = stoppedRun(b);
-  const plan = planRollback(r.file);
+  const plan = planRollback(r.file, b.env);
   const by = Object.fromEntries(plan.targets.map((t) => [t.path.replace(b.home, '~'), t.action]));
   assert.deepEqual(by, { '~/settings.json.pmhwc-backup': 'remove', '~/settings.json': 'restore', '~/new.md': 'remove' });
   const results = applyRollback(plan);
@@ -107,7 +107,7 @@ test('never overwrites a file changed after the run stopped; a partial roll-back
   const b = box('rb-changed');
   const r = stoppedRun(b);
   fs.writeFileSync(r.created, 'the owner edited it afterwards\n');
-  const results = applyRollback(planRollback(r.file));
+  const results = applyRollback(planRollback(r.file, b.env));
   const created = results.find((x) => x.path === r.created);
   assert.equal(created?.action, 'left');
   assert.match(String(created?.why), /changed after the run stopped/);
@@ -123,7 +123,7 @@ test('a backup no longer holding the earlier content is not restored from', () =
   const b = box('rb-nobackup');
   const r = stoppedRun(b);
   fs.writeFileSync(r.settings + '.pmhwc-backup', 'replaced\n');
-  const t = planRollback(r.file).targets.find((x) => x.path === r.settings);
+  const t = planRollback(r.file, b.env).targets.find((x) => x.path === r.settings);
   // The backup is no longer content the run recorded for it, so it is left too; the settings file has no source.
   assert.equal(t?.action, 'left');
   assert.match(String(t?.why), /no backup of its earlier content/);
@@ -138,7 +138,7 @@ test('system-wide files root wrote (op apply) are left, and make the roll-back p
   append(file, { event: 'done', op: 'apply', path: floor, after: sha('{}\n') });
   const user = path.join(b.home, 'x.md');
   wrote(file, user, 'x\n');
-  const plan = planRollback(file);
+  const plan = planRollback(file, b.env);
   assert.deepEqual(plan.admin, [floor]);
   assert.ok(!plan.targets.some((t) => t.path === floor));
   const s = sink();
@@ -167,14 +167,18 @@ test('--yes and no terminal never roll back, never ask, and say so in one line',
   }
 });
 
-test('declined: nothing is touched and the install goes on', () => {
+test('declined: nothing is touched and the install goes on; every RESTORE and REMOVE path was listed before the question', () => {
   const b = box('rb-declined');
-  stoppedRun(b);
+  const r = stoppedRun(b);
   const mid = snapshot([b.home, b.root]);
   const s = sink();
   let asked = 0;
-  assert.equal(offerRollback(/** @type {any} */ (incompleteRun(b.env)), './mhw', true, false, b.env, s.io, () => { asked++; return false; }), null);
+  let shown = '';
+  assert.equal(offerRollback(/** @type {any} */ (incompleteRun(b.env)), './mhw', true, false, b.env, s.io, () => { asked++; shown = s.text; return false; }), 'declined');
   assert.equal(asked, 1);
+  assert.ok(shown.includes('    RESTORE  ' + r.settings + '\n'), shown);
+  assert.ok(shown.includes('    REMOVE   ' + r.created + '\n'), shown);
+  assert.ok(shown.includes('    REMOVE   ' + r.settings + '.pmhwc-backup\n'), shown);
   assert.match(s.text, /Not rolled back\.\n/);
   assert.deepEqual(differ(mid, snapshot([b.home, b.root]), b.dir), []);
 });
@@ -249,7 +253,7 @@ test('mhw install, killed part-way in a throwaway HOME, is rolled back by the ne
     run: () => { throw new Error('the install went on after the roll-back'); } });
   assert.equal(asked, 1);
   assert.equal(code, 0, s.text);
-  assert.match(s.text, /Rolled back: \d+ file\(s\) are as they were before/);
+  assert.match(s.text, /Rolled back: \d+ file\(s\) have their content as before \S+, each verified by its digest\./);
   assert.match(s.text, /RESTORED .*\/\.claude\/settings\.json\n/);
   // Each restored target verified, and the whole station as it was before the run.
   assert.deepEqual(differ(before, snapshot([b.home, b.root]), b.dir), []);
@@ -266,11 +270,11 @@ test('a restore whose bytes do not give the digest before the run is reported, n
   const b = box('rb-verify');
   const p = path.join(b.home, 'f');
   fs.writeFileSync(p, 'now\n');
-  const [r] = applyRollback({ targets: [{ path: p, before: sha('was\n'), action: 'restore', content: Buffer.from('not it\n'), mode: 0o600 }], admin: [] });
+  const [r] = applyRollback({ targets: [{ path: p, before: sha('was\n'), action: 'restore', content: Buffer.from('not it\n'), mode: 0o600, planned: sha('now\n') }], admin: [] });
   assert.equal(r.ok, false);
-  assert.match(String(r.why), /digest after the roll-back is not the one before the run/);
+  assert.match(String(r.why), /content digest after the roll-back is not the one before the run/);
   // The control: the right bytes verify.
-  const [ok] = applyRollback({ targets: [{ path: p, before: sha('was\n'), action: 'restore', content: Buffer.from('was\n'), mode: 0o600 }], admin: [] });
+  const [ok] = applyRollback({ targets: [{ path: p, before: sha('was\n'), action: 'restore', content: Buffer.from('was\n'), mode: 0o600, planned: sha('not it\n') }], admin: [] });
   assert.equal(ok.ok, true);
 });
 
@@ -295,8 +299,140 @@ test('a file moved aside is put back, and the backup the move made (no intent of
   append(file, { event: 'intent', op: 'move-aside', path: f, before: sha('the owner wrote this\n') });
   fs.renameSync(f, bak);
   append(file, { event: 'done', op: 'move-aside', path: f, after: null, backup: bak, backup_sha256: sha('the owner wrote this\n') });
-  const results = applyRollback(planRollback(file));
+  const results = applyRollback(planRollback(file, b.env));
   assert.ok(results.every((r) => r.ok), JSON.stringify(results));
   assert.deepEqual(results.map((r) => [r.path.replace(b.home, '~'), r.action]), [['~/old.md', 'restore'], ['~/old.md.pmhwc-backup', 'remove']]);
   assert.deepEqual(differ(before, snapshot([b.home, b.root]), b.dir), []);
+});
+
+test('B1: a backup of a file the roll-back leaves is never removed (an edited target keeps its backup)', () => {
+  const b = box('rb-keep-backup');
+  const r = stoppedRun(b);
+  fs.writeFileSync(r.settings, '{"edited": "after the run"}\n');
+  const results = applyRollback(planRollback(r.file, b.env));
+  const by = Object.fromEntries(results.map((x) => [x.path.replace(b.home, '~'), [x.action, x.ok]]));
+  assert.deepEqual(by['~/settings.json'], ['left', false]);
+  assert.deepEqual(by['~/settings.json.pmhwc-backup'], ['left', false]);
+  assert.match(String(results.find((x) => x.path === r.settings + '.pmhwc-backup')?.why), /holds the earlier content of a file that was not restored/);
+  assert.equal(fs.readFileSync(r.settings + '.pmhwc-backup', 'utf8'), '{"mine": 1}\n', 'the only copy of the earlier content is gone');
+  // The control: the file the run created and that no target needs is removed.
+  assert.equal(fs.existsSync(r.created), false);
+});
+
+test('B1: removals run after every restore, so a backup is read before it can go', () => {
+  const b = box('rb-order');
+  const r = stoppedRun(b);
+  const plan = planRollback(r.file, b.env);
+  // The backup comes first in the plan; the restore still has its bytes and the removal follows it.
+  assert.equal(plan.targets[0].path, r.settings + '.pmhwc-backup');
+  const results = applyRollback(plan);
+  assert.deepEqual(results.map((x) => x.path), plan.targets.map((x) => x.path), 'results in the plan order');
+  assert.ok(results.every((x) => x.ok));
+});
+
+test('B2: a file changed between the plan and the roll-back is left, and so is its backup', () => {
+  const b = box('rb-midway');
+  const r = stoppedRun(b);
+  const plan = planRollback(r.file, b.env);
+  fs.writeFileSync(r.settings, '{"written": "while the question was open"}\n');
+  fs.writeFileSync(r.created, 'also edited meanwhile\n');
+  const results = applyRollback(plan);
+  for (const p of [r.settings, r.created, r.settings + '.pmhwc-backup']) assert.equal(results.find((x) => x.path === p)?.ok, false, p);
+  assert.match(String(results.find((x) => x.path === r.settings)?.why), /changed since the roll-back was planned/);
+  assert.equal(fs.readFileSync(r.settings, 'utf8'), '{"written": "while the question was open"}\n');
+  assert.equal(fs.readFileSync(r.created, 'utf8'), 'also edited meanwhile\n');
+  assert.ok(fs.existsSync(r.settings + '.pmhwc-backup'));
+});
+
+test('B2: when another install ran while the question was open, nothing is rolled back', () => {
+  const b = box('rb-newer');
+  const r = stoppedRun(b);
+  const mid = snapshot([b.home, b.root]);
+  const s = sink();
+  const answer = () => {
+    // A newer run, finished: the planned one is no longer the newest stopped run.
+    const n = openRun(b.env, 'install', new Date('2026-01-02T00:00:00.000Z'));
+    assert.ok(n.file);
+    fs.appendFileSync(n.file, JSON.stringify({ event: 'end', code: 0, outcome: 'complete', ended: '2026-01-02T00:00:01.000Z' }) + '\n');
+    return true;
+  };
+  assert.equal(offerRollback(/** @type {any} */ (incompleteRun(b.env)), './mhw', true, false, b.env, s.io, answer), 1, s.text);
+  assert.match(s.text, /another install ran while the question was open; nothing was changed/);
+  assert.deepEqual(differ(mid, snapshot([b.home, b.root]), b.dir), []);
+  assert.equal(readRun(r.file).some((e) => e.event === 'rollback'), false);
+});
+
+test('A1: a target outside HOME and the XDG and Codex directories is left', () => {
+  const b = box('rb-outside');
+  const file = run(b);
+  const outside = path.join(b.dir, 'outside.txt');
+  wrote(file, outside, 'x\n');
+  const inside = path.join(b.home, 'in.txt');
+  wrote(file, inside, 'y\n');
+  const t = planRollback(file, b.env).targets;
+  assert.deepEqual(t.map((x) => [path.basename(x.path), x.action]), [['outside.txt', 'left'], ['in.txt', 'remove']]);
+  assert.match(String(t[0].why), /outside HOME and the XDG and Codex directories/);
+  // An XDG root outside HOME admits it.
+  assert.equal(planRollback(file, { ...b.env, XDG_CONFIG_HOME: b.dir }).targets[0].action, 'remove');
+  // No HOME at all: nothing is touched.
+  assert.ok(planRollback(file, { HOME: '' }).targets.every((x) => x.action === 'left'));
+});
+
+test('A1: as root, a journal another user owns is not offered', { skip: (!POSIX || process.getuid?.() === 0) && 'POSIX, not root' }, () => {
+  const b = box('rb-root');
+  const r = stoppedRun(b);
+  assert.equal(journalOwnerOk(r.file, 0), false);
+  assert.equal(journalOwnerOk(r.file, /** @type {number} */ (process.getuid?.())), true);
+  const s = sink();
+  let asked = 0;
+  assert.equal(offerRollback(/** @type {any} */ (incompleteRun(b.env)), './mhw', true, false, b.env, s.io, () => { asked++; return true; }, 0), null);
+  assert.equal(asked, 0);
+  assert.match(s.text, /runs as root and the journal belongs to another user/);
+});
+
+test('A3: pidAlive counts a process this user may not signal (EPERM) as alive', { skip: (!POSIX || process.getuid?.() === 0) && 'POSIX, not root' }, () => {
+  // pid 1 (launchd, init) is root's: signal 0 from this user is EPERM.
+  assert.equal(pidAlive(1), true);
+  assert.equal(pidAlive(2 ** 22 + 12345), false, 'a pid that does not exist');
+});
+
+test('A4: after a decline in the npx copy, the installed mhw (with --yes) says so instead of offering again', () => {
+  const b = box('rb-npx-declined');
+  const r = stoppedRun(b);
+  const s = sink();
+  let asked = 0;
+  assert.equal(offerRollback(/** @type {any} */ (incompleteRun(b.env)), './mhw', false, true, { ...b.env, [DECLINED_ENV]: r.file }, s.io, () => { asked++; return true; }), null);
+  assert.equal(asked, 0);
+  assert.match(s.text, /Not rolled back: you declined above; this install finishes it\./);
+  assert.ok(!s.text.includes('in a terminal offers it'));
+  // Another run's file in the variable shortens nothing.
+  const o = sink();
+  offerRollback(/** @type {any} */ (incompleteRun(b.env)), './mhw', false, true, { ...b.env, [DECLINED_ENV]: '/other.jsonl' }, o.io, () => true);
+  assert.match(o.text, /in a terminal offers it/);
+});
+
+test('A4: the npx copy hands the declined run to the installed mhw it runs', { skip: !POSIX && 'POSIX' }, () => {
+  const b = box('rb-npx-pass');
+  const r = stoppedRun(b);
+  const prefix = path.join(b.dir, 'prefix');
+  const root = path.resolve(import.meta.dirname, '..', '..');
+  const name = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).name;
+  fs.mkdirSync(path.join(prefix, 'lib', 'node_modules', name, 'bin'), { recursive: true });
+  fs.writeFileSync(path.join(prefix, 'lib', 'node_modules', name, 'bin', 'mhw.js'), '');
+  /** @type {Record<string, string | undefined>} */
+  let passed = {};
+  const runner = /** @type {any} */ ((/** @type {string} */ _exe, /** @type {string[]} */ args) => {
+    const at = args.indexOf('--pack-destination');
+    if (args[0] === 'pack' && at >= 0) {
+      fs.writeFileSync(path.join(args[at + 1], 'mhw-0.0.0.tgz'), '');
+      return [0, ['mhw-0.0.0.tgz']];
+    }
+    return [0, []];
+  });
+  const code = install({ noAdmin: true }, { ...b.env, npm_config_global_prefix: prefix }, sink().io, {
+    asking: true, npx: true, root, ask: () => false, confirm: () => true, run: runner,
+    pass: (_exe, _args, env) => { passed = env; return 0; },
+  });
+  assert.equal(code, 0);
+  assert.equal(passed[DECLINED_ENV], r.file);
 });

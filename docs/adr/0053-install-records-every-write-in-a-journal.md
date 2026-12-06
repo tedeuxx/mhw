@@ -110,32 +110,50 @@ The owner ruled where the roll-back lives: *"Dentro do install"* (inside install
 CLI native baseline's six commands stand.
 
 - **What it does.** Before its own plan, `mhw install` reads the newest run. If that run stopped part-way,
-  install says so and, in a terminal without `--yes`, asks once. Only `y` or `Y` rolls the run back.
-  `src/lib/rollback.js` takes each file the run recorded back to its digest before the run's first write
-  to it. A file the run created is removed. A file that existed before gets its bytes back from a file the
-  run recorded with that digest (a backup, in practice), and those bytes are read and checked before
-  anything is written. Every target is then checked by its digest. A `rollback` line closes the run's
-  journal, `rolled-back` or `partial` with counts and no paths. Install stops there and names
-  `mhw install` as the next step.
-- **What it leaves, and says so.** Three kinds of file are left as they are, and each is named:
+  install says so. In a terminal without `--yes`, it lists every file it would restore or remove, then
+  asks once. Only `y` or `Y` rolls the run back. `src/lib/rollback.js` brings each file the run recorded
+  back to the **content** it had before the run's first write to it:
+  - A file that existed before gets its bytes back from a file the run recorded with that digest (a
+    backup, in practice). Those bytes are read and checked before anything is written.
+  - A file the run created is removed. Removals run after every restore. A file is never removed while it
+    holds the earlier content of a target that did not end restored or unchanged, because it may be that
+    target's only backup.
+  - Each target is digested again just before it is touched, and left if it changed since the plan. So an
+    edit made while the question was open is never overwritten.
+  - Before anything is written, install checks the run is still the newest stopped one. If another install
+    ran meanwhile, it changes nothing.
+  - Each target is then checked by its content digest. A `rollback` line closes the run's journal,
+    `rolled-back` or `partial`, with counts and no paths. Install stops there and names `mhw install` as
+    the next step.
+- **What it leaves, and says so.** A file left as it is is named, or, for the system-wide files, counted:
+  - a file outside HOME and the absolute `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME` and
+    `CODEX_HOME`;
   - a file whose current content is not one the run recorded for it, because it changed after the run
-    stopped (it is never overwritten);
-  - a file whose earlier content has no backup;
-  - the system-wide files root wrote (`apply` entries). They have no backup, and rolling back protections
-    is not something the owner's process should do.
+    stopped or after the plan (it is never overwritten);
+  - a file whose earlier content has no backup, and any backup still holding the earlier content of a
+    file not restored;
+  - the system-wide files root wrote (`apply` entries), counted, not listed. They have no backup, and
+    rolling back protections is not something the owner's process should do.
 
   Any of these makes the roll-back `partial`. Status keeps naming the run and shows how many files were
-  left. Directories and modes are not in the journal, so a directory the run created stays. A file that
-  existed before is restored with its backup's mode, which is `0600` for mhw's backups.
+  left. Only content is compared:
+  - Directories are not in the journal, so a directory the run created stays.
+  - A file that existed before is restored with its backup's mode, which is `0600` for mhw's backups.
+  - A symbolic link the run replaced with a regular file comes back as a regular file holding the earlier
+    content, not as the link.
 - **The question, and a run with no terminal.** Install never rolls back without asking and never waits
   for an answer it cannot get:
-  - With `--yes`, with no terminal, or through the npx route's second stage (which runs with `--yes`),
-    install asks nothing and rolls nothing back. It says so in one line and goes on. The install that goes
-    on finishes the stopped run, as before.
+  - With `--yes` or with no terminal, install asks nothing and rolls nothing back. It says so in a
+    three-line notice (the stopped run, its start and journal, and why it is not rolled back) and goes on.
+    The install that goes on finishes the stopped run, as before.
+  - In the npx route, the npx copy asks. When the owner declines there, the installed mhw it runs with
+    `--yes` is told so: the notice says he declined instead of offering again. The variable that carries
+    this names the run's journal file, so it shortens only that run's notice.
   - Any key other than `y` also goes on with the install.
-  - A run whose process is still alive is not offered.
-  - A run with nothing left to undo is recorded as rolled back without a question, because nothing is
-    written.
+  - A run whose process is still alive is not offered, and neither is any run when install runs as root
+    and the journal is not root's.
+  - In a terminal, a run with nothing left to undo is recorded as rolled back without a question, because
+    nothing is written.
 - **Uninstall supersedes a stopped run** (lens advisory on PR #644). When `mhw uninstall` has removed the
   settings, it appends `{"event":"superseded","by":"uninstall"}` to a run that had stopped part-way.
   Status stops naming that run, and no later install offers to roll it back over the uninstalled state.

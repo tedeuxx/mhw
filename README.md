@@ -319,7 +319,7 @@ It asks once, puts `mhw` on PATH with `npm install -g` of the copy npx downloade
 installed `mhw install --yes`: one RETURN, the password once and only when the system-wide protections
 change (never with `--no-admin`), and the workstation is set up from the installed copy, never from npx's
 cache. **It is not atomic:** a failure part way can leave a partial install. The next `mhw install`, in a
-terminal, offers to roll it back from its backups after one `y`, and verifies each restored file; with
+terminal, offers to roll it back from its backups after one `y`, and checks each restored file's content by its digest; with
 `--yes` or no terminal it never rolls back and finishes the run instead
 ([#551](https://github.com/tedeuxx/mhw/issues/551), *written and tested*, not installed). Since
 [#550](https://github.com/tedeuxx/mhw/issues/550) the file writes of `mhw install`'s steps (macOS and Linux)

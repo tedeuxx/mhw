@@ -45,7 +45,7 @@ and admin root, no terminal (`--yes`); a terminal's RETURN and the real `sudo` p
 
 **A failure part way can still leave a partial install.** The next `mhw install`, in a terminal, offers
 to roll it back ([#551](https://github.com/tedeuxx/mhw/issues/551)): it names the stopped run, asks once,
-and only `y` restores each file from its backup, verified by its digest. Any other key, `--yes` or no
+and only `y` brings back each file's earlier content from its backup, checked by its digest. Any other key, `--yes` or no
 terminal goes on with the install instead, which finishes the run. Since [#550](https://github.com/tedeuxx/mhw/issues/550)
 the file writes of the installed `mhw install`'s steps are recorded in a journal (paths and digests only)
 and `mhw status` names a run that stopped part-way. The npx copy's own `npm pack` and `npm install -g`
