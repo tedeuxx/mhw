@@ -137,26 +137,30 @@ const sectionOf = (/** @type {string} */ text, /** @type {string} */ heading) =>
 /** @param {string} skill the skill text @param {string} qa the quality-assurance brief text */
 function assertCloseStep(skill, qa) {
   const after = sectionOf(skill, 'After the merge');
-  const step = after.split('**A slice into `rc/next`: close its Issues** (#434).')[1];
+  const step = after.split('**A slice into the declared integration branch (`rc/next` here): close the Issues it delivered** (#434).')[1];
   assert.ok(step, 'the close step sits in After the merge');
   const close = step.split('- **The release candidate:**')[0];
   // The base condition, both ways.
-  assert.ok(close.includes('only when `baseRefName` is `rc/next`'));
-  assert.ok(close.includes('**Never on a merge into `main`.**'));
-  // The Issue set is quality-assurance's selector, reused, and that selector still unions both sources.
-  assert.ok(close.includes('`method/agents/quality-assurance.md`, criterion 11, the selector command'));
-  assert.ok(close.includes('Do not write a second selector.'));
-  assert.ok(!close.includes('scan('), 'no second selector in the skill');
-  const selector = qa.replace(/\r\n?/g, '\n').split('- **The Issues are the ones the PR body references')[1];
-  assert.ok(selector, 'the quality-assurance selector exists');
-  const command = selector.split('```')[1];
-  assert.match(command, /refs\?/);
-  assert.match(command, /closingIssuesReferences\[\]\.number/);
-  assert.match(command, /EMPTY:/);
-  // The close cites the merge commit this merge made.
+  assert.ok(close.includes('Run this only when `baseRefName` is the integration branch:'));
+  assert.ok(close.includes('**The release candidate\'s merge closes nothing, so never run this on a merge into `main`.**'));
+  assert.ok(close.includes('This step is the only close.'));
+  assert.ok(!/closing keywords run themselves/.test(close));
+  // The Issue set is the verdict's closes: line at the merged head, never the body.
+  assert.ok(close.includes('**The Issues are exactly the `closes:` line of the `APPROVE-AND-MERGE` verdict at the merged head**, the verdict whose `head:` line equals the `headRefOid` the merge was pinned to.'));
+  assert.ok(close.includes('With no `closes:` line, close nothing and report that.'));
+  assert.ok(close.includes('Never widen the set from the PR body'));
+  assert.ok(close.includes('An Issue the selector returns and `closes:` does not name stays open'));
+  assert.ok(!close.includes('scan('), 'no selector of its own in the skill');
+  assert.ok(!/delivers only in part/.test(close), 'no partial-delivery exception');
+  // Only open Issues, as completed, citing the merge commit this merge made.
   assert.ok(close.includes('`mergeCommit.oid` from the read above'));
+  assert.ok(close.includes('**For each Issue on the `closes:` line that is still open**'));
   assert.match(close, /`gh issue close ISSUE --repo OWNER\/REPO --reason completed --comment "[^"`]*merge commit MERGE_SHA[^"`]*"`/);
-  assert.ok(close.includes('keep a non-closing `Refs #N`'));
+  // The gate writes the line on such a slice, with only the Issues it verified delivered.
+  const shape = qa.replace(/\r\n?/g, '\n').split(/\s+/).join(' ');
+  assert.ok(shape.includes('**On a slice into the declared integration branch (`rc/next` here), write the line although the forge closes nothing (#434).**'));
+  assert.ok(shape.includes('Name on `closes:` the Issues you verified this PR delivers at this head, and only those'));
+  assert.ok(shape.includes('closes: <every Issue number this PR will close, space-separated'));
 }
 
 test('the merge skill closes a slice\'s Issues after its merge into rc/next, citing the merge commit (#434)', () => {
@@ -165,8 +169,11 @@ test('the merge skill closes a slice\'s Issues after its merge into rc/next, cit
   assertCloseStep(skill, qa);
   assertCloseStep(skill.replace(/\n/g, '\r\n'), qa.replace(/\n/g, '\r\n'));
   assert.ok(sectionOf(skill, 'What holds this, at its real level')
-    .includes('the Issue close after a slice merges into `rc/next`'), 'stated as an instruction');
+    .includes('the Issue close after a slice merges into the integration branch'), 'stated as an instruction');
   const route = flat('workspace/README.md');
-  assert.ok(route.includes('After a slice merges into `rc/next`, the executor closes the Issues it delivers, citing the merge commit, by the skill\'s *After the merge* step (#434)'));
-  assert.ok(route.includes('commits therefore keep a non-closing `Refs #N`'));
+  assert.ok(route.includes('After a slice merges into `rc/next`, the executor closes the Issues on the gate verdict\'s `closes:` line, citing the merge commit, by the skill\'s *After the merge* step (#434).'));
+  assert.ok(route.includes('commits keep a non-closing `Refs #N`, and the release candidate\'s merge closes nothing'));
+  const status = liveOf('method/commands/autonomy.md').split(/\s+/).join(' ');
+  assert.ok(status.includes('until someone closes the Issue by hand: the release candidate\'s merge closes nothing'));
+  assert.ok(!status.includes('until the release candidate lands'), 'no RC-merge fallback in live text');
 });

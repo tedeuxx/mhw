@@ -994,8 +994,9 @@ label and commits nothing.
   default branch, so after a slice merges into `rc/next` the executor closes its Issues by the
   `merge-pull-request` skill's *After the merge* step (#434). That step is an instruction: a slice
   whose Issue was not closed there reads `in build` while its branch remains, or `not started` once
-  the branch is deleted, until the release candidate lands or someone closes the Issue by hand. An
-  Issue closed as completed by hand reads as merged.
+  the branch is deleted, ~~until the release candidate lands or~~ until someone closes the Issue by
+  hand: the release candidate's merge closes nothing. An Issue closed as completed by hand reads as
+  merged.
 - `in build` sees only what reached `origin` or a worktree of this checkout. A build on another machine
   that has pushed nothing reads as `not started`, and a branch left on `origin` after its pull request
   merged keeps an Issue that is still open in `in build` (seen on this repository's first live run,

@@ -472,6 +472,14 @@ gh pr view <ref> --repo <owner>/<repo> --json closingIssuesReferences --jq '[.cl
 against the `closes:` numbers in your own verdict at that head. That comparison used to be the floor's;
 it is yours now, and it is the last place the check exists at all.
 
+**On a slice into the declared integration branch (`rc/next` here), write the line although the forge
+closes nothing (#434).** A closing keyword runs only on a merge into the default branch, and this loop
+references with `Refs #N`, so the forge's set is `[]` there and the comparison above will differ by
+design. Name on `closes:` the Issues you verified this PR delivers at this head, and only those: an
+Issue the body references without the PR delivering it stays off the line. After the merge, the
+`merge-pull-request` skill closes exactly these Issues, so the line is the only input that closes a
+slice's Issue.
+
 **Why a declared line and not "the verdict mentions #N".** Measured on the live instance: PR #356 closed
 Issue #355 with nothing #355 asked for built, and **both** gatekeeper verdicts on that PR contain the
 string `#355` — the merge-authorising one included, *because it is the verdict that prescribed removing
