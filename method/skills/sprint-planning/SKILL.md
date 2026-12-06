@@ -387,7 +387,7 @@ subagent holding `Bash` reaches every spelling, because there is no rule left to
 permission layer reads inside a script.** So the warning it ended on is no longer about a future
 loosening — **it is the current state, and ~~the only thing standing between this profile and a milestone
 write is its empty `tools:` line~~ since #437 nothing mechanical stands between this profile and a
-milestone write: it holds `Bash`, and its brief's read-only list is the whole of the limit.** ~~That
+milestone write on Claude Code: it holds `Bash`, and its brief's read-only list is the whole of the limit.** ~~That
 line is declared explicitly rather than omitted for exactly this reason~~ Its `tools:` line is still
 declared explicitly rather than omitted (#386: an absent `tools:` key inherits everything the parent
 holds, `Write` and `Edit` included).

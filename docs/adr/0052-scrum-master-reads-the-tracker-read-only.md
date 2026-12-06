@@ -39,10 +39,12 @@ the agent harness can narrow it natively.
 1. **Bash plus a source-level `shell-allowlist`, rendered per agent harness (chosen, the middle path).**
    - **Kiro:** the agent file carries the CLI 2.x `toolsSettings.execute_bash` (`allowedCommands`, one
      anchored pattern per prefix whose arguments are tokens of the characters `A-Z a-z 0-9 . _ / : = , @
-     % + -` only, separated by one literal space, none an option starting `--o`; `denyByDefault: true`;
+     % + -` only, separated by one literal space, none an option starting `--o`, none of `gh`'s output
+     programs (`--jq`, `--t…`, and a short option or cluster holding `q` or `t`); `denyByDefault: true`;
      `autoAllowReadonly: false`) and a V3 `permissions` block (allow the prefixes with the refused
-     characters and `*--o*` excluded; deny every other shell command; deny any command carrying a refused
-     character or `--o`). The 2.x refusal is built into the token because the 2.x engine's regex has no
+     characters and options excluded; deny every other shell command; deny any command carrying a
+     refused character, `--o`, `--jq`, `--t`, ` -q` or ` -t`, and any `gh` command with a `q` after a `-`,
+     `gh * -*q*`). The 2.x refusal is built into the token because the 2.x engine's regex has no
      lookahead. **The two forms differ in strength:** 2.x is a character allowlist; V3 globs cannot
      express one, so V3 denies a blocklist (`; & | < > $` backtick, parentheses, braces, line breaks,
      tab, `'`, `"`, `\`, `?`, `[`, `]`, `~`, `!`, `#`), which is weaker by construction: a character not

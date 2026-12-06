@@ -1619,7 +1619,7 @@ and what it drags in. **Neither alone can compose an honest option set for a tra
 
 **`scrum-master` NAMES the leads a decision needs; it cannot dispatch them.** ~~It holds `tools: []` — no
 dispatch, no `Bash`, no label —~~ It holds no dispatch, and its `Bash` is limited to reads
-(#437, ADR-0052: natively on Kiro, by instruction on Claude Code, not at all on Codex, where it does not query) — so the naming lands in its selection record and **the orchestrator
+(#437, ADR-0052: natively on Kiro, by instruction on Claude Code, on Codex it does not query (read-only sandbox)) — so the naming lands in its selection record and **the orchestrator
 dispatches**. Read any wording that sounds like it consults them as the naming, never the act.
 
 **Bounded, or this is the product ceremony returning through a side door.** They are consulted **to
