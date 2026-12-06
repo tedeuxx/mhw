@@ -35,7 +35,7 @@ function assertCleanupStep(skill) {
   // Refusal: a moved head.
   assert.ok(step.includes('**the merged head is the local head**: `git -C WORKTREE rev-parse HEAD` equals the PR\'s `headRefOid`'));
   // Refusal: an uncommitted or a non-regenerable ignored file.
-  assert.ok(step.includes('**nothing would be lost**: `git -C WORKTREE status --porcelain --ignored` prints no line but `!!` entries, and every `!!` entry is regenerable (`node_modules/`, `__pycache__/`, `.DS_Store`).'));
+  assert.ok(step.includes('**nothing would be lost**: `git -C WORKTREE status --porcelain --ignored` prints no line but `!!` entries, and every `!!` entry is regenerable (`node_modules/`, `__pycache__/`, `.DS_Store`), matched on the entry\'s last path segment, so `app/node_modules/` is regenerable.'));
   assert.ok(step.includes('Any other `!!` path keeps the worktree; report the paths'));
   assert.doesNotMatch(step, /status --porcelain(?! --ignored)/, 'every status read includes ignored files');
   // Refusal: an unmerged branch.
@@ -44,12 +44,13 @@ function assertCleanupStep(skill) {
   assert.ok(step.includes('`git worktree remove WORKTREE` and `git branch -d BRANCH`'));
   assert.ok(step.includes('Never `--force` and never `-D`.'));
   assert.ok(step.includes('A forced removal is denied by prefix where the deny floor is installed'));
-  assert.doesNotMatch(step, /git worktree remove (--force|-f)|git branch -D /);
+  assert.doesNotMatch(step, /git worktree remove\b[^`]*(--force|-f\b)|git branch -D /);
   assert.ok(step.includes('report the refusal and keep the branch'));
   assert.ok(step.includes('keep the worktree and the branch and report which one and why'));
   // The remote is not touched.
   assert.ok(step.includes('**The remote branch is not touched**: no `git push --delete`'));
   assert.doesNotMatch(step.replace('no `git push --delete`', ''), /git push[^`]*--delete|git push[^`]* :/);
+  assert.doesNotMatch(step, /gh api[^`]*(-X|--method)[ =]?DELETE[^`]*git\/refs\/heads/i, 'no forge ref deletion');
   assert.ok(step.includes('This step is an instruction; nothing mechanical runs it.'));
 }
 

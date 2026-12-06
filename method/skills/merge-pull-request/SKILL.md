@@ -109,7 +109,8 @@ its spelling.
   1. **the merged head is the local head**: `git -C WORKTREE rev-parse HEAD` equals the PR's
      `headRefOid`;
   2. **nothing would be lost**: `git -C WORKTREE status --porcelain --ignored` prints no line but
-     `!!` entries, and every `!!` entry is regenerable (`node_modules/`, `__pycache__/`, `.DS_Store`).
+     `!!` entries, and every `!!` entry is regenerable (`node_modules/`, `__pycache__/`, `.DS_Store`),
+     matched on the entry's last path segment, so `app/node_modules/` is regenerable.
      A plain `--porcelain` hides ignored files, an unforced `git worktree remove` deletes them, and
      this repository ignores local-only files (`.env`, `*.local.json`, `auth.json`, `secrets/`). Any
      other `!!` path keeps the worktree; report the paths;
