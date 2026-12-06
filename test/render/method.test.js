@@ -293,11 +293,36 @@ describe('orchestration owns the blocks', () => {
     const section = orchestrationSection('The loop-mode contract');
     for (const clause of ['never a permission rule', 'the permission floor', 'the gate and its lenses', 'head-scoped verdicts', 'only-the-owner-opens-work',
       '(`sp:N` in both modes)', "the routing labels or the container's existence", '`content` has no second mode', 'never on an empty pool',
-      'Development parallelises; review does not.', 'Rebase onto the current trunk before the gate.', '`docs/loop-mode.md`', 'this contract wins',
+      'Development parallelises; review does not.', 'The later merge request merges its base, keeps both sides and re-runs every gate before review.', '`docs/loop-mode.md`', 'this contract wins',
       'One issue, one git worktree; no count bounds development.', 'At most one merge request is in review at a time',
       "Remove a slice's worktree after its merge."]) {
       assert.ok(section.includes(clause), clause);
     }
+  });
+  test('shared files bar no parallel slice; the later one merges its base and review stays serial', () => {
+    // Issue #438 (PRD section 3.2, the owner's answer: maximal parallelism).
+    const contract = liveText(ORCHESTRATION);
+    for (const clause of ['merges the current trunk into itself with a real merge commit', 'keeping the intent of both sides',
+      'regenerates generated files from their sources', 're-runs the tests and CI checks on the merged head; then the review gate reviews that head',
+      'is not merged: it is a trade, raised under the escalation standard', 'Shared files do not bar parallel development']) {
+      assert.ok(contract.includes(clause), clause);
+    }
+    // The restatements carry the new rule, not only the absence of the old one.
+    assert.ok(liveText(src('skills/agents-configuration/SKILL.md')).includes('merge the current trunk into the branch, keep both sides and re-run every gate before review'),
+      'agents-configuration inner loop: merge-base sentence');
+    const autonomy = liveText(src('commands/autonomy.md'));
+    for (const clause of ['the later merge request merges its base, keeps both sides and re-runs every gate before review',
+      'not the same Issue and not the merge request in review']) {
+      assert.ok(autonomy.includes(clause), 'autonomy.md: ' + clause);
+    }
+    const sm = liveText(src('agents/scrum-master.md'));
+    for (const clause of ['shared files no longer bar a selection between the drain\'s own slices', 'both go into the set',
+      '**Review stays serial**', '`shared-files:` is a note for that merge, not a criterion']) {
+      assert.ok(sm.includes(clause), clause);
+    }
+    // The retired rule may survive only inside a struck span, anywhere in the method.
+    const retired = /prefer a smaller set over a colliding one|An item you cannot clear on this criterion does not go into the set|rebase onto the current trunk|rebase-before-gate|non-collision: |non-overlapping slice|nothing disjoint/gi;
+    assert.deepEqual(hitsIn(retired, unstruckParagraphs), [], 'a method file still states the retired collision or rebase rule');
   });
   test('no method file reads the retired wip count', () => {
     // Issue #216 (owner, 2026-10-19): the numeric work-in-progress ceiling is retired. The record's field may

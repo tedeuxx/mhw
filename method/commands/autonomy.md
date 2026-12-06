@@ -379,7 +379,8 @@ Follow `/agents-configuration`. Nothing here relaxes it:
   restatement.~~ **Struck 2026-10-19 (#216, the owner's decision): no count bounds development. One
   issue, one git worktree, each on its own branch, and any number of them at once; remove a slice's
   worktree after its merge.** The review gate stays serial: one merge request in review at a time, and
-  rebase onto the current trunk before the gate (the `orchestration` skill, *The loop-mode contract*,
+  ~~rebase onto the current trunk before the gate~~ the later merge request merges its base, keeps both
+  sides and re-runs every gate before review (#438; the `orchestration` skill, *The loop-mode contract*,
   rules 5 and 6). ~~and note the guard enforcing it may lag the rule (`product-lead` carries the
   caveat)~~ ~~**Struck 2026-09-26 (#521): `wip-guard.sh` was deleted at #383, so there is no guard to
   lag; nothing enforces the bound.**~~ Nothing enforces the serial gate either; it is an instruction.
@@ -438,12 +439,16 @@ that reads *"it becomes a prompt"* does not fire under autonomy.**
 
 ## Between dispatch and verdict
 
-While a reviewer runs, **begin the next non-overlapping slice**. Do not end a turn with the next
-action merely named — naming it and doing it are indistinguishable from outside, and a turn that ends
-on a description reads as a stall.
+While a reviewer runs, ~~**begin the next non-overlapping slice**~~ **begin the next slice: any
+eligible Issue that is not the same Issue and not the merge request in review**, whatever files it
+shares (#438). Do not end a turn with the next action merely named — naming it and doing it are
+indistinguishable from outside, and a turn that ends on a description reads as a stall.
 
-If there is genuinely nothing disjoint to start, say so. *"Waiting on X, nothing disjoint in the
-queue"* is honest status; silence is indistinguishable from being stuck.
+If there is genuinely nothing to start, say so. ~~*"Waiting on X, nothing disjoint in the
+queue"*~~ *"Waiting on X, no other eligible Issue in the queue"* is honest status; silence is
+indistinguishable from being stuck. *(Struck 2026-12-06, #438: "non-overlapping" and "disjoint" held
+back slices that share a file; a shared file no longer bars a slice, and the later merge request
+merges its base.)*
 
 ## Reporting
 
