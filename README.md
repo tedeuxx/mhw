@@ -13,9 +13,10 @@ own native configuration:
   irreversible commands, a prompt check for credentials and personal data, and one set of
   instructions. What each one enforces differs: Kiro CLI 2.x, its default engine, reads neither deny
   floor and runs no prompt check (neither measured), and on Kiro CLI V3 the prompt check does not
-  block (measured once, kiro-cli 3.5.0). Windows gets no admin floor, no prompt check and no allow list
-  in v10.1.1; on `rc/next` Windows means WSL (as Linux) or Git Bash (user layer, allow list included, and
-  no prompt check) ([#606](https://github.com/tedeuxx/mhw/issues/606)).
+  block (measured once, kiro-cli 3.5.0). In v10.1.1 Windows gets no admin floor, no prompt check and no
+  allow list. On `rc/next` Windows means WSL, which is Linux, or Git Bash, which gets the user layer with
+  its allow list but no admin floor and no fixed-pattern prompt check
+  ([#606](https://github.com/tedeuxx/mhw/issues/606)).
   [Current state](#current-state) gives each case.
 - **Controls live only where something enforces them**: in the agent harness's own rules or in a
   CI/CD pipeline, and what is only an instruction is called one. The v11 target is that nothing of
@@ -357,9 +358,9 @@ run (`mhw` never relies on a cached `sudo` credential). `mhw update` runs the np
 - **Remove:** `mhw uninstall` **before** `npm uninstall -g mhw`. npm 11.13.0 runs no uninstall script
   (measured), so after `npm uninstall -g` alone every user-level resource stays and no `mhw` command is
   left to remove it. ~~That is macOS and Linux: on Windows there is no `mhw uninstall` (v10.1.1 and
-  this source alike)~~ In v10.1.1 there is no `mhw uninstall` on Windows, so `npm uninstall -g mhw` removes the command and the files mhw wrote stay
-  (inferred from the missing uninstall; not measured on Windows). On `rc/next` (#606) Windows runs it
-  under WSL or Git Bash, where `mhw uninstall` removes what install wrote (CI-tested under Git Bash).
+  this source alike).~~ v10.1.1 has no `mhw uninstall` on Windows: there, `npm uninstall -g mhw` removes
+  the command and the files mhw wrote stay (inferred; not measured on Windows). On `rc/next` (#606),
+  under WSL or Git Bash, `mhw uninstall` removes what install wrote (CI-tested under Git Bash).
 - ~~**`--ignore-scripts`** (or `ignore-scripts=true` in an npmrc): from GitHub the install **fails** and
   leaves a dangling `mhw` link, because npm's git preparation links a temporary clone that only the
   postinstall puts right (measured, npm 11.13.0). Install again without it. From a packed tarball the
@@ -466,9 +467,11 @@ mhw runs the same commands there as on macOS and Linux, with no Windows-native i
   `permissions.yaml` included), the session-start model and effort, the allow list and, with `--method`, the
   working method. It registers **no fixed-pattern hook** there and says so in one `NOTE` line: the hooks'
   command lines need POSIX paths the Windows node cannot name, so a pasted credential is not caught on
-  submit under Git Bash; use WSL for that. There is no admin layer on Windows. `check`, `status`, `verify`,
-  `update` and `uninstall` answer as on macOS and Linux. Measured by the windows CI job on a Windows runner
-  under Git Bash, throwaway HOME only; no agent harness was run there.
+  submit under Git Bash; use WSL for that. There is no admin layer on Windows outside WSL. The windows CI
+  job measures, on a Windows runner under Git Bash with a throwaway HOME and no agent harness installed:
+  `install --yes --method` (the briefs, the deny floor, the allow list and the method written), `check`,
+  `status` and `uninstall`. Not measured there: the model pins (the job runs with no overlay), `update`,
+  and `verify`, which runs unasserted.
 
 ```bash
 mhw install --yes

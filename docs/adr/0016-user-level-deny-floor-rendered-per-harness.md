@@ -111,8 +111,9 @@ invalid one stops the run with exit 2, so an entry the parser would drop never b
   writes his approvals, is never touched.
 - **Kiro:** ~~nothing is rendered (below).~~ *(Amended 2026-10-11, below: the same floor is merged into
   the user-level `~/.kiro/settings/permissions.yaml`, [ADR-0036](0036-kiro-shared-deny-floor-permissions-yaml.md).)*
-- **Windows:** `install.ps1` renders the Codex file and merges the deny floor into the Claude Code
-  settings with the same grammar and validation. ~~**Untested**: no PowerShell runtime was available, and
+- **Windows:** ~~`install.ps1` renders the Codex file and merges the deny floor into the Claude Code
+  settings with the same grammar and validation.~~ *(Amended 2026-12-06, below: the same installer as on
+  macOS and Linux, under WSL or Git Bash.)* ~~**Untested**: no PowerShell runtime was available, and
   it has never run.~~ Tested on a Windows CI runner since ADR-0010's 2026-10-01 amendment on Windows,
   Linux and Kiro CLI.
 
@@ -651,3 +652,9 @@ installed on the reference machine.
   ADR-0013 (the settings merge this extends), ADR-0014 (purpose boundary, precedence, managed-layer
   hardening).
 - `global/deny-floor.conf`, `global/install.sh`, `global/install.ps1`, `global/install.test.sh`.
+
+## Amendment 2026-12-06: Windows through WSL or Git Bash (#606)
+
+[ADR-0055](0055-windows-through-wsl-or-git-bash.md) removes the native Windows installer (`install.ps1`,
+then `mhw install-windows`). Windows runs the same `mhw install-user` as macOS and Linux, under WSL or Git
+Bash. Under Git Bash the Claude Code, Codex and Kiro user floors are merged by that installer and checked in CI (177/177 rules, throwaway HOME, no harness running); enforcement on Windows is still not measured. The sentences struck above describe the native path until #606.

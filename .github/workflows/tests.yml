@@ -479,10 +479,11 @@ jobs:
   # windows-latest is Git for Windows' bash, and the node it runs is the Windows node (process.platform
   # win32). Throwaway HOME and USERPROFILE under RUNNER_TEMP only. The runner's git checks out with
   # core.autocrlf=true, so this also exercises a CRLF source tree. What it measures, at its evidence level:
-  # the npm package installs; `mhw install --yes` writes the user layer (briefs, deny floor, model defaults,
-  # method when asked) and registers no fixed-pattern hook (the declared gap: hooks need WSL there); check,
-  # status and verify answer; uninstall removes what install wrote. Not measured: an agent harness reading the
-  # files, the admin layer (macOS and Linux only), and any shell but Git Bash.
+  # the npm package installs; `mhw install --yes --method` writes the user layer (briefs, deny floor, allow
+  # list, method) and registers no fixed-pattern hook, which its NOTE line says (the declared gap: hooks need
+  # WSL there); check and status answer; uninstall removes what install wrote. Not measured: the model pins
+  # (no overlay here), update, verify (run, not asserted), an agent harness reading the files, the admin layer
+  # (macOS and Linux only), and any shell but Git Bash.
   windows:
     runs-on: windows-latest
     permissions:
@@ -501,7 +502,7 @@ jobs:
       # Issue #68, ADR-0034, and #606: the npm package under Git Bash. git archive of HEAD (what GitHub
       # serves, with .workstation-archive filled in), npm pack, npm install -g into a throwaway prefix and
       # cache (no lifecycle script runs, #584), then the mhw npm put there, through its sh shim.
-      - name: npm package under Git Bash (npm install -g into a throwaway prefix, then mhw install, check, status, verify, uninstall)
+      - name: npm package under Git Bash (npm install -g into a throwaway prefix, then mhw install --method, check, status, verify, uninstall)
         shell: bash
         run: |
           # The runner starts bash with -e and pipefail; each exit code here is read and judged, so -e is off.
@@ -534,8 +535,16 @@ jobs:
           out=$("$mhw" install-windows 2>&1); rc=$?
           [ "$rc" = 2 ] || fail "install-windows exited $rc, want 2: $out"
           case "$out" in *'WSL or Git Bash'*) ;; *) fail "install-windows: $out" ;; esac
-          "$mhw" install --yes --overlay=none; rc=$?
+          inst=$("$mhw" install --yes --method --overlay=none 2>&1); rc=$?
+          printf '%s\n' "$inst"
           [ "$rc" = 0 ] || fail "mhw install exited $rc"
+          # The declared hook gap is shown without --verbose, and no step sends the owner to trust a Codex hook
+          # that was not written (lens B1 on PR #650).
+          printf '%s\n' "$inst" | grep -q "^    NOTE    the fixed-pattern check's hooks are not registered on Windows outside WSL" || fail 'install: no NOTE line'
+          if printf '%s\n' "$inst" | grep -q -E '(in|type) /hooks'; then fail 'install: a /hooks step with no Codex hook written'; fi
+          if printf '%s\n' "$inst" | grep -q 'administrator password'; then fail 'install: offers an admin layer Windows lacks'; fi
+          ls "$t/home/.claude/skills" | grep -q . || fail 'install --method: no skill under ~/.claude/skills'
+          ls "$t/home/.claude/agents" | grep -q . || fail 'install --method: no agent under ~/.claude/agents'
           head -n 1 "$t/home/.claude/CLAUDE.md" | grep -q "; commit: $sha;" || fail 'mhw install did not install the stamped brief'
           grep -q '"deny"' "$t/home/.claude/settings.json" || fail 'no deny floor in the Claude Code settings'
           if grep -q 'pattern-check.js' "$t/home/.claude/settings.json"; then fail 'a fixed-pattern hook was registered outside WSL'; fi
@@ -551,6 +560,7 @@ jobs:
           st=$("$mhw" status --overlay=none); rc=$?
           printf '%s\n' "$st"
           [ "$rc" = 0 ] || fail "mhw status exited $rc"
+          if printf '%s\n' "$st" | grep -q -E 'administrator password|install the admin copy'; then fail 'status: offers an admin layer Windows lacks'; fi
           printf '%s\n' "$st" | head -n 1 | grep -q '^NODE    ' || fail 'status: no NODE line first'
           printf '%s\n' "$st" | grep -q 'hooks registered: admin: none · user: none' || fail 'status: the hooks line'
           "$mhw" verify; echo "verify exited $? (reported, not asserted: it measures the harnesses on the runner)"

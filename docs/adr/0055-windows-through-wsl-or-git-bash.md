@@ -20,7 +20,8 @@ its own CI step under PowerShell.
 
 The owner ruled on #606 on 2026-11-23, translated from Portuguese: *"mhw's Windows compatibility should be
 based on WSL or Git Bash"*; asked what then happens to the native path, he chose **«Só WSL/Git Bash»** and
-added: *"that way it simplifies."* He also named it a break of the public interface (a major).
+added: *"that way it simplifies."* The decision record on #606 (its consequences, below his quoted words)
+names the change a break of the public interface, so a major.
 
 This passes the significance gate: it changes how an operating system is supported and removes a command.
 
@@ -61,8 +62,9 @@ Option 1.
   hooks line, no longer `paste filter`; the wrapper that name also covered left with #590. The S22 golden
   reads both names as one, declared in its `expected-differences.json`.
 - The windows CI job runs the npm package under Git Bash on a Windows runner (git archive, `npm pack`,
-  `npm install -g` into a throwaway prefix), then `mhw install --yes`, `check`, `status`, `verify` and
-  `uninstall --yes` with a throwaway HOME, and asserts the refusal of `install-windows`. It replaces the
+  `npm install -g` into a throwaway prefix), then `mhw install --yes --method`, `check`, `status`, `verify`
+  (unasserted) and `uninstall --yes` with a throwaway HOME and no overlay, asserts the NOTE line and the absence
+  of a `/hooks` step in the install output, and asserts the refusal of `install-windows`. It replaces the
   PowerShell step and the native installer's suites.
 - WSL is Linux: the ubuntu legs of the node and suites jobs stand in for it, and that is stated where the
   claim is made. No WSL distribution is started in CI.
@@ -78,12 +80,17 @@ Option 1.
   there. That is a declared gap, as it was on the native path, not a regression.
 - Bad: what runs under Git Bash is measured only by the windows CI job, with no agent harness installed
   on the runner: *written and CI-tested*, not loaded or enforced anywhere. WSL is not measured at all
-  beyond its Linux stand-in.
+  beyond its Linux stand-in. Under Git Bash the model pins (the job runs with no overlay), `mhw update` (now the npm
+  update itself, as on macOS and Linux) and `verify` are not measured.
 - Neutral: the user-layer suites still skip on a Windows runner, because their throwaway trees are POSIX;
   `test/install/windows-git-bash.test.js` runs the win32 branch of install-user on a POSIX runner with
   `process.platform` read as `win32`, a simulation of the platform word only.
 
 ## Amends
+
+Each record below carries an appended 2026-12-06 amendment pointing here, and its native-Windows sentences are
+struck in place.
+
 
 - [ADR-0016](0016-user-level-deny-floor-rendered-per-harness.md), [ADR-0034](0034-npm-distribution-from-github-by-tag.md)
   and [ADR-0035](0035-workstation-blueprint-reconciliation.md)'s 2026-10-11 Windows parity amendment: the

@@ -40,7 +40,9 @@ test('mhw status prints a NODE line that fails visibly on an older node, and kee
 test('the NODE line is printed by status alone', () => {
   // Only commands that are refused or print: since #606 every OS takes the lifecycle route, where `update vX.Y.Z`
   // in a checkout checks the tag out in this very tree, so no such command is run here.
-  for (const args of [['--help'], ['update', 'main'], ['install', '--admin', '--no-admin'], ['nope']]) {
+  // `update --nope` is refused at parsing, before any git call (lens B2 on PR #650: `update main` ran a real
+  // `git fetch --tags` on this checkout before refusing the tag).
+  for (const args of [['--help'], ['update', '--nope'], ['install', '--admin', '--no-admin'], ['nope']]) {
     const r = mhw(args, 'v20.11.1', {});
     assert.ok(!r.out.some((l) => l.startsWith('NODE ')), args.join(' ') + ': ' + r.out.join('|'));
   }

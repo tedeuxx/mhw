@@ -24,7 +24,7 @@ import { readHooks, hooksText, hookNodeText, termListsState } from '../lib/reade
 import { readSettings, enabledPlugins, methodState, permissionsText, unreadSources, METHOD_PLUGIN } from '../lib/readers/settings.js';
 import { workspace } from '../lib/readers/workspace.js';
 import { harnessVersions, runtime } from '../lib/readers/host.js';
-import { remote } from '../lib/environment.js';
+import { remote, adminSupported, NO_ADMIN_HERE } from '../lib/environment.js';
 import * as ownerActions from '../lib/readers/owner-actions.js';
 import { workspaceFindings as baseUrlFindings } from '../lib/base-url.js';
 import { statusText as chromeStatus, systemName } from '../render/chrome-debugging.js';
@@ -64,8 +64,9 @@ export function npmPackage(root = ROOT) {
 export function wordsOf(root = ROOT) {
   const npm = npmPackage(root);
   const cmd = npm ? 'mhw' : './mhw';
+  // #606 (lens B6 on PR #650): no admin layer to install on a Windows node, so no password to ask for.
   return { npm, cmd, fix: cmd + ' install', source: npm ? 'this package' : 'this checkout',
-    adminNext: 'next: ' + cmd + ' install (it asks for your administrator password once)' };
+    adminNext: adminSupported() ? 'next: ' + cmd + ' install (it asks for your administrator password once)' : NO_ADMIN_HERE };
 }
 
 let W = wordsOf();

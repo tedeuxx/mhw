@@ -24,8 +24,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { adminInstalled, adminPresent } from '../lib/readers/admin.js';
-import { darwin, homeOf } from '../lib/readers/common.js';
-import { harnesses, isRoot } from '../lib/environment.js';
+import { homeOf } from '../lib/readers/common.js';
+import { harnesses, isRoot, adminSupported } from '../lib/environment.js';
 import { managedRoot } from '../lib/readers/common.js';
 import {
   NODE, FRESH, capture, installArgs, managedArgs, issues, isProblem, show, heading, nextSteps, styled, interactive,
@@ -52,10 +52,9 @@ export const DECLINED_ENV = 'MHW_ROLLBACK_DECLINED';
 /** installSteps' code for a run whose user layer is in place and whose admin layer was not asked for (no terminal). */
 const PARTLY = -1;
 
-/** The admin layer exists on macOS and Linux only. */
-export function adminSupported() {
-  return darwin() || process.platform === 'linux';
-}
+// The admin layer exists on macOS and Linux only: src/lib/environment.js since #606, so status and the allow
+// list read the same answer.
+export { adminSupported };
 
 /** @param {Env} env */
 const hooksMode = (env) => (adminInstalled(env) ? 'managed' : 'user');

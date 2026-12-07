@@ -18,6 +18,7 @@ import { codepointCompare } from '../lib/jq-json.js';
 import { readSettings } from './settings-merge.js';
 import { shellCount, codexAdminWords, records } from './allow-list.js';
 import { main as kiroMain } from './kiro-permissions.js';
+import { adminSupported, NO_ADMIN_HERE } from '../lib/environment.js';
 
 /** @typedef {import('../lib/jq-json.js').JqValue} JqValue */
 
@@ -117,8 +118,9 @@ export function report(o, io) {
   } else if (nAdmin > 0 || nCodexAdmin > 0) {
     io.out('FLOOR   carried by: the user layer; the admin copy is INCOMPLETE (run ' + cmd + ' install)\n');
   } else {
-    io.out('FLOOR   carried by: the user layer only; a session flag can drop it (--setting-sources project, measured); install the admin copy with '
-      + cmd + ' install\n');
+    // #606: no admin copy to install on a Windows node.
+    io.out('FLOOR   carried by: the user layer only; a session flag can drop it (--setting-sources project, measured); '
+      + (adminSupported() ? 'install the admin copy with ' + cmd + ' install' : NO_ADMIN_HERE) + '\n');
   }
   return code;
 }

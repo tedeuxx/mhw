@@ -143,7 +143,9 @@ test("the checkout's ./mhw is a Node file and answers exactly as the npm mhw", {
   assert.equal(text.split('\n')[0], '#!/usr/bin/env node');
   assert.ok((fs.statSync(path.join(ROOT, 'mhw')).mode & 0o111) !== 0, './mhw is executable');
   const env = { PATH: path.dirname(NODE) + ':/usr/bin:/bin', HOME: fresh('same-home'), LANG: 'C.UTF-8' };
-  for (const args of [['--help'], [], ['nope'], ['postinstall'], ['install', '--admin', '--no-admin'], ['update', 'v4.2'], ['install', '--overlay=/nonexistent'],
+  // Every command here is refused or prints before any git call: `update v4.2` ran `git fetch --tags` on this
+  // checkout before refusing the tag (measured with a git shim, lens B2 on PR #650), so `update --nope` stands in.
+  for (const args of [['--help'], [], ['nope'], ['postinstall'], ['install', '--admin', '--no-admin'], ['update', '--nope'], ['install', '--overlay=/nonexistent'],
     ['delivery', '--help'], ['policy', 'check', '--file=/nonexistent/x.json']]) {
     const a = spawnSync(path.join(ROOT, 'mhw'), args, { env, encoding: 'utf8' });
     const b = spawnSync(NODE, [path.join(ROOT, 'bin', 'mhw.js'), ...args], { env, encoding: 'utf8' });

@@ -294,7 +294,8 @@ journal of #550, after one `y` (*written and tested*, not installed).
   `test/golden/S10/expected-differences.json`). *Written and tested* in throwaway homes; **not installed**
   on the reference machine, and no default checked in a new session. ~~macOS and Linux only.~~ Windows
   too since the #145 follow-up (~~`install.ps1`~~ ~~`mhw install-windows` since #497~~ the same installer
-  under WSL or Git Bash since #606, CI-tested under Git Bash). ~~On that
+  under WSL or Git Bash since #606; under Git Bash the pins are *written*, not CI-tested, as the job runs
+  with no overlay). ~~On that
   machine the owner holds his own Claude Code `model` and Codex `model_reasoning_effort`; install keeps
   them, so those two pins take effect only after he deletes the keys.~~ *Struck 2026-10-11
   ([#145](https://github.com/tedeuxx/mhw/issues/145)):* install writes the pin over any value, reports
@@ -356,4 +357,6 @@ journal of #550, after one `y` (*written and tested*, not installed).
   paste wrapper there stays *not measured* (D7)~~ (no paste wrapper since #590). *Amended 2026-12-06
   ([#606](https://github.com/tedeuxx/mhw/issues/606), [ADR-0055](docs/adr/0055-windows-through-wsl-or-git-bash.md)):*
   `mhw install-windows` is removed; Windows means WSL or Git Bash, running the same `mhw install`
-  (*written and CI-tested* under Git Bash, with no fixed-pattern hook there; WSL is Linux, not measured).
+  (under Git Bash, `install --method`, `check`, `status` and `uninstall` are *CI-tested* with no overlay and
+  no harness, and no fixed-pattern hook is registered; the model pins, `update` and `verify` are not
+  measured there; WSL is Linux, not measured).

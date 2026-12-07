@@ -536,7 +536,8 @@ name. `gh label list --search` was not used: right after creation it did not fin
 - `mhw status` now makes one or two network calls, so it can wait up to 10 seconds when GitHub is slow
   to answer. A machine with no gh, or with gh not logged in, answers at once.
 - Pull requests carrying the label are not counted: `gh issue list` lists Issues only.
-- On Windows, `mhw status` runs `install.ps1`'s check, which does not show the count.
+- ~~On Windows, `mhw status` runs `install.ps1`'s check, which does not show the count.~~ *(Amended
+  2026-12-06, below: the same status view under WSL or Git Bash.)*
 
 ## Amendment 2026-10-10: implementing decision 1 in mhw (sphere line)
 
@@ -970,7 +971,8 @@ details below are the agents' and await his ratification at the release candidat
 - **What it does not reach.** A push or pull request made outside an agent harness, or through a tool
   that is not a shell command (the GitHub MCP, a browser); a commit whose added text is binary; the files
   of the working tree that no commit carries (they are not sent). Employer and client terms (#589).
-- **Windows: not carried by this slice.** `mhw install-windows` installs no hook of any kind today (the
+- **Windows: not carried by this slice.** ~~`mhw install-windows` installs no hook of any kind today~~
+  *(Amended 2026-12-06, below: under Git Bash install registers none of these hooks either, and says so.)* (the
   paste filter was never measured there, D7 of #470), and how Claude Code, Codex and Kiro run a command
   hook on Windows is not measured. Rendering these entries there is left for a later slice of #588's
   scope, named in its pull request, rather than written unmeasured.
@@ -1036,3 +1038,9 @@ owner's decision; the details below are the agents' and await his ratification a
 - Related: [ADR-0005](0005-detection-response-hitl-without-log.md),
   [ADR-0017](0017-single-source-mcp-with-secret-indirection.md),
   [ADR-0019](0019-paced-conversation-and-three-path-decisions.md)
+
+## Amendment 2026-12-06: Windows through WSL or Git Bash (#606)
+
+[ADR-0055](0055-windows-through-wsl-or-git-bash.md) removes the native Windows installer (`install.ps1`,
+then `mhw install-windows`). Windows runs the same `mhw install-user` as macOS and Linux, under WSL or Git
+Bash. The 2026-10-11 Windows parity amendment now holds through that one installer; under Git Bash it registers no fixed-pattern hook (one `NOTE` line says so), and the model pins are written but not measured there. The sentences struck above describe the native path until #606.

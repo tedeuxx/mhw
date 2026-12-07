@@ -41,7 +41,7 @@ The decision adds a distribution route and a dependency (Node.js and npm), so a 
 - No public registry, no publication credential, no accidental publish.
 - The stamp keeps its rule and its evidence level in the npm install.
 - Native mechanisms first: npm's own `github:` spec and `bin` links, and git's own `export-subst`.
-- Windows uses the PowerShell installer that already exists.
+- ~~Windows uses the PowerShell installer that already exists.~~ *(Amended 2026-12-06, below.)*
 
 ## Considered options
 
@@ -74,9 +74,10 @@ Option 1.
   (flag added 2026-10-06, so the postinstall's output is shown),
   or `#semver:^X.Y.Z` for the newest release in a major. Major means breaking (#52).
 - **Launcher:** ~~`bin/workstation.js`~~ `bin/mhw.js` (2026-10-06 amendment) resolves paths from its own file, which npm reaches through the
-  link. On macOS and Linux it runs the package's ~~`./workstation`~~ `./mhw`. On Windows it maps `install
+  link. On macOS and Linux it runs the package's ~~`./workstation`~~ `./mhw`. ~~On Windows it maps `install
   [--method] [--overlay=…]` onto `install.ps1`, maps `check` and `status` onto `install.ps1 -Check`,
-  answers `update` itself, and refuses `install --admin` and `uninstall`, which do not exist there.
+  answers `update` itself, and refuses `install --admin` and `uninstall`, which do not exist there.~~
+  *(Amended 2026-12-06, below: one route on every OS.)*
 - **Stamp without `.git`:** `.workstation-archive` holds `commit: $Format:%H$` and `describe:
   $Format:%(describe:tags=true,match=v[0-9]*.[0-9]*.[0-9]*)$`. `install.sh` and `install.ps1` map an
   exact tag to `vX.Y.Z`, `vX.Y.Z-N-gSHA` to `unreleased, after vX.Y.Z`, and an empty describe to
@@ -277,7 +278,7 @@ reader had to copy a `sudo /bin/sh … --apply=… --sha256=…` line by hand, t
 - `mhw update` in an npm install runs the npm update with the npm beside the `node` running `mhw` (by
   absolute path), then `mhw install` from the new package. `mhw uninstall` is the same conversation.
 - Messages are in English, like every published artifact of this repository.
-- Windows keeps `install.ps1` with no conversation and no admin layer, as before.
+- ~~Windows keeps `install.ps1` with no conversation and no admin layer, as before.~~ *(Amended 2026-12-06, below.)*
 
 ### Consequences
 
@@ -341,8 +342,9 @@ confirmation and the password once; atomicity, the rollback of #550 and #551, co
   copy and installs it with `npm install -g`, then runs the installed copy's `mhw install --yes`, which asks
   for the password once through the one `sudo` call. The installed entry is found under the global prefix npx
   hands over (`npm_config_global_prefix`), because npm masks a secret-like path segment in its own output
-  (measured: `npm root -g` printed `***` for a UUID-like directory name). On Windows the route is refused
-  with exit 2 and the two commands to run instead.
+  (measured: `npm root -g` printed `***` for a UUID-like directory name). ~~On Windows the route is refused
+  with exit 2 and the two commands to run instead.~~ *(Amended 2026-12-06, below: no longer refused; not
+  measured under Git Bash.)*
 - ~~**Package:** … one lifecycle script, `postinstall`~~ **No lifecycle script.** `bin/postinstall.js`,
   `src/commands/postinstall.js`, the `postinstall` script and `mhw postinstall` are removed (a major cut:
   `mhw postinstall` is now an unknown subcommand). Without a lifecycle script npm does not prepare the git
@@ -380,3 +382,9 @@ confirmation and the password once; atomicity, the rollback of #550 and #551, co
   `feat/npm-managed-install` (2026-10-06 amendment).
 - [ADR-0029](0029-provenance-stamp-in-every-installed-file.md),
   [ADR-0030](0030-version-key-and-one-entry-point.md), [runbook](../runbooks/npm-install.md).
+
+## Amendment 2026-12-06: Windows through WSL or Git Bash (#606)
+
+[ADR-0055](0055-windows-through-wsl-or-git-bash.md) removes the native Windows installer (`install.ps1`,
+then `mhw install-windows`). Windows runs the same `mhw install-user` as macOS and Linux, under WSL or Git
+Bash. `bin/mhw.js` maps nothing per OS any more, `mhw install-windows` exits 2 naming WSL and Git Bash, and the npx route is no longer refused on Windows (not measured there). The windows CI job installs the packed package with `npm install -g` under Git Bash and runs `install --method`, `check`, `status` and `uninstall`. The sentences struck above describe the native path until #606.

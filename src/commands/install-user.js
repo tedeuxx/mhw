@@ -21,7 +21,7 @@ import { onPath } from '../lib/onpath.js';
 import { runAbsolute } from '../lib/run.js';
 import { deriveStamp, parseFloor } from '../lib/user-layer.js';
 import { termLeftovers } from '../lib/term-leftovers.js';
-import { harnesses, remote } from '../lib/environment.js';
+import { harnesses, remote, WINDOWS_HOOKS_NOTE } from '../lib/environment.js';
 import { journaled } from '../lib/journal.js';
 
 /** @typedef {Record<string, string | undefined>} Env */
@@ -274,9 +274,8 @@ export const jsonBody = (s) => s.replaceAll('\\', '\\\\').replaceAll('"', '\\"')
  * }} Ctx
  */
 
-/** The line install prints on Windows outside WSL, where the fixed-pattern check's hooks are not registered (#606). */
-export const WINDOWS_HOOKS_NOTE = 'NOTE    the fixed-pattern check\'s hooks are not registered on Windows outside WSL (#606, ADR-0055): '
-  + 'run mhw under WSL for them; under Git Bash the briefs, the deny floor, the model defaults and the method are installed';
+// WINDOWS_HOOKS_NOTE: src/lib/environment.js since the lens on PR #650, so src/lib/lifecycle.js shows it.
+export { WINDOWS_HOOKS_NOTE };
 
 /** raise: the status only goes up. @param {Ctx} ctx @param {number} n */
 export function raise(ctx, n) {
@@ -1302,8 +1301,11 @@ export function run(ctx) {
     const absentCodex = absentWhy(ctx, 'codex') !== '';
     const names = ['Claude Code', ...(absentCodex ? [] : ['Codex']), ...(absentWhy(ctx, 'kiro') ? [] : ['Kiro'])];
     const list = names.length === 3 ? 'Claude Code, Codex and Kiro' : names.join(' and ');
+    // The /hooks clause only when a Codex hook is ours to trust: none where the hooks are not registered (a
+    // Windows node, #606, or a refused node), so install never sends the owner to approve a hook that is not there.
+    const codexHook = !absentCodex && ctx.pasteOk;
     say(ctx, 'RESTART REQUIRED: open fresh ' + list + ' sessions before further work'
-      + (absentCodex ? '.' : '; Codex hook trust remains an owner action in /hooks.'));
+      + (codexHook ? '; Codex hook trust remains an owner action in /hooks.' : '.'));
   }
   return ctx.status;
 }
