@@ -251,5 +251,12 @@
     "stream": "tree",
     "pattern": null,
     "why": "#590 (the CLI native baseline PRD, slice 4): the paste wrapper is removed, so install writes no shell snippet (paste-filter.sh), no start-up block in ~/.zshrc, ~/.bashrc or the bash login file, and no list of the start-up files it created; one an earlier install left is removed with a backup that never overwrites an existing one. The transcripts were recorded while install wrote them, so both sides have the wrapper's material taken out before they are compared (test/helpers/s590.js: those paths, the WOULD WRITE block of the snippet, and every line naming the snippet, the block or the hand-added line), and the rest is still held to them. test/render/shell-rc.test.js and test/install/install-user.test.js hold the removal itself."
+  },
+  {
+    "name": "#606: no /hooks restart clause when no Codex hook was written",
+    "stream": "stdout",
+    "pattern": "; Codex hook trust remains an owner action in /hooks\\.",
+    "replace": ".",
+    "why": "#606 (lens B1 on PR #650): the RESTART REQUIRED line names the Codex /hooks trust step only when install wrote a Codex hook. In the scenarios where node is missing or not executable, the paste filter's hooks are not registered and the clause would send the owner to approve a hook that is not there. The clause is taken out of both sides wherever it appears, so the rest of the line, and every other line, is still compared; test/install/windows-git-bash.test.js holds both the absence and, as its control, the clause where a hook is written."
   }
 ]
