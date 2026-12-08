@@ -735,9 +735,14 @@ adds no new gate and no new actor.
 > *«review e retrospective geram issues somente ao final do sprint e submetidos a priorizacao do backlog
 > do proximo. itens nao podem ser criados dentro do sprint automaticamente sem verificacao HITL.»*
 
-**An Issue of any type is filed with no milestone.** Composing an iteration is the owner's act at
-planning — the moment he is present and the milestone object exists. The operative instruction lives in
-`commands/new-issue.md`'s *Open it* step; this is the rule it executes, stated once here.
+**An Issue of any type is filed with no milestone.** ~~Composing an iteration is the owner's act at
+planning — the moment he is present and the milestone object exists.~~ *(Struck 2026-12-06, #532,
+ADR-0056: the rule forbids admission that is automatic and without HITL verification, not admission the
+owner confirms.)* Composing an iteration is the owner's act: at planning, and, for an Issue filed while
+a sprint runs, through `/new-issue`'s admission picker, asked only with him present and recorded by a
+`sprint-admission:` marker. **No answer admits nothing**, and rite output is never offered. The
+operative instruction lives in `commands/new-issue.md`'s *Open it* step; this is the rule it executes,
+stated once here.
 
 ~~**And it is the first rule in this section that is not merely an instruction.** `permission-guard.sh`
 **rule 10** matches `gh issue create`/`gh issue edit` carrying `--milestone` (or `-m`) and **denies it to
@@ -1766,6 +1771,79 @@ below were hooks that reported; they are now steps you run yourself.** By this l
    Report; remove one only as part of the work it belongs to. The backlog of merged worktrees and
    branches is cleared by `/cleanup`, when the owner runs it (#435).
 5. **Tooling.** If `git`, `gh` or `jq` is missing, say so before the first command that needs it.
+
+10. **Sprint admission candidates (#532, ADR-0056).** *(Numbered 10 so the end-of-turn numbers other
+    files cite do not move.)* An Issue filed while a sprint runs, and never answered, is offered to the
+    owner here. Run this block from the repository root; it reads the loop mode from the record before
+    it calls the tracker, so in `kanban` it makes no tracker call at all, and it calls only
+    `gh issue list`:
+
+    ```
+    # sprint-admission: candidates
+    if grep -m1 '^loop-mode: ' docs/loop-mode.md | grep -qx 'loop-mode: kanban'; then echo 'sprint admission: loop-mode is kanban; no candidate is offered'; exit 0; fi
+    if ! grep -m1 '^loop-mode: ' docs/loop-mode.md | grep -qx 'loop-mode: scrum'; then echo 'sprint admission: loop-mode is missing or unrecognised; refused' >&2; exit 1; fi
+    if ! grep -m1 '^loop-mode-repos: ' docs/loop-mode.md | tr ' ' '\n' | grep -qx '<owner>/<repo>'; then echo 'sprint admission: <owner>/<repo> is not in loop-mode-repos; no candidate is offered'; exit 0; fi
+    (gh issue list --repo <owner>/<repo> --state open --limit 200 --json number,title,author,createdAt,labels,milestone,body,comments && echo '"gh-ok"') | jq -rs --arg owner '<owner>' '
+    if length != 2 or .[1] != "gh-ok" or (.[0] | type) != "array"
+    then error("sprint admission: the issue list read failed") else .[0] end
+    | . as $issues
+    | ([$issues[] | select(.milestone != null)
+        | (.labels | map(.name)) as $l
+        | select(($l | index("ready")) and (($l | index("product")) or ($l | index("loop"))))
+        | .milestone] | min_by(.number)) as $m
+    | if $m == null then "sprint admission: no active milestone; no candidate is offered"
+      else ([($m.description // "") | gsub("\r"; "") | split("\n") as $ls
+          | ($ls | index("## Rites ran")) as $h | select($h != null)
+          | $ls[$h + 1:] | .[:((map(test("^## ")) | index(true)) // length)][]
+          | capture("^- sprint-planning (?<d>[0-9]{4}-[0-9]{2}-[0-9]{2}) https://[^[:space:]]+$") | .d] | max) as $start
+      | if $start == null then "sprint admission: not read: \($m.title) carries no sprint-planning line under ## Rites ran, so its start is unknown\n" | halt_error(4)
+        else [$issues[] | select(.milestone == null)
+          | select(.author.login == $owner)
+          | select(.createdAt[0:10] >= $start)
+          | select((.body // "") | gsub("\r"; "") | test("(?m)^rite-output: ") | not)
+          | (.labels | map(.name)) as $l
+          | ([.comments[] | select(.authorAssociation == "OWNER" or .authorAssociation == "MEMBER" or .authorAssociation == "COLLABORATOR")
+              | .body | gsub("\r"; "") | split("\n")[]
+              | capture("^sprint-admission: (?<v>admitted|declined|deferred) (?<t>.+) (?<d>[0-9]{4}-[0-9]{2}-[0-9]{2})$")
+              | select(.t == $m.title)] | last) as $mk
+          | select($mk == null or ($mk.v == "deferred" and ($l | index("ready")) != null and any($l[]; test("^sp:[0-9]+$"))))
+          | "#\(.number) \(.title) (filed \(.createdAt); \($m.title) planned \($start); last answer \($mk.v // "none"))"]
+          | if length == 0 then "sprint admission: no candidate for \($m.title)" else .[] end
+        end
+      end'
+    ```
+
+    **A candidate** is open, has no milestone, was opened by the repository's owner (the `<owner>` of
+    `<owner>/<repo>`, so an Issue anyone else opens on a public repository is never offered; this assumes a
+    personal-account repository: under an organisation `<owner>` names the organisation, no Issue author
+    matches it, and nothing is offered), was filed
+    on or after the day the active sprint was planned, is not rite output (no column-0 `rite-output:` line in its body), and has either no
+    `sprint-admission:` answer for that milestone or a newest answer of `deferred` while it now carries
+    `ready` and an `sp:N`. The active milestone is the pool's, the oldest one holding an eligible item
+    (*The iteration is the unit of work*, rule 1). **The sprint's start is the date of the
+    `- sprint-planning <YYYY-MM-DD> <link>` line `/sprint-planning` writes under `## Rites ran` in that
+    milestone's description** (its step 5a), read from the `milestone` object `gh issue list` already
+    returns. The block makes no `gh api` call: the owner's own user settings may deny `Bash(gh api:*)`,
+    and an agent refused there must not route around it. #532 asked `mhw milestone read` to print
+    `created_at` instead, but that verb was removed with `mhw milestone` at mhw#593. **What that costs:**
+    the date is a UTC day, not an instant, so an Issue filed on the planning day before the rite ran is
+    offered too (an extra question the owner can decline, never a silent admission). A sprint with no
+    planning line, such as one composed before mhw#598, or one whose `/sprint-planning` could not write
+    the line because a settings layer denied its `gh api` call, is **not read**: the block exits **4**
+    and says so on stderr, and no candidate is offered. **Not read is a finding, not a failure and not a
+    pendency:** report it once, and do not block the session or `/autonomy on`'s entry on it, because
+    no answer from the owner can clear it and it admits nothing. A re-run of planning replaces its line and moves the start
+    later. An answer counts only from a comment whose author is the repository's `OWNER`, a `MEMBER` or
+    a `COLLABORATOR`, so a drive-by comment cannot decline for him. **A failed read exits non-zero and
+    prints no candidate** with an exit other than 0 and 4; report it as a failure, never as *no
+    candidate* and never as *not read*.
+
+    **For each candidate, when the owner is present, ask `/new-issue`'s admission picker, one
+    candidate per activation**, then record and act exactly as that step says. When he is not present,
+    report the count and ask nothing. **Run it at session start and in `/autonomy on`'s preflight,
+    never mid-drain.** **What it cannot see:** an Issue with more comments than `gh issue list`
+    returns, and an Issue the owner admitted by hand without a marker, which has a milestone and so is
+    not a candidate anyway. Nothing runs this check but you.
 
 **At the end of a turn:**
 

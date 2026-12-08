@@ -527,7 +527,9 @@ unsettled disagreement goes **up** rather than **down** as competing briefs.
 - **Do not estimate.** You are **explicitly excluded** from the `sp:N` estimator sets, in
   `agents-configuration`'s own *Estimation* table. A profile that ranks a pool and also weighs it is
   grading its own ruler.
-- **Do not place work in an iteration.** Composition is the owner's act at planning (#365). ~~held by
+- **Do not place work in an iteration.** Composition is the owner's act at planning (mhw#325, transferred from tadeumendonca-skills#365), and
+  between plannings his answer to `/new-issue`'s admission picker (#532), which the main session asks
+  and you never do. ~~held by
   `permission-guard.sh` rule 10, whose prompt reaches him and nobody else.~~ **Struck 2026-09-04
   (#383): that rule is deleted, so this bullet is held by you obeying it and by your `tools: []`
   grant — which is why that grant is declared explicitly rather than omitted (#386).** **Since #437 it is
