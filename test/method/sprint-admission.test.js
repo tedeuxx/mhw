@@ -21,6 +21,16 @@
 //  12. the `## Rites ran` section end dropped (a planning line under a later heading moves the start)
 //  13. the no-planning-line error -> a no-candidate line (an unknown start reads as nothing to offer)
 //  14. a `gh api` call put back in the block (the block must stay gh-api-free)
+// Second calibration (#532, lens round at 5a9dc43; same procedure, each one red, restored, green):
+//  15. `select(.milestone == null)` dropped (an Issue already in a sprint is offered)
+//  16. the planning date's `max` -> `min` (an earlier planning line moves the start back)
+//  17. the deferred clause's `ready` limb dropped (a deferred Issue with sp:N and no ready is offered again)
+//  18. the author filter dropped (an Issue someone else opened is offered)
+//  19. not read's `halt_error(3)` -> `error` (not read becomes indistinguishable from a failed read)
+//  20. check 10's "Not read is a finding" sentence, and autonomy.md's not-read paragraph, each removed
+//  21. new-issue condition 4 (the owner is present), and the extremes sentence, each changed
+//  22. the compose block appends at the end (inside ## Rites ran), drops its rerun guard, or reads via gh api
+//  23. autonomy.md's preflight row removed
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -32,7 +42,7 @@ const cleanups = /** @type {Array<() => void>} */ ([]);
 after(() => cleanups.forEach((c) => c()));
 
 const RAW = () => block(read('method/skills/agents-configuration/SKILL.md'), '# sprint-admission: candidates');
-const BLOCK = () => RAW().split('<owner>/<repo>').join('acme/site');
+const BLOCK = () => RAW().split('<owner>/<repo>').join('acme/site').split('<owner>').join('acme');
 
 // The stub answers `gh issue list` only; any other call, `gh api` included, fails loudly.
 const STUB = `#!/bin/sh
@@ -40,6 +50,7 @@ printf '%s\\n' "$*" >> "$GH_LOG"
 if [ -n "$GH_EXIT" ]; then printf '%s' "$GH_FAIL_TEXT"; exit "$GH_EXIT"; fi
 case "$1 $2" in
   "issue list") cat "$GH_ISSUES" ;;
+  "issue view") cat "$GH_ISSUE" ;;
   *) echo "stub gh: unexpected $*" >&2; exit 1 ;;
 esac
 `;
@@ -47,15 +58,18 @@ esac
 const RECORD_SCRUM = '# The loop mode of record\n\nloop-mode: scrum\n~~loop-mode: kanban~~\nloop-mode-repos: acme/other acme/site\n';
 
 /**
- * @param {{ record?: string, issues?: unknown[], exit?: string, failText?: string }} world
+ * @param {{ record?: string, issues?: unknown[], issue?: unknown, exit?: string, failText?: string }} world
+ * @param {string} [script] the candidates block unless given
  */
-function run(world) {
+function run(world, script = BLOCK()) {
   const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-532-')));
   cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
   fs.mkdirSync(path.join(dir, 'docs'));
   if (world.record !== undefined) fs.writeFileSync(path.join(dir, 'docs', 'loop-mode.md'), world.record);
   fs.writeFileSync(path.join(dir, 'issues.json'), JSON.stringify(world.issues ?? []) + '\n');
-  return runWithStubGh(dir, STUB, BLOCK(), { env: { GH_ISSUES: path.join(dir, 'issues.json') }, exit: world.exit, failText: world.failText });
+  fs.writeFileSync(path.join(dir, 'issue.json'), JSON.stringify(world.issue ?? {}) + '\n');
+  const env = { GH_ISSUES: path.join(dir, 'issues.json'), GH_ISSUE: path.join(dir, 'issue.json') };
+  return runWithStubGh(dir, STUB, script, { env, exit: world.exit, failText: world.failText });
 }
 
 // Milestone objects as `gh issue list --json milestone` returns them: number, title, description, dueOn.
@@ -63,6 +77,7 @@ const SPRINT = {
   number: 2, title: 'sprint 02', dueOn: null,
   // CRLF, as a description edited in the browser can carry; a later planning line under another heading.
   description: ['Ranked body: #10.', '', '## Rites ran', '- sprint-review 2026-11-19 https://github.com/acme/site/blob/a/r.md',
+    '- sprint-planning 2026-11-18 https://github.com/acme/site/blob/e/p.md',
     '- sprint-planning 2026-11-20 https://github.com/acme/site/blob/b/p.md', '', '## Notes',
     '- sprint-planning 2026-11-23 https://github.com/acme/site/blob/c/p.md'].join('\r\n'),
 };
@@ -74,9 +89,9 @@ const LATER = {
 const labels = (...names) => names.map((name) => ({ name }));
 /** @param {string} body @param {string} [who] */
 const c = (body, who = 'OWNER') => ({ body, authorAssociation: who });
-/** @param {number} number @param {string} createdAt @param {{ m?: unknown, l?: string[], body?: string, comments?: unknown[] }} [o] */
+/** @param {number} number @param {string} createdAt @param {{ m?: unknown, l?: string[], body?: string, comments?: unknown[], by?: string }} [o] */
 const issue = (number, createdAt, o = {}) => ({
-  number, title: 'issue ' + number, createdAt, labels: labels(...(o.l || [])),
+  number, title: 'issue ' + number, author: { login: o.by ?? 'acme' }, createdAt, labels: labels(...(o.l || [])),
   milestone: o.m || null, body: o.body ?? 'A body.', comments: o.comments || [],
 });
 const AFTER = '2026-11-21T09:00:00Z';
@@ -96,6 +111,9 @@ test('scrum: the candidates are exactly the unanswered or ready-deferred Issues 
     issue(28, AFTER, { l: ['ready', 'sp:2'], comments: [c('sprint-admission: deferred sprint 02 2026-11-21'), c('sprint-admission: declined sprint 02 2026-11-22')] }),
     issue(29, AFTER, { l: ['ready', 'sp:2'], comments: [c('Thanks.\nsprint-admission: declined sprint 02 2026-11-21'), c('sprint-admission: deferred sprint 02 2026-11-22')] }), // candidate
     issue(30, '2026-11-20T00:00:01Z'), // filed on the planning day: offered (the anchor is a day)
+    issue(31, AFTER, { m: SPRINT, l: ['loop'] }), // already has a milestone: never offered
+    issue(32, AFTER, { l: ['sp:3'], comments: [c('sprint-admission: deferred sprint 02 2026-11-21')] }), // deferred, estimated, no ready
+    issue(33, AFTER, { by: 'stranger' }), // opened by someone else on a public repository
   ];
   const r = run({ record: RECORD_SCRUM, issues });
   assert.equal(r.status, 0, r.stderr);
@@ -103,7 +121,7 @@ test('scrum: the candidates are exactly the unanswered or ready-deferred Issues 
   assert.deepEqual(got, ['#20', '#24', '#26', '#27', '#29', '#30']);
   assert.match(r.stdout, /^#24 issue 24 \(filed 2026-11-21T09:00:00Z; sprint 02 planned 2026-11-20; last answer deferred\)$/m);
   assert.match(r.stdout, /^#20 issue 20 .*; last answer none\)$/m);
-  assert.equal(r.log, 'issue list --repo acme/site --state open --limit 200 --json number,title,createdAt,labels,milestone,body,comments\n');
+  assert.equal(r.log, 'issue list --repo acme/site --state open --limit 200 --json number,title,author,createdAt,labels,milestone,body,comments\n');
 });
 
 test('the block makes no gh api call', () => {
@@ -114,7 +132,7 @@ test('scrum: a sprint with no planning line is not read, loudly, and offers noth
   const bare = { number: 2, title: 'sprint 02', dueOn: null, description: 'Ranked body: #10.\n## Notes\n- sprint-planning 2026-11-20 https://x/p' };
   const issues = [issue(10, '2026-11-01T00:00:00Z', { m: bare, l: ['loop', 'ready'] }), issue(20, AFTER)];
   const r = run({ record: RECORD_SCRUM, issues });
-  assert.notEqual(r.status, 0);
+  assert.equal(r.status, 3, 'not read exits 3, distinct from a failed read');
   assert.equal(r.stdout, '');
   assert.match(r.stderr, /sprint admission: not read: sprint 02 carries no sprint-planning line under ## Rites ran/);
 });
@@ -156,6 +174,7 @@ test('a failed read exits non-zero and never reads as no candidate', { skip: NEE
   for (const failText of ['{"message":"Not Found"}', '', '[]\n']) {
     const r = run({ record: RECORD_SCRUM, exit: '1', failText });
     assert.notEqual(r.status, 0, 'failure text: ' + failText);
+    assert.notEqual(r.status, 3, 'a failed read is not "not read": ' + failText);
     assert.equal(r.stdout, '', 'failure text: ' + failText);
   }
 });
@@ -175,4 +194,62 @@ test('new-issue states the rule: owner-confirmed, three options, no answer admit
   assert.ok(s.includes('sprint-admission: admitted|declined|deferred <milestone title> <YYYY-MM-DD>'));
   const stem = /** @type {RegExpMatchArray} */ (s.match(/\*\*Stem:\*\* `([^`]+)`/));
   assert.ok(stem && stem[1].length <= 280, 'stem missing or over 280 characters');
+});
+
+// The admission's compose step (new-issue, Sprint admission, step 3): the Admitted line goes at the tail of
+// the ranked body, just before `## Rites ran`, never inside the rite record that /sprint-planning writes last.
+const COMPOSE = (/** @type {string} */ n, /** @type {string} */ date) => block(read('method/commands/new-issue.md'), '# sprint-admission: compose')
+  .split('<owner>/<repo>').join('acme/site').split('<n>').join(n).split('<date>').join(date);
+
+test('compose: the Admitted line lands at the tail of the ranked body, before ## Rites ran', { skip: NEED }, () => {
+  const description = ['Ranked body:', '1. #10', '2. #11', '', '', '## Rites ran',
+    '- sprint-planning 2026-11-20 https://github.com/acme/site/blob/b/p.md', '', '## Notes', 'kept'].join('\r\n');
+  const r = run({ issue: { milestone: { number: 2, title: 'sprint 02', description, dueOn: null } } }, COMPOSE('40', '2026-11-22'));
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout, ['Ranked body:', '1. #10', '2. #11', 'Admitted 2026-11-22 (sprint admission, #532): #40', '',
+    '## Rites ran', '- sprint-planning 2026-11-20 https://github.com/acme/site/blob/b/p.md', '', '## Notes', 'kept'].join('\n') + '\n');
+  assert.equal(r.log, 'issue view 40 --repo acme/site --json milestone\n');
+});
+
+test('compose: a rerun keeps one line, a description with no rite record gets it at the end', { skip: NEED }, () => {
+  const done = 'Ranked body:\nAdmitted 2026-11-22 (sprint admission, #532): #40\n\n## Rites ran\n- sprint-planning 2026-11-20 https://x/p';
+  let r = run({ issue: { milestone: { number: 2, title: 's', description: done } } }, COMPOSE('40', '2026-11-22'));
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout, done + '\n');
+  r = run({ issue: { milestone: { number: 2, title: 's', description: 'Ranked body:\n1. #10\n' } } }, COMPOSE('41', '2026-11-22'));
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout, 'Ranked body:\n1. #10\nAdmitted 2026-11-22 (sprint admission, #532): #41\n');
+});
+
+test('compose: a failed read, no milestone or a bad date prints nothing and exits non-zero', { skip: NEED }, () => {
+  const ok = { milestone: { number: 2, title: 's', description: 'x' } };
+  for (const [world, script] of /** @type {Array<[object, string]>} */ ([
+    [{ issue: ok, exit: '1', failText: '' }, COMPOSE('40', '2026-11-22')],
+    [{ issue: { milestone: null } }, COMPOSE('40', '2026-11-22')],
+    [{ issue: ok }, COMPOSE('40', '22-11-2026')],
+  ])) {
+    const r = run(world, script);
+    assert.notEqual(r.status, 0, JSON.stringify(world));
+    assert.equal(r.stdout, '', JSON.stringify(world));
+  }
+});
+
+test('the compose block makes no gh api call', () => {
+  assert.doesNotMatch(block(read('method/commands/new-issue.md'), '# sprint-admission: compose'), /\bgh\s+api\b/);
+});
+
+test('new-issue names "the owner is present" as a condition, and the extremes in list order', () => {
+  const text = read('method/commands/new-issue.md');
+  const s = text.slice(text.indexOf('#### Sprint admission'));
+  assert.match(s, /\n4\. \*\*the owner is present\*\*: this is the main session, and his own prompt started this filing\./);
+  assert.match(s, /A\s+dispatched subagent, a headless run \(`claude -p`, `codex exec`\), an AFK `\/autonomy on` drain and a\s+harness with no picker are none of them present/);
+  assert.match(s, /The first two options are the extremes and the third is the middle ground\./);
+});
+
+test('the preflight carries the admission row, and not read is a finding that does not block entry', () => {
+  const text = read('method/commands/autonomy.md');
+  assert.match(text, /^\| \*\*a sprint admission candidate\*\* \(#532\) .*opened by the repository's owner.*`# sprint-admission: candidates` block of `agents-configuration`'s session-start check 10.*\|$/m);
+  assert.match(text, /\*\*When the block exits 3, \*not read\*\*\*[^]*?\*\*report that once as a finding and do not block entry on it\*\*/);
+  const check = read('method/skills/agents-configuration/SKILL.md');
+  assert.match(check, /\*\*Not read is a finding, not a failure and not a\s+pendency:\*\* report it once, and do not block the session or `\/autonomy on`'s entry on it/);
 });

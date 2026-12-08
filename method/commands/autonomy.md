@@ -278,12 +278,16 @@ prose.
 | **an item with no estimate** | open, in the active iteration, **no `sp:` label** |
 | a decision pending on the owner | the **`blocked`** label — already queried by the *Reporting* section below |
 | an outstanding `APPROVE-PENDING-HUMAN` at the current head | the same artifact `agents-configuration`'s end-of-turn check 6 reads (formerly the plugin's `zombie-loop-detect.sh`) — read it the same way |
-| **a sprint admission candidate** (#532) — an Issue filed while the sprint runs, never answered | open, **no milestone**, filed on or after the day the active sprint's `sprint-planning` line records, not rite output, and no `sprint-admission:` answer for that milestone or a `deferred` one that now carries `ready` and `sp:N`. The query is published once, as the `# sprint-admission: candidates` block of `agents-configuration`'s session-start check 10; run that block. In `kanban` it asks the tracker nothing and returns no candidate |
+| **a sprint admission candidate** (#532) — an Issue filed while the sprint runs, never answered | open, **no milestone**, opened by the repository's owner, filed on or after the day the active sprint's `sprint-planning` line records, not rite output, and no `sprint-admission:` answer for that milestone or a `deferred` one that now carries `ready` and `sp:N`. The query is published once, as the `# sprint-admission: candidates` block of `agents-configuration`'s session-start check 10; run that block. In `kanban` it asks the tracker nothing and returns no candidate |
 
 **The admission class is answered, not resolved by the drain.** Ask `/new-issue`'s admission picker for
 each candidate, one per activation, record the answer as that step says, and enter only once the set
 is empty. *Keep for the next planning* and *Decide when it is ready* both empty it as surely as *Admit*
-does. An admitted item joins the active iteration and so becomes subject to the two classes above it:
+does. **When the block exits 3, *not read*** (the active sprint carries no `sprint-planning` line, so
+its start is unknown), **report that once as a finding and do not block entry on it**: not read admits
+nothing, no answer from the owner can clear it, and refusing on it would stop every drain until a
+planning line exists. Any other non-zero exit is a failed read: report it as a failure, never as an
+empty set. An admitted item joins the active iteration and so becomes subject to the two classes above it:
 the drain still refuses until it carries `ready` and `sp:N`.
 
 **The estimate class is the one that is new**, and `/agents-configuration`'s *Estimation* section is where

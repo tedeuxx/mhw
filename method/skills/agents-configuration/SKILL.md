@@ -1783,7 +1783,7 @@ below were hooks that reported; they are now steps you run yourself.** By this l
     if grep -m1 '^loop-mode: ' docs/loop-mode.md | grep -qx 'loop-mode: kanban'; then echo 'sprint admission: loop-mode is kanban; no candidate is offered'; exit 0; fi
     if ! grep -m1 '^loop-mode: ' docs/loop-mode.md | grep -qx 'loop-mode: scrum'; then echo 'sprint admission: loop-mode is missing or unrecognised; refused' >&2; exit 1; fi
     if ! grep -m1 '^loop-mode-repos: ' docs/loop-mode.md | tr ' ' '\n' | grep -qx '<owner>/<repo>'; then echo 'sprint admission: <owner>/<repo> is not in loop-mode-repos; no candidate is offered'; exit 0; fi
-    (gh issue list --repo <owner>/<repo> --state open --limit 200 --json number,title,createdAt,labels,milestone,body,comments && echo '"gh-ok"') | jq -rs '
+    (gh issue list --repo <owner>/<repo> --state open --limit 200 --json number,title,author,createdAt,labels,milestone,body,comments && echo '"gh-ok"') | jq -rs --arg owner '<owner>' '
     if length != 2 or .[1] != "gh-ok" or (.[0] | type) != "array"
     then error("sprint admission: the issue list read failed") else .[0] end
     | . as $issues
@@ -1796,8 +1796,9 @@ below were hooks that reported; they are now steps you run yourself.** By this l
           | ($ls | index("## Rites ran")) as $h | select($h != null)
           | $ls[$h + 1:] | .[:((map(test("^## ")) | index(true)) // length)][]
           | capture("^- sprint-planning (?<d>[0-9]{4}-[0-9]{2}-[0-9]{2}) https://[^[:space:]]+$") | .d] | max) as $start
-      | if $start == null then error("sprint admission: not read: \($m.title) carries no sprint-planning line under ## Rites ran, so its start is unknown")
+      | if $start == null then "sprint admission: not read: \($m.title) carries no sprint-planning line under ## Rites ran, so its start is unknown\n" | halt_error(3)
         else [$issues[] | select(.milestone == null)
+          | select(.author.login == $owner)
           | select(.createdAt[0:10] >= $start)
           | select((.body // "") | gsub("\r"; "") | test("(?m)^rite-output: ") | not)
           | (.labels | map(.name)) as $l
@@ -1812,8 +1813,9 @@ below were hooks that reported; they are now steps you run yourself.** By this l
       end'
     ```
 
-    **A candidate** is open, has no milestone, was filed on or after the day the active sprint was
-    planned, is not rite output (no column-0 `rite-output:` line in its body), and has either no
+    **A candidate** is open, has no milestone, was opened by the repository's owner (the `<owner>` of
+    `<owner>/<repo>`, so an Issue anyone else opens on a public repository is never offered), was filed
+    on or after the day the active sprint was planned, is not rite output (no column-0 `rite-output:` line in its body), and has either no
     `sprint-admission:` answer for that milestone or a newest answer of `deferred` while it now carries
     `ready` and an `sp:N`. The active milestone is the pool's, the oldest one holding an eligible item
     (*The iteration is the unit of work*, rule 1). **The sprint's start is the date of the
@@ -1824,11 +1826,15 @@ below were hooks that reported; they are now steps you run yourself.** By this l
     `created_at` instead, but that verb was removed with `mhw milestone` at mhw#593. **What that costs:**
     the date is a UTC day, not an instant, so an Issue filed on the planning day before the rite ran is
     offered too (an extra question the owner can decline, never a silent admission). A sprint with no
-    planning line, such as one composed before mhw#598, is **not read**: the block exits non-zero and
-    says so, and no candidate is offered. A re-run of planning replaces its line and moves the start
+    planning line, such as one composed before mhw#598, or one whose `/sprint-planning` could not write
+    the line because a settings layer denied its `gh api` call, is **not read**: the block exits **3**
+    and says so on stderr, and no candidate is offered. **Not read is a finding, not a failure and not a
+    pendency:** report it once, and do not block the session or `/autonomy on`'s entry on it, because
+    no answer from the owner can clear it and it admits nothing. A re-run of planning replaces its line and moves the start
     later. An answer counts only from a comment whose author is the repository's `OWNER`, a `MEMBER` or
     a `COLLABORATOR`, so a drive-by comment cannot decline for him. **A failed read exits non-zero and
-    prints no candidate**; report it as a failure, never as *no candidate*.
+    prints no candidate** with an exit other than 0 and 3; report it as a failure, never as *no
+    candidate* and never as *not read*.
 
     **For each candidate, when the owner is present, ask `/new-issue`'s admission picker, one
     candidate per activation**, then record and act exactly as that step says. When he is not present,

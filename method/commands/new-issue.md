@@ -347,8 +347,9 @@ the rule quietly stops being applied.
 2. the Issue's repository is named on the record's `loop-mode-repos:` line;
 3. an **active milestone** exists, and it records when it was planned: the candidate check below
    (`agents-configuration`, session-start check 10) derives it and reads the `- sprint-planning <date>`
-   line its description carries. It returns a candidate line for this Issue, or exits non-zero with
-   *not read* when the sprint carries no planning line, which counts as a failed condition;
+   line its description carries. It returns a candidate line for this Issue, or exits 3 with *not
+   read* when the sprint carries no planning line, which counts as a failed condition (report it once;
+   it is a finding, not a pendency);
 4. **the owner is present**: this is the main session, and his own prompt started this filing. A
    dispatched subagent, a headless run (`claude -p`, `codex exec`), an AFK `/autonomy on` drain and a
    harness with no picker are none of them present;
@@ -376,12 +377,16 @@ canonical labels, and this owner's Brazilian Portuguese rendering:
   The Issue gets the milestone and goes to the tail of the ranked body. It is worked from the
   **next** `/autonomy on` (a running drain's entry snapshot is fixed). Until it carries `ready` and an
   `sp:N`, the next drain's preflight refuses on it.
-- `Keep for the next planning` / `Manter para o próximo planning`. No milestone. It reaches the
+  PT-BR: *Entra na sprint e vai para o fim da fila; o próximo `/autonomy on` recusa até ter `ready` e
+  estimativa.*
+- `Keep for the next planning` / `Manter para a próxima sprint`. No milestone. It reaches the
   next `/sprint-planning` pool and is not offered again for this sprint.
-- `Decide when it is ready` / `Decidir quando estiver pronto`. No milestone now, so no drain
-  refuses on it. It is offered again once it carries `ready` and an `sp:N`.
+  PT-BR: *Fica fora desta sprint e entra na pauta do próximo `/sprint-planning`.*
+- `Decide when it is ready` / ``Decidir quando tiver `ready` e estimativa``. No milestone now, so no
+  drain refuses on it. It is offered again once it carries `ready` and an `sp:N`.
+  PT-BR: *Fica fora por enquanto; a pergunta volta quando tiver `ready` e `sp:N`.*
 
-The two outer options are the extremes and the third is the middle ground. Admission is recommended
+The first two options are the extremes and the third is the middle ground. Admission is recommended
 because the owner asked for it as the default. Admission trades scope for time on the sprint, which is
 why it is his.
 
@@ -406,24 +411,48 @@ title that contains spaces still parses. **On *admitted*, before posting the mar
    write nothing and report it. The newest marker wins, because another session may have answered
    first. Neither read calls `gh api`.
 2. **Assign:** `gh issue edit <n> --repo <owner>/<repo> --milestone "<milestone title as read>"`.
-3. **Append to the tail of the ranked body.** Add the line `Admitted <YYYY-MM-DD> (sprint admission, #532): #<n>`
-   to the end of the milestone description. Read the description gh-api-free, from the Issue you just
-   assigned (`gh issue view <n> --repo <owner>/<repo> --json milestone --jq .milestone.description`),
-   and use `/sprint-planning`'s expect-before-update guard (step 4, *Where the milestone already
-   exists*): keep the text you read, read it again just before the
-   `gh api repos/<owner>/<repo>/milestones/<number> -X PATCH -F description=@<path>`, and do not write if
-   it changed. **This PATCH is the one `gh api` call in the sequence, and `gh` has no other route to a
-   milestone description.** Where a settings layer refuses it (an owner rule denying `Bash(gh api:*)`),
-   do not route around it: the assignment stands, post `admitted`, and report that the ranked body was
-   not appended, as an action for the owner (the line to add, and the milestone).
+3. **Add the line at the tail of the ranked body**, which ends where `## Rites ran` begins: the line
+   `Admitted <YYYY-MM-DD> (sprint admission, #532): #<n>` goes just before that heading, never after
+   it, because `/sprint-planning` writes `## Rites ran` last and a line appended at the end would land
+   inside the rite record. Compose the new description from the milestone as the Issue you just
+   assigned returns it (no `gh api` read):
+
+   ```
+   # sprint-admission: compose
+   gh issue view <n> --repo <owner>/<repo> --json milestone | jq -rs --arg n <n> --arg date <date> '
+   def trimmed: until(length == 0 or .[-1] != ""; .[:-1]);
+   if length != 1 or (.[0].milestone | type) != "object" or (.[0].milestone | has("number") | not)
+   then error("sprint admission: the milestone read failed") else .[0].milestone end
+   | if ($n | test("^[0-9]+$") | not) or ($date | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$") | not)
+   then error("sprint admission: a bad issue number or date") else . end
+   | (.description // "") | gsub("\r"; "") | split("\n") | trimmed as $ls
+   | ("Admitted " + $date + " (sprint admission, #532): #" + $n) as $row
+   | ($ls | index("## Rites ran")) as $h
+   | if any($ls[]; . == $row) then $ls
+     elif $h == null then $ls + [$row]
+     else ($ls[:$h] | trimmed) + [$row, ""] + $ls[$h:]
+     end
+   | join("\n")'
+   ```
+
+   It keeps the rest of the description, prints the new text, and prints it unchanged if the line is
+   already there; a failed read, a bad number or a bad date exits non-zero and prints nothing. `Write`
+   that text to a scratchpad file. Then use `/sprint-planning`'s expect-before-update guard (step 4,
+   *Where the milestone already exists*): keep the description the compose read, read it again with
+   `gh issue view <n> --repo <owner>/<repo> --json milestone --jq .milestone.description` just before
+   the `gh api repos/<owner>/<repo>/milestones/<number> -X PATCH -F description=@<path>`, and compose
+   again if it changed. **This PATCH is the one `gh api` call in the sequence, and `gh` has no other
+   route to a milestone description.** Where a settings layer refuses it (an owner rule denying
+   `Bash(gh api:*)`), do not route around it: the assignment stands, post `admitted`, and report that
+   the ranked body was not updated, as an action for the owner (the line to add, and the milestone).
 4. **Re-read to confirm.** Read the Issue's milestone and its description again with the same
    `gh issue view`. The PATCH is not a compare-and-swap, so a write that landed between your read and
    your PATCH is only visible here. If the milestone is missing, say so and do not post `admitted`; if
    only the line is missing, report it as in step 3.
 
-**Admission moves the sprint's completion bar.** That is the scope change #365 objects to when it
+**Admission moves the sprint's completion bar.** That is the scope change tadeumendonca-skills#365 objects to when it
 happens silently. Here the owner chooses it and a marker records it. `gh issue edit --remove-milestone`
-reverses it, and the owner priced milestone acts as non-critical at #383.
+reverses it, and the owner priced milestone acts as non-critical at tadeumendonca-skills#383.
 
 **Permission friction is expected and is not this rule's to remove.** `gh issue edit` is not on the
 workstation allow list, so a native permission prompt may follow the picker. The allow list is not
