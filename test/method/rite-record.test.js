@@ -25,31 +25,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { which } from '../helpers/home.js';
+import { NEED, ROOT, block, readRepo, runWithStubGh } from '../helpers/skill-block.js';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const RITES = ['sprint-review', 'funnel-review', 'sprint-retrospective', 'sprint-planning'];
-// Read with LF line ends: the Windows runners check out with core.autocrlf=true, so the files arrive with
-// CRLF there and the block boundaries below are LF-delimited.
 /** @param {string} skill */
-const skillText = (skill) => fs.readFileSync(path.join(ROOT, 'method', 'skills', skill, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
-const JQ = which('jq');
-const SH = process.platform === 'win32' ? null : which('sh');
-const NEED = !JQ || !SH ? 'needs sh and jq on PATH (POSIX)' : false;
+const skillText = (skill) => readRepo(path.join('method', 'skills', skill, 'SKILL.md'));
 const cleanups = /** @type {Array<() => void>} */ ([]);
 after(() => cleanups.forEach((c) => c()));
-
-/** The body of the fenced block in `text` whose first line is `first`, that line included. @param {string} text @param {string} first */
-function block(text, first) {
-  const lines = text.split('\n');
-  const at = lines.findIndex((l) => l.trim() === first);
-  assert.ok(at > 0 && /^\s*```/.test(lines[at - 1]), 'no block opening with ' + first);
-  const indent = /** @type {RegExpMatchArray} */ (lines[at].match(/^\s*/))[0].length;
-  const end = lines.findIndex((l, i) => i > at && /^\s*```\s*$/.test(l));
-  return lines.slice(at, end).map((l) => l.slice(indent)).join('\n');
-}
 
 const READ = () => block(skillText('agents-configuration'), '# rite-cadence: read');
 /** @param {string} rite */
@@ -80,21 +63,12 @@ esac
  */
 function run(script, world) {
   const dir = fresh();
-  const bin = path.join(dir, 'bin');
-  fs.mkdirSync(bin);
-  fs.writeFileSync(path.join(bin, 'gh'), STUB, { mode: 0o755 });
   const pages = (/** @type {unknown[][] | undefined} */ p) => (p || [[]]).map((x) => JSON.stringify(x)).join('\n') + '\n';
   fs.writeFileSync(path.join(dir, 'all.json'), pages(world.all));
   fs.writeFileSync(path.join(dir, 'open.json'), pages(world.open));
   fs.writeFileSync(path.join(dir, 'one.json'), JSON.stringify(world.one ?? {}) + '\n');
-  const env = {
-    PATH: bin + path.delimiter + (process.env.PATH || ''), HOME: dir, GH_LOG: path.join(dir, 'gh.log'),
-    GH_ALL: path.join(dir, 'all.json'), GH_OPEN: path.join(dir, 'open.json'), GH_ONE: path.join(dir, 'one.json'),
-    ...(world.exit ? { GH_EXIT: world.exit, GH_FAIL_TEXT: world.failText || '' } : {}),
-  };
-  const p = spawnSync(/** @type {string} */ (SH), ['-c', script], { encoding: 'utf8', cwd: dir, env });
-  const log = fs.existsSync(env.GH_LOG) ? fs.readFileSync(env.GH_LOG, 'utf8') : '';
-  return { status: p.status, stdout: p.stdout, stderr: p.stderr, log };
+  const env = { GH_ALL: path.join(dir, 'all.json'), GH_OPEN: path.join(dir, 'open.json'), GH_ONE: path.join(dir, 'one.json') };
+  return runWithStubGh(dir, STUB, script, { env, exit: world.exit, failText: world.failText });
 }
 
 /** Fill the placeholders a session fills. @param {string} script @param {Record<string, string>} [values] */

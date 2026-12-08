@@ -169,4 +169,5 @@ Each is raised one at a time, when a slice reaches it.
 | [0053](0053-install-records-every-write-in-a-journal.md) | `mhw install` records every write in a journal, and `mhw status` names a run that stopped part-way | proposed |
 | [0054](0054-the-method-removes-local-git-paths-proven-merged.md) | The method removes local git paths proven merged, never forced, under the owner's confirmation | proposed |
 | [0055](0055-windows-through-wsl-or-git-bash.md) | Windows means WSL or Git Bash; the native Windows installer is removed | proposed |
+| [0056](0056-sprint-admission-is-offered-to-the-owner-never-automatic.md) | Sprint admission is offered to the owner, never automatic | proposed |
 <!-- adr-index:end -->
