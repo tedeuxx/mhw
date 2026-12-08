@@ -283,11 +283,11 @@ prose.
 **The admission class is answered, not resolved by the drain.** Ask `/new-issue`'s admission picker for
 each candidate, one per activation, record the answer as that step says, and enter only once the set
 is empty. *Keep for the next planning* and *Decide when it is ready* both empty it as surely as *Admit*
-does. **When the block exits 3, *not read*** (the active sprint carries no `sprint-planning` line, so
+does. **When the block exits 4, *not read*** (the active sprint carries no `sprint-planning` line, so
 its start is unknown), **report that once as a finding and do not block entry on it**: not read admits
 nothing, no answer from the owner can clear it, and refusing on it would stop every drain until a
 planning line exists. Any other non-zero exit is a failed read: report it as a failure, never as an
-empty set. An admitted item joins the active iteration and so becomes subject to the two classes above it:
+empty set, and do not enter on it. An admitted item joins the active iteration and so becomes subject to the two classes above it:
 the drain still refuses until it carries `ready` and `sp:N`.
 
 **The estimate class is the one that is new**, and `/agents-configuration`'s *Estimation* section is where

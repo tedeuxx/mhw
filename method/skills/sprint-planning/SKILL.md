@@ -43,7 +43,7 @@ the citation honest in both directions.
 ## What this is, and the one thing it is not
 
 **It ASSEMBLES and RANKS. It does not PLACE.** Placement — an item acquiring a milestone — is the
-owner's act (tadeumendonca-skills#365): here at the confirmation, and between plannings through `/new-issue`'s admission
+owner's act (mhw#325, transferred from tadeumendonca-skills#365): here at the confirmation, and between plannings through `/new-issue`'s admission
 picker (#532). ~~held by `permission-guard.sh` rule 10, whose prompt reaches him and nobody else.
 Nothing in this rite may set a milestone without his answer to that prompt~~ — **STRUCK 2026-09-04
 (#383): rules 10 and 11 are deleted, on the owner's own pricing of the act
@@ -310,7 +310,7 @@ milestone** like every other Issue (#365), and it reaches a composition at the *
 than this one — it has no `ready` and no estimate, so it is not eligible for this pool by predicate.
 **Its body carries the column-0 line `rite-output: /sprint-planning <iteration>`** (#532), so the
 sprint admission check never offers it for the sprint this rite just created: rite output belongs to
-the next planning, by the owner's tadeumendonca-skills#365 rule. The same holds of a candidate rule filed from the funnel
+the next planning, by the owner's mhw#325 (transferred from tadeumendonca-skills#365) rule. The same holds of a candidate rule filed from the funnel
 reports below. The per-finding detail lives in `docs/planning/<iteration>.md`, where he pulls it if he wants it.
 
 **The handoff shape is unexercised and this rite is its first test.** `sprint-01`'s rite produced seven

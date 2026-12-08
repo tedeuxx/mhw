@@ -5,7 +5,7 @@
   (2026-11-20) and his `ready` on it at the 2026-11-22 grooming; designed by the `agents-lead` intake on
   that Issue; written by the developer lane for #532
 - **Date:** 2026-12-06
-- **Amends:** the plugin-era rule of tadeumendonca-skills#365 (2026-08-30), carried in `method/commands/new-issue.md` step 6
+- **Amends:** the plugin-era rule of mhw#325 (transferred from tadeumendonca-skills#365) (2026-08-30), carried in `method/commands/new-issue.md` step 6
   and in `agents-configuration`. It does not reverse it.
 
 ## Context and problem
@@ -17,7 +17,7 @@ The owner, verbatim:
 > abrir um issue caso tenha um sprint em andamento na abertura voce possa confirmar se ele deve
 > integrar-se ao sprint atual. algo como enter para seguir com esse comportamento por default.»
 
-The method's rule since tadeumendonca-skills#365 is quoted in `new-issue` step 6:
+The method's rule since mhw#325 (transferred from tadeumendonca-skills#365) is quoted in `new-issue` step 6:
 
 > «review e retrospective geram issues somente ao final do sprint e submetidos a priorizacao do backlog
 > do proximo. itens nao podem ser criados dentro do sprint automaticamente sem verificacao HITL.»
@@ -29,7 +29,7 @@ after `mhw-sprint-01` was composed.
 
 ## Decision drivers
 
-- Keep tadeumendonca-skills#365's protection: nothing enters a running sprint without the owner's answer at that moment.
+- Keep the protection of mhw#325 (transferred from tadeumendonca-skills#365): nothing enters a running sprint without the owner's answer at that moment.
 - Give the owner the default he asked for, without letting a default fire when nobody is there.
 - Record every answer where any later session can read it, because the sprint runs across sessions.
 - Add no hook and no CLI verb. The method is instructions plus reviewed queries (ADR-0035; the CLI is
@@ -43,8 +43,8 @@ after `mhw-sprint-01` was composed.
    *Decide when it is ready*. Each answer is a column-0 comment on the Issue. Trade-off: a recommended
    default becomes a habit, so this is HITL at reduced strength. Accepted because
    `gh issue edit --remove-milestone` reverses it and the owner priced milestone acts as non-critical at
-   tadeumendonca-skills#383.
-2. **Automatic admission of every Issue filed while a sprint runs.** Rejected: it is the exact act tadeumendonca-skills#365
+   mhw#338 (transferred from tadeumendonca-skills#383).
+2. **Automatic admission of every Issue filed while a sprint runs.** Rejected: it is the exact act mhw#325 (transferred from tadeumendonca-skills#365)
    forbids, and it would change a running sprint's completion bar with nobody choosing it.
 3. **A hook that asks or admits on `gh issue create`.** Rejected: the workstation adds hooks only for
    existential risk (ADR-0035), a hook sees one command string and one `cwd`, and an Issue filed in the
@@ -73,7 +73,8 @@ the `# sprint-admission: candidates` block of `agents-configuration`'s session-s
   call; where a layer refuses it, the assignment and the marker stand and the missing line is reported
   to the owner as his action.
 - **A candidate** is open, has no milestone, was opened by the repository's owner (on a public
-  repository anyone can open an Issue, and only his are his to admit), was filed on or after the UTC day of the active
+  repository anyone can open an Issue, and only his are his to admit; the rule assumes a personal-account
+  repository, since under an organisation no author matches the owner and nothing is offered), was filed on or after the UTC day of the active
   milestone's `- sprint-planning <date> <link>` line under `## Rites ran`, is not rite output, and has no answer for that milestone or a `deferred` one while it now carries
   `ready` and an `sp:N`.
 - **Rite output** is marked by a column-0 `rite-output: /<rite> <iteration>` line in the Issue body,
@@ -95,7 +96,7 @@ Its suite asserts the comparison against a stub `gh`.
 **What that anchor costs, named as limits:** it is a UTC day, not an instant, so an Issue filed on the
 planning day before the rite ran is offered too (an extra question, never a silent admission); a sprint
 with no planning line (composed before mhw#598, as `mhw-sprint-01` was) is *not read*: the check exits
-3 and says so, and nothing is offered until a planning line exists; where a settings layer denies
+4 and says so, and nothing is offered until a planning line exists; where a settings layer denies
 `gh api`, `/sprint-planning` step 5a cannot write the line (its write is a `gh api` PATCH), so on such a
 workstation the check always reads *not read*: inert, but loud; a re-run of planning moves the start
 later. **Not read is a finding, never a pendency:** it is reported once and does not block a session or

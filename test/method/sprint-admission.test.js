@@ -26,11 +26,15 @@
 //  16. the planning date's `max` -> `min` (an earlier planning line moves the start back)
 //  17. the deferred clause's `ready` limb dropped (a deferred Issue with sp:N and no ready is offered again)
 //  18. the author filter dropped (an Issue someone else opened is offered)
-//  19. not read's `halt_error(3)` -> `error` (not read becomes indistinguishable from a failed read)
+//  19. not read's `halt_error(4)` -> `error` (#532 first used 3, which is also jq's compile-error exit) (not read becomes indistinguishable from a failed read)
 //  20. check 10's "Not read is a finding" sentence, and autonomy.md's not-read paragraph, each removed
 //  21. new-issue condition 4 (the owner is present), and the extremes sentence, each changed
 //  22. the compose block appends at the end (inside ## Rites ran), drops its rerun guard, or reads via gh api
 //  23. autonomy.md's preflight row removed
+// Third calibration (#532, final round at 1406e85; same procedure):
+//  24. not read's `halt_error(4)` -> `halt_error(3)` (collides with jq's compile-error exit)
+//  25. autonomy.md: "and do not enter on it" removed from the failed-read sentence
+//  26. new-issue step 3: the raw-read wording, and the "compare the raw reads" sentence, each removed
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -132,7 +136,7 @@ test('scrum: a sprint with no planning line is not read, loudly, and offers noth
   const bare = { number: 2, title: 'sprint 02', dueOn: null, description: 'Ranked body: #10.\n## Notes\n- sprint-planning 2026-11-20 https://x/p' };
   const issues = [issue(10, '2026-11-01T00:00:00Z', { m: bare, l: ['loop', 'ready'] }), issue(20, AFTER)];
   const r = run({ record: RECORD_SCRUM, issues });
-  assert.equal(r.status, 3, 'not read exits 3, distinct from a failed read');
+  assert.equal(r.status, 4, 'not read exits 4, distinct from a failed read and from a jq compile error (3)');
   assert.equal(r.stdout, '');
   assert.match(r.stderr, /sprint admission: not read: sprint 02 carries no sprint-planning line under ## Rites ran/);
 });
@@ -174,7 +178,7 @@ test('a failed read exits non-zero and never reads as no candidate', { skip: NEE
   for (const failText of ['{"message":"Not Found"}', '', '[]\n']) {
     const r = run({ record: RECORD_SCRUM, exit: '1', failText });
     assert.notEqual(r.status, 0, 'failure text: ' + failText);
-    assert.notEqual(r.status, 3, 'a failed read is not "not read": ' + failText);
+    assert.notEqual(r.status, 4, 'a failed read is not "not read": ' + failText);
     assert.equal(r.stdout, '', 'failure text: ' + failText);
   }
 });
@@ -249,7 +253,14 @@ test('new-issue names "the owner is present" as a condition, and the extremes in
 test('the preflight carries the admission row, and not read is a finding that does not block entry', () => {
   const text = read('method/commands/autonomy.md');
   assert.match(text, /^\| \*\*a sprint admission candidate\*\* \(#532\) .*opened by the repository's owner.*`# sprint-admission: candidates` block of `agents-configuration`'s session-start check 10.*\|$/m);
-  assert.match(text, /\*\*When the block exits 3, \*not read\*\*\*[^]*?\*\*report that once as a finding and do not block entry on it\*\*/);
+  assert.match(text, /\*\*When the block exits 4, \*not read\*\*\*[^]*?\*\*report that once as a finding and do not block entry on it\*\*/);
+  assert.match(text, /Any other non-zero exit is a failed read: report it as a failure, never as an\s+empty set, and do not enter on it\./);
   const check = read('method/skills/agents-configuration/SKILL.md');
   assert.match(check, /\*\*Not read is a finding, not a failure and not a\s+pendency:\*\* report it once, and do not block the session or `\/autonomy on`'s entry on it/);
+});
+
+test('the PATCH guard compares the raw description reads, never the compose output', () => {
+  const text = read('method/commands/new-issue.md');
+  assert.match(text, /keep the description \*\*as `gh` returned it, raw\*\*/);
+  assert.match(text, /again if the two raw reads differ\. \*\*Compare the raw reads, never the compose output:\*\*/);
 });

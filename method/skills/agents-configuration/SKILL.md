@@ -1796,7 +1796,7 @@ below were hooks that reported; they are now steps you run yourself.** By this l
           | ($ls | index("## Rites ran")) as $h | select($h != null)
           | $ls[$h + 1:] | .[:((map(test("^## ")) | index(true)) // length)][]
           | capture("^- sprint-planning (?<d>[0-9]{4}-[0-9]{2}-[0-9]{2}) https://[^[:space:]]+$") | .d] | max) as $start
-      | if $start == null then "sprint admission: not read: \($m.title) carries no sprint-planning line under ## Rites ran, so its start is unknown\n" | halt_error(3)
+      | if $start == null then "sprint admission: not read: \($m.title) carries no sprint-planning line under ## Rites ran, so its start is unknown\n" | halt_error(4)
         else [$issues[] | select(.milestone == null)
           | select(.author.login == $owner)
           | select(.createdAt[0:10] >= $start)
@@ -1814,7 +1814,9 @@ below were hooks that reported; they are now steps you run yourself.** By this l
     ```
 
     **A candidate** is open, has no milestone, was opened by the repository's owner (the `<owner>` of
-    `<owner>/<repo>`, so an Issue anyone else opens on a public repository is never offered), was filed
+    `<owner>/<repo>`, so an Issue anyone else opens on a public repository is never offered; this assumes a
+    personal-account repository: under an organisation `<owner>` names the organisation, no Issue author
+    matches it, and nothing is offered), was filed
     on or after the day the active sprint was planned, is not rite output (no column-0 `rite-output:` line in its body), and has either no
     `sprint-admission:` answer for that milestone or a newest answer of `deferred` while it now carries
     `ready` and an `sp:N`. The active milestone is the pool's, the oldest one holding an eligible item
@@ -1827,13 +1829,13 @@ below were hooks that reported; they are now steps you run yourself.** By this l
     the date is a UTC day, not an instant, so an Issue filed on the planning day before the rite ran is
     offered too (an extra question the owner can decline, never a silent admission). A sprint with no
     planning line, such as one composed before mhw#598, or one whose `/sprint-planning` could not write
-    the line because a settings layer denied its `gh api` call, is **not read**: the block exits **3**
+    the line because a settings layer denied its `gh api` call, is **not read**: the block exits **4**
     and says so on stderr, and no candidate is offered. **Not read is a finding, not a failure and not a
     pendency:** report it once, and do not block the session or `/autonomy on`'s entry on it, because
     no answer from the owner can clear it and it admits nothing. A re-run of planning replaces its line and moves the start
     later. An answer counts only from a comment whose author is the repository's `OWNER`, a `MEMBER` or
     a `COLLABORATOR`, so a drive-by comment cannot decline for him. **A failed read exits non-zero and
-    prints no candidate** with an exit other than 0 and 3; report it as a failure, never as *no
+    prints no candidate** with an exit other than 0 and 4; report it as a failure, never as *no
     candidate* and never as *not read*.
 
     **For each candidate, when the owner is present, ask `/new-issue`'s admission picker, one
