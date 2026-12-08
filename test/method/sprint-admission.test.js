@@ -26,29 +26,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { spawnSync } from 'node:child_process';
-import { which } from '../helpers/home.js';
+import { NEED, block, readRepo as read, runWithStubGh } from '../helpers/skill-block.js';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-// Read with LF line ends: the Windows runners check out with core.autocrlf=true.
-/** @param {string} rel */
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
-const JQ = which('jq');
-const SH = process.platform === 'win32' ? null : which('sh');
-const NEED = !JQ || !SH ? 'needs sh and jq on PATH (POSIX)' : false;
 const cleanups = /** @type {Array<() => void>} */ ([]);
 after(() => cleanups.forEach((c) => c()));
-
-/** The body of the fenced block in `text` whose first line is `first`, that line included. @param {string} text @param {string} first */
-function block(text, first) {
-  const lines = text.split('\n');
-  const at = lines.findIndex((l) => l.trim() === first);
-  assert.ok(at > 0 && /^\s*```/.test(lines[at - 1]), 'no block opening with ' + first);
-  const indent = /** @type {RegExpMatchArray} */ (lines[at].match(/^\s*/))[0].length;
-  const end = lines.findIndex((l, i) => i > at && /^\s*```\s*$/.test(l));
-  return lines.slice(at, end).map((l) => l.slice(indent)).join('\n');
-}
 
 const RAW = () => block(read('method/skills/agents-configuration/SKILL.md'), '# sprint-admission: candidates');
 const BLOCK = () => RAW().split('<owner>/<repo>').join('acme/site');
@@ -71,20 +52,10 @@ const RECORD_SCRUM = '# The loop mode of record\n\nloop-mode: scrum\n~~loop-mode
 function run(world) {
   const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-532-')));
   cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const bin = path.join(dir, 'bin');
-  fs.mkdirSync(bin);
   fs.mkdirSync(path.join(dir, 'docs'));
-  fs.writeFileSync(path.join(bin, 'gh'), STUB, { mode: 0o755 });
   if (world.record !== undefined) fs.writeFileSync(path.join(dir, 'docs', 'loop-mode.md'), world.record);
   fs.writeFileSync(path.join(dir, 'issues.json'), JSON.stringify(world.issues ?? []) + '\n');
-  const env = {
-    PATH: bin + path.delimiter + (process.env.PATH || ''), HOME: dir, GH_LOG: path.join(dir, 'gh.log'),
-    GH_ISSUES: path.join(dir, 'issues.json'),
-    ...(world.exit ? { GH_EXIT: world.exit, GH_FAIL_TEXT: world.failText || '' } : {}),
-  };
-  const p = spawnSync(/** @type {string} */ (SH), ['-c', BLOCK()], { encoding: 'utf8', cwd: dir, env });
-  const log = fs.existsSync(env.GH_LOG) ? fs.readFileSync(env.GH_LOG, 'utf8') : '';
-  return { status: p.status, stdout: p.stdout, stderr: p.stderr, log };
+  return runWithStubGh(dir, STUB, BLOCK(), { env: { GH_ISSUES: path.join(dir, 'issues.json') }, exit: world.exit, failText: world.failText });
 }
 
 // Milestone objects as `gh issue list --json milestone` returns them: number, title, description, dueOn.
