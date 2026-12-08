@@ -329,7 +329,7 @@ const DRIFT_WORDS = ['DRIFT', 'MISSING', 'STALE', 'REFUSE', 'STAMP'];
  */
 export function driftCategory(line, env) {
   if (line.startsWith('STALE')) return 'removed controls';
-  if (Object.values(briefPaths(env)).some((p) => line.includes(p))) return 'brief';
+  if (Object.values(briefPaths(env)).some((p) => slashed(line).includes(slashed(p)))) return 'brief';
   const low = line.toLowerCase();
   for (const [name, needles] of DRIFT_CATEGORIES) {
     if (needles.some((n) => low.includes(n.toLowerCase()))) return name;
@@ -564,12 +564,21 @@ export function renderSummary(f, env) {
 // ---------------------------------------------------------------------------------------------------
 // Facts gathering: reads installed files and runs the installers' own --check.
 
+/**
+ * A path or a line with every backslash read as a slash. Under Git Bash the node is the Windows node, and
+ * the installer's --check lines mix `\` and `/` in one path (#606, ADR-0055), so a brief path is matched
+ * against a line only after both are read this way.
+ * @param {string} s
+ */
+const slashed = (s) => s.replaceAll('\\', '/');
+
 /** @param {string[]} lines @param {Env} env */
-function summariseProtections(lines, env) {
-  const briefs = Object.values(briefPaths(env));
-  const brief = lines.filter((l) => (l.startsWith('OK') || l.startsWith('STAMP')) && briefs.some((p) => l.includes(p))).length;
+export function summariseProtections(lines, env) {
+  const briefs = Object.values(briefPaths(env)).map(slashed);
+  const read = lines.map(slashed);
+  const brief = read.filter((l) => (l.startsWith('OK') || l.startsWith('STAMP')) && briefs.some((p) => l.includes(p))).length;
   // A harness install found absent (Issue #580) is not counted against the brief; it is named instead.
-  const skipped = Object.entries(briefPaths(env)).filter(([, p]) => lines.some((l) => l.startsWith('SKIP    ' + p + ':'))).map(([h]) => h);
+  const skipped = Object.entries(briefPaths(env)).filter(([, p]) => read.some((l) => l.startsWith('SKIP    ' + slashed(p) + ':'))).map(([h]) => h);
   const found = 3 - skipped.length;
   let floor = 'not reported';
   for (const l of lines) if (l.startsWith('FLOOR   carried by: ')) floor = l.slice('FLOOR   carried by: '.length);

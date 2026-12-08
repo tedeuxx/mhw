@@ -27,9 +27,9 @@ fs.writeFileSync(FAKE, "Object.defineProperty(process, 'platform', { value: 'win
 
 /**
  * install-user in a fresh throwaway HOME and admin root, with process.platform read as `platform`.
- * @param {string} name @param {'win32' | null} platform
+ * @param {string} name @param {'win32' | null} platform @param {string[]} [extra] more install-user arguments
  */
-function installUser(name, platform) {
+function installUser(name, platform, extra = []) {
   const dir = path.join(base, name);
   const home = path.join(dir, 'home');
   const tmp = path.join(dir, 'tmp');
@@ -39,7 +39,7 @@ function installUser(name, platform) {
   // NODE_OPTIONS carries the preload to every node the installer starts (the allow list, the floor report).
   if (platform) env.NODE_OPTIONS = '--import=' + FAKE;
   const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', '--managed-root=' + path.join(dir, 'root'),
-    '--overlay=none', '--shell-rc=none'], { env, cwd: dir, encoding: 'utf8' });
+    '--overlay=none', '--shell-rc=none', ...extra], { env, cwd: dir, encoding: 'utf8' });
   const settings = path.join(home, '.claude', 'settings.json');
   return { code: p.status, out: p.stdout, err: p.stderr, home, settings: fs.existsSync(settings) ? fs.readFileSync(settings, 'utf8') : '' };
 }
@@ -59,6 +59,16 @@ test('under Git Bash (a Windows node): no fixed-pattern hook, one NOTE line, exi
   assert.ok(r.settings.includes('"deny"'), 'the deny floor');
   assert.ok(!r.settings.includes('pattern-check.js'), 'no fixed-pattern hook registered');
   assert.ok(!fs.existsSync(path.join(r.home, '.local', 'share', 'personal-multi-harness-workstation-configuration', 'pattern-check')), 'no pattern-check files');
+});
+
+test('under Git Bash, uninstall does not print the install NOTE, and removes the brief', { skip }, () => {
+  assert.equal(installUser('win32-uninstall', 'win32').code, 0);
+  const r = installUser('win32-uninstall', 'win32', ['--uninstall']);
+  // The exit is not asserted: the settings backup's win32 branch runs icacls (src/lib/private-copy.js), which
+  // this POSIX runner lacks, so it refuses here. The windows job's real uninstall exits 0.
+  assert.match(r.out, /^REMOVED .*CLAUDE\.md$/m, r.out);
+  assert.ok(!r.out.includes(WINDOWS_HOOKS_NOTE), r.out);
+  assert.ok(!fs.existsSync(path.join(r.home, '.claude', 'CLAUDE.md')), 'the brief is removed');
 });
 
 test('control: the same run on this platform registers the hook and prints no such NOTE', { skip }, () => {

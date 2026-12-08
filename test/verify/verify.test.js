@@ -12,7 +12,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { throwawayHome, harnessStubs } from '../helpers/home.js';
-import { CHECKS, MANUAL, render, exitCode, blockedBy, passed, FLOOR_PROBE } from '../../src/commands/verify.js';
+import { CHECKS, MANUAL, render, exitCode, blockedBy, passed, FLOOR_PROBE, promptHooks } from '../../src/commands/verify.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const POSIX = process.platform !== 'win32';
@@ -205,4 +205,18 @@ test('the hook protocols: Kiro blocks by exit 2; Claude Code and Codex by decisi
 test('the deny-floor probe is a floor entry of this copy', () => {
   const conf = fs.readFileSync(path.join(ROOT, 'global', 'deny-floor.conf'), 'utf8').replace(/\r\n?/g, '\n');
   assert.ok(conf.split('\n').includes('cmd ' + FLOOR_PROBE[0]), 'global/deny-floor.conf carries `cmd sudo`');
+});
+
+// #606, lens on PR #650: on a Windows node (Git Bash) install registers no fixed-pattern hook, so verify says
+// so in one line and sends nobody to /hooks or a session canary for a hook that is not there.
+test('on a Windows node the prompt-hook items are one line, with no MANUAL step', () => {
+  const env = { HOME: '/nonexistent-mhw-verify-home', PATH: '/usr/bin:/bin' };
+  const lines = render(promptHooks(env, 'win32'));
+  assert.equal(lines.length, 1, lines.join('\n'));
+  assert.match(lines[0], /^CHECK {3}prompt hooks {2}do not apply: .*Windows outside WSL \(#606, ADR-0055\).*\(evidence: none\)$/);
+  assert.equal(exitCode(promptHooks(env, 'win32')), 0);
+  // Control: elsewhere the three items stay, each with its MANUAL step (/hooks included for Codex).
+  const posix = render(promptHooks(env, 'linux'));
+  assert.deepEqual(posix.filter((l) => l.startsWith('CHECK')).map((l) => l.split(/ {2,}/)[1]), ['prompt hook claude', 'prompt hook codex', 'prompt hook kiro']);
+  assert.ok(posix.some((l) => l.startsWith('MANUAL') && l.includes('/hooks')));
 });

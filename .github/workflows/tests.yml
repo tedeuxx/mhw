@@ -563,8 +563,18 @@ jobs:
           if printf '%s\n' "$st" | grep -q -E 'administrator password|install the admin copy'; then fail 'status: offers an admin layer Windows lacks'; fi
           printf '%s\n' "$st" | head -n 1 | grep -q '^NODE    ' || fail 'status: no NODE line first'
           printf '%s\n' "$st" | grep -q 'hooks registered: admin: none · user: none' || fail 'status: the hooks line'
-          "$mhw" verify; echo "verify exited $? (reported, not asserted: it measures the harnesses on the runner)"
-          "$mhw" uninstall --yes; rc=$?
+          # check found the three briefs OK; status counts them across the mixed \ and / of a Windows node (lens S1 on PR #650).
+          printf '%s\n' "$st" | grep -q 'brief: installed in 3/3 agent harnesses' || fail 'status: not brief installed in 3/3'
+          # verify with the same overlay choice as install; on a Windows node the prompt-hook items are one line and
+          # no MANUAL step sends anyone to /hooks (lens on PR #650). Its exit is reported, not asserted.
+          vf=$("$mhw" verify --overlay=none 2>&1); rc=$?
+          printf '%s\n' "$vf"
+          echo "verify exited $rc (reported, not asserted: it measures the harnesses on the runner)"
+          printf '%s\n' "$vf" | grep -q '^CHECK   prompt hooks .*do not apply: install registers no fixed-pattern hook on Windows outside WSL' || fail 'verify: no prompt-hooks line'
+          if printf '%s\n' "$vf" | grep -q -E '^(CHECK|MANUAL)  +prompt hook (claude|codex|kiro)|(in|type|run) /hooks'; then fail 'verify: a prompt-hook item or a /hooks step on Windows outside WSL'; fi
+          un=$("$mhw" uninstall --yes 2>&1); rc=$?
+          printf '%s\n' "$un"
           [ "$rc" = 0 ] || fail "mhw uninstall exited $rc"
+          if printf '%s\n' "$un" | grep -q "fixed-pattern check's hooks are not registered"; then fail 'uninstall: printed the install NOTE'; fi
           [ ! -e "$t/home/.claude/CLAUDE.md" ] || fail 'uninstall left the brief'
           echo "PASS  npm package under Git Bash (Windows node; HOME $home)"

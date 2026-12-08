@@ -62,9 +62,12 @@ Option 1.
   hooks line, no longer `paste filter`; the wrapper that name also covered left with #590. The S22 golden
   reads both names as one, declared in its `expected-differences.json`.
 - The windows CI job runs the npm package under Git Bash on a Windows runner (git archive, `npm pack`,
-  `npm install -g` into a throwaway prefix), then `mhw install --yes --method`, `check`, `status`, `verify`
-  (unasserted) and `uninstall --yes` with a throwaway HOME and no overlay, asserts the NOTE line and the absence
-  of a `/hooks` step in the install output, and asserts the refusal of `install-windows`. It replaces the
+  `npm install -g` into a throwaway prefix), then `mhw install --yes --method`, `check`, `status`,
+  `verify --overlay=none` and `uninstall --yes` with a throwaway HOME and no overlay. It asserts the NOTE line
+  and the absence of a `/hooks` step in the install output, `brief: installed in 3/3` in status, verify's one
+  `prompt hooks` line (on a Windows node the three prompt-hook items do not apply, so none is printed and no
+  MANUAL step names `/hooks`), the absence of the NOTE in the uninstall output, and the refusal of
+  `install-windows`. Verify's exit and its other items are printed, not asserted. It replaces the
   PowerShell step and the native installer's suites.
 - WSL is Linux: the ubuntu legs of the node and suites jobs stand in for it, and that is stated where the
   claim is made. No WSL distribution is started in CI.
@@ -81,7 +84,7 @@ Option 1.
 - Bad: what runs under Git Bash is measured only by the windows CI job, with no agent harness installed
   on the runner: *written and CI-tested*, not loaded or enforced anywhere. WSL is not measured at all
   beyond its Linux stand-in. Under Git Bash the model pins (the job runs with no overlay), `mhw update` (now the npm
-  update itself, as on macOS and Linux) and `verify` are not measured.
+  update itself, as on macOS and Linux) and `verify`'s harness checks are not measured.
 - Neutral: the user-layer suites still skip on a Windows runner, because their throwaway trees are POSIX;
   `test/install/windows-git-bash.test.js` runs the win32 branch of install-user on a POSIX runner with
   `process.platform` read as `win32`, a simulation of the platform word only.

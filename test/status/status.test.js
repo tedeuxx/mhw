@@ -935,3 +935,23 @@ describe('the owner-action count: read with gh, read-only; not read (<reason>) a
     }
   });
 });
+
+// Under Git Bash the node is the Windows node, and the installer's --check prints brief paths with `\` and `/`
+// mixed (windows job at e056d80: status said 0/3 while check found all three briefs OK). #606, ADR-0055.
+describe('brief count across path separators (#606)', () => {
+  const env = { HOME: 'D:\\a\\home', CODEX_HOME: 'D:\\a\\home\\.codex' };
+  const ok = (/** @type {string} */ p) => 'OK      ' + p + ' (release: v1.0.0; commit: abc)';
+  test('mixed and backslash-only check lines count every brief', () => {
+    const lines = [ok('D:\\a\\home/.claude/CLAUDE.md'), ok('D:\\a\\home\\.codex/AGENTS.md'),
+      ok('D:\\a\\home\\.kiro\\steering\\workstation-global-brief.md')];
+    assert.match(st.summariseProtections(lines, env).brief, /^installed in 3\/3 /);
+    assert.equal(st.driftCategory('DRIFT   D:\\a\\home\\.codex/AGENTS.md: differs', env), 'brief');
+  });
+  test('a SKIP line with the other separator is named, not counted', () => {
+    const lines = [ok('D:\\a\\home\\.claude\\CLAUDE.md'), 'SKIP    D:\\a\\home\\.codex\\AGENTS.md: codex not found'];
+    assert.match(st.summariseProtections(lines, env).brief, /^installed in 1\/2 agent harness\(es\) found .*Codex not found/);
+  });
+  test('control: a line for another file counts nothing', () => {
+    assert.match(st.summariseProtections([ok('D:\\a\\home\\.claude\\settings.json')], env).brief, /^installed in 0\/3 /);
+  });
+});

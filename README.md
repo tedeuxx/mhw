@@ -471,8 +471,9 @@ mhw runs the same commands there as on macOS and Linux, with no Windows-native i
   submit under Git Bash; use WSL for that. There is no admin layer on Windows outside WSL. The windows CI
   job measures, on a Windows runner under Git Bash with a throwaway HOME and no agent harness installed:
   `install --yes --method` (the briefs, the deny floor, the allow list and the method written), `check`,
-  `status` and `uninstall`. Not measured there: the model pins (the job runs with no overlay), `update`,
-  and `verify`, which runs unasserted.
+  `status` (the three briefs counted) and `uninstall`. `verify` prints one `prompt hooks` line saying the
+  prompt-hook items do not apply there, with no `/hooks` step; that line is asserted, its other items are
+  not. Not measured there: the model pins (the job runs with no overlay) and `update`.
 
 ```bash
 mhw install --yes

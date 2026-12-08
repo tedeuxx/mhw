@@ -17,7 +17,8 @@
 //   prompt hook <h>     the installed UserPromptSubmit command of each agent harness, run as the harness runs it
 //                       (through /bin/sh, the payload on stdin), blocks a synthetic credential and passes a clean
 //                       prompt. That exercises the installed command, not the harness's loading of it:
-//                       installed at most, and the manual step is the session canary.
+//                       installed at most, and the manual step is the session canary. On a Windows node
+//                       (Git Bash) install registers none, so one `prompt hooks` line says they do not apply.
 // Evidence rises to loaded only where a check above measured it; a check that could not run (codex not on
 // PATH, an installed file missing) stays at what the files say, and its MANUAL line says what to do instead.
 // The fresh-session canary rule (ADR-0022) is not replaced: loaded is not enforced.
@@ -261,10 +262,24 @@ export function verify(env) {
     manualOnly('deny floor claude', base),
     codexFloor(env, codex, base),
     manualOnly('deny floor kiro', base),
-    promptHook(env, 'claude'),
-    promptHook(env, 'codex'),
-    promptHook(env, 'kiro'),
+    ...promptHooks(env),
   ];
+}
+
+/** The item verify prints instead of the three prompt-hook items on a Windows node. */
+export const NO_HOOKS_HERE = Object.freeze({
+  item: 'prompt hooks', ok: null, evidence: /** @type {Evidence} */ ('none'),
+  result: 'do not apply: install registers no fixed-pattern hook on Windows outside WSL (#606, ADR-0055); run mhw under WSL for them',
+});
+
+/**
+ * The prompt-hook items. On a Windows node (Git Bash) install registers no fixed-pattern hook, so there is
+ * nothing to measure and no session step to take: one line says so, with no MANUAL line (lens on PR #650).
+ * @param {Env} env @param {string} [platform] @returns {Outcome[]}
+ */
+export function promptHooks(env, platform = process.platform) {
+  if (platform === 'win32') return [{ ...NO_HOOKS_HERE }];
+  return [promptHook(env, 'claude'), promptHook(env, 'codex'), promptHook(env, 'kiro')];
 }
 
 /** The printed lines: one CHECK line per item, then its MANUAL line when it has one. @param {Outcome[]} outcomes */

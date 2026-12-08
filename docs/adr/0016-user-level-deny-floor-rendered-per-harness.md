@@ -244,9 +244,10 @@ the Codex probe uses `npm publish`.
 - Bad: on the reference machine the floor narrows four user-level allows (`Edit`, `Write`, `git
   push:*`, `npm:*`). At project level it also narrows `rm:*` and `gh repo *`, as listed in the table
   above. Every other entry turns today's prompt into a denial. Each is the owner's to ratify.
-- Bad: Kiro carries no floor~~, and the Windows installer is untested~~. The Windows installer is
-  tested in CI since ADR-0010's 2026-10-01 amendment on Windows, Linux and Kiro CLI; whether the floor
-  is enforced on Windows is not measured.
+- Bad: Kiro carries no floor~~, and the Windows installer is untested~~. ~~The Windows installer is
+  tested in CI since ADR-0010's 2026-10-01 amendment on Windows, Linux and Kiro CLI;~~ *(Struck 2026-12-06,
+  #606: the native installer is removed; see [ADR-0055](0055-windows-through-wsl-or-git-bash.md) and the
+  amendment of that date below.)* Whether the floor is enforced on Windows is not measured.
 - Version cut (ADR-0002): **minor**. It is a new protection, and nothing an adopter had is weakened.
 
 ## Amendment 2026-10-01: ratified by the owner and installed on the reference workstation

@@ -529,7 +529,8 @@ function prepareTargets(ctx, src, floorSrc, clipConfSrc) {
   // declared gap, as on the native Windows path before it, and no failure (WINDOWS_HOOKS_NOTE).
   if (process.platform === 'win32') {
     ctx.pasteOk = false;
-    say(ctx, WINDOWS_HOOKS_NOTE);
+    // The NOTE is about what install writes; uninstall writes nothing, so it is not said there (lens on PR #650).
+    if (ctx.mode !== 'uninstall') say(ctx, WINDOWS_HOOKS_NOTE);
     return null;
   }
   // A single quote too: the hook command is a /bin/sh -c '...' (#488).
