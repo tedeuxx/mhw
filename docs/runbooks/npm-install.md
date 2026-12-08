@@ -182,8 +182,10 @@ runs there through the same commands as on macOS and Linux, and `mhw install-win
 naming WSL and Git Bash. Under WSL everything above applies (it is Linux; the Ubuntu CI runners stand in
 for it, no WSL distribution is started in CI). Under Git Bash the node is the Windows node: `mhw install`
 writes the user layer and registers no fixed-pattern hook (one `NOTE` line says so), there is no admin
-layer, and `uninstall` works; the windows CI job measures that with a throwaway HOME. The npx route is not
-measured there. What follows is the route until #606.
+layer, and `uninstall` works. The windows CI job measures the brief, the deny floor, the working method
+(`install --method`), the absent hook and admin offer, `check`, `status` and `uninstall`, with a throwaway
+HOME and no overlay; it does not measure the model pins (no overlay sets them), `mhw update` or `verify`.
+The npx route is not measured there. What follows is the route until #606.
 
 ~~`mhw` runs `global\install.ps1`. `install`, `install --method` and `--overlay=DIR|none` map onto
 `install.ps1`, `-Method` and `-Overlay`. `check` and `status` both run `install.ps1 -Check`.~~ *Since

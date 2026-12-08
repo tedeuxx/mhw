@@ -79,13 +79,14 @@ Option 1.
   answers `update` itself, and refuses `install --admin` and `uninstall`, which do not exist there.~~
   *(Amended 2026-12-06, below: one route on every OS.)*
 - **Stamp without `.git`:** `.workstation-archive` holds `commit: $Format:%H$` and `describe:
-  $Format:%(describe:tags=true,match=v[0-9]*.[0-9]*.[0-9]*)$`. `install.sh` and `install.ps1` map an
+  $Format:%(describe:tags=true,match=v[0-9]*.[0-9]*.[0-9]*)$`. `install.sh` ~~and `install.ps1`~~ map an
   exact tag to `vX.Y.Z`, `vX.Y.Z-N-gSHA` to `unreleased, after vX.Y.Z`, and an empty describe to
   `unreleased, no tag reachable`. They take the file only in exactly that shape; anything else
   (placeholders still present, a stray character) stays `unknown`. The stamp never carries `-dirty`,
-  so it says nothing about edits made after install (see Consequences).
-- **Inside another work tree:** both installers use git only when the work-tree top is the
-  repository itself. A package under a home directory kept in git no longer borrows that tree's HEAD.
+  so it says nothing about edits made after install (see Consequences). *(`install.ps1` struck 2026-12-06, #606: see the
+  amendment of that date below.)*
+- **Inside another work tree:** ~~both installers use~~ the installer uses git only when the work-tree top is the
+  repository itself *(struck 2026-12-06, #606: one installer since ADR-0055)*. A package under a home directory kept in git no longer borrows that tree's HEAD.
 - **Update:** in an npm install (`package.json` present, no `.git`), `workstation update [vX.Y.Z]`
   prints the npm command ~~and `workstation install`~~, and changes nothing. *(2026-10-06: `mhw
   update`; the npm line alone installs, through the postinstall.)*

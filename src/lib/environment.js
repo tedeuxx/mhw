@@ -71,7 +71,7 @@ export const NO_ADMIN_HERE = 'no admin layer on Windows outside WSL (run mhw und
  * (#606, ADR-0055). src/lib/lifecycle.js shows it without --verbose.
  */
 export const WINDOWS_HOOKS_NOTE = 'NOTE    the fixed-pattern check\'s hooks are not registered on Windows outside WSL (#606, ADR-0055): '
-  + 'run mhw under WSL for them; under Git Bash install writes the briefs, the deny floor, the allow list and the model defaults, '
+  + 'run mhw under WSL for them; under Git Bash install writes the briefs, the deny floor, the allow list and the model defaults your overlay sets, '
   + 'and the working method with --method';
 
 /** True in a Claude Code cloud VM: the vendor sets CLAUDE_CODE_REMOTE=true there. @param {Env} env */

@@ -88,8 +88,11 @@ Option 1.
 
 ## Amends
 
-Each record below carries an appended 2026-12-06 amendment pointing here, and its native-Windows sentences are
-struck in place.
+Each record below carries an appended 2026-12-06 amendment pointing here. Its sentences that state the native
+Windows path as current are struck in place, each with a pointer here. Three kinds of sentence still name the
+removed files and stay unstruck, because they are true of their date: a quotation of the Issue a record
+answered (ADR-0016's context), a record's list of links, and a statement of what an earlier amendment
+removed (ADR-0035's 2026-10-18 amendment).
 
 
 - [ADR-0016](0016-user-level-deny-floor-rendered-per-harness.md), [ADR-0034](0034-npm-distribution-from-github-by-tag.md)

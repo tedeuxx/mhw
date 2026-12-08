@@ -42,7 +42,7 @@ shows it) or *enforced* (it refused or cleaned a real input).
 - **Today: a developer who works with agentic command-line tools**: Claude Code, Codex and Kiro, on
   macOS or Linux, and on Windows with fewer controls (the user-level brief, deny floor, model pins and
   method only). On `rc/next`, Windows means WSL, which is Linux, or Git Bash, with the user layer and no
-  prompt check ([#606](https://github.com/tedeuxx/mhw/issues/606)). This page is written for you.
+  fixed-pattern prompt check ([#606](https://github.com/tedeuxx/mhw/issues/606)). This page is written for you.
 - **Next, not supported yet: administrative and knowledge workers** using Claude Cowork, ChatGPT's
   agentic work surfaces, Quick and similar AI software. Those surfaces have no terminal, so only native
   carriers (managed settings and the vendor's own controls) can reach them. mhw reaches none of them
@@ -52,7 +52,8 @@ shows it) or *enforced* (it refused or cleaned a real input).
 
 What you need depends on the release you install. **v10.1.1**, the newest: Node.js 18 or later and
 git, and on macOS and Linux also Python 3.9+ and `jq` (on Windows, PowerShell and Python 3.9+).
-**v11**, not released: Node.js 26 or later and git (`engines` in `package.json` on `rc/next`), and
+**v11**, not released: Node.js 26 or later and git (`engines` in `package.json` on `rc/next`), on
+Windows a WSL or Git Bash shell to run them in ([#606](https://github.com/tedeuxx/mhw/issues/606)), and
 nothing else: no Python, PowerShell or `jq` since [#502](https://github.com/tedeuxx/mhw/issues/502)
 ([ADR-0050](docs/adr/0050-one-node-runtime.md), proposed).
 Nothing is published to the npm registry; the package is installed from GitHub by release tag:
