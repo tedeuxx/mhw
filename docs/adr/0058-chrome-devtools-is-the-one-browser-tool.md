@@ -17,7 +17,10 @@
 ## Context and problem
 
 The owner's ask on #597 (2026-11-23, summarised): one tool per capability, the one that works the same in
-Claude Code, Codex and Kiro. He ratified that rule on #625. #597 found three browser tools on this
+Claude Code, Codex and Kiro. ~~He ratified that rule on #625.~~ *(Struck 2026-12-09,
+[#625](https://github.com/tedeuxx/mhw/issues/625): he ratified that rule on #625, and its record is now
+[ADR-0060](0060-one-tool-per-capability-github-through-gh-only.md); this record applies it to the browser,
+and "the rule of #625" below means ADR-0060's rule.)* #597 found three browser tools on this
 workstation:
 
 - `chrome-devtools`, mhw's tracked policy server (ADR-0038). Since #224 it attaches to his own running
@@ -177,7 +180,8 @@ is declared in their `expected-differences.json`, with its reason.
   (the attach to his Chrome), [#566](https://github.com/tedeuxx/mhw/issues/566) (tool-per-surface rules).
 - [ADR-0038](0038-chrome-devtools-mcp-at-user-scope-bounded-by-origin.md),
   [ADR-0041](0041-mcp-active-set-native-switch-off-per-harness.md),
-  [ADR-0022](0022-restart-after-active-customization-changes.md) (fresh session).
+  [ADR-0022](0022-restart-after-active-customization-changes.md) (fresh session),
+  [ADR-0060](0060-one-tool-per-capability-github-through-gh-only.md) (the rule, added 2026-12-09).
 - Vendor documentation read on 2026-12-08: <https://code.claude.com/docs/en/settings-reference>
   (`deniedMcpServers`, `allowClaudeInChromeWithManagedMcp`), <https://code.claude.com/docs/en/managed-mcp>.
 - `global/mcp/policy-servers.json`, `src/render/mcp.js` (`renderPolicy`, `policyCodexPlan`,

@@ -94,7 +94,7 @@ confirmation; a failure can still leave a partial install until then.)*
 | `delivery-gate` | A reusable GitHub Action each project references | *"It becomes a reusable GitHub Action."* |
 | `policy check` | The `contract` step of that same Action | *"It goes in the same Action as delivery-gate."* |
 | `docs-baseline check` | A step of the reusable workflow | applied by principle 4 |
-| `milestone` | The skill calls `gh api` or the GitHub MCP; a native permission rule allows only the milestones endpoint, which closes today's hole in the deny floor | applied by principle 2 |
+| `milestone` | The skill calls `gh api` ~~or the GitHub MCP~~ *(struck 2026-12-09, [#625](https://github.com/tedeuxx/mhw/issues/625), [ADR-0060](adr/0060-one-tool-per-capability-github-through-gh-only.md): GitHub only through `gh`)*; a native permission rule allows only the milestones endpoint, which closes today's hole in the deny floor | applied by principle 2 |
 | `worklog` | Each harness's own usage data, recorded on the Issue; the event contract stays a JSON Schema | *"Every worklog should preferably be based on native harness components and recorded in the issue tracker."* |
 | `launch-line` | `/handoff` uses each harness's native resume, or the skill writes the command | *"We should not depend on a CLI for this."* |
 | `rite-cadence` | Rite dates read from the issue tracker by the skill | *"We should not depend on a CLI for this."* |

@@ -20,10 +20,14 @@ in Claude Code, Codex and Kiro, local and cloud; a claude.ai connector only wher
 listed two overlaps this record settles, read from the installed Claude Code and Codex configurations and
 from the connectors visible in a session (2026-11-23): Spotify, and a *Google* row.
 
-#627 asked for a record that amends the one from One-tool-per-capability 1/4. **That record is not
+#627 asked for a record that amends the one from One-tool-per-capability 1/4. ~~**That record is not
 written yet**: #625 is open and no ADR on `rc/next` holds the rule. So this is its own record, as
 [ADR-0058](0058-chrome-devtools-is-the-one-browser-tool.md) is for 2/4, and it cites the owner's ratifying
-comment directly. When 1/4's record lands, it can point here.
+comment directly. When 1/4's record lands, it can point here.~~ *Struck 2026-12-09
+([#625](https://github.com/tedeuxx/mhw/issues/625)): 1/4's record is now
+[ADR-0060](0060-one-tool-per-capability-github-through-gh-only.md), which holds the rule and its
+criterion. This record applies it to the claude.ai connectors, and "the rule of #625" below means
+ADR-0060's rule. It stays its own record, as ADR-0058 does for 2/4.*
 
 The two kinds of tool reach differently. A claude.ai connector reaches Claude Code only (ADR-0041:
 Claude Code fetches the connectors itself; the Claude desktop app and claude.ai hold them at account
@@ -152,5 +156,6 @@ named on the verdict's `owner-check:` line:
 - [ADR-0017](0017-single-source-mcp-with-secret-indirection.md),
   [ADR-0041](0041-mcp-active-set-native-switch-off-per-harness.md),
   [ADR-0058](0058-chrome-devtools-is-the-one-browser-tool.md),
+  [ADR-0060](0060-one-tool-per-capability-github-through-gh-only.md) (the rule, added 2026-12-09),
   [ADR-0022](0022-restart-after-active-customization-changes.md) (fresh session).
 - `src/commands/mcp-active.js` (`Run.claude`, the connector `NOTE` line), `test/mcp/active.test.js`.

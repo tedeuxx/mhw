@@ -164,6 +164,11 @@ left `global/deny-floor.conf` and the workstation renders its own `gh api` rule 
 ([ADR-0048](adr/0048-the-baseline-renders-the-gh-api-rules.md)). The rows and the measurement list
 below stay as this evaluation read them.*
 
+*Amended 2026-12-09 ([#625](https://github.com/tedeuxx/mhw/issues/625)): the GitHub MCP server the
+milestone rows below name as a possible carrier is not a route. By the owner's rule
+([ADR-0060](adr/0060-one-tool-per-capability-github-through-gh-only.md)) GitHub goes only through `gh`,
+and that server leaves the active set. The rows stay as this evaluation read them.*
+
 *Amended 2026-11-19 ([#477](https://github.com/tedeuxx/mhw/issues/477)): `rite-cadence.py`, kept as the
 exception below, was moved, not removed: it is `mhw rite-cadence` in Node
 (`src/commands/rite-cadence.js`), with the same output, and the Python file and its suite are deleted.
@@ -239,7 +244,7 @@ carrier. The change to watch for:
 | ~~`merge_authority.py`~~ `src/lib/merge-authority.js` | An agent harness that validates a project brief against a declared schema or a skill's contract. |
 | `delivery.js` | A forge rule that requires a verdict pinned to the head before merge. |
 | `method_issue_sync.py` (since #500: `method-issue-sync.js`) | A CI agent allow list that can limit writes to one Issue. |
-| Milestone family | A `gh milestone` subcommand, or a GitHub MCP server the deny floor can see (see hypothesis 1). |
+| Milestone family | A `gh milestone` subcommand~~, or a GitHub MCP server the deny floor can see (see hypothesis 1)~~ *(struck 2026-12-09, [ADR-0060](adr/0060-one-tool-per-capability-github-through-gh-only.md): GitHub only through `gh`; hypothesis 1 is closed)*. |
 | `worklog.py`, `rite-cadence.py`, `funnel-review.sh`, `launch-line.py` | No native mechanism is in view; these compute results the model would otherwise generate. |
 
 ## Not checked
@@ -250,6 +255,11 @@ carrier. The change to watch for:
   put GitHub writes on a channel the prefix deny floor does not see: the floor denies `gh api` write
   methods by prefix, and an MCP tool call is not a shell command. This would remove a control silently.
   To settle it: list that server's tools, then probe one deny per agent harness.
+  *Closed 2026-12-09 ([#625](https://github.com/tedeuxx/mhw/issues/625),
+  [ADR-0060](adr/0060-one-tool-per-capability-github-through-gh-only.md)): by the owner's rule, GitHub
+  goes only through `gh`, and the GitHub MCP server leaves the active set. Milestone writes take the
+  `gh api` route (ADR-0048), never an MCP server, so the question decides nothing. It was closed by that
+  decision, not settled by a probe: the server's tools were not listed and no deny was probed.*
 - **Hypothesis 2, carried from the first pass.** `git log -S'<marker>'` cannot replace
   `rite-cadence.py`, because `-S` matches a marker added or removed. To settle it: run it against the
   `rite-cadence.test.py` fixtures.
