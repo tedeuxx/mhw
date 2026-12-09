@@ -360,7 +360,7 @@ export function parseArgs(argv, env, repoRoot) {
     else if (arg === '--hooks=user') hooksMode = 'user';
     else if (arg === '--hooks=managed') hooksMode = 'managed';
     else if (arg === '--method') methodOptin = true;
-    else if (arg.startsWith('--project=') && arg.length > '--project='.length) project = path.resolve(arg.slice('--project='.length));
+    else if (arg.startsWith('--project=') && arg.length > '--project='.length) project = arg.slice('--project='.length); // the renderer makes it absolute against this cwd
     else if (arg === '--overlay=none') overlay = '';
     else if (arg.startsWith('--overlay=')) overlay = arg.slice('--overlay='.length);
     else if (arg === '--shell-rc=none') shellRc = 'none';

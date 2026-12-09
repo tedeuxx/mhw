@@ -1085,8 +1085,9 @@ the owner's home path into a public project file, and it breaks on any other mac
 
 **Consequences.** Good: one source in the project, three native carriers, and a move whose order the
 renderer keeps. Bad: the project files carry the release stamp, so a consumer commits a stamp-only diff on
-every release. `mhw install` does not pass `--project` yet, so the combined order holds only when the
-renderer runs with it; until then a move does it in two steps, project copy first. Kiro's resolution of
+every release. ~~`mhw install` does not pass `--project` yet, so the combined order holds only when the
+renderer runs with it; until then a move does it in two steps, project copy first.~~ *(Struck 2026-12-09:
+`mhw install --project=DIR` carries it; see the 2026-12-09 amendment.)* Kiro's resolution of
 either `skill://` form, Codex's same-name precedence, and dispatch as a subagent on all three are **not
 measured**. A trusted parent directory is not counted as trusting the project; whether Codex counts it is
 not measured.
@@ -1099,6 +1100,43 @@ rendered files after loading), no Codex hold while untrusted, the hold record no
 pruned on trust, `check` reporting a held copy as stale, the trust read without the real path, the trust
 read without the trailing separator, and the project stale removal. The link cases run on POSIX only. Not
 installed, and no canary has run.
+
+## Amendment 2026-12-09: `mhw install` carries the project target ([Issue #576](https://github.com/tedeuxx/mhw/issues/576))
+
+**Context.** The 2026-11-23 amendment left one residual: `mhw install` did not pass `--project`, so the
+order a moved agent needs held only when the owner ran the renderer by hand. #577 moves the `content`
+lane into its one consumer, which is the first real move, and the owner runs `mhw install`, not the
+renderer.
+
+**Decision.** `mhw install --project=DIR` and `mhw install-user --project=DIR` hand the directory to the
+method step's renderer, in the install and in the check that follows it. It is made absolute against the
+working directory and must be an existing directory; `mhw install` refuses it with `--admin`, which runs
+no user layer. Naming a project opts in to the working method, as `--method` does: without the opt-in the
+renderer writes neither level, so the project copy would silently not be written. Project carriers are
+never skipped for an absent harness, because they are tracked files that serve every machine. `update`
+and `uninstall` do not take it.
+
+**The order of a move, as the owner runs it.** (1) The consumer adds the agent to its `.mhw/method/` and
+renders it with `mhw install --project=<consumer>` while the method still ships it: both copies exist,
+and an untrusted project's Codex hold is recorded. (2) The method release that drops the agent is
+installed, with or without `--project`: the Claude Code and Kiro user copies go, the project copies
+serve, and the Codex user copy stays `HELD` while Codex does not trust the project. (3) The owner trusts
+the project in Codex; the next install removes the last user copy. A test walks these steps and asserts a
+readable copy on each harness after each one.
+
+**Consequences.** Good: the order holds through the command the owner runs. Bad: it holds only if step 1
+precedes step 2. A plain install of a release that dropped an agent no project ever rendered removes the
+user copy, and nothing can tell a retired agent from a moved one there; that order is an instruction.
+
+**Evidence level.** *Written and tested*: `test/install/project-install.test.js` (end to end through
+`./mhw install-user` in a throwaway home and project, the argument handling, and the arguments
+`mhw install` hands the user layer and its check) and the step test in
+`test/render/method-project.test.js`. Each new guarded line goes red when mutated in the source and green
+when restored. The renderer's own output was loaded on 2026-12-09 in a throwaway home
+and project: listed by Claude Code `2.1.337`, parsed as an agent role and model-visible as a skill by
+Codex `0.163.0` (the agent only in a trusted project); Kiro CLI `3.5.0` needs a login for every listing
+command, so its rows stay as the [native enforcement matrix](../native-enforcement-matrix.md) records
+them. Not installed, and no fresh-session canary has run.
 
 ## Links
 
