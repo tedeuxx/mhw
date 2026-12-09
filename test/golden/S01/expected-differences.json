@@ -320,5 +320,26 @@
     "pattern": "mhw: unknown subcommand ([^ \\n]+) \\(install, install --admin, status, check, update, uninstall\\)",
     "replace": "mhw: unknown subcommand $1 (install, update, uninstall, status, check, mcp)",
     "why": "#596 (ADR-0057): the unknown-subcommand refusal lists the six public commands of src/cli.js, in its order, and no longer an option (install --admin) as if it were a command; mcp, a public command since #483, was missing. Wording, stream and exit code are compared unchanged."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "stdout",
+    "pattern": "^    CHANGED <HOME>/\\.(?:codex/config\\.toml|kiro/settings/mcp\\.json): chrome-devtools absent -> .* \\(policy MCP servers, ADR-0038\\)$",
+    "whenBaseLacks": "docs/adr/0058-chrome-devtools-is-the-one-browser-tool.md",
+    "why": "ADR-0058 (#626): the policy servers file names Codex and Kiro too, so install writes chrome-devtools into ~/.codex/config.toml (its own managed block) and ~/.kiro/settings/mcp.json and prints one CHANGED line for each. Left out of the comparison while the base lacks the record; test/render/mcp.test.js and test/install/install-user.test.js hold the lines."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree-drop",
+    "pattern": "^\\.codex/config\\.toml$|^\\.kiro/settings/mcp\\.json$",
+    "whenBaseLacks": "docs/adr/0058-chrome-devtools-is-the-one-browser-tool.md",
+    "why": "ADR-0058 (#626): the two files the head writes for the policy server on Codex and Kiro, which a base without the record does not write. Left out on both sides until the base holds the record."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/mcp-managed\\.json$",
+    "whenBaseLacks": "docs/adr/0058-chrome-devtools-is-the-one-browser-tool.md",
+    "why": "ADR-0058 (#626): the manifest records the policy server on Codex and Kiro too, so its content differs; compared by kind and mode only until the base holds the record."
   }
 ]

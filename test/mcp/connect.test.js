@@ -16,7 +16,7 @@ import { mcpHomes } from '../helpers/mcp-home.js';
 import * as M from '../../src/render/mcp.js';
 import * as C from '../../src/commands/mcp-connect.js';
 import { ActiveSet } from '../../src/commands/mcp-active.js';
-import { put, putJson } from '../render/mcp-cases.js';
+import { put, putJson, policyCopy } from '../render/mcp-cases.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const RENDER = path.join(ROOT, 'src', 'render', 'mcp.js');
@@ -371,8 +371,11 @@ group('the connection check, through the CLI', { skip: POSIX_ONLY }, () => {
   test('connect starts a policy server in the set where each harness has it', async () => {
     const h = mkHome('home-ext-connect');
     const ok = { command: NODE, args: [STUB, 'ok', path.join(h, 'pid')] };
-    writeSource(h, { version: 1, active_set: {}, servers: { 'chrome-devtools': { ...ok, surfaces: ['codex', 'kiro'] } } });
-    assert.equal(spawnSync(NODE, [RENDER], { env: cleanEnv(h), cwd: BASE }).status, 0);
+    // Since ADR-0058 the policy names Claude Code, Codex and Kiro, so a stub stands in for the policy's copy on
+    // each of the three, and the local definition names the server as the policy has it (a set member).
+    writeSource(h, { version: 1, active_set: {}, servers: { 'chrome-devtools': policyCopy() } });
+    fs.writeFileSync(targets(h).codex, '[mcp_servers.chrome-devtools]\ncommand = ' + JSON.stringify(ok.command) + '\nargs = ' + JSON.stringify(ok.args) + '\n');
+    putJson(targets(h).kiro, { mcpServers: { 'chrome-devtools': ok } });
     putJson(targets(h)['claude-code'], { mcpServers: { 'chrome-devtools': { ...ok, type: 'stdio' } } });
     const p = await runAsync(['--active', '--mode=connect', '--timeout=5'], cleanEnv(h));
     assert.equal(p.code, 0, p.stdout + p.stderr);

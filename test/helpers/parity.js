@@ -163,6 +163,27 @@ export function copyWorkingTree(repo, dest) {
   }
 }
 
+/** copyWorkingTree, then pinRecordedPolicy: the working tree as the workstation goldens run it. @param {string} repo @param {string} dest */
+export function copyRecordedTree(repo, dest) {
+  copyWorkingTree(repo, dest);
+  pinRecordedPolicy(dest);
+}
+
+/**
+ * Pin the policy servers file of a copied tree to the input the goldens were recorded with: chrome-devtools on
+ * Claude Code only. ADR-0058 (Issue #626) extended the tracked file to Codex and Kiro, a change of the INPUT
+ * and not of the code a parity golden compares, and with the originals retired the goldens cannot be
+ * re-recorded (the frozen-method pattern of test/lifecycle/lifecycle-golden.test.js). The render on the three
+ * surfaces is held by test/render/mcp.test.js and test/install/install-user.test.js.
+ * @param {string} dest
+ */
+export function pinRecordedPolicy(dest) {
+  const file = path.join(dest, 'global', 'mcp', 'policy-servers.json');
+  const doc = JSON.parse(fs.readFileSync(file, 'utf8'));
+  for (const s of Object.values(doc.servers)) /** @type {any} */ (s).surfaces = ['claude-code'];
+  fs.writeFileSync(file, JSON.stringify(doc, null, 2) + '\n');
+}
+
 /**
  * Extract revision rev of the repository at repo into dest, the way GitHub serves a tag (git archive),
  * with git and tar by absolute path. Returns false when either is missing or rev is not readable here

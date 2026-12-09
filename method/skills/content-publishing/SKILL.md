@@ -723,7 +723,12 @@ reversed is worse than no rule — it reads as a live constraint.
 2. **WHICH HARNESS. The act has run through Claude in Chrome — a browser extension — and not through
    MCP.** The two have different containments and one of them has none. **No matcher in this plugin
    observes an extension act at all**, and in this method no hook runs (#61). A tool list names tools;
-   a browser-extension act is not one of them.
+   a browser-extension act is not one of them. *(Amended 2026-12-08, mhw#626: the posts that ran are
+   described above as they ran. Since mhw ADR-0058 the route is the `chrome-devtools` server, attached
+   to the owner's own Chrome and its logins, and Claude Code's built-in Claude in Chrome server is switched
+   off under a declared MCP active set (mhw ADR-0058). A post is now an MCP
+   tool call, which the agent harness's tool list and permission layer see; that is visibility, not
+   containment, and point 3 is unchanged: nothing refuses a bad post.)*
 
 3. **WHAT CONTAINS IT: nothing, and the ruling says so in its own words.** The accepted cost, quoted
    rather than paraphrased: *"The only accountability is the census's `W` arm — which reports **after**
@@ -833,8 +838,9 @@ post's prose, is the bullet after the OG-card check; the outbound scan is still 
   fact and is exactly what this step exists to make unnecessary. **A live surface repaired leaves no
   record in `docs/social/`**, so the corpus a later reading is derived from does not move when one
   happens. *Held by: an instruction, and nothing else.* `Write` and `Edit` are observed
-  by no matcher in this plugin, and the post itself goes out through a browser extension that no
-  matcher sees at all — so this cannot be more than a written precondition, exactly like the OG-card
+  by no matcher in this plugin, and the post itself goes out through ~~a browser extension that no
+  matcher sees at all~~ the `chrome-devtools` server (since mhw ADR-0058), whose calls no rule here reads
+  for a post's text — so this cannot be more than a written precondition, exactly like the OG-card
   check above. **Neither rule is a merge hold**: no copy hold reaches this lane (step 6), so a post
   missing its hints ships unless somebody reads for it here.
 - **Each post's text is SCANNED before it is posted, and a finding is rewritten, never masked

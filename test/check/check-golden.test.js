@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
 import { readGolden, goldenPath, UPDATE } from '../helpers/golden.js';
 import { throwawayHome, which } from '../helpers/home.js';
-import { copyWorkingTree, snapshotTree } from '../helpers/parity.js';
+import { copyRecordedTree, snapshotTree } from '../helpers/parity.js';
 import { goldenName, differences as diffsOf } from '../helpers/mcp-golden.js';
 import { CASES, LOGIN, TOKEN } from './cases.js';
 
@@ -56,7 +56,7 @@ function archive(tree, describe) {
 /** A copy of a tree, stamped v3.1.0 and with a .git marker (a checkout to mhw, no repository to git). @param {string} from @param {string} label */
 function prepare(from, label) {
   const tree = path.join(fs.mkdtempSync(path.join(h.dir, label + '-')), 'tree');
-  if (from === ROOT) copyWorkingTree(ROOT, tree);
+  if (from === ROOT) copyRecordedTree(ROOT, tree);
   else fs.cpSync(from, tree, { recursive: true, verbatimSymlinks: true });
   archive(tree, 'v3.1.0');
   fs.mkdirSync(path.join(tree, '.git'));
