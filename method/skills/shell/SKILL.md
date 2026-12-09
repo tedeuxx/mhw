@@ -4,8 +4,10 @@ description: "Apply the platform's working-files and shell discipline in any `<p
 purpose: "state the working-file and shell discipline once, because the same procedure copied into every brief is exactly what a preloaded skill exists to remove"
 ---
 
-> **Read this first: hooks named below are the retired plugin's, not controls you have (#61).** This
-> text moved from the `tadeumendonca-skills` plugin. Where it names a plugin hook, guard rule or test
+> **Read this first: hooks named below are the plugin mirror's, not controls you have (#61).** The
+> source of this text is the `method/` directory of `tedeuxx/mhw`; `tedeuxx/tadeumendonca-skills` is
+> its plugin-form mirror, a Claude Code plugin that carries as much of what mhw maintains as it can
+> (the workstation repository's ADR-0061). Where it names a plugin hook, guard rule or test
 > (`hooks/…`, `permission-guard.sh` and its numbered rules, `mcp-guard.sh`, `inventory-counts.test.sh`
 > and the like), it describes that plugin; **none of those runs in this method**. (If the plugin is
 > still enabled beside this method, its hooks do run, and they refuse these bare-named agents' posting,
@@ -150,7 +152,8 @@ Put the flag after the subcommand and it matches.
 anywhere — and regardless of whether `command` itself is allowlisted; measured directly, repeatedly, in
 this session (`git show … > file`, `gh pr diff … > file`, a generator script's own stdout). Guidance
 alone did not hold — the pattern kept recurring after it was already diagnosed — so the plugin's
-retired `permission-guard.sh` denied it outright. **That hook is gone; the rule is now an instruction,
+`permission-guard.sh` denied it outright (the plugin mirror still does). **That hook does not run in this
+method; the rule is now an instruction,
 and the agent harness's own prompt is what still stops a file-creating redirect.** Two routes cover everything `>` was used
 for: content the agent is composing itself goes through `Write`; content that is a command's own stdout
 is obtained by running the command *without* the redirect (the output already returns to the caller) and

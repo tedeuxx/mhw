@@ -3,6 +3,8 @@
 - **Status:** ~~proposed~~ accepted (2026-11-23, the owner's ratification on
   [PR #601](https://github.com/tedeuxx/mhw/pull/601#issuecomment-7110437425): «Ratificado»). The decision is his ruling of 2026-11-23 on
   [Issue #579](https://github.com/tedeuxx/mhw/issues/579); the text was written by `agents-lead`.
+  Ratified as ADR-0046; renumbered to 0061 on 2026-12-09, when `rc/next` had given 0046 to another record
+  (the delivery gates as a reusable GitHub Action) before this one merged. The decision is unchanged.
 - **Date:** 2026-11-23
 - **Deciders:** the owner (the premise and the ruling); written by `agents-lead`, the lens for the
   `loop` lane
@@ -58,7 +60,7 @@ Option 1. Each of the seven briefs now opens with:
 > **Read this first: hooks named below are the plugin mirror's, not controls you have (#61).** The
 > source of this text is the `method/` directory of `tedeuxx/mhw`; `tedeuxx/tadeumendonca-skills` is its
 > plugin-form mirror, a Claude Code plugin that carries as much of what mhw maintains as it can (the
-> workstation repository's ADR-0046). …
+> workstation repository's ADR-0061). …
 
 The rest of each notice is unchanged. The same correction reaches the sentences that called the
 plugin's rule 5e, its guard or its hooks retired: they do not run in this method, and the mirror still
@@ -112,9 +114,11 @@ grep -rn 'tadeumendonca-skills' method/
   `gh pr view 454` and `gh pr view 493` commands). Hold 2 is being rewritten by PR #586 (#574), and the
   owner's ruling on that PR keeps the mirror's manifest as a hold-2 signal. These are live provenance of
   a check that reads the mirror, not text about where the briefs came from.
-- **The same notice in skills and commands** (`method/skills/*/SKILL.md`, `method/commands/*.md`). The
+- ~~**The same notice in skills and commands** (`method/skills/*/SKILL.md`, `method/commands/*.md`). The
   ruling and this slice cover the agent briefs. A test pins the rites' notice heading
-  (`test/render/method-commands.test.js`), so correcting them is its own change.
+  (`test/render/method-commands.test.js`), so correcting them is its own change.~~ *Struck 2026-12-09:
+  the owner extended this change to them on PR #601 («Estender o #601», 2026-11-23). See the
+  2026-12-09 amendment below.*
 - **Live provenance and sync:** `method/README.md` (where the method came from, #61), the worklog
   fixtures under `method/scripts/fixtures/worklog/` (recorded events whose `repository` field is the
   mirror), and the method-to-mirror Issue sync (`.github/workflows/method-issue-sync.yml`). They
@@ -125,11 +129,49 @@ grep -rn 'tadeumendonca-skills' method/
 - Good: the briefs state the direction of the mirror; a broken evidence command is replaced by one
   that runs; a test keeps the old notice wording out of the agent briefs.
 - Bad: the notice is two lines longer in seven briefs, loaded on every dispatch.
-- Bad: skills and commands still carry the old notice and its heading until their own change.
+- ~~Bad: skills and commands still carry the old notice and its heading until their own change.~~
+  *Struck 2026-12-09: corrected in the same change; see the amendment below.*
 - Bad: the marker-count sentence in `agents-lead` and `product-lead` still gives a command with no
   repository flag; item 2 above is its working form.
 - The test checks wording, not truth: it cannot tell whether the mirror really carries what mhw
   maintains.
+
+## Amendment 2026-12-09: the skills and commands too
+
+The owner extended this change on [PR #601](https://github.com/tedeuxx/mhw/pull/601) («Estender o
+#601», 2026-11-23) to the 13 method files outside `method/agents/` that still called the plugin retired:
+
+```
+git grep -l -i -E 'retired plugin|plugin.{0,20}retired' d0a3c5d34202d390f1db33bace0a0ed0d6f1401b -- method
+```
+
+`method/commands/autonomy.md` and `new-issue.md`, and the skills `agents-configuration`,
+`content-publishing`, `definition-of-done`, `definition-of-ready`, `documentation-standard`,
+`funnel-review`, `scm`, `shell`, `sprint-planning`, `sprint-retrospective` and `sprint-review`.
+
+- Each of their notices now carries the same heading and source line as the agent briefs. The four
+  rites keep their provenance: *"This rite came from the mirror's `main` at `4882b911` (#130)."* `scm`
+  keeps its shorter notice, with the source line added.
+- The body sentences that said a plugin hook or rule *"is retired"*, *"retired (#61)"* or *"the
+  plugin's retired …"* now say it does not run in this method. Each hook they name is still in the
+  mirror, measured 2026-12-09 at its `main` tip (`git ls-remote` returns
+  cd25a4dfb3ef91e4fdad6617c62b71fb37c081f4, the commit of the 2026-11-23 measurement above):
+
+  ```
+  git -C <tadeumendonca-skills checkout> ls-tree --name-only origin/main hooks/scripts/ \
+    | grep -E 'owed-pr|premature|dispatch-metrics|zombie|orchestrator-tool|closure|mcp-guard|permission-guard'
+  # -> closure-artifact-guard.sh, dispatch-metrics-stop.sh, mcp-guard.sh, orchestrator-tool-census.sh,
+  #    owed-pr-link-detect.sh, permission-guard.sh, premature-pr-link-detect.sh, zombie-loop-detect.sh
+  #    (with their .test.sh files and dispatch-metrics-start.sh)
+  ```
+
+  That reads the files, not whether the plugin's `hooks.json` registers each one.
+- `test/render/mirror-notice.test.js` now reads `method/skills/` and `method/commands/` as well as
+  `method/agents/`, and adds one pattern: *"is/are retired (#61)"*. `test/render/method-commands.test.js`
+  pins the corrected rites' heading.
+- Still left, as before: the hold-2 evidence (PR #586), `method/README.md`, the worklog fixtures and
+  the Issue sync. The frozen golden inputs under `test/golden/*/inputs/method/` keep the old wording by
+  design: they are recorded inputs, not the method.
 
 ## Links
 

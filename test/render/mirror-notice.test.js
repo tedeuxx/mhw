@@ -1,7 +1,8 @@
-// The agent briefs name tadeumendonca-skills as the method's plugin-form mirror (Issue #579, ADR-0046).
-// mhw's method/ is the source; tadeumendonca-skills is a Claude Code plugin that mirrors it. This suite
-// fails when a brief in method/agents/ carries the old "text moved from the plugin" notice, describes the
-// mirror or its rules and hooks as retired, archived or deprecated, or keeps the evidence command that no longer runs. Each
+// The method's agent briefs, skills and commands name tadeumendonca-skills as the method's plugin-form
+// mirror (Issue #579, ADR-0061). mhw's method/ is the source; tadeumendonca-skills is a Claude Code plugin
+// that mirrors it. This suite fails when a file in method/agents/, method/skills/ or method/commands/
+// carries the old "text moved from the plugin" notice, describes the mirror or its rules and hooks as
+// retired, archived or deprecated, or keeps the evidence command that no longer runs. Each
 // pattern is calibrated against a known-present hit, so a dead pattern fails instead of passing quietly.
 // It checks wording, not truth: it cannot tell whether the mirror really carries what mhw maintains.
 import { test, describe } from 'node:test';
@@ -9,7 +10,10 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { SOURCE, read, methodFiles } from '../helpers/method-home.js';
 
-const AGENTS = methodFiles('.md', path.join(SOURCE, 'agents')).map((rel) => path.join(SOURCE, 'agents', ...rel.split('/')));
+const under = (/** @type {string} */ dir) => methodFiles('.md', path.join(SOURCE, dir)).map((rel) => path.join(SOURCE, dir, ...rel.split('/')));
+const AGENTS = under('agents');
+// The owner extended #579 to the skills and commands on PR #601 ("Estender o #601", 2026-11-23).
+const OTHERS = [...under('skills'), ...under('commands')];
 
 /** A brief as one line: blockquote markers dropped, whitespace collapsed, so a rewrap cannot hide a phrase. */
 const flat = (/** @type {string} */ text) => text.split('\n').map((l) => l.replace(/^>\s?/, '')).join(' ').replace(/\s+/g, ' ');
@@ -38,40 +42,49 @@ const FORBIDDEN = [
     "That hook is retired with the plugin's hooks (requirements document"],
   ['the plugin, then retired, nearby', new RegExp(String.raw`\bplugin\b[^.]{0,25}\b` + RETIRED + String.raw`\b`, 'i'),
     'the plugin, which is now archived'],
+  // #61 is the Issue that took the plugin's hooks out of this method; they did not retire there.
+  ['retired (#61)', /\b(?:is|are|was|were) retired \(#61\)/i,
+    "never prevention. It is retired (#61); the check is now"],
   ['the evidence command that no longer runs', /gh issue view 393 --repo tedeuxx\/tadeumendonca-skills/,
     'Read that report with `gh issue view 393 --repo tedeuxx/tadeumendonca-skills --json body --jq .body`.'],
 ];
 
-describe('the plugin mirror notice in the agent briefs (#579)', () => {
+describe('the plugin mirror notice in the method files (#579)', () => {
   test('every forbidden pattern catches its known-present hit', () => {
     for (const [label, re, hit] of FORBIDDEN) assert.match(flat(hit), re, label);
   });
   test('the agent briefs are found', () => {
     assert.ok(AGENTS.length >= 8, String(AGENTS.length));
+    assert.ok(OTHERS.length >= 13, String(OTHERS.length));
   });
-  test('no agent brief carries the old notice or calls the mirror retired', () => {
+  test('no method file carries the old notice or calls the mirror retired', () => {
     const found = [];
-    for (const f of AGENTS) {
+    for (const f of [...AGENTS, ...OTHERS]) {
       const text = flat(read(f));
       for (const [label, re] of FORBIDDEN) {
         const m = text.match(re);
-        if (m) found.push(path.basename(f) + ': ' + label + ': ' + m[0]);
+        if (m) found.push(path.relative(SOURCE, f) + ': ' + label + ': ' + m[0]);
       }
     }
     assert.deepEqual(found, []);
   });
-  test('every brief that names plugin hooks says mhw is the source and the plugin its mirror', () => {
+  test('every file that names plugin hooks says mhw is the source and the plugin its mirror', () => {
     const missing = [];
-    let noticed = 0;
-    for (const f of AGENTS) {
-      const text = flat(read(f));
-      if (!text.includes('hooks named below')) continue;
-      noticed += 1;
-      if (!text.includes("hooks named below are the plugin mirror's, not controls you have")) missing.push(path.basename(f) + ': heading');
-      if (!text.includes('The source of this text is the `method/` directory of `tedeuxx/mhw`; `tedeuxx/tadeumendonca-skills` is its plugin-form mirror')) missing.push(path.basename(f) + ': source line');
+    const noticed = { agents: 0, others: 0 };
+    for (const [kind, files] of /** @type {const} */ ([['agents', AGENTS], ['others', OTHERS]])) {
+      for (const f of files) {
+        const text = flat(read(f));
+        if (!/hooks named below/i.test(text)) continue;
+        noticed[kind] += 1;
+        const rel = path.relative(SOURCE, f);
+        if (!/hooks named below are the plugin mirror's, not controls you have/i.test(text)) missing.push(rel + ': heading');
+        if (!text.includes('The source of this text is the `method/` directory of `tedeuxx/mhw`; `tedeuxx/tadeumendonca-skills` is its plugin-form mirror')) missing.push(rel + ': source line');
+      }
     }
     assert.deepEqual(missing, []);
-    // Seven briefs carried the notice on 2026-11-23 (tech-lead never did); fewer means one lost it.
-    assert.ok(noticed >= 7, String(noticed));
+    // Seven briefs carried the notice on 2026-11-23 (tech-lead never did), and thirteen skills and
+    // commands; fewer means one lost it.
+    assert.ok(noticed.agents >= 7, String(noticed.agents));
+    assert.ok(noticed.others >= 13, String(noticed.others));
   });
 });

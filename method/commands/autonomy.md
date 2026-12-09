@@ -6,8 +6,10 @@ example: "/autonomy on"
 argument-hint: "on [repo] | off [repo] | status [repo] | (no argument prints help and does nothing)"
 ---
 
-> **Read this first: hooks named below are the retired plugin's, not controls you have (#61).** This
-> text moved from the `tadeumendonca-skills` plugin. Where it names a plugin hook, guard rule or test
+> **Read this first: hooks named below are the plugin mirror's, not controls you have (#61).** The
+> source of this text is the `method/` directory of `tedeuxx/mhw`; `tedeuxx/tadeumendonca-skills` is
+> its plugin-form mirror, a Claude Code plugin that carries as much of what mhw maintains as it can
+> (the workstation repository's ADR-0061). Where it names a plugin hook, guard rule or test
 > (`hooks/…`, `permission-guard.sh` and its numbered rules, `mcp-guard.sh`, `inventory-counts.test.sh`
 > and the like), it describes that plugin; **none of those runs in this method**. (If the plugin is
 > still enabled beside this method, its hooks do run, and they refuse these bare-named agents' posting,
@@ -430,7 +432,7 @@ Follow `/agents-configuration`. Nothing here relaxes it:
   dispatch**: it is an instruction, a forgotten one is now visible as a missing comment, and the gate's
   refusal of criterion 10 is the backstop.
 - Adjacent debt is **named in the report**, never filed *by the review* — a review has no way to
-  know whether anyone wants the work. *(The plugin's retired guard denied `gh issue create` to every
+  know whether anyone wants the work. *(The plugin mirror's guard, which does not run in this method, denies `gh issue create` to every
   subagent but `developer`; in this method that is an instruction.)* The **main loop may open
   issues**, and should: recording something the owner asked for is not generating demand. The owner
   decides per issue. See `/agents-configuration`,
@@ -525,7 +527,7 @@ literals sits at an open, green PR's head, and surfaces no link, is a turn that 
 so is part of the rule rather than a footnote: the motivating complaint was a link he had received twice
 and could not find, buried mid-message under paragraphs of machinery. **So
 when the link goes, the ask goes FIRST.** That half is a discipline; nothing checks it. *(The measured
-character offsets live in the plugin's retired `owed-pr-link-detect.sh` header and its ADR-0004
+character offsets live in the header of the plugin mirror's `owed-pr-link-detect.sh`, a hook that does not run in this method, and in its ADR-0004
 2026-09-01 amendment.)*
 
 **A second case is legitimate, and it is the second limb of his own rule (#327).** A PR link also goes to
@@ -539,8 +541,8 @@ has not run yet: which is precisely why the verdict-literal test cannot be the w
 first limb alone would withhold something he asked to keep.
 
 **No check can tell this case from a violation.** *"Is this ask a decision he holds"* is not
-mechanically knowable at any layer; the plugin's retired `premature-pr-link-detect.sh` flagged such
-links anyway. In this method the end-of-turn check is yours, so judge the case rather than the URL.
+mechanically knowable at any layer; the plugin mirror's `premature-pr-link-detect.sh`, which does not run
+in this method, flagged such links anyway. In this method the end-of-turn check is yours, so judge the case rather than the URL.
 
 **The rule is about DIRECTING HIS ATTENTION, not about the character sequence** — and the distinction is
 load-bearing rather than pedantic. `gh pr create` prints the PR URL as its own stdout: measured on #327,
@@ -570,7 +572,7 @@ retired; what such an arm would read is now the `owner-check:` line)*.
 
 **Enforcement: none in this method.** The plugin's `premature-pr-link-detect.sh` was a `Stop` hook that
 read the turn's own prose and flagged a PR URL whose PR was not open-green-and-pending-human — detection,
-never prevention. It is retired (#61); the check is now `agents-configuration`'s end-of-turn check 7, an
+never prevention. It does not run in this method (#61); the check is now `agents-configuration`'s end-of-turn check 7, an
 instruction. And it matches **full URLs only**: GitHub
 shares one number space between Issues and PRs, so a bare `#508` cannot be classified without a network
 call. **The form this rule recommends was the form the retired hook could not check.** Read a silent turn as

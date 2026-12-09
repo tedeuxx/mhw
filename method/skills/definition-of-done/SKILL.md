@@ -4,8 +4,10 @@ description: "Design or evaluate a Definition of Done, and apply THIS loop's own
 purpose: "teach what makes a Definition of Done a ruler rather than a phrase, independently of any one project's gates"
 ---
 
-> **Read this first: hooks named below are the retired plugin's, not controls you have (#61).** This
-> text moved from the `tadeumendonca-skills` plugin. Where it names a plugin hook, guard rule or test
+> **Read this first: hooks named below are the plugin mirror's, not controls you have (#61).** The
+> source of this text is the `method/` directory of `tedeuxx/mhw`; `tedeuxx/tadeumendonca-skills` is
+> its plugin-form mirror, a Claude Code plugin that carries as much of what mhw maintains as it can
+> (the workstation repository's ADR-0061). Where it names a plugin hook, guard rule or test
 > (`hooks/…`, `permission-guard.sh` and its numbered rules, `mcp-guard.sh`, `inventory-counts.test.sh`
 > and the like), it describes that plugin; **none of those runs in this method**. (If the plugin is
 > still enabled beside this method, its hooks do run, and they refuse these bare-named agents' posting,
@@ -212,7 +214,7 @@ this repository names as its worst. Row 9 is admitted to the list **with its rig
 that is honest about having no gate is worth more than one that implies it has one.
 
 **It is not the existing `invocable:` field under another name, and the difference is the predicate.**
-The plugin's retired `closure-artifact-guard.sh` read a declared `invocable:` line and checked that the
+The plugin mirror's `closure-artifact-guard.sh`, which does not run in this method, read a declared `invocable:` line and checked that the
 named artifact exists; in this method that check is an instruction (`agents-configuration`, end-of-turn
 check 8). **Its predicate is EXISTENCE; row 9's is REACH.** In the measured
 instance an honest `invocable:` declaration would have named a component path that resolves perfectly —
