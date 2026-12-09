@@ -39,6 +39,21 @@ function isDir(p) {
 }
 
 /**
+ * The project target of mhw install (#576): '' when none is named, else an existing directory made absolute
+ * against cwd, before anything runs. It renders the user layer's method step, so --admin (the admin layer
+ * only) would drop it and is refused with it.
+ * @param {Parsed} p @param {string} cwd
+ * @returns {string | { err: string }}
+ */
+export function projectOf(p, cwd) {
+  if (p.project === null) return '';
+  const project = p.project ? path.resolve(cwd, p.project) : '';
+  if (!project || !isDir(project)) return { err: 'mhw: --project takes an existing directory' };
+  if (p.admin) return { err: 'mhw: --project renders your settings, and --admin installs the admin layer only' };
+  return project;
+}
+
+/**
  * The arguments after the command, or the refusal of the first one it does not take.
  * @param {string} command @param {string[]} rest
  * @returns {Parsed | { err: string }}
@@ -96,19 +111,10 @@ export function main(argv, env, o = {}) {
       io.err('mhw: --admin and --no-admin exclude each other\n');
       return 2;
     }
-    // The project target (#576): an existing directory, made absolute here, before anything runs. It renders
-    // the user layer's method step, so --admin (the admin layer only) would drop it.
-    let project = '';
-    if (p.project !== null) {
-      project = p.project ? path.resolve(cwd, p.project) : '';
-      if (!project || !isDir(project)) {
-        io.err('mhw: --project takes an existing directory\n');
-        return 2;
-      }
-      if (p.admin) {
-        io.err('mhw: --project renders your settings, and --admin installs the admin layer only\n');
-        return 2;
-      }
+    const project = projectOf(p, cwd);
+    if (typeof project !== 'string') {
+      io.err(project.err + '\n');
+      return 2;
     }
     return install({ adminOnly: p.admin, method: p.method, verbose: p.verbose, yes: p.yes, noAdmin: p.noAdmin, project }, child, io);
   }

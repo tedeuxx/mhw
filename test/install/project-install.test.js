@@ -11,7 +11,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { install } from '../../src/commands/install.js';
-import { parse, main } from '../../src/commands/lifecycle.js';
+import { parse, main, projectOf } from '../../src/commands/lifecycle.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const POSIX = process.platform !== 'win32';
@@ -100,13 +100,21 @@ test('mhw install takes --project for install only, and refuses a missing direct
   const r = refused(['install', '--yes', '--admin', '--project=' + BASE]);
   assert.equal(r.code, 2);
   assert.match(r.err, /--admin installs the admin layer only/);
+  // A relative directory is made absolute against the working directory the command ran in.
+  fs.mkdirSync(path.join(BASE, 'rel-proj'), { recursive: true });
+  const q = parse('install', ['--project=rel-proj']);
+  assert.ok(!('err' in q));
+  assert.equal(projectOf(q, BASE), path.join(BASE, 'rel-proj'));
+  const none = parse('install', []);
+  assert.ok(!('err' in none));
+  assert.equal(projectOf(none, BASE), '', 'no --project, no project');
 });
 
 test('mhw install hands --project to the user layer and to its check, and names the project in the plan', () => {
   /** @type {string[][]} */
   const calls = [];
   /** @type {import('../../src/lib/lifecycle.js').Runner} */
-  const run = (exe, args) => {
+  const run = (_exe, args) => {
     calls.push(args);
     return [0, []];
   };
