@@ -6,7 +6,7 @@ purpose: "give the closing of an iteration a look at the running product, becaus
 
 > **Read this first: hooks named below are the plugin mirror's, not controls you have (#61).** The
 > source of this text is the `method/` directory of `tedeuxx/mhw`; `tedeuxx/tadeumendonca-skills` is
-> its plugin-form mirror, a Claude Code plugin that carries as much of what mhw maintains as it can
+> its plugin-form mirror, a harness plugin that carries as much of what mhw maintains as it can
 > (the workstation repository's ADR-0061). This rite came from the mirror's `main` at `4882b911` (#130). Where
 > it names a plugin hook, guard rule or test (`hooks/…`, `permission-guard.sh` and its numbered rules,
 > `mcp-guard.sh`, `inventory-counts.test.sh` and the like), it describes that plugin; **none of those runs

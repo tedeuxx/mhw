@@ -55,11 +55,12 @@ git -C <tadeumendonca-skills checkout> ls-tree --name-only origin/main hooks/scr
 
 ## Decision outcome
 
-Option 1. Each of the seven briefs now opens with:
+Option 1. Each of the seven briefs now opens with (and, since the 2026-12-09 amendment, so do 13
+skills and commands):
 
 > **Read this first: hooks named below are the plugin mirror's, not controls you have (#61).** The
 > source of this text is the `method/` directory of `tedeuxx/mhw`; `tedeuxx/tadeumendonca-skills` is its
-> plugin-form mirror, a Claude Code plugin that carries as much of what mhw maintains as it can (the
+> plugin-form mirror, a harness plugin that carries as much of what mhw maintains as it can (the
 > workstation repository's ADR-0061). …
 
 The rest of each notice is unchanged. The same correction reaches the sentences that called the
@@ -67,7 +68,10 @@ plugin's rule 5e, its guard or its hooks retired: they do not run in this method
 runs them (`git -C <tadeumendonca-skills checkout> show origin/main:hooks/scripts/permission-guard.sh |
 grep -n '5e'` finds the rule at cd25a4df). `test/render/mirror-notice.test.js` fails when a brief in
 `method/agents/` carries the old notice wording, or describes the mirror, its rules or its hooks as
-retired, archived, deprecated or dead.
+retired, archived, deprecated or dead. *(Amended 2026-12-09: the test reads `method/skills/` and
+`method/commands/` too, and it catches only the phrasings its patterns list, each calibrated against a
+known-present hit; a sentence worded outside them passes. It is a guard on wording, not a proof that no
+such sentence remains.)*
 
 ## The evidence the briefs carried
 
@@ -127,7 +131,8 @@ grep -rn 'tadeumendonca-skills' method/
 ## Consequences
 
 - Good: the briefs state the direction of the mirror; a broken evidence command is replaced by one
-  that runs; a test keeps the old notice wording out of the agent briefs.
+  that runs; a test keeps the old notice wording out of the agent briefs. *(2026-12-09: and out of
+  the skills and commands, for the phrasings it lists.)*
 - Bad: the notice is two lines longer in seven briefs, loaded on every dispatch.
 - ~~Bad: skills and commands still carry the old notice and its heading until their own change.~~
   *Struck 2026-12-09: corrected in the same change; see the amendment below.*
@@ -165,13 +170,40 @@ git grep -l -i -E 'retired plugin|plugin.{0,20}retired' d0a3c5d34202d390f1db33ba
   #    (with their .test.sh files and dispatch-metrics-start.sh)
   ```
 
-  That reads the files, not whether the plugin's `hooks.json` registers each one.
+  ~~That reads the files, not whether the plugin's `hooks.json` registers each one.~~ Raised one level
+  on the lens's advice: each is also registered in the mirror's `hooks/hooks.json` at the same commit.
+
+  ```
+  for h in closure-artifact-guard dispatch-metrics-stop mcp-guard orchestrator-tool-census \
+           owed-pr-link-detect permission-guard premature-pr-link-detect zombie-loop-detect preflight; do
+    printf '%s %s\n' $h "$(git -C <tadeumendonca-skills checkout> show origin/main:hooks/hooks.json | grep -c "$h.sh")"
+  done
+  # -> 1 for each, 2 for preflight
+  ```
+
+  Registered, not firing: nothing here ran a session with the plugin enabled.
 - `test/render/mirror-notice.test.js` now reads `method/skills/` and `method/commands/` as well as
-  `method/agents/`, and adds one pattern: *"is/are retired (#61)"*. `test/render/method-commands.test.js`
-  pins the corrected rites' heading.
+  `method/agents/`, masks the dots of script and document names before matching (its `[^.]` windows
+  stopped at `mcp-guard.sh` and let such sentences through), and adds patterns for *"is/are retired
+  (#61)"*, *"retired since #61"*, *"the retired/deprecated plugin"*, *"the retired hook"*, *"retired
+  `x.sh`"* and *"the plugin's … is retired"*, each with a known-present hit.
+  `test/render/method-commands.test.js` pins the corrected rites' heading.
+- A sweep of `method/` for *retired, archived, deprecated, gone, dead* within 200 characters of
+  *plugin, mirror, hook, guard, rule* or a `*.sh` name, across line breaks, found five more false lines
+  after the first pass; they now say the hook does not run in this method. Every remaining hit is a
+  true retirement (the `.scratch/` directory, the WIP count, a verdict literal, labels, the `security`
+  persona) or a deletion made in the plugin itself (rule 10 and `wip-guard.sh` at #383, the
+  `milestone-*.sh` scripts at #537, which the mirror no longer carries either). The sweep is a reading,
+  re-run by hand, not a test.
+- The notice now says *"a harness plugin"* rather than *"a Claude Code plugin"* (the mirror also ships
+  a Kiro package, `powers/`), and its stale *"opt-in until the cutover, #63"* reads *"was opt-in until
+  the cutover, which went through #130"*.
 - Still left, as before: the hold-2 evidence (PR #586), `method/README.md`, the worklog fixtures and
   the Issue sync. The frozen golden inputs under `test/golden/*/inputs/method/` keep the old wording by
-  design: they are recorded inputs, not the method.
+  design: they are recorded inputs, not the method. Bare plugin-era Issue numbers in skills and
+  commands (14 lines carry `#393`, for example, beside others such as `#409`) keep their meaning in the
+  plugin repository; [`docs/loop-issue-transfer-map.md`](../loop-issue-transfer-map.md) maps the
+  transferred ones. Only the agent briefs' `#393` was renamed.
 
 ## Links
 

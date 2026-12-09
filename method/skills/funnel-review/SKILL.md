@@ -6,7 +6,7 @@ purpose: "give published content a feedback loop the loop itself can run, becaus
 
 > **Read this first: hooks named below are the plugin mirror's, not controls you have (#61).** The
 > source of this text is the `method/` directory of `tedeuxx/mhw`; `tedeuxx/tadeumendonca-skills` is
-> its plugin-form mirror, a Claude Code plugin that carries as much of what mhw maintains as it can
+> its plugin-form mirror, a harness plugin that carries as much of what mhw maintains as it can
 > (the workstation repository's ADR-0061). This rite came from the mirror's `main` at `4882b911` (#130). Where
 > it names a plugin hook, guard rule or test (`hooks/…`, `permission-guard.sh` and its numbered rules,
 > `mcp-guard.sh`, `inventory-counts.test.sh` and the like), it describes that plugin; **none of those runs
@@ -338,7 +338,7 @@ would settle it for that host.
 `docs/funnel-review/collected/<period>.tsv` in the consuming repository, in the shape *The collection
 file* below declares. ~~in the contract the method installed beside its scripts~~ *(struck
 2026-11-24, mhw#599: the contract left with the command; its declarations are below.)* Until #181 this sentence pointed
-at a README inside the store, and that README lived only in the deprecated plugin's own store, which
+at a README inside the store, and that README lived only in the plugin's own store, in the mirror repository, which
 a rite installed from the method cannot read. The store is the consuming
 repository's; a store kept in another repository before #181 stays there, as history, and the
 baseline restarts in the consumer's.

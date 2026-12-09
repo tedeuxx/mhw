@@ -13,12 +13,12 @@ skills:
 
 > **Read this first: hooks named below are the plugin mirror's, not controls you have (#61).** The
 > source of this text is the `method/` directory of `tedeuxx/mhw`; `tedeuxx/tadeumendonca-skills` is
-> its plugin-form mirror, a Claude Code plugin that carries as much of what mhw maintains as it can
+> its plugin-form mirror, a harness plugin that carries as much of what mhw maintains as it can
 > (the workstation repository's ADR-0061). Where this text names a plugin hook, guard rule or test
 > (`hooks/…`, `permission-guard.sh` and its numbered rules, `mcp-guard.sh`, `inventory-counts.test.sh`
 > and the like), it describes that plugin; **none of those runs in this method**. (If the plugin is
 > still enabled beside this method, its hooks do run, and they refuse these bare-named agents' posting,
-> merging and filing; that is why installing this method is opt-in until the cutover, #63.) Read any rule they
+> merging and filing; that is why installing this method was opt-in until the cutover, which went through #130.) Read any rule they
 > held as an **instruction you follow**. What is still mechanical, where the workstation installed it:
 > the **deny floor** (native deny rules by command prefix — force-push, `git reset --hard`, recursive `rm`, `git clean -f`,
 > the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods spelled before the endpoint (since mhw#593 a user-level rule set, not the floor), `gh repo delete`/`archive`/`rename`, releases and
@@ -693,7 +693,7 @@ narrows it *(since mhw#224 D8)*, and it does not close it:
 - your tool list allows you the browser's tools **except** the input-carrying ones:
   `evaluate_script`, `fill`, `fill_form`, `type_text`, `upload_file`, `handle_dialog` and `drag` are
   excluded natively (`disallowedTools` in Claude Code, `excludedTools` in Kiro; an instruction in
-  Codex). The plugin's `mcp-guard.sh` that held this is retired. Those are the input-carrying tools, and none of them is needed to look at a page.
+  Codex). The plugin's `mcp-guard.sh` that held this does not run in this method (the plugin mirror still registers it). Those are the input-carrying tools, and none of them is needed to look at a page.
 
 **Everything else is denied to you by name**, including the LinkedIn, Gmail and Drive MCP servers
 configured on this machine, which act irreversibly and in public in the owner's name. **If you are ever

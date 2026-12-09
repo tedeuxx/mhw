@@ -6,12 +6,12 @@ purpose: "state the working-file and shell discipline once, because the same pro
 
 > **Read this first: hooks named below are the plugin mirror's, not controls you have (#61).** The
 > source of this text is the `method/` directory of `tedeuxx/mhw`; `tedeuxx/tadeumendonca-skills` is
-> its plugin-form mirror, a Claude Code plugin that carries as much of what mhw maintains as it can
+> its plugin-form mirror, a harness plugin that carries as much of what mhw maintains as it can
 > (the workstation repository's ADR-0061). Where it names a plugin hook, guard rule or test
 > (`hooks/…`, `permission-guard.sh` and its numbered rules, `mcp-guard.sh`, `inventory-counts.test.sh`
 > and the like), it describes that plugin; **none of those runs in this method**. (If the plugin is
 > still enabled beside this method, its hooks do run, and they refuse these bare-named agents' posting,
-> merging and filing; that is why installing this method is opt-in until the cutover, #63.) Read any rule they
+> merging and filing; that is why installing this method was opt-in until the cutover, which went through #130.) Read any rule they
 > held as an **instruction you follow**. What is still mechanical, where the workstation installed it:
 > the **deny floor** (native deny rules by command prefix — force-push, `git reset --hard`, recursive `rm`, `git clean -f`,
 > the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods spelled before the endpoint (since mhw#593 a user-level rule set, not the floor), `gh repo delete`/`archive`/`rename`, releases and
@@ -31,8 +31,8 @@ apenas»* — during the pass that put every distributed mechanism to him one at
 not change; the identifier did, because *hygiene* names a virtue and *shell* names the object.
 
 **One mechanism difference is NOT renamed away, and it is the part worth knowing if this file is read
-on other machinery:** in the plugin, **part of** the discipline was **enforced** — its retired
-`permission-guard.sh` denied `$(...)`/backticks, `VAR=x` prefixes and a redirect that creates a file.
+on other machinery:** in the plugin, **part of** the discipline was **enforced** — its
+`permission-guard.sh`, which does not run in this method (the plugin mirror still registers it), denied `$(...)`/backticks, `VAR=x` prefixes and a redirect that creates a file.
 **No hook does that in this method (#61).** What still stops for a human is the agent harness's own
 permission matcher, measured below; the rest of this file is an instruction you follow. ~~denies chained commands, stdout redirects and `2>/dev/null`
 outright~~ — **struck 2026-09-05 (#383): the chain branch is removed and a `/dev/null` target is
