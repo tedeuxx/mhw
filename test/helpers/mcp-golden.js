@@ -8,7 +8,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { readGolden } from './golden.js';
 import { which } from './home.js';
-import { extractRevision } from './parity.js';
+import { extractRevision, pinRecordedPolicy } from './parity.js';
 
 /** @typedef {{ case: string[], stream: string[], base?: string, head: string, replace: string, why: string }} Expected */
 
@@ -111,4 +111,21 @@ export function baseTree({ root, dir, holds }) {
   if (!extractRevision(root, base, dest)) return 'base revision ' + base + ' is not readable here';
   if (!fs.existsSync(path.join(dest, holds))) return 'the base revision no longer holds ' + path.basename(holds) + ' (this slice has merged)';
   return dest;
+}
+
+/**
+ * A copy of the renderer whose policy servers file is the one the transcripts were recorded against:
+ * chrome-devtools on Claude Code only. ADR-0058 (Issue #626) extended that file to Codex and Kiro, which is a
+ * change of the INPUT, not of the code under comparison, so the parity run feeds the head the recorded input.
+ * test/render/mcp.test.js holds the render on all three surfaces. -> the copy's root.
+ * @param {string} root @param {string} dir
+ */
+export function recordedPolicyRoot(root, dir) {
+  const copy = path.join(dir, 'recorded-policy-root');
+  if (fs.existsSync(path.join(copy, 'src'))) return copy;
+  fs.cpSync(path.join(root, 'src'), path.join(copy, 'src'), { recursive: true });
+  fs.cpSync(path.join(root, 'global', 'mcp'), path.join(copy, 'global', 'mcp'), { recursive: true });
+  for (const f of ['package.json', '.bumpversion.toml']) fs.copyFileSync(path.join(root, f), path.join(copy, f));
+  pinRecordedPolicy(copy);
+  return copy;
 }

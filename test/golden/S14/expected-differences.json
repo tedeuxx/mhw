@@ -78,5 +78,180 @@
     "replace": "",
     "kind": "not in a transcript",
     "why": "A URL with userinfo (user:pass@host, user@host or an empty @host), as configured or in a redirect's Location: urllib took the userinfo for part of the host and failed before sending anything, so the original said fail: unreachable. The Node probe refuses such a URL with the same fail: unreachable and never sends it, so userinfo never becomes an Authorization header, which Node's http module would otherwise derive from it (lens F1 on PR #530). The same result on both sides is pinned by the connect-http transcript (h-userinfo, h-redir-userinfo); that no Authorization header reaches the synthetic server is asserted there and in test/mcp/connect.test.js, after a ${VAR} expansion too."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "head": "NOTE    [a-z-]+: browser tool\\(s\\) ADR-0058 withdrew[^\\n]*\\n",
+    "replace": "",
+    "why": "ADR-0058 (Issue #626): the head prints one NOTE line per agent harness where a withdrawn browser tool (claude-in-chrome, computer-use) stands, with its state and evidence level; the original had no such line. test/mcp/active.test.js holds the line."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "head": "claude-in-chrome, |, claude-in-chrome(?= \\()",
+    "replace": "",
+    "why": "ADR-0058 (Issue #626): claude-in-chrome is no longer exempt in Claude Code: under a declared set the head denies it by name, so it appears in the lists of servers on outside the set, turned off and turned back on. It is taken out of the head list here; the count beside the list is compared as <N> by the next entry. test/mcp/active.test.js holds the full lists."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "((?:DRIFT|WOULD|CHANGED|OK) +claude-code: [^\\n]*?)\\(\\d+( turned off by mhw)?\\)",
+    "head": "((?:DRIFT|WOULD|CHANGED|OK) +claude-code: [^\\n]*?)\\(\\d+( turned off by mhw)?\\)",
+    "replace": "$1(<N>$2)",
+    "why": "ADR-0058 (Issue #626): the Claude Code counts of the active set grow by one with the claude-in-chrome deny, so the first count on a Claude Code line of the active set is compared as <N> on both sides; the names beside it are still compared. test/mcp/active.test.js holds the counts."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "head": "(?:DRIFT   claude-code: on outside the set: claude-in-chrome \\(<N>\\); install turns them off|WOULD   claude-code: would change: on outside the set: claude-in-chrome \\(<N>\\); install turns them off; backup settings\\.json\\.pmhwc-mcp-active-backup|CHANGED claude-code: turned off claude-in-chrome \\(<N>\\)(?:; previous file kept as [^ \\n]+)?) (\\([^\\n]*\\) \\(MCP active set\\)\\n)",
+    "replace": "OK      claude-code: nothing on outside the set (<N> turned off by mhw) $1",
+    "why": "ADR-0058 (Issue #626): where claude-in-chrome is the only Claude Code server outside the set, the head reports it on outside the set, would change or turned off, and the original reported nothing outside the set. Mapped back to the original line; test/mcp/active.test.js holds the head line."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "head": "CHANGED claude-code: turned back on claude-in-chrome \\(<N>\\)(?:; previous file kept as [^ \\n]+)? \\([^\\n]*\\) \\(MCP active set\\)\\n",
+    "replace": "",
+    "why": "ADR-0058 (Issue #626): where the only Claude Code entry mhw wrote is the claude-in-chrome deny, uninstall (or a set no longer declared) removes it and says so; the original had nothing to remove and printed no Claude Code line. test/mcp/active.test.js holds the removal."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      ".claude/settings.json",
+      ".claude/settings.json.pmhwc-mcp-active-backup"
+    ],
+    "head": ",\\\\n    \\{\\\\n      \\\\\"serverName\\\\\": \\\\\"claude-in-chrome\\\\\"\\\\n    \\}|\\{\\\\n      \\\\\"serverName\\\\\": \\\\\"claude-in-chrome\\\\\"\\\\n    \\},\\\\n    ",
+    "replace": "",
+    "why": "ADR-0058 (Issue #626): the head writes the claude-in-chrome deny entry into the deniedMcpServers list beside the others (and the backup of a later write holds it); it is taken out of the head file here. test/mcp/active.test.js holds the exact list."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      ".local/share/personal-multi-harness-workstation-configuration/mcp-managed.json"
+    ],
+    "head": ",\\\\n      \\{\\\\n        \\\\\"entry\\\\\": \\{\\\\n          \\\\\"serverName\\\\\": \\\\\"claude-in-chrome\\\\\"\\\\n        \\},\\\\n        \\\\\"label\\\\\": \\\\\"claude-in-chrome\\\\\"\\\\n      \\}|\\{\\\\n        \\\\\"entry\\\\\": \\{\\\\n          \\\\\"serverName\\\\\": \\\\\"claude-in-chrome\\\\\"\\\\n        \\},\\\\n        \\\\\"label\\\\\": \\\\\"claude-in-chrome\\\\\"\\\\n      \\},\\\\n      ",
+    "replace": "",
+    "why": "ADR-0058 (Issue #626): the manifest records the claude-in-chrome deny mhw wrote, beside the other Claude Code entries, so uninstall removes it; it is taken out of the head record here. test/mcp/active.test.js holds the round trip."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      ".claude/settings.json",
+      ".claude/settings.json.pmhwc-mcp-active-backup"
+    ],
+    "head": "^\\{\\n \"mode\": \"600\",\\n \"text\": \"\\{\\\\n  \\\\\"deniedMcpServers\\\\\": \\[\\\\n    \\{\\\\n      \\\\\"serverName\\\\\": \\\\\"claude-in-chrome\\\\\"\\\\n    \\}\\\\n  \\]\\\\n\\}\\\\n\"\\n\\}$",
+    "replace": "<absent>",
+    "why": "ADR-0058 (Issue #626): where the claude-in-chrome deny is the only entry mhw writes, the head creates the settings file (or its backup holds that state) where the original wrote none. test/mcp/active.test.js holds that file."
+  },
+  {
+    "case": [
+      "active-claude-refusals",
+      "active-codex-inline-block-and-joins",
+      "active-codex-layouts",
+      "active-kiro-refusals",
+      "active-kiro-shapes",
+      "active-manifest-shapes"
+    ],
+    "stream": [
+      ".claude/settings.json"
+    ],
+    "head": "^\\{\\n \"mode\": \"600\",\\n \"text\": \"\\{\\\\n  \\\\\"deniedMcpServers\\\\\": \\[\\]\\\\n\\}\\\\n\"\\n\\}$",
+    "replace": "<absent>",
+    "why": "ADR-0058 (Issue #626): the settings file the head created for the claude-in-chrome deny is left with an empty deniedMcpServers list once uninstall removes the deny (the key is kept, as the active set always keeps it once present); the original never created the file. test/mcp/active.test.js holds the round trip."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      ".local/share/personal-multi-harness-workstation-configuration/mcp-managed.json"
+    ],
+    "head": "^\\{\\n \"mode\": \"600\",\\n \"text\": \"\\{\\\\n  \\\\\"version\\\\\": 1,\\\\n  \\\\\"surfaces\\\\\": \\{\\},\\\\n  \\\\\"stamps\\\\\": \\{\\},\\\\n  \\\\\"active\\\\\": \\{\\\\n    \\\\\"claude-code\\\\\": \\[\\\\n      \\{\\\\n        \\\\\"entry\\\\\": \\{\\\\n          \\\\\"serverName\\\\\": \\\\\"claude-in-chrome\\\\\"\\\\n        \\},\\\\n        \\\\\"label\\\\\": \\\\\"claude-in-chrome\\\\\"\\\\n      \\}\\\\n    \\],\\\\n    \\\\\"stamp\\\\\": \\\\\"<STAMP>\\\\\"\\\\n  \\}\\\\n\\}\\\\n\"\\n\\}$",
+    "replace": "<absent>",
+    "why": "ADR-0058 (Issue #626): where the claude-in-chrome deny is the only thing the active set records, the head writes a manifest the original did not. test/mcp/active.test.js holds the record."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      ".local/share/personal-multi-harness-workstation-configuration/mcp-managed.json"
+    ],
+    "head": ",\\\\n  \\\\\"active\\\\\": \\{\\\\n    \\\\\"claude-code\\\\\": \\[\\\\n      \\{\\\\n        \\\\\"entry\\\\\": \\{\\\\n          \\\\\"serverName\\\\\": \\\\\"claude-in-chrome\\\\\"\\\\n        \\},\\\\n        \\\\\"label\\\\\": \\\\\"claude-in-chrome\\\\\"\\\\n      \\}\\\\n    \\],\\\\n    \\\\\"stamp\\\\\": \\\\\"<STAMP>\\\\\"\\\\n  \\}",
+    "replace": "",
+    "why": "ADR-0058 (Issue #626): where the claude-in-chrome deny is the only change the active set records, the head manifest gains an \"active\" record beside the others. test/mcp/active.test.js holds the record and its removal."
+  },
+  {
+    "case": [
+      "active-claude-refusals",
+      "active-codex-inline-block-and-joins"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "REMOVED <HOME>/\\.local/share/personal-multi-harness-workstation-configuration/mcp-managed\\.json \\(it recorded only what the MCP active set turned off\\)\\n",
+    "head": "REMOVED <HOME>/\\.local/share/personal-multi-harness-workstation-configuration/mcp-managed\\.json \\(it recorded only what the MCP active set turned off\\)\\n",
+    "replace": "",
+    "why": "ADR-0058 (Issue #626): the manifest also holds the claude-in-chrome deny while a set is declared, so the head removes it one step later than the original (at uninstall, not when the last other record goes). The line is left out on both sides in these two cases; the manifest file itself is still compared."
+  },
+  {
+    "case": [
+      "active-codex-unreadable"
+    ],
+    "stream": [
+      "step3 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic"
+    ],
+    "head": "\"code\": 1",
+    "replace": "\"code\": 0",
+    "why": "ADR-0058 (Issue #626): this check runs with the claude-in-chrome deny still to write, so the head reports it as drift (exit 1) where the original was clean (exit 0). Every other exit code of the case is compared unchanged."
+  },
+  {
+    "case": [
+      "active-policy-member-and-desktop"
+    ],
+    "stream": [
+      "step0 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic"
+    ],
+    "head": "\"code\": 1",
+    "replace": "\"code\": 0",
+    "why": "ADR-0058 (Issue #626): this check runs with the claude-in-chrome deny still to write, so the head reports it as drift (exit 1) where the original was clean (exit 0). Every other exit code of the case is compared unchanged."
+  },
+  {
+    "case": [
+      "active-policy-member-and-desktop"
+    ],
+    "stream": [
+      "step2 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic"
+    ],
+    "head": "\"code\": 1",
+    "replace": "\"code\": 0",
+    "why": "ADR-0058 (Issue #626): this check runs with the claude-in-chrome deny still to write, so the head reports it as drift (exit 1) where the original was clean (exit 0). Every other exit code of the case is compared unchanged."
   }
 ]

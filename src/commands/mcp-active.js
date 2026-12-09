@@ -16,8 +16,11 @@
 //
 // Nothing happens until the definition declares "active_set": with no definition, or one without that key,
 // nothing is turned off, and what an earlier install turned off is turned back on. Exempt, never touched and
-// never reported (decision 2): the servers an agent harness app writes for its own built-in browser or
-// computer use (EXEMPT). Only names and counts are printed, never a command, a URL or any other value.
+// never reported (decision 2): the server an agent harness app writes for its own REPL (EXEMPT). The app
+// browser and computer-use servers were exempt too, until ADR-0058 (Issue #626) withdrew that exemption:
+// chrome-devtools is the one browser tool, so under a declared set claude-in-chrome is denied in Claude
+// Code whether or not a file names it, and computer-use is turned off wherever it is configured
+// (BROWSER_WITHDRAWN). Only names and counts are printed, never a command, a URL or any other value.
 // Each change keeps the previous file as <config>.pmhwc-mcp-active-backup (0600); what was changed is
 // recorded in the manifest (mcp-managed.json, "active"), so uninstall restores exactly that.
 //
@@ -33,9 +36,9 @@ import { MARKER_ID } from '../lib/marker.js';
 import { dumps, cmpStr } from '../lib/py.js';
 import { PyOSError } from '../render/kiro-permissions.js';
 import {
-  Refuse, SURFACES, MANIFEST_KEYS, BLOCK_BEGIN_PREFIX, BLOCK_END, ACTIVE_BACKUP, isD, get, pyEq, home, surfaceTarget,
+  Refuse, SURFACES, MANIFEST_KEYS, BLOCK_BEGIN_PREFIX, BLOCK_END, ACTIVE_BACKUP, BROWSER_TOOL, BROWSER_WITHDRAWN, isD, get, pyEq, home, surfaceTarget,
   defaultSource, manifestPath, loadManifestDoc, writeManifest, provenance, atomicWrite, looksLikeCredentialValue,
-  committable, loadSource, activeFacts, tomlLoads, splitKeep, readText, readJson, entries, keysOf, has, dict,
+  committable, loadSource, activeFacts, withdrawnLine, tomlLoads, splitKeep, readText, readJson, entries, keysOf, has, dict,
   deepCopyTree, exists, isDir, clsOf, msgOf, truthy,
 } from '../render/mcp.js';
 
@@ -43,10 +46,14 @@ import {
 
 export const TAG = '(MCP active set)';
 // Decision 2 of Issue #219: an agent harness app's own browser or computer-use server. node_repl is the
-// one the Codex app writes into config.toml (named in the Issue); claude-in-chrome is Claude Code's
-// built-in Chrome server (named in the Claude Code settings reference). Matched by name, so a server of
-// the owner's under one of these names is exempt too.
-export const EXEMPT = ['node_repl', 'claude-in-chrome'];
+// one the Codex app writes into config.toml (named in the Issue). Matched by name, so a server of the
+// owner's under that name is exempt too. claude-in-chrome left this list with ADR-0058 (Issue #626),
+// which withdrew the exemption of the app browser servers: see BROWSER_WITHDRAWN in src/render/mcp.js.
+export const EXEMPT = ['node_repl'];
+// Claude Code's built-in Chrome server: in no file, so the active set denies it by name, always, under a
+// declared set (documented: the settings reference says a deniedMcpServers entry for claude-in-chrome blocks
+// the server). Not probed in a signed-in session.
+export const CLAUDE_BUILTIN_BROWSER = 'claude-in-chrome';
 const CONNECTOR = 'claude.ai '; // the documented serverName of a claude.ai connector is "claude.ai <Name>"
 export const MARK = '# ' + MARKER_ID + ' (mcp active set)';
 export const DISABLE_LINE = 'enabled = false  ' + MARK + '\n';
@@ -255,7 +262,11 @@ export function planCodex(text, aset, prior) {
   servers = isD(servers) ? servers : {};
   const lines = splitKeep(text);
   const lay = codexLayout(lines);
-  const off = new Set(keysOf(servers).filter((n) => isD(get(servers, n)) && aset.outside('codex', n) && !lay.get(n)?.block));
+  // A table inside the local definition's block is the renderer's, never switched here; except, under a
+  // declared set, a browser tool ADR-0058 withdrew: an earlier render may have left it in the block, and it is
+  // turned off there until the next `mhw mcp render` drops the table (and this record with it).
+  const off = new Set(keysOf(servers).filter((n) => isD(get(servers, n)) && aset.outside('codex', n)
+    && (!lay.get(n)?.block || (aset.declared && BROWSER_WITHDRAWN.includes(n)))));
   const marked = new Set([...lay].filter(([, t]) => t.mark !== null).map(([n]) => n));
   const pending = sorted([...off].filter((n) => !marked.has(n) && get(get(servers, n), 'enabled', true) !== false));
   const stuck = pending.filter((n) => !lay.has(n));
@@ -646,6 +657,7 @@ export function wantedDenies(aset, userServers, plugins, ctx) {
     else add(entry, label);
   }
   for (const c of aset.off) add(dict([['serverName', CONNECTOR + c]]), CONNECTOR + c);
+  add(dict([['serverName', CLAUDE_BUILTIN_BROWSER]]), CLAUDE_BUILTIN_BROWSER); // ADR-0058: withdrawn, built in, so always denied
   return { want, stuck, collide };
 }
 
@@ -761,6 +773,16 @@ class Run {
     }
   }
 
+  /**
+   * ADR-0058: where each withdrawn browser tool stands on this surface, at its evidence level.
+   * @param {string} surface @param {string} cfg @param {Array<[string, string]>} states @param {string} evidence
+   */
+  browser(surface, cfg, states, evidence) {
+    if (this.mode === 'uninstall' || !this.aset.declared || !states.length) return;
+    this.say('NOTE', surface, 'browser tool(s) ADR-0058 withdrew, ' + BROWSER_TOOL + ' being the one browser tool: '
+      + states.map(([n, st]) => n + ' ' + st).join('; ') + ' (' + evidence + ')', cfg);
+  }
+
   /** The surface's config file, or null when the agent harness is not installed here. @param {string} surface */
   installed(surface) {
     const target = surfaceTarget(surface, this.ctx);
@@ -812,6 +834,10 @@ class Run {
       && get(get(servers, n), 'enabled', true) === false && (lay.get(n)?.mark ?? null) === null));
     this.absent('codex', cfg, missing, byHand);
     this.conflict('codex', cfg);
+    this.browser('codex', cfg, BROWSER_WITHDRAWN.filter((n) => isD(get(servers, n))).map((n) => [n,
+      get(get(servers, n), 'enabled', true) === false || (this.writing && add.includes(n)) ? 'off'
+        : add.includes(n) ? 'on, install turns it off' : 'on, and the switch cannot be added']),
+    'the enabled = false switch: documented; probed on codex-cli 0.163.0');
     if (newText === text) {
       this.ok('codex', cfg, record.size);
       return record;
@@ -843,6 +869,9 @@ class Run {
     const byHand = sorted([...this.aset.servers].filter((n) => isD(get(servers, n)) && get(get(servers, n), 'disabled') === true && !has(prior, n)));
     this.absent('kiro', cfg, missing, byHand);
     this.conflict('kiro', cfg);
+    this.browser('kiro', cfg, BROWSER_WITHDRAWN.filter((n) => isD(get(servers, n))).map((n) => [n,
+      get(get(servers, n), 'disabled') === true || (this.writing && existed && add.includes(n)) ? 'off' : 'on, install turns it off']),
+    'the "disabled": true switch: documented, not probed');
     if (!(add.length || back.length) || !existed) {
       this.ok('kiro', cfg, record.size);
       return record;
@@ -893,6 +922,11 @@ class Run {
       this.say('REPORT', 'claude-code', 'on outside the set, a plugin server with the same command, or a URL on the same host, as a '
         + 'server kept on, so it is not denied (the deny would block both): ' + names(collide), cfg);
     }
+    const builtin = dict([['serverName', CLAUDE_BUILTIN_BROWSER]]);
+    const denied = get(data, 'deniedMcpServers', []);
+    this.browser('claude-code', cfg, [[CLAUDE_BUILTIN_BROWSER,
+      (Array.isArray(denied) && pyIn(builtin, denied)) || this.writing ? 'off, by a deniedMcpServers entry' : 'on, install denies it']],
+    'documented in the settings reference, not probed in a signed-in session');
     const blocked = blockedMembers(this.aset, userServers, next.get('deniedMcpServers') ?? [], this.ctx);
     this.absent('claude-code', userCfg, this.aset.members('claude-code').filter((n) => !has(userServers, n)), [], blocked);
     this.conflict('claude-code', userCfg);
@@ -965,6 +999,8 @@ export function loadSet(mode, source, ctx) {
     return new ActiveSet(facts(null, ctx));
   }
   const f = facts(p, ctx);
+  const left = /** @type {string[]} */ (f.get('withdrawn'));
+  if (left.length && mode !== 'connect') ctx.out(withdrawnLine(left, ' ' + TAG));
   if (!f.get('declared')) ctx.out('SKIP    MCP active set: not declared in ' + p + ' (no "active_set"), so nothing is turned off ' + TAG + '\n');
   return new ActiveSet(f);
 }

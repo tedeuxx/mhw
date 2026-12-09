@@ -278,5 +278,26 @@
     "pattern": "(?<!\\(Issue #429\\); exit 1 when a\\n {42}check fails\\n)(?<=\\n)(?=    \\./mhw update \\[vX\\.Y\\.Z\\] \\[--yes\\])",
     "replace": "    ./mhw verify                        (macOS and Linux) after an install, measure each check that needs no\n                                          person, one line each, and print the one manual step for each item it\n                                          cannot measure; it writes nothing in HOME (Issue #429); exit 1 when a\n                                          check fails\n",
     "why": "A new subcommand (#429, section 1.2 of the blueprint-import PRD): `mhw verify` measures after an install what needs no person and prints the manual step for each item it cannot measure. The usage text gains its three lines before `./mhw update`; they are inserted on the original's side, only where they are not there yet, so the new text is compared and every other line is compared unchanged."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "stdout",
+    "pattern": "^    CHANGED <HOME>/\\.(?:codex/config\\.toml|kiro/settings/mcp\\.json): chrome-devtools absent -> .* \\(policy MCP servers, ADR-0038\\)$",
+    "whenBaseLacks": "docs/adr/0058-chrome-devtools-is-the-one-browser-tool.md",
+    "why": "ADR-0058 (#626): the policy servers file names Codex and Kiro too, so install writes chrome-devtools into ~/.codex/config.toml (its own managed block) and ~/.kiro/settings/mcp.json and prints one CHANGED line for each. Left out of the comparison while the base lacks the record; test/render/mcp.test.js and test/install/install-user.test.js hold the lines."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree-drop",
+    "pattern": "^\\.codex/config\\.toml$|^\\.kiro/settings/mcp\\.json$",
+    "whenBaseLacks": "docs/adr/0058-chrome-devtools-is-the-one-browser-tool.md",
+    "why": "ADR-0058 (#626): the two files the head writes for the policy server on Codex and Kiro, which a base without the record does not write. Left out on both sides until the base holds the record."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/mcp-managed\\.json$",
+    "whenBaseLacks": "docs/adr/0058-chrome-devtools-is-the-one-browser-tool.md",
+    "why": "ADR-0058 (#626): the manifest records the policy server on Codex and Kiro too, so its content differs; compared by kind and mode only until the base holds the record."
   }
 ]

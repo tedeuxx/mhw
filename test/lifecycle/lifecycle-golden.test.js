@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { readGolden, writeGolden, UPDATE } from '../helpers/golden.js';
 import { throwawayHome, which, harnessStubs } from '../helpers/home.js';
-import { copyWorkingTree, snapshotTree } from '../helpers/parity.js';
+import { copyRecordedTree, snapshotTree } from '../helpers/parity.js';
 import { goldenName, differences as diffsOf, baseTree } from '../helpers/mcp-golden.js';
 import { CASES, git } from './cases.js';
 import { stubInstallers, stubEnv } from './stub-installers.js';
@@ -62,7 +62,7 @@ function archive(tree) {
 
 /** A copy of a tree, stamped v3.1.0. @param {string} from @param {string} dest */
 function copyTree(from, dest) {
-  if (from === ROOT) copyWorkingTree(ROOT, dest);
+  if (from === ROOT) copyRecordedTree(ROOT, dest);
   else fs.cpSync(from, dest, { recursive: true, verbatimSymlinks: true });
   // The method is a frozen input: install-user-layer installs it (install --method) and the golden keeps each
   // installed path, so the checkout's own method/ would move the golden on every method change, and with

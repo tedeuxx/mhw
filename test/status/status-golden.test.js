@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { readGolden, writeGolden, UPDATE } from '../helpers/golden.js';
 import { throwawayHome, which } from '../helpers/home.js';
-import { copyWorkingTree, snapshotTree } from '../helpers/parity.js';
+import { copyRecordedTree, snapshotTree } from '../helpers/parity.js';
 import { goldenName, differences as diffsOf, baseTree } from '../helpers/mcp-golden.js';
 import { CASES, STUB_GH } from './cases.js';
 
@@ -59,7 +59,7 @@ function archive(tree, describe) {
  */
 function prepare(from, label) {
   const tree = path.join(fs.mkdtempSync(path.join(h.dir, label + '-')), 'tree');
-  if (from === ROOT) copyWorkingTree(ROOT, tree);
+  if (from === ROOT) copyRecordedTree(ROOT, tree);
   else fs.cpSync(from, tree, { recursive: true, verbatimSymlinks: true });
   archive(tree, 'v3.1.0');
   fs.mkdirSync(path.join(tree, '.git'));
