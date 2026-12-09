@@ -969,8 +969,9 @@ asserts that something published is false, which makes it a PART ONE finding and
 always. A project rule cannot widen your veto and cannot give you a merge.
 
 **Evidence level: an instruction.** Nothing checks that you read the project's brief, and whether a
-dispatched subagent receives a project's root brief on its own is not measured on any of the three
-agent harnesses. The orchestrator's dispatch should name the rule when it wants that half.
+dispatched subagent receives a project's root brief on its own was observed once on Claude Code
+2.1.337 in a session rooted in the repository; not measured for other session roots, on Codex or on
+Kiro. The orchestrator's dispatch should name the rule when it wants that half.
 
 ---
 

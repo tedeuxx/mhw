@@ -42,11 +42,13 @@ pattern, and it alters the persona's recorded mandate).
 
 1. **The core stays in the method brief, consumer-free; the market side becomes a rule in the consuming
    project's root brief, which the brief tells `product-lead` to read (chosen).** A root brief
-   (`AGENTS.md`) is loaded natively by all three agent harnesses, so the rule needs no new carrier. The
+   (`AGENTS.md`) is read natively by the agent harnesses (a session's own load measured for Claude Code
+   and Codex in ADR-0037; not measured on Kiro), so the rule needs no new carrier. The
    method brief keeps a generic PART THREE saying where the market side lives and what to do when a
-   project has none. Trade-off: whether a dispatched subagent receives the project's root brief on its own
-   is not measured on any harness, so the brief instructs it to read the rule and the dispatch should name
-   it; that is an instruction, not a load.
+   project has none. Trade-off: whether a dispatched subagent receives the project's root brief on its
+   own was observed once on Claude Code 2.1.337 in a session rooted in the repository; not measured for
+   other session roots, on Codex or on Kiro. So the brief instructs it to read the rule and the dispatch
+   should name it; that is an instruction, not a load.
 2. **A same-name project-level `product-lead` in the consumer, through the #576 project target.**
    Rejected: a project agent with the same name fully replaces the user one (measured on Claude Code
    2.1.330 in the #571 audit, section 3), so the consumer's copy would have to duplicate the whole core,
@@ -105,14 +107,17 @@ strings, not meaning: a market rule written in other words passes.
 
 - Good: a project that is not a public presence receives no other project's names, paths or private
   directory **through the `product-lead` brief**, on any harness. The method's own uses of `product-lead` are unchanged and still tested.
-- Good: the market rule is in the one project that uses it, in a file every harness loads natively.
+- Good: the market rule is in the one project that uses it, in a file the harnesses read natively (measured for
+  Claude Code and Codex in ADR-0037; not measured on Kiro).
 - Bad: until the consuming project adds its rule, its market lens is dark: an installed method brief at
   or after this change runs the core only there. The rule text and the consumer-side Issue's title and
   body are in the pull request that carries this record; the Issue is filed in the consuming
   repository after merge. **Install order: the consumer's rule merges before the method release
-  carrying this record is installed**, so the lens is never dark during an iteration.
-- Bad: whether a subagent sees the project's root brief without being told is not measured; the brief
-  tells it to read the rule, and that is an instruction.
+  carrying this record is installed**, so the lens is never dark during an iteration if that order is
+  kept.
+- Bad: whether a dispatched subagent receives the project's root brief on its own was observed once
+  on Claude Code 2.1.337 in a session rooted in the repository; not measured for other session roots,
+  on Codex or on Kiro. The brief tells it to read the rule, and that is an instruction.
 - Bad: the brief's struck history that named the consumer (its boundary quote, its private directory's
   ignore status, the origin bound's CDN note) is deleted rather than struck, because criterion 4 of #578
   forbids the names. It remains in git history:
