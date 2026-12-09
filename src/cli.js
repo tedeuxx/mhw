@@ -9,8 +9,10 @@
 // Windows path, so the word is refused with a line naming WSL and Git Bash, and nothing maps a command onto it.
 // ~~`mhw verify` (#429) is new in Node: after an install it measures what needs no person.~~ Since #596
 // (ADR-0057, the owner's ruling on #596) that measurement is `mhw check --verify`, and the word `verify` is
-// refused with a line naming it. The surface is six public commands (PUBLIC below) and four documented
-// internals (INTERNAL): `profile` and `chrome-debugging` run inside install, off the help.
+// refused with a line naming it. The surface is six public commands (PUBLIC below) and two documented
+// internals (INTERNAL). ~~`profile` and `chrome-debugging` run inside install, off the help.~~ Since the
+// owner's second ruling on #596 («Remover agora») they left the dispatch: mhw install-user runs both in
+// process, and each word is refused with a line saying it runs inside `mhw install`.
 // Moved commands (the strangler's later steps) are answered here: `mhw profile` (#479), `mhw chrome-debugging` (#480), `mhw mcp launch` (#483)
 // `mhw status` (#493, after its NODE line; the PASTE line left with the paste wrapper, #590), `mhw check`
 // (#494); new in Node: `mhw install-user` (#503, S25), the user-layer installer install, update, uninstall,
@@ -40,8 +42,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { enginesNode, nodeLine } from './lib/version.js';
 import { runAbsolute } from './lib/run.js';
-import { main as profileMain } from './commands/profile.js';
-import { main as chromeDebuggingMain } from './render/chrome-debugging.js';
 import { main as installUserMain } from './commands/install-user.js';
 import { main as mcpLaunchMain } from './commands/mcp-launch.js';
 import { main as mcpCheckMain } from './commands/mcp-check.js';
@@ -55,6 +55,11 @@ export const INSTALL_WINDOWS_GONE = 'mhw: install-windows was removed (#606): on
   + 'where `mhw install`, `check`, `status`, `update` and `uninstall` are the same commands as on macOS and Linux';
 // #596 (ADR-0057): `mhw verify` (#429) is `mhw check --verify`, so the CLI keeps its six public commands.
 export const VERIFY_GONE = 'mhw: verify is now an option of check (#596): run `mhw check --verify`';
+// #596 (ADR-0057, the owner's ruling «Remover agora»): the profile compiler and the Chrome toggle run inside install.
+export const PROFILE_GONE = 'mhw: profile runs inside `mhw install` (#596): install compiles the overlay\'s profile.json, '
+  + 'and `mhw check` reports drift; there is no separate command';
+export const CHROME_GONE = 'mhw: chrome-debugging runs inside `mhw install` (#596): install sets Chrome\'s remote-debugging key, '
+  + 'and `mhw status` reports it; there is no separate command';
 
 /**
  * @param {{ code: number, error?: Error }} r
@@ -114,10 +119,8 @@ const INTERNAL = {
   // import: it loads the vendored TOML parser, which must stay off the import graph of the hook path
   // (convention 5 of #470, test/deps-graph.test.js).
   'install-admin': (argv, env) => exitWith(runAbsolute(process.execPath, [path.join(ROOT, 'src', 'commands', 'install-admin.js'), ...argv], { stdio: 'inherit', env })),
-  // #479, S08: the profile compiler; mhw install-user runs `profile check` before writing any target.
-  profile: profileMain,
-  // #480, S09: Chrome's remote-debugging toggle, the install step mhw install-user runs.
-  'chrome-debugging': chromeDebuggingMain,
+  // `profile` (#479) and `chrome-debugging` (#480) left this table at #596 (the owner's ruling «Remover
+  // agora»): mhw install-user imports both and runs them in process. They are refused by name (REFUSED).
 };
 
 /** The two tables' words, for the surface test and the help. */
@@ -136,6 +139,9 @@ export const REFUSED = {
   'install-windows': INSTALL_WINDOWS_GONE,
   // #596 (ADR-0057, the owner's ruling on #596): the post-install measurement is an option of check.
   verify: VERIFY_GONE,
+  // #596 (ADR-0057, the owner's ruling «Remover agora»): both run inside mhw install, with no command of their own.
+  profile: PROFILE_GONE,
+  'chrome-debugging': CHROME_GONE,
 };
 // `mhw paste-wrapper` (#487) left the CLI at #590 with the wrapper itself: a pasted credential is caught by
 // the fixed-pattern check on submit (#588), which blocks and shows a redacted copy, so the word is unknown.

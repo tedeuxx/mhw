@@ -180,11 +180,13 @@ const spawned = (name, root, exe, pre) => ({ name, root, run: (args, cwd, env) =
   const p = spawnSync(exe, [...pre, ...args], { cwd, env, encoding: 'utf8' });
   return { code: p.status ?? 1, stdout: p.stdout, stderr: p.stderr };
 } });
-const binRunner = spawned('bin/mhw.js', ROOT, process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'profile']);
-const shRunner = spawned('./mhw', ROOT, '/bin/sh', [path.join(ROOT, 'mhw'), 'profile']);
+// `mhw profile` left the CLI at #596 (ADR-0057, the owner's ruling «Remover agora»): the process-boundary runner
+// is the compiler run as a script, which replaces the bin/mhw.js and ./mhw runners; the same cases, the same
+// transcripts.
+const scriptRunner = spawned('src/commands/profile.js', ROOT, process.execPath, [path.join(ROOT, 'src', 'commands', 'profile.js')]);
 
 /** @param {import('./cases.js').Case} c */
-const runnersFor = (c) => (c.cli ? [inProcess, binRunner, ...(POSIX ? [shRunner] : [])] : [inProcess]);
+const runnersFor = (c) => (c.cli ? [inProcess, scriptRunner] : [inProcess]);
 /** @param {import('./cases.js').Case} c */
 const skipReason = (c) => (c.posix && !POSIX ? 'symlinks, POSIX only as the original ran them' : '');
 
@@ -247,7 +249,7 @@ test('every case has a golden transcript, every golden a case, and every expecte
   }
 });
 
-test('golden: the Node command, in process, through bin/mhw.js and ./mhw, matches the original\'s transcripts', { skip: UPDATE && 'MHW_UPDATE_GOLDEN=1' }, (t) => {
+test('golden: the Node command, in process and as a script, matches the original\'s transcripts', { skip: UPDATE && 'MHW_UPDATE_GOLDEN=1' }, (t) => {
   /** @type {string[]} */
   const diffs = [];
   for (const c of CASES) {

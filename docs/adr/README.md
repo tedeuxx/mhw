@@ -170,5 +170,5 @@ Each is raised one at a time, when a slice reaches it.
 | [0054](0054-the-method-removes-local-git-paths-proven-merged.md) | The method removes local git paths proven merged, never forced, under the owner's confirmation | proposed |
 | [0055](0055-windows-through-wsl-or-git-bash.md) | Windows means WSL or Git Bash; the native Windows installer is removed | proposed |
 | [0056](0056-sprint-admission-is-offered-to-the-owner-never-automatic.md) | Sprint admission is offered to the owner, never automatic | proposed |
-| [0057](0057-the-cli-only-distributes-six-public-commands.md) | The mhw CLI only distributes: six public commands and four documented internals | proposed |
+| [0057](0057-the-cli-only-distributes-six-public-commands.md) | The mhw CLI only distributes: six public commands and two documented internals | proposed |
 <!-- adr-index:end -->

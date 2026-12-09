@@ -670,26 +670,31 @@ test('9. --overlay=none renders the generic policy only', { skip }, () => {
   assert.doesNotMatch(/** @type {string} */ (read(data(h) + '/clipboard.conf')), /^notice_blocked=/m);
 });
 
-test('9b. a structured profile changed without regeneration is refused before writing any target', { skip }, () => {
+// Until #596 a stale profile stopped every mode, and `mhw profile render` regenerated it. `mhw profile` left the
+// CLI on the owner's ruling «Remover agora» (ADR-0057): install compiles it now, in process; a dry run still
+// stops on it with nothing written, so the preview never compiles.
+test('9b. a structured profile changed without regeneration: a dry run stops on it; install compiles it first (#596)', { skip }, () => {
   const pd = dir('profile-stale');
   for (const f of ['profile.json', 'AGENTS.md', 'clipboard.conf', 'desktop-instructions.md', 'profile-plan.json']) fs.copyFileSync(path.join(REPO_OVERLAY, f), pd + '/' + f);
   const p = json(pd + '/profile.json');
   p.session_start.priority = 'speed';
   fs.writeFileSync(pd + '/profile.json', JSON.stringify(p, null, 2) + '\n');
+  const before = read(pd + '/AGENTS.md');
   const h = dir('home-profile-stale');
-  assert.equal(inst(h, ['--overlay=' + pd]).code, 1);
+  const dry = inst(h, ['--dry-run', '--overlay=' + pd]);
+  assert.equal(dry.code, 1, dry.out);
+  assert.ok(dry.out.includes('DRIFT: '), dry.out);
   assert.deepEqual(files(h), []);
-  const g = spawnSync(process.execPath, [MHW, 'profile', 'render', '--source', 'profile.json', '--output', '.'], { cwd: pd, encoding: 'utf8' });
-  assert.equal(g.status, 0, g.stderr);
-  assert.equal(inst(h, ['--overlay=' + pd]).code, 0);
+  assert.equal(read(pd + '/AGENTS.md'), before, 'a dry run compiles nothing');
+  const r = inst(h, ['--overlay=' + pd]);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /^PROFILE compiled AGENTS\.md[^\n]* from profile\.json \(mhw install, #596\)\nOK: generated overlay is current\n/);
   assert.ok(/** @type {string} */ (read(h + '/.claude/CLAUDE.md')).includes('Prioritize lower latency'));
-  // With no node at all the profile overlay is refused before anything is written.
+  // The step runs in process: with no node on PATH and no MHW_NODE, the now-current profile is still checked.
   const hn = dir('home-profile-no-node');
-  const r = inst(hn, ['--dry-run', '--overlay=' + pd], { PATH: '/usr/bin:/bin', MHW_NODE: undefined });
-  if (!fs.existsSync('/usr/bin/node') && !fs.existsSync('/bin/node')) {
-    assert.equal(r.code, 2, r.out);
-    assert.ok(r.out.includes('profile overlay requires node (26 or later); no target was written'));
-  }
+  const n = inst(hn, ['--dry-run', '--overlay=' + pd], { PATH: '/usr/bin:/bin', MHW_NODE: undefined });
+  assert.ok(n.out.startsWith('OK: generated overlay is current\n'), n.out.slice(0, 200));
+  assert.ok(!n.out.includes('profile overlay requires node'), n.out);
 });
 
 test('10. a permissions section of the wrong shape is refused and left untouched', { skip }, () => {

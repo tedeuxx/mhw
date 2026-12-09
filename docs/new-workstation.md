@@ -32,22 +32,24 @@ node bin/mhw.js install-user --overlay=none --dry-run
 Git Bash and run the `sh` lines above; `install-windows` is removed.
 
 For a personal profile, copy `global/profile/profile.example.json` into a directory you control and
-edit its choices. Validate and render it with the [profile compiler](../global/profile/README.md):
-
-```sh
-cd /path/to/my-profile
-node /path/to/repository/bin/mhw.js profile validate --source profile.json
-node /path/to/repository/bin/mhw.js profile render --source profile.json --output .
-```
-
-Paths above are placeholders (after an npm install, `mhw profile` is the same command). On Windows, use
-your chosen Windows paths.
+edit its choices. ~~Validate and render it with the [profile compiler](../global/profile/README.md):~~
+~~`node /path/to/repository/bin/mhw.js profile validate --source profile.json`, then
+`... profile render --source profile.json --output .`; after an npm install, `mhw profile` was the same
+command.~~ *Struck 2026-12-08 ([#596](https://github.com/tedeuxx/mhw/issues/596), the owner's ruling
+«Remover agora», [ADR-0057](adr/0057-the-cli-only-distributes-six-public-commands.md)): `mhw profile` left
+the CLI.* **The profile is compiled by `mhw install`:** pass the directory with `--overlay=PATH`, and
+install validates `profile.json`, renders the generated files beside it when they are missing or stale
+(journaled, one `PROFILE` line naming them), then checks them before writing any target. An invalid
+profile or an unmanaged file in the way stops the install with nothing written. A dry run and
+`mhw check` only report the drift; they compile nothing. Paths are placeholders; on Windows, use WSL or
+Git Bash.
 Pass the generated directory with `--overlay=PATH` (on Windows too since #497; ~~`-Overlay PATH`~~ was install.ps1's) for preview, apply and check.
 The repository's `overlay/` is the reference owner's profile, not a universal default for every adopter.
 Hand-authored overlays remain supported; the compiler refuses to overwrite their unmarked files.
-Both installers verify structured profiles before writing. If you edit `profile.json`, regenerate
-before installation; otherwise the stale-output check refuses the run. ~~Python 3.9+ must be available
-when installing a structured profile, including on Windows.~~ The profile compiler is `mhw profile`, in
+Both installers verify structured profiles before writing. ~~If you edit `profile.json`, regenerate
+before installation; otherwise the stale-output check refuses the run.~~ *(Struck 2026-12-08, #596:
+`mhw install` regenerates a stale profile itself; a dry run and `mhw check` still report the drift.)* ~~Python 3.9+ must be available
+when installing a structured profile, including on Windows.~~ The profile compiler is ~~`mhw profile`~~ `src/commands/profile.js`, run by `mhw install` since #596, in
 Node since #479; no Python is needed (#502, ADR-0050).
 
 ## Apply and check existing components

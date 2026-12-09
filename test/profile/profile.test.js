@@ -9,7 +9,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import {
   run, readJson, validate, pyEq, loadProfile, plain, plan, compileProfile, writeOrCheck, isManaged, confinedPath,
-  readText, Refuse, MANAGED, MAX_BYTES, SPEC,
+  readText, Refuse, MANAGED, MAX_BYTES, SPEC, installStep,
 } from '../../src/commands/profile.js';
 import { helpText, usageText, parse } from '../../src/lib/argparse.js';
 import { PyFloat } from '../../src/lib/py.js';
@@ -332,46 +332,93 @@ test('the help is argparse\'s: required option unbracketed, choices as the metav
   assert.deepEqual(parse(SPEC, []), { kind: 'error', message: 'the following arguments are required: command, --source' });
 });
 
-test('./mhw and bin/mhw.js route profile to Node', () => {
+test('the compiler is no mhw subcommand since #596; it runs as a script and mhw refuses the word', () => {
   const dir = workdir();
+  const viaScript = spawnSync(process.execPath, [path.join(ROOT, 'src', 'commands', 'profile.js'), 'validate', '--source', 'profile.json'], { cwd: dir, encoding: 'utf8' });
+  assert.equal(viaScript.status, 0, viaScript.stderr);
+  assert.equal(viaScript.stdout, 'OK: valid preference profile; no installation or permission grant\n');
   const viaBin = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'profile', 'validate', '--source', 'profile.json'], { cwd: dir, encoding: 'utf8' });
-  assert.equal(viaBin.status, 0, viaBin.stderr);
-  assert.equal(viaBin.stdout, 'OK: valid preference profile; no installation or permission grant\n');
-  if (POSIX) {
-    const viaSh = spawnSync(path.join(ROOT, 'mhw'), ['profile', '--help'], { cwd: dir, encoding: 'utf8' });
-    assert.equal(viaSh.status, 0, viaSh.stderr);
-    assert.ok(viaSh.stdout.startsWith('usage: mhw profile '));
-  }
+  assert.equal(viaBin.status, 2);
+  assert.match(viaBin.stderr, /^mhw: profile runs inside `mhw install` \(#596\)/);
+  assert.equal(viaBin.stdout, '');
 });
 
-test('install.sh with no node reachable refuses a profile overlay before writing anything', { skip: !POSIX && 'install.sh is POSIX' }, (t) => {
-  if (fs.existsSync('/usr/bin/node') || fs.existsSync('/bin/node')) {
-    t.skip('a node in /usr/bin or /bin is on the reduced PATH');
-    return;
+/** A workdir with a compiled overlay; returns the dir. */
+function compiled() {
+  const dir = workdir();
+  assert.equal(cli(dir, ['render', '--source', 'profile.json', '--output', '.']).code, 0);
+  return dir;
+}
+
+/** installStep with captured output and a recording journal. @param {string} cwd @param {boolean} write */
+function step(cwd, write) {
+  let out = '';
+  let err = '';
+  /** @type {string[][]} */
+  const journaled = [];
+  const code = installStep({ cwd, env: {}, write, out: (x) => { out += x; }, err: (x) => { err += x; },
+    journal: (paths, fn) => { journaled.push(paths); return fn(); } });
+  return { code, out, err, journaled };
+}
+
+test('install\'s profile step: a current profile prints the check alone and writes nothing (#596)', () => {
+  const dir = compiled();
+  const before = fs.readdirSync(dir).map((n) => n + ':' + fs.readFileSync(path.join(dir, n), 'utf8')).join('|');
+  for (const write of [true, false]) {
+    assert.deepEqual(step(dir, write), { code: 0, out: 'OK: generated overlay is current\n', err: '', journaled: [] });
   }
-  for (const MHW_NODE of [undefined, 'relative/node']) {
+  assert.equal(fs.readdirSync(dir).map((n) => n + ':' + fs.readFileSync(path.join(dir, n), 'utf8')).join('|'), before);
+});
+
+test('install\'s profile step: install compiles a stale profile, journaled; check and dry-run only report the drift (#596)', () => {
+  const dir = compiled();
+  const d = doc();
+  d.conversation.decision_tone = d.conversation.decision_tone === 'concise' ? 'didactic' : 'concise';
+  fs.writeFileSync(path.join(dir, 'profile.json'), JSON.stringify(d));
+  const agents = fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8');
+  const report = step(dir, false);
+  assert.equal(report.code, 1);
+  assert.match(report.out, /^DRIFT: AGENTS\.md/);
+  assert.equal(fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8'), agents, 'check and dry-run write nothing');
+  const r = step(dir, true);
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.out, /^PROFILE compiled AGENTS\.md(, [^\n]+)? from profile\.json \(mhw install, #596\)\nOK: generated overlay is current\n$/);
+  assert.equal(r.journaled.length, 1);
+  assert.ok(r.journaled[0].includes(path.join(dir, 'AGENTS.md')), 'the compiled files are journaled');
+  assert.notEqual(fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8'), agents);
+  assert.deepEqual(step(dir, false), { code: 0, out: 'OK: generated overlay is current\n', err: '', journaled: [] });
+});
+
+test('install\'s profile step: a refusal is the check\'s, word for word, and nothing is written (#596)', () => {
+  const dir = compiled();
+  fs.writeFileSync(path.join(dir, 'AGENTS.md'), 'hand-written, not managed\n');
+  const d = doc();
+  d.conversation.decision_tone = d.conversation.decision_tone === 'concise' ? 'didactic' : 'concise';
+  fs.writeFileSync(path.join(dir, 'profile.json'), JSON.stringify(d));
+  const viaCheck = cli(dir, ['check', '--source', 'profile.json', '--output', '.']);
+  const r = step(dir, true);
+  assert.deepEqual({ code: r.code, out: r.out, err: r.err }, { code: viaCheck.code, out: viaCheck.stdout, err: viaCheck.stderr });
+  assert.equal(r.code, 3);
+  assert.deepEqual(r.journaled, []);
+  assert.equal(fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8'), 'hand-written, not managed\n');
+});
+
+// Until #596 the installer ran `mhw profile check` as a child of MHW_NODE or node on PATH, and refused a profile
+// overlay when neither was found. It runs the step in process now, so no node lookup gates it.
+test('install-user checks the profile in process, whatever node MHW_NODE or PATH names (#596)', { skip: !POSIX && 'install-user is POSIX here' }, () => {
+  const bin = base();
+  const fake = path.join(bin, 'fake-node');
+  fs.writeFileSync(fake, '#!/bin/sh\necho "fake node: $*" >&2\nexit 1\n', { mode: 0o755 });
+  for (const MHW_NODE of [undefined, 'relative/node', fake]) {
     const home = base();
     /** @type {Record<string, string>} */
     const env = { HOME: home, PATH: '/usr/bin:/bin' };
     if (MHW_NODE) env.MHW_NODE = MHW_NODE;
     const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', '--dry-run'], { env, encoding: 'utf8' });
-    assert.equal(p.status, 2, p.stderr);
-    assert.equal(p.stderr, 'profile overlay requires node (26 or later); no target was written\n');
-    assert.deepEqual(fs.readdirSync(home), []);
+    assert.ok(p.stdout.startsWith('OK: generated overlay is current\n'), String(MHW_NODE) + ': ' + p.stdout.slice(0, 200));
+    assert.doesNotMatch(p.stderr, /profile (check|render)|profile overlay requires node/, String(MHW_NODE));
+    assert.deepEqual(fs.readdirSync(home), [], 'a dry run writes nothing');
   }
-});
-
-test('install.sh runs the check with the node MHW_NODE names, by absolute path', { skip: !POSIX && 'install.sh is POSIX' }, () => {
-  const home = base();
-  const bin = base();
-  // A node that records it ran and then exits 1, so install stops right after the profile check.
-  const fake = path.join(bin, 'fake-node');
-  fs.writeFileSync(fake, '#!/bin/sh\necho "fake node: $*" >&2\nexit 1\n', { mode: 0o755 });
-  const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', '--dry-run'],
-    { env: { HOME: home, PATH: '/usr/bin:/bin', MHW_NODE: fake }, encoding: 'utf8' });
-  assert.equal(p.status, 1, p.stderr);
-  assert.equal(p.stderr, 'fake node: ' + ROOT + '/global/../bin/mhw.js profile check --source profile.json --output .\n');
-  assert.deepEqual(fs.readdirSync(home), []);
 });
 
 test('the committed overlay is current: check exits 0 and writes nothing', () => {

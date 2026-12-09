@@ -636,8 +636,8 @@
     ],
     "base": "<the installers named in the usage text>: <who decides the installers' flags> and\\nsummarises their output, it renders nothing itself\\. Version key",
     "head": "(?!)",
-    "replace": "The public commands are install, update, uninstall, status, check and mcp (ADR-0057, #596). The\ninternals, outside that interface, are install-user, install-admin, profile and chrome-debugging:\nmhw install runs them, decides their flags and summarises their output; it renders nothing itself.\nVersion key",
-    "why": "#596 (ADR-0057): the whole text (no argument) names the six public commands and the four documented internals. profile and chrome-debugging join install-user and install-admin as internals, which mhw install runs (section 5 of the CLI native baseline PRD: inside install, no separate command). The rest of the paragraph is compared unchanged."
+    "replace": "The public commands are install, update, uninstall, status, check and mcp (ADR-0057, #596). The\ninternals, outside that interface, are install-user and install-admin: mhw install runs them,\ndecides their flags and summarises their output; it renders nothing itself. The profile compiler\nand the Chrome toggle run inside install-user, with no command of their own.\nVersion key",
+    "why": "#596 (ADR-0057): the whole text (no argument) names the six public commands and the two documented internals, install-user and install-admin, and says the profile compiler and the Chrome toggle run inside install-user: on the owner's ruling «Remover agora» (#596) `mhw profile` and `mhw chrome-debugging` left the CLI (section 5 of the CLI native baseline PRD: inside install, no separate command). The rest of the paragraph is compared unchanged."
   },
   {
     "case": [

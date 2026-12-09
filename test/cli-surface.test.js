@@ -1,5 +1,5 @@
 // The CLI's final surface (#596, ADR-0057; section 4 of the CLI native baseline PRD): src/cli.js dispatches
-// exactly the six public commands and the four documented internals, the help names the six and nothing
+// exactly the six public commands and the two documented internals, the help names the six and nothing
 // else, and every word that left the CLI is refused. Only commands that are refused, or that print and
 // stop before any git or network call, are run, each in a throwaway HOME.
 import { test } from 'node:test';
@@ -16,9 +16,11 @@ const usage = await import(pathToFileURL(path.join(ROOT, 'src', 'commands', 'usa
 
 // The ruler, written here rather than read from the code: section 4 of the PRD, in the help's order.
 const SIX = ['install', 'update', 'uninstall', 'status', 'check', 'mcp'];
-const INTERNALS = ['install-user', 'install-admin', 'profile', 'chrome-debugging'];
+const INTERNALS = ['install-user', 'install-admin'];
+// Words that run inside mhw install since the owner's ruling «Remover agora» on #596: refused by name.
+const INSIDE_INSTALL = ['profile', 'chrome-debugging'];
 // Words that left the CLI. The two refused by name print the route that replaced them.
-const GONE = ['verify', 'install-windows', 'scan', 'hook', 'delivery', 'delivery-gate', 'policy', 'docs-baseline', 'worklog',
+const GONE = ['verify', 'install-windows', ...INSIDE_INSTALL, 'scan', 'hook', 'delivery', 'delivery-gate', 'policy', 'docs-baseline', 'worklog',
   'milestone', 'rite-cadence', 'launch-line', 'funnel-review', 'onboard', 'add-term', 'paste-wrapper', 'postinstall', 'recover', 'cloud'];
 
 /** bin/mhw.js in a throwaway HOME. @param {string[]} args */
@@ -32,7 +34,7 @@ function mhw(args) {
   }
 }
 
-test('the dispatch table holds exactly the six public commands and the four documented internals', () => {
+test('the dispatch table holds exactly the six public commands and the two documented internals', () => {
   assert.deepEqual([...cli.COMMANDS.public], SIX);
   assert.deepEqual([...cli.COMMANDS.internal], INTERNALS);
   assert.deepEqual([...usage.PUBLIC_COMMANDS], SIX, 'the unknown-subcommand line and the help use the same list');
@@ -53,7 +55,8 @@ test('the help names the six public commands and no other', () => {
   assert.doesNotMatch(text, /plugin cutover/);
   assert.match(text, /on a Windows node\n +\(Git Bash\) it prints SKIP/);
   // The whole text (no argument) names the internals as internals.
-  assert.match(usage.DOC.replace(/\s+/g, ' '), /The internals, outside that interface, are install-user, install-admin, profile and chrome-debugging/);
+  assert.match(usage.DOC.replace(/\s+/g, ' '), /The internals, outside that interface, are install-user and install-admin:/);
+  assert.match(usage.DOC.replace(/\s+/g, ' '), /The profile compiler and the Chrome toggle run inside install-user, with no command of their own\./);
 });
 
 test('every public command and internal is answered by its own module, not refused as unknown', () => {
@@ -61,7 +64,7 @@ test('every public command and internal is answered by its own module, not refus
   /** @type {Record<string, string[]>} */
   const refusedAtParse = {
     install: ['--bogus'], update: ['--nope'], uninstall: ['--bogus'], status: ['--bogus'], check: ['--bogus'],
-    mcp: ['nope'], 'install-user': ['--bogus'], 'install-admin': ['--bogus'], profile: ['nope'], 'chrome-debugging': ['--bogus'],
+    mcp: ['nope'], 'install-user': ['--bogus'], 'install-admin': ['--bogus'],
   };
   assert.deepEqual(Object.keys(refusedAtParse).sort(), [...SIX, ...INTERNALS].sort());
   for (const [w, args] of Object.entries(refusedAtParse)) {
@@ -125,4 +128,21 @@ test('the help\'s --overlay sentence is true: every command but mcp takes it, an
   assert.equal(d.code, 2);
   assert.equal(d.err, 'unknown argument: --overlay=none\n');
   assert.equal(d.out, '');
+});
+
+test('profile and chrome-debugging are refused by name, run nothing, and install-user runs both in process (#596)', () => {
+  for (const [w, line] of [['profile', cli.PROFILE_GONE], ['chrome-debugging', cli.CHROME_GONE]]) {
+    for (const args of [[w], [w, 'render', '--source', 'profile.json', '--output', '.'], [w, '--mode=install']]) {
+      const r = mhw(args);
+      assert.equal(r.code, 2, args.join(' '));
+      assert.equal(r.out, '', args.join(' '));
+      assert.equal(r.err, line + '\n', args.join(' '));
+    }
+    assert.match(line, /runs inside `mhw install` \(#596\)/);
+  }
+  const src = fs.readFileSync(path.join(ROOT, 'src', 'commands', 'install-user.js'), 'utf8').replace(/\r\n/g, '\n');
+  assert.match(src, /^import \{ installStep as profileStep \} from '\.\/profile\.js';$/m);
+  assert.match(src, /^import \{ main as chromeMain \} from '\.\.\/render\/chrome-debugging\.js';$/m);
+  // No step spawns bin/mhw.js with either word any more.
+  assert.doesNotMatch(src, /bin\/mhw\.js', '(profile|chrome-debugging)'/);
 });

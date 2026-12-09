@@ -1,9 +1,9 @@
-# ADR-0057: The mhw CLI only distributes: six public commands and four documented internals
+# ADR-0057: The mhw CLI only distributes: six public commands and two documented internals
 
 - **Status:** proposed, for the owner's ratification (the decisions are his: the CLI native baseline
-  interview of 2026-11-23 and his ruling on [#596](https://github.com/tedeuxx/mhw/issues/596) of
-  2026-12-08, recorded on the Issue by the orchestrator from his answer to a decision picker in session;
-  this record states how they are carried, what was rejected and what it costs)
+  interview of 2026-11-23 and his two rulings on [#596](https://github.com/tedeuxx/mhw/issues/596) of
+  2026-12-08, each recorded on the Issue by the orchestrator from his answer to a decision picker in
+  session; this record states how they are carried, what was rejected and what it costs)
 - **Deciders:** the owner (written by developer)
 - **Date:** 2026-12-08
 - **Issue:** [#596](https://github.com/tedeuxx/mhw/issues/596) (CLI v11, slice 10 of 10 of the
@@ -28,10 +28,14 @@ Two things were still open when this slice started:
   made for the roll-back on [#551](https://github.com/tedeuxx/mhw/issues/551) (inside `install`, not a
   `mhw recover`).
 - **`profile` and `chrome-debugging`** were dispatched like public commands. Section 5 puts them inside
-  `install`, and `install-user` and `install-admin` off the surface as internals.
+  `install` with no separate command, and `install-user` and `install-admin` off the surface as internals.
+  The first draft of this slice (PR #653 at 5358856) kept both as documented internals; the gate held it on
+  that deviation, and the owner ruled on #596 (2026-12-08, «Remover agora», remove now): both leave the
+  dispatch and `mhw install` runs them in process, losing `mhw profile render`
+  ([comment](https://github.com/tedeuxx/mhw/issues/596#issuecomment-7537183151)).
 
 This passes the significance gate: it sets the public interface ADR-0002's 2026-11-23 amendment refers
-to, and removes a command.
+to, and removes commands.
 
 ## Decision drivers
 
@@ -39,28 +43,29 @@ to, and removes a command.
 - A public interface that can be enumerated, because a break of it is the one thing that makes a major
   (ADR-0002, 2026-11-23 amendment).
 - A removed word must not fail silently, and must not run anything.
-- No mechanism removed in this slice (#596's seams): every behaviour stays reachable.
+- ~~No mechanism removed in this slice (#596's seams): every behaviour stays reachable.~~ *(Struck
+  2026-12-08 on the owner's second ruling: `mhw profile render` is removed on purpose, and install compiles
+  the profile instead.)*
 
 ## Considered options
 
-1. **Six public commands in one table, four internals in a second, and every other word refused
-   (chosen).** `src/cli.js` holds a `PUBLIC` table (`install`, `update`, `uninstall`, `status`, `check`,
-   `mcp`) and an `INTERNAL` table (`install-user`, `install-admin`, `profile`, `chrome-debugging`), and
-   exports both lists. `verify` and `install-windows` are refused by name with a line naming what
-   replaced them; any other word is an unknown subcommand, whose line lists the six.
-   `test/cli-surface.test.js` holds both tables to the literal lists, runs every word and checks the
-   help names the six and nothing else. Trade-off: the internals still answer when a person types them,
-   so "internal" is a documented status, not a lock.
-2. **Remove `profile` and `chrome-debugging` from the dispatch, so `mhw install-user` runs their modules
-   directly.** Rejected for this slice: it changes how the installer spawns its steps (the profile check
-   runs before any target is written) and it removes `mhw profile render`, which
-   [`docs/new-workstation.md`](../new-workstation.md) and [`global/profile/README.md`](../../global/profile/README.md)
-   give an adopter for compiling his own profile. That is a mechanism change, which #596's seams exclude.
+1. ~~**Six public commands in one table, four internals in a second, and every other word refused
+   (chosen).**~~ **Six public commands in one table, four internals (`install-user`, `install-admin`,
+   `profile`, `chrome-debugging`) in a second.** Rejected by the owner's second ruling on #596: the
+   internals still answer when a person types them, so "internal" was a documented status, not a lock,
+   and it deviated from section 5 for `profile` and `chrome-debugging`.
+2. **Six public commands, two internals, and `profile` and `chrome-debugging` run inside install, in
+   process (chosen on the owner's ruling «Remover agora»).** ~~Rejected for this slice: it changes how the
+   installer spawns its steps (the profile check runs before any target is written) and it removes
+   `mhw profile render`, which an adopter uses for compiling his own profile. That is a mechanism change,
+   which #596's seams exclude.~~ The owner accepted those costs. Trade-off: an adopter who edits
+   `profile.json` no longer has a compile command; install compiles it, so a preview (`--dry-run`) and
+   `mhw check` can only report the drift.
 3. **Keep `mhw verify` as a seventh public command.** Rejected by the owner on #596.
 
 ## Decision outcome
 
-Option 1.
+Option 2.
 
 - **The public interface** is the six commands with their options, as `mhw --help` lists them. Every
   command but `mcp` takes `--overlay=DIR|none`; the three `mcp` subcommands refuse it (exit 2, measured
@@ -68,10 +73,25 @@ Option 1.
   same lines, evidence levels and exit codes; it takes `--overlay` only and refuses `--prerequisites` and
   `--project` beside it. `mhw verify` exits 2 with `mhw: verify is now an option of check (#596): run
   \`mhw check --verify\`` and measures nothing.
-- **The internals** are `install-user`, `install-admin`, `profile` and `chrome-debugging`. `mhw install`
-  runs them (`install-user` runs `profile check` before writing and `chrome-debugging` as a step). They are
-  named as internals in the whole usage text (`mhw` with no argument) and in the README, and are outside
-  the public interface: changing or removing one is not a major.
+- **The internals** are `install-user` and `install-admin`. They stay in the dispatch because the
+  commands spawn them as child processes: `install`, `check`, `status` and `uninstall` run `install-user`
+  and summarise its captured lines, and `install-admin` is the program `sudo` runs for the admin layer, so
+  it must be a command line of its own. They are named as internals in the whole usage text (`mhw` with no
+  argument) and in the README, and are outside the public interface: changing or removing one is not a
+  major.
+- **`profile` and `chrome-debugging` run inside install.** `src/cli.js` no longer dispatches them; each
+  word exits 2 with one line saying it runs inside `mhw install`. `mhw install-user` imports both modules
+  and runs them in this process instead of spawning `bin/mhw.js profile check` and
+  `bin/mhw.js chrome-debugging`:
+  - the Chrome toggle's lines, exit codes and written file are the same; it no longer needs a node of its
+    own, so with no node on PATH and no `MHW_NODE` it runs instead of printing a SKIP;
+  - the profile step checks the overlay's `profile.json` as before, and **install compiles it** when the
+    generated files are missing or stale (one `PROFILE` line naming them, the write journaled), so the
+    docs' "the profile is compiled by `mhw install`" is true. A current profile prints exactly what the
+    check printed before; a dry run and `mhw check` still only report the drift; an invalid profile or an
+    unmanaged file in the way stops the install with the check's own refusal, nothing written.
+  - The compiler's own command line stays as a script, `node src/commands/profile.js`, for this
+    repository's suites and the CI byte-for-byte check of the committed overlay; it is not an mhw command.
 - **The help** is rewritten: the `--method` text no longer waits for the plugin cutover (done, #130);
   `--overlay` and `status --project` are shown; `mcp check` (the connection test) is told from
   `mcp render --check` (the drift check), and the help says that on a Windows node (Git Bash, ADR-0055)
@@ -86,18 +106,25 @@ Option 1.
   (in single quotes, double quotes or backticks), and when a few unlisted probe words stop getting the unknown-subcommand line.
   It does not see a route spelled another way (a computed word, a module that reads `argv` on its own):
   that one is held by review, not by the test.
-- Good: an old instruction naming `mhw verify` meets the option that replaced it.
+- Good: an old instruction naming `mhw verify`, `mhw profile` or `mhw chrome-debugging` meets a line naming
+  what replaced it.
+- Good: section 5 is followed literally; no command but the six is reachable for a user.
 - Neutral: `check --verify` reads its arguments as `check` does, so two edges differ from the old
   `mhw verify`: an unknown argument is refused as `unknown argument for check: X` (it was `... for
   verify: X`), and of several `--overlay=` only the last is read and validated (`verify` validated each
   one, so an invalid earlier one was refused; the last valid one won in both).
-- Bad: the internals answer when typed, and nothing but the help and this record says they are not
-  interface. An adopter who scripts `mhw profile render` relies on an internal.
+- ~~Bad: the internals answer when typed, and nothing but the help and this record says they are not
+  interface. An adopter who scripts `mhw profile render` relies on an internal.~~ *(Struck on the second
+  ruling.)* Bad: `install-user` and `install-admin` still answer when typed.
+- Bad: an adopter loses `mhw profile validate|plan|render|check`. Install validates and compiles, but
+  there is no command to preview a profile's plan or compile it without installing.
+- Bad: install now writes into the overlay directory when its profile is stale (it only read it before).
+  The write is journaled and confined to the four generated names, and only marked files are replaced.
 - Bad: `mcp check` still tests nothing under Git Bash; the help now says so, and the test itself is
   unchanged (it needs process groups the Windows node does not have).
 - Neutral: `mhw verify` never shipped in a release (v10.1.1 does not carry #636), and it was outside the
   public interface ADR-0002 declares, so its removal is not a major. `check --verify` is a new option: a
-  minor.
+  minor. `profile` and `chrome-debugging` were outside it too (section 4 never listed them).
 
 ## Effects on other records
 
@@ -110,11 +137,16 @@ Strike-and-append, not rewritten:
 - The [CLI native baseline requirements](../mhw-product-requirements-document-cli-native-baseline.md):
   section 4 is unchanged (the owner's ruling); section 5's row for `profile` and `chrome-debugging` and
   section 9's scope bullet point here.
+- [`docs/new-workstation.md`](../new-workstation.md) and [`global/profile/README.md`](../../global/profile/README.md):
+  the `mhw profile render` instructions are struck; the profile is compiled by `mhw install`.
 
 ## Links
 
-- [#596](https://github.com/tedeuxx/mhw/issues/596) and the owner's ruling on it of 2026-12-08.
+- [#596](https://github.com/tedeuxx/mhw/issues/596) and the owner's two rulings on it of 2026-12-08.
 - [#429](https://github.com/tedeuxx/mhw/issues/429): the post-install measurement.
+- [#479](https://github.com/tedeuxx/mhw/issues/479), [#480](https://github.com/tedeuxx/mhw/issues/480):
+  the profile compiler and the Chrome toggle in Node.
 - [ADR-0002](0002-automatic-semver-cut-policy.md), 2026-11-23 amendment: the public interface.
+- [ADR-0018](0018-portable-personal-profile-and-unified-harness-management.md): the portable profile.
 - [ADR-0051](0051-install-detects-the-machine-it-runs-on.md), [ADR-0053](0053-install-records-every-write-in-a-journal.md),
   [ADR-0055](0055-windows-through-wsl-or-git-bash.md).

@@ -223,16 +223,17 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      # Node 26, the engines.node floor (#472). The compiler is `mhw profile` (#479); its suite runs in the
-      # node job (npm test, test/profile/). This step is the byte-for-byte guard on all three OSes.
+      # Node 26, the engines.node floor (#472). The compiler is src/commands/profile.js (#479; `mhw profile`
+      # until #596, when it left the CLI and mhw install began to compile the overlay itself); its suite runs
+      # in the node job (npm test, test/profile/). This step is the byte-for-byte guard on all three OSes.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 26.13.1
-      - name: the committed overlay is what mhw profile generates (byte for byte)
+      - name: the committed overlay is what the profile compiler generates (byte for byte)
         shell: bash
         run: |
           node --version
-          node bin/mhw.js profile check --source overlay/profile.json --output overlay
+          node src/commands/profile.js check --source overlay/profile.json --output overlay
       # Issues #244 to #247, ADR-0015 locks 2 to 5: the contract, its validator (`mhw policy check`, #498),
       # the reference CI/CD's evidence gates and the recovery reference's gates and template jobs
       # (`mhw delivery-gate`, #499) are all Node: test/project-policy/, in npm test on all three OSes. The
@@ -299,7 +300,8 @@ jobs:
       # Issue #195: the merge-authority contract is Node since #494 (S23 of #470): the method's operational
       # copies against the canonical contract and mhw check --project=DIR against synthetic briefs,
       # test/check/merge-authority.test.js, in the node job (npm test) on all three OSes.
-      # Issue #224: Chrome's remote-debugging key in Local State is Node since #480 (mhw chrome-debugging);
+      # Issue #224: Chrome's remote-debugging key in Local State is Node since #480 (mhw chrome-debugging until
+      # #596; mhw install-user runs it in process since);
       # its suite, on fixture files only, runs in the node job (npm test, test/render/chrome-debugging.test.js).
       # ADR-0035 decision 7: the outbound scan is Node since #486 (S15 of #470), and since #600 a CI script,
       # .github/scripts/outbound-scan.js (mhw scan left the CLI); its suites (test/scan/, test/clean/) run in

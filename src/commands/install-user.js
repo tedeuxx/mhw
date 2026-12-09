@@ -4,8 +4,9 @@
 // list (allow-list.conf; ADR-0031: wide only while the admin deny floor is complete), and sets each
 // harness's session-start default model and effort from overlay/model-defaults.json (ADR-0007, ADR-0035).
 // The brief, the managed files, the retirements and the modes run in this process; each renderer of
-// src/render (and `mhw profile check`, `mhw chrome-debugging`) runs as its own node process, by absolute
-// path, with the arguments and exit-code reading install.sh gave it. Its lines go to this process's own
+// src/render runs as its own node process, by absolute path, with the arguments and exit-code reading
+// install.sh gave it. The profile compiler and the Chrome toggle run in this process since #596 (ADR-0057;
+// `mhw profile check` and `mhw chrome-debugging` were child processes until then). Its lines go to this process's own
 // output, written synchronously, so they interleave with the renderers' in the order they happen.
 //
 // The command line and the exit codes are install.sh's (USAGE below). A file is managed when its marker line
@@ -23,6 +24,9 @@ import { deriveStamp, parseFloor } from '../lib/user-layer.js';
 import { termLeftovers } from '../lib/term-leftovers.js';
 import { harnesses, remote, WINDOWS_HOOKS_NOTE } from '../lib/environment.js';
 import { journaled } from '../lib/journal.js';
+// In process since #596 (ADR-0057): `mhw profile` and `mhw chrome-debugging` left the CLI.
+import { installStep as profileStep } from './profile.js';
+import { main as chromeMain } from '../render/chrome-debugging.js';
 
 /** @typedef {Record<string, string | undefined>} Env */
 /** @typedef {{ out: (text: string | Buffer) => void, err: (text: string | Buffer) => void }} Io */
@@ -405,19 +409,13 @@ export function prepare(argv, env, io, repoRoot = ROOT) {
     io.err('overlay directory not found: ' + overlay + '\n');
     return 2;
   }
-  // Structured profiles must be compiled and current before any target is written (ADR-0018). The compiler
-  // is `mhw profile check` (#479): the node that runs mhw (MHW_NODE), else node on PATH, by absolute path.
+  // Structured profiles must be compiled and current before any target is written (ADR-0018). Since #596
+  // (ADR-0057) the compiler runs in this process: install compiles a stale profile.json, journaled, then
+  // checks it; check and dry-run only check (`mhw profile check`, a node child process, until #596).
   if (a.mode !== 'uninstall' && overlay && isFile(overlay + '/profile.json')) {
-    let profileNode = env.MHW_NODE || '';
-    if (!profileNode.startsWith('/')) profileNode = onPath('node', env) || '';
-    if (!profileNode.startsWith('/')) {
-      io.err('profile overlay requires node (26 or later); no target was written\n');
-      return 2;
-    }
-    const r = runAbsolute(profileNode, [scriptDir + '/../bin/mhw.js', 'profile', 'check', '--source', 'profile.json', '--output', '.'],
-      { env, stdio: 'inherit', cwd: overlay });
-    if (r.error) io.err('mhw: ' + profileNode + ' did not start: ' + r.error.message + '\n');
-    if (r.code !== 0) return r.code;
+    const code = profileStep({ cwd: overlay, env, out: (s) => io.out(s), err: (s) => io.err(s), write: a.mode === 'install',
+      journal: (paths, fn) => journaled('write', paths, fn, { env }) });
+    if (code !== 0) return code;
   }
   const paths = pathsOf(home, env);
   const version = readVersion(repoRoot);
@@ -981,20 +979,13 @@ export function mcpStep(ctx) {
 }
 
 /**
- * Chrome's remote-debugging toggle (Issue #224, ADR-0038 amendment): `mhw chrome-debugging` (#480). Its node:
- * MHW_NODE when it is an executable file, else node on PATH.
+ * Chrome's remote-debugging toggle (Issue #224, ADR-0038 amendment; src/render/chrome-debugging.js, #480), in
+ * this process since #596 (ADR-0057): `mhw chrome-debugging` left the CLI, so it needs no node of its own
+ * (until #596 it ran as a child of MHW_NODE or node on PATH, and printed a SKIP when neither was found).
  * @param {Ctx} ctx
  */
 export function chromeStep(ctx) {
-  const given = ctx.env.MHW_NODE || '';
-  let node = given.startsWith('/') && executableFile(given) ? given : '';
-  if (!node) node = onPath('node', ctx.env) || '';
-  if (!node) {
-    say(ctx, 'SKIP    Chrome remote debugging: node 26 or later is required');
-    raise(ctx, 2);
-    return;
-  }
-  raise(ctx, runNode(ctx, node, [ctx.scriptDir + '/../bin/mhw.js', 'chrome-debugging', '--mode=' + ctx.mode]));
+  raise(ctx, chromeMain(['--mode=' + ctx.mode], ctx.env, { out: (l) => say(ctx, l), err: (l) => warn(ctx, l) }));
 }
 
 /**

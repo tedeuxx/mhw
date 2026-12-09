@@ -1,4 +1,6 @@
-// mhw profile validate|plan|render|check (#479, S08 of #470): the Node form of global/profile/profile.py,
+// The profile compiler (#479, S08 of #470; `mhw profile validate|plan|render|check` until #596, when it left
+// the CLI and `mhw install` began to compile the overlay's profile itself, installStep below, ADR-0057):
+// the Node form of global/profile/profile.py,
 // which this slice deletes. It validates a preference profile against global/profile/profile.schema.json
 // and compiles the owner overlay (AGENTS.md, clipboard.conf, desktop-instructions.md, profile-plan.json)
 // that the installers append to every harness's user brief. It never installs into a harness.
@@ -760,7 +762,41 @@ export function run(argv, io) {
   }
 }
 
+/** The arguments mhw install's step uses: the overlay directory's own profile.json, compiled into it. */
+const STEP_ARGS = ['--source', 'profile.json', '--output', '.'];
+
 /**
+ * mhw install's profile step (#596, ADR-0057), in process: `mhw profile` left the CLI, so install compiles
+ * the overlay's profile.json itself. In io.cwd (the overlay directory): when io.write is set (install, not
+ * check or dry-run) and the generated files are stale, they are rendered first, under io.journal, and one
+ * PROFILE line names them; then the check runs and prints what `mhw profile check` printed (exit 0, 1 on
+ * drift, 2 or 3 on a refusal). With a current profile the output is the check's alone, as before #596.
+ * @param {Io & { write: boolean, journal?: (paths: string[], fn: () => number) => number }} io
+ * @returns {number}
+ */
+export function installStep(io) {
+  if (io.write) {
+    let drift = '';
+    let errText = '';
+    const quiet = { ...io, out: (/** @type {string} */ s) => { drift += s; }, err: (/** @type {string} */ s) => { errText += s; } };
+    // A refusal here (an invalid profile, an unmanaged target) is printed by the check below, word for word.
+    if (run(['check', ...STEP_ARGS], quiet) === 1 && drift.startsWith('DRIFT: ')) {
+      const names = drift.slice('DRIFT: '.length).trim().split(', ');
+      const journal = io.journal || ((/** @type {string[]} */ _p, /** @type {() => number} */ fn) => fn());
+      const code = journal(names.map((n) => path.join(io.cwd, n)), () => run(['render', ...STEP_ARGS], quiet));
+      if (code !== 0) {
+        io.err(errText);
+        return code;
+      }
+      io.out('PROFILE compiled ' + names.join(', ') + ' from profile.json (mhw install, #596)\n');
+    }
+  }
+  return run(['check', ...STEP_ARGS], io);
+}
+
+/**
+ * The profile compiler's own command line: no longer an mhw subcommand (#596); its suites and the CI
+ * byte-for-byte check of the committed overlay run it in process or as `node src/commands/profile.js`.
  * @param {string[]} argv
  * @param {Record<string, string | undefined>} env
  */
@@ -773,3 +809,14 @@ export function main(argv, env) {
     terminal: process.stdout.isTTY ? process.stdout.columns : 0,
   });
 }
+
+// Run as a script (`node src/commands/profile.js check --source ... --output ...`): the CI byte-for-byte
+// check of the committed overlay and the suites' process-boundary runner, since `mhw profile` left the CLI.
+function isEntry() {
+  try {
+    return fs.realpathSync(process.argv[1] || '') === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+if (isEntry()) process.exitCode = main(process.argv.slice(2), process.env);

@@ -383,8 +383,10 @@ The first installable tag is the first release that carries `package.json`; olde
 [ADR-0057](docs/adr/0057-the-cli-only-distributes-six-public-commands.md)): `install`, `update`, `uninstall`,
 `status`, `check` and `mcp` (`render`, `launch`, `check`); every command but `mcp` takes `--overlay=DIR|none`
 (the `mcp` subcommands refuse it), and
-`mhw --help` lists them. `install-user`, `install-admin`, `profile` and `chrome-debugging` are documented
-internals that `mhw install` runs, outside the public interface (ADR-0002, 2026-11-23 amendment). Any other
+`mhw --help` lists them. `install-user` and `install-admin` are documented internals that `mhw install`
+runs, outside the public interface (ADR-0002, 2026-11-23 amendment). ~~`profile` and `chrome-debugging`~~
+were internals too until the owner's ruling «Remover agora» on #596: they run inside `mhw install-user`, in
+process, and `mhw install` compiles the overlay's `profile.json` itself; both words are refused. Any other
 word is refused. ~~On Windows `install`, `check` and `status` run `mhw install-windows`, in Node (~~`install.ps1`~~ until [#497](https://github.com/tedeuxx/mhw/issues/497)).~~ On Windows, run it under WSL or Git Bash: the same commands as on macOS and Linux ([#606](https://github.com/tedeuxx/mhw/issues/606), [ADR-0055](docs/adr/0055-windows-through-wsl-or-git-bash.md)); `mhw install-windows` is removed.
 
 **Or from a git clone**, the alternative. macOS and Linux, from the repository root (Node.js 26 or
@@ -424,8 +426,9 @@ user layer, `src/commands/install-user.js`; it was `global/install.sh` until
 [#503](https://github.com/tedeuxx/mhw/issues/503)) and `mhw install-admin` (the admin layer,
 `src/commands/install-admin.js`; it was `global/install-managed.sh` until
 [#496](https://github.com/tedeuxx/mhw/issues/496)) stay as the internals
-([#67](https://github.com/tedeuxx/mhw/issues/67)), with `mhw profile` (the profile compiler `install-user`
-runs before writing) and `mhw chrome-debugging` (the Chrome toggle it runs) since #596. Each takes its script's flags and exit codes, and runs on
+([#67](https://github.com/tedeuxx/mhw/issues/67)). ~~With `mhw profile` (the profile compiler `install-user`
+runs before writing) and `mhw chrome-debugging` (the Chrome toggle it runs) since #596.~~ *(Struck the same
+day, #596: both run in process inside `install-user` and have no command.)* Each takes its script's flags and exit codes, and runs on
 the node that runs mhw. The admin layer's prompt hook names that node by absolute path; on Homebrew or nvm it
 is owner-writable, which the owner accepted (#536); its lock is open, with three options, in
 [ADR-0050](docs/adr/0050-one-node-runtime.md): `mhw install-admin` names its ownership, and

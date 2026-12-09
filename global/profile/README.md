@@ -5,13 +5,18 @@ localization, and a complete instruction text for a Claude desktop account-setti
 It does **not** install into a harness, write account settings, select a native model or grant tools.
 This is the first implementation slice of [ADR-0018](../../docs/adr/0018-portable-personal-profile-and-unified-harness-management.md).
 
-The compiler is `mhw profile` (`src/commands/profile.js`, Node, `node:` modules only; #479, S08 of
+The compiler is ~~`mhw profile`~~ `src/commands/profile.js` (Node, `node:` modules only; #479, S08 of
 #470). ~~Requires Python 3.9 or later~~ *(struck 2026-11-19, #479: `global/profile/profile.py` was
 replaced by the Node command, which writes the same bytes; its golden transcripts are in
 `test/golden/S08/`.)* It needs node 26 or later, the version `package.json` names. CI runs the overlay
-check on macOS, Ubuntu and Windows. Since #596 `mhw profile` is a documented internal
-([ADR-0057](../../docs/adr/0057-the-cli-only-distributes-six-public-commands.md)): `mhw install` runs its
-`check`, it is off the help and outside the public interface, and it still answers as below.
+check on macOS, Ubuntu and Windows. ~~Since #596 `mhw profile` is a documented internal: `mhw install`
+runs its `check`, it is off the help and outside the public interface, and it still answers as below.~~
+*Amended 2026-12-08 ([#596](https://github.com/tedeuxx/mhw/issues/596), the owner's ruling «Remover
+agora», [ADR-0057](../../docs/adr/0057-the-cli-only-distributes-six-public-commands.md)):* `mhw profile`
+left the CLI and `mhw profile` is refused. **The profile is compiled by `mhw install`:** install (the
+`mhw install-user` step, in process) validates the overlay's `profile.json`, renders the generated files
+when they are missing or stale (journaled, one `PROFILE` line), then checks them; a dry run and
+`mhw check` only report the drift.
 
 ## Source and generated files
 
@@ -48,20 +53,24 @@ access is restricted. Native category gaps and the manual step are in
 
 ## Validate, inspect, generate and check
 
-From the repository root:
+~~From the repository root: `./mhw profile validate|plan|render|check --source overlay/profile.json`
+(`--output overlay` for render and check); after an npm install the command was `mhw profile`.~~
+*Struck 2026-12-08 (#596): there is no such command.* For a profile you edit, run
+`mhw install --overlay=DIR`, which compiles it. The compiler's own command line stays, for this
+repository's suites and its CI byte-for-byte check, as a script in a checkout:
 
 ```sh
-./mhw profile validate --source overlay/profile.json
-./mhw profile plan --source overlay/profile.json
-./mhw profile render --source overlay/profile.json --output overlay
-./mhw profile check --source overlay/profile.json --output overlay
+node src/commands/profile.js validate --source overlay/profile.json
+node src/commands/profile.js plan --source overlay/profile.json
+node src/commands/profile.js render --source overlay/profile.json --output overlay
+node src/commands/profile.js check --source overlay/profile.json --output overlay
 ```
 
-After an npm install the command is `mhw profile`. On Windows, `node bin\mhw.js profile` in a
-checkout, with the same arguments in PowerShell. Source and output paths must stay within the current working
+~~On Windows, `node bin\mhw.js profile` in a checkout, with the same arguments in PowerShell.~~ Source and output paths must stay within the current working
 directory, including after resolving parent symlinks. To create your own profile, copy the example
-into a directory you control, change into that directory, and invoke the compiler by its absolute
-path (`node /path/to/repository/bin/mhw.js profile ...`) with `--source profile.json --output .`. Installers scope their drift check to the explicitly
+into a directory you control and pass it to `mhw install --overlay=DIR` (~~change into that directory,
+and invoke the compiler by its absolute path, `node /path/to/repository/bin/mhw.js profile ...`, with
+`--source profile.json --output .`~~, until #596). Installers scope their drift check to the explicitly
 selected overlay directory. Generated artifact names are restricted to the four names above.
 
 `validate` and `plan` write nothing. `render` updates only its marked outputs, leaves unrelated files
@@ -99,7 +108,7 @@ and financial preferences remain separate pending work, visibly named by `plan`.
 
 ```sh
 node --test test/profile/profile.test.js test/profile/profile-golden.test.js
-./mhw profile check --source overlay/profile.json --output overlay
+node src/commands/profile.js check --source overlay/profile.json --output overlay
 ```
 
 The synthetic suite exercises rejection before output, duplicate JSON keys, redacted diagnostics,
