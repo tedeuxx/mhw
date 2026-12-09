@@ -17,8 +17,8 @@
 ## Context and problem
 
 The owner's ask on #597 (2026-11-23, summarised): one tool per capability, the one that works the same in
-Claude Code, Codex and Kiro. ~~He ratified that rule on #625.~~ *(Struck 2026-12-09,
-[#625](https://github.com/tedeuxx/mhw/issues/625): he ratified that rule on #625, and its record is now
+Claude Code, Codex and Kiro. He ratified that rule on #625. *(Appended 2026-12-09,
+[#625](https://github.com/tedeuxx/mhw/issues/625): its record is now
 [ADR-0060](0060-one-tool-per-capability-github-through-gh-only.md); this record applies it to the browser,
 and "the rule of #625" below means ADR-0060's rule.)* #597 found three browser tools on this
 workstation:

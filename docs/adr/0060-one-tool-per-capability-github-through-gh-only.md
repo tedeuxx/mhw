@@ -39,10 +39,16 @@ The owner ratified the general rule and its first application on #625. This reco
 
 **One tool per capability.** Each capability (talking to GitHub, a browser, music, maps and so on) uses
 one tool: the one that works the same in Claude Code, Codex and Kiro, and in both environments, local and
-cloud. **A claude.ai account connector is kept only where no equivalent works in all three**, because a
-connector reaches Claude Code only (ADR-0041).
+cloud. **A claude.ai account connector is kept only where no equivalent works in all three, local and
+cloud**, because a connector reaches Claude Code only (ADR-0041).
 
-The criterion is that sameness, not which tool is more capable in one agent harness. Where two tools
+The criterion is that sameness, not which tool is more capable in one agent harness. That is this
+record's reading of the owner's words, not his words. On #597 he asked for *"the most complete among
+them"*, weighed against the environments and interoperability between agent harnesses; on #625 he
+ratified the rule as "works the same in Claude Code, Codex and Kiro, local and cloud". For GitHub the two
+agree: `gh` is both the more complete tool (`gh api` reaches the whole API) and the one that works the
+same everywhere. Where they disagree for a later capability, the record reads sameness first, and that
+reading is his to confirm when he ratifies this record. Where two tools
 serve one capability, the one that fails the criterion leaves the active set
 ([ADR-0041](0041-mcp-active-set-native-switch-off-per-harness.md)), which switches it off natively in
 each agent harness. This record changes the set, not that mechanism.
@@ -65,9 +71,11 @@ each agent harness. This record changes the set, not that mechanism.
 2. **Keep the MCP server for the operations it curates; `gh` for the rest.** The strongest rejected
    option: named tools for issues and pull requests are easier for a model to call well. Rejected: it
    keeps two tools for one capability, the MCP route needs its own configuration in each agent harness
-   and in each cloud environment, and its writes bypass the prefix rules (the evaluation's hypothesis 1,
-   below), which would remove a control silently.
-3. **The GitHub MCP server only.** Rejected: its subset has no milestone tools (#597), and the method's
+   and in each cloud environment, and its writes bypass the prefix rules by construction (an MCP tool
+   call is not a shell command; not probed, the evaluation's hypothesis 1, below), which would remove a
+   control silently.
+3. **The GitHub MCP server only.** Rejected: its subset had no milestone tools in the session #597
+   looked at, and the method's
    rites read and write milestones (ADR-0048); it does not reach a Claude Code cloud session from user
    configuration.
 
@@ -83,10 +91,18 @@ each agent harness. This record changes the set, not that mechanism.
   record does not take that route, so the question no longer decides anything: milestones go through
   `gh api` under ADR-0048's rule set.
 - **The server leaves the owner's active set. That is his act, never a tracked change.** The set lives in
-  his untracked overlay (ADR-0041). He removes the GitHub server from his local MCP definition and runs
-  `mhw install` in a fresh session (ADR-0022). Under a declared `active_set`, install then turns it off
-  in each agent harness by the vendor's own key (ADR-0041): a `deniedMcpServers` entry in Claude Code,
-  `enabled = false` in Codex, `"disabled": true` in Kiro. `mhw mcp render --check` confirms it.
+  his untracked overlay (ADR-0041). In his local MCP definition he declares `active_set` if it is not
+  declared yet, and removes the GitHub server only if the definition names it: a server configured by
+  hand in an agent harness's own file is not in the definition, and a declared set turns it off all the
+  same. Then he runs `mhw install` in a fresh session (ADR-0022). Install turns the server off in each
+  agent harness by the vendor's own key (ADR-0041): a `deniedMcpServers` entry in Claude Code,
+  `enabled = false` in Codex, `"disabled": true` in Kiro.
+- **The check is `mhw mcp render --active --mode=check`.** It passes when it prints no `DRIFT` line naming
+  the GitHub server and no `SKIP MCP active set: not declared` line. #625's acceptance criterion names
+  `mhw mcp render --check`; this record departs from that wording because that command compares only
+  mhw's own managed blocks and cannot see a server outside them: measured by the `agents-lead` lens on
+  #625's pull request, in a throwaway HOME, it exited 0 with a GitHub server enabled by hand in all
+  three agent harnesses, while `--active --mode=check` printed `DRIFT … on outside the set` and exited 1.
 - **`gh` reaches every environment the rule names.** Locally it is a prerequisite. In a Claude Code cloud
   environment, the setup script must install and authenticate it; that is #581's to build and to verify
   in its canary. This record states the dependency and verifies nothing in the cloud.
@@ -98,7 +114,7 @@ each agent harness. This record changes the set, not that mechanism.
 - One GitHub tool in the three agent harnesses, local and cloud, through a CLI every install already
   requires.
 - Every GitHub act is a shell command the native permission layer sees, so the deny floor and the
-  `gh api` rule set cover all of it.
+  `gh api` rule set see all of it.
 - One rule for the next overlap, instead of a new argument each time. 2/4 and 3/4 applied it to the
   browser and to the claude.ai connectors.
 
@@ -110,6 +126,8 @@ each agent harness. This record changes the set, not that mechanism.
   running session); and a GitHub MCP server's instructions were loaded in a Claude Code session the same
   day.
 - **Opt-in, as ADR-0041.** Without a declared `active_set`, nothing is switched off.
+- **ADR-0041's reach is user scope.** A GitHub server configured at local or project scope in Claude Code,
+  or in a Kiro workspace `mcp.json`, is outside what the active set switches off.
 - **A claude.ai GitHub connector was not looked for.** If the owner connects one, this rule declares it
   `off` in his overlay, as ADR-0059 does for any connector a tool that works in all three agent harnesses
   covers.
@@ -124,7 +142,8 @@ each agent harness. This record changes the set, not that mechanism.
 | --- | --- |
 | The rule and its GitHub application are the owner's | his comment on #625, cited above |
 | No method file or document tells an agent to use the GitHub MCP | written: the published command in #625's pull request, calibrated against the struck row at the base |
-| The GitHub MCP server off in each agent harness on the reference machine | **not**: his overlay edit, `mhw install` and `mhw mcp render --check`, in a fresh session |
+| The GitHub MCP server off in each agent harness on the reference machine | **not**: his overlay edit, `mhw install` and `mhw mcp render --active --mode=check`, in a fresh session |
+| `mhw mcp render --check` cannot show the server off; `--active --mode=check` can | measured by the `agents-lead` lens in a throwaway HOME, on #625's pull request |
 | `gh` in a Claude Code cloud environment | **not**: #581 |
 
 ## Links
