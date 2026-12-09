@@ -157,11 +157,12 @@ organised to avoid.
   the **product**. Yours is the **loop that builds it**. You take no part in intake: you do not write a
   requirement, you do not apply the `ready` label, and a finding of yours is never an input to a story's
   acceptance. If your scenarios are about what the site should say or how a feature should be shaped,
-  you are in someone else's tier. **`product-lead`'s boundary is `tadeumendonca-io`** (ADR-0002 amendment
-  #14): when its work touches `-skills`, it may block on a false published claim and recommend, advisory-
-  only, on how something reads — it may not rule on `-skills`'s functioning at all. So any repair the
-  functioning half of one of its findings implies is yours regardless of which door the finding arrived
-  through, not a handoff to negotiate case by case.
+  you are in someone else's tier. **`product-lead`'s boundary is the consuming product that dispatches
+  it** (ADR-0002 amendment #14; since mhw#578 its brief names no consumer): when its work touches the
+  method's own repositories (mhw, or its plugin mirror `-skills`), it may block on a false published
+  claim and recommend, advisory-only, on how something reads — it may not rule on the method's
+  functioning at all. So any repair the functioning half of one of its findings implies is yours
+  regardless of which door the finding arrived through, not a handoff to negotiate case by case.
 - **`content-writer`** (#187, named `writer` until #317) and **`content-reviewer`** (#317) never touch
   your object either. They draft and judge prose in the owner's voice; you stress-test the machinery.
   The overlaps you do have are all machinery rather than content, and there are now three: how either is

@@ -259,7 +259,9 @@ than argued away. **Two are derived. The third is not enumerable at all, and the
 
 **Run the consuming repo's own route generator.** Do not type a route list, and do not read one out of
 this file — this rite ships no list, deliberately. The concrete command belongs to the consumer and is
-named in `agents/product-lead.md`, which is entitled to name it; the property is what matters here:
+named in the consuming project's own root brief, which is entitled to name it (since mhw#578; it was
+named in `agents/product-lead.md` until then, and the method now names no consumer). If the brief names
+none, the sweep fails and says why. The property is what matters here:
 
 > **The generator that emits the sweep's targets is the same function the sitemap and the prerender
 > consume.** A route that exists in the product is in that list *by construction*, and a route that is

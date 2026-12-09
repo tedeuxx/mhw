@@ -533,9 +533,12 @@ column 0 when it is a real candidate**: never paste it as an example, or the pla
 
 ### 3 · Report — at most two findings, into the store
 
-`product-lead` writes `docs/funnel-review/<period>.md`. It is the driver for the same reason it drives
-`/sprint-review`: it holds the reader's and the market's side, and the owner named that view for
-exactly this work. It holds `Write` and `Bash`, so it does step 2 and lands the file itself; nothing
+`product-lead` writes `docs/funnel-review/<period>.md`. It is the driver where the project's root
+brief gives it the market side: since mhw#578 its method brief carries none, and a consuming project
+that runs this rite carries that half as a rule in its own brief (this rite leaves the method with the
+content lane, mhw#577). **In a project with no such rule, do not dispatch it for this rite: say so.**
+The owner named that view for exactly this work. It holds `Write` and `Bash`, so it does step 2 and
+lands the file itself; nothing
 is relayed through the orchestrator, because relaying is what turns a rite's own artifact into
 somebody else's summary of it.
 

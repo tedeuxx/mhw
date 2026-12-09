@@ -190,9 +190,10 @@ alone when the type is `content`**. Brief them with what the search found, so ne
 
 - **`product-lead`** — is it worth building, where does it sit against the open queue, what is the thin
   first slice, and how would we know it worked. **Tell it explicitly that recommending *defer* or *drop*
-  is a useful answer**, or it will optimise for agreeing with the request. **It also holds the market
-  half** — positioning, voice, cross-surface coherence, the owner's career — since `marketing-lead`
-  merged into it on 2026-08-04.
+  is a useful answer**, or it will optimise for agreeing with the request. **It holds a market half
+  only where the project's root brief gives it one** — positioning, cross-surface coherence, the
+  owner's career. Since mhw#578 that half is a rule in the consuming project's own brief, not method
+  text; where the project has no such rule, do not ask for it.
 - **`tech-lead`** — the data model, the contract, what it drags in, and whether a record is owed. It
   writes the **product/system-architecture** ADRs — not every ADR: authorship is split by domain since
   #223, and `agents-lead` writes the loop/machinery ones. If either writes one, that file rides in the
@@ -203,8 +204,9 @@ say *"dispatch the copy lens only if a reader would see anything, and skip it fo
 There is nothing left to skip — the persona runs either way — so say in the brief which half you want:
 
 - **A reader would see something** (copy, a label, a route name, a visual change) → ask for **both**
-  halves, and ask explicitly for the **surfaces this leaves stale** if it ships alone. That list is the
-  highest-value line in the Issue and nobody else is holding it.
+  halves, and, where the project's rule gives `product-lead` the market side, ask explicitly for the
+  **surfaces this leaves stale** if it ships alone. In such a project that list is the highest-value
+  line in the Issue and nobody else is holding it.
 - **Pure infrastructure** → ask for the ordering half only, and **say in the Issue that the market half
   was not asked for**. Saying so is the point: it is the difference between a lens that found nothing and
   a lens that was never pointed at anything, and the old *"say you skipped it"* rule existed for exactly
