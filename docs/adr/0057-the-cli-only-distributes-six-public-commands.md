@@ -1,0 +1,111 @@
+# ADR-0057: The mhw CLI only distributes: six public commands and four documented internals
+
+- **Status:** proposed, for the owner's ratification (the decisions are his: the CLI native baseline
+  interview of 2026-11-23 and his ruling on [#596](https://github.com/tedeuxx/mhw/issues/596) of
+  2026-12-08; this record states how they are carried, what was rejected and what it costs)
+- **Deciders:** the owner (written by developer)
+- **Date:** 2026-12-08
+- **Issue:** [#596](https://github.com/tedeuxx/mhw/issues/596) (CLI v11, slice 10 of 10 of the
+  [CLI native baseline requirements](../mhw-product-requirements-document-cli-native-baseline.md))
+
+## Context and problem
+
+The CLI native baseline requirements document records the owner's principle that *"the CLI has one
+single purpose: managing the multi-harness configuration on a workstation"* and that *"its focus is
+distribution"* (section 2). Its section 4 keeps six commands: `install`, `update`, `uninstall`, `status`,
+`check` and `mcp` (`render`, `launch`, `check`). Section 5 sends every other command to a native carrier:
+a harness rule, a skill or a CI/CD pipeline. Section 9 owes a record of the CLI's scope. Slices 1 to 9 of
+v11 removed those commands one by one. This record closes the set.
+
+Two things were still open when this slice started:
+
+- **`mhw verify`** ([#429](https://github.com/tedeuxx/mhw/issues/429), PR #636, merged 2026-12-05) landed
+  after the interview, so section 4 never weighed it, and it was a seventh public command. The owner
+  ruled on #596 (2026-12-08, translated from Portuguese: «Dentro do check», inside check): the surface
+  stays at six, and `mhw verify` becomes `mhw check --verify`
+  ([comment](https://github.com/tedeuxx/mhw/issues/596#issuecomment-7535702613)). It is the same choice he
+  made for the roll-back on [#551](https://github.com/tedeuxx/mhw/issues/551) (inside `install`, not a
+  `mhw recover`).
+- **`profile` and `chrome-debugging`** were dispatched like public commands. Section 5 puts them inside
+  `install`, and `install-user` and `install-admin` off the surface as internals.
+
+This passes the significance gate: it sets the public interface ADR-0002's 2026-11-23 amendment refers
+to, and removes a command.
+
+## Decision drivers
+
+- One purpose: distribution. A command that is not distribution has a native carrier instead (section 5).
+- A public interface that can be enumerated, because a break of it is the one thing that makes a major
+  (ADR-0002, 2026-11-23 amendment).
+- A removed word must not fail silently, and must not run anything.
+- No mechanism removed in this slice (#596's seams): every behaviour stays reachable.
+
+## Considered options
+
+1. **Six public commands in one table, four internals in a second, and every other word refused
+   (chosen).** `src/cli.js` holds a `PUBLIC` table (`install`, `update`, `uninstall`, `status`, `check`,
+   `mcp`) and an `INTERNAL` table (`install-user`, `install-admin`, `profile`, `chrome-debugging`), and
+   exports both lists. `verify` and `install-windows` are refused by name with a line naming what
+   replaced them; any other word is an unknown subcommand, whose line lists the six.
+   `test/cli-surface.test.js` holds both tables to the literal lists, runs every word and checks the
+   help names the six and nothing else. Trade-off: the internals still answer when a person types them,
+   so "internal" is a documented status, not a lock.
+2. **Remove `profile` and `chrome-debugging` from the dispatch, so `mhw install-user` runs their modules
+   directly.** Rejected for this slice: it changes how the installer spawns its steps (the profile check
+   runs before any target is written) and it removes `mhw profile render`, which
+   [`docs/new-workstation.md`](../new-workstation.md) and [`global/profile/README.md`](../../global/profile/README.md)
+   give an adopter for compiling his own profile. That is a mechanism change, which #596's seams exclude.
+3. **Keep `mhw verify` as a seventh public command.** Rejected by the owner on #596.
+
+## Decision outcome
+
+Option 1.
+
+- **The public interface** is the six commands with their options, as `mhw --help` lists them. Every
+  command takes `--overlay=DIR|none`. `check --verify` is the post-install measurement of #429, with the
+  same lines, evidence levels and exit codes; it takes `--overlay` only and refuses `--prerequisites` and
+  `--project` beside it. `mhw verify` exits 2 with `mhw: verify is now an option of check (#596): run
+  \`mhw check --verify\`` and measures nothing.
+- **The internals** are `install-user`, `install-admin`, `profile` and `chrome-debugging`. `mhw install`
+  runs them (`install-user` runs `profile check` before writing and `chrome-debugging` as a step). They are
+  named as internals in the whole usage text (`mhw` with no argument) and in the README, and are outside
+  the public interface: changing or removing one is not a major.
+- **The help** is rewritten: the `--method` text no longer waits for the plugin cutover (done, #130);
+  `--overlay` and `status --project` are shown; `mcp check` (the connection test) is told from
+  `mcp render --check` (the drift check), and the help says that on a Windows node (Git Bash, ADR-0055)
+  `mcp check` prints SKIP and starts nothing.
+- **Open question 5** of the requirements document (cloud setup) stays settled as recorded there
+  (ADR-0051): no cloud command and no cloud option.
+
+## Consequences
+
+- Good: the public interface is a list a test reads, so a seventh command cannot arrive without a red
+  test and a decision.
+- Good: an old instruction naming `mhw verify` meets the option that replaced it.
+- Bad: the internals answer when typed, and nothing but the help and this record says they are not
+  interface. An adopter who scripts `mhw profile render` relies on an internal.
+- Bad: `mcp check` still tests nothing under Git Bash; the help now says so, and the test itself is
+  unchanged (it needs process groups the Windows node does not have).
+- Neutral: `mhw verify` never shipped in a release (v10.1.1 does not carry #636), and it was outside the
+  public interface ADR-0002 declares, so its removal is not a major. `check --verify` is a new option: a
+  minor.
+
+## Effects on other records
+
+Strike-and-append, not rewritten:
+
+- [ADR-0055](0055-windows-through-wsl-or-git-bash.md): its 2026-12-08 amendment reads `verify` as
+  `check --verify` in the windows CI job.
+- The [blueprint import requirements](../mhw-product-requirements-document-blueprint-import-concepts.md),
+  section 1.2: amended to name `mhw check --verify`.
+- The [CLI native baseline requirements](../mhw-product-requirements-document-cli-native-baseline.md):
+  section 4 is unchanged (the owner's ruling); section 5's row for `profile` and `chrome-debugging` and
+  section 9's scope bullet point here.
+
+## Links
+
+- [#596](https://github.com/tedeuxx/mhw/issues/596) and the owner's ruling on it of 2026-12-08.
+- [#429](https://github.com/tedeuxx/mhw/issues/429): the post-install measurement.
+- [ADR-0002](0002-automatic-semver-cut-policy.md), 2026-11-23 amendment: the public interface.
+- [ADR-0051](0051-install-detects-the-machine-it-runs-on.md), [ADR-0053](0053-install-records-every-write-in-a-journal.md),
+  [ADR-0055](0055-windows-through-wsl-or-git-bash.md).

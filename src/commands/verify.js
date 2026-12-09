@@ -1,7 +1,9 @@
-// mhw verify (#429; PRD "Blueprint import, concepts only", section 1.2): after an install, measure each check
-// that needs no person, one line each, and print the one manual step for each item it cannot measure.
+// mhw check --verify (#429; PRD "Blueprint import, concepts only", section 1.2): after an install, measure each
+// check that needs no person, one line each, and print the one manual step for each item it cannot measure.
+// It was `mhw verify` until #596 (ADR-0057): the owner folded it into check so the CLI keeps six public
+// commands. src/commands/check.js reads the arguments and calls verify() and render() below.
 //
-//   mhw verify [--overlay=DIR|none]   (the overlay as for mhw check; default: the repository's overlay/)
+//   mhw check --verify [--overlay=DIR|none]   (the overlay as for mhw check; default: the repository's overlay/)
 //                  CHECK   <item>  <result> (evidence: none | installed | loaded)
 //                  MANUAL  <item>  <the one step a person takes in a fresh session>
 //
@@ -40,7 +42,7 @@ import { commands, pasteParts, KIRO_HOOK } from '../lib/readers/hooks.js';
 import { onPath } from '../lib/onpath.js';
 import { runAbsolute } from '../lib/run.js';
 import { userCheck } from './check.js';
-import { words, validOverlay, OVERLAY_ENV } from './status.js';
+import { words } from './status.js';
 
 /** @typedef {import('../lib/readers/common.js').Env} Env */
 /** @typedef {'none' | 'installed' | 'loaded'} Evidence */
@@ -54,7 +56,7 @@ export const HARNESSES = Object.freeze({ claude: 'Claude Code', codex: 'Codex', 
 export const FLOOR_PROBE = Object.freeze(['sudo', '-n', 'true']);
 /** A GitHub token shape (a credential pattern of src/lib/clean.js), assembled so no source line carries one. */
 export const testToken = () => ['gh', 'p_', 'Ve'.repeat(18)].join('');
-export const CLEAN_PROMPT = 'mhw verify: a clean prompt with nothing to block';
+export const CLEAN_PROMPT = 'mhw check --verify: a clean prompt with nothing to block';
 const CODEX_TIMEOUT_MS = 60000;
 const HOOK_TIMEOUT_MS = 30000;
 
@@ -297,27 +299,3 @@ export function render(outcomes) {
 
 /** 1 when a measured check failed, else 0. @param {Outcome[]} outcomes */
 export const exitCode = (outcomes) => (outcomes.some((o) => o.ok === false) ? 1 : 0);
-
-/**
- * @param {string[]} argv the arguments after `verify`
- * @param {Env} env
- * @param {{ out?: (line: string) => void, err?: (line: string) => void, cwd?: string }} [o]
- * @returns {number}
- */
-export function main(argv, env, o = {}) {
-  const out = o.out || ((/** @type {string} */ l) => fs.writeSync(1, l + '\n'));
-  const err = o.err || ((/** @type {string} */ l) => fs.writeSync(2, l + '\n'));
-  /** @type {Env} */
-  const child = { ...env, MHW_CMD: words().cmd, MHW_NODE: process.execPath };
-  for (const arg of argv) {
-    const valid = arg.startsWith('--overlay=') ? validOverlay(arg.slice('--overlay='.length), env, o.cwd || process.cwd()) : null;
-    if (valid === null) {
-      err(arg.startsWith('--overlay=') ? "mhw: --overlay takes 'none' or an existing directory" : 'mhw: unknown argument for verify: ' + arg);
-      return 2;
-    }
-    child[OVERLAY_ENV] = valid;
-  }
-  const outcomes = verify(child);
-  for (const l of render(outcomes)) out(l);
-  return exitCode(outcomes);
-}

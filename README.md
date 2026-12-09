@@ -85,7 +85,9 @@ Windows are in [Install in detail](#install-in-detail).
 1. `mhw status` names the installed release per layer and the protections it found; `mhw check` exits
    non-zero if anything is missing or differs from the release. On Windows in v10.1.1 `mhw status` runs
    the same check as `mhw check`; on `rc/next` it is the same status view under WSL or Git Bash (#606).
-   `mhw verify` (macOS and Linux) then measures what needs no person, one line per check: the Codex brief
+   ~~`mhw verify` (macOS and Linux)~~ `mhw check --verify` (`mhw verify` until
+   [#596](https://github.com/tedeuxx/mhw/issues/596), the owner's ruling: the CLI keeps six public commands;
+   [ADR-0057](docs/adr/0057-the-cli-only-distributes-six-public-commands.md)) then measures what needs no person, one line per check: the Codex brief
    and deny floor up to *loaded*, and each installed prompt hook run on a test credential. For each item it
    cannot measure it prints the one manual step. It writes nothing in HOME: the Codex probes run in a private
    temporary directory outside HOME, removed before it returns. It does not replace steps 2 and 3.
@@ -258,7 +260,7 @@ user-layer artifacts, while those rows retain the last control-specific load/enf
 | --- | --- | --- | --- | --- | --- | --- |
 | Global brief, with the version key, runtime summary and session goal anchor ([ADR-0010](docs/adr/0010-global-brief-rendered-to-each-harness.md)) | written; loaded, probed (2.1.286) | written; loaded, probed (0.160.0): the goal anchor is in the model-visible prompt | written; documented | pasted by hand; instruction only | macOS, Linux, Windows | an earlier brief *installed*, *loaded* in Claude Code and Codex (2026-10-01). *Amended 2026-12-05:* the user layer, which carries the brief, is *installed* from v10.1.0 per `mhw status`, with 83 targets drifting (not itemised, so whether the brief is one is not read); *loaded* not re-measured. The RC sections are not installed. An instruction, never *enforced* |
 | Ten commandments, at the top of the global brief ([#77](https://github.com/tedeuxx/mhw/issues/77)) | written and tested; instruction only | same | same | pasted by hand | macOS, Linux, Windows | ~~not installed~~ *amended 2026-12-05:* the v10.1.0 brief carries them, and the user layer is *installed* from v10.1.0 per `mhw status`, with 83 targets drifting (not itemised); *loaded* not measured. Installing a newer release is the owner's act, in a fresh session. An instruction, never *enforced* |
-| Post-install verification, `mhw verify` ([#429](https://github.com/tedeuxx/mhw/issues/429), PRD [section 1.2](docs/mhw-product-requirements-document-blueprint-import-concepts.md#12-post-install-verification)) | the installed prompt hook command run on a test credential and a clean prompt (*installed*; its loading in a session is a MANUAL step); brief and deny floor are MANUAL steps | the same for the hook; the brief (`codex debug prompt-input` on a byte copy in a throwaway CODEX_HOME) and the deny floor (`codex execpolicy check` on the installed rules file, calibrated against an empty one) measured to *loaded* | the installed hook command run as for the others; brief and deny floor are MANUAL steps | not reached | macOS, Linux | written and tested: CI runs it against a stand-in codex in a throwaway HOME, asserts HOME unchanged and that without codex nothing rises to *loaded*. Run once on the reference machine from the branch (codex-cli 0.163.0): both Codex items *loaded*; that machine runs an earlier release, so its user layer differs and its hook checks fail. Not installed |
+| Post-install verification, ~~`mhw verify`~~ `mhw check --verify` since [#596](https://github.com/tedeuxx/mhw/issues/596) ([#429](https://github.com/tedeuxx/mhw/issues/429), PRD [section 1.2](docs/mhw-product-requirements-document-blueprint-import-concepts.md#12-post-install-verification)) | the installed prompt hook command run on a test credential and a clean prompt (*installed*; its loading in a session is a MANUAL step); brief and deny floor are MANUAL steps | the same for the hook; the brief (`codex debug prompt-input` on a byte copy in a throwaway CODEX_HOME) and the deny floor (`codex execpolicy check` on the installed rules file, calibrated against an empty one) measured to *loaded* | the installed hook command run as for the others; brief and deny floor are MANUAL steps | not reached | macOS, Linux | written and tested: CI runs it against a stand-in codex in a throwaway HOME, asserts HOME unchanged and that without codex nothing rises to *loaded*. Run once on the reference machine from the branch (codex-cli 0.163.0): both Codex items *loaded*; that machine runs an earlier release, so its user layer differs and its hook checks fail. Not installed |
 | ADR-0015 lock 1: the material-advancement refusal and its uncertainty rule, quoted from the ADR into the global brief ([ADR-0015](docs/adr/0015-master-of-first-principles-ethical-locks-on-own-aims.md), [#243](https://github.com/tedeuxx/mhw/issues/243)) | written and tested; instruction only | same | same | pasted by hand | macOS, Linux; Windows rendering only (`mhw install-windows`, CI; ~~`install.ps1`~~ until #497), the lock assertion not run there | not installed: installing is the owner's act, in a fresh session. An instruction, never *enforced*; the deployment evidence it points at has no carrier yet (#244 to #247) |
 | ADR-0015 lock 2: the versioned project-policy contract, a JSON Schema with a valid and an invalid example ([docs/project-policy-contract.md](docs/project-policy-contract.md), [#244](https://github.com/tedeuxx/mhw/issues/244)) | none: meant for a project's CI/CD, not an agent harness carrier | same | same | same | macOS, Linux, Windows (the suite runs on all three in CI) | written and tested. The validator, the delivery gates Action's `contract` gate since #592, validates a copy (#245, next row) and a reference CI/CD calls it (#246); no project declares the contract, so no project's CI/CD carries the evidence. Never *installed*, *loaded* or *enforced* in any repository |
 | ADR-0015 lock 3: ~~`mhw policy check`~~ the `contract` gate of the delivery gates Action since [#592](https://github.com/tedeuxx/mhw/issues/592), the fail-closed validator of the project-policy contract ([docs/project-policy-contract.md](docs/project-policy-contract.md), [#245](https://github.com/tedeuxx/mhw/issues/245)) | none: a command a project's CI/CD is meant to run, not an agent harness carrier | same | same | same | macOS, Linux, Windows (Node since [#498](https://github.com/tedeuxx/mhw/issues/498); the suite runs on all three in CI; no CLI command since #592) | written and tested: exit 0 only on a valid contract, 1 on missing, malformed, unknown version and each class #192 and #245 name, 2 when it cannot validate; every fail-closed branch mutation-checked against the source. Since [#523](https://github.com/tedeuxx/mhw/issues/523) it refuses a coverage threshold below 85 (it accepted 5) and blank free text, and validates the optional add-only `baseline_override` section ([ADR-0044](docs/adr/0044-documentation-and-dod-baseline-with-an-add-only-override.md), ~~proposed~~ accepted 2026-11-20). It reads the contract, never evidence or findings; `delivery_gate.py` (#246, next row) does. No project's CI/CD runs it, so never *installed*, *loaded* or *enforced* in any repository |
@@ -377,7 +379,12 @@ run (`mhw` never relies on a cached `sudo` credential). `mhw update` runs the np
 - The install line names this repository. It changes when the repository is renamed (a separate step).
 
 The first installable tag is the first release that carries `package.json`; older tags fail in npm.
-`mhw` takes the same subcommands as `./mhw` below. ~~On Windows `install`, `check` and `status` run `mhw install-windows`, in Node (~~`install.ps1`~~ until [#497](https://github.com/tedeuxx/mhw/issues/497)).~~ On Windows, run it under WSL or Git Bash: the same commands as on macOS and Linux ([#606](https://github.com/tedeuxx/mhw/issues/606), [ADR-0055](docs/adr/0055-windows-through-wsl-or-git-bash.md)); `mhw install-windows` is removed.
+`mhw` takes the same subcommands as `./mhw` below. **The public commands are six** (#596,
+[ADR-0057](docs/adr/0057-the-cli-only-distributes-six-public-commands.md)): `install`, `update`, `uninstall`,
+`status`, `check` and `mcp` (`render`, `launch`, `check`); every command takes `--overlay=DIR|none`, and
+`mhw --help` lists them. `install-user`, `install-admin`, `profile` and `chrome-debugging` are documented
+internals that `mhw install` runs, outside the public interface (ADR-0002, 2026-11-23 amendment). Any other
+word is refused. ~~On Windows `install`, `check` and `status` run `mhw install-windows`, in Node (~~`install.ps1`~~ until [#497](https://github.com/tedeuxx/mhw/issues/497)).~~ On Windows, run it under WSL or Git Bash: the same commands as on macOS and Linux ([#606](https://github.com/tedeuxx/mhw/issues/606), [ADR-0055](docs/adr/0055-windows-through-wsl-or-git-bash.md)); `mhw install-windows` is removed.
 
 **Or from a git clone**, the alternative. macOS and Linux, from the repository root (Node.js 26 or
 later and git; ~~Python 3.9+ listed as a prerequisite until S32;~~ no Python since #502; `./mhw` is a Node
@@ -389,11 +396,12 @@ same conversation as above, from the checkout
 ./mhw install          # what will change, RETURN, the password once, admin layer then user layer, next steps
 ./mhw status           # installed release per layer, protections, the version key, the runtime, and the open owner-action count (label owner-action in mhw)
 ./mhw status --verbose # the same, plus every target and each agent harness's version
-./mhw mcp check [--timeout=SECONDS]  # connection test, opt-in: start each MCP active-set server and say whether it answers an MCP initialize (ADR-0041); exit 1 when one fails (status --mcp-connect until v11, #595)
+./mhw status --project=DIR  # read DIR as the workspace (its .workstation-version and its own settings); default: the git root of the current directory
+./mhw mcp check [--timeout=SECONDS]  # connection test, opt-in: start each MCP active-set server and say whether it answers an MCP initialize (ADR-0041); exit 1 when one fails (status --mcp-connect until v11, #595); on a Windows node (Git Bash) it prints SKIP and starts nothing
 ./mhw mcp render --check  # drift check: exit 1 when an installed MCP configuration differs from the definition; starts nothing
 ./mhw check            # run every installer's --check, then the prerequisites; exit non-zero on any finding
 ./mhw check --prerequisites  # tools and subscriptions only: present, authenticated, drift (docs/prerequisites.md)
-./mhw verify           # macOS and Linux; after an install: measure each check that needs no person, one line each; a MANUAL line per item it cannot measure; writes nothing in HOME (#429)
+./mhw check --verify   # after an install: measure each check that needs no person, one line each; a MANUAL line per item it cannot measure; writes nothing in HOME (#429; `mhw verify` until #596, now refused with a line naming this option)
 node .github/scripts/outbound-scan.js [--base=REF | PATH... | --file=PATH]  # the outbound scan, a CI script since #600 (mhw scan left the CLI): file:line, category, length; never the text; informs, never blocks
 ./mhw update [vX.Y.Z]  # fetch tags, check out the newest release (or the one given), install it
 ./mhw uninstall        # the same conversation: removes the admin layer (password once) and the user layer
@@ -415,7 +423,8 @@ user layer, `src/commands/install-user.js`; it was `global/install.sh` until
 [#503](https://github.com/tedeuxx/mhw/issues/503)) and `mhw install-admin` (the admin layer,
 `src/commands/install-admin.js`; it was `global/install-managed.sh` until
 [#496](https://github.com/tedeuxx/mhw/issues/496)) stay as the internals
-([#67](https://github.com/tedeuxx/mhw/issues/67)). Each takes its script's flags and exit codes, and runs on
+([#67](https://github.com/tedeuxx/mhw/issues/67)), with `mhw profile` (the profile compiler `install-user`
+runs before writing) and `mhw chrome-debugging` (the Chrome toggle it runs) since #596. Each takes its script's flags and exit codes, and runs on
 the node that runs mhw. The admin layer's prompt hook names that node by absolute path; on Homebrew or nvm it
 is owner-writable, which the owner accepted (#536); its lock is open, with three options, in
 [ADR-0050](docs/adr/0050-one-node-runtime.md): `mhw install-admin` names its ownership, and
@@ -471,7 +480,7 @@ mhw runs the same commands there as on macOS and Linux, with no Windows-native i
   submit under Git Bash; use WSL for that. There is no admin layer on Windows outside WSL. The windows CI
   job measures, on a Windows runner under Git Bash with a throwaway HOME and no agent harness installed:
   `install --yes --method` (the briefs, the deny floor, the allow list and the method written), `check`,
-  `status` (the three briefs counted) and `uninstall`. `verify` prints one `prompt hooks` line saying the
+  `status` (the three briefs counted) and `uninstall`. ~~`verify`~~ `check --verify` (since #596) prints one `prompt hooks` line saying the
   prompt-hook items do not apply there, with no `/hooks` step; that line is asserted, its other items are
   not. Not measured there: the model pins (the job runs with no overlay) and `update`.
 

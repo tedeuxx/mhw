@@ -358,5 +358,9 @@ journal of #550, after one `y` (*written and tested*, not installed).
   ([#606](https://github.com/tedeuxx/mhw/issues/606), [ADR-0055](docs/adr/0055-windows-through-wsl-or-git-bash.md)):*
   `mhw install-windows` is removed; Windows means WSL or Git Bash, running the same `mhw install`
   (under Git Bash, `install --method`, `check`, `status` and `uninstall` are *CI-tested* with no overlay and
-  no harness, and no fixed-pattern hook is registered; the model pins, `update` and `verify` are not
-  measured there; WSL is Linux, not measured).
+  no harness, and no fixed-pattern hook is registered; the model pins, `update` and ~~`verify`~~
+  `check --verify` (`mhw verify` until #596) are not measured there; WSL is Linux, not measured).
+  *Amended 2026-12-08 ([#596](https://github.com/tedeuxx/mhw/issues/596),
+  [ADR-0057](docs/adr/0057-the-cli-only-distributes-six-public-commands.md)):* the CLI is six public commands
+  (`install`, `update`, `uninstall`, `status`, `check`, `mcp`) and four documented internals; `mhw verify` is
+  `mhw check --verify`, the owner's ruling on #596. *Written and tested*; not installed.

@@ -9,7 +9,9 @@ The compiler is `mhw profile` (`src/commands/profile.js`, Node, `node:` modules 
 #470). ~~Requires Python 3.9 or later~~ *(struck 2026-11-19, #479: `global/profile/profile.py` was
 replaced by the Node command, which writes the same bytes; its golden transcripts are in
 `test/golden/S08/`.)* It needs node 26 or later, the version `package.json` names. CI runs the overlay
-check on macOS, Ubuntu and Windows.
+check on macOS, Ubuntu and Windows. Since #596 `mhw profile` is a documented internal
+([ADR-0057](../../docs/adr/0057-the-cli-only-distributes-six-public-commands.md)): `mhw install` runs its
+`check`, it is off the help and outside the public interface, and it still answers as below.
 
 ## Source and generated files
 

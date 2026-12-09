@@ -482,7 +482,7 @@ jobs:
   # the npm package installs; `mhw install --yes --method` writes the user layer (briefs, deny floor, allow
   # list, method) and registers no fixed-pattern hook, which its NOTE line says (the declared gap: hooks need
   # WSL there); check and status answer; uninstall removes what install wrote. Not measured: the model pins
-  # (no overlay here), update, verify (run, not asserted), an agent harness reading the files, the admin layer
+  # (no overlay here), update, check --verify (run, not asserted; mhw verify until #596), an agent harness reading the files, the admin layer
   # (macOS and Linux only), and any shell but Git Bash.
   windows:
     runs-on: windows-latest
@@ -565,9 +565,9 @@ jobs:
           printf '%s\n' "$st" | grep -q 'hooks registered: admin: none · user: none' || fail 'status: the hooks line'
           # check found the three briefs OK; status counts them across the mixed \ and / of a Windows node (lens S1 on PR #650).
           printf '%s\n' "$st" | grep -q 'brief: installed in 3/3 agent harnesses' || fail 'status: not brief installed in 3/3'
-          # verify with the same overlay choice as install; on a Windows node the prompt-hook items are one line and
+          # check --verify (mhw verify until #596) with the same overlay choice as install; on a Windows node the prompt-hook items are one line and
           # no MANUAL step sends anyone to /hooks (lens on PR #650). Its exit is reported, not asserted.
-          vf=$("$mhw" verify --overlay=none 2>&1); rc=$?
+          vf=$("$mhw" check --verify --overlay=none 2>&1); rc=$?
           printf '%s\n' "$vf"
           echo "verify exited $rc (reported, not asserted: it measures the harnesses on the runner)"
           printf '%s\n' "$vf" | grep -q '^CHECK   prompt hooks .*do not apply: install registers no fixed-pattern hook on Windows outside WSL' || fail 'verify: no prompt-hooks line'

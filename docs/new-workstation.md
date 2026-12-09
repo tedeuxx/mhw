@@ -82,7 +82,7 @@ is removed since [#590](https://github.com/tedeuxx/mhw/issues/590); there is not
 Save a sanitized handoff before applying active customization. After installation, open a new
 session in each affected harness; restart desktop applications when needed. Do not continue work
 in a session that still has the old configuration. Codex hook trust remains an owner action in
-`/hooks`. On macOS and Linux, `mhw verify` first measures what needs no person and prints the
+`/hooks`. ~~On macOS and Linux, `mhw verify`~~ `mhw check --verify` (`mhw verify` until #596) first measures what needs no person and prints the
 manual step for each item it cannot measure (#429). Then follow the disposable fresh-session canary in
 [ADR-0022](adr/0022-restart-after-active-customization-changes.md) before claiming enforcement.
 The macOS/Linux installer registers restart hooks for Claude Code and Codex. Kiro, Windows and
