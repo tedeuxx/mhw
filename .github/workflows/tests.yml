@@ -224,7 +224,7 @@ jobs:
         with:
           persist-credentials: false
       # Node 26, the engines.node floor (#472). The compiler is src/commands/profile.js (#479; `mhw profile`
-      # until #596, when it left the CLI and mhw install began to compile the overlay itself); its suite runs
+      # until #596, when it left the CLI; mhw install only checks the overlay and refuses a stale one); its suite runs
       # in the node job (npm test, test/profile/). This step is the byte-for-byte guard on all three OSes.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
