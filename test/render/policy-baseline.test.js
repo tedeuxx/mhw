@@ -3,7 +3,7 @@
 // public vendor tool rendered the same into Claude Code, Codex and Kiro. This suite holds that parity on
 // the file itself: each entry names "surfaces" explicitly, and its set is exactly those three. A server
 // that cannot run on one agent harness is either left out of the file or listed in EXCEPTIONS below, and
-// each exception must also be stated, by name, in ADR-0041's amendment of 2026-12-09.
+// EXCEPTIONS must equal the one `Exceptions:` line of ADR-0041's amendment of 2026-12-09.
 // It reads tracked files only; it renders nothing and touches no HOME. Line endings are normalised.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -44,13 +44,36 @@ test('every tracked baseline server is rendered to Claude Code, Codex and Kiro a
   assert.deepEqual(parityErrors(doc, EXCEPTIONS), []);
 });
 
-test('every exception is stated by name in ADR-0041\'s amendment of 2026-12-09', () => {
+/**
+ * The names on the amendment's one `Exceptions:` line: `none.` is the empty list, otherwise backticked
+ * names separated by commas. Throws when the line is missing, repeated or malformed.
+ * @param {string} section @returns {string[]}
+ */
+function statedExceptions(section) {
+  const lines = section.split('\n').map((l) => l.trim()).filter((l) => l.startsWith('Exceptions:'));
+  if (lines.length !== 1) throw new Error('expected one "Exceptions:" line, found ' + lines.length);
+  const rest = lines[0].slice('Exceptions:'.length).trim();
+  if (rest === 'none.') return [];
+  const m = /^(`[^`]+`(?:, `[^`]+`)*)\.$/.exec(rest);
+  if (!m) throw new Error('malformed "Exceptions:" line: ' + lines[0]);
+  return m[1].split(', ').map((x) => x.slice(1, -1));
+}
+
+test('the amendment\'s Exceptions line equals EXCEPTIONS, in both directions', () => {
   const adr = read('docs/adr/0041-mcp-active-set-native-switch-off-per-harness.md');
   const at = adr.indexOf(AMENDMENT);
   assert.ok(at >= 0, 'the amendment heading is missing');
   const next = adr.indexOf('\n## ', at + 1);
-  const section = adr.slice(at, next < 0 ? adr.length : next);
-  for (const name of Object.keys(EXCEPTIONS)) assert.ok(section.includes('`' + name + '`'), name + ' is not stated');
+  const stated = statedExceptions(adr.slice(at, next < 0 ? adr.length : next));
+  assert.deepEqual([...stated].sort(), Object.keys(EXCEPTIONS).sort());
+});
+
+test('the Exceptions line parser reads none, a list, and refuses a missing or malformed line', () => {
+  assert.deepEqual(statedExceptions('x\n  Exceptions: none.\n'), []);
+  assert.deepEqual(statedExceptions('Exceptions: `a`, `b-c`.'), ['a', 'b-c']);
+  assert.throws(() => statedExceptions('no line here'));
+  assert.throws(() => statedExceptions('Exceptions: none.\nExceptions: none.'));
+  assert.throws(() => statedExceptions('Exceptions: a, b'));
 });
 
 test('the parity rule refuses a missing surface, a fourth surface, an implicit default and a repeat', () => {

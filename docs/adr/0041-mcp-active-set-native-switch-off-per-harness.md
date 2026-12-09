@@ -356,14 +356,16 @@ as #628 asks; ADR-0058 and ADR-0059 settled the content, so this amendment makes
   (ADR-0038, ADR-0058). Today it holds one server: `chrome-devtools`, the browser, with
   `"surfaces": ["claude-code", "codex", "kiro"]`. Every entry names its surfaces explicitly and its set is
   exactly those three; `test/render/policy-baseline.test.js` holds that on the file. A public tool that
-  cannot run on one agent harness is left out of the file, or listed in that test's `EXCEPTIONS` and
-  stated by name, in backticks, in this section. **There is no exception today.**
+  cannot run on one agent harness is left out of the file, or listed in that test's `EXCEPTIONS` and on
+  the line below, which the test parses and compares with `EXCEPTIONS` in both directions:
+
+  Exceptions: none.
 - **The owner's own servers stay in his untracked overlay**, the local MCP definition and its
   `active_set`, as decision 1 already requires: under a declared set, every member is on in the three
   agent harnesses, and validation refuses a member whose `surfaces` leaves one out. Nothing about them
   enters the repository: not a name, a URL, a command or a credential.
 - **GitHub is not an MCP entry in either layer.** Under ADR-0060 its tool is the `gh` CLI, a prerequisite
-  (`global/prerequisites.json`), not a server; the GitHub MCP server leaves the active set.
+  (`global/prerequisites.json`), not a server; the GitHub MCP server is to leave the active set.
 
 **Kiro's set, read for #628 on 2026-12-09.** One read-only `jq` over `~/.kiro/settings/mcp.json` on the
 reference machine, printing keys, the `disabled` flag and field names, never values. Evidence level:
@@ -373,29 +375,50 @@ the decisions of 2/4 to 4/4:
 
 - the GitHub server is on, and ADR-0060 turns it off once the owner acts;
 - the browser copy differs from the policy's command and arguments (a boolean comparison, values not
-  printed): the reference machine has not installed the release that renders the policy server to Kiro
-  (ADR-0058);
+  printed). The policy render to Kiro ([#626](https://github.com/tedeuxx/mhw/issues/626), ADR-0058) is
+  in no release yet: the newest tag, v10.1.1, renders the policy server to Claude Code only. So that copy
+  was not written by the policy render. mhw's own manifest on the reference machine (read for one
+  membership, no values) records it as written by the render of his local definition, which ADR-0058's
+  owner action covers: make the local copy match the policy's, or drop `codex` and `kiro` from that
+  entry's `surfaces`, then `mhw mcp render`. A copy written by hand instead, which no manifest records,
+  is refused: measured by the `agents-lead` lens on #628's pull request, in a throwaway HOME,
+  `mhw mcp render --policy --mode=check` printed `REFUSE` and exited 3, and `mhw install` refuses the
+  same way, until the entry is removed;
 - the spreadsheet capability that ADR-0059 keeps on a local server has no server in Kiro, so parity there
-  is missing.
+  is missing;
+- the video capability is matched to no decision of 2/4 to 4/4 (ADR-0058, ADR-0059 and ADR-0060 do not
+  name it). It is the owner's own server: under a declared set it is turned off unless he makes it a
+  member, on the three surfaces.
 
-All three are owner acts in his overlay and a fresh `mhw install`, named on the verdict's `owner-check:`
-line, not tracked changes.
+All four are owner acts in his overlay and a fresh `mhw install` of a release that contains #626, named
+on the verdict's `owner-check:` line, not tracked changes.
 
 **The cloud, stated rather than implied.** User MCP configuration does not reach a Claude Code cloud
 session (#597), and `chrome-devtools` attaches to the owner's running Chrome (#224), which a cloud VM does
-not have. So **no MCP server of the baseline reaches a cloud environment.** What reaches one is `gh`,
+not have. So, derived from those two facts and not measured in a cloud session, **no MCP server of the
+baseline reaches a cloud environment.** What reaches one is `gh`,
 installed and authenticated by the cloud setup script; that is #581's to build and to verify in its
 canary, and this amendment verifies nothing in the cloud. Codex and Kiro cloud environments were not
 read.
 
-**What checks what.** `mhw mcp render --check` reports drift between the local definition and mhw's
-managed blocks, which is parity of what the overlay renders. Only
-`mhw mcp render --active --mode=check` sees a server outside the set, such as a hand-configured GitHub
-server (measured on #625's pull request, ADR-0060). Both are the owner's to run in a fresh session.
+**What checks what.** Three checks, each seeing something the others do not:
+
+- `mhw mcp render --check` confirms that the servers mhw rendered match the local definition. It does
+  not check cross-harness parity: without `active_set`, a server on two surfaces passes (measured by the
+  `agents-lead` lens on #628's pull request).
+- `mhw mcp render --policy --mode=check` is the only one that sees the tracked baseline in each agent
+  harness. A copy of a policy server that mhw did not write is refused there (`REFUSE`, exit 3), while
+  `--check` reports OK and `--active` says nothing, because a policy name counts as inside the set
+  (measured by the same lens). Pass: no `DRIFT` and no `REFUSE` line.
+- `mhw mcp render --active --mode=check` is the only one that sees a server outside the set, such as a
+  hand-configured GitHub server (measured on #625's pull request, ADR-0060). Pass: no `DRIFT` line, and
+  no line carrying `MCP active set: not declared`.
+
+All three are the owner's to run in a fresh session, after installing a release that contains #626.
 
 Evidence: the baseline parity is written and tested (`test/render/policy-baseline.test.js`). The Kiro
 reading is a configuration read. Parity on the reference machine is **not** measured: it needs the
-owner's overlay acts, `mhw install` and the two checks above.
+owner's overlay acts, `mhw install` and the three checks above.
 
 ## Links
 
