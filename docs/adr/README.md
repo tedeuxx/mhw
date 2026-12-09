@@ -176,4 +176,5 @@ Each is raised one at a time, when a slice reaches it.
 | [0060](0060-one-tool-per-capability-github-through-gh-only.md) | One tool per capability; GitHub only through `gh` | proposed |
 | [0061](0061-the-plugin-is-a-mirror-of-the-method.md) | The method's agent briefs name tadeumendonca-skills as its plugin-form mirror, and the evidence their old notice carried lives here | accepted |
 | [0062](0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md) | The model-graded skills eval runs locally before the release candidate, and only informs | proposed |
+| [0064](0064-site-analytics-read-through-a-keychain-launched-read-only-server.md) | Site analytics are read through a read-only MCP server the Keychain launcher starts | proposed |
 <!-- adr-index:end -->

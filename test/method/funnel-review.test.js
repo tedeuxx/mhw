@@ -123,3 +123,22 @@ test('candidate queue: the templates hold no column-0 candidate; the published s
   const pub = "grep -nE '" + sel + "' docs/funnel-review/*.md";
   for (const doc of [RITE, PLANNING]) assert.ok(read(doc).includes(pub), path.relative(ROOT, doc) + ' does not publish the selector verbatim');
 });
+
+test('the analytics credential route (#443): the check, the blocker by name, no browser fallback, the parity run', async () => {
+  const { KEY_ITEM, KEY_VAR, TOOL } = await import('../../src/mcp/analytics-read.js');
+  // The Keychain item and the tool are spelled as the server spells them.
+  assert.ok(flat.includes('the item `' + KEY_ITEM + '`'), 'the route section names another Keychain item');
+  assert.ok(flat.includes('**Since mhw#443, the site\'s own analytics have a credential route, and the browser is not used for them.**'));
+  assert.ok(flat.includes('~~**The harness holds no credential of its own and will not.**~~'));
+  for (const s of ['**The site\'s analytics (`ga4`, `site`): the `' + TOOL + '` tool.**',
+    '**both are a blocker raised to the owner by name, never a silent skip**',
+    'naming `' + KEY_VAR + '` and its source. Name both in the blocker;',
+    '**the call returns an error starting with `BLOCKER`**',
+    '**Do not fall back to the browser for these surfaces**',
+    '**The first run with the credential is a parity run, once.**',
+    'say in every report that the credential route is not yet calibrated against the browser',
+    '**The post metrics stay on the browser route** (`linkedin`)',
+    '**through `run_report` since mhw#443, never the browser**']) {
+    assert.ok(flat.includes(s), s);
+  }
+});

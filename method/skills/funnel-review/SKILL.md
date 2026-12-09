@@ -126,7 +126,11 @@ nothing* still counts, and a `FUNNEL-REVIEW-NOT-COLLECTED` report still does not
 reports and dispatches nothing, and it runs only when a session runs it. It decides no interval
 either: it prints a date, and nothing in this method says how old is too old.
 
-## The route is the owner's own authenticated browser — and there is no credential
+## The route: a read-only credential for the site's analytics, the browser for the post metrics (#443)
+
+*(This heading read "The route is the owner's own authenticated browser — and there is no credential"
+until mhw#443. Both halves changed for the site's own analytics; the browser half stands for the post
+metrics.)*
 
 **Owner ruling, 2026-09-10, verbatim:**
 
@@ -138,12 +142,30 @@ in Chrome off under a declared MCP active set: mhw ADR-0058. The quote stays as 
 table below carries the change.)*
 
 He was offered two routes — an attended fetch he drives by hand, or a read credential held by the
-harness — and took neither. **The harness holds no credential of its own and will not.** ~~Claude in
+harness — and took neither. ~~**The harness holds no credential of its own and will not.**~~ *(Struck
+2026-12-09, mhw#443: the owner reversed it on 2026-12-05, below.)* ~~Claude in
 Chrome drives a session that is already authenticated as him; nothing is stored and nothing is
 granted to this plugin.~~ The host's authenticated-browser capability drives a browser session that
 is already authenticated as him; nothing is stored and nothing is granted to this method. The
 examination a harness-held credential would have owed is therefore **not owed**, because there is no
 credential surface to examine.
+
+**Since mhw#443, the site's own analytics have a credential route, and the browser is not used for
+them.** The owner, 2026-11-07 (translated): *"can't we generate a GA token so you no longer need to
+scrape the screen with chrome devtools in some of the loop's rites?"*; and on 2026-12-05 he chose the
+credential, *"Service account Viewer"*: a Google Cloud service account holding only the Viewer role on
+the analytics property, its key in the login Keychain as the item
+`mcp.google-analytics.GA_SERVICE_ACCOUNT_KEY`. mhw ADR-0064 (proposed) records the read
+path: a read-only MCP server, `analytics-read` in mhw, that the Keychain launcher starts with that key,
+and that exposes one tool, `run_report`, over the analytics Data API with the read-only scope.
+
+- **Its surfaces are `ga4` and `site`.** Everything this rite reads there (sessions, the acquisition
+  split, landing pages, funnel events, per piece × per language) goes through `run_report`.
+- **The post metrics stay on the browser route** (`linkedin`); this credential does not reach them.
+- **The credential, not a permission rule, bounds the act.** It cannot write; no deny rule sees an MCP
+  tool call.
+- **Creating the account, granting the Viewer role and moving its key into the Keychain are the
+  owner's acts.** No key value enters this rite, its collection file or any report.
 
 **The route is a capability, not a product.** His 2026-09-10 sentence names the carrier of the host
 he was on. His ruling of 2026-09-30
@@ -229,6 +251,35 @@ driver had been dispatched** (`docs/funnel-review/sprint-02.md`,
 onto #473 and incorporated by the owner — *«pode incorpora-los e estima-los»*, 2026-09-24). So the
 context that is about to run this rite checks the route **first**, and a dispatch that can only write
 the not-collected literal is not made.
+
+**Two routes are checked, one per kind of surface (mhw#443).**
+
+**The site's analytics (`ga4`, `site`): the `run_report` tool.** The check is one call for the period,
+metric `sessions`, no dimension. **It passes when the call returns a report** (a `rowCount`, zero
+included); the rite then reads every `ga4`/`site` figure through the same tool. It fails in one of two
+ways, and **both are a blocker raised to the owner by name, never a silent skip** (#443, as #131
+requires):
+
+- **the tool is absent from the session**: the launcher refused to start the server, which it does
+  when the Keychain item `mcp.google-analytics.GA_SERVICE_ACCOUNT_KEY` is missing or empty, naming
+  `GA_SERVICE_ACCOUNT_KEY` and its source. Name both in the blocker;
+- **the call returns an error starting with `BLOCKER`**: the credential was refused, is unusable, or
+  the property is not declared. Quote that one line; it names the credential and the HTTP status and
+  never a value.
+
+On either, ask the owner the step-0 picker below with **Connect** reading **Store the analytics
+credential** (`mcp.google-analytics.GA_SERVICE_ACCOUNT_KEY`, then a fresh session). **Do not fall back to
+the browser for these surfaces**: that is the route mhw#443 retired for them. *Skip* and *I fill* keep
+their consequences.
+
+**The first run with the credential is a parity run, once.** Read one period's `ga4` figures through
+`run_report` and the same figures through the browser, and record both in the report with their
+sources. They must agree; a difference is the run's first finding, and the browser figure is not
+carried into the collection file. No parity run is recorded yet (#443, criterion 3), so until one is,
+say in every report that the credential route is not yet calibrated against the browser.
+
+**The post metrics (`linkedin`): the browser route below.** The table and the picker that follow apply
+to it unchanged.
 
 **Stated per host, because the route is a property of the host and not of this rite.** ~~*"Claude in
 Chrome"* is one host's name for it; it does not exist on the other.~~ Each host carries the
@@ -352,7 +403,9 @@ and say in the collection file what could not be split.
 Read, for the period:
 
 - **the site's own analytics** — sessions, the acquisition split, the landing pages, and every funnel
-  event the site declares. Read the event names out of the consuming repository rather than typing a
+  event the site declares, **through `run_report` since mhw#443, never the browser** (step 0). Declare
+  that route in the provenance: `collected: yes <date> run_report` (`run_report+browser` when the post
+  metrics were read too). Read the event names out of the consuming repository rather than typing a
   list here: a list rots, and the declared set is in that repo's own analytics module;
 - **every per-piece read and engagement figure, per piece × per language**, using the per-piece and
   per-language dimensions the consuming repository declares. Group editions by the key that repository
