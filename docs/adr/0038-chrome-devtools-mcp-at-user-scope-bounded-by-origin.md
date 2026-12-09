@@ -103,8 +103,8 @@ Option 1.
 
 - **Definition.** `global/mcp/policy-servers.json`, tracked, in the ADR-0017 schema. The renderer
   refuses a policy server that names a secret, one without an explicit `surfaces` list, ~~and one for
-  Codex~~. One server: `chrome-devtools`, surface `claude-code` *(since 2026-12-08, ADR-0058: surfaces
-  `claude-code`, `codex` and `kiro`, and Codex is a policy surface; see the amendment of that date)*.
+  Codex~~. One server: `chrome-devtools`, ~~surface `claude-code`~~ surfaces `claude-code`, `codex` and
+  `kiro` since 2026-12-08 (ADR-0058; see the amendment of that date).
 - **Package and posture.** `chrome-devtools-mcp@1.8.0`, pinned to that exact version (the version the
   plugin ran and `product-lead`'s excluded-tool list was written against; the registry's latest on
   2026-10-13 is 1.10.1). It is fetched by `npx --ignore-scripts -y`: install scripts do not run, and
@@ -591,7 +591,9 @@ The owner made `chrome-devtools` the one browser tool on 2026-12-05 ([#626](http
 - **Codex.** The policy servers get a managed block of their own in `config.toml`
   (`# >>> managed-by: … (policy mcp servers)`), edited in place and put above the local definition's
   block, so neither render moves the other's lines. A policy server the local block still holds, a hand
-  table of the same name and damaged markers are refused, exit 3, and the file is left untouched.
+  table of the same name and damaged markers are refused, exit 3, and the file is left untouched; the
+  first names its fix (match the local copy, or leave `codex` and `kiro` out of its `surfaces`, then
+  `mhw mcp render`, then `mhw install`).
 - **Kiro.** The JSON route of `~/.claude.json`. A copy the local definition's render wrote there earlier
   (recorded in the manifest) is replaced by the policy's: on a surface the policy names, the name is the
   policy's (the 2026-10-26 amendment). A copy nobody recorded is still refused.

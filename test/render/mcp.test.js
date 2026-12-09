@@ -1139,6 +1139,28 @@ group('the policy servers (ADR-0038)', () => {
     assert.match(p.stderr, /not written by mhw/);
   });
 
+  test('Codex: a differing local copy on codex and kiro is ended by the fix the refusal names, not by a render alone', { skip: !POSIX && 'not rendered on Windows' }, () => {
+    const h = mkHome('home-policy-codex-loop');
+    const cfg = targets(h).codex;
+    const isolated = policyCopy({ args: ['-c', 'exec npx --ignore-scripts -y chrome-devtools-mcp@1.8.0 --isolated'], surfaces: ['codex', 'kiro'] });
+    writeSource(h, sourceDoc({ 'chrome-devtools': isolated }));
+    // An earlier release rendered the local copy into the local block, before the policy named Codex.
+    const ps = M.get(M.loadPolicy(), 'servers').get('chrome-devtools');
+    put(cfg, M.tomlBlock(M.dict([['chrome-devtools', M.entry('codex', isolated, null)]]), 'release: x; commit: y'));
+    let p = policy(h, 'install');
+    assert.equal(p.code, 3);
+    assert.ok(p.stderr.includes("Make the local copy match the policy's, or leave codex, kiro out of its"), p.stderr);
+    // A render alone does not end it: the differing copy is refused and kept.
+    assert.equal(run(h, ['--surfaces=codex']).code, 3);
+    assert.equal(policy(h, 'install').code, 3);
+    // The named fix does.
+    writeSource(h, sourceDoc({ 'chrome-devtools': { ...isolated, surfaces: ['claude-desktop'] } }));
+    assert.equal(run(h, ['--surfaces=codex']).code, 0);
+    p = policy(h, 'install');
+    assert.equal(p.code, 0, p.all);
+    assert.deepEqual(plain(tload(cfg).mcp_servers['chrome-devtools']), plain(M.entry('codex', ps, null)));
+  });
+
   test('Codex: a new policy block goes above an existing local block', { skip: !POSIX && 'not rendered on Windows' }, () => {
     const h = mkHome('home-policy-codex-above');
     const cfg = targets(h).codex;
@@ -1160,7 +1182,7 @@ group('the policy servers (ADR-0038)', () => {
     let seed = read(cfg);
     let p = policy(h, 'install');
     assert.equal(p.code, 3);
-    assert.match(p.stderr, /in the local MCP definition's managed block too.*Run mhw mcp render/);
+    assert.ok(p.stderr.includes("Make the local copy match the policy's, or leave codex, kiro out of its \"surfaces\" (the policy renders it there), then run mhw mcp render, then re-run mhw install"), p.stderr);
     assert.equal(read(cfg), seed);
     put(cfg, '[mcp_servers.chrome-devtools]\ncommand = "npx"\n');
     seed = read(cfg);

@@ -38,7 +38,7 @@ import { PyOSError } from '../render/kiro-permissions.js';
 import {
   Refuse, SURFACES, MANIFEST_KEYS, BLOCK_BEGIN_PREFIX, BLOCK_END, ACTIVE_BACKUP, BROWSER_TOOL, BROWSER_WITHDRAWN, isD, get, pyEq, home, surfaceTarget,
   defaultSource, manifestPath, loadManifestDoc, writeManifest, provenance, atomicWrite, looksLikeCredentialValue,
-  committable, loadSource, activeFacts, tomlLoads, splitKeep, readText, readJson, entries, keysOf, has, dict,
+  committable, loadSource, activeFacts, withdrawnLine, tomlLoads, splitKeep, readText, readJson, entries, keysOf, has, dict,
   deepCopyTree, exists, isDir, clsOf, msgOf, truthy,
 } from '../render/mcp.js';
 
@@ -995,6 +995,8 @@ export function loadSet(mode, source, ctx) {
     return new ActiveSet(facts(null, ctx));
   }
   const f = facts(p, ctx);
+  const left = /** @type {string[]} */ (f.get('withdrawn'));
+  if (left.length && mode !== 'connect') ctx.out(withdrawnLine(left, ' ' + TAG));
   if (!f.get('declared')) ctx.out('SKIP    MCP active set: not declared in ' + p + ' (no "active_set"), so nothing is turned off ' + TAG + '\n');
   return new ActiveSet(f);
 }

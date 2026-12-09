@@ -741,10 +741,6 @@ export function validate(doc, platform, covered = new Map()) {
       }
     }
     if (truthy(secrets) && platform === 'win32') errs.push(where + ': secrets are not supported on Windows (the launcher is not rendered there)');
-    if (has(doc, 'active_set') && BROWSER_WITHDRAWN.includes(name)) {
-      errs.push(where + ': a browser tool withdrawn by ADR-0058 (' + BROWSER_TOOL + ' is the one browser tool), so the active set '
-        + 'may not name it; remove it from "servers"');
-    }
     if (has(doc, 'active_set') && Array.isArray(surfaces)
       && PARITY.some((x) => !surfaces.some((y) => pyEq(y, x)) && !(covered.get(name) || new Set()).has(x))) {
       errs.push(where + ': the active set is on in Claude Code, Codex and Kiro alike (Issue #219, parity), so '
@@ -926,6 +922,27 @@ export function entry(surface, server, launcher) {
 
 /** @param {Dict} s */
 const serverSurfaces = (s) => get(s, 'surfaces', [...SURFACES]);
+
+/**
+ * ADR-0058: under a declared active set, the browser tools other than chrome-devtools are left out of the
+ * local definition, so they are neither rendered nor kept on; the rest renders. Without an active set the
+ * definition is returned as it is. -> [the definition to use, the names left out].
+ * @param {Map<string, any>} doc @returns {[Map<string, any>, string[]]}
+ */
+export function withoutWithdrawn(doc) {
+  if (!has(doc, 'active_set')) return [doc, []];
+  const servers = get(doc, 'servers');
+  const left = BROWSER_WITHDRAWN.filter((n) => has(servers, n));
+  if (!left.length) return [doc, []];
+  const next = dict(entries(doc));
+  next.set('servers', dict(entries(servers).filter(([n]) => !left.includes(n))));
+  return [next, left];
+}
+
+/** The REPORT line for the names withoutWithdrawn left out. @param {string[]} left @param {string} tail */
+export const withdrawnLine = (left, tail) => 'REPORT  ' + left.join(', ') + ': browser tool(s) ADR-0058 withdrew (' + BROWSER_TOOL
+  + ' is the one browser tool), named in a definition that declares an active set: not rendered, and turned off where '
+  + 'configured; the other servers are rendered' + tail + '\n';
 
 /** name -> entry for the servers this surface carries. @param {Dict} doc @param {string} surface @param {[string, string] | null} launcher */
 export function desired(doc, surface, launcher) {
@@ -1492,11 +1509,12 @@ export function render(mode, source, surfaces, adopt, ctx) {
     throw new Refuse(2, source + ' is inside a git work tree and not ignored, so it could be committed. The definition '
       + 'lives only in the untracked local overlay');
   }
-  const doc = loadSource(source, ctx);
+  const [doc, withdrawn] = withoutWithdrawn(/** @type {Map<string, any>} */ (loadSource(source, ctx)));
   const policyDoc = loadPolicy();
   const covered = policySurfaces(policyDoc);
   const stamp = provenance(ctx);
   ctx.out('SOURCE  ' + stamp + '\n');
+  if (withdrawn.length) ctx.out(withdrawnLine(withdrawn, ''));
   const managed = lists(get(loadManifestDoc(ctx), 'surfaces', dict()));
   const stamps = loadStamps(ctx);
   const run = new Run(mode, adopt, stamp, ctx);
@@ -1649,7 +1667,8 @@ export function policyCodexPlan(cfg, want) {
     const both = [...want.keys()].filter((n) => isD(inLocal) && has(inLocal, n));
     if (both.length) {
       return 'server(s) ' + both.join(', ') + " are in the local MCP definition's managed block too, and Codex refuses a duplicate "
-        + 'table. Run mhw mcp render, which now leaves them to the policy servers, then re-run; nothing was written';
+        + "table; nothing was written. Make the local copy match the policy's, or leave codex, kiro out of its \"surfaces\" "
+        + '(the policy renders it there), then run mhw mcp render, then re-run mhw install';
     }
   }
   try {
@@ -1932,10 +1951,11 @@ export function scan(surfaces, ctx) {
 
 /**
  * The facts the active set (src/commands/mcp-active.js) reads: the definition and the policy servers read
- * and checked here, and the entries each harness renders. doc null: no definition, or uninstall.
- * @param {Map<string, any> | null} doc @param {Ctx} ctx
+ * and checked here, and the entries each harness renders. rawDoc null: no definition, or uninstall. Under an active set, the withdrawn browser tools are left out (ADR-0058).
+ * @param {Map<string, any> | null} rawDoc @param {Ctx} ctx
  */
-export function activeFacts(doc, ctx) {
+export function activeFacts(rawDoc, ctx) {
+  const [doc, withdrawn] = rawDoc === null ? [null, []] : withoutWithdrawn(/** @type {Map<string, any>} */ (rawDoc));
   const declared = doc !== null && has(doc, 'active_set');
   const policyDoc = loadPolicy();
   const policy = get(policyDoc, 'servers');
@@ -1946,6 +1966,7 @@ export function activeFacts(doc, ctx) {
   const facts = dict();
   facts.set('defined', doc !== null);
   facts.set('declared', declared);
+  facts.set('withdrawn', withdrawn);
   facts.set('servers', declared ? keysOf(get(doc, 'servers')) : []);
   facts.set('on', sorted(entries(connectors).filter(([, v]) => v === 'on').map(([n]) => n)));
   facts.set('off', sorted(entries(connectors).filter(([, v]) => v === 'off').map(([n]) => n)));

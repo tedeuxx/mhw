@@ -152,7 +152,7 @@ restarts a session. The owner's local MCP definition is his to edit, never the l
 line, carrying the act and where to act:
 
 ```
-SWEEP-BROWSER-UNREADY — make the chrome-devtools copy in your local MCP definition match the policy server's command and args (global/mcp/policy-servers.json), run mhw install, start a fresh session, rerun /sprint-review: https://github.com/tedeuxx/mhw/issues/224
+SWEEP-BROWSER-UNREADY — make the chrome-devtools copy in your local MCP definition match the policy server's command and args (global/mcp/policy-servers.json), run mhw mcp render, run mhw install, start a fresh session, rerun /sprint-review: https://github.com/tedeuxx/mhw/issues/224
 ```
 
 ~~On Claude Code, where the policy renders the server, the first act is a no-op when the local

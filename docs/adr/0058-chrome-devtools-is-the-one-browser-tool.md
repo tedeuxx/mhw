@@ -3,8 +3,8 @@
 - **Status:** proposed. The decision is the owner's
   ([#626, 2026-12-05](https://github.com/tedeuxx/mhw/issues/626#issuecomment-7436161827)); this record of
   it waits for his ratification.
-- **Deciders:** the owner, answering the intake question on #626 with *"Só chrome-devtools"* (translated:
-  "Only chrome-devtools"), under the rule he ratified on
+- **Deciders:** the owner, answering the intake question on #626 with *"Só chrome-devtools"* ("Only
+  chrome-devtools"), under the rule he ratified on
   [#625](https://github.com/tedeuxx/mhw/issues/625#issuecomment-7436147965) the same day; written by the
   developer lane for #626
 - **Date:** 2026-12-08
@@ -16,7 +16,7 @@
 
 ## Context and problem
 
-The owner's ask on #597 (2026-11-23, translated): one tool per capability, the one that works the same in
+The owner's ask on #597 (2026-11-23, summarised): one tool per capability, the one that works the same in
 Claude Code, Codex and Kiro. He ratified that rule on #625. #597 found three browser tools on this
 workstation:
 
@@ -79,8 +79,10 @@ needs his installed `config.toml`, which this slice does not read. The decision 
   `# >>> managed-by: … (policy mcp servers)` and `# <<< managed-by: … (policy mcp servers)`. It is edited
   in place, and a new one is put just above the local block, so the local block stays last and
   `mhw mcp render --check` does not read the policy's write as drift. A policy server still in the local
-  block is refused by name, exit 3, with the fix: run `mhw mcp render`, which leaves it to the policy
-  (Codex refuses a config that holds one table twice). A hand table of the same name, and damaged
+  block is refused by name, exit 3 (Codex refuses a config that holds one table twice), and the message
+  names the fix: make the local copy match the policy's, or leave `codex` and `kiro` out of its
+  `surfaces`, then run `mhw mcp render`, then `mhw install` again. A render alone does not end it when the
+  local copy differs: the local render refuses that copy and keeps it in its block (tested). A hand table of the same name, and damaged
   markers, are refused the same way. Every edit is proved by a parse before it is written.
 
 **An owner action comes first on his machine.** If his local MCP definition lists `chrome-devtools` on
@@ -103,8 +105,11 @@ ADR-0041, decision 2, is amended: only `node_repl` stays exempt. The browser too
 | Kiro | `"disabled": true` where `mcp.json` names it | the same | documented, not probed |
 | Claude desktop app | report only (ADR-0041) | report only | stated limit |
 
-- **A declared set may not name them.** The local definition is refused (exit 2) when `active_set` is
-  declared and `servers` names `claude-in-chrome` or `computer-use`. Without `active_set` it may.
+- **A declared set that names them still validates.** When `active_set` is declared and `servers` names
+  `claude-in-chrome` or `computer-use`, both renders (`mhw mcp render` and `--active`) print one `REPORT`
+  line naming them, leave them out (not rendered, not a set member, so turned off where configured) and
+  render the rest, exit 0. Nothing that validated before stops validating. Without `active_set` the
+  definition renders them as before.
 - **`mhw mcp render --active --mode=check`** (and so `mhw status`) prints one `NOTE` line per agent
   harness where a withdrawn tool stands, with its state (`off`, or `on, install …`) and the evidence
   level above. The Claude Code line is always printed under a declared set, since the server is built
@@ -135,8 +140,12 @@ records are struck, not rewritten.
   touched.
 - **The funnel review's measured route is given up.** The one authenticated read in this method went
   through Claude in Chrome. `chrome-devtools` attaches to the same logged-in Chrome (#224), but no read of
-  an analytics surface through it is recorded. Until one is, the funnel review treats the route as not
-  reachable on every host.
+  an analytics surface through it is recorded. The funnel review's step 0 is now that read: it passes
+  when it reads the surface's content, and asks the owner otherwise.
+- **On Codex, `product-lead`'s read-only exclusions are an instruction only.** Its brief excludes the
+  input-carrying `chrome-devtools` tools natively in Claude Code and Kiro; Codex custom agents carry no
+  tool list, so there the exclusion is a sentence. Rendering the server to Codex widens what a Codex
+  session can do in the owner's logged-in Chrome, by his decision.
 - **Codex runs the server inside its sandbox.** Whether `--autoConnect` reaches the owner's Chrome from
   there is not measured.
 - **The canary is not run.** The Issue's check (a page opened and its title read, in a fresh session of
@@ -149,7 +158,7 @@ records are struck, not rewritten.
 | --- | --- |
 | The policy renders `chrome-devtools` to Claude Code, Codex and Kiro; the Codex block is edited in place, kept above the local block, refused when the local block or a hand table holds the name | written and tested in throwaway homes (`test/render/mcp.test.js`, group "the policy servers (ADR-0038)") |
 | Codex parses the two blocks together | probed: `codex mcp list --json` on codex-cli 0.163.0, in a throwaway `CODEX_HOME`, lists the policy's `chrome-devtools` beside the local servers (same file, group "the real Codex binary") |
-| `claude-in-chrome` denied under a declared set, none without; `computer-use` and Kiro's `claude-in-chrome` turned off; uninstall restores; a declared set naming one is refused | written and tested (`test/mcp/active.test.js`) |
+| `claude-in-chrome` denied under a declared set, none without; `computer-use` and Kiro's `claude-in-chrome` turned off; uninstall restores; a declared set naming one validates, leaves it out with a `REPORT` line and renders the rest | written and tested (`test/mcp/active.test.js`) |
 | Any of it installed, loaded or enforced on the reference machine | **not**: needs his `mhw install`, a fresh session and the canary |
 
 The parity goldens of S13 and S14 (`test/golden/`) were recorded from the deleted Python originals against

@@ -96,8 +96,8 @@ The set is the `servers` of the local definition, `active_set` opts in, and the 
   a default that already meets the decision needs no second switch.
 - **The policy servers** ([ADR-0038](0038-chrome-devtools-mcp-at-user-scope-bounded-by-origin.md)) are
   never treated as outside the set on the surfaces they name, ~~and they are not part of parity:~~ and a
-  policy server the local definition does not name is not part of parity: they are tracked, not the owner's, and `chrome-devtools` is Claude Code only by that record *(Codex and
-Kiro too since ADR-0058)*. *Amended 2026-10-26:* a policy server the local definition also
+  policy server the local definition does not name is not part of parity: they are tracked, not the owner's, and ~~`chrome-devtools` is Claude Code only by that record~~
+  `chrome-devtools` is on Claude Code, Codex and Kiro by that record since ADR-0058. *Amended 2026-10-26:* a policy server the local definition also
   names is a set member, extended to the other surfaces by the local copy, and the policy's surfaces
   count towards its parity (amendment below).
 - **claude.ai connectors** are declared by display name, `on` (in the set) or `off` (denied). A
@@ -310,8 +310,10 @@ set:
   the server); not probed in a signed-in session.
 - **`computer-use`**, and `claude-in-chrome` where Codex or Kiro configures it, are turned off by the
   switches above. `computer-use` was never on the exempt list, so where it was configured outside the set
-  this already happened.
-- **A declared set may not name either** (exit 2); a definition without `active_set` may.
+  the code already turned it off.
+- **A declared set that names either still validates**: both renders print a `REPORT` line, leave the
+  name out (not rendered, not a set member) and render the rest. Without `active_set` it renders as
+  before.
 - **`--mode=check` prints one `NOTE` line per agent harness** where a withdrawn tool stands, with its
   state and evidence level; `mhw status` shows it with the other active-set lines.
 

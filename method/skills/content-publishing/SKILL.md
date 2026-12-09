@@ -725,7 +725,8 @@ reversed is worse than no rule — it reads as a live constraint.
    observes an extension act at all**, and in this method no hook runs (#61). A tool list names tools;
    a browser-extension act is not one of them. *(Amended 2026-12-08, mhw#626: the posts that ran are
    described above as they ran. Since mhw ADR-0058 the route is the `chrome-devtools` server, attached
-   to the owner's own Chrome and its logins, and Claude in Chrome is switched off. A post is now an MCP
+   to the owner's own Chrome and its logins, and Claude Code's built-in Claude in Chrome server is switched
+   off under a declared MCP active set (mhw ADR-0058). A post is now an MCP
    tool call, which the agent harness's tool list and permission layer see; that is visibility, not
    containment, and point 3 is unchanged: nothing refuses a bad post.)*
 

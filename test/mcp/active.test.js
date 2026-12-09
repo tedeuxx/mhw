@@ -302,7 +302,7 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
     assert.deepEqual(jload(path.join(h, '.claude', 'settings.json')).deniedMcpServers, []);
   });
 
-  test('ADR-0058: an undeclared set denies nothing, and a declared set may not name a withdrawn browser tool', () => {
+  test('ADR-0058: an undeclared set denies nothing; a declared set naming a withdrawn browser tool still validates, leaves it out and renders the rest', () => {
     const h = mkHome('home-active-browser-undeclared');
     writeSource(h, { version: 1, servers: { 'set-a': { command: '/bin/echo' } } });
     putJson(targets(h)['claude-code'], { mcpServers: {} });
@@ -311,13 +311,30 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
     assert.ok(!p.stdout.includes('claude-in-chrome'));
     assert.ok(!fs.existsSync(path.join(h, '.claude', 'settings.json')));
     for (const name of ['computer-use', 'claude-in-chrome']) {
-      writeSource(h, { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/echo' }, [name]: { command: '/bin/echo' } } });
-      p = active(h, 'check');
-      assert.equal(p.code, 2, p.all);
-      assert.ok(p.stderr.includes("server '" + name + "': a browser tool withdrawn by ADR-0058 (chrome-devtools is the one browser tool)"), p.stderr);
+      const hn = mkHome('home-active-browser-named-' + name);
+      writeSource(hn, { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/echo' }, [name]: { command: '/bin/echo' } } });
+      const line = 'REPORT  ' + name + ': browser tool(s) ADR-0058 withdrew (chrome-devtools is the one browser tool), named in a definition that declares an active set: not rendered';
+      // The local render: exit 0, the REPORT line, set-a rendered, the withdrawn name nowhere.
+      p = run(hn, []);
+      assert.equal(p.code, 0, p.all);
+      assert.ok(p.stdout.includes(line), p.stdout);
+      assert.ok('set-a' in tload(targets(hn).codex).mcp_servers);
+      assert.ok(!(name in tload(targets(hn).codex).mcp_servers));
+      assert.ok('set-a' in jload(targets(hn).kiro).mcpServers);
+      assert.ok(!(name in jload(targets(hn).kiro).mcpServers));
+      // The active set: exit 0 once installed, the REPORT line, and the name is not a set member (so it is turned off where configured).
+      putJson(targets(hn).kiro, { mcpServers: { ...jload(targets(hn).kiro).mcpServers, [name]: { command: '/bin/echo' } } });
+      p = active(hn, 'install');
+      assert.equal(p.code, 0, p.all);
+      assert.ok(p.stdout.includes(line), p.stdout);
+      assert.equal(jload(targets(hn).kiro).mcpServers[name].disabled, true, name + ' is turned off, not kept on');
+      assert.equal(active(hn, 'check').code, 0);
     }
     writeSource(h, { version: 1, servers: { 'computer-use': { command: '/bin/echo' } } });
-    assert.equal(run(h, ['--dry-run']).code, 0, 'without an active set the definition may still name it');
+    p = run(h, []);
+    assert.equal(p.code, 0, 'without an active set the definition may still name it, and it renders');
+    assert.ok(!p.stdout.includes('REPORT  computer-use'));
+    assert.ok('computer-use' in jload(targets(h).kiro).mcpServers);
   });
 
   test('a write that fails refuses the run with exit 3 and names the file', { skip: (process.getuid?.() === 0) && 'root writes anywhere' }, () => {
