@@ -949,7 +949,7 @@ group('the policy servers (ADR-0038)', () => {
     const doc = plain(M.loadPolicy());
     assert.deepEqual(Object.keys(doc.servers), ['chrome-devtools']);
     const s = doc.servers['chrome-devtools'];
-    assert.deepEqual(s.surfaces, ['claude-code']);
+    assert.deepEqual(s.surfaces, ['claude-code', 'codex', 'kiro'], 'ADR-0057: the one browser tool, in the three agent harnesses');
     assert.equal(s.command, '/bin/sh');
     const script = s.args[1];
     assert.match(script, /exec npx --ignore-scripts -y chrome-devtools-mcp@\d+\.\d+\.\d+ /);
@@ -1067,15 +1067,111 @@ group('the policy servers (ADR-0038)', () => {
     assert.equal(run(h, ['--check', '--surfaces=claude-code']).code, 0);
   });
 
-  test('a policy server that names a secret, Codex or no surfaces is refused', () => {
+  test('a policy server that names a secret or no surfaces is refused; Codex is a policy surface since ADR-0057', () => {
     const d = path.join(BASE, 'policy-invalid');
     fs.mkdirSync(d, { recursive: true });
-    for (const bad of [{ command: 'x', surfaces: ['claude-code'], secrets: { A_TOKEN: 'env:B' } }, { command: 'x', surfaces: ['codex'] }, { command: 'x' }]) {
-      const p = path.join(d, 'p.json');
+    const p = path.join(d, 'p.json');
+    for (const bad of [{ command: 'x', surfaces: ['claude-code'], secrets: { A_TOKEN: 'env:B' } }, { command: 'x' }]) {
       putJson(p, { version: 1, servers: { s: bad } });
       assert.throws(() => M.loadPolicy(p), (e) => e instanceof M.Refuse && e.code === 2);
     }
+    putJson(p, { version: 1, servers: { s: { command: 'x', surfaces: ['codex'] } } });
+    assert.deepEqual(plain(M.loadPolicy(p)).servers.s.surfaces, ['codex']);
     assert.throws(() => M.loadPolicy(path.join(d, 'absent.json')), /cannot read the policy MCP servers/);
+  });
+
+  test('Codex: the policy block is its own, edited in place, kept above the local block, and removed on uninstall', { skip: !POSIX && 'not rendered on Windows' }, () => {
+    const h = mkHome('home-policy-codex');
+    const cfg = targets(h).codex;
+    put(cfg, 'model = "m"\n\n[mcp_servers.mine]\ncommand = "/bin/echo"\n');
+    const seed = read(cfg);
+    let p = policy(h, 'check');
+    assert.equal(p.code, 1);
+    assert.ok(p.stdout.includes('DRIFT   ' + cfg + ': install would change chrome-devtools absent -> /bin/sh -c '), p.stdout);
+    p = policy(h, 'install');
+    assert.equal(p.code, 0, p.all);
+    const ps = M.get(M.loadPolicy(), 'servers').get('chrome-devtools');
+    const got = tload(cfg);
+    assert.deepEqual(plain(got.mcp_servers['chrome-devtools']), plain(M.entry('codex', ps, null)));
+    assert.deepEqual(plain(got.mcp_servers.mine), { command: '/bin/echo' });
+    assert.equal(got.model, 'm');
+    assert.ok(read(cfg).includes(M.POLICY_BLOCK_BEGIN + '\n[mcp_servers.chrome-devtools]\n'));
+    assert.ok(read(cfg).endsWith(M.POLICY_BLOCK_END + '\n'));
+    assert.equal(read(cfg + M.POLICY_BACKUP), seed);
+    assert.deepEqual(jload(manifest(h)).policy.codex, ['chrome-devtools']);
+    const once = read(cfg);
+    assert.ok(policy(h, 'install').stdout.includes('OK      ' + cfg + ': 1 policy MCP server(s)'));
+    assert.equal(read(cfg), once, 'a second install writes nothing');
+    assert.equal(policy(h, 'check').code, 0);
+    // The local definition's block lands after the policy's and both renders stay clean.
+    writeSource(h, sourceDoc());
+    assert.equal(run(h, ['--surfaces=codex']).code, 0);
+    assert.equal(run(h, ['--check', '--surfaces=codex']).code, 0);
+    assert.equal(policy(h, 'check').code, 0);
+    // A change of the policy entry is made in place, so the local block stays last and its check stays clean.
+    put(cfg, read(cfg).replace('chrome-devtools-mcp@1.8.0', 'chrome-devtools-mcp@0.0.1'));
+    p = policy(h, 'install');
+    assert.equal(p.code, 0, p.all);
+    assert.match(p.stdout, /CHANGED .*chrome-devtools .*0\.0\.1.* -> /);
+    assert.ok(read(cfg).trimEnd().endsWith(M.BLOCK_END), 'the local block is still last');
+    assert.equal(run(h, ['--check', '--surfaces=codex']).code, 0);
+    p = policy(h, 'uninstall');
+    assert.equal(p.code, 0, p.all);
+    assert.ok(!read(cfg).includes(M.POLICY_BLOCK_BEGIN_PREFIX));
+    assert.ok(!('chrome-devtools' in tload(cfg).mcp_servers));
+    assert.ok('mine' in tload(cfg).mcp_servers);
+    assert.equal(run(h, ['--check', '--surfaces=codex']).code, 0);
+  });
+
+  test('Kiro: a copy the local render wrote earlier is replaced by the policy\'s, not refused (ADR-0057)', { skip: !POSIX && 'not rendered on Windows' }, () => {
+    const h = mkHome('home-policy-kiro-local');
+    const cfg = targets(h).kiro;
+    putJson(cfg, { mcpServers: { 'chrome-devtools': { command: '/bin/sh', args: ['-c', 'exec npx chrome-devtools-mcp --isolated'] } } });
+    putJson(manifest(h), { version: 1, surfaces: { kiro: ['chrome-devtools'] }, stamps: { kiro: 'release: x; commit: y' } });
+    let p = policy(h, 'install');
+    assert.equal(p.code, 0, p.all);
+    const ps = M.get(M.loadPolicy(), 'servers').get('chrome-devtools');
+    assert.deepEqual(jload(cfg).mcpServers['chrome-devtools'], plain(M.entry('kiro', ps, null)));
+    putJson(manifest(h), { version: 1, surfaces: {}, stamps: {} });
+    putJson(cfg, { mcpServers: { 'chrome-devtools': { command: 'npx', args: ['chrome-devtools-mcp@latest'] } } });
+    p = policy(h, 'install');
+    assert.equal(p.code, 3, 'a copy nobody recorded is still refused');
+    assert.match(p.stderr, /not written by mhw/);
+  });
+
+  test('Codex: a new policy block goes above an existing local block', { skip: !POSIX && 'not rendered on Windows' }, () => {
+    const h = mkHome('home-policy-codex-above');
+    const cfg = targets(h).codex;
+    writeSource(h, sourceDoc());
+    assert.equal(run(h, ['--surfaces=codex']).code, 0);
+    assert.equal(policy(h, 'install').code, 0);
+    const text = read(cfg);
+    assert.ok(text.includes(M.POLICY_BLOCK_BEGIN_PREFIX), text);
+    assert.ok(text.indexOf(M.POLICY_BLOCK_BEGIN_PREFIX) < text.indexOf(M.BLOCK_BEGIN_PREFIX), text);
+    assert.equal(run(h, ['--check', '--surfaces=codex']).code, 0, 'the local block is unmoved, so its check is clean');
+    assert.equal(policy(h, 'check').code, 0);
+  });
+
+  test('Codex: a policy server still in the local block, a hand table or damaged markers are refused and untouched', { skip: !POSIX && 'not rendered on Windows' }, () => {
+    const h = mkHome('home-policy-codex-refuse');
+    const cfg = targets(h).codex;
+    const copy = M.entry('codex', M.get(M.loadPolicy(), 'servers').get('chrome-devtools'), null);
+    put(cfg, M.tomlBlock(M.dict([['chrome-devtools', copy]]), 'release: x; commit: y'));
+    let seed = read(cfg);
+    let p = policy(h, 'install');
+    assert.equal(p.code, 3);
+    assert.match(p.stderr, /in the local MCP definition's managed block too.*Run mhw mcp render/);
+    assert.equal(read(cfg), seed);
+    put(cfg, '[mcp_servers.chrome-devtools]\ncommand = "npx"\n');
+    seed = read(cfg);
+    p = policy(h, 'install');
+    assert.equal(p.code, 3);
+    assert.match(p.stderr, /outside the policy servers' managed block, by hand/);
+    assert.equal(read(cfg), seed);
+    put(cfg, M.POLICY_BLOCK_BEGIN + '\n');
+    p = policy(h, 'install');
+    assert.equal(p.code, 3);
+    assert.match(p.stderr, /policy servers' managed block's markers are damaged/);
   });
 });
 
@@ -1085,8 +1181,12 @@ group('policy extension (render)', { skip: !POSIX && 'the policy is not rendered
     writeSource(h, sourceDoc({ 'chrome-devtools': policyCopy() }));
     let p = run(h, []);
     assert.equal(p.code, 0, p.all);
-    assert.ok(p.stdout.includes('POLICY  claude-code: chrome-devtools rendered here by the policy servers (mhw mcp render --policy'));
+    for (const surface of ['claude-code', 'codex', 'kiro']) {
+      assert.ok(p.stdout.includes('POLICY  ' + surface + ': chrome-devtools rendered here by the policy servers (mhw mcp render --policy'), surface);
+    }
     assert.ok(!('chrome-devtools' in jload(targets(h)['claude-code']).mcpServers));
+    assert.ok(!('chrome-devtools' in (tload(targets(h).codex).mcp_servers || {})), 'ADR-0057: Codex is a policy surface');
+    assert.ok(!('chrome-devtools' in jload(targets(h).kiro).mcpServers), 'ADR-0057: Kiro is a policy surface');
     assert.equal(policy(h, 'install').code, 0);
     p = run(h, []);
     assert.equal(p.code, 0, p.all);
@@ -1094,11 +1194,16 @@ group('policy extension (render)', { skip: !POSIX && 'the policy is not rendered
     assert.deepEqual(plain(tload(targets(h).codex).mcp_servers['chrome-devtools']), plain(M.entry('codex', ps, null)));
     assert.deepEqual(jload(targets(h).kiro).mcpServers['chrome-devtools'], plain(M.entry('kiro', ps, null)));
     const m = jload(manifest(h));
-    assert.ok(!(m.surfaces['claude-code'] || []).includes('chrome-devtools'));
-    assert.deepEqual(m.policy['claude-code'], ['chrome-devtools']);
+    for (const surface of ['claude-code', 'codex', 'kiro']) {
+      assert.ok(!(m.surfaces[surface] || []).includes('chrome-devtools'), surface);
+      assert.deepEqual(m.policy[surface], ['chrome-devtools'], surface);
+    }
+    if (targets(h)['claude-desktop']) {
+      assert.deepEqual(jload(targets(h)['claude-desktop']).mcpServers['chrome-devtools'], plain(M.entry('claude-desktop', ps, null)), 'the local copy still reaches the surface the policy does not name');
+    }
     assert.equal(run(h, ['--check']).code, 0);
     assert.equal(policy(h, 'uninstall').code, 0);
-    assert.ok('chrome-devtools' in jload(targets(h).kiro).mcpServers);
+    assert.ok(!('chrome-devtools' in jload(targets(h).kiro).mcpServers));
     assert.equal(run(h, ['--check']).code, 0);
   });
 
@@ -1127,18 +1232,22 @@ group('policy extension (render)', { skip: !POSIX && 'the policy is not rendered
     assert.ok('fake-plain' in jload(targets(h).kiro).mcpServers);
     writeSource(h, sourceDoc({ 'chrome-devtools': policyCopy() }));
     assert.equal(run(h, []).code, 0);
-    const kiroBefore = jload(targets(h).kiro).mcpServers['chrome-devtools'];
-    const codexBefore = plain(tload(targets(h).codex).mcp_servers['chrome-devtools']);
+    // Since ADR-0057 the policy names Codex and Kiro too, so the local copy reaches only the desktop app.
+    const desk = targets(h)['claude-desktop'];
+    const deskBefore = desk ? jload(desk).mcpServers['chrome-devtools'] : undefined;
+    if (desk) assert.ok(deskBefore);
     writeSource(h, sourceDoc({ 'chrome-devtools': different, 'fake-new': { command: '/bin/echo' } }));
     p = run(h, []);
     assert.equal(p.code, 3);
-    assert.deepEqual(jload(targets(h).kiro).mcpServers['chrome-devtools'], kiroBefore);
-    assert.deepEqual(plain(tload(targets(h).codex).mcp_servers['chrome-devtools']), codexBefore);
+    if (desk) assert.deepEqual(jload(desk).mcpServers['chrome-devtools'], deskBefore);
+    assert.ok(!('chrome-devtools' in tload(targets(h).codex).mcp_servers));
+    assert.ok(!('chrome-devtools' in jload(targets(h).kiro).mcpServers));
     assert.ok('fake-new' in tload(targets(h).codex).mcp_servers);
     assert.equal(run(h, ['--check']).code, 3);
-    writeSource(h, sourceDoc({ 'chrome-devtools': { ...different, surfaces: ['codex', 'kiro'] } }));
+    if (!targets(h)['claude-desktop']) return; // since ADR-0057 the one surface the policy does not name, on macOS only
+    writeSource(h, sourceDoc({ 'chrome-devtools': { ...different, surfaces: ['claude-desktop'] } }));
     assert.equal(run(h, []).code, 0);
-    assert.deepEqual(plain(tload(targets(h).codex).mcp_servers['chrome-devtools']), plain(M.entry('codex', different, null)));
+    assert.deepEqual(jload(targets(h)['claude-desktop']).mcpServers['chrome-devtools'], plain(M.entry('claude-desktop', different, null)));
   });
 });
 
@@ -1157,6 +1266,21 @@ group('the real Codex binary reads what was rendered', { skip: !CODEX && 'codex 
     assert.equal(got['fake-secret'].args[0], path.join(data(h), M.LAUNCHER_NAME));
     assert.deepEqual(got['fake-secret'].env_vars, ['FAKE_SRC_VAR']);
     assert.deepEqual(got['fake-plain'].env, { FAKE_REGION: 'zz-1' });
+  });
+
+  test('codex mcp list reads the policy servers\' block beside the local block (ADR-0057)', () => {
+    const h = mkHome('home-codex-policy');
+    put(targets(h).codex, 'model = "some-model"\n');
+    writeSource(h, sourceDoc());
+    assert.equal(run(h, []).code, 0);
+    assert.equal(policy(h, 'install').code, 0);
+    const p = spawnSync(/** @type {string} */ (CODEX), ['mcp', 'list', '--json'], { env: cleanEnv(h, { CODEX_HOME: path.join(h, '.codex') }), encoding: 'utf8' });
+    assert.equal(p.status, 0, p.stderr);
+    const got = Object.fromEntries(JSON.parse(p.stdout).map((/** @type {any} */ x) => [x.name, x.transport]));
+    const ps = plain(M.entry('codex', M.get(M.loadPolicy(), 'servers').get('chrome-devtools'), null));
+    assert.equal(got['chrome-devtools'].command, ps.command);
+    assert.deepEqual(got['chrome-devtools'].args, ps.args);
+    assert.ok('fake-plain' in got);
   });
 
   test('codex mcp list shows the active set\'s switch', { skip: noPy }, () => {
