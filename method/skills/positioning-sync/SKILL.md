@@ -13,6 +13,11 @@ private note is not a harness mechanism: no agent loads it by default, on any ag
 procedure moved here and the data did not. **Nothing from `<private-dir>`
 enters this skill, the Issue, a pull request, a commit or a comment**, quoted or paraphrased.
 
+**It runs only in a project whose root brief gives `product-lead` the market side (mhw#578).** Since
+that split the method's `product-lead` brief carries no market side; a consuming project carries it as
+a rule in its own brief, and this procedure leaves the method with the content lane (mhw#577). In a
+project with no such rule, do not run it and do not dispatch `product-lead` for it: say so.
+
 **The rule it carries, in one line: a positioning change propagates to every public surface in one
 batch, or it does not propagate.** A surface updated alone is a contradiction a reader finds before the
 owner does.
@@ -23,10 +28,11 @@ Each of these is owned elsewhere; read it there.
 
 - **How the copy reads**: the `published-voice` skill. This skill moves copy between surfaces; it never
   judges a sentence.
-- **Which surfaces a change leaves stale, and the confidentiality and precision checks**: the
-  `product-lead` agent, *Cross-surface sync*, *Check 3 — confidentiality and third parties* and
-  *Precision drift*. The coherence check below is that agent's list run after the batch, not a second
-  ruler.
+- **Which surfaces a change leaves stale**: the consuming project's market rule in its own root brief,
+  which `product-lead` reads (its brief, *PART THREE — THE MARKET SIDE IS THE PROJECT'S*). **The
+  confidentiality and precision checks**: the `product-lead` agent, *Check 3 — confidentiality and
+  third parties* and *Precision drift*. The coherence check below is that list run after the batch,
+  not a second ruler.
 - **How a browser write in the owner's name is contained**: the `content-publishing` skill, step 10
   (*WHO*, *WHICH HARNESS*, *WHAT CONTAINS IT*). The same three facts hold for a profile write.
 - **How to put the proposal to the owner**: the `orchestration` skill, *How to ask the owner*.

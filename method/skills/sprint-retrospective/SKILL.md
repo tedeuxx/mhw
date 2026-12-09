@@ -616,8 +616,9 @@ it is where he rules on it.
    carry does not go in. This is the one step of this rite the orchestrator authors, and the next item
    is what checks it.
 2. **`tech-lead`, `product-lead` and `agents-lead` each review the draft, in isolated dispatches**,
-   against the same source artifacts, each from its own angle: the system and its cost, the reader and
-   the market, the machinery of the loop. Each returns corrections, not a rewrite. **Apply their
+   against the same source artifacts, each from its own angle: the system and its cost, the reader
+   (and the market, where the project's root brief gives `product-lead` that side, mhw#578), the
+   machinery of the loop. Each returns corrections, not a rewrite. **Apply their
    corrections before he sees anything.** Where two leads disagree, the disagreement goes in the report
    as a decision for him, not resolved underneath.
 3. **The report names which leads reviewed it.** If a lead could not be dispatched or returned

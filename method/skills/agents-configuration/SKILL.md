@@ -1365,7 +1365,8 @@ persona that read *"two"* would not reach for the third.**
 from its own artifacts. `/sprint-review` (#379) is the **product** half — a bounded sweep of the running
 site, driven by `product-lead`, the only persona holding a browser. **`/funnel-review` (#401) is the
 AUDIENCE half** — one period's published funnel read end to end, against the pieces published in it,
-driven by the same persona and capped at two findings. **Each finds none of the others' class**, which
+driven by the same persona where the project's root brief gives it the market side (mhw#578), and
+capped at two findings. **Each finds none of the others' class**, which
 is why these are three rites and not sections of one.
 
 **The order is `/sprint-review` → `/funnel-review` → `/sprint-retrospective` → `/sprint-planning`** —

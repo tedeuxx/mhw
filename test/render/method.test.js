@@ -1424,3 +1424,78 @@ describe('the positioning-sync skill', () => {
     assert.ok(!text.includes('and a sync playbook'));
   });
 });
+
+// Issue #578: product-lead keeps its method-wide core in the method, and a consuming project's market
+// side (positioning, career, cross-surface sync, the route generator the sweep runs) is a rule in that
+// project's own root brief. The brief names no consumer path, name or private directory. The method's
+// own repository and its plugin mirror are not consumers (ADR-0061), so they are masked before the scan.
+// Drift checks over STRINGS, at the *written* level: they cannot tell whether a project's rule exists.
+const PRODUCT_LEAD = 'agents/product-lead.md';
+const MARKET_CONSUMER = new RegExp(CONSUMER_WORDS.source + String.raw`|routes\.mjs|positioning\.md|surfaces\.md|cloudfront|linkedin`, 'i');
+const METHOD_REPOS = /\btedeuxx\/mhw\b|(?:\btedeuxx\/)?\btadeumendonca-skills\b/gi;
+/** Lines that name a consumer, after the method's own repositories are masked. CRLF-safe. @param {string} text */
+const consumerLines = (text) => text.split(/\r?\n/).map((l) => l.replace(METHOD_REPOS, '')).filter((l) => MARKET_CONSUMER.test(l));
+
+describe('product-lead: the core stays, the market side is the project\'s (#578)', () => {
+  test('the brief names no consumer path, name or private directory', () => {
+    assert.deepEqual(consumerLines(read(src(PRODUCT_LEAD))), []);
+  });
+  test('the scan is calibrated: each consumer form is caught, the method repositories are not', () => {
+    for (const hit of ['The boundary is `tadeumendonca-io`.', 'in `-io` as well', 'read `.brand/` first',
+      '`apps/fed/scripts/routes.mjs`', 'Read `positioning.md` and `surfaces.md`', 'his CloudFront logs',
+      'posting to LinkedIn']) {
+      assert.equal(consumerLines(hit).length, 1, hit);
+    }
+    assert.equal(consumerLines('the boundary is `tadeumendonca-io`\r\nnext line').length, 1, 'CRLF');
+    for (const clean of ['`tedeuxx/mhw` is the source; `tedeuxx/tadeumendonca-skills` is its mirror',
+      'https://github.com/tedeuxx/mhw/issues/437', 'the plugin mirror `-skills`']) {
+      assert.deepEqual(consumerLines(clean), [], clean);
+    }
+  });
+  test('the core is still there', () => {
+    const text = read(src(PRODUCT_LEAD));
+    for (const clause of ['## The one thing you can block, stated before anything else',
+      '# PART ONE — TRUTH. BLOCKING when the finding asserts that something published is FALSE.',
+      '## You hold a browser — the ITERATION-CLOSE REGRESSION SWEEP of the live site (#355)',
+      'Write it to **`docs/iteration-sweep/<iteration>.md`** in the consuming repository',
+      '## Your verdict — exactly one, from the vocabulary that matches the invocation']) {
+      assert.ok(text.includes(clause), clause);
+    }
+  });
+  test('the market side is pointed at, not carried', () => {
+    const text = read(src(PRODUCT_LEAD));
+    assert.ok(text.includes("# PART THREE — THE MARKET SIDE IS THE PROJECT'S. Read its rule; the method carries none."));
+    assert.ok(text.includes('*"no market rule in this project\'s brief"*'));
+    // Needles, case-insensitive, for the career audit's vocabulary that left with PART THREE. Strings, not
+    // meaning: a market rule reworded past every needle passes. The content-stream section is skipped: it
+    // names the classes nobody reads on that lane, and it moves with the content lane (#577).
+    const start = text.indexOf('## Your scope on the content stream');
+    const end = text.indexOf('\n## ', start + 1);
+    assert.ok(start > 0 && end > start, 'content-stream section found');
+    const outside = text.slice(0, start) + text.slice(end);
+    for (const gone of [/# PART THREE — CAREER/i, /the product IS the owner's presence/i, /hiring[- ]manager/i,
+      /machine screens?/i, /\bATS\b/, /keyword fit/i, /target roles?/i, /evidence proximity/i,
+      /the market that hires/i, /positioning (?:change|source|layer|is not landing)/i, /track record of the owner/i]) {
+      assert.ok(!gone.test(outside), String(gone));
+    }
+  });
+  test('no method file dispatches product-lead for the market half unconditionally', () => {
+    const newIssue = read(src('commands/new-issue.md'));
+    assert.ok(!newIssue.includes('**It also holds the market'), 'new-issue');
+    assert.ok(newIssue.includes('only where the project\'s root brief gives it one'), 'new-issue');
+    assert.ok(read(src('skills/sprint-review/SKILL.md')).includes("named in the consuming project's own root brief"), 'sprint-review');
+    assert.ok(read(src('skills/positioning-sync/SKILL.md')).includes("**It runs only in a project whose root brief gives `product-lead` the market side (mhw#578).**"), 'positioning-sync');
+    assert.ok(read(src('skills/funnel-review/SKILL.md')).includes('**In a project with no such rule, do not dispatch it for this rite: say so.**'), 'funnel-review');
+  });
+  test('sibling briefs describe the market side as conditional', () => {
+    const techLead = read(src('agents/tech-lead.md'));
+    assert.ok(!techLead.includes('which holds both the product and the market side'), 'tech-lead description');
+    assert.ok(!/It argues from what the\s+reader and the market need;/.test(techLead), 'tech-lead peer');
+    assert.ok(!read(src('agents/agents-lead.md')).includes("`product-lead`'s boundary is `tadeumendonca-io`"), 'agents-lead');
+  });
+  test('an orchestrator-loaded surface says to name the root brief in the dispatch', () => {
+    const flat = (/** @type {string} */ s) => s.replace(/\s+/g, ' ');
+    assert.ok(flat(read(src('skills/orchestration/SKILL.md'))).includes("Where the consuming project's root brief carries a market rule for it (mhw#578), name that brief's path and section in the dispatch;"), 'orchestration');
+    assert.ok(flat(read(src('commands/new-issue.md'))).includes("When you want the market half, name the project's root-brief path and its market section in the `product-lead` dispatch."), 'new-issue');
+  });
+});
