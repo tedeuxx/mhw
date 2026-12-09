@@ -182,3 +182,18 @@ test('the merge skill closes a slice\'s Issues after its merge into rc/next, cit
   assert.ok(status.includes('until someone closes the Issue by hand. The release candidate\'s merge does not close it: its body carries no closing keyword, and commits use `Refs #N` by convention (a stray closing keyword in a commit message would still close its Issue then).'));
   assert.ok(!status.includes('until the release candidate lands'), 'no RC-merge fallback in live text');
 });
+
+test('the release-candidate route names the local, informative model-graded eval and its evidence level (#554)', () => {
+  const route = liveOf('workspace/README.md').split(/\s+/).join(' ');
+  const release = route.slice(route.indexOf('## Releasing the candidate'), route.indexOf('## Boundaries and recovery'));
+  assert.ok(release.includes('**Before his go, the owner runs the model-graded skills eval locally**'), 'the step is in the release section');
+  assert.ok(release.includes('`claude plugin eval` on his own machine and credential'));
+  assert.ok(release.includes('The result is informative: it is not a merge condition'));
+  assert.ok(release.includes('**Evidence level: an instruction; nothing enforces it.**'));
+  assert.ok(release.includes('the structural check `skills-structural-check` (#553)'));
+  assert.ok(release.includes('0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md'));
+  assert.ok(exists('docs/adr/0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md'));
+  const adr = read('docs/adr/0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md');
+  assert.ok(adr.includes('`skills-structural-check` job'), 'the ADR cites slice (b)\'s blocking check');
+  assert.match(adr, /^- \*\*Status:\*\* proposed\./m);
+});
