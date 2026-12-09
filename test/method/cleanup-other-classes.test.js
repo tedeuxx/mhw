@@ -30,12 +30,19 @@ function spanStarting(text, prefix) {
   assert.equal(hits.length >= 1, true, 'the command names `' + prefix + '…`');
   return hits[0];
 }
+/** The one code span equal to a text. @param {string} text @param {string} span */
+function spanExact(text, span) {
+  assert.ok(spans(text).includes(span), 'the command names `' + span + '`');
+  return span;
+}
 /** Split a command span into words as sh would: blanks separate, single quotes group and are removed. @param {string} s */
 const words = (s) => [...s.matchAll(/(?:'[^']*'|[^\s'])+/g)].map((m) => m[0].replace(/'([^']*)'/g, '$1'));
 
 const OTHER = sectionOf('The other classes: proof per item');
 const SCAN = sectionOf('Scan: read-only after the fetch, per class');
 const REMOVE = sectionOf('Remove: re-check each item just before acting');
+/** The removal steps of the new classes: from step 3 to the git no-force rule. */
+const REMOVE_NEW = (REMOVE.split('3. **For each confirmed cache:**')[1] ?? '').split('Never `--force`, `-f` or `-D`.')[0];
 const NEVER = sectionOf('What this command never does');
 const PROJECT = 'personal-multi-harness-workstation-configuration';
 
@@ -47,14 +54,15 @@ const STEPS = {
   pipClean: words(spanStarting(OTHER, 'python3 -m pip cache purge')),
   goWhere: words(spanStarting(OTHER, 'go env')),
   goClean: words(spanStarting(OTHER, 'go clean')),
-  cacheSize: words(spanStarting(OTHER, 'du -sk CACHE')),
+  npmSize: words(spanExact(OTHER, 'du -sk CACHE/_cacache')),
+  cacheSize: words(spanExact(OTHER, 'du -sk CACHE')),
   engineUp: words(spanStarting(OTHER, 'ENGINE version')),
   dangling: words(spanStarting(OTHER, 'ENGINE image ls')),
   containers: words(spanStarting(OTHER, 'ENGINE ps')),
   containerImage: words(spanStarting(OTHER, 'ENGINE container inspect')),
   imageSize: words(spanStarting(OTHER, 'ENGINE image inspect')),
   imageRemove: words(spanStarting(REMOVE, 'ENGINE image rm')),
-  findBackups: words(spanStarting(OTHER, 'find ROOT')),
+  findBackups: words(spanStarting(OTHER, 'find -H ROOT')),
   noJournal: spanStarting(OTHER, '-cmin'),
   sameFs: words(spanStarting(OTHER, 'df -P BACKUP STATE')),
   backupSize: words(spanStarting(OTHER, 'du -sk BACKUP')),
@@ -90,11 +98,18 @@ test('/cleanup pins the other classes (#436)', () => {
   // Unused images: dangling and used by no container; tagged images, the portable suite's included, kept.
   assert.ok(OTHER.includes('An image is removable only when both hold:'));
   assert.ok(OTHER.includes('ENGINE is `podman` when it is on the PATH, otherwise `docker`.'));
-  assert.ok(OTHER.includes('A tagged image is never a candidate, so the images of the portable suite (#442), whatever it names them, and any image pulled by digest are kept.'));
+  assert.ok(OTHER.includes('A tagged image is never a candidate, so the images of the portable suite (#442) are kept as long as they are tagged.'));
   assert.ok(sectionOf('Remove: re-check each item just before acting').includes('On a container engine, never `-f`, `--force` or a `prune`.'));
   assert.doesNotMatch(all, /ENGINE (image |system )?prune|ENGINE image rm[^`]*(-f\b|--force)|docker (system|image) prune/);
   // Old backups: held, never deleted; never one the newest install run may need; restorable.
   assert.ok(OTHER.includes('**Old backups are held, never deleted.**'));
+  assert.ok(OTHER.includes('**The MCP configuration backups are never in this class.**'));
+  assert.ok(OTHER.includes('STATE is `$XDG_STATE_HOME` when it is an absolute path, otherwise `~/.local/state`'));
+  assert.ok(OTHER.includes('splitting its output on NUL characters.'));
+  assert.ok(sectionOf('Report').includes('for each held backup its original path and the file it copies'));
+  assert.ok(sectionOf('Report').includes("its `du -sk` before the clean less its `du -sk` after"));
+  assert.ok(NEVER.includes('It never forces a git or container removal, never unlocks a worktree and never prunes one. The one forced command it runs is npm\'s cache clean'));
+  assert.ok(sectionOf('What nothing enforces').includes("Nothing stops a session running a container engine's `prune`, a forced `image rm` or another tool's cache command: the deny floor lists none of them."));
   assert.ok(OTHER.includes('The roots are HOME with DEPTH 1 (the shell start-up files) and `~/.claude`, `${CODEX_HOME:-~/.codex}` and `~/.kiro` with DEPTH 4.'));
   assert.ok(REMOVE.includes('and check that nothing is at HELD yet.'));
   assert.ok(OTHER.includes('`! -cnewer JOURNAL` selects those.'));
@@ -107,9 +122,20 @@ test('/cleanup pins the other classes (#436)', () => {
   // No content is read: the rule, and no content-reading command anywhere in the new classes' steps.
   assert.ok(OTHER.includes('**Every step below reads names, sizes and times, never a file\'s content**'));
   assert.ok(NEVER.includes('It never reads a cache file, an image layer or a backup: no `cat`, no `head`, no hash.'));
-  const readers = /^(cat|head|tail|less|more|grep|od|xxd|strings|shasum|sha256sum|md5|md5sum|openssl|diff|cmp|cp|rsync|tar|file)\b/;
-  const steps = spans(OTHER + ' ' + REMOVE.split('3. **For each confirmed cache:**')[1]);
-  assert.deepEqual(steps.filter((s) => readers.test(s)), [], 'no step of the new classes reads a file');
+  // An allowlist: every code span in the new classes' scan, removal and report text is one of the command
+  // lines below, each of which reads names, sizes or times, or a non-command token (a name, flag or path).
+  const commands = new Set([
+    'npm config get cache', 'npm cache clean --force', 'python3 -m pip cache dir', 'python3 -m pip cache purge',
+    'go env GOCACHE', 'go clean -cache', 'du -sk CACHE/_cacache', 'du -sk CACHE', 'du -sk BACKUP', 'du -sk WORKTREE', 'du -sk',
+    'ENGINE version', 'ENGINE image ls --filter dangling=true --no-trunc --quiet', 'ENGINE ps --all --no-trunc --quiet',
+    "ENGINE container inspect --format '{{.Image}}' CONTAINER", "ENGINE image inspect --format '{{.Size}}' IMAGE", 'ENGINE image rm IMAGE',
+    spanStarting(OTHER, 'find -H ROOT'), 'df -P BACKUP STATE', 'df -P BACKUP HOME', 'df -P', 'find',
+    'mkdir -p HELD_DIR', 'chmod 700 HOLD', 'mv -n BACKUP HELD', 'mv -n HELD BACKUP', 'mhw install', 'mhw mcp render --scan',
+  ]);
+  const token = /^(?:[-.~$!/{_]|sha256:$|STATE\/|podman$|docker$|prune$|config\.toml$|settings\/mcp\.json$)/;
+  const scope = [OTHER, SCAN, REMOVE_NEW, sectionOf('Report')].join(' ');
+  assert.deepEqual(spans(scope).filter((x) => !commands.has(x) && !token.test(x)), [],
+    'every code span of the new classes is a listed command line or a name, flag or path');
   // Each item is re-checked just before acting.
   for (const s of ['run its location command again right before acting', 'run both image conditions again right before acting',
     'run its `find` line and the `df -P` check again right before acting']) assert.ok(REMOVE.includes(s), s);
@@ -158,7 +184,8 @@ test('/cleanup removes regenerable caches and unused images, holds old backups, 
   const printed = [];
   /** @param {string[]} argv @param {Record<string, string>} [values] */
   const run = (argv, values = {}) => {
-    const [cmd, ...args] = argv.map((w) => values[w] ?? w);
+    // A placeholder is a whole word or a word's first path segment (`CACHE/_cacache`).
+    const [cmd, ...args] = argv.map((w) => values[w] ?? w.replace(/^[A-Z_]+(?=\/)/, (m) => values[m] ?? m));
     const r = spawnSync(String(cmd), args, { cwd: home, env, encoding: 'utf8' });
     printed.push(r.stdout ?? '', r.stderr ?? '');
     return { code: r.status, out: (r.stdout ?? '').trim() };
@@ -180,6 +207,24 @@ test('/cleanup removes regenerable caches and unused images, holds old backups, 
   ];
   for (const p of [...old, ...outOfScope]) plant(p, MARKER + ' ' + p);
   fs.symlinkSync(old[1], path.join(home, '.claude', 'link.pmhwc-backup')); // a link is never a candidate
+  // B1 (PR #659 lens): the MCP configuration backups `mhw mcp render --scan` reads stay where it reads them.
+  // The Codex one holds a synthetic credential-like key; they are readable, because the scan reads them.
+  const mcpBackups = [
+    path.join(home, '.codex', 'config.toml.pmhwc-backup'),
+    path.join(home, '.claude.json.pmhwc-mcp-policy-backup'),
+    path.join(home, '.kiro', 'settings', 'mcp.json.pmhwc-backup'),
+  ];
+  fs.writeFileSync(mcpBackups[0], '[mcp_servers.svc]\ncommand = "x"\nenv = { SVC_TOKEN = "synthetic-value-436" }\n', { mode: 0o600 });
+  fs.writeFileSync(mcpBackups[1], '{}\n', { mode: 0o600 });
+  fs.writeFileSync(mcpBackups[2], '{}\n', { mode: 0o600 });
+  // ~/.kiro is a symbolic link to a directory elsewhere: `find -H` follows the root, and only the root.
+  fs.renameSync(path.join(home, '.kiro'), path.join(dir, 'kiro-real'));
+  fs.symlinkSync(path.join(dir, 'kiro-real'), path.join(home, '.kiro'));
+  const mcpScan = () => spawnSync(process.execPath, [path.join(ROOT, 'src/render/mcp.js'), '--scan'],
+    { cwd: home, env: { PATH: env.PATH, HOME: home, MHW_NODE: process.execPath }, encoding: 'utf8' });
+  const before = mcpScan();
+  assert.equal(before.status, 0, before.stderr);
+  assert.match(before.stdout, /svc\tenv\.SVC_TOKEN/, 'calibration: the scan sees the credential in the Codex backup');
   // Caches: npm's real cache layout, unreadable files inside.
   const npmEntry = path.join(home, '.npm', '_cacache', 'content-v2', 'sha512', 'ab', 'cd', 'entry');
   plant(npmEntry, MARKER + ' npm');
@@ -208,7 +253,7 @@ test('/cleanup removes regenerable caches and unused images, holds old backups, 
     if (c.tool !== 'npm') plant(seeded, MARKER + ' ' + c.tool);
     assert.ok(fs.statSync(cache).isDirectory() && cache !== home && cache !== '/', c.tool + ': an existing directory, not HOME');
     assert.ok(cache.startsWith(home + path.sep), c.tool + ' resolves its cache inside the throwaway HOME: ' + cache);
-    assert.equal(run(STEPS.cacheSize, { CACHE: cache }).code, 0, c.tool + ' size');
+    assert.equal(run(c.tool === 'npm' ? STEPS.npmSize : STEPS.cacheSize, { CACHE: cache }).code, 0, c.tool + ' size');
     caches.push({ tool: c.tool, cache, clean: c.clean, seeded });
   }
   assert.ok(caches.some((c) => c.tool === 'npm'), 'npm takes part');
@@ -230,7 +275,7 @@ test('/cleanup removes regenerable caches and unused images, holds old backups, 
     return roots.filter(([r]) => fs.existsSync(r)).flatMap(([r, depth]) => {
       const f = run(STEPS.findBackups, { ROOT: r, DEPTH: depth, JOURNAL: journal });
       assert.equal(f.code, 0, 'find in ' + r);
-      return f.out.split('\n').filter(Boolean);
+      return f.out.split('\0').filter(Boolean);
     });
   };
   const mount = (/** @type {string} */ line) => line.trim().split(/\s+/).slice(5).join(' ');
@@ -249,6 +294,7 @@ test('/cleanup removes regenerable caches and unused images, holds old backups, 
     assert.equal(again.out.split('\n').pop(), c.cache);
     assert.equal(run(c.clean).code, 0, c.tool + ' clean');
     assert.equal(fs.existsSync(c.seeded), false, c.tool + ': the cache entry is gone');
+    if (c.tool === 'npm') assert.equal(fs.existsSync(path.join(c.cache, '_cacache')), false, 'npm: the measured directory is what the clean removed');
   }
   for (const id of images) {
     if (!removableImages().includes(id)) continue;
@@ -266,6 +312,11 @@ test('/cleanup removes regenerable caches and unused images, holds old backups, 
     assert.equal(mode(held), 0, 'held unchanged, still unreadable: ' + held);
   }
 
+  // B1: the MCP backups were never listed, are still in place, and the scan still sees the credential.
+  for (const p of mcpBackups) assert.ok(!backups.includes(p) && fs.existsSync(p), 'kept where the MCP scan reads it: ' + p);
+  const after = mcpScan();
+  assert.equal(after.status, 0, after.stderr);
+  assert.match(after.stdout, /svc\tenv\.SVC_TOKEN/, 'the scan still sees the credential after /cleanup');
   // No file content was read: every item was unreadable and every step succeeded, and nothing printed the marker.
   assert.deepEqual(printed.filter((t) => t.includes(MARKER)), [], 'no step printed a file\'s content');
   // Images: only the dangling one no container uses was removed, unforced; the tagged one was never named.
@@ -294,8 +345,8 @@ test('/cleanup old-backup rule calibrated: without the journal reference, a fres
   const b = path.join(dir, 'x.pmhwc-backup');
   plant(b, MARKER);
   const withoutRef = STEPS.findBackups.filter((w, i, a) => !(w === '!' && a[i + 1] === '-cnewer') && !(w === '-cnewer' || a[i - 1] === '-cnewer'));
-  const noJournalForm = words(spanStarting(OTHER, 'find ROOT').replace('! -cnewer JOURNAL', STEPS.noJournal));
-  const go = (/** @type {string[]} */ argv) => spawnSync(String(argv[0]), argv.slice(1).map((w) => ({ ROOT: dir, DEPTH: '1' })[w] ?? w), { encoding: 'utf8' }).stdout.trim();
+  const noJournalForm = words(spanStarting(OTHER, 'find -H ROOT').replace('! -cnewer JOURNAL', STEPS.noJournal));
+  const go = (/** @type {string[]} */ argv) => spawnSync(String(argv[0]), argv.slice(1).map((w) => ({ ROOT: dir, DEPTH: '1' })[w] ?? w), { encoding: 'utf8' }).stdout.replace(/\0/g, '\n').trim();
   assert.equal(go(withoutRef), b, 'calibration: without the reference the fresh backup is listed');
   assert.equal(go(noJournalForm), '', 'the no-journal form keeps a backup changed in the last day');
 });

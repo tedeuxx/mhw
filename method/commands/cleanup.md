@@ -1,7 +1,7 @@
 ---
 name: "cleanup"
-description: "Clear what a workstation accumulates: scan read-only and show, per class (merged worktrees, merged local branches, regenerable tool caches, unused container images, old harness-config backups), the count and the size each would free; then, after one owner confirmation, remove only the items proven merged, regenerable or unused, move old backups to a restorable hold instead of deleting them, re-check each item just before acting, and report names and sizes, never contents. Never forces a git or container removal, never unlocks, never prunes, never touches a remote. Use when the owner asks to clean the disk or the leftover worktrees and branches of a repository. Not for the slice just merged (the merge-pull-request skill's After the merge step removes that one)."
-purpose: "the worktrees, branches, tool caches, container images and backups a workstation accumulates are cleared under one confirmation, and nothing that is not proven merged, regenerable or unused, or that would lose a file, is touched; old backups are held, never deleted"
+description: "Clear what a workstation accumulates: scan read-only and show, per class (merged worktrees, merged local branches, regenerable tool caches, unused container images, old harness-config backups), the count and the size each would free; then, after one owner confirmation, remove only the items proven merged, regenerable or unused, move old backups to a restorable hold instead of deleting them, re-check each item just before acting, and report names and sizes, never contents. Never forces a git or container removal (npm's cache clean, which requires --force, is the one forced command), never unlocks, never prunes, never touches a remote. Use when the owner asks to clean the disk or the leftover worktrees and branches of a repository. Not for the slice just merged (the merge-pull-request skill's After the merge step removes that one)."
+purpose: "the worktrees, branches, tool caches, container images and backups a workstation accumulates are cleared under one confirmation, and nothing that is not proven merged, regenerable or unused, or that would lose a file, is removed; old backups are held, never deleted"
 example: "/cleanup"
 ---
 
@@ -13,7 +13,9 @@ container images and old backups are the next Issue's classes, not this command'
 
 ## When to use
 
-- The owner asks to free disk, or to clear the leftover worktrees and branches of a repository.
+- The owner asks to free disk, or to clear the leftover worktrees and branches of a repository, the
+  tool caches, the unused container images or the old install backups of the workstation. Old backups
+  are moved to a hold, which frees nothing until the owner empties it.
 - Not for the slice that has just merged: the `merge-pull-request` skill's *After the merge* step
   removes that slice's worktree and branch (#433). This command clears the backlog that step leaves.
 
@@ -74,18 +76,19 @@ here opens a cache file, an image layer or a backup.
 **Tool caches.** A cache is regenerable when its tool rebuilds it on demand and the tool's own clean
 command removes that cache and nothing else. The class is this closed list:
 
-| tool | where its cache is | how it is removed |
-| --- | --- | --- |
-| npm | `npm config get cache` | `npm cache clean --force` |
-| pip | `python3 -m pip cache dir` | `python3 -m pip cache purge` |
-| Go build cache | `go env GOCACHE` | `go clean -cache` |
+| tool | where its cache is | how it is removed | what the scan measures |
+| --- | --- | --- | --- |
+| npm | `npm config get cache` | `npm cache clean --force` | `du -sk CACHE/_cacache` (the clean removes only `_cacache`) |
+| pip | `python3 -m pip cache dir` | `python3 -m pip cache purge` | `du -sk CACHE`, at most what the purge frees |
+| Go build cache | `go env GOCACHE` | `go clean -cache` | `du -sk CACHE`, at most what the clean frees |
 
 A tool that is not installed, whose location command fails, or that prints a path that is not an
 existing directory, or that is HOME or `/`, has no item: report it as not found. Homebrew is not in the
 list: its clean command also removes old installed versions, which are not a cache. Any other cache is
 not in this class. npm refuses to clear its cache without `--force`, as its acknowledgement that the
 cache is rebuilt on demand; it overrides no refusal about other data, and it is the one `--force` this
-command runs. Measure each cache with `du -sk CACHE`.
+command runs. Measure each cache as its last column says. A location command may write the tool's own
+log files; it reads no cache entry.
 
 **Unused container images.** ENGINE is `podman` when it is on the PATH, otherwise `docker`. With
 neither, or when `ENGINE version` fails (a stopped virtual machine), the class has no item: report
@@ -97,19 +100,28 @@ which. An image is removable only when both hold:
    `ENGINE container inspect --format '{{.Image}}' CONTAINER` prints a different ID. IDs are compared
    without a `sha256:` prefix, which one engine prints and the other does not.
 
-A tagged image is never a candidate, so the images of the portable suite (#442), whatever it names
-them, and any image pulled by digest are kept. Measure each image with
+A tagged image is never a candidate, so the images of the portable suite (#442) are kept as long as
+they are tagged. Whether an image pulled by digest only counts as dangling differs by engine and is not
+measured on a real engine: such an image may be listed, and the owner reads the scan. Measure each image with
 `ENGINE image inspect --format '{{.Size}}' IMAGE`, in bytes; layers an image shares with another are
 freed only when no image uses them, so the sum is what the class frees at most.
 
 **Old backups.** A harness-config backup is a regular file whose name ends in `.pmhwc-backup`,
 `.pmhwc-backup.N` or `.pmhwc-<word>-backup`: the copies `mhw install` keeps beside a file it replaces.
-STATE is `${XDG_STATE_HOME:-~/.local/state}`, and JOURNAL is
+STATE is `$XDG_STATE_HOME` when it is an absolute path, otherwise `~/.local/state` (the install
+journal's own rule: a relative value is ignored), and JOURNAL is
 `STATE/personal-multi-harness-workstation-configuration/journal`, where `mhw install` opens one file
 per run. List the old ones in each root with
-`find ROOT -maxdepth DEPTH -type f '(' -name '*.pmhwc-backup' -o -name '*.pmhwc-backup.[0-9]*' -o -name '*.pmhwc-*-backup' ')' ! -cnewer JOURNAL -print`.
-The roots are HOME with DEPTH 1 (the shell start-up files) and `~/.claude`, `${CODEX_HOME:-~/.codex}`
-and `~/.kiro` with DEPTH 4. A root that does not exist has no item.
+`find -H ROOT -maxdepth DEPTH -type f '(' -name '*.pmhwc-backup' -o -name '*.pmhwc-backup.[0-9]*' -o -name '*.pmhwc-*-backup' ')' ! -name '.claude.json.pmhwc-backup' ! -name '.claude.json.pmhwc-mcp-policy-backup' ! -name 'config.toml.pmhwc-backup' ! -name 'config.toml.pmhwc-mcp-policy-backup' ! -name 'mcp.json.pmhwc-backup' ! -name 'mcp.json.pmhwc-mcp-policy-backup' ! -cnewer JOURNAL -print0`,
+splitting its output on NUL characters. The roots are HOME with DEPTH 1 (the shell start-up files) and
+`~/.claude`, `${CODEX_HOME:-~/.codex}` and `~/.kiro` with DEPTH 4. A root that does not exist has no
+item; `-H` follows a root that is a symbolic link, and only the root.
+
+**The MCP configuration backups are never in this class.** `mhw mcp render --scan` reads the backups
+of `~/.claude.json`, of the Codex `config.toml` and of the Kiro `settings/mcp.json`, with the
+`.pmhwc-backup` and `.pmhwc-mcp-policy-backup` suffixes, to report a plain-text credential; moved to
+the hold, one would hide its credential from that scan. The `! -name` terms keep them, and any other
+file of the same name in a root, where they are.
 
 A backup is **old** when its status changed before JOURNAL's own modification time, which is when the
 newest install run opened its file: `! -cnewer JOURNAL` selects those. The newest run's roll-back reads
@@ -121,7 +133,8 @@ outside these roots, or written by root for the admin layer, is not in this clas
 **Old backups are held, never deleted.** HOLD is
 `STATE/personal-multi-harness-workstation-configuration/cleanup-hold/<UTC time of this run>`, and the
 backup at the absolute path BACKUP is held at HELD, which is HOLD followed by BACKUP. A backup is
-movable only when `df -P BACKUP STATE` names the same mount point (its last column) on both lines, or,
+movable only when `df -P BACKUP STATE` names the same mount point (everything after its fifth column)
+on both lines, or,
 when STATE does not exist yet, `df -P BACKUP HOME` does: a move inside one filesystem is a rename and
 reads nothing, while a move across filesystems copies the content. A backup on another filesystem is
 kept and reported. Moving a backup frees nothing on its disk: the class shows the size it moves
@@ -187,16 +200,20 @@ there.
 
 ## Report
 
-Per class: how many were removed and the size freed (the `du -sk` figures of the removed worktrees
-and caches, the sizes of the removed images), and each item kept with its reason. For the backups:
+Per class: how many were removed and the size freed (the `du -sk` figures of the removed worktrees, the
+caches' before-and-after difference, the sizes of the removed images), and each item kept with its reason. For the backups:
 how many were moved, the size moved, the hold's path (HOLD) and the restore command, `mv -n HELD BACKUP`,
-stated as freeing nothing until the owner empties the hold. Sizes and names only, never contents.
+stated as freeing nothing until the owner empties the hold; and for each held backup its original path
+and the file it copies (its name without the suffix). Say that a `.pmhwc-allow-backup` is the only
+record of the allow entries a policy retired. The size freed by a cache is its `du -sk` before the
+clean less its `du -sk` after. Sizes and names only, never contents.
 
 ## What this command never does
 
 - It never removes anything before the owner's one confirmation, and never an item the scan did not
   list.
-- It never forces a removal, never unlocks a worktree and never prunes one.
+- It never forces a git or container removal, never unlocks a worktree and never prunes one. The one
+  forced command it runs is npm's cache clean, which npm refuses without `--force`.
 - It never runs a container engine's `prune`, never passes it `-f` or `--force`, and never removes a
   tagged image.
 - It never deletes a backup: it moves an old one to the hold, inside one filesystem.
@@ -217,8 +234,8 @@ files: conditions 2 and 3 cover those.
 
 The three other classes are instructions too. Their removal is each tool's own command, which
 removes only its own cache, an engine's unforced `image rm`, which refuses an image a container uses,
-and a `mv -n` rename, which never overwrites. Nothing stops a session running another cache command,
-a forced removal or a `prune`: the deny floor lists none of them.
+and a `mv -n` rename, which never overwrites. Nothing stops a session running a container engine's
+`prune`, a forced `image rm` or another tool's cache command: the deny floor lists none of them.
 
 **A known limit: a cache in use.** Clearing a tool's cache while an install by that tool is running may
 make that install fail; run it again.

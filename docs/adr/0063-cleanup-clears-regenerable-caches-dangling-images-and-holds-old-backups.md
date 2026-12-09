@@ -34,16 +34,26 @@ container engine, so it passes the significance gate (a new tool class).
 1. **Closed definitions, each tool's own unforced removal, backups renamed into a hold (chosen).**
    - *Caches:* a closed list (npm, pip, the Go build cache). Regenerable means the tool rebuilds the cache
      on demand and its own clean command removes that cache and nothing else. Homebrew is left out: its
-     clean command also removes old installed versions. npm's `--force` is the one force the command runs;
-     npm requires it as an acknowledgement and it overrides no refusal about other data.
+     clean command also removes old installed versions. npm's `--force` is the one forced command it runs
+     (git and container removals are never forced); npm requires it as an acknowledgement and it overrides
+     no refusal about other data. The scan measures what each clean removes: npm's `CACHE/_cacache` (its
+     clean leaves `_logs` and `_npx`), and at most the whole cache for pip and Go; the report gives the
+     before-and-after difference.
    - *Images:* `podman` when present, otherwise `docker`. An image is removed only when it is dangling (no
      name or tag) and no container, running or stopped, uses it; removal is an unforced `image rm`, never
-     a `prune`. A tagged image is never a candidate, which keeps #442's images by construction.
+     a `prune`. A tagged image is never a candidate, so #442's images are kept **provided #442 tags them**:
+     that is a constraint this record places on #442, stated here and not on that Issue. Whether an image
+     pulled by digest only is dangling differs by engine and was not measured on a real engine.
    - *Backups:* the `.pmhwc-…backup` files `mhw install` keeps, in HOME (depth 1) and the three harness
-     directories (depth 4). Old means its status changed before the journal directory's modification time,
+     directories (depth 4, a root that is a symbolic link followed with `find -H`), **except the MCP
+     configuration backups** (`~/.claude.json`, the Codex `config.toml`, the Kiro `settings/mcp.json`, with
+     the `.pmhwc-backup` and `.pmhwc-mcp-policy-backup` suffixes): `mhw mcp render --scan` reads those to
+     report a plain-text credential, and one moved to the hold would hide it from that scan (PR #659's
+     lens measured exactly that). Old means its status changed before the journal directory's modification time,
      when the newest install run opened its file, so the backups that run's roll-back reads are kept; with
      no journal, a backup changed in the last day is kept. An old backup is renamed with `mv -n` into
-     `${XDG_STATE_HOME:-~/.local/state}/<project>/cleanup-hold/<UTC time>/<its absolute path>`, only on the
+     `<STATE>/<project>/cleanup-hold/<UTC time>/<its absolute path>` (STATE is `$XDG_STATE_HOME` when
+     absolute, otherwise `~/.local/state`, the install journal's own rule), only on the
      same filesystem, and restored with the reverse `mv -n`.
    *Trade-off:* frees less than the broad commands would (other caches, tagged but unused images), and the
    backup class frees nothing on disk until the owner empties the hold.
@@ -67,10 +77,16 @@ read a file's content would fail or print it.
 
 - Good: each removal is the tool's or engine's own command for one item, and the engine itself refuses an
   image a container uses; the hold's `mv -n` never overwrites.
-- Good: the test's "no content read" check is behavioural, not only textual: every scan, removal and move
-  step succeeds on unreadable files, and a mutation that makes a step read a backup goes red.
-- Bad: every rule is an instruction. Nothing stops a session running `prune`, a forced `image rm` or
-  another cache command; the deny floor lists none of them.
+- Good: the test's "no content read" check has two halves. Behavioural: the scan, removal and move steps
+  the test replays succeed on unreadable (mode 000) items and print no item's marker. Static: every code
+  span in the new classes' scan, removal and report text is one of the stated command lines or a name,
+  flag or path token, so a content-reading command written there as a code span goes red; measured with
+  `sed -n 1p HELD`, `npm cache verify`, `wc -c HELD` and `shasum -a 256 HELD` appended to the hold step,
+  all red. What it does not prove: a content read described in prose without a code span, or a session
+  running a command the text does not name.
+- Bad: every rule is an instruction. Nothing stops a session running a container engine's `prune`, a
+  forced `image rm` or another tool's cache command; the deny floor lists none of them (it does list
+  other forced and pruning git and `rm` prefixes, which this command never runs).
 - Bad: clearing a cache while an install by the same tool runs may make that install fail.
 - Bad: the hold grows until the owner empties it; this command never deletes from it.
 - Bad: the "old" test reads the journal directory's modification time; anything else that changes that
