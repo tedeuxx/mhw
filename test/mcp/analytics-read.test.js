@@ -5,10 +5,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
-  server, credential, assertion, requestBody, reportUrl, SCOPE, TOKEN_URL, KEY_VAR, KEY_ITEM, PROPERTY_VAR, TOOL,
+  server, credential, assertion, requestBody, reportUrl, decodeKey, SCOPE, TOKEN_URL, KEY_VAR, KEY_ITEM, PROPERTY_VAR, TOOL,
 } from '../../src/mcp/analytics-read.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -37,7 +37,10 @@ function stub(over = {}) {
     const a = answers[url];
     if (!a) throw new Error('unexpected url');
     if (a === 'throw') throw new Error('network down');
-    return { ok: a.status >= 200 && a.status < 300, status: a.status, json: async () => a.body };
+    return { ok: a.status >= 200 && a.status < 300, status: a.status, json: async () => {
+      if (a.raw !== undefined) throw new SyntaxError('Unexpected token in JSON: ' + a.raw);
+      return a.body;
+    } };
   };
   return { fetch, calls };
 }
@@ -192,4 +195,94 @@ test('through the Keychain launcher: a missing secret stops the start by name; a
   assert.equal(present.status, 0, present.stderr);
   assert.equal(JSON.parse(present.stdout).result.tools[0].name, TOOL);
   assert.ok(!present.stdout.includes(PEM) && !present.stderr.includes(PEM));
+});
+
+
+const B64 = Buffer.from(KEY_JSON).toString('base64');
+
+test('the stored form: a one-line base64 of the key JSON is decoded in memory and signs like the JSON itself', async () => {
+  assert.ok(!B64.includes('\n') && B64.length > 128, 'the synthetic base64 is one line and longer than a typed prompt takes');
+  assert.deepEqual(decodeKey(B64), JSON.parse(KEY_JSON));
+  assert.deepEqual(decodeKey(B64 + '\n'), JSON.parse(KEY_JSON));
+  const s = stub();
+  const out = await call(server({ env: { [KEY_VAR]: B64, [PROPERTY_VAR]: PROPERTY }, fetch: s.fetch }), ARGS);
+  assert.equal(out.result.isError, false);
+  const [h, c, sig] = /** @type {string} */ (new URLSearchParams(s.calls[0].init.body).get('assertion')).split('.');
+  assert.ok(crypto.verify('RSA-SHA256', Buffer.from(h + '.' + c), publicKey, Buffer.from(sig, 'base64url')));
+  for (const bad of [Buffer.from('not json').toString('base64'), 'not*base64', Buffer.from('{"type":"user"}').toString('base64')]) {
+    assert.match(blocker(await call(server({ env: { [KEY_VAR]: bad, [PROPERTY_VAR]: PROPERTY }, fetch: stub().fetch }), ARGS)),
+      /^BLOCKER analytics credential unusable: /);
+  }
+});
+
+test('a non-numeric GA_PROPERTY_ID is refused before anything is sent', async () => {
+  for (const id of ['properties/123', 'abc', '12 3']) {
+    const s = stub();
+    assert.match(blocker(await call(server({ env: { [KEY_VAR]: KEY_JSON, [PROPERTY_VAR]: id }, fetch: s.fetch }), ARGS)),
+      /^BLOCKER analytics property not declared: /);
+    assert.equal(s.calls.length, 0);
+  }
+});
+
+test('an outage is not a refusal: 5xx and 429 are "service failing", and say the credential is not the cause', async () => {
+  const cases = /** @type {Array<[Record<string, any>, RegExp]>} */ ([
+    [{ [TOKEN_URL]: { status: 503, body: { error: 'temporarily_unavailable' } } }, /^BLOCKER analytics service failing: the token endpoint answered HTTP 503 temporarily_unavailable/],
+    [{ [reportUrl(PROPERTY)]: { status: 500, body: { error: { status: 'INTERNAL' } } } }, /^BLOCKER analytics service failing: the Data API answered HTTP 500 INTERNAL/],
+    [{ [reportUrl(PROPERTY)]: { status: 429, body: { error: { status: 'RESOURCE_EXHAUSTED' } } } }, /^BLOCKER analytics service failing: the Data API answered HTTP 429/],
+    [{ [TOKEN_URL]: { status: 200, raw: 'oops-body-text' } }, /^BLOCKER analytics service failing: the token endpoint returned no token/],
+    [{ [reportUrl(PROPERTY)]: { status: 200, raw: 'oops-body-text' } }, /^BLOCKER analytics service failing: the Data API returned an unreadable report/],
+    [{ [reportUrl(PROPERTY)]: 'throw' }, /^BLOCKER analytics unreachable: the Data API did not answer/],
+    [{ [reportUrl(PROPERTY)]: { status: 404, body: {} } }, /^BLOCKER analytics property not found: HTTP 404 \(GA_PROPERTY_ID\)$/],
+  ]);
+  for (const [over, re] of cases) {
+    const text = blocker(await call(server({ env: ENV, fetch: stub(over).fetch }), ARGS));
+    assert.match(text, re);
+    assert.ok(!text.includes('oops') && !text.includes('refused'), text);
+  }
+  for (const [over] of cases.slice(0, 5)) assert.match(blocker(await call(server({ env: ENV, fetch: stub(over).fetch }), ARGS)), /the credential is not the cause|retry later/);
+});
+
+test('a rejected request (400) is a plain error for the rite to correct, not a BLOCKER, and leaks no body', async () => {
+  const s = stub({ [reportUrl(PROPERTY)]: { status: 400, body: { error: { status: 'INVALID_ARGUMENT', message: 'Field oops is not a valid dimension' } } } });
+  const text = blocker(await call(server({ env: ENV, fetch: s.fetch }), ARGS));
+  assert.equal(text, 'the report request was rejected: HTTP 400 INVALID_ARGUMENT; correct the arguments');
+});
+
+test('--check-key: local only, a fixed OK line for a usable key (base64 too), the BLOCKER line otherwise', () => {
+  const run = (/** @type {string | undefined} */ key) => {
+    const env = { ...process.env };
+    delete env[KEY_VAR];
+    delete env[PROPERTY_VAR];
+    if (key !== undefined) env[KEY_VAR] = key;
+    return spawnSync(process.execPath, [SERVER, '--check-key'], { encoding: 'utf8', env, timeout: 20000 });
+  };
+  for (const key of [KEY_JSON, B64]) {
+    const ok = run(key);
+    assert.equal(ok.status, 0, ok.stderr);
+    assert.equal(ok.stdout, 'OK analytics key usable: a service-account key that signs (' + KEY_VAR + '); nothing was sent\n');
+  }
+  const missing = run(undefined);
+  assert.equal(missing.status, 1);
+  assert.match(missing.stdout, /^BLOCKER analytics credential missing: /);
+  const bad = run(Buffer.from(JSON.stringify({ type: 'service_account', client_email: EMAIL, private_key: 'nope' })).toString('base64'));
+  assert.equal(bad.status, 1);
+  assert.match(bad.stdout, /cannot sign\n$/);
+});
+
+test('SIGUSR1 opens no debugger in the process that holds the key', { skip: process.platform === 'win32' }, async () => {
+  const child = spawn(process.execPath, [SERVER], { env: { ...process.env, [KEY_VAR]: KEY_JSON, [PROPERTY_VAR]: PROPERTY }, stdio: ['pipe', 'pipe', 'pipe'] });
+  let err = '';
+  child.stderr.on('data', (b) => { err += b; });
+  let out = '';
+  child.stdout.on('data', (b) => { out += b; });
+  // Wait for the server to answer once, so the listener is in place before the signal.
+  child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }) + '\n');
+  await new Promise((resolve) => { const t = setInterval(() => { if (out.includes('"id":1')) { clearInterval(t); resolve(null); } }, 10); });
+  child.kill('SIGUSR1');
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  child.stdin.end();
+  const code = await new Promise((resolve) => child.on('close', resolve));
+  assert.equal(code, 0);
+  assert.ok(!err.includes('Debugger listening'), err);
+  assert.equal(err, '');
 });

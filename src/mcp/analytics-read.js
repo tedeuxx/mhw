@@ -10,8 +10,12 @@
 //   "env":     { "GA_PROPERTY_ID": "<the property's numeric id>" }
 //
 // so the service-account key reaches this process as an environment value read from the login Keychain at
-// launch, and is never written to a file. This file never prints the key, a token or an upstream error
-// body: every message names the credential by its variable and Keychain item, and the HTTP status.
+// launch, and is never written to a file. The stored value is the key's JSON or a one-line base64 of it
+// (decodeKey). This file never prints the key, a token or an upstream body: every message names what
+// failed (the variable, the Keychain item, the endpoint, the HTTP status and Google's error code word).
+// A BLOCKER line is one of: credential missing, unusable or refused; property not declared or not found;
+// service unreachable or failing (an outage or rate limit, never the credential's fault). Any other error
+// is a request the caller must correct. `--check-key` checks the stored key locally, sending nothing.
 //
 // Least privilege is held by the credential, not by this code: the service account holds the Viewer role
 // on the analytics property and nothing else, and the only OAuth scope this server ever requests is
@@ -48,23 +52,39 @@ export class Blocker extends Error {}
 const b64url = (b) => Buffer.from(b).toString('base64url');
 
 /**
+ * The key document from the stored value: the service-account JSON itself, or a one-line base64 of it
+ * (the form the owner can store through `security -i` without the value in any argv, ADR-0064). Decoded in
+ * memory only; null when it is neither.
+ * @param {string} raw
+ */
+export function decodeKey(raw) {
+  const text = raw.trim();
+  /** @param {string} t */
+  const parse = (t) => {
+    try {
+      return JSON.parse(t);
+    } catch {
+      return null;
+    }
+  };
+  if (text.startsWith('{')) return parse(text);
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(text)) return null;
+  return parse(Buffer.from(text, 'base64').toString('utf8'));
+}
+
+/**
  * The credential, parsed from the environment; never echoed.
- * @param {Record<string, string | undefined>} env
+ * @param {Record<string, string | undefined>} env @param {{ keyOnly?: boolean }} [opts]
  * @returns {{ email: string, key: string, property: string }}
  */
-export function credential(env) {
+export function credential(env, opts = {}) {
   const raw = env[KEY_VAR];
   if (!raw) {
     throw new Blocker('BLOCKER analytics credential missing: ' + KEY_VAR + ' is not set (login Keychain item '
       + KEY_ITEM + '; the launcher normally refuses to start without it)');
   }
   /** @type {any} */
-  let doc;
-  try {
-    doc = JSON.parse(raw);
-  } catch {
-    doc = null;
-  }
+  const doc = decodeKey(raw);
   if (!doc || typeof doc !== 'object' || doc.type !== 'service_account' || typeof doc.client_email !== 'string'
     || typeof doc.private_key !== 'string') {
     throw new Blocker('BLOCKER analytics credential unusable: ' + KEY_VAR + ' (login Keychain item ' + KEY_ITEM
@@ -73,6 +93,7 @@ export function credential(env) {
   if (doc.token_uri !== undefined && doc.token_uri !== TOKEN_URL) {
     throw new Blocker('BLOCKER analytics credential unusable: ' + KEY_VAR + ' names a token endpoint other than ' + TOKEN_URL);
   }
+  if (opts.keyOnly) return { email: doc.client_email, key: doc.private_key, property: '' };
   const property = env[PROPERTY_VAR] || '';
   if (!/^\d+$/.test(property)) {
     throw new Blocker('BLOCKER analytics property not declared: ' + PROPERTY_VAR + ' must be the property\'s numeric id');
@@ -98,16 +119,31 @@ export function assertion(email, key, nowSec) {
   return data + '.' + b64url(sig);
 }
 
+/** The upstream error code word (PERMISSION_DENIED, invalid_grant), or ''; never its message. @param {any} res */
+async function codeOf(res) {
+  const body = await jsonOf(res);
+  const s = body && body.error && typeof body.error === 'object' ? body.error.status : body && body.error;
+  return typeof s === 'string' && /^[A-Za-z_]{1,40}$/.test(s) ? ' ' + s : '';
+}
+
+/** The service failing, not the credential: an outage or a rate limit. @param {any} res @param {string} what */
+async function failing(res, what) {
+  return new Blocker('BLOCKER analytics service failing: ' + what + ' answered HTTP ' + res.status + (await codeOf(res))
+    + ' (the credential is not the cause; retry later)');
+}
+
+/** A body read as JSON, or null; an unreadable body never reaches a message. @param {any} res */
+async function jsonOf(res) {
+  try {
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
 /** An upstream status, named without its body. @param {any} res @param {string} what */
 async function refused(res, what) {
-  let code = '';
-  try {
-    const body = await res.json();
-    const s = body && body.error && typeof body.error === 'object' ? body.error.status : body && body.error;
-    if (typeof s === 'string' && /^[A-Za-z_]{1,40}$/.test(s)) code = ' ' + s;
-  } catch {
-    // no usable body: the status alone is reported
-  }
+  const code = await codeOf(res);
   return new Blocker('BLOCKER analytics credential refused by ' + what + ': HTTP ' + res.status + code + ' ('
     + KEY_VAR + ', login Keychain item ' + KEY_ITEM + ')');
 }
@@ -166,10 +202,13 @@ export function server(deps) {
     } catch {
       throw new Blocker('BLOCKER analytics unreachable: the token endpoint ' + TOKEN_URL + ' did not answer');
     }
-    if (!res.ok) throw await refused(res, 'the token endpoint');
+    if ([400, 401, 403].includes(res.status)) throw await refused(res, 'the token endpoint');
+    if (!res.ok) throw await failing(res, 'the token endpoint');
     /** @type {any} */
-    const body = await res.json();
-    if (!body || typeof body.access_token !== 'string') throw new Blocker('BLOCKER analytics token endpoint returned no token');
+    const body = await jsonOf(res);
+    if (!body || typeof body.access_token !== 'string') {
+      throw new Blocker('BLOCKER analytics service failing: the token endpoint returned no token (the credential is not the cause; retry later)');
+    }
     const life = Number.isFinite(body.expires_in) ? body.expires_in : 3600;
     cached = { token: body.access_token, until: now() + Math.max(0, life - 60) * 1000 };
     return cached.token;
@@ -194,9 +233,12 @@ export function server(deps) {
       cached = null;
       throw await refused(res, 'the Data API');
     }
-    if (!res.ok) throw new Error('the Data API answered HTTP ' + res.status);
+    if (res.status === 404) throw new Blocker('BLOCKER analytics property not found: HTTP 404 (' + PROPERTY_VAR + ')');
+    if (res.status === 429 || res.status >= 500) throw await failing(res, 'the Data API');
+    if (!res.ok) throw new Error('the report request was rejected: HTTP ' + res.status + (await codeOf(res)) + '; correct the arguments');
     /** @type {any} */
-    const out = await res.json();
+    const out = await jsonOf(res);
+    if (!out || typeof out !== 'object') throw new Blocker('BLOCKER analytics service failing: the Data API returned an unreadable report (retry later)');
     return {
       dimensionHeaders: out.dimensionHeaders || [],
       metricHeaders: out.metricHeaders || [],
@@ -260,6 +302,22 @@ export function server(deps) {
 
 /** Serve on stdio until stdin closes. */
 async function main() {
+  // node opens its inspector on SIGUSR1 when nothing listens for it, and the launcher forwards SIGUSR1 here
+  // (src/commands/mcp-launch.js); this process holds the key, so the signal is listened for and ignored.
+  process.on('SIGUSR1', () => {});
+  if (process.argv.includes('--check-key')) {
+    // Local only, no network: is the stored key a service-account key that signs? (ADR-0064, the owner's
+    // store-and-launch measurement.) It prints a fixed line, never a value.
+    try {
+      const c = credential(process.env, { keyOnly: true });
+      assertion(c.email, c.key, 0);
+      process.stdout.write('OK analytics key usable: a service-account key that signs (' + KEY_VAR + '); nothing was sent\n');
+    } catch (e) {
+      process.stdout.write((e instanceof Blocker ? e.message : 'BLOCKER analytics credential unusable') + '\n');
+      process.exitCode = 1;
+    }
+    return;
+  }
   const s = server({ env: process.env, fetch: globalThis.fetch });
   const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
   for await (const line of rl) {
