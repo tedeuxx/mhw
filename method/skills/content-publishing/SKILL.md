@@ -4,12 +4,14 @@ description: "Move a finished piece through its whole lane — the owner's selec
 purpose: "give the content lane one written pipeline, so the steps that wait on the owner are named before they are discovered and nobody reads the held preview's isolation as privacy"
 ---
 
-> **Read this first: hooks named below are the retired plugin's, not controls you have (#61).** This
-> text moved from the `tadeumendonca-skills` plugin. Where it names a plugin hook, guard rule or test
+> **Read this first: hooks named below are the plugin mirror's, not controls you have (#61).** The
+> source of this text is the `method/` directory of `tedeuxx/mhw`; `tedeuxx/tadeumendonca-skills` is
+> its plugin-form mirror, a harness plugin that carries as much of what mhw maintains as it can
+> (the workstation repository's ADR-0061). Where it names a plugin hook, guard rule or test
 > (`hooks/…`, `permission-guard.sh` and its numbered rules, `mcp-guard.sh`, `inventory-counts.test.sh`
 > and the like), it describes that plugin; **none of those runs in this method**. (If the plugin is
 > still enabled beside this method, its hooks do run, and they refuse these bare-named agents' posting,
-> merging and filing; that is why installing this method is opt-in until the cutover, #63.) Read any rule they
+> merging and filing; that is why installing this method was opt-in until the cutover, which went through #130.) Read any rule they
 > held as an **instruction you follow**. What is still mechanical, where the workstation installed it:
 > the **deny floor** (native deny rules by command prefix — force-push, `git reset --hard`, recursive `rm`, `git clean -f`,
 > the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods spelled before the endpoint (since mhw#593 a user-level rule set, not the floor), `gh repo delete`/`archive`/`rename`, releases and
@@ -205,7 +207,7 @@ works the same way.**
 The drafting persona works from material the owner already has — it shapes, cuts, structures and
 translates an experience, a decision or a result; it never originates one on his behalf. It drafts onto
 tracked files and **posts to no public surface directly**. In this method that containment is an
-instruction in its brief; the plugin's persona-scoped guard rule that made it mechanical is retired (#61).
+instruction in its brief; the plugin's persona-scoped guard rule that made it mechanical does not run in this method (#61).
 
 ### 4a · The visual pair — brief, generation, committed assets · **AFK, HITL only where the source does not settle the direction**
 
@@ -718,7 +720,7 @@ reversed is worse than no rule — it reads as a live constraint.
    MCP servers, so there it is an instruction.** The public comment routes (`gh pr comment`,
    `gh issue comment`) are kept from `content-writer`, `content-reviewer` and `product-lead` by their
    briefs, an instruction. The plugin's `mcp-guard.sh` and rule 5e, which held both mechanically on
-   Claude Code, are retired.
+   Claude Code, do not run in this method.
 
 2. **WHICH HARNESS. The act has run through Claude in Chrome — a browser extension — and not through
    MCP.** The two have different containments and one of them has none. **No matcher in this plugin
@@ -733,7 +735,7 @@ reversed is worse than no rule — it reads as a live constraint.
 3. **WHAT CONTAINS IT: nothing, and the ruling says so in its own words.** The accepted cost, quoted
    rather than paraphrased: *"The only accountability is the census's `W` arm — which reports **after**
    the act and blocks nothing. The whole containment becomes **a URL pattern plus a human in the
-   chair**."* That census was the plugin's `orchestrator-tool-census.sh`; it is retired (#61), and its place
+   chair**."* That census was the plugin's `orchestrator-tool-census.sh`; it does not run in this method (#61), and its place
    is `agents-configuration`'s end-of-turn check 9, an instruction that lists what the orchestrator did
    with its own hands. **There is no layer
    anywhere that refuses a bad post.**
@@ -800,7 +802,7 @@ post's prose, is the bullet after the OG-card check; the outbound scan is still 
   and its `deny` honoured — the captured stdin carried `tool_input` in full, with a nonce URL inside
   it, plus an `mcp_server` field. **That measurement is RELAYED here and was not re-derived in this
   slice.** What *is* checkable from this tree corroborates it rather than proving it:
-  the plugin's retired `mcp-guard.sh` header said only that an MCP call has no `.tool_input.command` —
+  the header of the plugin mirror's `mcp-guard.sh`, a hook that does not run in this method, said only that an MCP call has no `.tool_input.command` —
   **it never claimed `tool_input` itself was absent**.
 - **The illustrations are attached natively, and the prose anticipates them (mhw#129).** Each post
   attaches the article's selected illustrations, or a platform crop derived from the same master, as

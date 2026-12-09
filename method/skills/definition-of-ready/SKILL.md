@@ -4,12 +4,14 @@ description: "Set the bar a work item must clear before a builder can pick it up
 purpose: "set the bar a work item clears before a builder picks it up, so the gate at the other end has something external to itself to measure against"
 ---
 
-> **Read this first: hooks named below are the retired plugin's, not controls you have (#61).** This
-> text moved from the `tadeumendonca-skills` plugin. Where it names a plugin hook, guard rule or test
+> **Read this first: hooks named below are the plugin mirror's, not controls you have (#61).** The
+> source of this text is the `method/` directory of `tedeuxx/mhw`; `tedeuxx/tadeumendonca-skills` is
+> its plugin-form mirror, a harness plugin that carries as much of what mhw maintains as it can
+> (the workstation repository's ADR-0061). Where it names a plugin hook, guard rule or test
 > (`hooks/…`, `permission-guard.sh` and its numbered rules, `mcp-guard.sh`, `inventory-counts.test.sh`
 > and the like), it describes that plugin; **none of those runs in this method**. (If the plugin is
 > still enabled beside this method, its hooks do run, and they refuse these bare-named agents' posting,
-> merging and filing; that is why installing this method is opt-in until the cutover, #63.) Read any rule they
+> merging and filing; that is why installing this method was opt-in until the cutover, which went through #130.) Read any rule they
 > held as an **instruction you follow**. What is still mechanical, where the workstation installed it:
 > the **deny floor** (native deny rules by command prefix — force-push, `git reset --hard`, recursive `rm`, `git clean -f`,
 > the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods spelled before the endpoint (since mhw#593 a user-level rule set, not the floor), `gh repo delete`/`archive`/`rename`, releases and
@@ -174,7 +176,7 @@ job is separating an instrument from a memory.
   three bullets are downstream of the first one's disappearance.
 - **Reported AFTER the fact, which is a different thing and must not be read as the first bucket:**
   the `invocable:` declaration. The plugin's `Stop` hook that reported an Issue **already closed** with
-  an unmet declaration is retired (#61); the report is now an end-of-turn step you run yourself
+  an unmet declaration does not run in this method (#61); the report is now an end-of-turn step you run yourself
   (`agents-configuration`, check 8). A manual close on an unmet declaration executes silently. **A
   report is evidence for a human, never a bound.**
 - **Checked by an instruction the session follows, not by a hook:** the presence of `sp:N`. The drain's

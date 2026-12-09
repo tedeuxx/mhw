@@ -4,12 +4,14 @@ description: "Run a slice through this loop's intentional design — its intake 
 purpose: "carry the intentional design of this loop - why it is shaped this way, not only what its steps are - so every agent acting inside it can decide correctly in the cases the state table does not enumerate"
 ---
 
-> **Read this first: hooks named below are the retired plugin's, not controls you have (#61).** This
-> text moved from the `tadeumendonca-skills` plugin. Where it names a plugin hook, guard rule or test
+> **Read this first: hooks named below are the plugin mirror's, not controls you have (#61).** The
+> source of this text is the `method/` directory of `tedeuxx/mhw`; `tedeuxx/tadeumendonca-skills` is
+> its plugin-form mirror, a harness plugin that carries as much of what mhw maintains as it can
+> (the workstation repository's ADR-0061). Where it names a plugin hook, guard rule or test
 > (`hooks/…`, `permission-guard.sh` and its numbered rules, `mcp-guard.sh`, `inventory-counts.test.sh`
 > and the like), it describes that plugin; **none of those runs in this method**. (If the plugin is
 > still enabled beside this method, its hooks do run, and they refuse these bare-named agents' posting,
-> merging and filing; that is why installing this method is opt-in until the cutover, #63.) Read any rule they
+> merging and filing; that is why installing this method was opt-in until the cutover, which went through #130.) Read any rule they
 > held as an **instruction you follow**. What is still mechanical, where the workstation installed it:
 > the **deny floor** (native deny rules by command prefix — force-push, `git reset --hard`, recursive `rm`, `git clean -f`,
 > the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods spelled before the endpoint (since mhw#593 a user-level rule set, not the floor), `gh repo delete`/`archive`/`rename`, releases and
@@ -548,7 +550,7 @@ items while real work sat one iteration away, and **the loop reported nothing-to
 done.**
 
 **That defect is reachable on this repository's own data today**, which is why the rule is adopted rather
-than admired. `tadeumendonca-skills` carries one milestone left over from the retired `phase:` taxonomy,
+than admired. `tadeumendonca-skills` carries one milestone from the `phase:` taxonomy, which this loop has since retired,
 `v0.2.0 Phase 1`, milestone number 1, holding four issues that are **all closed**:
 
 ```
@@ -1081,7 +1083,7 @@ and *the rule can take effect* is bounded by whenever the owner next updates —
 after every slice. Under one batch per iteration **there is no installable intermediate by
 construction**, so the iteration's entire `loop` work is authored, reviewed and gated under the
 pre-batch configuration. That is tolerable for a documentation change and **not** tolerable for a control:
-the plugin's iteration that wrote this shipped `hooks/scripts/preflight.sh`, a hook that could refuse a prompt (retired since #61), which under a
+the plugin's iteration that wrote this shipped `hooks/scripts/preflight.sh`, a hook that could refuse a prompt (it does not run in this method since #61), which under a
 single batch would have sat inert while the rest of the batch was built against sessions it was written
 to stop.
 
@@ -1117,8 +1119,8 @@ for hook-shaped ones.**
 
 - **"One Loop Batch per iteration" as a RULE.** False by construction across repositories, and it
   removes the installable intermediate. Adopted as a permission instead. *(Above.)*
-- **The authored traceability matrix.** Nothing in this method parses a PR body (the plugin's
-  retired `closure-artifact-guard.sh` read closing keywords, never tables). An authored matrix is
+- **The authored traceability matrix.** Nothing in this method parses a PR body (the plugin mirror's
+  `closure-artifact-guard.sh`, which does not run in this method, read closing keywords, never tables). An authored matrix is
   claim-carrying prose with no reader — this repository's named recurring failure. **Its content is
   worth having DERIVED**, which is the deferred item below.
 - **Step 6, the consumer reinstall.** It has no mechanism here. There is no install path: the owner runs
@@ -1194,7 +1196,7 @@ enforcement and abstains on the biggest diffs is the shape this loop exists to c
 - **The rule** is in the gate's own brief, held by the gate, using a payload ADR-0006 already makes it
   fetch — zero new network calls and no classification, because the gate reads the diff anyway.
 - **The observation** was the plugin's `zombie-loop-detect.sh`, a `Stop` hook that reported a PR
-  carrying harness markers of which **none** names the current head. It is retired (#61); the same
+  carrying harness markers of which **none** names the current head. It does not run in this method (#61); the same
   observation is now `agents-configuration`'s end-of-turn check 6, run by the session. It needs no
   classification: it applies only when a marker is PRESENT and stale. **It is detection after the
   act**, and it cannot bound a merge.
@@ -1639,7 +1641,7 @@ uses, where an unsettled disagreement goes **up** rather than **down** as compet
 ### What is instrumented here, and what does not exist
 
 **The instrument is each agent harness's own usage reporting, and nothing reads it.** The plugin's
-`dispatch-metrics-stop.sh`, which recorded tokens and duration per dispatch, is retired (#61); Claude Code
+`dispatch-metrics-stop.sh`, which recorded tokens and duration per dispatch, does not run in this method (#61); Claude Code
 and Codex report tokens natively, Kiro reports credits only (the workstation's enforcement matrix).
 **No threshold exists anywhere and none is authored** — the calibration comes from metrics and worklog
 over real iterations, which is his decision and not a build's.
@@ -1690,8 +1692,8 @@ a human, which no matcher sees. By this loop's own test — *would something sto
 
 ## Session-start and end-of-turn checks — instructions now, not hooks (#61)
 
-**The method carries no hooks** (requirements document, sections 4a and 6). The plugin's hooks are
-retired: the deny floor carries the irreversible acts `permission-guard.sh` refused, by command prefix
+**The method carries no hooks** (requirements document, sections 4a and 6). The plugin's hooks do
+not run in this method: the deny floor carries the irreversible acts `permission-guard.sh` refused, by command prefix
 (#59) — not its role rules (5c, 5d, 5e, 7b, 7c) and not a plain push to the trunk, which are instructions
 now; per-agent tool lists carry
 what `mcp-guard.sh` limited (natively in Claude Code and Kiro; an instruction in Codex), and the interaction standards carry the picker rules (#60). **The checks
@@ -1999,8 +2001,8 @@ afterwards. Findings are **named** — in a verdict, in the PR, to the human —
 whether any of them becomes tracked work.
 
 **Held by instruction, keyed on WHO is asking.** In the plugin, `permission-guard` rule 5c denied
-`gh issue create` to every subagent except `developer` (rule 5d) and asked the main loop. That hook is
-retired (#61), and no native per-agent tool list can split `Bash` by subcommand, so **in this method
+`gh issue create` to every subagent except `developer` (rule 5d) and asked the main loop. That hook does
+not run in this method (#61), and no native per-agent tool list can split `Bash` by subcommand, so **in this method
 it is an instruction: a dispatched agent other than `developer` does not run `gh issue create`.**
 Reading, listing, commenting, labelling and closing stay open everywhere.
 
