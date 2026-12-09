@@ -262,7 +262,11 @@ export function planCodex(text, aset, prior) {
   servers = isD(servers) ? servers : {};
   const lines = splitKeep(text);
   const lay = codexLayout(lines);
-  const off = new Set(keysOf(servers).filter((n) => isD(get(servers, n)) && aset.outside('codex', n) && !lay.get(n)?.block));
+  // A table inside the local definition's block is the renderer's, never switched here; except, under a
+  // declared set, a browser tool ADR-0058 withdrew: an earlier render may have left it in the block, and it is
+  // turned off there until the next `mhw mcp render` drops the table (and this record with it).
+  const off = new Set(keysOf(servers).filter((n) => isD(get(servers, n)) && aset.outside('codex', n)
+    && (!lay.get(n)?.block || (aset.declared && BROWSER_WITHDRAWN.includes(n)))));
   const marked = new Set([...lay].filter(([, t]) => t.mark !== null).map(([n]) => n));
   const pending = sorted([...off].filter((n) => !marked.has(n) && get(get(servers, n), 'enabled', true) !== false));
   const stuck = pending.filter((n) => !lay.has(n));

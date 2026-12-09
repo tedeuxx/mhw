@@ -1645,10 +1645,14 @@ export function describe(e) {
 /**
  * The policy servers' block in the Codex config.toml (ADR-0058): [old text, new text, the block's servers
  * before], or the reason it is refused. A policy server that the local definition's block still carries is
- * refused by name, so the two blocks never hold one table twice (Codex refuses a duplicate table).
- * @param {string} cfg @param {Map<string, any>} want @returns {[string, string, any] | string}
+ * refused by name, so the two blocks never hold one table twice (Codex refuses a duplicate table). The
+ * refusal names the surfaces in conflict: Codex, and each other policy surface where the manifest records
+ * the local definition's copy of that name.
+ * @param {string} cfg @param {Map<string, any>} want @param {Record<string, string[]>} [localRec] the manifest's local record
+ * @param {Map<string, Set<string>>} [covered] name -> the policy's surfaces
+ * @returns {[string, string, any] | string}
  */
-export function policyCodexPlan(cfg, want) {
+export function policyCodexPlan(cfg, want, localRec = {}, covered = new Map()) {
   let text = '';
   try {
     text = readText(cfg);
@@ -1666,8 +1670,10 @@ export function policyCodexPlan(cfg, want) {
     }
     const both = [...want.keys()].filter((n) => isD(inLocal) && has(inLocal, n));
     if (both.length) {
+      const where = ['codex', ...SURFACES.filter((s) => s !== 'codex'
+        && both.some((n) => (covered.get(n) || new Set()).has(s) && (localRec[s] || []).includes(n)))].join(', ');
       return 'server(s) ' + both.join(', ') + " are in the local MCP definition's managed block too, and Codex refuses a duplicate "
-        + "table; nothing was written. Make the local copy match the policy's, or leave codex, kiro out of its \"surfaces\" "
+        + "table; nothing was written. Make the local copy match the policy's, or leave " + where + ' out of its "surfaces" '
         + '(the policy renders it there), then run mhw mcp render, then re-run mhw install';
     }
   }
@@ -1749,7 +1755,7 @@ export function renderPolicy(mode, stamp, ctx, file = POLICY_SRC) {
     let render;
     if (surface === 'codex') {
       // ADR-0058 (Issue #626): the policy servers get their own managed block in config.toml.
-      const plan = policyCodexPlan(cfg, want);
+      const plan = policyCodexPlan(cfg, want, lists(get(mdoc, 'surfaces', dict())), policySurfaces(doc));
       if (typeof plan === 'string') {
         ctx.err('REFUSE  ' + cfg + ': ' + plan + '\n');
         status = Math.max(status, 3);

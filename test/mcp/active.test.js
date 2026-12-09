@@ -337,6 +337,39 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
     assert.ok('computer-use' in jload(targets(h).kiro).mcpServers);
   });
 
+  test('ADR-0058, N1: a withdrawn name an earlier render left in the local Codex block is turned off by install, and check is honest', () => {
+    for (const name of ['computer-use', 'claude-in-chrome']) {
+      const h = mkHome('home-active-browser-in-block-' + name);
+      const t = targets(h);
+      const def = { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/echo' }, [name]: { command: '/bin/echo' } } };
+      writeSource(h, def);
+      // What a base render left: both servers in the local block (the base did not leave the withdrawn name out).
+      put(t.codex, 'model = "m"\n\n' + M.tomlBlock(M.dict([['set-a', M.entry('codex', { command: '/bin/echo' }, null)], [name, M.entry('codex', { command: '/bin/echo' }, null)]]), 'release: x; commit: y'));
+      putJson(t['claude-code'], { mcpServers: { 'set-a': { type: 'stdio', command: '/bin/echo' } } });
+      // Before install: drift, exit 1, and no OK line that says otherwise.
+      let p = active(h, 'check');
+      assert.equal(p.code, 1, p.all);
+      assert.ok(p.stdout.includes('DRIFT   codex: on outside the set: ' + name + ' (1)'), p.stdout);
+      assert.ok(p.stdout.includes(name + ' on, install turns it off'), p.stdout);
+      assert.ok(!/^OK {6}codex:/m.test(p.stdout), p.stdout);
+      // What mhw install runs: --policy, then --active.
+      assert.equal(policy(h, 'install').code, 0);
+      p = active(h, 'install');
+      assert.equal(p.code, 0, p.all);
+      assert.equal(tload(t.codex).mcp_servers[name].enabled, false, name + ' is off in the local block');
+      assert.equal(tload(t.codex).mcp_servers['set-a'].enabled, undefined);
+      p = active(h, 'check');
+      assert.equal(p.code, 0, p.all);
+      assert.ok(p.stdout.includes(name + ' off (the enabled'), p.stdout);
+      // The next local render drops the table, mark and all, and the active set agrees: no fight, no duplicate.
+      assert.equal(run(h, ['--surfaces=codex']).code, 0);
+      assert.ok(!(name in tload(t.codex).mcp_servers));
+      assert.equal(active(h, 'install').code, 0);
+      assert.equal(active(h, 'check').code, 0);
+      assert.ok(!read(t.codex).includes('(mcp active set)'), 'no mark left behind');
+    }
+  });
+
   test('a write that fails refuses the run with exit 3 and names the file', { skip: (process.getuid?.() === 0) && 'root writes anywhere' }, () => {
     const { h } = home('home-active-readonly');
     const kiroDir = path.dirname(targets(h).kiro);

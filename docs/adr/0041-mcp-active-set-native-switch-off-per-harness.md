@@ -313,7 +313,8 @@ set:
   the code already turned it off.
 - **A declared set that names either still validates**: both renders print a `REPORT` line, leave the
   name out (not rendered, not a set member) and render the rest. Without `active_set` it renders as
-  before.
+  before. A copy an earlier render left in the local Codex block is the one exception to "a managed-block
+  server is never switched": it is turned off there until the next `mhw mcp render` drops it.
 - **`--mode=check` prints one `NOTE` line per agent harness** where a withdrawn tool stands, with its
   state and evidence level; `mhw status` shows it with the other active-set lines.
 

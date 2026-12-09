@@ -110,6 +110,10 @@ ADR-0041, decision 2, is amended: only `node_repl` stays exempt. The browser too
   line naming them, leave them out (not rendered, not a set member, so turned off where configured) and
   render the rest, exit 0. Nothing that validated before stops validating. Without `active_set` the
   definition renders them as before.
+- **A copy an earlier render left in the local Codex block** is turned off there by `mhw install`
+  (`enabled = false`, recorded like any other), though tables inside that block are otherwise the
+  renderer's; the next `mhw mcp render` drops the table and the record with it. Until install, the check
+  reports it as drift and exits 1.
 - **`mhw mcp render --active --mode=check`** (and so `mhw status`) prints one `NOTE` line per agent
   harness where a withdrawn tool stands, with its state (`off`, or `on, install …`) and the evidence
   level above. The Claude Code line is always printed under a declared set, since the server is built

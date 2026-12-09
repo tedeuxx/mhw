@@ -1147,6 +1147,8 @@ group('the policy servers (ADR-0038)', () => {
     // An earlier release rendered the local copy into the local block, before the policy named Codex.
     const ps = M.get(M.loadPolicy(), 'servers').get('chrome-devtools');
     put(cfg, M.tomlBlock(M.dict([['chrome-devtools', M.entry('codex', isolated, null)]]), 'release: x; commit: y'));
+    // The same earlier render wrote it into Kiro too and recorded both surfaces; Claude Code was never named.
+    putJson(manifest(h), { version: 1, surfaces: { codex: ['chrome-devtools'], kiro: ['chrome-devtools'] }, stamps: { codex: 'release: x; commit: y', kiro: 'release: x; commit: y' } });
     let p = policy(h, 'install');
     assert.equal(p.code, 3);
     assert.ok(p.stderr.includes("Make the local copy match the policy's, or leave codex, kiro out of its"), p.stderr);
@@ -1182,7 +1184,8 @@ group('the policy servers (ADR-0038)', () => {
     let seed = read(cfg);
     let p = policy(h, 'install');
     assert.equal(p.code, 3);
-    assert.ok(p.stderr.includes("Make the local copy match the policy's, or leave codex, kiro out of its \"surfaces\" (the policy renders it there), then run mhw mcp render, then re-run mhw install"), p.stderr);
+    // Only the conflicting surface is named: nothing records the local copy on Kiro or Claude Code here.
+    assert.ok(p.stderr.includes("Make the local copy match the policy's, or leave codex out of its \"surfaces\" (the policy renders it there), then run mhw mcp render, then re-run mhw install"), p.stderr);
     assert.equal(read(cfg), seed);
     put(cfg, '[mcp_servers.chrome-devtools]\ncommand = "npx"\n');
     seed = read(cfg);
