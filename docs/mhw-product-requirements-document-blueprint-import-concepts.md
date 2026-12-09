@@ -106,8 +106,15 @@ of the problem each one solves, and aligned with the owner one item at a time.
 - **Built, git classes ([#435](https://github.com/tedeuxx/mhw/issues/435)):** the `/cleanup` command
   scans merged worktrees and merged local branches, and removes them under one confirmation with the
   proof of section 2.1 ([ADR-0054](adr/0054-the-method-removes-local-git-paths-proven-merged.md),
-  proposed). Tool caches, container images and old backups are not built yet. *Written and tested*;
+  proposed). ~~Tool caches, container images and old backups are not built yet.~~ *Written and tested*;
   not installed.
+- **Built, other classes ([#436](https://github.com/tedeuxx/mhw/issues/436)):** the same scan and the
+  same one confirmation cover the npm, pip and Go build caches (each removed by the tool's own clean
+  command), dangling container images no container uses (an unforced `image rm`, never a `prune`; tagged
+  images, the portable suite's included, are kept), and the install backups older than the newest install
+  run, which are moved to a restorable hold, never deleted. No step reads a file's content
+  ([ADR-0063](adr/0063-cleanup-clears-regenerable-caches-dangling-images-and-holds-old-backups.md),
+  proposed). *Written and tested*; not installed.
 
 ## 3. The delivery loop
 
