@@ -193,7 +193,8 @@ alone when the type is `content`**. Brief them with what the search found, so ne
   is a useful answer**, or it will optimise for agreeing with the request. **It holds a market half
   only where the project's root brief gives it one** — positioning, cross-surface coherence, the
   owner's career. Since mhw#578 that half is a rule in the consuming project's own brief, not method
-  text; where the project has no such rule, do not ask for it.
+  text; where the project has no such rule, do not ask for it. **When you want the market half, name
+  the project's root-brief path and its market section in the `product-lead` dispatch.**
 - **`tech-lead`** — the data model, the contract, what it drags in, and whether a record is owed. It
   writes the **product/system-architecture** ADRs — not every ADR: authorship is split by domain since
   #223, and `agents-lead` writes the loop/machinery ones. If either writes one, that file rides in the
@@ -207,8 +208,8 @@ There is nothing left to skip — the persona runs either way — so say in the 
   halves, and, where the project's rule gives `product-lead` the market side, ask explicitly for the
   **surfaces this leaves stale** if it ships alone. In such a project that list is the highest-value
   line in the Issue and nobody else is holding it.
-- **Pure infrastructure** → ask for the ordering half only, and **say in the Issue that the market half
-  was not asked for**. Saying so is the point: it is the difference between a lens that found nothing and
+- **Pure infrastructure** → ask for the ordering half only, and, where the project's rule gives
+  `product-lead` the market side, **say in the Issue that the market half was not asked for**. Saying so is the point: it is the difference between a lens that found nothing and
   a lens that was never pointed at anything, and the old *"say you skipped it"* rule existed for exactly
   that reason. It survives the merge.
 

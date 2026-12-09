@@ -29,8 +29,9 @@ pattern, and it alters the persona's recorded mandate).
 
 ## Decision drivers
 
-- The method names no consumer: a project that is not the owner's presence must not receive another
-  project's paths, names and private-directory references on every dispatch.
+- The `product-lead` brief names no consumer: a project that is not the owner's presence must not
+  receive another project's paths, names and private-directory references on every dispatch of this
+  persona. (The rest of the method is not in this record's scope; see *Consequences*.)
 - The method's own machinery that names `product-lead` (copy lens, hold 4, owner-read, ordering, sweep)
   keeps working unchanged.
 - The market side stays reachable in the one project that uses it, on Claude Code, Codex and Kiro alike
@@ -49,7 +50,7 @@ pattern, and it alters the persona's recorded mandate).
 2. **A same-name project-level `product-lead` in the consumer, through the #576 project target.**
    Rejected: a project agent with the same name fully replaces the user one (measured on Claude Code
    2.1.330 in the #571 audit, section 3), so the consumer's copy would have to duplicate the whole core,
-   and the two copies would drift with no check between them. The owner rejected this option by name on
+   and the two copies would drift with no check between them. The owner chose against this option on
    2026-11-23.
 3. **Leave the brief as it is.** Rejected by the owner on 2026-11-23.
 4. **A project-level skill holding the market rule, through #576.** Not chosen for the brief text: the
@@ -87,27 +88,44 @@ Method files that dispatched `product-lead` for the market half are made conditi
 rule: `commands/new-issue.md` (the market half at intake), `skills/positioning-sync`, `skills/funnel-review`
 (both leave with #577), `skills/sprint-review` (the route generator is named by the consuming project),
 `skills/sprint-retrospective` (the reviewing angle) and `skills/agents-configuration` (the funnel rite's
-driver). `agents-lead`'s description of the boundary names no consumer either.
+driver). `agents-lead`'s description of the boundary names no consumer either, and `tech-lead`'s
+description of its peer is conditional. The orchestrator-loaded surfaces (`orchestration`, *Before
+the gate*, step 3, and `new-issue`'s intake) tell the orchestrator to name the project's root-brief
+path and market section in the dispatch when it wants the market half.
 
 `test/render/method.test.js`, suite *product-lead: the core stays, the market side is the project's
-(#578)*, fails if a consumer path, name or private-directory reference returns to the brief (the method's
-own repository and its plugin mirror are masked first), if the market part returns, or if a repointed
-dispatch site loses its condition.
+(#578)*, fails if a line of the brief matches a consumer token (the consumer's repository names and
+short form, its owner's account name, its front-end path, its private directory, the two positioning
+file names, its CDN and one social network; the method's own repository and its plugin mirror are masked
+first), if the brief carries the career heading or one of the career, machine-screen or positioning
+needles listed in the test, or if a repointed dispatch site loses its condition. It checks those
+strings, not meaning: a market rule written in other words passes.
 
 ## Consequences
 
 - Good: a project that is not a public presence receives no other project's names, paths or private
-  directory on any harness. The method's own uses of `product-lead` are unchanged and still tested.
+  directory **through the `product-lead` brief**, on any harness. The method's own uses of `product-lead` are unchanged and still tested.
 - Good: the market rule is in the one project that uses it, in a file every harness loads natively.
 - Bad: until the consuming project adds its rule, its market lens is dark: an installed method brief at
-  or after this change runs the core only there. The consumer-side Issue and its rule text are in the
-  pull request that carries this record.
+  or after this change runs the core only there. The rule text and the consumer-side Issue's title and
+  body are in the pull request that carries this record; the Issue is filed in the consuming
+  repository after merge. **Install order: the consumer's rule merges before the method release
+  carrying this record is installed**, so the lens is never dark during an iteration.
 - Bad: whether a subagent sees the project's root brief without being told is not measured; the brief
   tells it to read the rule, and that is an instruction.
 - Bad: the brief's struck history that named the consumer (its boundary quote, its private directory's
   ignore status, the origin bound's CDN note) is deleted rather than struck, because criterion 4 of #578
   forbids the names. It remains in git history:
   `git show b0539adbba5a8ce30d37cfcf91812d602722ad8d:method/agents/product-lead.md`.
+- Bad: other method files still carry consumer references, and they are out of this record's scope:
+  `agents/agents-lead.md`, `agents/content-writer.md`, `agents/quality-assurance.md`, `commands/handoff.md`, `commands/new-issue.md`,
+  `skills/agents-configuration`, `skills/funnel-review`, `skills/published-voice`,
+  `skills/sprint-planning`, `skills/sprint-retrospective`, `skills/worklog` and the worklog contract
+  under `scripts/worklog-contract/` (the files
+  `grep -rlE '\.brand|tadeumendonca-io|-io\b|apps/fed' method | grep -v product-lead.md` returns at
+  this record's head). The content lane's files and the two procedures are owed to #577;
+  the rest are a later slice of the #571 audit (its section 6). A project that installs the method
+  still receives those references through them.
 - Bad: `positioning-sync` and `funnel-review` still ship in the method until #577 moves them, now
   conditional on a project rule that only one project has.
 

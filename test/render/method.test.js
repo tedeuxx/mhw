@@ -1466,9 +1466,17 @@ describe('product-lead: the core stays, the market side is the project\'s (#578)
     const text = read(src(PRODUCT_LEAD));
     assert.ok(text.includes("# PART THREE — THE MARKET SIDE IS THE PROJECT'S. Read its rule; the method carries none."));
     assert.ok(text.includes('*"no market rule in this project\'s brief"*'));
-    for (const gone of ['# PART THREE — CAREER', "the product IS the owner's presence", 'The hiring-manager read',
-      'the market that hires the owner']) {
-      assert.ok(!text.includes(gone), gone);
+    // Needles, case-insensitive, for the career audit's vocabulary that left with PART THREE. Strings, not
+    // meaning: a market rule reworded past every needle passes. The content-stream section is skipped: it
+    // names the classes nobody reads on that lane, and it moves with the content lane (#577).
+    const start = text.indexOf('## Your scope on the content stream');
+    const end = text.indexOf('\n## ', start + 1);
+    assert.ok(start > 0 && end > start, 'content-stream section found');
+    const outside = text.slice(0, start) + text.slice(end);
+    for (const gone of [/# PART THREE — CAREER/i, /the product IS the owner's presence/i, /hiring[- ]manager/i,
+      /machine screens?/i, /\bATS\b/, /keyword fit/i, /target roles?/i, /evidence proximity/i,
+      /the market that hires/i, /positioning (?:change|source|layer|is not landing)/i, /track record of the owner/i]) {
+      assert.ok(!gone.test(outside), String(gone));
     }
   });
   test('no method file dispatches product-lead for the market half unconditionally', () => {
@@ -1478,5 +1486,16 @@ describe('product-lead: the core stays, the market side is the project\'s (#578)
     assert.ok(read(src('skills/sprint-review/SKILL.md')).includes("named in the consuming project's own root brief"), 'sprint-review');
     assert.ok(read(src('skills/positioning-sync/SKILL.md')).includes("**It runs only in a project whose root brief gives `product-lead` the market side (mhw#578).**"), 'positioning-sync');
     assert.ok(read(src('skills/funnel-review/SKILL.md')).includes('**In a project with no such rule, do not dispatch it for this rite: say so.**'), 'funnel-review');
+  });
+  test('sibling briefs describe the market side as conditional', () => {
+    const techLead = read(src('agents/tech-lead.md'));
+    assert.ok(!techLead.includes('which holds both the product and the market side'), 'tech-lead description');
+    assert.ok(!/It argues from what the\s+reader and the market need;/.test(techLead), 'tech-lead peer');
+    assert.ok(!read(src('agents/agents-lead.md')).includes("`product-lead`'s boundary is `tadeumendonca-io`"), 'agents-lead');
+  });
+  test('an orchestrator-loaded surface says to name the root brief in the dispatch', () => {
+    const flat = (/** @type {string} */ s) => s.replace(/\s+/g, ' ');
+    assert.ok(flat(read(src('skills/orchestration/SKILL.md'))).includes("Where the consuming project's root brief carries a market rule for it (mhw#578), name that brief's path and section in the dispatch;"), 'orchestration');
+    assert.ok(flat(read(src('commands/new-issue.md'))).includes("When you want the market half, name the project's root-brief path and its market section in the `product-lead` dispatch."), 'new-issue');
   });
 });

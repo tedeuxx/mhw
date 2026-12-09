@@ -71,8 +71,11 @@ Do not dispatch `quality-assurance` before it is.**
    crawler-facing text, generated output and output visible only in a preview. **When you cannot tell,
    it is reader-facing.**
 3. **On a non-`content` diff that triggers, dispatch `product-lead` as the copy lens, whatever the
-   type, `loop` included.** It posts nothing. **You relay its returned verdict verbatim into one pull
-   request comment, before you dispatch the gate.** That comment is the canonical copy artifact; the
+   type, `loop` included.** Where the consuming project's root brief carries a market rule for it
+   (mhw#578), name that brief's path and section in the dispatch; its own brief tells it to read the
+   rule, and whether a subagent loads a root brief by itself is not measured on every harness. It
+   posts nothing. **You relay its returned verdict verbatim into one pull request comment, before you
+   dispatch the gate.** That comment is the canonical copy artifact; the
    gate verifies and references it and does not post a second copy.
 4. **On a `content` diff, no copy verdict is owed.** The artifact is `docs/content-review/<slug>.md` at
    the reviewed head, with its round section and terminal literal (the `content` row above).
