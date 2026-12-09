@@ -126,8 +126,12 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
     if (DARWIN) assert.ok(p.stdout.includes('desk-out (1)'));
     for (const kept of ['node_repl', 'own-off', 'owners-own']) assert.ok(!p.stdout.includes(kept), kept);
     assert.ok(!p.stdout.replaceAll('chrome-devtools being the one browser tool', '').includes('chrome-devtools'), 'the policy server is kept');
+    p = active(h, 'dry-run');
+    assert.ok(p.stdout.includes('claude.ai connector(s) declared off: claude.ai Synth Off on, install denies it ('), 'ADR-0059: a dry run reads the file and writes nothing, so it never says off');
+    assert.ok(!p.stdout.includes('claude.ai Synth Off off'), 'ADR-0059: a dry run does not say off');
     p = active(h, 'install');
     assert.equal(p.code, 0, p.all);
+    assert.ok(p.stdout.includes('claude.ai connector(s) declared off: claude.ai Synth Off off, by a deniedMcpServers entry ('), 'ADR-0059: install names the entry it writes');
     assert.ok(!p.all.includes('synth.example'));
     const codex = tload(t.codex).mcp_servers;
     assert.deepEqual(Object.fromEntries(Object.entries(codex).map(([n, s]) => [n, /** @type {any} */ (s).enabled])), { 'set-a': undefined, 'out-b': false, 'out-c': false, 'own-off': false, node_repl: undefined });

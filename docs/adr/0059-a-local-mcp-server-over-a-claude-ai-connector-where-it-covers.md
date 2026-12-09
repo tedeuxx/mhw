@@ -50,7 +50,7 @@ means the claim rests on a vendor's text, not on a call through both tools.
 | --- | --- | --- | --- | --- |
 | Music | a local Spotify MCP server (Claude Code, Codex); the claude.ai Spotify connector (Claude Code) | **yes** | presence measured (#597); that both cover the same capability is #597's reading, not compared call by call | the local server stays; the connector is declared `off` |
 | Maps | a local Google Maps MCP server (Claude Code, Codex) | no | presence measured (#597); no claude.ai maps connector was found | the local server stays |
-| Spreadsheets | a local Google Sheets MCP server (Codex only); the claude.ai Google Drive connector reads a spreadsheet as a file | partial: reading a spreadsheet's content | presence measured (#597); the Drive connector's reach documented by its own server instructions, read in a session on 2026-12-08 | the local server stays for spreadsheets; the Drive connector stays for files, by the owner's answer |
+| Spreadsheets | a local Google Sheets MCP server (Codex only); the claude.ai Google Drive connector reads a spreadsheet as a file | partial: reading a spreadsheet's content | presence measured (#597); the Drive connector's reach: a reading of the connector's own server instructions in a session on 2026-12-08, not a call through it | the local server stays for spreadsheets; the Drive connector stays for files, by the owner's answer |
 | Files | the claude.ai Google Drive connector | no | measured (connected in a session, 2026-12-08) | stays |
 | Mail | the claude.ai Gmail connector | no | measured (connected in a session, 2026-12-08) | stays |
 | Calendar | the claude.ai Google Calendar connector | no | measured (connected in a session, 2026-12-08) | stays |
@@ -77,13 +77,16 @@ while a local spreadsheet server covers spreadsheets, this rule declares it `off
 under a declared active set. What this record adds:
 
 - **The rule, applied per capability**: the table above.
-- **The check names the connector it switches off.** `mhw mcp render --active --mode=check` (and so the
-  active-set step of the user-layer check) prints one `NOTE` line on Claude Code naming each connector declared
-  off and where it stands: `off, by a deniedMcpServers entry`, or `on, install denies it`, with its
-  evidence level. Before, the check only counted the entries mhw had written (`OK … (N turned off by
-  mhw)`), so it could not say which connector was off. Before install, the connector is also in the
-  `DRIFT` line, which `mhw status` shows; the `NOTE` line is not shown by `mhw status`, which keeps
-  `DRIFT`, `REPORT`, `ABSENT` and `REFUSE` lines only.
+- **The check names each connector declared off, and whether its deny entry is written.** Under a
+  declared set with a connector declared `off`, `mhw mcp render --active` prints one `NOTE` line on
+  Claude Code naming each connector declared off, with its evidence level. In `--mode=check` and
+  `--mode=dry-run` the state is read from `~/.claude/settings.json`: `off, by a deniedMcpServers entry`
+  when the entry is there, `on, install denies it` when it is not. In `--mode=install` it reads `off`,
+  which is the entry install is writing, not a read-back. Whether a connector of that name exists in
+  his claude.ai account is not read: a wrong name is reported `off` all the same and denies nothing.
+  Before, the check only counted the entries mhw had written (`OK … (N turned off by mhw)`). Before
+  install, the connector is also in the `DRIFT` line, which `mhw status` shows; `mhw status` shows no
+  `NOTE` line.
 
 ### What the owner does on his machine
 
@@ -91,7 +94,9 @@ The active set and the local definition are his untracked overlay; mhw does not 
 named on the verdict's `owner-check:` line:
 
 1. In the local MCP definition, declare the Spotify connector `off` under `active_set.connectors`, by the
-   display name claude.ai shows (the record cannot read that name; a wrong name denies nothing).
+   display name claude.ai shows. That name is not confirmed: the record cannot read it, and no Spotify
+   connector was visible in a session on 2026-12-08. A wrong name denies nothing and the check still
+   reports it `off`.
    Declare Google Drive, Gmail and Google Calendar `on`, or leave them out: a connector the overlay does
    not name is not acted on.
 2. Keep the local Spotify, Google Maps and Google Sheets servers as set members with no `surfaces`, or
@@ -103,6 +108,9 @@ named on the verdict's `owner-check:` line:
 4. In a fresh session of each agent harness, one read-only call per kept server (a search on the music
    server, a geocode on the maps server, a read of a spreadsheet he owns). An agent harness where one
    cannot run is named on the Issue.
+5. In a fresh Claude Code session, `/mcp` lists no `claude.ai Spotify` server and none of its tools is
+   available. This is the only step that proves the connector is off; the check in step 3 proves only
+   that the deny entry is written.
 
 ## Consequences
 
@@ -110,7 +118,8 @@ named on the verdict's `owner-check:` line:
 
 - One tool per capability for music; maps and spreadsheets reach Codex and Kiro as well as Claude Code
   once their parity is in place.
-- The check names the switched-off connector, so the owner's confirmation reads a name, not a count.
+- The check names each connector declared off and whether its deny entry is written, so the owner
+  reads a name, not a count. It does not prove the connector exists or is stopped; step 5 does.
 
 ### Bad, and the limits
 
