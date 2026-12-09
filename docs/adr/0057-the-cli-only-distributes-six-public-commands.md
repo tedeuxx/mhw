@@ -2,7 +2,8 @@
 
 - **Status:** proposed, for the owner's ratification (the decisions are his: the CLI native baseline
   interview of 2026-11-23 and his ruling on [#596](https://github.com/tedeuxx/mhw/issues/596) of
-  2026-12-08; this record states how they are carried, what was rejected and what it costs)
+  2026-12-08, recorded on the Issue by the orchestrator from his answer to a decision picker in session;
+  this record states how they are carried, what was rejected and what it costs)
 - **Deciders:** the owner (written by developer)
 - **Date:** 2026-12-08
 - **Issue:** [#596](https://github.com/tedeuxx/mhw/issues/596) (CLI v11, slice 10 of 10 of the
@@ -62,7 +63,8 @@ to, and removes a command.
 Option 1.
 
 - **The public interface** is the six commands with their options, as `mhw --help` lists them. Every
-  command takes `--overlay=DIR|none`. `check --verify` is the post-install measurement of #429, with the
+  command but `mcp` takes `--overlay=DIR|none`; the three `mcp` subcommands refuse it (exit 2, measured
+  and held by `test/cli-surface.test.js`). `check --verify` is the post-install measurement of #429, with the
   same lines, evidence levels and exit codes; it takes `--overlay` only and refuses `--prerequisites` and
   `--project` beside it. `mhw verify` exits 2 with `mhw: verify is now an option of check (#596): run
   \`mhw check --verify\`` and measures nothing.
@@ -79,9 +81,16 @@ Option 1.
 
 ## Consequences
 
-- Good: the public interface is a list a test reads, so a seventh command cannot arrive without a red
-  test and a decision.
+- Good: the public interface is a list a test reads. `test/cli-surface.test.js` turns red when a word is
+  added to either table, when `main` or the lifecycle module routes on a literal word outside the six
+  (single- or double-quoted), and when a few unlisted probe words stop getting the unknown-subcommand line.
+  It does not see a route spelled another way (a computed word, a module that reads `argv` on its own):
+  that one is held by review, not by the test.
 - Good: an old instruction naming `mhw verify` meets the option that replaced it.
+- Neutral: `check --verify` reads its arguments as `check` does, so two edges differ from the old
+  `mhw verify`: an unknown argument is refused as `unknown argument for check: X` (it was `... for
+  verify: X`), and of several `--overlay=` only the last is read and validated (`verify` validated each
+  one, so an invalid earlier one was refused; the last valid one won in both).
 - Bad: the internals answer when typed, and nothing but the help and this record says they are not
   interface. An adopter who scripts `mhw profile render` relies on an internal.
 - Bad: `mcp check` still tests nothing under Git Bash; the help now says so, and the test itself is

@@ -42,8 +42,9 @@ export const USAGE = [
   '    ./mhw uninstall [--yes]             remove the admin layer (password asked once) and the user layer;',
   '                                          in an npm install, run it before npm uninstall -g mhw (npm runs',
   '                                          no uninstall script, measured with npm 11.13.0)',
-  '    Every command takes --overlay=DIR|none: the profile to install or compare (default: the repository\'s',
-  '    overlay/). The MCP commands: mhw mcp render --help; mhw mcp launch is what an installed MCP entry runs.',
+  '    Every command but mcp takes --overlay=DIR|none: the profile to install or compare (default: the',
+  '    repository\'s overlay/). The MCP commands: mhw mcp render --help; mhw mcp launch is what an installed',
+  '    MCP entry runs.',
 ].join('\n');
 
 export const DOC = [

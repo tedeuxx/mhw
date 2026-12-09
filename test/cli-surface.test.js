@@ -46,7 +46,7 @@ test('the help names the six public commands and no other', () => {
   for (const w of [...INTERNALS, ...GONE]) assert.doesNotMatch(text, new RegExp('mhw ' + w + '\\b'), w + ' is not in the help');
   // The rewrite (#596): --overlay and status --project shown, the --method text current, check --verify, and
   // mcp check told from mcp render --check, with its Windows limit stated.
-  assert.match(text, /^ {4}Every command takes --overlay=DIR\|none/m);
+  assert.match(text, /^ {4}Every command but mcp takes --overlay=DIR\|none/m);
   assert.match(text, /^ {4}\.\/mhw status --project=DIR /m);
   assert.match(text, /^ {4}\.\/mhw check --verify /m);
   assert.match(text, /^ {4}\.\/mhw install --method +also install the working method/m);
@@ -82,10 +82,42 @@ test('every word that left the CLI is refused, and the unknown-subcommand line l
   assert.equal(mhw(['verify']).err, 'mhw: verify is now an option of check (#596): run `mhw check --verify`\n');
 });
 
-test('src/cli.js routes nothing outside its two tables but the refusals and the usage text', () => {
+test('src/cli.js and the lifecycle module route on no literal word outside the six', () => {
   const src = fs.readFileSync(path.join(ROOT, 'src', 'cli.js'), 'utf8').replace(/\r\n/g, '\n');
   const body = src.slice(src.indexOf('export function main('));
-  // main compares argv[0] with no literal word: every word goes through PUBLIC, INTERNAL or REFUSED.
-  assert.doesNotMatch(body, /argv\[0\] === '/);
-  assert.doesNotMatch(body, /word === '/);
+  // main compares argv[0] with no literal word, in either quote: every word goes through PUBLIC, INTERNAL or REFUSED.
+  assert.deepEqual([...body.matchAll(/(['"`])([a-z][a-z-]*)\1/g)].map((m) => m[2]), [], 'a quoted word in main');
+  // The lifecycle module answers install, update, uninstall and the usage words; any other bare quoted word in
+  // its code (comments aside) is a route the tables do not show. 'err' and 'none' are a key and a message word.
+  const life = fs.readFileSync(path.join(ROOT, 'src', 'commands', 'lifecycle.js'), 'utf8').replace(/\r\n/g, '\n')
+    .split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*\*)/.test(l)).join('\n').replace(/\/\/.*$/gm, '');
+  const words = new Set([...life.matchAll(/(['"`])([a-z][a-z-]*)\1/g)].map((m) => m[2]));
+  const allowed = new Set([...SIX, 'help', 'err', 'none']);
+  assert.deepEqual([...words].filter((w) => !allowed.has(w)), [], 'a word lifecycle.js routes on that is not public');
+});
+
+test('words in no table get the unknown-subcommand line, and nothing runs', () => {
+  for (const w of ['doctor', 'setup', 'version', 'init', 'run']) {
+    const r = mhw([w]);
+    assert.equal(r.code, 2, w);
+    assert.equal(r.out, '', w);
+    assert.equal(r.err, 'mhw: unknown subcommand ' + w + ' (install, update, uninstall, status, check, mcp)\n', w);
+  }
+});
+
+test('the help\'s --overlay sentence is true: every command but mcp takes it, and each mcp subcommand refuses it', () => {
+  // Each public command but mcp reads --overlay=none and then refuses a bad argument (exit 2, nothing run), so
+  // the refusal names that argument and never --overlay.
+  for (const w of SIX.filter((x) => x !== 'mcp')) {
+    const r = mhw([w, '--overlay=none', '--bogus']);
+    assert.equal(r.code, 2, w);
+    assert.doesNotMatch(r.err, /--overlay/, w + ' took --overlay');
+  }
+  // mcp check is refused at parse: no server starts, no network.
+  const c = mhw(['mcp', 'check', '--overlay=none']);
+  assert.equal(c.code, 2);
+  assert.match(c.err, /^mhw: unknown argument for mcp check: --overlay=none\n/);
+  const l = mhw(['mcp', 'launch', '--overlay=none']);
+  assert.equal(l.code, 2);
+  assert.match(l.err, /unexpected argument '--overlay=none'/);
 });
