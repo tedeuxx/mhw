@@ -163,6 +163,12 @@ export function copyWorkingTree(repo, dest) {
   }
 }
 
+/** copyWorkingTree, then pinRecordedPolicy: the working tree as the workstation goldens run it. @param {string} repo @param {string} dest */
+export function copyRecordedTree(repo, dest) {
+  copyWorkingTree(repo, dest);
+  pinRecordedPolicy(dest);
+}
+
 /**
  * Pin the policy servers file of a copied tree to the input the goldens were recorded with: chrome-devtools on
  * Claude Code only. ADR-0057 (Issue #626) extended the tracked file to Codex and Kiro, a change of the INPUT

@@ -71,11 +71,11 @@ export const BLOCK_END = '# <<< ' + MARKER_ID + ' (mcp servers)';
 export const POLICY_BLOCK_BEGIN = '# >>> ' + MARKER_ID + ' (policy mcp servers); generated, do not edit inside this block: re-run mhw install';
 export const POLICY_BLOCK_BEGIN_PREFIX = '# >>> ' + MARKER_ID + ' (policy mcp servers)';
 export const POLICY_BLOCK_END = '# <<< ' + MARKER_ID + ' (policy mcp servers)';
-/** @typedef {{ begin: string, prefix: string, end: string }} BlockKind */
+/** @typedef {{ begin: string, prefix: string, end: string, name: string }} BlockKind */
 /** @type {BlockKind} */
-export const LOCAL_BLOCK = { begin: BLOCK_BEGIN, prefix: BLOCK_BEGIN_PREFIX, end: BLOCK_END };
+export const LOCAL_BLOCK = { begin: BLOCK_BEGIN, prefix: BLOCK_BEGIN_PREFIX, end: BLOCK_END, name: 'the managed block' };
 /** @type {BlockKind} */
-export const POLICY_BLOCK = { begin: POLICY_BLOCK_BEGIN, prefix: POLICY_BLOCK_BEGIN_PREFIX, end: POLICY_BLOCK_END };
+export const POLICY_BLOCK = { begin: POLICY_BLOCK_BEGIN, prefix: POLICY_BLOCK_BEGIN_PREFIX, end: POLICY_BLOCK_END, name: "the policy servers' managed block" };
 // ADR-0057 (Issue #626): chrome-devtools is the one browser tool. The other browser tools found on this
 // workstation are withdrawn: an active set may not name them, and the active set turns them off.
 export const BROWSER_TOOL = 'chrome-devtools';
@@ -1059,21 +1059,36 @@ function without(parsed, names) {
  * @returns {[string, any]}
  */
 export function codexPlan(oldText, want, stamp = null, kind = LOCAL_BLOCK) {
+  const split = splitBlock(oldText, want, kind);
+  if (split === null) return [oldText, dict()];
+  const base = rstripChars(split.outside, '\n');
+  let newText;
+  if (want.size) newText = (base ? base + '\n\n' : '') + tomlBlock(want, stamp, kind);
+  else newText = base ? base + '\n' : '';
+  proveRendered(newText, want, split.out);
+  return [newText, split.oursBefore];
+}
+
+/**
+ * One managed block of a config.toml, read and checked before it is edited: its line range (start -1 when
+ * there is none), the text outside it parsed, and its servers before. null when there is no block and nothing
+ * to write. Refuse(3) on damaged markers, invalid TOML, content after the block that its last table would
+ * absorb, or a wanted name configured outside the block.
+ * @param {string} oldText @param {Map<string, any>} want @param {BlockKind} kind
+ */
+function splitBlock(oldText, want, kind) {
   const lines = splitKeep(oldText);
   const { begins, ends } = markers(lines, kind);
-  let blockText;
-  let outside;
-  if (!begins.length && !ends.length) {
-    if (!want.size) return [oldText, dict()];
-    blockText = '';
-    outside = oldText;
-  } else if (begins.length === 1 && ends.length === 1 && begins[0] < ends[0]) {
-    blockText = lines.slice(begins[0], ends[0] + 1).join('');
-    outside = [...lines.slice(0, begins[0]), ...lines.slice(ends[0] + 1)].join('');
-  } else {
-    throw new Refuse(3, "the managed block's markers are damaged (missing, repeated or out of order); "
+  let start = -1;
+  let stop = -1;
+  if (begins.length === 1 && ends.length === 1 && begins[0] < ends[0]) [start, stop] = [begins[0], ends[0]];
+  else if (begins.length || ends.length) {
+    throw new Refuse(3, kind.name + "'s markers are damaged (missing, repeated or out of order); "
       + 'fix or remove them by hand, then re-run');
   }
+  if (start < 0 && !want.size) return null;
+  const blockText = start < 0 ? '' : lines.slice(start, stop + 1).join('');
+  const outside = start < 0 ? oldText : [...lines.slice(0, start), ...lines.slice(stop + 1)].join('');
   let old;
   let out;
   let oursBefore;
@@ -1085,20 +1100,20 @@ export function codexPlan(oldText, want, stamp = null, kind = LOCAL_BLOCK) {
     throw new Refuse(3, 'not valid TOML (' + msgOf(e) + '); left untouched');
   }
   if (!pyEq(without(old, isD(oursBefore) ? keysOf(oursBefore) : []), out)) {
-    throw new Refuse(3, 'content after the managed block is parsed into its last table, so moving the block '
+    throw new Refuse(3, 'content after ' + kind.name + ' is parsed into its last table, so moving the block '
       + 'would change what that content means; move it above the block by hand');
   }
-  const outServers = get(out, 'mcp_servers', dict());
-  const hand = [...want.keys()].filter((n) => pyIn(n, outServers));
+  const hand = [...want.keys()].filter((n) => pyIn(n, get(out, 'mcp_servers', dict())));
   if (hand.length) {
-    throw new Refuse(3, 'server(s) ' + hand.join(', ') + ' are also configured outside the managed block, by hand. Codex refuses '
+    throw new Refuse(3, 'server(s) ' + hand.join(', ') + ' are also configured outside ' + kind.name + ', by hand. Codex refuses '
       + 'to load a config with a duplicate table, so nothing was written: remove those tables '
       + '(after moving any credential to the Keychain), then re-run');
   }
-  const base = rstripChars(outside, '\n');
-  let newText;
-  if (want.size) newText = (base ? base + '\n\n' : '') + tomlBlock(want, stamp, kind);
-  else newText = base ? base + '\n' : '';
+  return { lines, start, stop, outside, out, oursBefore };
+}
+
+/** Refuse(3) unless newText parses to the text outside the block plus exactly the wanted servers. @param {string} newText @param {Map<string, any>} want @param {any} out */
+function proveRendered(newText, want, out) {
   let parsed;
   try {
     parsed = tomlLoads(newText);
@@ -1109,7 +1124,6 @@ export function codexPlan(oldText, want, stamp = null, kind = LOCAL_BLOCK) {
   if (!pyEq(without(parsed, want.keys()), out) || [...want].some(([n, e]) => !pyEq(get(got, n), e))) {
     throw new Refuse(3, 'the rendered TOML does not parse back to the intended content; nothing written');
   }
-  return [newText, oursBefore];
 }
 
 /**
@@ -1655,37 +1669,9 @@ export function policyCodexPlan(cfg, want) {
  * @param {string} oldText @param {Map<string, any>} want @returns {[string, any]}
  */
 export function policyCodexText(oldText, want) {
-  const lines = splitKeep(oldText);
-  const { begins, ends } = markers(lines, POLICY_BLOCK);
-  let start = -1;
-  let stop = -1;
-  if (begins.length === 1 && ends.length === 1 && begins[0] < ends[0]) [start, stop] = [begins[0], ends[0]];
-  else if (begins.length || ends.length) {
-    throw new Refuse(3, "the policy servers' managed block's markers are damaged (missing, repeated or out of order); "
-      + 'fix or remove them by hand, then re-run');
-  }
-  if (start < 0 && !want.size) return [oldText, dict()];
-  const blockText = start < 0 ? '' : lines.slice(start, stop + 1).join('');
-  const outsideLines = start < 0 ? lines : [...lines.slice(0, start), ...lines.slice(stop + 1)];
-  let old;
-  let out;
-  let oursBefore;
-  try {
-    old = tomlLoads(oldText);
-    out = tomlLoads(outsideLines.join(''));
-    oursBefore = tomlServers(blockText);
-  } catch (e) {
-    throw new Refuse(3, 'not valid TOML (' + msgOf(e) + '); left untouched');
-  }
-  if (!pyEq(without(old, isD(oursBefore) ? keysOf(oursBefore) : []), out)) {
-    throw new Refuse(3, "content after the policy servers' managed block is parsed into its last table, so editing the block "
-      + 'would change what that content means; move it above the block by hand');
-  }
-  const hand = [...want.keys()].filter((n) => pyIn(n, get(out, 'mcp_servers', dict())));
-  if (hand.length) {
-    throw new Refuse(3, 'server(s) ' + hand.join(', ') + " are also configured outside the policy servers' managed block, by hand. "
-      + 'Codex refuses to load a config with a duplicate table, so nothing was written: remove those tables, then re-run');
-  }
+  const split = splitBlock(oldText, want, POLICY_BLOCK);
+  if (split === null) return [oldText, dict()];
+  const { lines, start, stop } = split;
   let newText;
   if (start >= 0) {
     const tail = lines.slice(stop + 1);
@@ -1705,17 +1691,8 @@ export function policyCodexText(oldText, want) {
       newText = (base ? base + '\n\n' : '') + tomlBlock(want, null, POLICY_BLOCK);
     }
   }
-  let parsed;
-  try {
-    parsed = tomlLoads(newText);
-  } catch (e) {
-    throw new Refuse(3, 'the rendered TOML does not parse (' + msgOf(e) + '); nothing written');
-  }
-  const got = get(parsed, 'mcp_servers', dict());
-  if (!pyEq(without(parsed, want.keys()), out) || [...want].some(([n, e]) => !pyEq(get(got, n), e))) {
-    throw new Refuse(3, 'the rendered TOML does not parse back to the intended content; nothing written');
-  }
-  return [newText, oursBefore];
+  proveRendered(newText, want, split.out);
+  return [newText, split.oursBefore];
 }
 
 /**
