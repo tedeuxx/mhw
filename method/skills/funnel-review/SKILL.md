@@ -126,7 +126,11 @@ nothing* still counts, and a `FUNNEL-REVIEW-NOT-COLLECTED` report still does not
 reports and dispatches nothing, and it runs only when a session runs it. It decides no interval
 either: it prints a date, and nothing in this method says how old is too old.
 
-## The route is the owner's own authenticated browser — and there is no credential
+## The route: a read-only credential for the site's analytics, the browser for the post metrics (#443)
+
+*(This heading read "The route is the owner's own authenticated browser — and there is no credential"
+until mhw#443. Both halves changed for the site's own analytics; the browser half stands for the post
+metrics.)*
 
 **Owner ruling, 2026-09-10, verbatim:**
 
@@ -138,12 +142,49 @@ in Chrome off under a declared MCP active set: mhw ADR-0058. The quote stays as 
 table below carries the change.)*
 
 He was offered two routes — an attended fetch he drives by hand, or a read credential held by the
-harness — and took neither. **The harness holds no credential of its own and will not.** ~~Claude in
+harness — and took neither. ~~**The harness holds no credential of its own and will not.**~~ *(Struck
+2026-12-09, mhw#443: the owner reversed it on 2026-12-05, below.)* ~~Claude in
 Chrome drives a session that is already authenticated as him; nothing is stored and nothing is
 granted to this plugin.~~ The host's authenticated-browser capability drives a browser session that
 is already authenticated as him; nothing is stored and nothing is granted to this method. The
 examination a harness-held credential would have owed is therefore **not owed**, because there is no
 credential surface to examine.
+
+**Since mhw#443, the site's own analytics have a credential route, and the browser is not used for
+them.** The owner, 2026-11-07 (translated): *"can't we generate a GA token so you no longer need to
+scrape the screen with chrome devtools in some of the loop's rites?"*; and on 2026-12-05 he chose the
+credential, *"Service account Viewer"* (translated): a Google Cloud service account holding only the Viewer role on
+the analytics property, its key in the login Keychain as the item
+`mcp.google-analytics.GA_SERVICE_ACCOUNT_KEY`. mhw ADR-0064 (proposed) records the read
+path: a read-only MCP server (mhw's `src/mcp/analytics-read.js`, which reports itself as
+`mhw-analytics-read`), declared in the owner's local MCP definition under an entry name he chooses (the
+record's example is `google-analytics`), which the Keychain launcher starts with that key. It exposes one
+tool, `run_report`, over the analytics Data API with the read-only scope.
+
+- **The collection runs in the root session.** That session holds the owner's MCP servers;
+  `product-lead`, the only persona with a browser grant, is granted `chrome-devtools` and not
+  `run_report`. A dispatched persona does not read these surfaces.
+
+- **Its surfaces are `ga4` and `site`.** Everything this rite reads there (sessions, the acquisition
+  split, landing pages, funnel events, per piece × per language) goes through `run_report`.
+- **The post metrics stay on the browser route** (`linkedin`); this credential does not reach them.
+- **The credential, not a permission rule, bounds the act.** It cannot write; no deny rule sees an MCP
+  tool call.
+- **Creating the account, granting the Viewer role and moving its key into the Keychain are the
+  owner's acts.** No key value enters this rite, its collection file or any report. The key is stored
+  as **a one-line base64 of its JSON** (a typed prompt takes at most 128 characters, and a `-w` argument
+  would put the key in a process's argv), through `security`'s command reader on standard input, in his
+  own terminal; `printf` is a shell builtin, so the value is in no argv and not in the history:
+
+  ```sh
+  { printf 'add-generic-password -U -a %s -s mcp.google-analytics.GA_SERVICE_ACCOUNT_KEY -w ' "$USER"
+    base64 -i "<the downloaded key file>" | tr -d '\n'; printf '\n'; } | security -i
+  ```
+
+  Then he checks it with the server's `--check-key`, through the launcher, which decodes the key and
+  signs once, locally, sending nothing; mhw ADR-0064 gives that line and the throwaway-keychain run to
+  make first. Whether `security -i` takes a line this long is **his measurement; no agent has made it**
+  (the deny floor forbids an agent to store a secret).
 
 **The route is a capability, not a product.** His 2026-09-10 sentence names the carrier of the host
 he was on. His ruling of 2026-09-30
@@ -220,7 +261,7 @@ list, so there the route is as open as it was.
 
 ## The steps
 
-### 0 · Before anything is dispatched — is the owner's authenticated browser reachable on THIS host? (#473)
+### 0 · Before anything is dispatched — are the routes reachable on THIS host? (#473; the analytics credential since mhw#443)
 
 **~~Every record this store holds is~~ The plugin's store held two records before 2026-10-10, both
 `FUNNEL-REVIEW-NOT-COLLECTED`, and both times the rite learned the browser was missing only after its
@@ -229,6 +270,38 @@ driver had been dispatched** (`docs/funnel-review/sprint-02.md`,
 onto #473 and incorporated by the owner — *«pode incorpora-los e estima-los»*, 2026-09-24). So the
 context that is about to run this rite checks the route **first**, and a dispatch that can only write
 the not-collected literal is not made.
+
+**Two routes are checked, one per kind of surface (mhw#443).**
+
+**The site's analytics (`ga4`, `site`): the `run_report` tool.** The check is one call for the period,
+metric `sessions`, no dimension. **It passes when the call returns a report** (a `rowCount`, zero
+included); the rite then reads every `ga4`/`site` figure through the same tool. **Every failure below is
+a blocker raised to the owner by name, never a silent skip** (#443, as #131 requires), except a
+rejected request, which is the rite's own to correct. Quote the line the server or the launcher
+printed: it names what failed, never a value or an upstream body.
+
+| what the session shows | the cause | the blocker raised |
+|---|---|---|
+| **the tool is absent**: the server did not start | the Keychain item `mcp.google-analytics.GA_SERVICE_ACCOUNT_KEY` is missing or empty (the launcher names `GA_SERVICE_ACCOUNT_KEY` and its source); no entry for the server in the local MCP definition; the entry names a server path that moved (Node exits `MODULE_NOT_FOUND`); or the session started before the last `mhw install`. Run `mhw mcp check`, which starts each server of the declared MCP active set and says whether it answers (so the entry must be in `active_set`), to tell them apart | **the credential or the definition**: the cause `mhw mcp check` named |
+| `BLOCKER analytics credential missing`, `BLOCKER analytics credential unusable`, `BLOCKER analytics credential refused by <endpoint>: HTTP <n> <code>` | the key is absent, is not a service-account key (JSON, or a one-line base64 of it), cannot sign, names a foreign token endpoint, or Google refused it (token endpoint 400, 401 or 403; Data API 401 or 403) | **the credential**: store it again, or grant the Viewer role |
+| `BLOCKER analytics property not declared`, `BLOCKER analytics property not found: HTTP 404` | `GA_PROPERTY_ID` in the definition entry is missing or not the numeric id, or names no property | **the definition**: correct `GA_PROPERTY_ID` |
+| `BLOCKER analytics unreachable: <endpoint> did not answer`, `BLOCKER analytics service failing: <what>` | no network, or Google answered 5xx or 429, or returned no token or an unreadable report. **The credential is not the cause** | **the service**: retry later. Never ask the owner to store the credential again for this |
+| an error with no `BLOCKER` prefix: `the report request was rejected: HTTP <n> …` | the rite's own call is wrong (a dimension or metric name, a filter) | none: correct the call and make it again. It is not a reason to write `collected: no` |
+
+For a **credential** or **definition** blocker, ask the owner the step-0 picker below with **Connect**
+reading **Store the analytics credential** or **Correct the analytics definition** (then `mhw install`
+and a fresh session). For a **service** blocker, **Connect** reads **Retry when the service answers**.
+**Do not fall back to the browser for `ga4` or `site`**: mhw#443 retired that route for them. *Skip*
+and *I fill* keep their consequences.
+
+**The first run with the credential is a parity run, once.** Read one period's `ga4` figures through
+`run_report` and the same figures through the browser, and record both in the report with their
+sources. They must agree; a difference is the run's first finding, and the browser figure is not
+carried into the collection file. No parity run is recorded yet (#443, criterion 3), so until one is,
+say in every report that the credential route is not yet calibrated against the browser.
+
+**The post metrics (`linkedin`): the browser route below.** The table and the picker that follow apply
+to it unchanged.
 
 **Stated per host, because the route is a property of the host and not of this rite.** ~~*"Claude in
 Chrome"* is one host's name for it; it does not exist on the other.~~ Each host carries the
@@ -332,7 +405,7 @@ browser is reachable rather than *"in the driver"*. ~~One attempt with the exten
 settle it; this slice did not have one.~~ One attempt on a host, with that host's route connected,
 would settle it for that host.
 
-### 1 · Collect — where the authenticated browser is, and nowhere else
+### 1 · Collect — the site's analytics through `run_report`, the post metrics where the authenticated browser is
 
 **The output of this step is a file, not a paragraph:**
 `docs/funnel-review/collected/<period>.tsv` in the consuming repository, in the shape *The collection
@@ -352,7 +425,10 @@ and say in the collection file what could not be split.
 Read, for the period:
 
 - **the site's own analytics** — sessions, the acquisition split, the landing pages, and every funnel
-  event the site declares. Read the event names out of the consuming repository rather than typing a
+  event the site declares, **through `run_report` since mhw#443; the browser is never the source of a
+  `ga4` or `site` line in the collection file** (step 0; the one-time parity run reads it for comparison). Declare
+  that route in the provenance: `collected: yes <date> run_report` (`run_report+browser` when the post
+  metrics were read too). Read the event names out of the consuming repository rather than typing a
   list here: a list rots, and the declared set is in that repo's own analytics module;
 - **every per-piece read and engagement figure, per piece × per language**, using the per-piece and
   per-language dimensions the consuming repository declares. Group editions by the key that repository
