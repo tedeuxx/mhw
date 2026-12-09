@@ -162,7 +162,7 @@ Parts are merged into the integration branch `rc/next` (*written and tested*); n
   prompt hook ([#589](https://github.com/tedeuxx/mhw/issues/589)), and the
   paste wrapper, `mhw hook prompt` and `mhw scan` removed ([#590](https://github.com/tedeuxx/mhw/issues/590),
   [#600](https://github.com/tedeuxx/mhw/issues/600)).
-- **The working method** on `rc/next` carries 8 agents, 24 skills and ~~9~~ ~~10~~ ~~11~~ 12 commands (`/welcome`, the first-run tour, [#432](https://github.com/tedeuxx/mhw/issues/432); `/session-lessons`, the session self-analysis, [#441](https://github.com/tedeuxx/mhw/issues/441); `/cleanup`, merged worktrees and branches, [#435](https://github.com/tedeuxx/mhw/issues/435)).
+- **The working method** on `rc/next` carries 8 agents, 24 skills and ~~9~~ ~~10~~ ~~11~~ 12 commands (`/welcome`, the first-run tour, [#432](https://github.com/tedeuxx/mhw/issues/432); `/session-lessons`, the session self-analysis, [#441](https://github.com/tedeuxx/mhw/issues/441); `/cleanup`, merged worktrees and branches, [#435](https://github.com/tedeuxx/mhw/issues/435), and since [#436](https://github.com/tedeuxx/mhw/issues/436) regenerable tool caches, unused container images and old backups, the backups held rather than deleted).
 - **Delivery moves to the forge**: the merge route on GitHub rulesets and a skill
   ([#591](https://github.com/tedeuxx/mhw/issues/591)), and the delivery gates as a reusable GitHub
   Action a project references ([#592](https://github.com/tedeuxx/mhw/issues/592)).

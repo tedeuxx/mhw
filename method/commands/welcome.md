@@ -61,7 +61,7 @@ Each card shows a command as Claude Code and Kiro type it; in Codex, type `$` in
 
 ### `/cleanup`
 
-**What it is for:** the worktrees and local branches that merged slices leave behind are cleared under one confirmation, and nothing that is not proven merged, or that would lose a file, is touched.
+**What it is for:** the worktrees, branches, tool caches, container images and backups a workstation accumulates are cleared under one confirmation, and nothing that is not proven merged, regenerable or unused, or that would lose a file, is removed; old backups are held, never deleted.
 
 **Example:** `/cleanup`
 
