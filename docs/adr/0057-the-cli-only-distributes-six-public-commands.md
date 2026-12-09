@@ -83,7 +83,7 @@ Option 1.
 
 - Good: the public interface is a list a test reads. `test/cli-surface.test.js` turns red when a word is
   added to either table, when `main` or the lifecycle module routes on a literal word outside the six
-  (single- or double-quoted), and when a few unlisted probe words stop getting the unknown-subcommand line.
+  (in single quotes, double quotes or backticks), and when a few unlisted probe words stop getting the unknown-subcommand line.
   It does not see a route spelled another way (a computed word, a module that reads `argv` on its own):
   that one is held by review, not by the test.
 - Good: an old instruction naming `mhw verify` meets the option that replaced it.

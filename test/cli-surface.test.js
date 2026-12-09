@@ -120,4 +120,9 @@ test('the help\'s --overlay sentence is true: every command but mcp takes it, an
   const l = mhw(['mcp', 'launch', '--overlay=none']);
   assert.equal(l.code, 2);
   assert.match(l.err, /unexpected argument '--overlay=none'/);
+  // mcp render refuses it while reading its arguments, before any drift check or write.
+  const d = mhw(['mcp', 'render', '--check', '--overlay=none']);
+  assert.equal(d.code, 2);
+  assert.equal(d.err, 'unknown argument: --overlay=none\n');
+  assert.equal(d.out, '');
 });
