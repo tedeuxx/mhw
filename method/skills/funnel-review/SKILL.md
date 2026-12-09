@@ -130,6 +130,11 @@ either: it prints a date, and nothing in this method says how old is too old.
 
 > *«hoje o chrome do host esta autenticado. o claude in chrome consegue acessar.»*
 
+*(The tool he named is no longer the carrier. His ruling of 2026-12-05 on mhw#626, «Só chrome-devtools»,
+made the `chrome-devtools` server the one browser tool on every host, and the workstation switches Claude
+in Chrome off under a declared MCP active set: mhw ADR-0057. The quote stays as he said it; the route
+table below carries the change.)*
+
 He was offered two routes — an attended fetch he drives by hand, or a read credential held by the
 harness — and took neither. **The harness holds no credential of its own and will not.** ~~Claude in
 Chrome drives a session that is already authenticated as him; nothing is stored and nothing is
@@ -205,8 +210,11 @@ shape, only the `agent_type` varying: `product-lead` + `navigate_page` draws no 
 only agent whose `tools:` line names the shipped `chrome-devtools` server (`grep -n '^tools:'
 agents/*.md` in the method), and its brief records that the input-carrying tools are excluded
 natively in Claude Code and Kiro and by instruction in Codex. That list limits the shipped server;
-it is **not** what contains this rite's route, which is the host's authenticated browser, and the
-root session that usually holds that browser is bound by no agent's tool list.
+~~it is **not** what contains this rite's route, which is the host's authenticated browser, and the
+root session that usually holds that browser is bound by no agent's tool list.~~ *(Struck 2026-12-08,
+mhw#626: since mhw ADR-0057 the shipped server is this rite's route.)* For `product-lead` it is now the
+route's limit too. The root session, which usually runs the collection, is bound by no agent's tool
+list, so there the route is as open as it was.
 
 ## The steps
 
@@ -222,15 +230,19 @@ the not-collected literal is not made.
 
 **Stated per host, because the route is a property of the host and not of this rite.** ~~*"Claude in
 Chrome"* is one host's name for it; it does not exist on the other.~~ Each host carries the
-capability through its own native carrier, or does not carry it yet; *"Claude in Chrome"* is Claude
-Code's carrier and names nothing on another host. No row below is a substitute for another: when the
-route is not reachable on this host, the picker below is asked on this host.
+capability through its own native carrier, or does not carry it yet; ~~*"Claude in Chrome"* is Claude
+Code's carrier and names nothing on another host.~~ *(Struck 2026-12-08, mhw#626: since mhw ADR-0057
+the carrier is the same on every host, the `chrome-devtools` server, which attaches to the owner's own
+running Chrome and its logins (`--autoConnect`, mhw#224). Claude in Chrome is switched off.)* No row
+below is a substitute for another: when the route is not reachable on this host, the picker below is
+asked on this host.
 
 | host | the route | the check, and how settled it is |
 |---|---|---|
-| **Claude Code** | the Claude in Chrome extension, driven by the session that holds it | one read-only call to the extension. **Measured failure form:** *"Browser extension is not connected"* — the exact text ~~`docs/funnel-review/collected/sprint-04.tsv` records~~ the plugin's store records in `docs/funnel-review/collected/sprint-04.tsv`. **One collection file declares a read** from the root session through this extension: the plugin's store, `collected/sprint-05.tsv`, reported as `FUNNEL-REVIEW-RAN` in `docs/funnel-review/sprint-05.md`, committed 2026-10-10. No collection file in that store declares a read by a dispatched persona (`collected/sprint-02.tsv`, written by one, collected nothing) |
-| **Codex** | its native Chrome carrier. The probe of 2026-09-30 ([#128, probe](https://github.com/tedeuxx/mhw/issues/128#issuecomment-6099743491); [#128, correction](https://github.com/tedeuxx/mhw/issues/128#issuecomment-6099743514)), from the **root session**: carrier reachable, **observed**; the authenticated analytics tab discovered, **observed**; its content read, **not observed** (each bounded read timed out). From a **dispatched persona**: **not observed**, per the correction, which supersedes the probe's dispatched-persona lines | none that has passed — treat the route as **not reachable** until one attempt reads an analytics surface's content and says so. The probe proves only its bounded failures, not that the page is unreadable from Codex; the probe records that a clean attempt must let the collector own the tab first |
-| **Kiro** | not measured | treat as not reachable |
+| **Claude Code, Codex, Kiro** (since mhw#626) | the `chrome-devtools` server, rendered by the workstation to the three agent harnesses and attached to the owner's own running Chrome | one read-only call to the server: list the open pages and read the analytics tab's title. **No read of an analytics surface through this server is recorded on any host**, so treat the route as **not reachable** until one attempt reads that surface's content and says so |
+| ~~**Claude Code**~~ (before mhw#626; the extension is switched off) | the Claude in Chrome extension, driven by the session that holds it | one read-only call to the extension. **Measured failure form:** *"Browser extension is not connected"* — the exact text ~~`docs/funnel-review/collected/sprint-04.tsv` records~~ the plugin's store records in `docs/funnel-review/collected/sprint-04.tsv`. **One collection file declares a read** from the root session through this extension: the plugin's store, `collected/sprint-05.tsv`, reported as `FUNNEL-REVIEW-RAN` in `docs/funnel-review/sprint-05.md`, committed 2026-10-10. No collection file in that store declares a read by a dispatched persona (`collected/sprint-02.tsv`, written by one, collected nothing) |
+| ~~**Codex**~~ (before mhw#626; replaced by the first row) | its native Chrome carrier. The probe of 2026-09-30 ([#128, probe](https://github.com/tedeuxx/mhw/issues/128#issuecomment-6099743491); [#128, correction](https://github.com/tedeuxx/mhw/issues/128#issuecomment-6099743514)), from the **root session**: carrier reachable, **observed**; the authenticated analytics tab discovered, **observed**; its content read, **not observed** (each bounded read timed out). From a **dispatched persona**: **not observed**, per the correction, which supersedes the probe's dispatched-persona lines | none that has passed — treat the route as **not reachable** until one attempt reads an analytics surface's content and says so. The probe proves only its bounded failures, not that the page is unreadable from Codex; the probe records that a clean attempt must let the collector own the tab first |
+| ~~**Kiro**~~ (before mhw#626; replaced by the first row) | not measured | treat as not reachable |
 | **any other host** | ~~unmeasured~~ not measured | treat as not reachable |
 
 ~~**Codex** · **not established.** Its extension browser drove the production site for the sprint-03
@@ -240,9 +252,13 @@ reachable** until one attempt reads an analytics surface and says so.~~ *(The Co
 2026-10-16, #128. The 2026-09-30 probe replaced its last clause; the sweep clause is not re-verified
 here.)*
 
-**The shipped `chrome-devtools` server is NOT this route on any host**, and must not be tried as a
+~~**The shipped `chrome-devtools` server is NOT this route on any host**, and must not be tried as a
 fallback: it holds no authenticated session to any analytics or post-metrics surface (the sprint-04
-record says so in its own reason), and it has not completed a sweep of any kind (#525).
+record says so in its own reason), and it has not completed a sweep of any kind (#525).~~ *(Struck
+2026-12-08, mhw#626: it IS the route on every host since mhw ADR-0057. Its first reason stopped being
+true with mhw#224, which attached it to the owner's own Chrome and its logins; the sprint-04 record
+describes the isolated launch before that. That it has not read an analytics surface yet is what the
+first row of the table says.)*
 
 ~~**If the route is not reachable, send the owner ONE line — an ACTION, not a menu:**~~
 
@@ -298,8 +314,8 @@ without asking him; he corrected it in the same session. So:
 - **A not-collected report written before he answered is the defect**, whatever the reason in its
   line. "The browser looked unreachable" is the check's result, not his decision.
 - **Connecting the route is his act, and nothing stands in for it.** The rite does not fall back to
-  another route while it waits for his answer; the shipped `chrome-devtools` server is not this route
-  (above).
+  another route while it waits for his answer. ~~the shipped `chrome-devtools` server is not this route
+  (above).~~ *(Struck 2026-12-08, mhw#626: it is the route now; there is no other to fall back to.)*
 
 **Evidence level: an instruction.** Nothing fires this rite, nothing checks that the picker was asked
 before the file was written, and a `collected: no` line written without asking him reads exactly like

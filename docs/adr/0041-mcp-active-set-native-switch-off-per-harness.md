@@ -96,7 +96,8 @@ The set is the `servers` of the local definition, `active_set` opts in, and the 
   a default that already meets the decision needs no second switch.
 - **The policy servers** ([ADR-0038](0038-chrome-devtools-mcp-at-user-scope-bounded-by-origin.md)) are
   never treated as outside the set on the surfaces they name, ~~and they are not part of parity:~~ and a
-  policy server the local definition does not name is not part of parity: they are tracked, not the owner's, and `chrome-devtools` is Claude Code only by that record. *Amended 2026-10-26:* a policy server the local definition also
+  policy server the local definition does not name is not part of parity: they are tracked, not the owner's, and `chrome-devtools` is Claude Code only by that record *(Codex and
+Kiro too since ADR-0057)*. *Amended 2026-10-26:* a policy server the local definition also
   names is a set member, extended to the other surfaces by the local copy, and the policy's surfaces
   count towards its parity (amendment below).
 - **claude.ai connectors** are declared by display name, `on` (in the set) or `off` (denied). A
@@ -111,9 +112,11 @@ The set is the `servers` of the local definition, `active_set` opts in, and the 
 | **Kiro** IDE and CLI | a server in `~/.kiro/settings/mcp.json` | `"disabled": true` on the entry; a `"disabled": false` is recorded and restored | documented ([Kiro MCP configuration](https://kiro.dev/docs/mcp/configuration/): *"disabled — Whether the server is disabled (default: false)"*). Not probed: kiro-cli 2.34.0 refuses `mcp list` in a throwaway HOME without a login |
 | **Claude desktop app** | a server in `claude_desktop_config.json` | **none: report only.** The file has no per-server switch, and its connectors are account-level | stated limit |
 
-**Exempt (decision 2):** `node_repl` (the Codex app's own REPL server, named on the Issue) and
-`claude-in-chrome` (Claude Code's built-in Chrome server, named in the settings reference). Matched by
-name on every agent harness, so a server of the owner's under one of these names is exempt too.
+**Exempt (decision 2):** `node_repl` (the Codex app's own REPL server, named on the Issue) ~~and
+`claude-in-chrome` (Claude Code's built-in Chrome server, named in the settings reference)~~. Matched by
+name on every agent harness, so a server of the owner's under ~~one of these names~~ that name is exempt
+too. *(Amended 2026-12-08, ADR-0057: the exemption of the browser and computer-use servers is
+withdrawn; see the amendment of that date.)*
 
 **Every write** keeps the previous file as `<config>.pmhwc-mcp-active-backup` (0600) and prints the
 names it turned off or back on. What was changed is recorded in the manifest (`mcp-managed.json`,
@@ -292,6 +295,31 @@ exit 3. The probes no longer use the proxy environment or Python's certificate s
 directly and verify TLS against Node's. The `--lib` bridge the original used to reach the renderer is
 removed. *Written and tested* in throwaway homes (macOS locally; Linux in CI); not installed on the
 reference machine.
+
+## Amendment 2026-12-08: the browser exemption withdrawn ([Issue #626](https://github.com/tedeuxx/mhw/issues/626), ADR-0057)
+
+The owner made `chrome-devtools` the one browser tool and switched the others off, withdrawing their
+exemption ([#626, 2026-12-05](https://github.com/tedeuxx/mhw/issues/626#issuecomment-7436161827));
+[ADR-0057](0057-chrome-devtools-is-the-one-browser-tool.md) holds the decision. Decision 2 now reads:
+only the server an agent harness app writes for its own REPL (`node_repl`) is exempt. Under a declared
+set:
+
+- **`claude-in-chrome` is denied in Claude Code by name, whether or not a file names it**: it is built
+  in, so no configuration lists it. The entry is written, recorded and removed like any other the active
+  set writes. Documented (settings reference: a `deniedMcpServers` entry for `claude-in-chrome` blocks
+  the server); not probed in a signed-in session.
+- **`computer-use`**, and `claude-in-chrome` where Codex or Kiro configures it, are turned off by the
+  switches above. `computer-use` was never on the exempt list, so where it was configured outside the set
+  this already happened.
+- **A declared set may not name either** (exit 2); a definition without `active_set` may.
+- **`--mode=check` prints one `NOTE` line per agent harness** where a withdrawn tool stands, with its
+  state and evidence level; `mhw status` shows it with the other active-set lines.
+
+The opt-in is unchanged: with no declared set, nothing is switched off, these two included.
+
+Evidence: written and tested in throwaway homes (`test/mcp/active.test.js`). The parity goldens of S13 and
+S14 declare each difference the withdrawal makes (`test/golden/S13`, `S14`, `expected-differences.json`).
+Not installed on the reference machine.
 
 ## Links
 
