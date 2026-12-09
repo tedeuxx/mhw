@@ -3,13 +3,12 @@
 // round-trip, path and argument forms it depends on. Every case runs on a throwaway HOME with a synthetic
 // Local State; the real Chrome profile is never read or written.
 //   golden: each case is run by the Node command in process (system pinned, "is Chrome running" answered
-//           by the case) on every OS, and through bin/mhw.js with a pgrep stub on PATH (POSIX, the
+//           by the case) on every OS, and in a node child that imports its main (through bin/mhw.js
+//           until #596, when `mhw chrome-debugging` left the CLI) with a pgrep stub on PATH (POSIX, the
 //           running system). Each run is compared with the transcript recorded from the Python original:
 //           stdout, stderr, exit code, and every file under HOME after the run (its bytes and its mode).
-//   live:   where the base revision still holds chrome_debugging.py and python3 is on PATH, the original
-//           runs beside the Node command (test/helpers/chrome-debugging-probe.py, system and the running
-//           answer pinned the same way). POSIX only. MHW_UPDATE_GOLDEN=1 rewrites the golden transcripts
-//           from the Python side, never from the Node side.
+//   The live arm and its probe (test/helpers/chrome-debugging-probe.py) were deleted by #502 (S32 of
+//           #470, one Node runtime): the original left the tree with #480, so the transcripts are frozen.
 // Windows: a case that writes the file is skipped (the original's directory fsync fails there, as Node's
 // does, and the step never reaches a write on Windows anyway), and modes are not compared.
 // Normalised before comparing: the HOME (<HOME>) and the Chrome profile directory (<PROFILE>). The
@@ -19,19 +18,15 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import * as cd from '../../src/render/chrome-debugging.js';
 import { loads, dumps } from '../../src/lib/py.js';
-import { readGolden, writeGolden, UPDATE } from '../helpers/golden.js';
-import { which } from '../helpers/home.js';
-import { extractRevision } from '../helpers/parity.js';
+import { readGolden, UPDATE } from '../helpers/golden.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SLICE = 'S09';
 const POSIX = process.platform !== 'win32';
-const PY = POSIX ? which('python3') : null;
-const GIT = which('git');
 const SECRET = 'fixture-private-value-7f3a';
 const PROFILE_PARTS = { Darwin: ['Library', 'Application Support', 'Google', 'Chrome'], Linux: ['.config', 'google-chrome'] };
 /** @type {Array<{ case: string[], stream: 'stdout' | 'stderr', base: string, head: string, replace: string, why: string }>} */
@@ -252,19 +247,17 @@ function spawn(cmd, env) {
   return { code: p.status ?? -1, stdout: p.stdout || '', stderr: p.stderr || '' };
 }
 
+// `mhw chrome-debugging` left the CLI at #596 (ADR-0057, the owner's ruling «Remover agora»): mhw install-user
+// runs it in process. This runner keeps the process boundary and the real pgrep route: a node child that
+// imports the module's main, as bin/mhw.js did until #596, with the same arguments and environment.
+const MAIN = 'const m = await import(process.argv[1]); process.exitCode = m.main(process.argv.slice(2), process.env);';
 /** @type {Runner} */
-const binRunner = { name: 'bin/mhw.js', system: () => cd.systemName(), run: (c, args, _home, env) => {
+const binRunner = { name: 'chrome-debugging.js main', system: () => cd.systemName(), run: (c, args, _home, env) => {
   const stub = pgrepStub(c.running === true);
   const e = { ...env, PATH: stub + ':' + (process.env.PATH || '') };
-  return spawn([process.execPath, path.join(ROOT, 'bin', 'mhw.js'), 'chrome-debugging', ...(args === 'status' ? ['--mode=status'] : args)], e);
+  const url = pathToFileURL(path.join(ROOT, 'src', 'render', 'chrome-debugging.js')).href;
+  return spawn([process.execPath, '--input-type=module', '-e', MAIN, url, ...(args === 'status' ? ['--mode=status'] : args)], e);
 } };
-
-/** @param {string} script @returns {Runner} */
-const pythonRunner = (script) => ({ name: 'python', system: (c) => c.system || 'Darwin', run: (c, args, _home, env) => {
-  const probe = path.join(ROOT, 'test', 'helpers', 'chrome-debugging-probe.py');
-  const head = [/** @type {string} */ (PY), '-B', probe, script, c.system || 'Darwin', c.running ? '1' : '0'];
-  return spawn(args === 'status' ? [...head, 'status'] : [...head, 'main', ...args], env);
-} });
 
 /** Why case c cannot run with runner r here, or ''. @param {Case} c @param {Runner} r */
 function skipReason(c, r) {
@@ -350,7 +343,7 @@ test('every case has a golden transcript, every golden a case, and every expecte
   }
 });
 
-test('golden: the Node command, in process and through bin/mhw.js, matches the original\'s transcripts', { skip: UPDATE && 'MHW_UPDATE_GOLDEN=1' }, (t) => {
+test('golden: the Node command, in process and in a node child, matches the original\'s transcripts', { skip: UPDATE && 'MHW_UPDATE_GOLDEN=1' }, (t) => {
   /** @type {string[]} */
   const diffs = [];
   let compared = 0;
@@ -377,39 +370,6 @@ test('no transcript carries the Local State contents', () => {
       assert.ok(!run.stdout.includes('info_cache'), c.name);
     }
   }
-});
-
-/** The base revision's chrome_debugging.py, or a reason it is not readable here. */
-function pythonBase() {
-  if (!POSIX) return 'POSIX only';
-  if (!PY || !GIT) return 'needs python3 and git on PATH';
-  const base = process.env.MHW_PARITY_BASE || (() => {
-    const p = spawnSync(GIT, ['-C', ROOT, 'merge-base', 'HEAD', 'origin/' + (process.env.GITHUB_BASE_REF || 'rc/next')], { encoding: 'utf8' });
-    return p.status === 0 ? p.stdout.trim() : '';
-  })();
-  if (!base) return 'no base revision (MHW_PARITY_BASE unset, no merge-base with origin/rc/next)';
-  const dest = path.join(freshDir(), 'tree');
-  if (!extractRevision(ROOT, base, dest)) return 'base revision ' + base + ' is not readable here';
-  const script = path.join(dest, 'global', 'chrome_debugging.py');
-  if (!fs.existsSync(script)) return 'the base revision no longer holds chrome_debugging.py (this slice has merged)';
-  return script;
-}
-
-test('live: the Python original and the Node command side by side on the same fixtures', (t) => {
-  const script = pythonBase();
-  if (!path.isAbsolute(script)) {
-    t.skip(script);
-    return;
-  }
-  const python = pythonRunner(script);
-  /** @type {string[]} */
-  const diffs = [];
-  for (const c of CASES) {
-    const original = play(c, python);
-    if (UPDATE) writeGolden(SLICE, goldenName(c.name), { name: c.name, runs: original });
-    diffs.push(...differences(c.name, original, play(c, inProcess), inProcess.name));
-  }
-  assert.deepEqual(diffs, []);
 });
 
 // The cases of chrome_debugging_test.py the transcripts cannot reach: injected failures and processes.
@@ -591,15 +551,21 @@ test('systemName is platform.system()\'s word', () => {
   assert.equal(cd.systemName(), t === 'Windows_NT' ? 'Windows' : t);
 });
 
-test('--mode=status prints the status line and exits 0, through bin/mhw.js', { skip: !POSIX && 'POSIX only' }, () => {
+test('--mode=status prints the status line and exits 0, in a node child (bin/mhw.js until #596)', { skip: !POSIX && 'POSIX only' }, () => {
   const system = cd.systemName();
   if (!PROFILE_PARTS[/** @type {'Darwin'} */ (system)]) return;
   const home = freshDir();
-  const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'chrome-debugging', '--mode=status'],
+  const url = pathToFileURL(path.join(ROOT, 'src', 'render', 'chrome-debugging.js')).href;
+  const p = spawnSync(process.execPath, ['--input-type=module', '-e', MAIN, url, '--mode=status'],
     { env: { PATH: process.env.PATH || '', HOME: home }, encoding: 'utf8' });
   assert.equal(p.status, 0, p.stderr);
   assert.equal(p.stdout, 'no Chrome Local State found\n');
   assert.equal(p.stdout, cd.statusText(system, home) + '\n');
+  // The word itself is refused since #596: mhw install runs the toggle.
+  const viaBin = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'chrome-debugging', '--mode=status'],
+    { env: { PATH: process.env.PATH || '', HOME: home }, encoding: 'utf8' });
+  assert.equal(viaBin.status, 2);
+  assert.match(viaBin.stderr, /^mhw: chrome-debugging runs inside `mhw install` \(#596\)/);
 });
 
 test('main reads HOME from the environment it is given', () => {

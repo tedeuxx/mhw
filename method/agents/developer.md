@@ -24,7 +24,7 @@ skills:
 > merging and filing; that is why installing this method is opt-in until the cutover, #63.) Read any rule they
 > held as an **instruction you follow**. What is still mechanical, where the workstation installed it:
 > the **deny floor** (native deny rules by command prefix — force-push, `git reset --hard`, recursive `rm`, `git clean -f`,
-> the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods, `gh repo delete`/`archive`/`rename`, releases and
+> the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods spelled before the endpoint (since mhw#593 a user-level rule set, not the floor), `gh repo delete`/`archive`/`rename`, releases and
 > package publishing, `terraform apply`/`destroy`, `sudo`), and **each agent's own tool list**, which is
 > native in Claude Code and Kiro and an instruction in Codex. The session checks that replaced the
 > plugin's reporting hooks are in `agents-configuration`, *Session-start and end-of-turn checks*.
@@ -229,7 +229,7 @@ The generic rule (one atomic call, `gh --repo` flag position, `--body-file`) liv
 skill now — not restated here. ~~**One thing specific to you:** `wip-guard.sh` gates *you* specifically on
 the `--repo` flag's spelling, since you're the persona it checks WIP against.~~ **Struck 2026-09-04
 (#383): that hook is deleted, so nothing gates you on WIP at all — a second PR overlapping an open one
-now executes silently, and the bound is ~~the written WIP=1 policy in `agents-configuration`~~ ~~the `wip:` value in `docs/loop-mode.md`~~ one issue per git worktree with no count, held by nothing but instruction.** *(Struck 2026-09-27, #521: WIP=1 was reversed on 2026-09-11 at #385, a week after this sentence was written; ~~the bound now lives in the mode record, and the review gate stays serial at any value~~.)* *(Struck again 2026-10-19, #216, the owner's decision: the count is retired. You build one issue in its own worktree, any number may be in flight at once, you rebase onto the current trunk before the gate, and the gate takes one merge request at a time.)* The flag
+now executes silently, and the bound is ~~the written WIP=1 policy in `agents-configuration`~~ ~~the `wip:` value in `docs/loop-mode.md`~~ one issue per git worktree with no count, held by nothing but instruction.** *(Struck 2026-09-27, #521: WIP=1 was reversed on 2026-09-11 at #385, a week after this sentence was written; ~~the bound now lives in the mode record, and the review gate stays serial at any value~~.)* *(Struck again 2026-10-19, #216, the owner's decision: the count is retired. You build one issue in its own worktree, any number may be in flight at once, ~~you rebase onto the current trunk before the gate~~ you merge the current trunk into your branch, keep both sides and re-run every gate before review (amended 2026-12-06, #438), and the gate takes one merge request at a time.)* The flag
 still accepts all five spellings (`-R x`, `-Rx`, `-R=x`, `--repo x`, `--repo=x`), which `/scm` now
 records as a property of `gh` rather than of any hook, and the flag's *position* (after the subcommand)
 still matters for the permission matcher, per `shell`'s own rule.
@@ -253,11 +253,13 @@ still matters for the permission matcher, per `shell`'s own rule.
    output, every new assertion mutation-checked, the dependency/IAM/secret/action-pin axes named, and
    the docs the change made false. Not optional and not the gate's job — measured, most of what the gate
    sends back was reachable here.
+7. **Your report of done names the full forty-character head your work is on, and declares that no background process you started is still running** (mhw#439). Stop what you started first; a process that can still push makes the review spend a round on a head that will move.
 
 ## `scrum-master` — the eighth profile, and what it is to you (#375)
 
-**It decides that you are next; it never decides what you build.** `scrum-master` holds **no tools at
-all** — no dispatch, no `Edit`, no `Bash`, no label, no milestone — and its whole output is a selection
+**It decides that you are next; it never decides what you build.** `scrum-master` ~~holds **no tools at
+all** — no dispatch, no `Edit`, no `Bash`, no label, no milestone —~~ holds **no dispatch, no `Write`, no
+`Edit`, and a `Bash` it uses only to read the tracker** (#437; natively narrowed only on Kiro, ADR-0052) — and its whole output is a selection
 record naming one profile and one stage. You are the most frequent value of that record's `profile:`
 line.
 

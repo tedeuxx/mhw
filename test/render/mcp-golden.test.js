@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { readGolden, writeGolden, UPDATE } from '../helpers/golden.js';
 import { throwawayHome, which } from '../helpers/home.js';
-import { goldenName, differences as diffsOf, catalogueTests, baseTree as baseTreeOf, python311 } from '../helpers/mcp-golden.js';
+import { goldenName, differences as diffsOf, catalogueTests, baseTree as baseTreeOf, recordedPolicyRoot, python311 } from '../helpers/mcp-golden.js';
 import { CASES, CANARY, PROJECT } from './mcp-cases.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -109,7 +109,9 @@ function play(c, side) {
   return out;
 }
 
-const HEAD = { argv: [NODE, path.join(ROOT, 'src', 'render', 'mcp.js')], root: ROOT };
+// The head runs against the policy servers file the transcripts were recorded with (recordedPolicyRoot).
+const HEAD_ROOT = recordedPolicyRoot(ROOT, h.dir);
+const HEAD = { argv: [NODE, path.join(HEAD_ROOT, 'src', 'render', 'mcp.js')], root: HEAD_ROOT };
 
 /** @param {string} name @param {Record<string, any>} base @param {Record<string, any>} head */
 const differences = (name, base, head) => diffsOf(expected, name, base, head);

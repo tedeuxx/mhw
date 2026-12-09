@@ -4,8 +4,9 @@
 // list (allow-list.conf; ADR-0031: wide only while the admin deny floor is complete), and sets each
 // harness's session-start default model and effort from overlay/model-defaults.json (ADR-0007, ADR-0035).
 // The brief, the managed files, the retirements and the modes run in this process; each renderer of
-// src/render (and `mhw profile check`, `mhw chrome-debugging`) runs as its own node process, by absolute
-// path, with the arguments and exit-code reading install.sh gave it. Its lines go to this process's own
+// src/render runs as its own node process, by absolute path, with the arguments and exit-code reading
+// install.sh gave it. The profile compiler and the Chrome toggle run in this process since #596 (ADR-0057;
+// `mhw profile check` and `mhw chrome-debugging` were child processes until then). Its lines go to this process's own
 // output, written synchronously, so they interleave with the renderers' in the order they happen.
 //
 // The command line and the exit codes are install.sh's (USAGE below). A file is managed when its marker line
@@ -20,6 +21,12 @@ import { privateCopy } from '../lib/private-copy.js';
 import { onPath } from '../lib/onpath.js';
 import { runAbsolute } from '../lib/run.js';
 import { deriveStamp, parseFloor } from '../lib/user-layer.js';
+import { termLeftovers } from '../lib/term-leftovers.js';
+import { harnesses, remote, WINDOWS_HOOKS_NOTE } from '../lib/environment.js';
+import { journaled } from '../lib/journal.js';
+// In process since #596 (ADR-0057): `mhw profile` and `mhw chrome-debugging` left the CLI.
+import { run as profileRun } from './profile.js';
+import { main as chromeMain } from '../render/chrome-debugging.js';
 
 /** @typedef {Record<string, string | undefined>} Env */
 /** @typedef {{ out: (text: string | Buffer) => void, err: (text: string | Buffer) => void }} Io */
@@ -29,6 +36,13 @@ const NAME = 'personal-multi-harness-workstation-configuration';
 const CLIP_LABEL = 'local.' + NAME + '.clipboard-guard';
 const ALLOW_OWN_KEY = NAME + '-owned-allow';
 export const PASTE_START_NOTICE = 'Paste filter (ADR-0033): internal error (HookStartError); this prompt was NOT checked.';
+/** The pre-tool hook's start fallback (#588): the outbound act is blocked, as the script itself fails closed. */
+export const OUTBOUND_START_NOTICE = 'Outbound check (ADR-0035 decision 7): internal error (HookStartError); this command was NOT run.';
+/**
+ * The fixed-pattern check's files (#588), as they sit in the source and under <data dir>/pattern-check, so the
+ * script's relative import of the core resolves in both. No hook command names mhw.
+ */
+export const PATTERN_FILES = Object.freeze(['src/hooks/pattern-check.js', 'src/lib/clean.js', 'src/lib/clean-unicode.js']);
 
 export const USAGE = `Render the global brief to each harness, install the user-level deny floor (Kiro's too, ADR-0036), and
 install the paste filter at the harness-CLI prompt (ADR-0010, ADR-0016, ADR-0033), render the inner-loop
@@ -50,9 +64,10 @@ The owner runs it through mhw install, update and uninstall; this is their inter
                                     instead of writing them (default --hooks=user)
   --managed-root=DIR                read the admin layer under DIR instead of / (tests only); this step never
                                     writes the admin layer, it only reports which layer carries the deny floor
-  --shell-rc=FILE                   the shell start-up file that gets the paste wrapper's managed block (an
-                                    absolute path). Default: from $SHELL, zsh \${ZDOTDIR:-~}/.zshrc, bash
-                                    ~/.bashrc, plus on macOS the login file. --shell-rc=none writes none.
+  --shell-rc=FILE                   one more shell start-up file to clean of the retired paste wrapper's block
+                                    (#590; an absolute path). Every mode only removes that block, from this file
+                                    and from \${ZDOTDIR:-~}/.zshrc, ~/.bashrc, ~/.bash_profile and ~/.bash_login,
+                                    keeping a backup; nothing is ever added. --shell-rc=none names no extra file.
   --method                          opt-in (Issue #61): render the working method (method/) too
 
 Exit codes: 0 ok · 1 drift, stamp or missing (--check) · 2 usage, invalid floor entry or missing dependency ·
@@ -204,7 +219,7 @@ function answersAsNode(node, env) {
   return r.stdout.replace(/\n+$/, '') === 'mhw-node-ok';
 }
 
-// The stamp and the deny floor: src/lib/user-layer.js since #497 (mhw install-windows uses them too).
+// The stamp and the deny floor: src/lib/user-layer.js since #497 (mhw install-windows, removed by #606, used them too).
 export { deriveStamp, parseFloor } from '../lib/user-layer.js';
 
 // ------------------------------------------------------------------------------------------- the paste filter
@@ -225,13 +240,24 @@ export function pasteWrap(harness, cmd) {
 }
 
 /**
- * The paste filter's hook command (ADR-0033; Node since #488): `mhw hook prompt`, by absolute paths, with
- * NODE_OPTIONS, NODE_ICU_DATA, NODE_PATH and NODE_COMPILE_CACHE cleared by /usr/bin/env.
- * @param {string} harness @param {string} node @param {string} mhw @param {string} conf
+ * The pre-tool hook's start fallback (#588): on every harness a hook that does not start blocks the call
+ * (exit 2, the notice on stderr), and the script's own exit 2 passes through. @param {string} cmd
  */
-export function pasteCmd(harness, node, mhw, conf) {
-  return pasteWrap(harness, '/usr/bin/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE "'
-    + node + '" "' + mhw + '" hook prompt --harness ' + harness + ' --config "' + conf + '"');
+export function toolWrap(cmd) {
+  return "/bin/sh -c '" + cmd + ' || { [ $? -eq 2 ] && exit 2; printf "%s\\n" "' + OUTBOUND_START_NOTICE + '" >&2; exit 2; }\'';
+}
+
+/**
+ * The fixed-pattern check's hook command (#588): the installed script by absolute path, run by node with the
+ * same environment cleared as the prompt hook; never `mhw`.
+ * @param {string} harness @param {'prompt' | 'pre-tool'} mode @param {string} node @param {string} script @param {string} conf
+ */
+export function patternCmd(harness, mode, node, script, conf) {
+  const cmd = '/usr/bin/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE "' + node + '" "' + script + '" ' + mode
+    + ' --harness ' + harness + ' --config "' + conf + '"';
+  // Since #600 the prompt half is the only prompt hook: `mhw hook prompt`, which it deferred to with
+  // --defer-to-paste-filter while both ran (#588), left the CLI, and the flag with it.
+  return mode === 'prompt' ? pasteWrap(harness, cmd) : toolWrap(cmd);
 }
 
 /** A rendered command as a JSON string's body: backslashes first, then double quotes. @param {string} s */
@@ -247,9 +273,13 @@ export const jsonBody = (s) => s.replaceAll('\\', '\\\\').replaceAll('"', '\\"')
  *   floor: string, floorFrom: string, floorClaude: string, floorCodex: string, floorCodexWords: string[],
  *   clipConf: Buffer, allowNode: string | null, allowWhy: string, settingsWhy: string, mergeRefused: boolean,
  *   codexFloorRefused: boolean, kiroFloorRefused: boolean, pasteOk: boolean, wrapNode: string, wrapRefused: boolean,
- *   wrapMhw: string, startupBody: string, processRefused: boolean, cmd: string, uname?: string
+ *   processRefused: boolean, cmd: string, uname?: string, patternOff?: boolean, legacyPasteCmd?: string,
+ *   absent?: Array<{ harness: string, why: string }>, remote?: boolean
  * }} Ctx
  */
+
+// WINDOWS_HOOKS_NOTE: src/lib/environment.js since the lens on PR #650, so src/lib/lifecycle.js shows it.
+export { WINDOWS_HOOKS_NOTE };
 
 /** raise: the status only goes up. @param {Ctx} ctx @param {number} n */
 export function raise(ctx, n) {
@@ -286,12 +316,16 @@ export function pathsOf(home, env) {
     clipDest: dataDir + '/clipboard_guard.py', // the Python hook core, removed (#488); retired below
     clipConfDest: dataDir + '/clipboard.conf',
     wrapDest: dataDir + '/paste_wrapper.py', // the Python wrapper, removed (#487); retired below
-    snippetDest: dataDir + '/paste-filter.sh',
+    snippetDest: dataDir + '/paste-filter.sh', // the paste wrapper's shell snippet, removed (#590); retired below
     clipPlist: home + '/Library/LaunchAgents/' + CLIP_LABEL + '.plist',
     codexRules: codex + '/rules/workstation-deny-floor.rules',
     codexHooks: codex + '/hooks.json',
-    // Kiro CLI V3's user-level hook file (Issue #455); the name is KIRO_HOOK_FILE in paste-wrapper.js.
+    // Kiro CLI V3's user-level hook file (Issue #455), retired with `mhw hook prompt` (#600).
     kiroHook: home + '/.kiro/hooks/' + NAME + '-paste-filter.json',
+    // The fixed-pattern check (#588): its script and core under the data directory, and its own Kiro hook file.
+    patternDir: dataDir + '/pattern-check',
+    patternScript: dataDir + '/pattern-check/src/hooks/pattern-check.js',
+    kiroPattern: home + '/.kiro/hooks/' + NAME + '-pattern-check.json',
     claudeBrief: home + '/.claude/CLAUDE.md',
     codexBrief: codex + '/AGENTS.md',
     kiroBrief: home + '/.kiro/steering/workstation-global-brief.md',
@@ -375,19 +409,13 @@ export function prepare(argv, env, io, repoRoot = ROOT) {
     io.err('overlay directory not found: ' + overlay + '\n');
     return 2;
   }
-  // Structured profiles must be compiled and current before any target is written (ADR-0018). The compiler
-  // is `mhw profile check` (#479): the node that runs mhw (MHW_NODE), else node on PATH, by absolute path.
+  // Structured profiles must be compiled and current before any target is written (ADR-0018): a stale one
+  // refuses the run, in every mode, and nothing here writes the overlay. The check runs in this process since
+  // #596 (ADR-0057; a child `mhw profile check` until then); the owner regenerates with
+  // `node src/commands/profile.js render`.
   if (a.mode !== 'uninstall' && overlay && isFile(overlay + '/profile.json')) {
-    let profileNode = env.MHW_NODE || '';
-    if (!profileNode.startsWith('/')) profileNode = onPath('node', env) || '';
-    if (!profileNode.startsWith('/')) {
-      io.err('profile overlay requires node (26 or later); no target was written\n');
-      return 2;
-    }
-    const r = runAbsolute(profileNode, [scriptDir + '/../bin/mhw.js', 'profile', 'check', '--source', 'profile.json', '--output', '.'],
-      { env, stdio: 'inherit', cwd: overlay });
-    if (r.error) io.err('mhw: ' + profileNode + ' did not start: ' + r.error.message + '\n');
-    if (r.code !== 0) return r.code;
+    const code = profileRun(['check', '--source', 'profile.json', '--output', '.'], { cwd: overlay, env, out: (s) => io.out(s), err: (s) => io.err(s) });
+    if (code !== 0) return code;
   }
   const paths = pathsOf(home, env);
   const version = readVersion(repoRoot);
@@ -402,6 +430,8 @@ export function prepare(argv, env, io, repoRoot = ROOT) {
     env, io, home, ...a, scriptDir, repoRoot, dataDir: paths.dataDir, stamp, work, status: 0, paths,
     cmd: env.MHW_CMD || './mhw', mergeRefused: false, codexFloorRefused: false, kiroFloorRefused: false,
     processRefused: false,
+    // What this machine carries (Issue #580): the optional harnesses found absent, and a Claude Code cloud VM.
+    absent: harnesses(env, home).absent, remote: remote(env),
   }));
   try {
     const code = prepareTargets(ctx, src, floorSrc, clipConfSrc);
@@ -469,7 +499,7 @@ function prepareTargets(ctx, src, floorSrc, clipConfSrc) {
   // The clipboard guard's settings: generic defaults, then the overlay's (last value of a key wins).
   ctx.clipConf = Buffer.concat([fs.readFileSync(clipConfSrc), ...(hasOverlayFile('clipboard.conf') ? [fs.readFileSync(overlay + '/clipboard.conf')] : [])]);
 
-  // The paste wrapper's and the prompt hook's node (#487, #488): MHW_NODE (an absolute path), else the first
+  // The prompt hook's node (#487, #488): MHW_NODE (an absolute path), else the first
   // node on PATH. MHW_NODE is process.execPath, the resolved, versioned path, so node on PATH is rendered when
   // it is the same file (ADR-0017, PR #516 lens A1). An absolute MHW_NODE that is not an executable file is
   // refused, never replaced by another node.
@@ -490,11 +520,19 @@ function prepareTargets(ctx, src, floorSrc, clipConfSrc) {
       }
     }
   } else ctx.wrapNode = pathNode;
-  ctx.wrapMhw = ctx.repoRoot + '/bin/mhw.js';
   const p = ctx.paths;
   ctx.pasteOk = true;
+  // Windows outside WSL (#606, ADR-0055): under Git Bash this runs on a Windows node, whose paths the hooks'
+  // /bin/sh command lines cannot name, so the fixed-pattern check's hooks are not registered there; a
+  // declared gap, as on the native Windows path before it, and no failure (WINDOWS_HOOKS_NOTE).
+  if (process.platform === 'win32') {
+    ctx.pasteOk = false;
+    // The NOTE is about what install writes; uninstall writes nothing, so it is not said there (lens on PR #650).
+    if (ctx.mode !== 'uninstall') say(ctx, WINDOWS_HOOKS_NOTE);
+    return null;
+  }
   // A single quote too: the hook command is a /bin/sh -c '...' (#488).
-  if (/["\\$`']/.test(p.clipDest + p.clipConfDest + p.wrapDest + ctx.wrapNode + ctx.wrapMhw)) {
+  if (/["\\$`']/.test(p.clipDest + p.clipConfDest + p.patternDir + ctx.wrapNode)) {
     ctx.pasteOk = false;
     warn(ctx, 'REFUSE  paste filter: the data directory, node or package path holds a quote (single or double), backslash, dollar sign or backtick');
   } else if (!ctx.wrapNode.startsWith('/')) {
@@ -506,7 +544,6 @@ function prepareTargets(ctx, src, floorSrc, clipConfSrc) {
     ctx.pasteOk = false;
     warn(ctx, 'REFUSE  paste filter: /usr/bin/env not found; the hook is not registered');
   }
-  ctx.startupBody = '[ -r "' + p.snippetDest + '" ] && . "' + p.snippetDest + '"';
   return null;
 }
 
@@ -519,7 +556,7 @@ function cleanup(ctx) {
 
 /**
  * One managed file's bytes.
- * @param {Ctx} ctx @param {string} kind plain|kiro|codexrules|clipconf|snippet|codexhooks|kirohook
+ * @param {Ctx} ctx @param {string} kind plain|kiro|codexrules|clipconf|codexhooks|patpkg|patfile:F|kiropattern
  * @returns {Buffer}
  */
 export function render(ctx, kind) {
@@ -541,39 +578,45 @@ export function render(ctx, kind) {
     return Buffer.concat([Buffer.from('# ' + MARKER_ID + '; source: global/clipboard.conf + overlay; ' + stamp + '; do not edit, re-run the installer\n', 'utf8'), ctx.clipConf]);
   }
   const conf = ctx.paths.clipConfDest;
-  if (kind === 'snippet') {
-    // Shell functions for zsh and bash. Sourcing this file is the owner's act; nothing here runs it.
-    let s = '# ' + MARKER_ID + '; source: global/install.sh (paste wrapper, ADR-0011); ' + stamp + '; do not edit, re-run the installer\n'
-      + '# The paste filter at the harness-CLI paste boundary (ADR-0011). install.sh sources it from a\n'
-      + '# managed block in your shell start-up file (~/.zshrc, or ~/.bashrc and on macOS ~/.bash_profile;\n'
-      + '# Issue #145), which reads:\n'
-      + '#   ' + ctx.startupBody + '\n'
-      + '# Then claude, codex and kiro-cli run through the wrapper, which cleans bracketed pastes before the\n'
-      + '# CLI sees them and marks the session (PMHWC_PASTE_WRAPPER=1), so the prompt hook lets its prompts\n'
-      + '# through. "command claude" (or codex, kiro-cli) runs a CLI without it, and the hook then checks.\n';
-    for (const cli of ['claude', 'codex', 'kiro-cli']) {
-      s += cli + '() { "' + ctx.wrapNode + '" "' + ctx.wrapMhw + '" paste-wrapper run --config "' + conf + '" -- ' + cli + ' "$@"; }\n';
-    }
-    return Buffer.from(s, 'utf8');
-  }
   if (kind === 'codexhooks') {
     // The marker and the provenance stamp sit in the file's "description" (documented as metadata that does
     // not change which hooks run). Measured on Codex 0.160.0 (Issue #66): changing "description" leaves the
     // hook's currentHash unchanged, so a new stamp does not ask for re-trust.
     return Buffer.from('{\n  "description": "' + MARKER_ID + '; source: global/install.sh (paste filter, ADR-0011); ' + stamp + '; do not edit, re-run the installer",\n'
       + '  "hooks": {\n    "UserPromptSubmit": [\n      {\n        "hooks": [\n'
-      + '          {"type": "command", "command": "' + jsonBody(pasteCmd('codex', ctx.wrapNode, ctx.wrapMhw, conf)) + '", "timeout": 30}\n'
+      // `mhw hook prompt` was the first entry here until #600; the file is rendered whole, so an earlier
+      // install's entry goes with the next install.
+      + '          {"type": "command", "command": "' + jsonBody(patternCmd('codex', 'prompt', ctx.wrapNode, ctx.paths.patternScript, conf)) + '", "timeout": 30}\n'
+      + '        ]\n      }\n    ],\n'
+      // The fixed-pattern check before a tool call (#588). No matcher: the script passes any call that is not
+      // a git push or gh pr create, so the name Codex gives its shell tool does not decide what is checked.
+      + '    "PreToolUse": [\n      {\n        "hooks": [\n'
+      + '          {"type": "command", "command": "' + jsonBody(patternCmd('codex', 'pre-tool', ctx.wrapNode, ctx.paths.patternScript, conf)) + '", "timeout": 30}\n'
       + '        ]\n      }\n    ]\n  }\n}\n', 'utf8');
   }
-  if (kind === 'kirohook') {
-    // Kiro CLI V3's hook file format, read from the bundle (kas 2.35.2). The marker and the stamp sit in
-    // "description" and land on line 5, inside is_managed's first five lines.
-    return Buffer.from('{\n  "version": "v1",\n  "hooks": [\n    {\n'
-      + '      "description": "' + MARKER_ID + '; source: global/install.sh (paste filter, ADR-0033); ' + stamp + '; do not edit, re-run the installer",\n'
-      + '      "name": "paste filter (' + NAME + ')",\n'
-      + '      "trigger": "UserPromptSubmit",\n'
-      + '      "action": {"type": "command", "command": "' + jsonBody(pasteCmd('kiro', ctx.wrapNode, ctx.wrapMhw, conf)) + '"},\n'
-      + '      "timeout": 30\n    }\n  ]\n}\n', 'utf8');
+  if (kind === 'patpkg') {
+    // The module type for the script's import; the marker in a key of ours (JSON has no comment).
+    return Buffer.from('{"type": "module", "' + NAME + '": "' + MARKER_ID + '; source: src/hooks/pattern-check.js (#588); ' + stamp
+      + '; do not edit, re-run the installer"}\n', 'utf8');
+  }
+  if (kind.startsWith('patfile:')) {
+    const rel = kind.slice('patfile:'.length);
+    return Buffer.concat([Buffer.from('// ' + MARKER_ID + '; source: ' + rel + '; ' + stamp + '; do not edit, re-run the installer\n', 'utf8'),
+      fs.readFileSync(ctx.repoRoot + '/' + rel)]);
+  }
+  if (kind === 'kiropattern') {
+    // Kiro CLI V3's hook file format (as the paste filter's, kas 2.35.2): before each prompt, and before every
+    // tool call (no matcher: the script passes any call that is not a git push or gh pr create).
+    const script = ctx.paths.patternScript;
+    /** @param {string} name @param {string} trigger @param {'prompt' | 'pre-tool'} mode */
+    const hook = (name, trigger, mode) => '    {\n'
+      + '      "description": "' + MARKER_ID + '; source: src/hooks/pattern-check.js (#588); ' + stamp + '; do not edit, re-run the installer",\n'
+      + '      "name": "' + name + ' (' + NAME + ')",\n'
+      + '      "trigger": "' + trigger + '",\n'
+      + '      "action": {"type": "command", "command": "' + jsonBody(patternCmd('kiro', mode, ctx.wrapNode, script, conf)) + '"},\n'
+      + '      "timeout": 30\n    }';
+    return Buffer.from('{\n  "version": "v1",\n  "hooks": [\n' + hook('fixed-pattern check, prompt', 'UserPromptSubmit', 'prompt') + ',\n'
+      + hook('fixed-pattern check, outbound', 'PreToolUse', 'pre-tool') + '\n  ]\n}\n', 'utf8');
   }
   throw new Error('unknown kind ' + kind);
 }
@@ -583,7 +626,9 @@ export function render(ctx, kind) {
  * @param {Ctx} ctx @param {string} src @param {string} dst
  */
 function backup(ctx, src, dst) {
-  rmF(dst);
+  // An earlier backup is replaced: its removal is a write of its own in the journal (#550).
+  if (exists(dst) || isLink(dst)) journaled('remove', dst, () => rmF(dst), { env: ctx.env });
+  else rmF(dst);
   if (exists(dst) || isLink(dst)) {
     warn(ctx, 'REFUSE  ' + dst + ': something is still there after the unlink; no backup written');
     return false;
@@ -642,21 +687,27 @@ export function processTarget(ctx, kind, dest, keepBackup = false) {
       throw new Exit(1);
     }
     let kept = '';
-    if (keepBackup && !restamp && isFile(dest)) { // a restamp changes no content
-      if (!backup(ctx, dest, dest + '.pmhwc-backup')) {
-        raise(ctx, 3);
-        return;
+    const bak = keepBackup && !restamp && isFile(dest) ? dest + '.pmhwc-backup' : ''; // a restamp changes no content
+    // The backup and the write are one journaled write (#550): its intent before the backup, its digests after.
+    const written = journaled(restamp ? 'restamp' : 'write', dest, () => {
+      if (bak) {
+        if (!backup(ctx, dest, bak)) return false;
+        kept = ' (previous version kept as ' + bak + ')';
       }
-      kept = ' (previous version kept as ' + dest + '.pmhwc-backup)';
-    }
-    const tmp = dest + '.new.' + process.pid;
-    try {
-      fs.writeFileSync(tmp, data);
-      fs.renameSync(tmp, dest);
-    } catch (e) {
-      rmF(tmp);
-      warn(ctx, 'REFUSE  ' + dest + ': could not be written (' + (e instanceof Error ? e.message : String(e)) + ')');
-      throw new Exit(1);
+      const tmp = dest + '.new.' + process.pid;
+      try {
+        fs.writeFileSync(tmp, data);
+        fs.renameSync(tmp, dest);
+      } catch (e) {
+        rmF(tmp);
+        warn(ctx, 'REFUSE  ' + dest + ': could not be written (' + (e instanceof Error ? e.message : String(e)) + ')');
+        throw new Exit(1);
+      }
+      return true;
+    }, { env: ctx.env, backup: bak });
+    if (!written) {
+      raise(ctx, 3);
+      return;
     }
     say(ctx, (restamp ? 'RESTAMPED ' : 'WROTE   ') + dest + ' (' + ctx.stamp + ')' + kept);
   }
@@ -674,7 +725,7 @@ export function retire(ctx, file, what) {
       raise(ctx, 1);
     } else if (ctx.mode === 'dry-run') say(ctx, 'WOULD REMOVE ' + file + ' (' + what + ')');
     else if (ctx.mode === 'install') {
-      rmF(file);
+      journaled('remove', file, () => rmF(file), { env: ctx.env });
       say(ctx, 'REMOVED ' + file + ' (' + what + ')');
     }
   } else if (exists(file) || isLink(file)) say(ctx, 'NOTE    ' + file + ' exists and is NOT managed by this project; left alone');
@@ -693,6 +744,31 @@ function removeJson(dir) {
 
 // ------------------------------------------------------------------------------------------- the steps
 
+const HARNESS_NAME = /** @type {Record<string, string>} */ ({ codex: 'Codex', kiro: 'Kiro' });
+
+/** Why an optional harness reads as absent on this machine (Issue #580), or '' when it is present. @param {Ctx} ctx @param {string} h */
+export function absentWhy(ctx, h) {
+  return (ctx.absent || []).find((a) => a.harness === h)?.why || '';
+}
+
+/** The absent harnesses' ids, comma-separated, for a renderer's --skip or --absent. @param {Ctx} ctx */
+function absentList(ctx) {
+  return (ctx.absent || []).map((a) => a.harness).join(',');
+}
+
+/**
+ * processTarget, unless the target's harness is absent here (Issue #580): then one SKIP line, nothing written,
+ * and --check asks nothing of it.
+ * @param {Ctx} ctx @param {string} harness codex|kiro @param {string} kind @param {string} dest
+ */
+function harnessTarget(ctx, harness, kind, dest) {
+  const why = absentWhy(ctx, harness);
+  if (why) {
+    ctx.processRefused = false;
+    say(ctx, 'SKIP    ' + dest + ': ' + HARNESS_NAME[harness] + ' not found on this machine (' + why + ')');
+  } else processTarget(ctx, kind, dest);
+}
+
 /**
  * $SHELL as install.sh saw it. Unset, /bin/sh on macOS (bash) set it to the user's login shell, and on
  * Linux (dash) left it unset; both are kept, so a run without SHELL picks the same start-up file as before.
@@ -709,20 +785,25 @@ export function shellOf(env) {
 }
 
 /**
- * The shell start-up block that activates the paste wrapper (Issue #145): src/render/shell-rc.js (#492),
- * run by the node the settings merge runs. Its exit code: 1 is drift under --check only (elsewhere node's own
- * exit for an uncaught exception, so a refusal), 3 a refused file, 4 a write that failed, which stops the run.
+ * The retired paste wrapper's shell start-up block (#590; written by install from Issue #145 to #590):
+ * src/render/shell-rc.js removes it in every mode, with a backup, and never adds it. Run by the node the
+ * settings merge runs. Its exit code: 1 is a block still there under --check only (elsewhere node's own exit
+ * for an uncaught exception, so a refusal), 3 a refused file, 4 a write that failed, which stops the run.
  * @param {Ctx} ctx
  */
 export function startupStep(ctx) {
+  if (ctx.remote && ctx.mode !== 'uninstall') {
+    // A Claude Code cloud VM (Issue #580): no shell start-up file is read or edited there.
+    say(ctx, 'SKIP    the shell start-up files: a Claude Code cloud VM (CLAUDE_CODE_REMOTE=true); none is read or changed');
+    return;
+  }
   if (ctx.settingsWhy) {
     say(ctx, 'REFUSE  the shell start-up block: ' + ctx.settingsWhy + '; no start-up file changed');
     raise(ctx, 2);
     return;
   }
   const rc = runNode(ctx, /** @type {string} */ (ctx.allowNode), [ctx.scriptDir + '/../src/render/shell-rc.js', '--mode=' + ctx.mode,
-    '--shell-rc=' + ctx.shellRc, '--shell=' + shellOf(ctx.env), '--snippet=' + ctx.paths.snippetDest,
-    '--data-dir=' + ctx.dataDir, '--uname=' + (ctx.uname || os.type())]);
+    '--shell-rc=' + ctx.shellRc, '--shell=' + shellOf(ctx.env), '--data-dir=' + ctx.dataDir, '--uname=' + (ctx.uname || os.type())]);
   if (rc === 0) return;
   if (ctx.mode === 'check' && rc === 1) raise(ctx, 1);
   else if (rc === 4) throw new Exit(1);
@@ -747,7 +828,23 @@ export function mergeSettings(ctx) {
   }
   const args = [ctx.scriptDir + '/../src/render/settings-merge.js', '--phase=merge', '--mode=' + ctx.mode, '--settings=' + settings,
     '--floor-claude=' + ctx.floorClaude, '--stamp=' + ctx.stamp];
-  if (ctx.pasteOk && ctx.hooksMode !== 'managed') args.push('--paste-cmd=' + pasteCmd('claude', ctx.wrapNode, ctx.wrapMhw, ctx.paths.clipConfDest));
+  if (ctx.pasteOk && ctx.hooksMode !== 'managed') {
+    // No --paste-cmd since #600: without it the merge removes a `mhw hook prompt` entry an earlier install
+    // left, as it removes every entry of ours it is not given. legacyPasteCmd is a step driver's switch
+    // (test/helpers/install-step-driver.js), never set by prepare(): the S20 goldens of this step were
+    // recorded with that entry, and the merge still places one when given --paste-cmd.
+    if (ctx.legacyPasteCmd) args.push('--paste-cmd=' + ctx.legacyPasteCmd);
+    // patternOff is a step driver's switch (test/helpers/install-step-driver.js), never set by prepare(): the S20
+    // goldens of this step predate #588, which test/hooks/ and settings-merge.test.js hold instead.
+    if (!ctx.patternOff) {
+      args.push('--pattern-prompt-cmd=' + patternCmd('claude', 'prompt', ctx.wrapNode, ctx.paths.patternScript, ctx.paths.clipConfDest));
+      args.push('--pattern-tool-cmd=' + patternCmd('claude', 'pre-tool', ctx.wrapNode, ctx.paths.patternScript, ctx.paths.clipConfDest));
+    }
+  }
+  // #589: the third-party term check, a `prompt`-type hook Claude Code runs itself (no node, no script), so it
+  // is placed whatever the paste filter's node and in either hooks mode; the admin layer carries none (ADR-0047).
+  // patternOff (the S20 goldens' step driver) predates it too.
+  if (!ctx.patternOff) args.push('--term-judge=on');
   const rc = runNode(ctx, /** @type {string} */ (ctx.allowNode), args);
   if (rc === 0) return;
   if (ctx.mode === 'check' && rc === 1) raise(ctx, 1);
@@ -767,7 +864,8 @@ export function mergeSettings(ctx) {
 export function uninstallUser(ctx) {
   const p = ctx.paths;
   for (const dest of [p.claudeBrief, p.codexBrief, p.kiroBrief, p.hookDest, p.hookConfDest, p.codexRules, p.clipDest, p.clipConfDest,
-    p.codexHooks, p.kiroHook, p.wrapDest, p.snippetDest, p.restartDest, p.glassDest, p.glasscmdDest, p.clipPlist]) {
+    p.codexHooks, p.kiroHook, p.kiroPattern, ...patternDests(p), p.wrapDest, p.snippetDest, p.restartDest, p.glassDest, p.glasscmdDest,
+    p.clipPlist]) {
     if (isFile(dest) && isManaged(dest)) {
       rmF(dest);
       say(ctx, 'REMOVED ' + dest);
@@ -777,6 +875,9 @@ export function uninstallUser(ctx) {
   if (isDir(state) && !isLink(state)) {
     removeJson(state);
     if (rmdir(state)) say(ctx, 'REMOVED ' + state);
+  }
+  for (const d of ['/src/hooks', '/src/lib', '/src', '']) {
+    if (rmdir(p.patternDir + d) && d === '') say(ctx, 'REMOVED ' + p.patternDir + ' (empty)');
   }
   if (rmdir(ctx.dataDir)) say(ctx, 'REMOVED ' + ctx.dataDir + ' (empty)');
   if (isFile(p.kiroHook + '.pmhwc-backup')) {
@@ -827,6 +928,7 @@ export function methodStep(ctx) {
   if (!node) return;
   const args = [ctx.scriptDir + '/../src/render/method.js', '--mode=' + ctx.mode, '--stamp=' + ctx.stamp];
   if (ctx.methodOptin) args.push('--opt-in');
+  if (ctx.mode !== 'uninstall' && absentList(ctx)) args.push('--skip=' + absentList(ctx));
   raise(ctx, runNode(ctx, node, args));
 }
 
@@ -839,7 +941,8 @@ export function modelsStep(ctx) {
   const node = stepNode(ctx, 'the session-start model defaults', 'the session-start model defaults: node (26 or later) is required');
   if (!node) return;
   const policy = ctx.overlay && isFile(ctx.overlay + '/model-defaults.json') ? ctx.overlay + '/model-defaults.json' : 'none';
-  raise(ctx, runNode(ctx, node, [ctx.scriptDir + '/../src/render/model-defaults.js', '--mode=' + ctx.mode, '--stamp=' + ctx.stamp, '--policy=' + policy]));
+  const skip = ctx.mode === 'uninstall' || !absentList(ctx) ? [] : ['--skip=' + absentList(ctx)];
+  raise(ctx, runNode(ctx, node, [ctx.scriptDir + '/../src/render/model-defaults.js', '--mode=' + ctx.mode, '--stamp=' + ctx.stamp, '--policy=' + policy, ...skip]));
 }
 
 /**
@@ -848,6 +951,11 @@ export function modelsStep(ctx) {
  * @param {Ctx} ctx
  */
 export function kiroStep(ctx) {
+  const why = ctx.mode === 'uninstall' ? '' : absentWhy(ctx, 'kiro');
+  if (why) {
+    say(ctx, 'SKIP    the Kiro deny floor: Kiro not found on this machine (' + why + ')');
+    return;
+  }
   ctx.kiroFloorRefused = true; // until the renderer says otherwise
   const node = stepNode(ctx, 'the Kiro deny floor', 'the Kiro deny floor: node (26 or later) is required');
   if (!node) return;
@@ -871,25 +979,20 @@ export function mcpStep(ctx) {
 }
 
 /**
- * Chrome's remote-debugging toggle (Issue #224, ADR-0038 amendment): `mhw chrome-debugging` (#480). Its node:
- * MHW_NODE when it is an executable file, else node on PATH.
+ * Chrome's remote-debugging toggle (Issue #224, ADR-0038 amendment; src/render/chrome-debugging.js, #480), in
+ * this process since #596 (ADR-0057): `mhw chrome-debugging` left the CLI, so it needs no node of its own
+ * (until #596 it ran as a child of MHW_NODE or node on PATH, and printed a SKIP when neither was found).
  * @param {Ctx} ctx
  */
 export function chromeStep(ctx) {
-  const given = ctx.env.MHW_NODE || '';
-  let node = given.startsWith('/') && executableFile(given) ? given : '';
-  if (!node) node = onPath('node', ctx.env) || '';
-  if (!node) {
-    say(ctx, 'SKIP    Chrome remote debugging: node 26 or later is required');
-    raise(ctx, 2);
-    return;
-  }
-  raise(ctx, runNode(ctx, node, [ctx.scriptDir + '/../bin/mhw.js', 'chrome-debugging', '--mode=' + ctx.mode]));
+  raise(ctx, chromeMain(['--mode=' + ctx.mode], ctx.env, { out: (l) => say(ctx, l), err: (l) => warn(ctx, l) }));
 }
 
 /**
  * The allow-list step (ADR-0031): Claude Code permissions.allow and defaultMode, the Codex rules and profile,
  * and the Kiro agent (src/render/allow-list.js). An allow list never lands without the deny floor beside it.
+ * With the baseline's gh api rule set in every tier, and the hand-kept "Bash(gh api:*)" deny retired with a
+ * backup (#593, ADR-0048).
  * @param {Ctx} ctx
  */
 export function allowStep(ctx) {
@@ -913,7 +1016,11 @@ export function allowStep(ctx) {
     '--mode=' + ctx.mode, '--stamp=' + ctx.stamp, '--source=' + ctx.scriptDir + '/allow-list.conf', '--overlay=' + ctx.overlay,
     '--retired=' + ctx.scriptDir + '/allow-retired.conf', '--floor-codex=' + ctx.floorCodex, '--floor-claude=' + ctx.floorClaude,
     '--managed-root=' + (ctx.managedRoot || '/'), '--settings=' + ctx.paths.settings, '--home=' + ctx.home,
-    '--codex-home=' + (ctx.env.CODEX_HOME || ''), '--repo-root=' + ctx.repoRoot, '--cmd=' + ctx.cmd, '--refused-floor=' + refused.join(',')]));
+    '--codex-home=' + (ctx.env.CODEX_HOME || ''), '--repo-root=' + ctx.repoRoot, '--cmd=' + ctx.cmd, '--refused-floor=' + refused.join(','),
+    // #593 (ADR-0048): the baseline's gh api rule set, and the retirement of the hand-kept "Bash(gh api:*)",
+    // whenever its source is beside the others (a tree assembled from older frozen sources has none).
+    ...(fs.existsSync(ctx.scriptDir + '/gh-api.conf') ? ['--gh-api=' + ctx.scriptDir + '/gh-api.conf'] : []),
+    ...(absentList(ctx) ? ['--absent=' + absentList(ctx)] : [])]));
 }
 
 /**
@@ -962,7 +1069,8 @@ export function reportFloor(ctx) {
   }
   raise(ctx, runNode(ctx, /** @type {string} */ (ctx.allowNode), [ctx.scriptDir + '/../src/render/floor-report.js', '--settings=' + ctx.paths.settings,
     '--floor-claude=' + ctx.floorClaude, '--floor-codex=' + ctx.floorCodex, '--floor=' + ctx.floor, '--floor-from=' + ctx.floorFrom,
-    '--stamp=' + ctx.stamp, '--codex-rules=' + ctx.paths.codexRules, '--managed-root=' + ctx.managedRoot, '--cmd=' + ctx.cmd]));
+    '--stamp=' + ctx.stamp, '--codex-rules=' + ctx.paths.codexRules, '--managed-root=' + ctx.managedRoot, '--cmd=' + ctx.cmd,
+    ...(absentList(ctx) ? ['--absent=' + absentList(ctx)] : [])]));
 }
 
 /**
@@ -986,42 +1094,130 @@ function restartState(ctx) {
 }
 
 /**
- * The term lists' salt is a 0600 file since #488. A list that holds hashes while no salt file exists was
- * hashed with the macOS Keychain salt of an earlier install; it is NOT migrated, and the owner re-adds the terms.
- * @param {Ctx} ctx
+ * Move f aside to a backup that never replaces an existing one (#589, QA A2): <f>.pmhwc-backup, else the
+ * first free <f>.pmhwc-backup.N. The new name is made by a hard link, which fails on an existing name
+ * instead of overwriting it, then f is unlinked; the backup is then set to 0600. stage names what failed:
+ * 'move' (f is left where it was) or 'chmod' (f is already moved, to bak). ops is a seam for the tests.
+ * @param {string} f
+ * @param {{ linkSync: typeof fs.linkSync, unlinkSync: typeof fs.unlinkSync, chmodSync: typeof fs.chmodSync }} [ops]
+ * @returns {{ stage: 'done' | 'move' | 'chmod', bak: string, error?: unknown }}
  */
-function saltNotice(ctx) {
-  const lo = ctx.dataDir + '/local-overlay';
-  if (isFile(lo + '/clipboard-salt')) return;
-  for (const list of ['clipboard-terms', 'clipboard-terms-health', 'clipboard-terms-colleague']) {
-    const raw = isFile(lo + '/' + list) ? readBytes(lo + '/' + list) : null;
-    if (raw !== null && raw.toString('latin1').split('\n').some((l) => /^[0-9a-f]{64}$/.test(l))) {
-      say(ctx, 'SKIP    ' + lo + '/' + list + ': its hashes were made with the macOS Keychain salt, which mhw no longer reads (#488); '
-        + 'nothing was migrated. Re-add each term with mhw add-term; until then term matching is off and every prompt says so');
+export function moveAside(f, ops = fs) {
+  let bak = f + '.pmhwc-backup';
+  for (let n = 1; ; n++) {
+    try {
+      ops.linkSync(f, bak);
+      break;
+    } catch (e) {
+      if (!(e instanceof Error && /** @type {NodeJS.ErrnoException} */ (e).code === 'EEXIST') || n > 999) return { stage: 'move', bak, error: e };
+      bak = f + '.pmhwc-backup.' + n;
     }
   }
+  try {
+    ops.unlinkSync(f);
+  } catch (e) {
+    try {
+      ops.unlinkSync(bak);
+    } catch {
+      // the link stays; the original is still in place too
+    }
+    return { stage: 'move', bak, error: e };
+  }
+  try {
+    ops.chmodSync(bak, 0o600);
+  } catch (e) {
+    return { stage: 'chmod', bak, error: e };
+  }
+  return { stage: 'done', bak };
 }
 
 /**
- * The paste filter's files: the Codex hooks (user mode only), the Kiro hook, the snippet and the start-up block.
+ * The line for one moveAside result: [ok, text]. A move failure says the file is left where it was; a chmod
+ * failure says the file was already moved, names the backup and what to do with it.
+ * @param {string} f @param {{ stage: string, bak: string, error?: unknown }} r @param {string} what
+ * @returns {[boolean, string]}
+ */
+export function asideNotice(f, r, what) {
+  const why = r.error instanceof Error ? r.error.message : String(r.error);
+  if (r.stage === 'move') return [false, 'REFUSE  ' + f + ': could not be moved aside (' + why + '); left as it is, nothing was backed up'];
+  if (r.stage === 'chmod') {
+    return [false, 'REFUSE  ' + f + ': moved aside to ' + r.bak + ', but setting its mode to 0600 failed (' + why
+      + '); the backup may be readable by others: run chmod 600 on it, or delete it'];
+  }
+  return [true, 'REMOVED ' + f + ' (' + what + '; backup kept as ' + r.bak + ', 0600: delete it when you no longer need it)'];
+}
+
+/**
+ * The term lists and their salt (#589): `mhw add-term` and every reader of them are removed, and third-party
+ * terms are judged by the model (the brief, and on Claude Code a prompt hook). What an earlier install left
+ * in <data dir>/local-overlay is moved aside, on install and on uninstall alike: each file becomes a 0600
+ * <file>.pmhwc-backup beside it, named in the notice, and the directory goes when nothing else is in it.
+ * --check names each as STALE (drift); --dry-run says what install would do. The files' content is never
+ * read or printed.
+ * @param {Ctx} ctx
+ */
+export function termListsStep(ctx) {
+  const lo = ctx.dataDir + '/local-overlay';
+  const what = 'a term list or its salt from an earlier install, no longer read (#589: terms are judged by the model)';
+  for (const f of termLeftovers(lo)) {
+    if (ctx.mode === 'check') {
+      say(ctx, 'STALE   ' + f + ': ' + what + '; install moves it aside');
+      raise(ctx, 1);
+    } else if (ctx.mode === 'dry-run') say(ctx, 'WOULD REMOVE ' + f + ' (' + what + '; a 0600 copy would be kept as ' + f + '.pmhwc-backup)');
+    else if (ctx.mode === 'install' || ctx.mode === 'uninstall') {
+      const [ok, line] = asideNotice(f, journaled('move-aside', f, () => moveAside(f), { env: ctx.env, backup: (r) => r.bak }), what);
+      if (ok) say(ctx, line);
+      else {
+        warn(ctx, line);
+        raise(ctx, 4);
+      }
+    }
+  }
+  if ((ctx.mode === 'install' || ctx.mode === 'uninstall') && isDir(lo) && !isLink(lo)) rmdir(lo);
+}
+
+/** The fixed-pattern check's installed files (#588), package.json first. @param {Record<string, string>} p */
+export function patternDests(p) {
+  return [p.patternDir + '/package.json', ...PATTERN_FILES.map((f) => p.patternDir + '/' + f)];
+}
+
+/**
+ * The fixed-pattern check (#588): its script and the core it imports, copied under the data directory (each
+ * stamped), and its Kiro hook file. Claude Code's entries go into settings.json (mergeSettings) and Codex's
+ * into hooks.json; under --hooks=managed those two come from the admin layer, which carries its own copy.
+ * @param {Ctx} ctx
+ */
+function patternFiles(ctx) {
+  const p = ctx.paths;
+  processTarget(ctx, 'patpkg', p.patternDir + '/package.json');
+  for (const f of PATTERN_FILES) processTarget(ctx, 'patfile:' + f, p.patternDir + '/' + f);
+  harnessTarget(ctx, 'kiro', 'kiropattern', p.kiroPattern);
+}
+
+/**
+ * The paste filter's files: the Codex hooks (user mode only) and the fixed-pattern check's, then the retired
+ * paste wrapper's: its Python copy (#487) and its shell snippet (#590), which goes whatever the node. The
+ * start-up block that sourced the snippet is startupStep's, run from run().
  * @param {Ctx} ctx
  */
 function pasteFiles(ctx) {
   const p = ctx.paths;
+  const snippet = "the paste wrapper's shell snippet, removed (#590: a pasted credential is caught by the hook on submit)";
   if (!ctx.pasteOk) {
-    raise(ctx, 2);
-    say(ctx, 'SKIP    ' + p.codexHooks + ': the paste filter cannot run here (see the REFUSE line above)');
-    say(ctx, 'SKIP    ' + p.kiroHook + ': the paste filter cannot run here either');
-    say(ctx, 'SKIP    ' + p.wrapDest + ' and ' + p.snippetDest + ': the paste wrapper cannot run here either');
+    if (process.platform !== 'win32') raise(ctx, 2);
+    say(ctx, 'SKIP    ' + p.codexHooks + ': the paste filter cannot run here (see the ' + (process.platform === 'win32' ? 'NOTE' : 'REFUSE') + ' line above)');
+    say(ctx, 'SKIP    ' + p.patternDir + ' and ' + p.kiroPattern + ': the fixed-pattern check cannot run here either (#588)');
+    retire(ctx, p.snippetDest, snippet);
     return;
   }
-  if (ctx.hooksMode === 'user') processTarget(ctx, 'codexhooks', p.codexHooks);
+  if (ctx.hooksMode === 'user') harnessTarget(ctx, 'codex', 'codexhooks', p.codexHooks);
   else retire(ctx, p.codexHooks, 'the user-level Codex hooks, now registered in the admin layer (ADR-0025)');
-  processTarget(ctx, 'kirohook', p.kiroHook, true);
+  // The Kiro hook file that ran `mhw hook prompt` (#455), retired with that command (#600); the fixed-pattern
+  // check's own Kiro file carries the prompt half there.
+  retire(ctx, p.kiroHook, 'the Kiro prompt hook that ran mhw hook prompt, removed (#600)');
+  patternFiles(ctx);
   retire(ctx, p.wrapDest, 'the Python paste wrapper, replaced by mhw paste-wrapper (Node, #487)');
-  // pasteOk holds only with an absolute wrap node, so the snippet and its start-up block always follow.
-  processTarget(ctx, 'snippet', p.snippetDest);
-  startupStep(ctx);
+  retire(ctx, p.snippetDest, snippet);
 }
 
 /**
@@ -1041,7 +1237,7 @@ function plist(ctx) {
     raise(ctx, 1);
   } else if (ctx.mode === 'dry-run') say(ctx, 'WOULD REMOVE ' + f + " (the withdrawn clipboard watcher's LaunchAgent)");
   else {
-    rmF(f);
+    journaled('remove', f, () => rmF(f), { env: ctx.env });
     say(ctx, 'REMOVED ' + f + " (the withdrawn clipboard watcher's LaunchAgent, ADR-0011)");
     say(ctx, 'NOTE    if the watcher is still loaded, unload it yourself (this installer never runs launchctl):');
     say(ctx, '        launchctl bootout gui/$(id -u)/' + CLIP_LABEL);
@@ -1061,6 +1257,7 @@ export function run(ctx) {
     chromeStep(ctx);
     kiroStep(ctx);
     startupStep(ctx); // before uninstallUser, which removes the data directory once it is empty
+    termListsStep(ctx); // before uninstallUser, for the same reason (#589)
     uninstallUser(ctx);
     methodStep(ctx);
     say(ctx, 'NOTE    the admin layer is not touched here; ' + ctx.cmd + ' uninstall prints its sudo line');
@@ -1068,20 +1265,21 @@ export function run(ctx) {
   }
   say(ctx, 'SOURCE  ' + ctx.stamp);
   processTarget(ctx, 'plain', p.claudeBrief);
-  processTarget(ctx, 'plain', p.codexBrief);
-  processTarget(ctx, 'kiro', p.kiroBrief);
+  harnessTarget(ctx, 'codex', 'plain', p.codexBrief);
+  harnessTarget(ctx, 'kiro', 'kiro', p.kiroBrief);
   retire(ctx, p.hookDest, 'the removed HITL picker guard (ADR-0013, 2026-10-05 amendment)');
   retire(ctx, p.hookConfDest, "the removed HITL picker guard's limits (ADR-0013, 2026-10-05 amendment)");
   retire(ctx, p.glassDest, 'the removed breaking-glass switch module (ADR-0028)');
   retire(ctx, p.glasscmdDest, 'the removed /breaking-glass command (ADR-0028)');
   retire(ctx, p.restartDest, 'the removed restart guard (ADR-0028)');
   restartState(ctx);
-  processTarget(ctx, 'codexrules', p.codexRules);
+  harnessTarget(ctx, 'codex', 'codexrules', p.codexRules);
   ctx.codexFloorRefused = ctx.processRefused; // the Codex allow list is not written beside a refused floor (#491)
-  retire(ctx, p.clipDest, 'the Python prompt hook core, replaced by mhw hook prompt (Node, #488)');
+  retire(ctx, p.clipDest, 'the Python prompt hook core, replaced by mhw hook prompt (Node, #488; removed by #600)');
   processTarget(ctx, 'clipconf', p.clipConfDest);
-  saltNotice(ctx);
+  termListsStep(ctx);
   pasteFiles(ctx);
+  startupStep(ctx); // the retired paste wrapper's start-up block leaves every start-up file (#590)
   plist(ctx);
   mergeSettings(ctx);
   kiroStep(ctx);
@@ -1092,7 +1290,14 @@ export function run(ctx) {
   methodStep(ctx);
   reportFloor(ctx);
   if (ctx.mode === 'install') {
-    say(ctx, 'RESTART REQUIRED: open fresh Claude Code, Codex and Kiro sessions before further work; Codex hook trust remains an owner action in /hooks.');
+    const absentCodex = absentWhy(ctx, 'codex') !== '';
+    const names = ['Claude Code', ...(absentCodex ? [] : ['Codex']), ...(absentWhy(ctx, 'kiro') ? [] : ['Kiro'])];
+    const list = names.length === 3 ? 'Claude Code, Codex and Kiro' : names.join(' and ');
+    // The /hooks clause only when a Codex hook is ours to trust: none where the hooks are not registered (a
+    // Windows node, #606, or a refused node), so install never sends the owner to approve a hook that is not there.
+    const codexHook = !absentCodex && ctx.pasteOk;
+    say(ctx, 'RESTART REQUIRED: open fresh ' + list + ' sessions before further work'
+      + (codexHook ? '; Codex hook trust remains an owner action in /hooks.' : '.'));
   }
   return ctx.status;
 }

@@ -1,7 +1,7 @@
 // src/render/settings-merge.js and src/render/floor-report.js (#491, S20 of #470): install.test.sh's merge
 // cases as node:test, the deny floor's own invariants, and the allow-list floor invariant in both directions.
-// The pure functions run on every OS; the install.sh arms are POSIX only (mhw install-windows, #497, merges its own
-// settings), each in a throwaway HOME and admin root, with --overlay=none and --shell-rc=none.
+// The pure functions run on every OS; the install.sh arms are POSIX only (their throwaway trees are; Windows runs
+// the same installer under WSL or Git Bash since #606), each in a throwaway HOME and admin root, with --overlay=none and --shell-rc=none.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,9 +10,11 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parse, stringify, equal, compact, JqNumber } from '../../src/lib/jq-json.js';
-import { merged, unmerged, jqIndexed, pasteGroup, dedupe, stampOf, stampValue, main, OWN_KEY, STAMP_KEY, HOOK_ID, PASTE_ID, OLD_PASTE_ID }
+import { merged, unmerged, jqIndexed, pasteGroup, judgeGroup, dedupe, stampOf, stampValue, main, OWN_KEY, STAMP_KEY, HOOK_ID, PASTE_ID, OLD_PASTE_ID }
   from '../../src/render/settings-merge.js';
+import { JUDGE_ID, JUDGE_PROMPT } from '../../src/render/term-judge.js';
 import { denied, report } from '../../src/render/floor-report.js';
+import { harnessPath } from '../helpers/home.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const POSIX = process.platform !== 'win32';
@@ -64,7 +66,7 @@ function installer(dir, args, extra = {}) {
   const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', '--overlay=none', '--shell-rc=none',
     '--managed-root=' + path.join(dir, 'admin'), ...args], {
     encoding: 'utf8',
-    env: { PATH: process.env.PATH || '', HOME: path.join(dir, 'home'), TMPDIR: path.join(dir, 'tmp'), LANG: 'C', MHW_NODE: process.execPath, ...extra },
+    env: { PATH: harnessPath(), HOME: path.join(dir, 'home'), TMPDIR: path.join(dir, 'tmp'), LANG: 'C', MHW_NODE: process.execPath, ...extra },
   });
   return { code: p.status, out: p.stdout, err: p.stderr };
 }
@@ -80,6 +82,20 @@ test('merged: a missing floor rule is appended, every deny entry is kept in its 
   assert.deepEqual(out.get(OWN_KEY), ['Bash(a:*)']);
   assert.equal(out.get(STAMP_KEY), stampValue(STAMP));
   assert.deepEqual([...out.keys()], ['permissions', 'x', STAMP_KEY, OWN_KEY]);
+});
+
+test('merged: a rule recorded as ours that left the floor leaves the file and the record; an owner rule of the same family stays (#593)', () => {
+  // An upgrade after the floor lost a rule: the recorded rule goes, the owner's own deny (unrecorded) stays,
+  // and the uninstall that follows then gives back exactly the owner's file.
+  const owner = '{"permissions": {"deny": ["Bash(mine:*)", "Bash(gone:*)"]}}';
+  const before = obj('{"permissions": {"deny": ["Bash(mine:*)", "Bash(gone:*)", "Bash(a:*)", "Bash(old:*)"]}, "' + OWN_KEY + '": ["Bash(a:*)", "Bash(old:*)"]}');
+  const out = /** @type {any} */ (merged(before, ['Bash(a:*)', 'Bash(b:*)'], null, STAMP));
+  assert.deepEqual(out.get('permissions').get('deny'), ['Bash(mine:*)', 'Bash(gone:*)', 'Bash(a:*)', 'Bash(b:*)']);
+  assert.deepEqual(out.get(OWN_KEY), ['Bash(a:*)', 'Bash(b:*)']);
+  assert.ok(equal(unmerged(out, ['Bash(a:*)', 'Bash(b:*)']), obj(owner)), 'uninstall gives back the owner file');
+  // No record (a stamped file from before the record): nothing is removed.
+  const stamped = obj('{"permissions": {"deny": ["Bash(old:*)"]}, "' + STAMP_KEY + '": false}');
+  assert.deepEqual(/** @type {any} */ (merged(stamped, ['Bash(a:*)'], null, STAMP)).get('permissions').get('deny'), ['Bash(old:*)', 'Bash(a:*)']);
 });
 
 test('merged: an earlier record is kept; a stamped file without one counts every floor rule present as ours', () => {
@@ -315,10 +331,8 @@ test('a backup that cannot be written stops the installer with exit 1 and leaves
 
 test('prerequisites: jq is no longer required by the workstation', () => {
   const doc = JSON.parse(fs.readFileSync(path.join(ROOT, 'global', 'prerequisites.json'), 'utf8'));
-  const jq = doc.items.find((/** @type {{ id: string }} */ i) => i.id === 'jq');
-  assert.ok(jq, 'jq is still declared, as optional');
-  assert.equal(jq.required, 'optional');
-  assert.ok(Object.values(jq.lanes || {}).every((v) => v !== 'required'), JSON.stringify(jq.lanes));
+  // Optional since #491; removed from the declaration by #502 (S32 of #470), since nothing runs it after #496.
+  assert.ok(!doc.items.some((/** @type {{ id: string }} */ i) => i.id === 'jq'), 'jq is no longer declared');
   assert.ok(!fs.readFileSync(path.join(ROOT, 'src', 'commands', 'install-user.js'), 'utf8').match(/\bjq (-|--)/), 'the user-layer installer runs no jq');
 });
 
@@ -487,4 +501,45 @@ test('the prompt hook: from the Python core\'s id or a stale Node one, install l
   // Uninstall straight from the start removes the old and the stale Node entries too.
   const fromStart = /** @type {any} */ (unmerged(start, ['Bash(a:*)']));
   assert.equal(oursIn(fromStart.get('hooks').get('UserPromptSubmit')), 0);
+});
+
+// #589: the third-party term check is a `prompt`-type entry, found by JUDGE_ID in its prompt text.
+test('the term check: one prompt-type group of ours, placed once, kept, re-placed when stale, removed without the flag and by uninstall; a foreign prompt hook stays', () => {
+  const foreign = { type: 'prompt', prompt: 'the owner own check: $ARGUMENTS' };
+  const stale = { type: 'prompt', prompt: JUDGE_ID + '. an older wording $ARGUMENTS', timeout: 30 };
+  const start = obj(JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [foreign] }, { hooks: [stale] }] } }));
+  const judges = (/** @type {any} */ doc) => (doc.get('hooks')?.get('UserPromptSubmit') || []).flatMap((/** @type {any} */ g) => g.get('hooks'))
+    .filter((/** @type {any} */ h) => String(h.get('prompt') ?? '').includes(JUDGE_ID));
+  const once = /** @type {any} */ (merged(start, ['Bash(a:*)'], null, STAMP, { prompt: null, tool: null }, judgeGroup()));
+  assert.equal(judges(once).length, 1, stringify(once));
+  assert.equal(judges(once)[0].get('prompt'), JUDGE_PROMPT);
+  assert.equal(judges(once)[0].get('type'), 'prompt');
+  assert.ok(equal(once.get('hooks').get('UserPromptSubmit').at(-1), judgeGroup()));
+  assert.equal(once.get('hooks').get('UserPromptSubmit')[0].get('hooks')[0].get('prompt'), foreign.prompt, 'a foreign prompt hook stays first');
+  assert.ok(JUDGE_PROMPT.includes('$ARGUMENTS') && JUDGE_PROMPT.startsWith(JUDGE_ID));
+  const twice = merged(once, ['Bash(a:*)'], null, STAMP, { prompt: null, tool: null }, judgeGroup());
+  assert.equal(stringify(twice), stringify(once), 'install again changes nothing');
+  const off = /** @type {any} */ (merged(once, ['Bash(a:*)'], null, STAMP));
+  assert.equal(judges(off).length, 0, 'without the flag the entry of ours is removed');
+  assert.equal(off.get('hooks').get('UserPromptSubmit').length, 1);
+  const back = /** @type {any} */ (unmerged(once, ['Bash(a:*)']));
+  assert.equal(judges(back).length, 0, 'uninstall removes it');
+  assert.equal(back.get('hooks').get('UserPromptSubmit')[0].get('hooks')[0].get('prompt'), foreign.prompt);
+});
+
+test('the command line: --term-judge=on places the term check, and its absence removes it', { skip: !POSIX && 'POSIX only' }, () => {
+  const d = freshDir('judge');
+  const floor = path.join(d, 'floor');
+  fs.writeFileSync(floor, 'Bash(a:*)\n');
+  const settings = path.join(d, 'settings.json');
+  /** @type {string[]} */
+  const out = [];
+  const io = { out: (/** @type {string} */ x) => out.push(x), err: (/** @type {string} */ x) => out.push(x) };
+  const base = ['--phase=merge', '--settings=' + settings, '--floor-claude=' + floor, '--stamp=' + STAMP];
+  assert.equal(main([...base, '--mode=install', '--term-judge=on'], io), 0, out.join(''));
+  assert.deepEqual(JSON.parse(fs.readFileSync(settings, 'utf8')).hooks.UserPromptSubmit, [{ hooks: [{ type: 'prompt', prompt: JUDGE_PROMPT, model: 'claude-haiku-5-5', timeout: 30 }] }]);
+  assert.equal(main([...base, '--mode=check', '--term-judge=on'], io), 0, out.join(''));
+  assert.equal(main([...base, '--mode=check'], io), 1, 'check without the flag sees the entry as drift');
+  assert.equal(main([...base, '--mode=install'], io), 0);
+  assert.equal(JSON.parse(fs.readFileSync(settings, 'utf8')).hooks?.UserPromptSubmit?.length ?? 0, 0);
 });

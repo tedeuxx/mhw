@@ -3,9 +3,9 @@
     "case": ["usage-forms"],
     "stream": "stderr",
     "base": "^usage: chrome_debugging\\.py --mode=install\\|check\\|dry-run\\|uninstall\\n$",
-    "head": "^usage: mhw chrome-debugging --mode=install\\|check\\|dry-run\\|uninstall\\|status\\n$",
+    "head": "^usage: src/render/chrome-debugging\\.js main --mode=install\\|check\\|dry-run\\|uninstall\\|status\\n$",
     "replace": "<usage>\n",
-    "why": "The usage line names the command as it is now called (mhw chrome-debugging, not the deleted script's file name) and lists the one added mode, status, which global/workstation.py spawns for the mhw status line. The exit code (2) and the stream are still compared, and every argument form that was a usage error is still one."
+    "why": "The usage line names the module as it is now reached (mhw chrome-debugging from #480; since #596, when that command left the CLI, the module's main, which mhw install-user runs in process), not the deleted script's file name, and lists the one added mode, status, which global/workstation.py spawns for the mhw status line. The exit code (2) and the stream are still compared, and every argument form that was a usage error is still one."
   },
   {
     "case": ["gate-args-a-number-is-a-type-error", "gate-args-null-is-a-type-error", "gate-args-a-bool-is-a-type-error"],

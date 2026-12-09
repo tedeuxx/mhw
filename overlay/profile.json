@@ -5,7 +5,8 @@
     "publication_language": "en",
     "decision_tone": "executive-concise",
     "cadence": "paced",
-    "context_discipline": "minimum-sufficient"
+    "context_discipline": "minimum-sufficient",
+    "owner_words": "localized"
   },
   "interaction": {
     "max_question_chars": 280,

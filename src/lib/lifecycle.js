@@ -11,6 +11,8 @@
 // (/usr/bin/sudo, by absolute path) runs only for install-admin --apply or --remove, after the owner confirmed in a terminal (or passed --yes), and sudo itself asks for the
 // password: `-k` makes it ignore any cached credential. Without a terminal it is never run. Under
 // WORKSTATION_MANAGED_ROOT (tests and probes) the admin root is a directory of theirs and no sudo runs.
+// A process that already runs as root (a Claude Code cloud VM's setup script, Issue #580) runs the admin step
+// directly, with no sudo and no password, terminal or not: root needs no barrier to write what it owns.
 // node: modules only.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,6 +22,8 @@ import { fileURLToPath } from 'node:url';
 import { managedRoot, splitlines } from './readers/common.js';
 import { leadingWord } from './readers/admin.js';
 import { runAbsolute } from './run.js';
+import { isRoot, WINDOWS_HOOKS_NOTE } from './environment.js';
+import { JOURNAL_NOTE } from './journal.js';
 
 /** @typedef {import('./readers/common.js').Env} Env */
 /** @typedef {{ out: (text: string) => void, err: (text: string) => void, tty?: boolean }} Io */
@@ -78,7 +82,9 @@ export function nextSteps(steps, env, io) {
  */
 export function show(lines, verbose, io) {
   for (const line of lines) {
-    if (verbose || leadingWord(line, PROBLEM) || line.startsWith('CHANGED ')) io.out('    ' + line + '\n');
+    // A step that could not append to the write journal (#550) says so whatever --verbose, and so does the
+    // declared hook gap on Windows outside WSL (#606, lens B1 on PR #650).
+    if (verbose || leadingWord(line, PROBLEM) || line.startsWith('CHANGED ') || line.startsWith(JOURNAL_NOTE) || line === WINDOWS_HOOKS_NOTE) io.out('    ' + line + '\n');
   }
 }
 
@@ -133,10 +139,12 @@ export function managedArgs(extra, env) {
  * with -k, sudo does not cache, per its manual; PR #114 lens.) Under WORKSTATION_MANAGED_ROOT (tests) the
  * admin root is a directory of the tests and no sudo runs.
  * @param {string[]} args the command, its program first (an absolute path) @param {Env} env
+ * @param {boolean} [root] tests only: whether this process runs as root
  * @returns {[string, string[]]}
  */
-export function asRoot(args, env) {
+export function asRoot(args, env, root = isRoot()) {
   if (managedRoot(env)) return [args[0], [...args.slice(1), '--root=' + managedRoot(env)]];
+  if (root) return [args[0], args.slice(1)]; // already root (Issue #580): no sudo, which a minimal image may lack
   return [SUDO, ['-k', '-p', 'Password for %u: ', ...args]];
 }
 
@@ -144,17 +152,17 @@ const RENDERED = /--apply="([^"]+)" --sha256=([0-9a-f]+)/;
 
 /**
  * Render the admin stage as the owner, then apply it as root (asRoot). -> [code, lines].
- * @param {boolean} verbose @param {Env} env @param {Io} io @param {Runner} [run]
+ * @param {boolean} verbose @param {Env} env @param {Io} io @param {Runner} [run] @param {boolean} [root] tests only
  * @returns {[number, string[]]}
  */
-export function adminApply(verbose, env, io, run = capture) {
+export function adminApply(verbose, env, io, run = capture, root = isRoot()) {
   const [code, lines] = run(NODE, managedArgs([], env), env);
   show(lines.filter((l) => !l.startsWith('RUN ') && !l.startsWith('THEN')), verbose, io);
   if (code !== 0) return [code, lines];
   const runLine = lines.find((l) => l.startsWith('RUN ')) || '';
   const m = RENDERED.exec(runLine);
   if (!m) return [3, ['REFUSE  the admin stage did not render']];
-  const [exe, args] = asRoot([NODE, ...ADMIN, '--apply=' + m[1], '--sha256=' + m[2]], env);
+  const [exe, args] = asRoot([NODE, ...ADMIN, '--apply=' + m[1], '--sha256=' + m[2]], env, root);
   const [acode, alines] = run(exe, args, env);
   show(alines.filter((l) => !l.startsWith('THEN')), verbose, io);
   return [acode, alines];
@@ -165,11 +173,17 @@ export function adminApply(verbose, env, io, run = capture) {
  * needed. The barrier is the password itself, asked by the one sudo call of asRoot with `-k`, so a
  * process that only fakes a terminal (an agent can, with `script`) meets a prompt it cannot answer
  * (PR #114 lens). Without a terminal, sudo is not run at all. Under WORKSTATION_MANAGED_ROOT (tests) no
- * sudo runs, so this is true.
- * @param {boolean} asking @param {Env} env @param {Io} io
+ * sudo runs, so this is true. Already root (Issue #580: a cloud VM's setup script, which has no terminal),
+ * no sudo runs either, so this is true too, and the step runs without asking.
+ * @param {boolean} asking @param {Env} env @param {Io} io @param {boolean} [root] tests only
  */
-export function adminAccess(asking, env, io) {
+export function adminAccess(asking, env, io, root = isRoot()) {
   if (managedRoot(env)) return true;
+  if (root) {
+    heading('Administrator access', env, io);
+    io.out('mhw runs as root here, so the system-wide protections are installed directly: no sudo, no password.\n');
+    return true;
+  }
   if (!asking) return false;
   heading('Administrator access', env, io);
   io.out('The system-wide protections live in folders only an administrator can change, so that no agent\n');
@@ -184,20 +198,10 @@ export function adminAccess(asking, env, io) {
 export function ownerSteps(lines) {
   /** @type {string[]} */
   const steps = [];
-  lines.forEach((line, i) => {
-    // Issue #145: install writes the paste wrapper's block into ~/.zshrc or ~/.bashrc itself. Only when it
-    // chose no file (another shell, --shell-rc=none, a ZDOTDIR outside HOME) is the line the owner's;
-    // the installer gives the reason in parentheses, and the step repeats it rather than guessing one.
-    if (line.startsWith('NOTE    automatic paste cleaning') && i + 1 < lines.length) {
-      // re.search(r"\((.*)\); add this line"): from the first '(' to the last '); add this line'.
-      const open = line.indexOf('(');
-      const close = line.lastIndexOf('); add this line');
-      const why = open >= 0 && close > open ? ' (' + line.slice(open + 1, close) + ')' : '';
-      // macOS bash: ~/.bashrc got the block, only the login file did not (only ~/.profile is there).
-      const which = line.includes('no bash login start-up file') ? 'bash login start-up file' : 'shell start-up file';
-      steps.push('mhw wrote no ' + which + why + '. To clean pasted text automatically, add this line to yours:\n       '
-        + lines[i + 1].trim());
-    }
+  lines.forEach((line) => {
+    // Until #590 a step here repeated the installer's 'automatic paste cleaning' NOTE (no start-up file chosen
+    // for the paste wrapper's block, Issue #145). The wrapper is removed and install only takes that block out,
+    // so the installer prints no such line and the owner has no line to add.
     if (line.startsWith('RESTART REQUIRED') && line.includes('/hooks')) {
       steps.push('In Codex, approve the mhw hooks once: type /hooks in a new session.');
     }
@@ -234,7 +238,27 @@ function readByte() {
  * @param {Env} env @param {Io} io
  */
 export function confirm(env, io) {
-  const prompt = 'Press ' + styled('1', 'RETURN', env, io) + ' to continue or any other key to abort:';
+  const key = oneKey('Press ' + styled('1', 'RETURN', env, io) + ' to continue or any other key to abort:', io);
+  return key === 0x0d || key === 0x0a;
+}
+
+/**
+ * True on y or Y; any other key, RETURN included, is no (#551: a roll-back is never the default). The same
+ * one-key reading as confirm.
+ * @param {string} prompt @param {Io} io
+ */
+export function askYes(prompt, io) {
+  const key = oneKey(prompt, io);
+  return key === 0x79 || key === 0x59;
+}
+
+/**
+ * Show the prompt and read one key, the terminal out of line mode, echo and signals for that key. Without
+ * terminal modes, the first character of a line; at the end of input, 'x'.
+ * @param {string} prompt @param {Io} io
+ * @returns {number}
+ */
+function oneKey(prompt, io) {
   const saved = stty(['-g']);
   /** @type {number | null} */
   let key = null;
@@ -251,10 +275,9 @@ export function confirm(env, io) {
     key = readByte();
     // The rest of the line, up to its newline or the end of input.
     for (let b = key; b !== null && b !== 0x0a;) b = readByte();
-    if (key === null) key = 0x78;
   }
   io.out('\n');
-  return key === 0x0d || key === 0x0a;
+  return key === null ? 0x78 : key;
 }
 
 /** @param {boolean} verbose @param {boolean} yes */

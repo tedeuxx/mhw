@@ -41,7 +41,7 @@ The decision adds a distribution route and a dependency (Node.js and npm), so a 
 - No public registry, no publication credential, no accidental publish.
 - The stamp keeps its rule and its evidence level in the npm install.
 - Native mechanisms first: npm's own `github:` spec and `bin` links, and git's own `export-subst`.
-- Windows uses the PowerShell installer that already exists.
+- ~~Windows uses the PowerShell installer that already exists.~~ *(Amended 2026-12-06, below.)*
 
 ## Considered options
 
@@ -74,17 +74,19 @@ Option 1.
   (flag added 2026-10-06, so the postinstall's output is shown),
   or `#semver:^X.Y.Z` for the newest release in a major. Major means breaking (#52).
 - **Launcher:** ~~`bin/workstation.js`~~ `bin/mhw.js` (2026-10-06 amendment) resolves paths from its own file, which npm reaches through the
-  link. On macOS and Linux it runs the package's ~~`./workstation`~~ `./mhw`. On Windows it maps `install
+  link. On macOS and Linux it runs the package's ~~`./workstation`~~ `./mhw`. ~~On Windows it maps `install
   [--method] [--overlay=…]` onto `install.ps1`, maps `check` and `status` onto `install.ps1 -Check`,
-  answers `update` itself, and refuses `install --admin` and `uninstall`, which do not exist there.
+  answers `update` itself, and refuses `install --admin` and `uninstall`, which do not exist there.~~
+  *(Amended 2026-12-06, below: one route on every OS.)*
 - **Stamp without `.git`:** `.workstation-archive` holds `commit: $Format:%H$` and `describe:
-  $Format:%(describe:tags=true,match=v[0-9]*.[0-9]*.[0-9]*)$`. `install.sh` and `install.ps1` map an
+  $Format:%(describe:tags=true,match=v[0-9]*.[0-9]*.[0-9]*)$`. `install.sh` ~~and `install.ps1`~~ map an
   exact tag to `vX.Y.Z`, `vX.Y.Z-N-gSHA` to `unreleased, after vX.Y.Z`, and an empty describe to
   `unreleased, no tag reachable`. They take the file only in exactly that shape; anything else
   (placeholders still present, a stray character) stays `unknown`. The stamp never carries `-dirty`,
-  so it says nothing about edits made after install (see Consequences).
-- **Inside another work tree:** both installers use git only when the work-tree top is the
-  repository itself. A package under a home directory kept in git no longer borrows that tree's HEAD.
+  so it says nothing about edits made after install (see Consequences). *(`install.ps1` struck 2026-12-06, #606: see the
+  amendment of that date below.)*
+- **Inside another work tree:** ~~both installers use~~ the installer uses git only when the work-tree top is the
+  repository itself *(struck 2026-12-06, #606: one installer since ADR-0055)*. A package under a home directory kept in git no longer borrows that tree's HEAD.
 - **Update:** in an npm install (`package.json` present, no `.git`), `workstation update [vX.Y.Z]`
   prints the npm command ~~and `workstation install`~~, and changes nothing. *(2026-10-06: `mhw
   update`; the npm line alone installs, through the postinstall.)*
@@ -277,7 +279,7 @@ reader had to copy a `sudo /bin/sh … --apply=… --sha256=…` line by hand, t
 - `mhw update` in an npm install runs the npm update with the npm beside the `node` running `mhw` (by
   absolute path), then `mhw install` from the new package. `mhw uninstall` is the same conversation.
 - Messages are in English, like every published artifact of this repository.
-- Windows keeps `install.ps1` with no conversation and no admin layer, as before.
+- ~~Windows keeps `install.ps1` with no conversation and no admin layer, as before.~~ *(Amended 2026-12-06, below.)*
 
 ### Consequences
 
@@ -320,9 +322,70 @@ Ratification changes no evidence level stated above: it installs, loads or enfor
 
 Later amendments (#470) change this record by appending and striking, as for any accepted record.
 
+## Amendment 2026-11-22: one runtime (#502, [ADR-0050](0050-one-node-runtime.md), proposed)
+
+*S32 of #470.* An install needs Node.js 26 or later (`engines.node`) and git, and nothing else: no Python,
+PowerShell or `jq`. `python3` and `jq` left `global/prerequisites.json`, and a CI check
+(`runtime-guard`) fails while the tracked tree holds a `.py`, `.sh` or `.ps1` file or another runtime's
+`#!` script outside a declared allowance. The lockfile stays `npm-shrinkwrap.json`, so a git or tarball
+install resolves the same dependency tree as CI. `.bumpversion.toml` keeps its name; ADR-0050 says why.
+
+## Amendment 2026-12-05: one install command, and no postinstall ([Issue #584](https://github.com/tedeuxx/mhw/issues/584))
+
+The owner asked for installation in at most one command (*"I want the installation process to be simple,
+with at most 1 atomic command"*, 2026-11-23, translated), and decided its shape on 2026-12-05 (*"npx agora,
+atômico depois"*, recorded on the Issue): `npx -y github:tedeuxx/mhw install` ships now, with one
+confirmation and the password once; atomicity, the rollback of #550 and #551, comes after.
+
+- **The one command (macOS and Linux).** npx unpacks mhw into its cache (`<cache>/_npx/<hash>/node_modules/mhw`,
+  measured, npm 11.13.0) and runs `mhw install` there. That copy is temporary, so the workstation is never
+  installed from it: `mhw install` lists *the mhw command* as the first change, asks once, packs that very
+  copy and installs it with `npm install -g`, then runs the installed copy's `mhw install --yes`, which asks
+  for the password once through the one `sudo` call. The installed entry is found under the global prefix npx
+  hands over (`npm_config_global_prefix`), because npm masks a secret-like path segment in its own output
+  (measured: `npm root -g` printed `***` for a UUID-like directory name). ~~On Windows the route is refused
+  with exit 2 and the two commands to run instead.~~ *(Amended 2026-12-06, below: no longer refused; not
+  measured under Git Bash.)*
+- ~~**Package:** … one lifecycle script, `postinstall`~~ **No lifecycle script.** `bin/postinstall.js`,
+  `src/commands/postinstall.js`, the `postinstall` script and `mhw postinstall` are removed (a major cut:
+  `mhw postinstall` is now an unknown subcommand). Without a lifecycle script npm does not prepare the git
+  dependency, so the dangling-link repair (the 2026-10-06 amendment) has nothing to repair: measured from
+  GitHub at the branch head, with and without `--ignore-scripts`, the install is a real directory.
+  Adding any lifecycle script again brings the dangling install back unless it restores that repair.
+- **The two-step route stays** (`npm install -g github:tedeuxx/mhw#vX.Y.Z`, then `mhw install`), and
+  `./mhw install` stays for working on mhw itself. `mhw update` and `mhw uninstall` are unchanged.
+- Bad: **not atomic yet.** A failure part way (npm, the admin layer or the user layer) can leave mhw on PATH
+  and part of the workstation written; the run says `Installation incomplete:` and the fix is to run it
+  again. The write journal and rollback are #550 and #551 (*amended 2026-12-06:* the roll-back is offered
+  by the next `mhw install` in a terminal, [ADR-0053](0053-install-records-every-write-in-a-journal.md)'s
+  amendment; the run itself is still not atomic).
+- ~~Bad: the command the no-terminal next step names is `npx -y github:tedeuxx/mhw install` unless npx was
+  given `--package`; a release pinned in the positional spec (`…mhw#vX.Y.Z`) is not repeated there.~~
+  *(Corrected before merge, on the `agents-lead` lens of PR #629.)* npx sets `npm_config_package` only for
+  `--package`, never for the positional spec the docs use, so every command a next step names (no terminal,
+  a failed `npm pack`, a missing installed copy) is pinned from the copy itself: the exact release tag of its
+  archive stamp, else its commit, else `v` and its `package.json` version. Following a hint reinstalls the
+  release that was confirmed, not the default branch.
+- A failed `npm install -g` names npm's global prefix and two ways on: a prefix the owner owns
+  (`npm config set prefix ~/.npm-global`), or the two-step route pinned to the same release. A prefix the
+  user cannot write to, such as the root-owned `/usr` of a distribution's node, is a likely cause and a
+  hypothesis: it is not measured, and mhw does not check it.
+- Bad: the install plan is printed twice, once by the npx copy before the confirmation and once by the
+  installed copy after it; only the first asks.
+- Evidence: *written and tested* (stand-in runner, and the real npm and npx offline in throwaway prefixes and
+  HOMEs), and *probed* once from GitHub at the branch head (npm 11.13.0, Node 25.9.0, macOS, no terminal, with
+  `--yes`). A terminal's RETURN and the real `sudo` prompt on this route were not exercised. Not installed on
+  the reference machine.
+
 ## Links
 
 - Measurements: npm 11.13.0, Node.js 25.9.0, macOS; branches `feat/npm-distribution` and
   `feat/npm-managed-install` (2026-10-06 amendment).
 - [ADR-0029](0029-provenance-stamp-in-every-installed-file.md),
   [ADR-0030](0030-version-key-and-one-entry-point.md), [runbook](../runbooks/npm-install.md).
+
+## Amendment 2026-12-06: Windows through WSL or Git Bash (#606)
+
+[ADR-0055](0055-windows-through-wsl-or-git-bash.md) removes the native Windows installer (`install.ps1`,
+then `mhw install-windows`). Windows runs the same `mhw install-user` as macOS and Linux, under WSL or Git
+Bash. `bin/mhw.js` maps nothing per OS any more, `mhw install-windows` exits 2 naming WSL and Git Bash, and the npx route is no longer refused on Windows (not measured there). The windows CI job installs the packed package with `npm install -g` under Git Bash and runs `install --method`, `check`, `status` and `uninstall`. The sentences struck above describe the native path until #606.

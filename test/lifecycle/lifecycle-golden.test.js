@@ -1,5 +1,5 @@
 // S24 parity (#495, convention 3 of #470): mhw install, update, uninstall, postinstall and the usage text in
-// Node (src/commands/lifecycle.js, install.js, update.js, uninstall.js, postinstall.js) against the deleted
+// Node (src/commands/lifecycle.js, install.js, update.js, uninstall.js; postinstall.js until #584) against the deleted
 // global/workstation.py, reached through the shell ./mhw. Throwaway HOMEs, a throwaway admin root
 // (WORKSTATION_MANAGED_ROOT, so no sudo ever runs) and a stand-in npm (MHW_NPM) only; an update runs on the
 // case's own git origin and clone, never on this checkout.
@@ -13,6 +13,8 @@
 //   live:   where the base revision still holds global/workstation.py, the original runs beside the head on
 //           the same case (macOS and Linux). MHW_UPDATE_GOLDEN=1 rewrites the transcripts from the original
 //           side only. MHW_S24_LIVE_REQUIRED=1 turns a skip into a failure while the base still holds it.
+// Both sides run their tree with the frozen method of test/golden/S24/inputs/method, so a later change to
+// method/ does not move the goldens.
 // The intended differences are in test/golden/S24/expected-differences.json, with reasons.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,14 +23,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { readGolden, writeGolden, UPDATE } from '../helpers/golden.js';
-import { throwawayHome, which } from '../helpers/home.js';
-import { copyWorkingTree, snapshotTree } from '../helpers/parity.js';
+import { throwawayHome, which, harnessStubs } from '../helpers/home.js';
+import { copyRecordedTree, snapshotTree } from '../helpers/parity.js';
 import { goldenName, differences as diffsOf, baseTree } from '../helpers/mcp-golden.js';
 import { CASES, git } from './cases.js';
 import { stubInstallers, stubEnv } from './stub-installers.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SLICE = 'S24';
+const METHOD = path.join(ROOT, 'test', 'golden', SLICE, 'inputs', 'method');
 const POSIX = process.platform !== 'win32';
 const DARWIN = process.platform === 'darwin';
 const NODE = process.execPath;
@@ -37,6 +40,8 @@ const expected = readGolden(SLICE, 'expected-differences.json');
 const RECORDED = readGolden(SLICE, 'recorded-from.json');
 const COMMIT = 'c'.repeat(40);
 const TOOLS = ['node', 'python3', 'jq', 'git'];
+/** The write journal under the state directory (#550): ~/.local/state, the project's directory, the journal, its run files. */
+const JOURNAL = /^\.local\/state(\/personal-multi-harness-workstation-configuration(\/journal(\/[0-9]{8}T[0-9]{9}Z-[0-9]+\.jsonl)?)?)?$/;
 const h = throwawayHome('lifecycle-golden');
 // Development only: MHW_S24_ONLY=<case,...> plays (and with MHW_UPDATE_GOLDEN=1 records) those cases.
 const ONLY = (process.env.MHW_S24_ONLY || '').split(',').filter(Boolean);
@@ -45,7 +50,7 @@ after(() => h.cleanup());
 
 /** Why the cases cannot run here, or ''. */
 export function missing() {
-  if (!POSIX) return 'POSIX only: on Windows install is mhw install-windows (#497), update is answered by src/cli.js, and uninstall does not exist';
+  if (!POSIX) return 'POSIX only: the throwaway trees of this suite are POSIX; Windows (WSL or Git Bash since #606) is measured by the Git Bash leg of the windows job';
   for (const t of TOOLS) if (!which(t)) return t + ' is not on PATH';
   return '';
 }
@@ -57,8 +62,14 @@ function archive(tree) {
 
 /** A copy of a tree, stamped v3.1.0. @param {string} from @param {string} dest */
 function copyTree(from, dest) {
-  if (from === ROOT) copyWorkingTree(ROOT, dest);
+  if (from === ROOT) copyRecordedTree(ROOT, dest);
   else fs.cpSync(from, dest, { recursive: true, verbatimSymlinks: true });
+  // The method is a frozen input: install-user-layer installs it (install --method) and the golden keeps each
+  // installed path, so the checkout's own method/ would move the golden on every method change, and with
+  // workstation.py retired the golden can no longer be re-recorded. Copied from origin/rc/next at b3c3b16,
+  // the method the goldens hold (the S25 pattern, test/install/install-user-golden.test.js).
+  fs.rmSync(path.join(dest, 'method'), { recursive: true, force: true });
+  fs.cpSync(METHOD, path.join(dest, 'method'), { recursive: true });
   fs.rmSync(path.join(dest, '.git'), { recursive: true, force: true });
   archive(dest);
 }
@@ -76,6 +87,8 @@ function binDir(dir) {
   const bin = path.join(dir, 'bin');
   fs.mkdirSync(bin, { recursive: true });
   for (const t of TOOLS) fs.symlinkSync(t === 'node' ? NODE : /** @type {string} */ (which(t)), path.join(bin, t));
+  // A machine that carries Codex and Kiro, outside the recorded tree (#580: install configures only what it finds).
+  harnessStubs(bin);
   const npm = path.join(dir, 'npm-stand-in');
   fs.writeFileSync(npm, '#!/bin/sh\nfor a in "$@"; do printf \'%s\\n\' "$a" >> "$NPM_LOG"; done\nexit "${NPM_EXIT:-0}"\n');
   fs.chmodSync(npm, 0o700);
@@ -145,7 +158,13 @@ function play(c, from) {
   /** @type {Record<string, string>} */
   const files = {};
   for (const [label, dir] of /** @type {const} */ ([['home', home], ['admin', root]])) {
-    for (const e of snapshotTree(dir, subs)) {
+    const entries = snapshotTree(dir, subs);
+    // #550 (ADR-0053): the install's write journal, one file per run named by its start and pid, whose digests
+    // change with every rendered byte; it is left out here, with a ~/.local that holds nothing else, and held by
+    // test/install/journal.test.js.
+    const localElse = entries.some((e) => e.path.startsWith('.local/') && !JOURNAL.test(e.path));
+    for (const e of entries) {
+      if (JOURNAL.test(e.path) || (e.path === '.local' && !localElse)) continue;
       // npm's and the installers' own backups carry a timestamp in their name; their content is compared.
       files[label + '/' + e.path.replaceAll(/\d{8}T?\d{6}(\.\d+)?/g, '<STAMP>')] = e.kind + ' ' + e.mode + ' ' + e.data;
     }

@@ -13,6 +13,7 @@ import { pathToFileURL } from 'node:url';
 import { claudeCommand, commandAsSkill, codexPolicy, marker, SourceError, HARNESS_TOKEN } from '../../src/render/method.js';
 import { parseToml } from '../../src/lib/toml.js';
 import { asUri } from '../../src/render/method.js';
+import { harnessPath } from '../helpers/home.js';
 import {
   ROOT, SOURCE, MARKER, STAMP, OTHER, SCRIPTS_DIR, SKILLS, COMMANDS, byCode, methodHome, sourceCopy, tempDir, read, frontMatter,
   fieldsOf, markerLine, flatten, unstruckParagraphs, liveText, methodFiles, sourceAgents, filesUnder,
@@ -21,8 +22,11 @@ import {
 const POSIX = process.platform !== 'win32';
 /** @type {Record<string, string>} */
 const KIRO = { Read: 'read', Grep: 'read', Glob: 'read', Write: 'write', Edit: 'write', Bash: 'shell' };
-// Stated, not derived from the renderer: the documents a rite names and the render installs (#181).
-const DOCUMENTS = ['funnel-review-contract/README.md'];
+// Stated, not derived from the renderer: the documents a rite names and the render installs (#181). None
+// since #599: the funnel-review store contract left with `mhw funnel-review`, and the rite carries the
+// collection file's shape itself. The mechanism stays, exercised on a source copy below and in S18.
+/** @type {string[]} */
+const DOCUMENTS = [];
 // The old command names, kept for one release as deprecated aliases (2026-10-26) and removed at #524 once
 // that release had shipped. Stated, so the regression below names exactly what an earlier install left.
 /** @type {Record<string, string>} */
@@ -57,11 +61,20 @@ describe('the source shape', () => {
       'content-publishing', 'orchestration',
       // #195: the canonical merge-authority contract.
       'merge-authority',
+      // #591: the merge act on the delivery rulesets, which replaced mhw delivery.
+      'merge-pull-request',
+      // #567: the positioning-sync procedure, moved out of a private note.
+      'positioning-sync',
+      // #594: the worklog, which replaced mhw worklog.
+      'worklog',
+      // #599: onboarding, which replaced mhw onboard.
+      'onboard',
       // The four rites moved at #130 (owner, 2026-10-12) and became skills on 2026-10-26 (owner: "para mim sao skills").
       'sprint-planning', 'sprint-review', 'sprint-retrospective', 'funnel-review'].sort(byCode));
-    // #198 added /handoff; #522 added /backlog-grooming.
+    // #198 added /handoff; #522 added /backlog-grooming; #432 added /welcome; #441 added /session-lessons;
+    // #435 added /cleanup.
     assert.deepEqual(COMMANDS, ['autonomy', 'new-issue', 'new-prd', 'prd-to-issues', 'what-else', 'blueprint', 'handoff', 'need-me',
-      'backlog-grooming'].sort(byCode));
+      'backlog-grooming', 'welcome', 'session-lessons', 'cleanup'].sort(byCode));
   });
 
   test('no old command name is left', () => {
@@ -83,9 +96,74 @@ describe('the source shape', () => {
 
   test('every agent declares tools and preloads known skills', () => {
     for (const [name, a] of Object.entries(AGENTS)) for (const s of a.skills) assert.ok(SKILLS.includes(s), name);
-    assert.deepEqual(AGENTS['scrum-master'].tools, []);
+    // #437 (ADR-0052): scrum-master reads the tracker itself; it holds no Write and no Edit.
+    assert.deepEqual(AGENTS['scrum-master'].tools, ['Read', 'Grep', 'Glob', 'Bash']);
     // the browser grant stays read-only natively: the input-carrying tools are excluded
     assert.ok(AGENTS['product-lead'].excluded.includes('mcp__chrome-devtools__evaluate_script'));
+  });
+});
+
+// Issue #437 (ADR-0052): scrum-master reads the pool from the tracker itself, read-only, on the owner's
+// middle path (issuecomment-7445285588): Kiro narrows its shell natively, Codex keeps the read-only sandbox
+// and is handed the pool, Claude Code holds the list by instruction (measured: a Bash(<prefix>:*) agent
+// entry is not honoured). The string checks assert the rule is WRITTEN; the render checks are in 'render'.
+// git ls-remote is off the list: --upload-pack=<program> runs a program (#635 lens, measured).
+const SM_SHELL = ['gh issue list', 'gh issue view', 'gh pr list', 'gh pr view', 'gh pr checks', 'gh pr diff', 'git log', 'git show'];
+describe('scrum-master reads the tracker read-only (#437)', () => {
+  const BRIEF = src('agents/scrum-master.md');
+  test('it is granted reads and a narrowed shell, never Write or Edit, and preloads shell', () => {
+    const a = AGENTS['scrum-master'];
+    assert.ok(a.tools.includes('Bash'));
+    for (const t of ['Write', 'Edit']) assert.ok(!a.tools.includes(t), t);
+    assert.deepEqual(a.shell, SM_SHELL);
+    for (const c of a.shell) assert.ok(/^(gh (issue|pr) (list|view|checks|diff)|git (log|show))$/.test(c), c);
+    assert.ok(a.skills.includes('shell'));
+    // no other agent declares one
+    for (const [name, other] of Object.entries(AGENTS)) if (name !== 'scrum-master') assert.deepEqual(other.shell, [], name);
+  });
+  test('its brief lists the reads, the per-harness holder and its evidence, and cites the ruling', () => {
+    const live = liveText(BRIEF);
+    for (const needle of ['**What you may run — the prefixes in your `shell-allowlist:`, and nothing else:**', 'gh issue list --repo',
+      'gh pr view', '`git ls-remote` is off the list', '**no option starting `--o`**', '**`gh api` is not on the list**', '**What you never run, whatever the spelling:**',
+      '**measured: not accepted** (Claude Code 2.1.337, ADR-0052)', '**you do not query.**', 'issuecomment-7445285588',
+      'pool-as-read:', 'read: <each repository you read']) {
+      assert.ok(live.includes(needle), needle);
+    }
+    for (const c of SM_SHELL) assert.ok(live.includes('`' + c), c);
+    assert.ok(!live.includes('pool-as-shown'));
+    const d = String(fieldsOf(BRIEF).get('description'));
+    assert.ok(d.includes('Reads the eligible pool from the tracker itself, read-only'));
+    assert.ok(!d.includes('holds NO tools'));
+  });
+  test('no live sentence still says it holds no tools, or that the owner priced the grant', () => {
+    // Every method file that names the profile (#635 lens: a hand list missed product-lead).
+    const files = ALL_MD.filter((f) => read(src(f)).includes('scrum-master'));
+    assert.ok(files.includes('agents/product-lead.md') && files.length > 10, files.join(','));
+    for (const f of files) {
+      // A paragraph that names the profile, and every paragraph of a section headed by it (a persona's
+      // section about it says "It holds ..." without the name).
+      const sections = read(src(f)).split(/\n(?=## )/).filter((sec) => sec.split('\n')[0].includes('scrum-master'));
+      const inSection = sections.flatMap((sec) => sec.split('\n\n').map((p) => flatten(p).replace(/~~.*?~~/g, '')));
+      for (const para of [...unstruckParagraphs(src(f)), ...inSection]) {
+        if (!para.includes('scrum-master') && !inSection.includes(para) && f !== 'agents/scrum-master.md') continue;
+        for (const stale of ['holds **no tools at all**', 'holds **no tools at all**', 'holds no tools', 'holds no `Bash`',
+          'tool-less profile rank', 'You hold `tools: []`', 'You are shown a pool; you cannot query one', 'priced by the owner',
+          'The owner priced that']) {
+          assert.ok(!para.includes(stale), f + ': ' + stale);
+        }
+      }
+    }
+    assert.ok(!read(src('../docs/adr/0052-scrum-master-reads-the-tracker-read-only.md')).includes('The owner priced'));
+  });
+  test('the orchestration skill tells the main session not to assemble the pool, with the Codex exception', () => {
+    const live = liveText(src('skills/orchestration/SKILL.md'));
+    assert.ok(live.includes('8. **`scrum-master` reads the pool from the tracker itself; you do not assemble it**'));
+    assert.ok(live.includes('never with a hand-made list of Issues'));
+    assert.ok(live.includes('**The Codex exception:**'));
+    assert.ok(live.includes('hand it their raw output unedited'));
+    const plan = liveText(src('skills/sprint-planning/SKILL.md'));
+    assert.ok(plan.includes("**it runs step 1's query itself, read-only, and derives the three classes.**"));
+    assert.ok(plan.includes("the rite hands it step 1's raw query output, unedited"));
   });
 });
 
@@ -155,7 +233,7 @@ describe('capability skills', () => {
 // rules live in the method's `orchestration` skill, not in a project's root brief.
 const ORCHESTRATION = src('skills/orchestration/SKILL.md');
 const ROOT_BRIEF_BLOCKS = /loop-mode-contract|hitl-escalation-format|review-chain-routing/;
-const CONSUMER_WORDS = /tadeumendonca|tedeuxx|apps\/fed|\.brand\/|-io\b/gi;
+const CONSUMER_WORDS = /tadeumendonca|tedeuxx|apps\/fed|\.brand\b|-io\b/gi;
 // The prose forms the pointers took before #176, when they sent a reader to a project's root brief.
 const ROOT_BRIEF_PROSE = /root brief's \(`AGENTS\.md`\)|each repository's root brief \(`AGENTS\.md`\)|the root brief \(`AGENTS\.md`\), or the record|`AGENTS\.md`'s escalation section|`AGENTS\.md` wins|The root brief is where those rules bind/g;
 // Every pointer site #176 wrote: ten repointed from a root brief, one added (new-issue.md).
@@ -216,11 +294,36 @@ describe('orchestration owns the blocks', () => {
     const section = orchestrationSection('The loop-mode contract');
     for (const clause of ['never a permission rule', 'the permission floor', 'the gate and its lenses', 'head-scoped verdicts', 'only-the-owner-opens-work',
       '(`sp:N` in both modes)', "the routing labels or the container's existence", '`content` has no second mode', 'never on an empty pool',
-      'Development parallelises; review does not.', 'Rebase onto the current trunk before the gate.', '`docs/loop-mode.md`', 'this contract wins',
+      'Development parallelises; review does not.', 'The later merge request merges its base, keeps both sides and re-runs every gate before review.', '`docs/loop-mode.md`', 'this contract wins',
       'One issue, one git worktree; no count bounds development.', 'At most one merge request is in review at a time',
       "Remove a slice's worktree after its merge."]) {
       assert.ok(section.includes(clause), clause);
     }
+  });
+  test('shared files bar no parallel slice; the later one merges its base and review stays serial', () => {
+    // Issue #438 (PRD section 3.2, the owner's answer: maximal parallelism).
+    const contract = liveText(ORCHESTRATION);
+    for (const clause of ['merges the current trunk into itself with a real merge commit', 'keeping the intent of both sides',
+      'regenerates generated files from their sources', 're-runs the tests and CI checks on the merged head; then the review gate reviews that head',
+      'is not merged: it is a trade, raised under the escalation standard', 'Shared files do not bar parallel development']) {
+      assert.ok(contract.includes(clause), clause);
+    }
+    // The restatements carry the new rule, not only the absence of the old one.
+    assert.ok(liveText(src('skills/agents-configuration/SKILL.md')).includes('merge the current trunk into the branch, keep both sides and re-run every gate before review'),
+      'agents-configuration inner loop: merge-base sentence');
+    const autonomy = liveText(src('commands/autonomy.md'));
+    for (const clause of ['the later merge request merges its base, keeps both sides and re-runs every gate before review',
+      'not the same Issue and not the merge request in review']) {
+      assert.ok(autonomy.includes(clause), 'autonomy.md: ' + clause);
+    }
+    const sm = liveText(src('agents/scrum-master.md'));
+    for (const clause of ['shared files no longer bar a selection between the drain\'s own slices', 'both go into the set',
+      '**Review stays serial**', '`shared-files:` is a note for that merge, not a criterion']) {
+      assert.ok(sm.includes(clause), clause);
+    }
+    // The retired rule may survive only inside a struck span, anywhere in the method.
+    const retired = /prefer a smaller set over a colliding one|An item you cannot clear on this criterion does not go into the set|rebase onto the current trunk|rebase-before-gate|non-collision: |non-overlapping slice|nothing disjoint/gi;
+    assert.deepEqual(hitsIn(retired, unstruckParagraphs), [], 'a method file still states the retired collision or rebase rule');
   });
   test('no method file reads the retired wip count', () => {
     // Issue #216 (owner, 2026-10-19): the numeric work-in-progress ceiling is retired. The record's field may
@@ -472,6 +575,270 @@ describe('the reader-facing lens before the gate', () => {
   });
 });
 
+// Issue #564 (owner, 2026-11-23): published-voice carries a closed catalog of social-post formats, and
+// funnel-review compares posts by its code. Drift checks over strings: they assert the rule is WRITTEN.
+const PUBLISHED_VOICE = src('skills/published-voice/SKILL.md');
+const CATALOG_HEADING = '## The social-post catalog — rule 26, five formats, and the digest is one of them';
+/** The catalog section, raw, up to the next level-2 heading. */
+function catalogSection() {
+  const text = read(PUBLISHED_VOICE);
+  const start = text.indexOf('\n' + CATALOG_HEADING + '\n');
+  assert.ok(start >= 0, 'the catalog section is missing');
+  const end = text.indexOf('\n## ', start + 1);
+  return text.slice(start, end === -1 ? text.length : end);
+}
+const CATALOG_CLAUSES = [
+  'Every LinkedIn or X post is drafted in exactly ONE format from the closed catalog below',
+  'it never judges the merit of the owner\'s idea.',
+  '**`F1` runs outside the rotation.**', '**Otherwise alternate `F2` and an `F3` variant.**',
+  '**The code is recorded with every published post**', '**A post published with no code is `unlabelled`.**',
+  '**A reviewer who disagrees with the idea has no finding.**', 'never originate a thesis to fill a rotation slot.',
+  // The vehicle rule in full (agents-lead A2 on PR #573): the prohibition list, the surviving bounds, F2's question.
+  '**What neither may do, ever:** call the thesis wrong, weak, obvious, unoriginal, risky or not ready; swap it for a '
+    + 'stronger one; soften it to be safer; or add a counter-argument he did not make.',
+  '**Three bounds survive the merit rule, because none of them is about merit:** *The subject is bounded*',
+  'every rule about third-party property; and **fidelity to the source**',
+  'a claim false against the source is still repaired',
+  '**one thesis, the owner\'s**, stated in the first line, and **one question to the audience**, closing the post.',
+  '**Poll positions he does not hold are the format, not a counter-argument:**',
+  '**Today that comparison reads LinkedIn only:**',
+];
+// The pointers that make the drafting, reviewing and publishing actors reach rule 26.
+const CATALOG_POINTERS = [
+  ['agents/content-writer.md', '**Pick its format code first, from `published-voice` rule 26\'s closed catalog**'],
+  ['agents/content-reviewer.md', '**On any social post, check its format code against `published-voice` rule 26**'],
+  // The reviewer keeps the truth repair and the merit ban (agents-lead B2 and A5 on PR #573).
+  ['agents/content-reviewer.md', 'Repair the vehicle, and a claim false against the source under ground 2;'],
+  ['agents/content-reviewer.md', 'disagreeing with his idea is never a finding.'],
+  ['skills/content-publishing/SKILL.md', '**Both posts of this pair are format `F1`, the article digest**'],
+  ['skills/funnel-review/SKILL.md', '**never with a guessed code**'],
+];
+describe('the social-post format catalog', () => {
+  test('the drafting, reviewing, publishing and funnel surfaces point at rule 26', () => {
+    for (const [rel, clause] of CATALOG_POINTERS) assert.ok(flatten(read(src(rel))).includes(clause), rel + ': ' + clause);
+  });
+  test('the skill carries no open question to the owner about the goal', () => {
+    assert.ok(!flatten(catalogSection()).includes('that is his to say'));
+  });
+  test('the catalog lists the five codes, one row each, with their link rule', () => {
+    const rows = catalogSection().split('\n').filter((l) => /^\| `F[0-9a-z]+` \|/.test(l));
+    assert.deepEqual(rows.map((l) => l.split('|')[1].trim()), ['`F1`', '`F2`', '`F3a`', '`F3b`', '`F3c`']);
+    assert.ok(rows[0].includes('| yes,'), 'F1 carries the canonical link');
+    for (const row of rows.slice(1)) assert.ok(row.includes('| no |'), row);
+  });
+  test('the rotation, the label and the vehicle rule are written', () => {
+    const section = flatten(catalogSection());
+    for (const clause of CATALOG_CLAUSES) assert.ok(section.includes(clause), clause);
+  });
+  test('the catalog names no consumer', () => {
+    assert.deepEqual(catalogSection().split('\n').filter((l) => new RegExp(CONSUMER_WORDS.source, 'i').test(l)), []);
+  });
+  test('funnel-review reads the format code', () => {
+    const rite = flatten(read(src('skills/funnel-review/SKILL.md')));
+    for (const clause of ['**Each post figure carries the post\'s format code**', '`<metric>.<format>.<post>`',
+      '**When the report compares posts, it compares them BY FORMAT CODE (mhw#564).**',
+      '**`unlabelled` posts are reported as such and left out of every per-format comparison.**']) assert.ok(rite.includes(clause), clause);
+  });
+  test('the catalog reaches every agent harness carrier', () => {
+    const home = methodHome();
+    const r = home.run(['--mode=install']);
+    assert.equal(r.code, 0, r.out);
+    for (const rendered of ['.claude/skills/published-voice/SKILL.md', '.agents/skills/published-voice/SKILL.md', '.kiro/skills/published-voice/SKILL.md']) {
+      const text = flatten(read(home.p(rendered)));
+      for (const clause of CATALOG_CLAUSES) assert.ok(text.includes(clause), rendered + ': ' + clause);
+    }
+  });
+});
+
+// Issue #129 (owner, 2026-09-30 to 2026-10-01): the editorial harness writes the site as an ongoing book.
+// published-voice carries rules 27–35 (the canonical clauses), content-publishing the visual lane, and
+// new-issue the one-question route for missing visual direction. Drift checks over STRINGS: they assert the
+// rules are WRITTEN and reach every carrier. Presence is not proof that a draft obeyed them.
+/** @type {Array<[string, string[]]>} */
+const ONGOING_BOOK = [
+  ['skills/published-voice/SKILL.md', [
+    // Rule 27: the mission, the situated chapter, beside the reader, the hope, no navigation, no house style.
+    'Write the site as an ongoing book: each article is a situated chapter in an unfinished learning',
+    'both audience tiers learn alongside him',
+    'The hope that this work may someday help someone, as books have helped him, is stated conditionally, never as a claim.',
+    '"Chapter" is an editorial relationship, not navigation architecture.',
+    "no article's subject, imagery or tone becomes the house style",
+    // Rule 28: the exact mark, its tense, the terminal sequence, real text, the same mark in both editions.
+    'Every article ends with one article-specific open reflection set as a quotation, followed',
+    'immediately by the fixed signature `THIS IS WHAT I THOUGHT · tadeumendonca.io`. The quotation changes',
+    '`THIS IS WHAT I THOUGHT` is the exact English editorial mark, and its past tense is load-bearing:',
+    'is never reused as a generic slogan',
+    'The quotation and the signature exist as real text in the article, and the metadata carries equivalent real text',
+    'in English, in the English and the Portuguese editions alike, as a brand signature. There is no translated mark',
+    // Rule 29: the thesis and both boundaries.
+    'new modern art.* Here "modern art" means the art of this computing moment',
+    'language is the material; constraints are the form; models are the instruments; feedback is the composition; emergent behaviour is the work; Git is memory and provenance.',
+    'Boundary 1 — it is his situated thesis, not a definition.',
+    'Boundary 2 — it is never mandatory subject matter.',
+    // Rule 30: the pair is required, function not scene, alignment, honesty, accessibility, the card, the posts.
+    '**30. Every article publication carries a recurring two-image composition: a cover directly below the',
+    'only an argument bridge in the body is optional.',
+    'The recurring identity is the FUNCTION, never a scene.',
+    'an image that sits in the right slot but does not carry the argument fails this rule',
+    'where that confusion is plausible, the rendered piece labels it as an illustration',
+    'A third party is never depicted in a way that implies unsupported attendance, relationship, endorsement, speech or stance.',
+    "The cover supplies the source identity of the article's OG and social card.",
+    "its prose introduces the cover and footer illustrations, connects their two functions to the article's argument, and identifies them as generative-AI illustrations",
+    'remove the attachment plan and every image reference from the publication package; if the post copy stays complete and unchanged, it did not anticipate the illustrations.',
+    // Rules 31–35: the five refinements.
+    '**31. A globally established technical term keeps its canonical English form in every edition,',
+    'It is a terminology rule, not a licence to leave ordinary prose untranslated',
+    'introduced together with its canonical English expansion, where it enters the argument',
+    'No locally invented translation replaces the expansion, and the expansion is never deferred to a glossary',
+    "mention links to that person's LinkedIn profile — only when the profile is reliably identified and",
+    'Never guess from a homonym, never infer identity from a search result',
+    'No confirmed profile → the name stays text',
+    'first substantive reference, close to the paragraph it supports, and its visible, accessible title',
+    'Incidental links are never auto-embedded.',
+    'never describe it as tracking-free without measured evidence',
+    'This rule selects and places; it does not render.',
+    'it promotes a sentence the surrounding prose already earned, never',
+    'Move the conclusion once.',
+    'never every quotable sentence',
+    // The honest limit.
+    'No clause here, and no hook anywhere, judges whether an image is truthful',
+    'presence is not proof that a draft obeyed them.',
+  ]],
+  ['skills/content-publishing/SKILL.md', [
+    '### 4a · The visual pair — brief, generation, committed assets',
+    "The visual brief — one durable file per article, committed on the piece's branch in the consuming repository",
+    'a provenance and honesty matrix classifying every material element as factual, symbolic or playful;',
+    'committed before the held preview',
+    'are product-side work, tracked there and not claimed by this method.',
+    'A green manifest proves placement and never alignment',
+    'The cover supplies the source identity of the per-article card.',
+    'The held-preview read covers the images.',
+    "Does the piece carry the ruler's ongoing-book rules, 27 to 35?",
+    'then `THIS IS WHAT I THOUGHT · tadeumendonca.io` as the final line',
+    "Each post's prose is revised to introduce the cover and the footer illustrations",
+    'never promise simultaneous native-media and card rendering.',
+    'None of the three proves another.',
+    'No hook and no check decides whether a cover or a footer is truthful',
+  ]],
+  ['commands/new-issue.md', [
+    'The visual direction, only when the source does not settle it',
+    'Ask one question at a time, and only the one the source leaves open:',
+  ]],
+];
+// The clauses rule 28 and rule 35 replaced; struck in place, so they must not be live text any more.
+const ONGOING_BOOK_STRUCK = [
+  'The EN wording, including its tense, is his creative call',
+  'A themed article ends with the signature',
+  'It cannot decide the EN wording',
+  'deliberately leaves the English one to him',
+  'A pull-quote is not available and must not be asked for',
+  'The Portuguese edition is a separate locale decision, and this rule makes none.',
+  'Where the sign-off sits relative to the footer visual is not ruled',
+];
+// The owner's decision of 2026-12-05 on #129 («Antes da imagem»): after the act, the warm sign-off, then the
+// reflective footer image, then the open reflection as a quotation, then the mark as the last line.
+const CLOSING_ORDER = ['the warm sign-off', 'the reflective footer image', 'the open reflection as a quotation',
+  '`THIS IS WHAT I THOUGHT · tadeumendonca.io` as the last line'];
+// The owner's decision of 2026-12-05 on #129 («Igual nas duas»): one English mark in both editions. The
+// former Portuguese closing line, in its ruled form (with its full stop), and any Portuguese rendering of
+// the mark must not be live text in the ruler or the lane. The line survives only inside struck spans and
+// in the historical quotation of the 2026-07-30 record, which carries no full stop.
+const PT_MARK = /Isso é o que eu penso\.|o que eu pensei/i;
+describe('the ongoing book (#129)', () => {
+  test('the canonical clauses are written (presence only: not proof that a draft obeyed them)', () => {
+    for (const [rel, clauses] of ONGOING_BOOK) {
+      const text = liveText(src(rel));
+      for (const clause of clauses) assert.ok(text.includes(clause), rel + ': ' + clause);
+    }
+  });
+  test('the contradicted signature and pull-quote clauses are struck, not live', () => {
+    const text = liveText(PUBLISHED_VOICE);
+    for (const clause of ONGOING_BOOK_STRUCK) assert.ok(!text.includes(clause), 'still live: ' + clause);
+  });
+  test('one English mark closes both editions: no Portuguese line and no translated mark is live', () => {
+    for (const rel of ['skills/published-voice/SKILL.md', 'skills/content-publishing/SKILL.md']) {
+      const hit = liveText(src(rel)).match(PT_MARK);
+      assert.equal(hit, null, rel + ': a Portuguese signature is live again: ' + (hit && hit[0]));
+    }
+  });
+  test('the closing order is stated in the decided order (written, not obeyed)', () => {
+    const text = liveText(PUBLISHED_VOICE);
+    const start = text.indexOf('The closing order, after the act:');
+    assert.ok(start >= 0, 'the closing-order clause is missing');
+    const clause = text.slice(start, text.indexOf('as the last line', start) + 'as the last line'.length);
+    const at = CLOSING_ORDER.map((step) => clause.indexOf(step));
+    assert.ok(at.every((i) => i >= 0), 'a step is missing: ' + JSON.stringify(at));
+    assert.deepEqual([...at].sort((a, b) => a - b), at, 'the closing order is stated otherwise');
+    assert.ok(text.includes('The sign-off comes before the image, never after it, and nothing follows the mark.'));
+    assert.ok(liveText(src('skills/content-publishing/SKILL.md')).includes('the footer after the final substantive act and after the warm sign-off, before the terminal quotation and the mark'));
+  });
+  test('the content pair reaches the rules through its shared preloads, and no brief copies them', () => {
+    for (const name of ['content-writer', 'content-reviewer']) {
+      for (const skill of ['published-voice', 'content-publishing']) assert.ok(AGENTS[name].skills.includes(skill), name + ' preloads ' + skill);
+      const brief = read(src('agents/' + name + '.md'));
+      for (const copy of ['THIS IS WHAT I THOUGHT', 'Harness engineering is the new modern art']) assert.ok(!brief.includes(copy), name + ' copies ' + copy);
+    }
+  });
+  test('the clauses reach every agent harness carrier (presence only)', () => {
+    const home = methodHome();
+    const r = home.run(['--mode=install']);
+    assert.equal(r.code, 0, r.out);
+    /** @type {Record<string, string[]>} */
+    const carriers = {
+      'skills/published-voice/SKILL.md': ['.claude/skills/published-voice/SKILL.md', '.agents/skills/published-voice/SKILL.md', '.kiro/skills/published-voice/SKILL.md'],
+      'skills/content-publishing/SKILL.md': ['.claude/skills/content-publishing/SKILL.md', '.agents/skills/content-publishing/SKILL.md', '.kiro/skills/content-publishing/SKILL.md'],
+      'commands/new-issue.md': ['.claude/commands/new-issue.md', '.agents/skills/new-issue/SKILL.md', '.kiro/skills/new-issue/SKILL.md'],
+    };
+    for (const [rel, clauses] of ONGOING_BOOK) {
+      for (const rendered of carriers[rel]) {
+        const text = flatten(read(home.p(rendered)));
+        for (const clause of clauses) assert.ok(text.includes(clause), rendered + ': ' + clause);
+      }
+    }
+  });
+});
+
+// Issue #439: the head the builder reported is the head under review, and nothing it started is still running.
+// Drift checks over STRINGS, at the *written* level: they assert the rule is carried, never that a session followed it.
+const HEAD_CHECK_HEADING = 'Before the gate: the head the builder reported is the head under review';
+const HEAD_CHECK_CLAUSES = [
+  "**Do not dispatch `quality-assurance` until the builder's reported head is the pull request's current head.**",
+  'declares that no background process it started is still running',
+  '**They differ, or the report names no head: do not dispatch the gate.**',
+  '**The report does not declare that nothing it started is still running: do not dispatch the gate.**',
+  'The SHA-pinned verdict and merge are unchanged',
+  'Run this first, before the reader-facing phase below, so no copy artifact is posted at a head that moves.',
+];
+const BUILDER_CLAUSE = '**Your report of done names the full forty-character head your work is on, and declares that no background process you started is still running** (mhw#439).';
+const BUILDER_BRIEFS = ['agents/developer.md', 'agents/content-writer.md'];
+
+describe('the builder reports a head and nothing running', () => {
+  test('the skill carries the head check before the gate', () => {
+    const section = orchestrationSection('Review is routed by type');
+    assert.ok(section.includes('### ' + HEAD_CHECK_HEADING + ' (#439)'));
+    for (const clause of HEAD_CHECK_CLAUSES) assert.ok(section.includes(clause), clause);
+  });
+  test('every builder brief requires the head and the nothing-running declaration', () => {
+    for (const rel of BUILDER_BRIEFS) assert.ok(liveText(src(rel)).includes(BUILDER_CLAUSE), rel);
+  });
+  test('the rule reaches every agent harness carrier of the skill and of each builder brief', () => {
+    const home = methodHome();
+    const r = home.run(['--mode=install']);
+    assert.equal(r.code, 0, r.out);
+    for (const [harness, [skill]] of Object.entries(preGateCarriers(home))) {
+      for (const clause of HEAD_CHECK_CLAUSES) assert.ok(skill.includes(clause), harness + ': ' + clause);
+    }
+    for (const name of ['developer', 'content-writer']) {
+      for (const [harness, rel] of [['claude-code', '.claude/agents/' + name + '.md'], ['codex', '.codex/agents/' + name + '.toml'], ['kiro', '.kiro/agents/' + name + '.json']]) {
+        let text = read(home.p(rel));
+        if (rel.endsWith('.toml')) text = parseToml(text).developer_instructions;
+        else if (rel.endsWith('.json')) text = JSON.parse(text).prompt;
+        assert.ok(flatten(text).includes(BUILDER_CLAUSE), harness + ' ' + name);
+      }
+    }
+  });
+});
+
 describe('render', () => {
   /** @type {import('../helpers/method-home.js').Home} */
   let h;
@@ -542,8 +909,72 @@ describe('render', () => {
       assert.ok(di.includes("inherit the parent session's MCP"), name);
       assert.ok(!di.includes('the one native narrowing'), name);
       if (a.excluded.length) assert.ok(di.includes('Excluded tools, even within a granted server: ' + a.excluded.join(', ') + '.'), name);
-      const writes = a.tools.some((t) => ['Write', 'Edit', 'Bash'].includes(t));
+      // #437: a Bash narrowed by a shell-allowlist counts as no writing tool, so the sandbox stays.
+      const writes = a.tools.some((t) => ['Write', 'Edit'].includes(t) || (t === 'Bash' && !a.shell.length));
       assert.equal(doc.sandbox_mode, writes ? undefined : 'read-only', name);
+      assert.equal(di.includes('Shell commands are limited to these prefixes: ' + a.shell.join(', ') + '.'), a.shell.length > 0, name);
+      assert.equal(di.includes('the orchestrator hands you their raw output instead'), a.shell.length > 0, name);
+    }
+  });
+
+  test('a shell-allowlist is narrowed natively in Kiro only (#437)', () => {
+    for (const [name, a] of Object.entries(AGENTS)) {
+      const doc = JSON.parse(read(h.p('.kiro/agents/' + name + '.json')));
+      const claude = frontMatter(h.p('.claude/agents/' + name + '.md'));
+      // Claude Code: plain Bash, measured not narrowed by a Bash(<prefix>:*) entry (ADR-0052)
+      assert.ok(!claude.some((l) => l.includes('Bash(')), name);
+      if (!a.shell.length) {
+        assert.equal(doc.toolsSettings, undefined, name);
+        assert.equal(doc.permissions, undefined, name);
+        continue;
+      }
+      const bash = doc.toolsSettings.execute_bash;
+      assert.equal(bash.denyByDefault, true, name);
+      assert.equal(bash.autoAllowReadonly, false, name);
+      const res = bash.allowedCommands.map((/** @type {string} */ p) => new RegExp(p));
+      const allowed = (/** @type {string} */ c) => res.some((/** @type {RegExp} */ r) => r.test(c));
+      for (const c of a.shell) {
+        assert.ok(allowed(c), c);
+        assert.ok(allowed(c + ' --repo o/r --limit 200 --json number,labels -s open -- x'), c);
+      }
+      assert.ok(allowed('git log --max-count=5 --format=%h %s'));
+      assert.ok(allowed('gh issue list --repo o/r --state open --limit 200 --json number,title,labels,milestone,updatedAt'));
+      assert.ok(allowed('git show 1a2b3c4:docs/loop-mode.md'));
+      assert.ok(allowed('gh pr list --repo o/r -s open -L 200 -R o/r --json number,headRefName'));
+      assert.ok(allowed('gh issue view 7 -c --repo o/r --json title,body,comments'));
+      // The #635 lens: a read prefix must not auto-approve a program or a file write.
+      const WRITES = ['git log --output=/x/f', 'git log --output /x/f', 'git show --output=/x/f HEAD', 'git log --oneline --output=f',
+        'git ls-remote --upload-pack=mkdir p', 'git ls-remote --heads origin',
+        'gh issue edit 1 --repo o/r --add-label x', 'gh issue create --title t', 'gh api repos/o/r/milestones -X POST',
+        'git push origin main', 'gh issue list --repo o/r; gh issue close 1', 'gh issue list > f', 'gh pr view 1 | sh',
+        'xgh issue list', 'gh issue listing', 'gh issue list $(id)', 'gh issue list  --repo o/r',
+        // The #635 lens at a2184aa: quoting, a backslash and a tab bypassed a character blocklist.
+        "git log '--output=q1'", 'git log \\--output=q2', 'git log --"output=q3"', 'git log -1\t--output=q4',
+        'git log --format=*', 'git show HEAD?', 'git show HEAD~1', 'git log ---output=q5',
+        // The #635 lens at be443c8: gh's jq and template programs print the environment (env.HOME measured).
+        'gh issue list --json number --jq env', 'gh issue list --json number --jq=env', 'gh issue list --json number -q env',
+        'gh issue list --json number -qenv', 'gh issue view 1 --json body --template=x', 'gh issue view 1 --json body --template x',
+        'gh pr list --json number -t x', 'gh pr list --json number -tx', 'gh pr view 1 --json body -cq env', 'gh pr view 1 --json body -cqenv'];
+      for (const c of WRITES) assert.ok(!allowed(c), name + ': ' + c);
+      // V3, read the documented way: deny wins over allow; a glob '*' matches any run of characters.
+      const glob = (/** @type {string} */ g) => new RegExp('^' + g.split('*').map((p) => p.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[\\s\\S]*') + '$');
+      const hits = (/** @type {any} */ r, /** @type {string} */ c) => r.match.some((/** @type {string} */ g) => glob(g).test(c))
+        && !(r.exclude || []).some((/** @type {string} */ g) => glob(g).test(c));
+      const v3 = (/** @type {string} */ c) => {
+        const effects = doc.permissions.rules.filter((/** @type {any} */ r) => hits(r, c)).map((/** @type {any} */ r) => r.effect);
+        return effects.includes('deny') ? 'deny' : effects.includes('allow') ? 'allow' : 'none';
+      };
+      for (const c of a.shell) assert.equal(v3(c + ' --repo o/r --json number'), 'allow', c);
+      // the gh 'q' glob still lets the ordinary reads through (#635 lens)
+      assert.equal(v3('gh issue list --repo o/r --json number,title,labels,milestone --limit 200 -L200 -s open'), 'allow');
+      assert.equal(v3('gh pr list --repo o/r --json number,headRefName --state open'), 'allow');
+      // V3 splits a compound command and parses spacing itself, so those two shapes are 2.x-only checks here;
+      // and a V3 glob cannot name a literal '*', so that one is left to the 2.x allowlist (ADR-0052).
+      for (const c of WRITES.filter((w) => !w.includes(';') && !w.includes('  ') && !w.includes('*'))) {
+        assert.equal(v3(c), 'deny', name + ' V3: ' + c);
+      }
+      assert.deepEqual(doc.permissions.rules.map((/** @type {any} */ r) => [r.capability, r.effect]),
+        [['shell', 'allow'], ['shell', 'deny'], ['shell', 'deny']], name);
     }
   });
 
@@ -553,7 +984,7 @@ describe('render', () => {
       assert.ok(read(h.p('.agents/skills/' + c + '/SKILL.md')).includes('Owner-typed command $' + c));
       assert.ok(read(h.p('.kiro/skills/' + c + '/SKILL.md')).includes('Owner-typed command /' + c));
       // #196: argument-hint only on the plugin standard's allowlisted owner-typed commands.
-      const hinted = !['prd-to-issues', 'new-prd', 'what-else', 'need-me', 'backlog-grooming'].includes(c);
+      const hinted = !['prd-to-issues', 'new-prd', 'what-else', 'need-me', 'backlog-grooming', 'welcome', 'session-lessons', 'cleanup'].includes(c);
       assert.equal(frontMatter(h.p('.claude/commands/' + c + '.md')).join('\n').includes('argument-hint:'), hinted, c);
     }
   });
@@ -688,7 +1119,7 @@ describe('render', () => {
   });
 
   test('the home argument wins over HOME', () => {
-    // mhw install-windows (install.ps1 until #497) passes --home=<profile> so a HOME set on Windows is never written to.
+    // mhw install-windows (install.ps1 until #497; removed by #606) passed --home=<profile> so a HOME set on Windows was never written to.
     const home = methodHome();
     const other = methodHome('other');
     const r = home.run(['--mode=install', '--home=' + other.root]);
@@ -736,6 +1167,8 @@ describe('render', () => {
     const home = methodHome();
     assert.equal(home.run(['--mode=install']).code, 0);
     const dir = home.p(SCRIPTS_DIR);
+    // Since #599 no document is installed there, so the directory is the earlier version's.
+    fs.mkdirSync(dir, { recursive: true });
     const left = path.join(dir, 'milestone-read.py');
     fs.writeFileSync(left, '#!/usr/bin/env python3\n# ' + marker('method/scripts/milestone-read.py', OTHER) + '\nprint(1)\n', { mode: 0o700 });
     const hand = path.join(dir, 'my-tool.py');
@@ -752,34 +1185,33 @@ describe('render', () => {
     assert.equal(home.run(['--mode=check']).code, 0);
   });
 
-  test('the store contract ships with the installed rite', () => {
-    // Issue #181 AC1: the funnel-review store contract is installed beside the scripts, and the rendered rite
-    // names a path that exists there. The worklog contract is read only by a test in this source tree.
+  test('no store contract is installed since #599, and the rite names no installed document', () => {
+    // Issue #181 AC1 installed the funnel-review store contract beside the scripts; #599 removed it with
+    // `mhw funnel-review`, and the rite now carries the collection file's shape itself. The worklog
+    // contract is read only by a test in this source tree.
     const scripts = h.p(SCRIPTS_DIR);
-    for (const directory of ['worklog-contract', 'funnel-review-contract']) assert.ok(fs.statSync(src('scripts/' + directory + '/README.md')).isFile(), directory);
+    assert.ok(fs.statSync(src('scripts/worklog-contract/README.md')).isFile());
+    assert.ok(!fs.existsSync(src('scripts/funnel-review-contract')), 'the funnel-review contract is back in the source');
     assert.ok(!fs.existsSync(path.join(scripts, 'worklog-contract')), 'the worklog contract was installed');
-    const installed = path.join(scripts, 'funnel-review-contract', 'README.md');
-    assert.ok(fs.statSync(installed).isFile(), 'the funnel-review contract was not installed');
-    const lines = read(installed).split('\n');
-    assert.ok(lines[0].includes(MARKER));
-    assert.ok(lines[0].includes('source: method/scripts/funnel-review-contract/README.md'));
-    assert.equal(lines.slice(1).join('\n'), read(src('scripts/funnel-review-contract/README.md')));
-    // #478: the report is `mhw funnel-review` now, so no funnel-review script is installed.
+    assert.ok(!fs.existsSync(path.join(scripts, 'funnel-review-contract')), 'a funnel-review contract was installed');
     assert.ok(!fs.existsSync(path.join(scripts, 'funnel-review.sh')));
-    assert.ok(read(src('skills/funnel-review/SKILL.md')).includes('`{{method-scripts}}/funnel-review-contract/README.md`'));
-    for (const rendered of ['.claude/skills/funnel-review/SKILL.md', '.agents/skills/funnel-review/SKILL.md', '.kiro/skills/funnel-review/SKILL.md']) {
-      // The token is replaced by the directory and the source's own /: on Windows the path mixes both, as
-      // the original's text did.
-      assert.ok(read(h.p(rendered)).includes('`' + scripts + '/funnel-review-contract/README.md`'), rendered);
-    }
+    assert.ok(!read(src('skills/funnel-review/SKILL.md')).includes('{{method-scripts}}/'));
     const old = 'docs/funnel-review/' + 'README.md';
     const named = filesUnder(SOURCE).filter((f) => ['.md', '.sh', '.py', '.tsv'].includes(path.extname(f)) && read(f).includes(old));
     assert.deepEqual(named, [], "a method file still names the consumer store's README as the contract");
   });
 
-  test('the installed document is not executable', { skip: !POSIX && 'POSIX file modes' }, () => {
-    // ADR-0032, amendment 2026-10-16.
-    const installed = path.join(h.p(SCRIPTS_DIR), 'funnel-review-contract', 'README.md');
+  test('an installed document is not executable', { skip: !POSIX && 'POSIX file modes' }, () => {
+    // ADR-0032, amendment 2026-10-16. No method file names a document since #599, so a source copy names one.
+    const home = methodHome();
+    const copy = sourceCopy('document-source');
+    fs.mkdirSync(path.join(copy, 'scripts', 'probe-contract'));
+    fs.writeFileSync(path.join(copy, 'scripts', 'probe-contract', 'README.md'), '# probe\n');
+    fs.appendFileSync(path.join(copy, 'skills', 'funnel-review', 'SKILL.md'), '\nSee `{{method-scripts}}/probe-contract/README.md`.\n');
+    const r = home.run(['--mode=install', '--source=' + copy]);
+    assert.equal(r.code, 0, r.out);
+    const installed = path.join(home.p(SCRIPTS_DIR), 'probe-contract', 'README.md');
+    assert.ok(fs.statSync(installed).isFile(), 'the named document was not installed');
     assert.equal(fs.statSync(installed).mode & 0o111, 0);
   });
 
@@ -803,6 +1235,25 @@ describe('render', () => {
       assert.equal(r.code, 2, kind + ' ' + r.out);
       assert.ok(r.out.includes('linked/README.md names no file'), kind);
       assert.deepEqual(home.files(), [], kind);
+    }
+  });
+
+  test('a shell-allowlist without Bash, or with a non-literal entry, is refused (#437)', () => {
+    for (const [from, to, said] of [
+      ['tools: "Read, Grep, Glob, Bash"', 'tools: "Read, Grep, Glob"', 'shell-allowlist needs Bash in tools'],
+      [', git log,', ', git log.*,', 'invalid shell-allowlist entry'],
+      [', git log,', ', git,', 'invalid shell-allowlist entry'],
+    ]) {
+      const home = methodHome();
+      const copy = sourceCopy('bad-shell');
+      const f = path.join(copy, 'agents', 'scrum-master.md');
+      const text = fs.readFileSync(f, 'utf8');
+      assert.ok(text.includes(from), from);
+      fs.writeFileSync(f, text.replace(from, to));
+      const r = home.run(['--mode=install', '--source=' + copy]);
+      assert.equal(r.code, 2, r.out);
+      assert.ok(r.out.includes(said), r.out);
+      assert.deepEqual(home.files(), []);
     }
   });
 
@@ -853,12 +1304,12 @@ describe('the harness token', () => {
   });
 });
 
-describe('through the installer', { skip: !POSIX && 'the user-layer installer is POSIX; test/install/windows.test.js holds mhw install-windows (#497)' }, () => {
+describe('through the installer', { skip: !POSIX && 'POSIX only: the throwaway trees of this suite are POSIX; Windows (WSL or Git Bash since #606) is measured by the Git Bash leg of the windows job' }, () => {
   // mhw install-user (install.sh until #503) runs the method as its own step, with its own stamp, by the
   // node that runs mhw; uninstall removes it. The admin root is a throwaway directory, as every installer run here.
   /** @param {string} home @param {string[]} args */
   function installer(home, args) {
-    const env = { PATH: process.env.PATH || '', HOME: home, MHW_NODE: process.execPath, WORKSTATION_MANAGED_ROOT: path.join(home, '..', 'admin'), TMPDIR: path.join(home, '..', 'tmp') };
+    const env = { PATH: harnessPath(), HOME: home, MHW_NODE: process.execPath, WORKSTATION_MANAGED_ROOT: path.join(home, '..', 'admin'), TMPDIR: path.join(home, '..', 'tmp') };
     fs.mkdirSync(env.TMPDIR, { recursive: true });
     const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', ...args, '--managed-root=' + env.WORKSTATION_MANAGED_ROOT], { env, encoding: 'utf8' });
     return { code: p.status, out: p.stdout + p.stderr, stdout: p.stdout };
@@ -906,9 +1357,70 @@ describe('through the installer', { skip: !POSIX && 'the user-layer installer is
     const root = tempDir('installer');
     const home = path.join(root, 'home');
     fs.mkdirSync(home);
-    const env = { PATH: process.env.PATH || '', HOME: home, MHW_NODE: path.join(root, 'no-node'), WORKSTATION_MANAGED_ROOT: path.join(root, 'admin'), TMPDIR: root };
+    const env = { PATH: harnessPath(), HOME: home, MHW_NODE: path.join(root, 'no-node'), WORKSTATION_MANAGED_ROOT: path.join(root, 'admin'), TMPDIR: root };
     const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', '--method', '--overlay=none', '--managed-root=' + path.join(root, 'admin')], { env, encoding: 'utf8' });
     assert.ok(p.stdout.includes('REFUSE  the working method (method/): MHW_NODE (' + env.MHW_NODE + ') is not an executable file; nothing written'), p.stdout + p.stderr);
     assert.ok(!fs.existsSync(path.join(home, '.claude', 'agents')));
+  });
+});
+
+// Issue #567: the positioning-sync procedure is a method skill, so every agent harness runs the same steps.
+// A rule that lived only in a consumer's private, untracked note reached no agent. These are drift checks
+// over the skill's STRINGS: they assert the procedure is written, never that a session followed it.
+describe('the positioning-sync skill', () => {
+  const POSITIONING_SYNC = src('skills/positioning-sync/SKILL.md');
+  test('it carries the procedure and its key clauses', () => {
+    const text = flatten(read(POSITIONING_SYNC));
+    for (const clause of [
+      'a positioning change propagates to every public surface in one batch, or it does not propagate.',
+      'a read-only connector cannot write a profile',
+      'Nothing is typed or saved on any surface before his ok.',
+      '**Headline coherent across surfaces**',
+      '**Years of experience consistent**',
+      '**Contact address consistent**',
+      '**The portfolio points at existing, non-empty repositories**',
+      '**No client name on any surface**',
+      '## Choices and their trade-offs',
+      '**All of this is an instruction.**',
+      // The lens on PR #575: order, the single ask, the relay, the record step and the consumer's surface list.
+      '**No browser write starts until every gated change in the batch has merged.**',
+      'a held site merge holds the whole batch.',
+      '**Put the whole batch to the owner as one activation**',
+      '**His ok on the text is not merge authorisation**',
+      '**it posts nothing. The main session relays that result verbatim onto the Issue**',
+      '**The batch is every surface the consuming project\'s surfaces list in `<private-dir>` names**',
+      // The owner's ruling on #567: no record of what shipped; the live surfaces are the truth.
+      '**There is no record of what shipped (owner\'s ruling on #567).**',
+      'the coherence check below reads them live.',
+      // The lens at 29c3475 (A7, A8): the drafts are not a record, and step 4's prose carries the order.
+      'The drafts in `<private-dir>` are a working location for his read, not a record; they are not updated to match what shipped.',
+      'The main session writes the drafts, in an attended session, in `<private-dir>`',
+      '**The professional-network profile.** Once steps 1 to 3 have merged,',
+    ]) assert.ok(text.includes(clause), clause);
+    // A9: a blank line keeps the no-record ruling out of step 6's list item.
+    assert.ok(read(POSITIONING_SYNC).includes('with the new positioning.\n\n**There is no record of what shipped'), 'the ruling renders inside step 6');
+    const rows = read(POSITIONING_SYNC).split('\n').filter((l) => /^\| \d+ \|/.test(l));
+    assert.deepEqual(rows.map((l) => l.split('|')[2].trim()), ['gated', 'gated', 'gated', 'browser', 'browser', 'browser'],
+      'gated steps come before browser writes, and no record step follows them');
+    // A record of what shipped, by any of its likely wordings: a copy step, a write-back to what shipped,
+    // or live text written into the private directory. The one negated sentence above is removed first.
+    const negated = 'they are not updated to match what shipped.';
+    assert.deepEqual(text.replace(negated, '').match(
+      /canonical[- ]copy|record step|update the record|(?:updated?|copied|written|brought) (?:back )?to (?:match )?what (?:actually )?shipped|to what (?:actually )?shipped|(?:update|write|copy)[^.]*<private-dir>[^.]*live text|live text[^.]*into[^.]*<private-dir>/gi) || [], [],
+      'a step that keeps a record of what shipped is back');
+  });
+  test('it points at the skills that own the rest instead of restating them', () => {
+    const text = read(POSITIONING_SYNC);
+    for (const skill of ['published-voice', 'content-publishing', 'orchestration', 'merge-authority']) {
+      assert.ok(text.includes('the `' + skill + '` skill'), skill);
+    }
+  });
+  test('it names no consumer', () => {
+    assert.deepEqual(read(POSITIONING_SYNC).split('\n').filter((l) => new RegExp(CONSUMER_WORDS.source, 'i').test(l)), []);
+  });
+  test('product-lead points at it', () => {
+    const text = read(src('agents/product-lead.md'));
+    assert.equal(count(text, /the `positioning-sync` skill/g), 2);
+    assert.ok(!text.includes('and a sync playbook'));
   });
 });

@@ -42,6 +42,12 @@
     "why": "S16 (#487): mhw status prints a PASTE line after the NODE line, saying whether the paste wrapper's pty library loads here (on the Windows launcher path: not installed, not measured, D7). The original printed none. An added line on the status case only."
   },
   {
+    "case": "*",
+    "stream": "tree-drop",
+    "pattern": "^\\.local/state(/personal-multi-harness-workstation-configuration(/journal(/[0-9]{8}T[0-9]{9}Z-[0-9]+\\.jsonl)?)?)?$",
+    "why": "#550 (ADR-0053): mhw install records each write in a journal under the state directory (~/.local/state/<project>/journal), one file per run named by its UTC start and pid. The name and the digests in it differ on every run, so the state directory, the journal and its run files are left out of the comparison on both sides, permanently; test/install/journal.test.js holds what the journal records."
+  },
+  {
     "case": "install-user-layer",
     "stream": "tree-drop",
     "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/paste_wrapper\\.py$",
@@ -96,5 +102,244 @@
     "pattern": "^  - Your settings in Claude Code, Codex and Kiro: [0-9]+ file\\(s\\) to write \\(no password needed\\)$",
     "whenBaseHas": "global/clipboard/clipboard_guard.py",
     "why": "S17 (#488): the plan counts one file fewer, the Python prompt-hook core install no longer writes. Only while the base still ships clipboard_guard.py."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "^    \\./mhw status --mcp-connect\\[=SECONDS\\]  also start each MCP active-set server and say whether it answers\\n {40}\\(opt-in: it starts processes; exit 1 when one fails; #219\\)$",
+    "replace": "    ./mhw mcp check [--timeout=SECONDS] connection test: start each MCP active-set server and say whether\n                                          it answers (it starts processes; exit 1 when one fails; #219,\n                                          #595; it was status --mcp-connect until v11)\n    ./mhw mcp render --check            drift check: exit 1 when an installed MCP configuration differs\n                                          from the definition; it starts nothing (mhw mcp render --help)",
+    "why": "A break of the public interface (#595, v11, section 4 of the CLI native baseline PRD): `mhw status --mcp-connect[=SECONDS]` is removed, because the connection test starts processes and status never does. The usage text drops its two lines and names `mhw mcp check [--timeout=SECONDS]` (the connection test) and `mhw mcp render --check` (the drift check) in their place, so the help tells the two apart. Every other line is compared unchanged."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree-drop",
+    "pattern": "pattern-check",
+    "whenBaseLacks": "src/hooks/pattern-check.js",
+    "why": "#588: the head installs the fixed-pattern check (its script and core under <data dir>/pattern-check, its Kiro hook file); a base without src/hooks/pattern-check.js does not. Left out of the comparison on both sides until the base holds it; test/hooks/pattern-check-install.test.js holds those files."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.claude/settings\\.json$|^\\.codex/hooks\\.json$",
+    "whenBaseLacks": "src/hooks/pattern-check.js",
+    "why": "#588: the head merges the fixed-pattern check's hook entries into these two files (a second UserPromptSubmit entry and a PreToolUse group), so their content is compared by kind and mode only while the base lacks the check; test/hooks/pattern-check-install.test.js holds the entries."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "stdout",
+    "pattern": "file\\(s\\) to write \\(no password needed\\)$",
+    "whenBaseLacks": "src/hooks/pattern-check.js",
+    "why": "#588: the install plan counts the files it writes, which grows by the fixed-pattern check's five; the line is left out on both sides while the base lacks the check, and every other line is compared."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/pattern-check/src/lib/clean(?:-unicode)?\\.js$",
+    "whenBaseHas": "test/helpers/s15-record.py",
+    "why": "#502 (S32 of #470): the head edits only comments in src/lib/clean.js and src/lib/clean-unicode.js (their recorder, test/helpers/s15-record.py, is deleted, so the tables are frozen), and install copies both files verbatim into the fixed-pattern check's core. Their content is compared by kind and mode only while the base still holds the recorder; once #502 is the base the entry retires. test/clean/ holds the code itself."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "^    \\./mhw scan \\[--base=REF \\| PATH\\.\\.\\.\\][^\\n]*\\n(?: {42}[^\\n]*\\n)*    \\./mhw scan --file=PATH[^\\n]*\\n(?: {42}[^\\n]*\\n)*",
+    "replace": "",
+    "why": "#600 took `mhw scan` out of the CLI (CLI native baseline PRD, section 5): the usage text no longer lists `./mhw scan [--base=REF | PATH...]` or `./mhw scan --file=PATH`, so their lines (each entry and its 42-column continuations) are taken out of the original's side; every other usage line is still compared."
+  },
+  {
+    "case": "unknown-subcommand",
+    "stream": "stderr",
+    "pattern": "check, scan, policy check",
+    "replace": "check, policy check",
+    "why": "#600: the unknown-subcommand refusal lists the subcommands mhw has, and scan is no longer one; only that word is taken out of the original's list."
+  },
+  {
+    "case": "windows-help",
+    "stream": "stdout",
+    "pattern": "^\\(Windows: install --admin, scan and uninstall are macOS and Linux only\\)$",
+    "replace": "(Windows: install --admin and uninstall are macOS and Linux only)",
+    "why": "#600: the Windows usage line named scan among the commands that are macOS and Linux only; scan is no longer a command. Applied after the S27 entry, which rewrote the same line's install.ps1 clause."
+  },
+  {
+    "case": "windows-no-args",
+    "stream": "stdout",
+    "pattern": "^\\(Windows: install --admin, scan and uninstall are macOS and Linux only\\)$",
+    "replace": "(Windows: install --admin and uninstall are macOS and Linux only)",
+    "why": "#600: the same Windows usage line as windows-help, printed with exit 2 when no command is given."
+  },
+  {
+    "case": "windows-help",
+    "stream": "stdout",
+    "pattern": " \\| scan \\[--base=REF \\| PATH\\.\\.\\. \\| --file=PATH\\]$",
+    "replace": "",
+    "why": "#600: the Windows usage's first line ended with the scan command's synopsis; scan is no longer a command, so that clause is taken out of the original's line and the rest of the line is still compared."
+  },
+  {
+    "case": "windows-no-args",
+    "stream": "stdout",
+    "pattern": " \\| scan \\[--base=REF \\| PATH\\.\\.\\. \\| --file=PATH\\]$",
+    "replace": "",
+    "why": "#600: the same first usage line as windows-help, printed with exit 2 when no command is given."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree-drop",
+    "pattern": "^\\.kiro/hooks/personal-multi-harness-workstation-configuration-paste-filter\\.json$",
+    "whenBaseHas": "src/commands/hook-prompt.js",
+    "why": "#600: install no longer writes the Kiro CLI V3 hook file that ran `mhw hook prompt`; the fixed-pattern check's own Kiro file carries the prompt half. A base that still holds mhw hook prompt writes it, so it is left out of both sides of the live arm until #600 has merged."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.claude/settings\\.json$|^\\.codex/hooks\\.json$|^\\.kiro/hooks/personal-multi-harness-workstation-configuration-pattern-check\\.json$|pattern-check/src/hooks/pattern-check\\.js$|^\\.claude/CLAUDE\\.md$|^\\.codex/AGENTS\\.md$|^\\.kiro/steering/workstation-global-brief\\.md$",
+    "whenBaseHas": "src/commands/hook-prompt.js",
+    "why": "#600: the settings and the Codex hooks file no longer carry the `mhw hook prompt` entry, the check's prompt entries drop --defer-to-paste-filter (and so does the script itself), and the three rendered global briefs lose brief rule 8. Those files are compared by kind and mode only in the live arm while the base still holds the old code; test/hooks/pattern-check-install.test.js and test/delivery/carriers.test.js hold their content."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "stdout",
+    "pattern": "file\\(s\\) to write \\(no password needed\\)$",
+    "whenBaseHas": "src/commands/hook-prompt.js",
+    "why": "#600: the install plan counts one file fewer (the retired Kiro hook file); the line is left out on both sides of the live arm while the base still writes that file."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "^    \\./mhw policy check \\[--project=DIR \\| --file=PATH\\]\\n {40}validate a project's ADR-0015 project-policy contract \\(Issue\\n(?: {42}[^\\n]*\\n){5}",
+    "replace": "",
+    "why": "A break of the public interface (#592, v11, section 5 of the CLI native baseline PRD, ADR-0046): `mhw policy check`, `mhw delivery-gate` and `mhw docs-baseline check` left the CLI for the delivery gates Action (actions/delivery-gates), so the usage text drops the seven lines of `./mhw policy check` (its command line and six description lines) and every other line is compared unchanged."
+  },
+  {
+    "case": "unknown-subcommand",
+    "stream": "stderr",
+    "pattern": "check, policy check, update",
+    "replace": "check, update",
+    "why": "A break of the public interface (#592, v11, section 5 of the CLI native baseline PRD, ADR-0046): `mhw policy check`, `mhw delivery-gate` and `mhw docs-baseline check` left the CLI for the delivery gates Action (actions/delivery-gates), so the usage text drops the seven lines of `./mhw policy check` (its command line and six description lines) and the unknown-subcommand refusal no longer lists `policy check` among the commands; the rest of the line and the exit code are unchanged. Applied after the #600 entry, which already took scan out of the same list."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.claude/settings\\.json$|^\\.claude/CLAUDE\\.md$|^\\.codex/AGENTS\\.md$|^\\.kiro/steering/workstation-global-brief\\.md$|^\\.local/share/personal-multi-harness-workstation-configuration/clipboard\\.conf$|pattern-check/src/lib/clean\\.js$",
+    "whenBaseHas": "src/lib/salt.js",
+    "why": "#589 (ADR-0047): third-party terms are judged by the model, so the settings carry one more UserPromptSubmit entry (the prompt-type term check), the three rendered global briefs gain rule 4's sentence on judging third-party terms, the fixed-pattern check's installed copy of the cleaning core (src/lib/clean.js) loses its term-list readers, and the installed clipboard.conf loses the term-list and salt comments and the owner overlay's two no-salt notices. Those files are compared by kind and mode only in the live arm while the base still ships src/lib/salt.js; test/hooks/pattern-check-install.test.js and test/render/settings-merge.test.js hold the entry, and the brief is the source file itself."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree-drop",
+    "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/paste-filter\\.sh$|^\\.local/share/personal-multi-harness-workstation-configuration/shell-rc-created\\.list$|^\\.zshrc$|^\\.bashrc$|^\\.bash_profile$|^\\.bash_login$",
+    "whenBaseHas": "src/commands/paste-wrapper.js",
+    "why": "#590: the paste wrapper is removed, so install writes no shell snippet (paste-filter.sh), no shell start-up block in ~/.zshrc, ~/.bashrc or the bash login file (which one the base wrote follows the runner's login shell: zsh on a macOS desk, bash on the macOS runner) and no list of the start-up files it created; on a HOME an earlier install left them in, install removes them with a backup (test/render/shell-rc.test.js and test/install/install-user.test.js hold that). Left out of the comparison on both sides only while the base still ships src/commands/paste-wrapper.js."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "stdout",
+    "pattern": "^    CHANGED <HOME>/\\.(?:zshrc|bashrc|bash_profile|bash_login): paste-wrapper start-up block absent -> present \\(new file\\); new shells clean pastes$|^  - Your settings in Claude Code, Codex and Kiro: [0-9]+ file\\(s\\) to write \\(no password needed\\)$",
+    "whenBaseHas": "src/commands/paste-wrapper.js",
+    "why": "#590: install no longer writes the paste wrapper's start-up block, so its CHANGED line for each start-up file the base chose (by the login shell) is gone, and the plan counts two files fewer (the snippet and ~/.zshrc). Only while the base still ships src/commands/paste-wrapper.js."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/pattern-check/src/lib/clean\\.js$|^\\.local/share/personal-multi-harness-workstation-configuration/clipboard\\.conf$",
+    "whenBaseHas": "src/commands/paste-wrapper.js",
+    "why": "#590: the installed copy of the cleaning core differs only in two comments, which no longer name the removed paste wrapper as a reader of the core and say its notice settings are unread since; and the installed clipboard.conf only in the comments of block_categories and report_categories, which no longer say the paste wrapper replaces or forwards a paste. No code and no value changed (test/clean/ holds the core's behaviour). Compared by kind and mode only while the base still ships src/commands/paste-wrapper.js."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "stdout",
+    "pattern": "^([0-9]+)\\. mhw wrote no [^\\n]*start-up file[^\\n]*\\n {7}\\[ -r [^\\n]*paste-filter\\.sh[^\\n]*\\n([0-9]+)\\. (In Codex[^\\n]*)\\n[0-9]+\\. ",
+    "replace": "$1. $3\n$2. ",
+    "whenBaseHas": "src/commands/paste-wrapper.js",
+    "why": "#590: with no shell chosen (SHELL unset, as on the CI runners), the base's next steps include one asking the owner to add the paste wrapper's start-up line by hand. The wrapper is removed, so the head has no such step, and the steps after it are numbered one lower. On the original's side the step is taken out and the two steps after it are renumbered to what the head prints, so their text is still compared. Only while the base still ships src/commands/paste-wrapper.js."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "^    \\./mhw postinstall {19}what npm's postinstall runs \\(bin/postinstall\\.js\\): one line naming\\n {42}`mhw install`; it installs nothing \\(Issue #113\\)\\n",
+    "replace": "",
+    "why": "A break of the public interface (#584, the one install command `npx -y github:tedeuxx/mhw install`): the npm postinstall and `mhw postinstall` are removed, so the usage text drops the two lines of `./mhw postinstall` and every other line is compared unchanged."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.claude/settings\\.json$|^\\.codex/rules/workstation-deny-floor\\.rules$|^\\.codex/rules/workstation-allow-list\\.rules$|^\\.kiro/agents/workstation\\.json$|^\\.kiro/settings/permissions\\.yaml$|kiro-permissions-owned\\.json$",
+    "whenBaseHas": "src/commands/milestone.js",
+    "why": "#593 (ADR-0048, the owner's decisions «Abrir o deny» and «Mover para o baseline»): the eight gh api write entries left the deny floor, so the floor the settings, the Codex floor rules and the Kiro permissions.yaml carry is eight entries shorter (and so is the record of the Kiro floor rules install appended); and install renders the baseline's gh api rule set (global/gh-api.conf) into the settings, the Codex allow-list rules and the Kiro agent. Those files are compared by kind and mode only in the live arm while the base still ships src/commands/milestone.js; test/render/gh-api.test.js holds the rule set and its retirement, and test/render/allow-list.test.js the rendered counts."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.claude/CLAUDE\\.md$|^\\.codex/AGENTS\\.md$|^\\.kiro/steering/workstation-global-brief\\.md$",
+    "whenBaseLacks": "method/glossary.md",
+    "why": "#431 (conversation rules): the global brief gains the scenario line in rule 2 and the section Talking with the owner, so the three installed briefs differ from the base. Compared by kind and mode only while the base lacks method/glossary.md, which the same slice adds; test/render/method-glossary.test.js holds the brief text."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "(?<!\\(Issue #429\\); exit 1 when a\\n {42}check fails\\n)(?<!\\n {42}was a command of its own until #596\\)\\n)(?<=\\n)(?=    \\./mhw update \\[vX\\.Y\\.Z\\] \\[--yes\\])",
+    "replace": "    ./mhw verify                        (macOS and Linux) after an install, measure each check that needs no\n                                          person, one line each, and print the one manual step for each item it\n                                          cannot measure; it writes nothing in HOME (Issue #429); exit 1 when a\n                                          check fails\n",
+    "why": "A new subcommand (#429, section 1.2 of the blueprint-import PRD): `mhw verify` measures after an install what needs no person and prints the manual step for each item it cannot measure. The usage text gains its three lines before `./mhw update`; they are inserted on the original's side, only where they are not there yet (neither the verify lines nor the check --verify lines that replaced them in #596, so a base that already carries #596 gets no second copy), so the new text is compared and every other line is compared unchanged."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "    \\./mhw install --method {14}also render the working method \\(method/\\); off by default until\\n {42}the plugin cutover \\(#63, #64\\), kept current once installed",
+    "replace": "    ./mhw install --method              also install the working method (method/: agents, skills, commands);\n                                          once installed, every install and update keeps it current",
+    "why": "The help rewrite of #596 (CLI v11 10/10, ADR-0057; section 4 of the CLI native baseline PRD), the owner's calls on the help: fix the --method text, because the plugin cutover it waited for is done (#130): the option installs the working method the first time, and once it is installed every install and update keeps it current. No behaviour changes. Applied on the original's side, after the entries above, so the new text is compared; every other line is compared unchanged."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "(?<=    \\./mhw status --summary {14}the session-start runtime summary an agent harness relays \\(#80\\)\\n)(?!    \\./mhw status --project=DIR )",
+    "replace": "    ./mhw status --project=DIR          read DIR as the workspace: its .workstation-version and its own\n                                          settings (default: the git root of the current directory)\n",
+    "why": "The help rewrite of #596 (CLI v11 10/10, ADR-0057; section 4 of the CLI native baseline PRD), the owner's calls on the help: show status --project in the help. The option is unchanged (status read it before #596); the usage paragraph now names it. Applied on the original's side, after the entries above, and only where the lines are not there yet, so a base that already carries #596 gets no second copy; the new text is compared and every other line is compared unchanged."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "(?<=\\n {42}#595; it was status --mcp-connect until v11\\))(?=\\n)",
+    "replace": "; on a Windows node\n                                          (Git Bash) it prints SKIP and starts nothing",
+    "why": "The help rewrite of #596 (CLI v11 10/10, ADR-0057; section 4 of the CLI native baseline PRD), the owner's calls on the help: the help must not offer mcp check where it does nothing. On a Windows node (Git Bash, ADR-0055) the connection test prints one SKIP line and starts no server (src/commands/mcp-connect.js); the help now says so. Not changed: the test itself. Applied on the original's side, after the entries above, so the new text is compared; every other line is compared unchanged."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "    \\./mhw verify {24}\\(macOS and Linux\\) after an install, measure each check that needs no\\n(?: {42}[^\\n]*\\n){2} {42}check fails",
+    "replace": "    ./mhw check --verify                after an install, measure each check that needs no person, one line\n                                          each, and print the one manual step for each item it cannot measure;\n                                          it writes nothing in HOME; exit 1 when a check fails (Issue #429; it\n                                          was a command of its own until #596)",
+    "why": "The owner's ruling on #596 (2026-12-08, «Dentro do check»): the CLI keeps six public commands, so `mhw verify` (#429) is `mhw check --verify`, and the word verify is refused with a line naming the option. The usage text replaces the verify lines with the check --verify lines; \"(macOS and Linux)\" is dropped, since one route runs on every OS since #606. Never released (v10.1.1 does not carry #636), and outside the public interface ADR-0002 declares, so not a major. Applied on the original's side, after the entries above, so the new text is compared; every other line is compared unchanged."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "(?<=\\n {42}no uninstall script, measured with npm 11\\.13\\.0\\))(?=\\n)(?!\\n    Every command but mcp takes --overlay=DIR\\|none)",
+    "replace": "\n    Every command but mcp takes --overlay=DIR|none: the profile to install or compare (default: the\n    repository's overlay/). The MCP commands: mhw mcp render --help; mhw mcp launch is what an installed\n    MCP entry runs.",
+    "why": "The help rewrite of #596 (CLI v11 10/10, ADR-0057; section 4 of the CLI native baseline PRD), the owner's calls on the help: show --overlay in the main help, for every command but mcp, whose subcommands refuse it (lens B1 on PR #653) (only the whole text, with no argument, named it), and point at mcp render and mcp launch, the two other mcp subcommands of section 4. Two lines are added at the end of the usage paragraph. Applied on the original's side, after the entries above, and only where the lines are not there yet, so a base that already carries #596 gets no second copy; the new text is compared and every other line is compared unchanged."
+  },
+  {
+    "case": "unknown-subcommand",
+    "stream": "stderr",
+    "pattern": "mhw: unknown subcommand ([^ \\n]+) \\(install, install --admin, status, check, update, uninstall\\)",
+    "replace": "mhw: unknown subcommand $1 (install, update, uninstall, status, check, mcp)",
+    "why": "#596 (ADR-0057): the unknown-subcommand refusal lists the six public commands of src/cli.js, in its order, and no longer an option (install --admin) as if it were a command; mcp, a public command since #483, was missing. Wording, stream and exit code are compared unchanged."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "stdout",
+    "pattern": "^    CHANGED <HOME>/\\.(?:codex/config\\.toml|kiro/settings/mcp\\.json): chrome-devtools absent -> .* \\(policy MCP servers, ADR-0038\\)$",
+    "whenBaseLacks": "docs/adr/0058-chrome-devtools-is-the-one-browser-tool.md",
+    "why": "ADR-0058 (#626): the policy servers file names Codex and Kiro too, so install writes chrome-devtools into ~/.codex/config.toml (its own managed block) and ~/.kiro/settings/mcp.json and prints one CHANGED line for each. Left out of the comparison while the base lacks the record; test/render/mcp.test.js and test/install/install-user.test.js hold the lines."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree-drop",
+    "pattern": "^\\.codex/config\\.toml$|^\\.kiro/settings/mcp\\.json$",
+    "whenBaseLacks": "docs/adr/0058-chrome-devtools-is-the-one-browser-tool.md",
+    "why": "ADR-0058 (#626): the two files the head writes for the policy server on Codex and Kiro, which a base without the record does not write. Left out on both sides until the base holds the record."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/mcp-managed\\.json$",
+    "whenBaseLacks": "docs/adr/0058-chrome-devtools-is-the-one-browser-tool.md",
+    "why": "ADR-0058 (#626): the manifest records the policy server on Codex and Kiro too, so its content differs; compared by kind and mode only until the base holds the record."
   }
 ]

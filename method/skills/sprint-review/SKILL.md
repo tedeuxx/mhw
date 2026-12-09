@@ -122,17 +122,21 @@ the `npm exec chrome-devtools-mcp@…` launcher does), and read a word that only
 name, such as `--allowedUrlPatternX`, as unbounded. Run against the live process table on 2026-10-29,
 with no server running, it printed nothing.
 
-**Where a `BOUND` line comes from depends on the agent harness.** On Claude Code the workstation
+~~**Where a `BOUND` line comes from depends on the agent harness.** On Claude Code the workstation
 renders the server from its tracked policy, so a `BOUND` line there is an install older than D8. On
 Codex and Kiro the policy is not rendered: those agent harnesses get `chrome-devtools` from the owner's
 local MCP definition, and that copy keeps whatever arguments it was written with. A `BOUND` line there,
 or no line at all because that copy does not pass `--autoConnect`, means the local copy does not match
-the policy server. D8 takes effect on those agent harnesses only once it does.
+the policy server. D8 takes effect on those agent harnesses only once it does.~~ *(Struck 2026-12-08,
+mhw#626.)* **Since mhw ADR-0058 the workstation renders the server from its tracked policy on Claude
+Code, Codex and Kiro alike**, so a `BOUND` line on any of them is an install older than D8, or an older
+copy the owner's local MCP definition still puts there (the policy install refuses Codex while the
+local definition's block holds it, and says so).
 
 | the probe prints | meaning | outcome |
 |---|---|---|
 | nothing | no attached browser server runs on this host, or this host's shell cannot see the process table | **`SWEEP-BROWSER-UNREADY`** |
-| only `BOUND` lines | the server still carries the retired bound, from an install older than D8 (Claude Code) or from the owner's local MCP definition copy (Codex, Kiro): pages outside it would be refused | **`SWEEP-BROWSER-UNREADY`** |
+| only `BOUND` lines | the server still carries the retired bound, from an install older than D8, or from an older copy the owner's local MCP definition still puts there: pages outside it would be refused | **`SWEEP-BROWSER-UNREADY`** |
 | at least one `unbounded` line | the precondition holds | **proceed**, and put the pids in the driver's dispatch |
 
 **Which site the sweep visits is not step 0's to supply any more.** The bound used to carry the
@@ -148,11 +152,15 @@ restarts a session. The owner's local MCP definition is his to edit, never the l
 line, carrying the act and where to act:
 
 ```
-SWEEP-BROWSER-UNREADY — make the chrome-devtools copy in your local MCP definition match the policy server's command and args (global/mcp/policy-servers.json), run mhw install, start a fresh session, rerun /sprint-review: https://github.com/tedeuxx/mhw/issues/224
+SWEEP-BROWSER-UNREADY — make the chrome-devtools copy in your local MCP definition match the policy server's command and args (global/mcp/policy-servers.json), run mhw mcp render, run mhw install, start a fresh session, rerun /sprint-review: https://github.com/tedeuxx/mhw/issues/224
 ```
 
-On Claude Code, where the policy renders the server, the first act is a no-op when the local
-definition does not list `claude-code`, and `mhw install` alone is the fix.
+~~On Claude Code, where the policy renders the server, the first act is a no-op when the local
+definition does not list `claude-code`, and `mhw install` alone is the fix.~~ *(Struck 2026-12-08,
+mhw#626: the policy renders the server on the three agent harnesses since mhw ADR-0058.)* The first act
+is a no-op when the local definition does not name `chrome-devtools`, and `mhw install` alone is the
+fix; where it does, its copy must match the policy server's, or leave `claude-code`, `codex` and `kiro`
+out of its `surfaces`.
 
 **Nothing is written for this outcome.** No persona is dispatched, so no sweep report exists for the
 iteration. Pay attention to that cost: the retrospective that follows finds no
@@ -356,6 +364,51 @@ what a broken sweep produces if it is allowed to. The conditions are in `agents/
 rule here is that **the two counts lead the report**, because a reader who sees no counts at all knows
 nothing and will assume the best.
 
+## Record the run in the iteration's milestone (mhw#598)
+
+**When the rite has finished, once `product-lead`'s report is committed and pushed, record the run in the iteration under review's milestone description.**
+This line is what proves the rite ran (owner, 2026-11-23: «Seção no milestone»), and session check 3 of
+`agents-configuration` reads it. The section is `## Rites ran`, one line per rite,
+`- sprint-review <YYYY-MM-DD> <report link>`; a second run for the same iteration replaces this rite's line.
+Write it for a FAILED sweep too: the rite ran, and its report says why it found nothing.
+Use today's UTC date and a link to the report at its commit
+(`https://github.com/<owner>/<repo>/blob/<commit>/<path>`), so the link survives the branch. Compose
+the new description from the current one:
+
+```
+# rite-record: sprint-review
+gh api repos/<owner>/<repo>/milestones/<number> | jq -rs --arg rite sprint-review --arg date <date> --arg link <report-link> '
+def lines: (.description // "") | gsub("\r"; "") | sub("\n+$"; "") | split("\n");
+def section_end: (map(test("^## ")) | index(true)) // length;
+if length != 1 or (.[0] | type != "object" or (has("number") | not))
+then error("rite record: the milestone read failed") else .[0] end
+| if ($rite | test("^(sprint-review|funnel-review|sprint-retrospective|sprint-planning)$") | not)
+  or ($date | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$") | not)
+  or ($link | test("^https://[^[:space:]]+$") | not)
+then error("rite record: a bad rite name, date or report link") else . end
+| lines as $ls
+| ("- " + $rite + " " + $date + " " + $link) as $row
+| ($ls | index("## Rites ran")) as $h
+| if $h == null then
+    (if ($ls | length) == 0 then [] else $ls + [""] end) + ["## Rites ran", $row]
+  else
+    ($ls[$h + 1:] | section_end) as $n
+    | $ls[:$h + 1]
+      + [$ls[$h + 1:$h + 1 + $n][] | select(. != "" and (startswith("- " + $rite + " ") | not))]
+      + [$row]
+      + (if $n < ($ls | length) - $h - 1 then [""] + $ls[$h + 1 + $n:] else [] end)
+  end
+| join("\n")'
+```
+
+It keeps the rest of the description and prints the new text; a failed read, a bad date or a bad link
+exits non-zero and prints nothing. `Write` that text to a scratchpad file, then update under the expect-before-update
+guard of `/sprint-planning` step 4a: keep the description the compose read, read it again
+(`gh api repos/<owner>/<repo>/milestones/<number> --jq .description`), and only if it is unchanged run
+`gh api repos/<owner>/<repo>/milestones/<number> -X PATCH -F description=@<path>`. If it changed,
+compose again. **If the update fails, say so in the rite's report to the owner**: until the line is
+written, session check 3 reads this rite as not having run. Nothing writes the line but this step.
+
 ## The output is a PROPOSAL, and the owner opens whatever becomes work
 
 **Nothing here files an Issue and nothing here changes anything.** The judgement findings are candidates
@@ -399,7 +452,10 @@ the one door its driver holds. **This is an instruction and nothing enforces it.
   repositories. A notice is a report; a report is not a trigger and cannot dispatch.
 - **Nothing observes that it ran, or that it ran over the right iteration.** A skipped sweep, a sweep
   run over the wrong iteration and a sweep that visited four routes of eighteen are indistinguishable
-  from the tracker.
+  from the tracker. *(Amended 2026-12-05, mhw#598: a run now writes a dated line into the iteration's
+  milestone, so a sweep whose line was written is visible there; a skipped sweep and a sweep that did
+  run but whose line was not written look the same, and the line says nothing about which iteration or
+  how many routes it covered.)*
 - **Nothing bounds what it reports.** There is no cap, deliberately: the mechanical half's size is a
   property of the site rather than of the reporter, and capping it would hide failures. The judgement
   half is bounded by the same instruction the retrospective uses and by nothing else.

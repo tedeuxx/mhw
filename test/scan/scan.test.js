@@ -1,13 +1,11 @@
-// S15 parity (#486, convention 3 of #470): `mhw scan` (src/commands/scan.js) against the deleted
-// global/scan.py, on the cases of its own suite (the deleted global/scan_test.py) plus the port's edges
+// S15 parity (#486, convention 3 of #470): the outbound scan (.github/scripts/outbound-scan.js; it was
+// `mhw scan`, src/commands/scan.js, until #600) against the deleted global/scan.py, on the cases of its own suite (the deleted global/scan_test.py) plus the port's edges
 // (test/scan/cases.js).
-//   golden: each case builds a throwaway repository and runs the Node command in this process and
-//           through bin/mhw.js; every run is compared with the transcript recorded from the Python
+//   golden: each case builds a throwaway repository and runs the Node script in this process and as a
+//           process (node .github/scripts/outbound-scan.js, as the workflow runs it); every run is compared with the transcript recorded from the Python
 //           original (stdout, stderr, exit code). Every OS (a case marked posix is skipped on Windows).
-//   live:   where the base revision still holds scan.py (until this slice merges) and the recorded
-//           CPython is on PATH, the original runs on the same repository beside the Node command. POSIX
-//           only. MHW_S15_LIVE_REQUIRED=1 (CI) turns a missing base or python3 into a failure.
-//           MHW_UPDATE_GOLDEN=1 rewrites the goldens from the Python side, never from the Node side.
+//   The live arm against the base revision's scan.py retired when #486 merged and was deleted by #502
+//           (S32 of #470, one Node runtime); the transcripts are frozen.
 // Every run, on every side, is also checked for a leak: no five characters in a row of any fixture
 // value that is a finding reach stdout or stderr.
 import { test, after } from 'node:test';
@@ -16,18 +14,16 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { run } from '../../src/commands/scan.js';
+import { run } from '../../.github/scripts/outbound-scan.js';
 import * as core from '../../src/lib/clean.js';
-import { readGolden, writeGolden, UPDATE } from '../helpers/golden.js';
+import { readGolden, UPDATE } from '../helpers/golden.js';
 import { which } from '../helpers/home.js';
-import { extractRevision } from '../helpers/parity.js';
-import { ROOT, recordedPython } from '../helpers/s15.js';
-import { CASES, SECRETS, SALT, NEW_SPANS, TERM, HEALTH_TERM, COLLEAGUE_TERM, VENDOR, CODEX } from './cases.js';
+import { ROOT } from '../helpers/s15.js';
+import { CASES, SECRETS, NEW_SPANS, TERM, HEALTH_TERM, COLLEAGUE_TERM, VENDOR, CODEX } from './cases.js';
 
 const SLICE = 'S15';
 const POSIX = process.platform !== 'win32';
 const GIT = which('git');
-const LIVE_REQUIRED = process.env.MHW_S15_LIVE_REQUIRED === '1';
 const ROOT_USER = POSIX && typeof process.getuid === 'function' && process.getuid() === 0;
 const LEAKS = [...SECRETS, ...NEW_SPANS, TERM, HEALTH_TERM, COLLEAGUE_TERM, VENDOR, CODEX];
 const cleanups = /** @type {Array<() => void>} */ ([]);
@@ -109,21 +105,6 @@ function play(c, runners) {
       fs.rmSync(at(step.rm));
     } else if (step.chmod) {
       fs.chmodSync(at(step.chmod[0]), step.chmod[1]);
-    } else if (step.terms) {
-      const t = step.terms;
-      const overlay = path.join(data, 'local-overlay');
-      fs.mkdirSync(overlay, { recursive: true });
-      fs.writeFileSync(path.join(data, 'clipboard.conf'), 'salt_store=file\n');
-      if (t.salt) fs.writeFileSync(path.join(overlay, 'clipboard-salt'), SALT + '\n');
-      /** @param {string} name @param {string[] | undefined} words */
-      const list = (name, words) => {
-        if (words === undefined) return;
-        const hashes = words.flatMap((w) => core.termForms(w).map((f) => core.termHash(SALT, f)));
-        fs.writeFileSync(path.join(overlay, name), core.TERMS_HEADER + hashes.map((h) => h + '\n').join(''));
-      };
-      list('clipboard-terms', t.employer);
-      list('clipboard-terms-health', t.health);
-      list('clipboard-terms-colleague', t.colleague);
     } else if (step.conf !== undefined || step.confBytes !== undefined) {
       fs.mkdirSync(data, { recursive: true });
       fs.writeFileSync(path.join(data, 'clipboard.conf'), step.confBytes !== undefined ? Buffer.from(step.confBytes, 'base64') : /** @type {string} */ (step.conf));
@@ -146,9 +127,9 @@ function play(c, runners) {
 const inProcess = { name: 'node', run: (args, cwd, env) => run(args, { cwd, env }) };
 /** @type {Runner} */
 const cli = {
-  name: 'bin/mhw.js',
+  name: '.github/scripts/outbound-scan.js',
   run: (args, cwd, env) => {
-    const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'scan', ...args], { cwd, env, encoding: 'utf8' });
+    const p = spawnSync(process.execPath, [path.join(ROOT, '.github', 'scripts', 'outbound-scan.js'), ...args], { cwd, env, encoding: 'utf8' });
     return { code: p.status ?? 1, stdout: p.stdout, stderr: p.stderr };
   },
 };
@@ -160,12 +141,26 @@ const goldenName = (name) => 'scan/' + name + '.json';
 // stay as the original wrote them; the declared replacements of test/golden/S17/expected-differences.json
 // (section "scan") are applied to them here.
 const S17_SCAN = readGolden('S17', 'expected-differences.json').differences.filter((/** @type {any} */ d) => d.section === 'scan');
+// #600: the command became a CI script, and its own name in its output changed with it (`mhw scan` ->
+// `outbound-scan`). The declared replacement is test/golden/S15/expected-differences.json's entry with a
+// "replace" field, applied to both streams of the original's transcripts here.
+const S15_RENAMES = readGolden(SLICE, 'expected-differences.json').differences.filter((/** @type {any} */ d) => d.replace);
+// #589: no term list and no salt exist, so the original's term-list NOTE lines are gone from stdout. The
+// declared pattern is test/golden/S15/expected-differences.json's entry with a "drop" field; every line of
+// the original's stdout that matches it is removed here, and nothing else.
+const S15_DROPS = readGolden(SLICE, 'expected-differences.json').differences.filter((/** @type {any} */ d) => d.drop)
+  .map((/** @type {any} */ d) => new RegExp(d.drop));
 /** @param {Run[]} runs @returns {Run[]} */
 function s17Expected(runs) {
   return runs.map((r) => {
-    let stdout = r.stdout;
+    let { stdout, stderr } = r;
     for (const d of S17_SCAN) stdout = stdout.replaceAll(d.replace.base, d.replace.head);
-    return { ...r, stdout };
+    for (const d of S15_RENAMES) {
+      stdout = stdout.replaceAll(d.replace.base, d.replace.head);
+      stderr = stderr.replaceAll(d.replace.base, d.replace.head);
+    }
+    stdout = stdout.split(/(?<=\n)/).filter((l) => !S15_DROPS.some((/** @type {RegExp} */ re) => re.test(l))).join('');
+    return { ...r, stdout, stderr };
   });
 }
 
@@ -179,7 +174,7 @@ test('every case has a golden transcript and every golden a case', () => {
   for (const f of fs.readdirSync(path.join(ROOT, 'test', 'golden', SLICE, 'scan'))) assert.ok(names.has(f.replace(/\.json$/, '')), 'golden without a case: ' + f);
 });
 
-test('golden: the Node command, in process and through bin/mhw.js, matches the original\'s transcripts', { skip: (UPDATE && 'MHW_UPDATE_GOLDEN=1') || (!GIT && 'needs git') }, (t) => {
+test('golden: the Node script, in process and as a process, matches the original\'s transcripts', { skip: (UPDATE && 'MHW_UPDATE_GOLDEN=1') || (!GIT && 'needs git') }, (t) => {
   const diffs = [];
   for (const c of CASES) {
     const why = skipped(c);
@@ -192,53 +187,6 @@ test('golden: the Node command, in process and through bin/mhw.js, matches the o
     for (const [i, side] of runs.entries()) {
       if (JSON.stringify(side) !== JSON.stringify(golden)) diffs.push(c.name + ' (' + [inProcess, cli][i].name + ')\n' + JSON.stringify(golden, null, 1) + '\n--- node\n' + JSON.stringify(side, null, 1));
     }
-  }
-  assert.deepEqual(diffs, []);
-});
-
-/** The base revision's scan.py and the recorded CPython, or why not. @returns {{ py?: string, script?: string, why?: string, fail?: boolean }} */
-function pythonBase() {
-  if (!POSIX) return { why: 'POSIX only' };
-  if (!GIT) return { why: 'needs git on PATH', fail: LIVE_REQUIRED };
-  const own = path.join(ROOT, 'global', 'scan.py');
-  let script = own;
-  if (!fs.existsSync(own)) {
-    const base = process.env.MHW_PARITY_BASE || (() => {
-      const p = spawnSync(GIT, ['-C', ROOT, 'merge-base', 'HEAD', 'origin/' + (process.env.GITHUB_BASE_REF || 'rc/next')], { encoding: 'utf8' });
-      return p.status === 0 ? p.stdout.trim() : '';
-    })();
-    if (!base) return { why: 'no base revision (MHW_PARITY_BASE unset, no merge-base with origin/rc/next)', fail: LIVE_REQUIRED };
-    const dest = path.join(freshBase(), 'tree');
-    if (!extractRevision(ROOT, base, dest)) return { why: 'base revision ' + base + ' is not readable here', fail: LIVE_REQUIRED };
-    script = path.join(dest, 'global', 'scan.py');
-    if (!fs.existsSync(script)) return { why: 'the base revision no longer holds scan.py (this slice has merged)' };
-  }
-  const p = recordedPython();
-  if (!p.py) return { why: /** @type {string} */ (p.why), fail: LIVE_REQUIRED };
-  return { py: p.py, script };
-}
-
-test('live: the Python original and the Node command side by side on the same repositories', (t) => {
-  const b = pythonBase();
-  if (!b.py || !b.script) {
-    if (b.fail) assert.fail('MHW_S15_LIVE_REQUIRED=1: ' + b.why);
-    t.skip(b.why);
-    return;
-  }
-  const { py, script } = b;
-  /** @type {Runner} */
-  const python = {
-    name: 'python',
-    run: (args, cwd, env) => {
-      const p = spawnSync(py, ['-B', script, ...args], { cwd, env, encoding: 'utf8' });
-      return { code: p.status ?? 1, stdout: p.stdout, stderr: p.stderr };
-    },
-  };
-  const diffs = [];
-  for (const c of CASES) {
-    const [original, node] = play(c, [python, inProcess]);
-    if (UPDATE) writeGolden(SLICE, goldenName(c.name), { name: c.name, runs: original });
-    if (JSON.stringify(original) !== JSON.stringify(node)) diffs.push(c.name + '\n' + JSON.stringify(original, null, 1) + '\n--- node\n' + JSON.stringify(node, null, 1));
   }
   assert.deepEqual(diffs, []);
 });

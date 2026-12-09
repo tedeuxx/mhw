@@ -9,9 +9,9 @@
   {
     "name": "render names the node the admin hook runs, and whether it is owner-writable",
     "stream": "stdout",
-    "pattern": "^NODE {4}the admin hook runs <NODE> \\((?:owner-writable: a process running as you can replace it, or the libraries it loads|not writable by you)\\); the owner accepted an owner-writable node until S32 \\(#536\\)\\n",
+    "pattern": "^NODE {4}the admin hook runs <NODE> \\((?:owner-writable: a process running as you can replace it, or the libraries it loads|not writable by you)\\); the owner accepted an owner-writable node \\(#536\\); its lock is open \\(ADR-0050, #502\\)\\n",
     "replace": "",
-    "why": "New in #496 (S26 of #470), an acceptance criterion: the admin hook names an absolute node path, and the slice records its ownership. After STAGED, render prints one NODE line naming the node `mhw install-user` rendered into the hook and whether a process running as the owner can replace it, a directory above it, or the libraries it loads (src/lib/readers/hooks.js, nodeOwnership; the same reading `mhw status` flags on its hook-node line). The owner accepted an owner-writable node until S32 (#536, #502: «Aceitar agora, travar no fim»); the line says so rather than hide it. --check does not print it, so mhw check and status, which relay the --check lines, are unchanged. The line itself is pinned by test/install/admin.test.js."
+    "why": "New in #496 (S26 of #470), an acceptance criterion: the admin hook names an absolute node path, and the slice records its ownership. After STAGED, render prints one NODE line naming the node `mhw install-user` rendered into the hook and whether a process running as the owner can replace it, a directory above it, or the libraries it loads (src/lib/readers/hooks.js, nodeOwnership; the same reading `mhw status` flags on its hook-node line). The owner accepted an owner-writable node until S32 (#536, #502: «Aceitar agora, travar no fim»); the line says so rather than hide it. Since #502 (S32) the line names ADR-0050, whose lock-in criterion is open for the owner, instead of S32. --check does not print it, so mhw check and status, which relay the --check lines, are unchanged. The line itself is pinned by test/install/admin.test.js."
   },
   {
     "name": "remove names mhw install-user as the way back to the user-level hooks",
@@ -55,5 +55,40 @@
     "stream": "tree",
     "pattern": null,
     "why": "Not a difference: kept on purpose, and named so it is not mistaken for an oversight. The Claude Code drop-in's key, the Codex requirements' first line, hook/package.json and the Kiro document ('source: global/install-managed.sh via src/render/kiro-permissions.js') still carry 'source: global/install-managed.sh' in their managed-by text, byte for byte as before. --check compares the installed files byte for byte after removing only the stamp: a new source word would read every admin layer installed by an earlier release as DRIFT, and its repair is a sudo act. The source words are corrected when those files next change for another reason."
+  },
+  {
+    "name": "#600: mhw hook prompt's entry and module leave the admin layer",
+    "case": "foreign-codex",
+    "stream": "stdout",
+    "pattern": null,
+    "why": "#600: the admin layer no longer stages `mhw hook prompt`'s entry and module (bin/hook/src/commands/hook-entry.js and hook-prompt.js; --apply deletes them as legacy files and --check names them STALE), and its Claude Code drop-in and Codex requirements carry only the fixed-pattern check's entries, without --defer-to-paste-filter. That moves this scenario's MISSING, OK and STAMP lines, its trees, and the sha256 of the two admin documents (stored by hash), and install-managed.sh, the original, is deleted and its live arm retired. So the scenario is declared: its Node transcript, recorded at #600's head, is <scenario>.node.json, and the install-managed.sh one stays <scenario>.json. Checked before recording: every differing line names one of the two removed files or a hash of a document that held their entry; test/install/admin.test.js holds the new documents and the legacy removal."
+  },
+  {
+    "name": "#600: mhw hook prompt's entry and module leave the admin layer",
+    "case": "foreign-kiro",
+    "stream": "stdout",
+    "pattern": null,
+    "why": "#600: the admin layer no longer stages `mhw hook prompt`'s entry and module (bin/hook/src/commands/hook-entry.js and hook-prompt.js; --apply deletes them as legacy files and --check names them STALE), and its Claude Code drop-in and Codex requirements carry only the fixed-pattern check's entries, without --defer-to-paste-filter. That moves this scenario's MISSING, OK and STAMP lines, its trees, and the sha256 of the two admin documents (stored by hash), and install-managed.sh, the original, is deleted and its live arm retired. So the scenario is declared: its Node transcript, recorded at #600's head, is <scenario>.node.json, and the install-managed.sh one stays <scenario>.json. Checked before recording: every differing line names one of the two removed files or a hash of a document that held their entry; test/install/admin.test.js holds the new documents and the legacy removal."
+  },
+  {
+    "name": "#600: mhw hook prompt's entry and module leave the admin layer",
+    "case": "legacy-leftovers",
+    "stream": "stdout",
+    "pattern": null,
+    "why": "#600: the admin layer no longer stages `mhw hook prompt`'s entry and module (bin/hook/src/commands/hook-entry.js and hook-prompt.js; --apply deletes them as legacy files and --check names them STALE), and its Claude Code drop-in and Codex requirements carry only the fixed-pattern check's entries, without --defer-to-paste-filter. That moves this scenario's MISSING, OK and STAMP lines, its trees, and the sha256 of the two admin documents (stored by hash), and install-managed.sh, the original, is deleted and its live arm retired. So the scenario is declared: its Node transcript, recorded at #600's head, is <scenario>.node.json, and the install-managed.sh one stays <scenario>.json. Checked before recording: every differing line names one of the two removed files or a hash of a document that held their entry; test/install/admin.test.js holds the new documents and the legacy removal."
+  },
+  {
+    "name": "#600: mhw hook prompt's entry and module leave the admin layer",
+    "case": "lifecycle",
+    "stream": "stdout",
+    "pattern": null,
+    "why": "#600: the admin layer no longer stages `mhw hook prompt`'s entry and module (bin/hook/src/commands/hook-entry.js and hook-prompt.js; --apply deletes them as legacy files and --check names them STALE), and its Claude Code drop-in and Codex requirements carry only the fixed-pattern check's entries, without --defer-to-paste-filter. That moves this scenario's MISSING, OK and STAMP lines, its trees, and the sha256 of the two admin documents (stored by hash), and install-managed.sh, the original, is deleted and its live arm retired. So the scenario is declared: its Node transcript, recorded at #600's head, is <scenario>.node.json, and the install-managed.sh one stays <scenario>.json. Checked before recording: every differing line names one of the two removed files or a hash of a document that held their entry; test/install/admin.test.js holds the new documents and the legacy removal."
+  },
+  {
+    "name": "#600: mhw hook prompt's entry and module leave the admin layer",
+    "case": "tampered-stage",
+    "stream": "stdout",
+    "pattern": null,
+    "why": "#600: the admin layer no longer stages `mhw hook prompt`'s entry and module (bin/hook/src/commands/hook-entry.js and hook-prompt.js; --apply deletes them as legacy files and --check names them STALE), and its Claude Code drop-in and Codex requirements carry only the fixed-pattern check's entries, without --defer-to-paste-filter. That moves this scenario's MISSING, OK and STAMP lines, its trees, and the sha256 of the two admin documents (stored by hash), and install-managed.sh, the original, is deleted and its live arm retired. So the scenario is declared: its Node transcript, recorded at #600's head, is <scenario>.node.json, and the install-managed.sh one stays <scenario>.json. Checked before recording: every differing line names one of the two removed files or a hash of a document that held their entry; test/install/admin.test.js holds the new documents and the legacy removal."
   }
 ]

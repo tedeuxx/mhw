@@ -2,6 +2,7 @@
 name: "new-issue"
 description: "Capture a request as a GitHub Issue — search for the decision that already exists, run the intake the issue's type routes to, and open it with the description closed or with the reason it is not. Use when the owner describes something he wants, when work would otherwise start untracked, or when it is unclear whether a request reopens a settled decision. Not for executing issues already filed (see autonomy)."
 purpose: "make filing the cheap path, because the owner is the only origin of work and untracked requests were the standing cost of that rule"
+example: "/new-issue the install summary should name the backup it kept"
 argument-hint: "<what you want, in your own words>"
 ---
 
@@ -13,7 +14,7 @@ argument-hint: "<what you want, in your own words>"
 > merging and filing; that is why installing this method is opt-in until the cutover, #63.) Read any rule they
 > held as an **instruction you follow**. What is still mechanical, where the workstation installed it:
 > the **deny floor** (native deny rules by command prefix — force-push, `git reset --hard`, recursive `rm`, `git clean -f`,
-> the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods, `gh repo delete`/`archive`/`rename`, releases and
+> the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods spelled before the endpoint (since mhw#593 a user-level rule set, not the floor), `gh repo delete`/`archive`/`rename`, releases and
 > package publishing, `terraform apply`/`destroy`, `sudo`), and **each agent's own tool list**, which is
 > native in Claude Code and Kiro and an instruction in Codex. The session checks that replaced the
 > plugin's reporting hooks are in `agents-configuration`, *Session-start and end-of-turn checks*.
@@ -100,6 +101,13 @@ asking and open the Issue.
   article?"*). Optional here — the intake lens can run this one itself.
 - **Who is it for, and what should they do differently after reading it?** → `published-voice`'s goal and
   filter: connection with the two personas is the goal, value to them is the filter.
+- **The visual direction, only when the source does not settle it** (mhw#129) → `published-voice` rule
+  30's cover and reflective footer, and the visual brief of `content-publishing` step 4a. **Ask one
+  question at a time, and only the one the source leaves open:** first *"What memory or image opens this
+  piece?"* (the cover), then, if he is still answering, *"What question does it leave with you at the
+  end?"* (the footer and the terminal quotation of rule 28). Record each answer verbatim, like the take.
+  If the source already settles the direction, ask nothing; if he does not answer, the Issue still
+  opens, and the drafting pair raises the gap at the draft rather than inventing an image.
 
 **Two standing owner constraints, both stated by him and both broken at least once:** **one question at a
 time**, and **no multiple choice**. A questionnaire is not an interview — four questions in one message is
@@ -312,10 +320,150 @@ times in one session.
 > *«review e retrospective geram issues somente ao final do sprint e submetidos a priorizacao do backlog
 > do proximo. itens nao podem ser criados dentro do sprint automaticamente sem verificacao HITL.»*
 
-**So this command sets no milestone, for any type.** An Issue is born unassigned; composing it into an
-iteration is the owner's act at planning, where he is present and the iteration exists. **Say in your
-return that the Issue carries no milestone** — an omission the reader has to notice is how the rule
-quietly stops being applied.
+~~**So this command sets no milestone, for any type.** An Issue is born unassigned; composing it into an
+iteration is the owner's act at planning, where he is present and the iteration exists.~~ *(Struck
+2026-12-06, #532, ADR-0056: the sentence went further than the rule it quotes. The rule forbids
+admission that is **automatic** and **without HITL verification**; an admission the owner confirms at
+the moment it happens is neither.)* **So the filing itself still sets no milestone, for any type**, and
+an Issue is still born unassigned. What changed is the step after it: when a sprint is running, the
+owner is asked, once, whether the Issue joins it (*Sprint admission*, immediately below). **Say in your
+return whether the Issue carries a milestone, and why** — an omission the reader has to notice is how
+the rule quietly stops being applied.
+
+#### Sprint admission — the owner confirms, the default is a recommendation, nothing is automatic (#532)
+
+**The owner's ask, verbatim, 2026-11-20:**
+
+> *«verifiquei que itens abertos no issue tracker por fora da sessao nao sao refletidos automaticamente
+> em um sprint atual que esteja em vigor em outra sessao. gostaria de pensar solucoes para assim que
+> abrir um issue caso tenha um sprint em andamento na abertura voce possa confirmar se ele deve
+> integrar-se ao sprint atual. algo como enter para seguir com esse comportamento por default.»*
+
+**After `gh issue create` returns, ask the admission picker once, and only when ALL of these hold:**
+
+1. `loop-mode: scrum` is **read from the record** (`grep -m1 '^loop-mode: ' docs/loop-mode.md`), never
+   inferred from what a query returns. In `kanban` no picker runs: the container is a label there and
+   bounds nothing, so there is nothing to admit into;
+2. the Issue's repository is named on the record's `loop-mode-repos:` line;
+3. an **active milestone** exists, and it records when it was planned: the candidate check below
+   (`agents-configuration`, session-start check 10) derives it and reads the `- sprint-planning <date>`
+   line its description carries. It returns a candidate line for this Issue, or exits 4 with *not
+   read* when the sprint carries no planning line, which counts as a failed condition (report it once;
+   it is a finding, not a pendency);
+4. **the owner is present**: this is the main session, and his own prompt started this filing. A
+   dispatched subagent, a headless run (`claude -p`, `codex exec`), an AFK `/autonomy on` drain and a
+   harness with no picker are none of them present;
+5. the Issue is **not rite output**. The rule's first sentence still applies: what `/sprint-review`,
+   `/sprint-retrospective`, `/funnel-review` and `/sprint-planning` file belongs to the **next**
+   sprint's prioritisation and is never offered. A rite that files an Issue writes the column-0 line
+   `rite-output: /<rite> <iteration>` into its body, and the candidate check below skips that line.
+
+**When any condition fails, the Issue keeps no milestone and nothing is asked now.** Conditions 1 to 3
+and 5 failing means there is no admission to offer. Condition 4 failing does not lose the question: the
+candidate check in `agents-configuration` (session-start check 10) and `/autonomy on`'s preflight find
+the Issue at the next session the owner opens.
+
+**No answer is never an admission.** The *default* is only the option the picker recommends, which
+the owner still has to choose. No answer, no picker, a subagent context or a headless run admits
+nothing, and the Issue keeps no milestone. ADR-0056 states the same rule.
+
+**The picker: one question, exactly three options, the first recommended.** It follows the owner's
+escalation rules (the `orchestration` skill, *How to ask the owner*): it is rendered in the owner
+overlay's language, the stem is at most 280 characters, and each option states its consequence. The
+canonical labels, and this owner's Brazilian Portuguese rendering:
+
+- **Stem:** `#<n> foi aberto com a <milestone title> em andamento. Ele entra nesta sprint?`
+- `Admit to <milestone title> (Recommended)` / `Admitir na <milestone title> (Recomendado)`.
+  The Issue gets the milestone and goes to the tail of the ranked body. It is worked from the
+  **next** `/autonomy on` (a running drain's entry snapshot is fixed). Until it carries `ready` and an
+  `sp:N`, the next drain's preflight refuses on it.
+  PT-BR: *Entra na sprint e vai para o fim da fila; o próximo `/autonomy on` recusa até ter `ready` e
+  estimativa.*
+- `Keep for the next planning` / `Manter para a próxima sprint`. No milestone. It reaches the
+  next `/sprint-planning` pool and is not offered again for this sprint.
+  PT-BR: *Fica fora desta sprint e entra na pauta do próximo `/sprint-planning`.*
+- `Decide when it is ready` / `Decidir quando tiver ready e estimativa`. No milestone now, so no
+  drain refuses on it. It is offered again once it carries `ready` and an `sp:N`.
+  PT-BR: *Fica fora por enquanto; a pergunta volta quando tiver ready e estimativa.*
+
+The first two options are the extremes and the third is the middle ground. Admission is recommended
+because the owner asked for it as the default. Admission trades scope for time on the sprint, which is
+why it is his.
+
+**What Enter does is a hypothesis, not a measurement.** In Claude Code, `AskUserQuestion` highlights
+the first option, so Enter is expected to choose *Admit*. Nobody has watched that happen. The probe
+owed by #532's criterion 9 settles it, and until then nothing here claims Enter admits.
+
+**Record every answer, then act on it.** Post one comment on the Issue whose body is one column-0
+line, through a file (`gh issue comment <n> --repo <owner>/<repo> --body-file <path>`):
+
+```
+sprint-admission: admitted|declined|deferred <milestone title> <YYYY-MM-DD>
+```
+
+*Admit* is `admitted`, *Keep for the next planning* is `declined` and *Decide when it is ready* is
+`deferred`. The title is copied from the milestone read, never typed. The date is the last token, so a
+title that contains spaces still parses. **On *admitted*, before posting the marker:**
+
+1. **Re-read just before writing.** Run the candidate check again and read the Issue
+   (`gh issue view <n> --repo <owner>/<repo> --json milestone,comments`). If the Issue is no longer a
+   candidate, already has a milestone, or carries a newer `sprint-admission:` line for this milestone,
+   write nothing and report it. The newest marker wins, because another session may have answered
+   first. Neither read calls `gh api`.
+2. **Assign:** `gh issue edit <n> --repo <owner>/<repo> --milestone "<milestone title as read>"`.
+3. **Add the line at the tail of the ranked body**, which ends where `## Rites ran` begins: the line
+   `Admitted <YYYY-MM-DD> (sprint admission, #532): #<n>` goes just before that heading, never after
+   it, because `/sprint-planning` writes `## Rites ran` last and a line appended at the end would land
+   inside the rite record. Compose the new description from the milestone as the Issue you just
+   assigned returns it (no `gh api` read):
+
+   ```
+   # sprint-admission: compose
+   gh issue view <n> --repo <owner>/<repo> --json milestone | jq -rs --arg n <n> --arg date <date> '
+   def trimmed: until(length == 0 or .[-1] != ""; .[:-1]);
+   if length != 1 or (.[0].milestone | type) != "object" or (.[0].milestone | has("number") | not)
+   then error("sprint admission: the milestone read failed") else .[0].milestone end
+   | if ($n | test("^[0-9]+$") | not) or ($date | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$") | not)
+   then error("sprint admission: a bad issue number or date") else . end
+   | (.description // "") | gsub("\r"; "") | split("\n") | trimmed as $ls
+   | ("Admitted " + $date + " (sprint admission, #532): #" + $n) as $row
+   | ($ls | index("## Rites ran")) as $h
+   | if any($ls[]; . == $row) then $ls
+     elif $h == null then $ls + [$row]
+     else ($ls[:$h] | trimmed) + [$row, ""] + $ls[$h:]
+     end
+   | join("\n")'
+   ```
+
+   It keeps the rest of the description, prints the new text, and prints it unchanged if the line is
+   already there; a failed read, a bad number or a bad date exits non-zero and prints nothing. `Write`
+   that text to a scratchpad file. Then use `/sprint-planning`'s expect-before-update guard (step 4,
+   *Where the milestone already exists*): keep the description **as `gh` returned it, raw**, with
+   `gh issue view <n> --repo <owner>/<repo> --json milestone --jq .milestone.description`, read it again
+   the same way just before the
+   `gh api repos/<owner>/<repo>/milestones/<number> -X PATCH -F description=@<path>`, and compose
+   again if the two raw reads differ. **Compare the raw reads, never the compose output:** the compose
+   strips carriage returns and trailing blank lines, so its text differs from the stored description
+   even when nobody wrote in between, and a CR-only edit would be invisible to it. **This PATCH is the one `gh api` call in the sequence, and `gh` has no other
+   route to a milestone description.** Where a settings layer refuses it (an owner rule denying
+   `Bash(gh api:*)`), do not route around it: the assignment stands, post `admitted`, and report that
+   the ranked body was not updated, as an action for the owner (the line to add, and the milestone).
+4. **Re-read to confirm.** Read the Issue's milestone and its description again with the same
+   `gh issue view`. The PATCH is not a compare-and-swap, so a write that landed between your read and
+   your PATCH is only visible here. If the milestone is missing, say so and do not post `admitted`; if
+   only the line is missing, report it as in step 3.
+
+**Admission moves the sprint's completion bar.** That is the scope change mhw#325 (transferred from tadeumendonca-skills#365) objects to when it
+happens silently. Here the owner chooses it and a marker records it. `gh issue edit --remove-milestone`
+reverses it, and the owner priced milestone acts as non-critical at mhw#338 (transferred from tadeumendonca-skills#383).
+
+**Permission friction is expected and is not this rule's to remove.** `gh issue edit` is not on the
+workstation allow list, so a native permission prompt may follow the picker. The allow list is not
+widened here; that is the owner's call.
+
+**What nothing enforces.** No layer observes the picker, the conditions or the marker. A session that
+skips the picker looks the same as one that found no sprint running, and a `--milestone` added without
+an answer still executes silently. This is an instruction.
 
 ~~#### A `loop` Issue is filed INTO the active iteration (#338)~~
 
@@ -408,11 +556,14 @@ iteration. ~~no milestone exists in either repository~~ — **struck 2026-08-28:
 above returns `sprint-01` in this repository, and the same query against the product repo returns
 `sprint-01` there too — **two distinct milestone objects sharing a title**, which is the concrete form of
 *"the current iteration is two objects"* and the reason the repo is named in the predicate rather than
-assumed. **Do not invent a milestone and do not create one**: `gh api` is denied in the ~~global~~ owner's
+assumed. **Do not invent a milestone and do not create one**: ~~`gh api` is denied in the owner's
 user-level settings (`Bash(gh api:*)`, kept by his decision, mhw#242), deny from any layer wins, and there
-is no `gh milestone` subcommand, so ~~**creating an iteration is an owner-only act performed in the
+is no `gh milestone` subcommand, so~~ *(struck 2026-11-24, mhw#593: the owner moved that deny into the
+workstation's `gh api` rule set, which pre-authorises the milestones endpoint; the reason below is the
+one that stands)* ~~**creating an iteration is an owner-only act performed in the
 browser**~~ **creating an iteration belongs to `/sprint-planning`, which runs
-`mhw milestone create` (a Python script until mhw#475) with the owner present (struck 2026-11-02, mhw#242: the
+~~`mhw milestone create` (a Python script until mhw#475)~~ `gh api repos/<owner>/<repo>/milestones -X POST …`
+(mhw#593) with the owner present (struck 2026-11-02, mhw#242: the
 browser clause went stale at #537, when that route landed); filing never creates one**. An unassigned `loop` Issue is not lost — it is counted by
 `/autonomy on`'s *"`ready` items carrying NO milestone"* line at session open, which exists for exactly
 this.

@@ -15,7 +15,7 @@ import { onPath } from '../lib/onpath.js';
 import { releaseOf } from '../lib/version.js';
 import { SH, capture, installArgs, passThrough, show, heading, nextSteps, styled, uxFlags } from '../lib/lifecycle.js';
 import { wordsOf, OVERLAY_ENV } from './status.js';
-import { ROOT } from './postinstall.js';
+import { ROOT } from '../lib/package.js';
 
 /** @typedef {import('../lib/readers/common.js').Env} Env */
 /** @typedef {import('../lib/lifecycle.js').Io} Io */

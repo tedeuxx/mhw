@@ -200,3 +200,41 @@ Status unchanged. The owner decided, recorded on PR #233
 - **Evidence level.** *Written and tested*; the new assertion was mutation-checked by re-creating a
   removed directory (red) and deleting it again (green). Not installed: a fresh session of this
   repository stops listing the skill.
+
+## Amendment 2026-11-23: the route is GitHub rulesets and a skill, not a command ([Issue #591](https://github.com/tedeuxx/mhw/issues/591))
+
+- **What changed.** ~~`./mhw delivery merge --pr N` and `verify`~~ are removed from the CLI (the owner's
+  CLI review of 2026-11-23, *"GitHub + skill"*). Who merges what is unchanged: agents merge slices into
+  `rc/next`; only the release candidate waits for the owner. The conditions are held by rulesets
+  declared in `global/github-repo-settings.json`, the review verdicts reach them as commit statuses
+  posted by `.github/workflows/review-status.yml`, and the `merge-pull-request` method skill conducts the
+  merge with `gh pr merge N --merge --match-head-commit SHA`.
+- **Where it is decided.** [ADR-0045](0045-delivery-route-on-github-rulesets-and-a-skill.md), ~~proposed~~ accepted 2026-11-24,
+  with the condition-by-condition mapping and the trust model.
+- **Evidence level.** *Written and tested*; the rulesets are not applied to any repository. Applying them
+  is the owner's act, an `owner-action` Issue.
+
+## Amendment 2026-12-06: shared files no longer bar parallel slices; the later one merges its base ([Issue #438](https://github.com/tedeuxx/mhw/issues/438))
+
+- **What changed.** Slices of the same drain that touch the same files may be built in parallel.
+  `scrum-master` no longer leaves an item out of a set because it shares a file with another selection;
+  its record names the shared files in a `shared-files:` note instead of a `non-collision:` criterion.
+  The later slice's pull request merges its base (`rc/next`) into its branch with a real merge commit,
+  resolves each conflict by keeping the intent of both sides, regenerates generated files from their
+  sources, and re-runs the tests and CI checks on the merged head; then the review gate reviews that
+  head. A conflict whose two intents cannot both survive is not merged: it is a trade, raised to the
+  owner under the escalation standard. It is a merge and not a rebase: a rebased branch needs a
+  force-push, which the deny floor refuses by prefix (`git push origin +branch` and a trailing
+  `--force` are not refused), and it rewrites the commits a reviewer read.
+- **What did not change.** Review stays serial: at most one pull request is in review at a time. Who
+  merges what is unchanged: agents merge slices into `rc/next`, and only the release candidate waits
+  for the owner. The `rc/next` ruleset's up-to-date-head requirement (ADR-0045) enforces the merge-in
+  half of this rule once the rulesets are applied; nothing enforces the rest.
+- **Why.** The owner chose maximal parallelism over a declared list of additive-only files
+  ([PRD, section 3.2](../mhw-product-requirements-document-blueprint-import-concepts.md#32-parallel-builds)).
+  Re-running every gate on the merged head is what catches a semantic coupling between two slices that
+  no textual conflict shows.
+- **Where it is written.** *The loop-mode contract* of the `orchestration` method skill (rule 6), the
+  `scrum-master` brief, and the restatements in `agents-configuration`, `developer` and `/autonomy`.
+- **Evidence level.** *Written and tested*: a method test asserts the amended rule and the struck
+  criterion. Nothing enforces it today (the rulesets are not applied); it is an instruction.

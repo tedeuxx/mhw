@@ -17,8 +17,9 @@ purpose: "give published content a feedback loop the loop itself can run, becaus
 > ~~**The scripts this rite runs ship with the method (#170).** `{{method-scripts}}` in this text is the
 > directory the method installs them to, the same for every agent harness, so the rite runs them from
 > any repository.~~ *(Struck 2026-11-21, #489: the method installs no script; the rite runs `mhw`
-> commands.)* Where `{{method-scripts}}` appears in this text, it is the directory the method installs
-> the documents a rite reads to, the same for every agent harness.
+> commands.)* ~~Where `{{method-scripts}}` appears in this text, it is the directory the method installs
+> the documents a rite reads to, the same for every agent harness.~~ *(Struck 2026-11-24, mhw#599: this
+> rite names no installed document; the collection file's contract is in step 1.)*
 
 > **A skill, not a command, since 2026-10-26** (the owner: *"para mim sao skills"*). Invoke it by name:
 > Claude Code `/funnel-review`, Codex `$funnel-review`, Kiro `/funnel-review`. Any agent harness may also load it
@@ -52,8 +53,8 @@ not a posture that could be tightened later — it is what makes the rite admiss
 
 **It is NOT a generator of work.** The prototype produced three tracked items from one sitting; a
 rite producing three items per period is a machine for generating work, which is the failure this
-loop names first. **The cap is two findings**, declared as a number in `mhw funnel-review` (mhw's `src/commands/funnel-review.js`; until mhw#478 the script `method/scripts/funnel-review.sh`) and
-printed into every report.
+loop names first. **The cap is two findings**, declared as a number in this skill's report templates (step 2; in
+`mhw funnel-review` until mhw#599) and printed into every report.
 
 **It is NOT a publisher of unbounded numbers.** Every figure ships with its sample size and the
 ceiling that bounds it, or it is printed as unusable and not as a figure.
@@ -109,14 +110,17 @@ by session check 3 below. The original wording is in the plugin's `commands/funn
 
 **In this method the clock is session check 3** in `agents-configuration`, *Session-start and
 end-of-turn checks*. It is an instruction the session follows, not a hook. The check runs
-`mhw rite-cadence --repo <repo> docs/funnel-review FUNNEL-REVIEW-RAN` (a Python script until mhw#477), which
+~~`mhw rite-cadence --repo <repo> docs/funnel-review FUNNEL-REVIEW-RAN` (a Python script until mhw#477), which
 considers only the files under the store whose committed content at `HEAD` carries
 `FUNNEL-REVIEW-RAN` as a whole line, and dates them by the author date of the latest commit that added
 more of those lines to one of them than it removed. It prints
 `docs/funnel-review: last ran <date> (<commit>), dated by files carrying FUNNEL-REVIEW-RAN`, or
 `docs/funnel-review: never landed a file carrying FUNNEL-REVIEW-RAN` while there is none, and it exits
 1 on a git failure, so a failure does not read as *never*. So *ran and found nothing* counts, and a
-README or a `FUNNEL-REVIEW-NOT-COLLECTED` report does not. **Noticing is not firing:** the check
+README or a `FUNNEL-REVIEW-NOT-COLLECTED` report does not.~~ *(Struck 2026-12-05, mhw#598: `mhw rite-cadence`
+left the CLI.)* **The check now reads the `## Rites ran` section of the iteration's milestone, and this
+rite writes its line there in step 3a only for a report carrying `FUNNEL-REVIEW-RAN`.** So *ran and found
+nothing* still counts, and a `FUNNEL-REVIEW-NOT-COLLECTED` report still does not. **Noticing is not firing:** the check
 reports and dispatches nothing, and it runs only when a session runs it. It decides no interval
 either: it prints a date, and nothing in this method says how old is too old.
 
@@ -125,6 +129,11 @@ either: it prints a date, and nothing in this method says how old is too old.
 **Owner ruling, 2026-09-10, verbatim:**
 
 > *«hoje o chrome do host esta autenticado. o claude in chrome consegue acessar.»*
+
+*(The tool he named is no longer the carrier. His ruling of 2026-12-05 on mhw#626, «Só chrome-devtools»,
+made the `chrome-devtools` server the one browser tool on every host, and the workstation switches Claude
+in Chrome off under a declared MCP active set: mhw ADR-0058. The quote stays as he said it; the route
+table below carries the change.)*
 
 He was offered two routes — an attended fetch he drives by hand, or a read credential held by the
 harness — and took neither. **The harness holds no credential of its own and will not.** ~~Claude in
@@ -155,8 +164,9 @@ Step 0 states, per host, what is established.
 
    **A rite that quietly does nothing is indistinguishable from one that ran and found nothing.** That
    is this repository's own named worst shape and it is the whole reason the two literals exist.
-   mhw's `test/method/funnel-review.test.js` runs both branches in one pass and asserts each prints its own
-   literal and **not** the other's.
+   Step 2's two report templates carry one literal each, and mhw's `test/method/funnel-review.test.js`
+   asserts that each template carries its own literal and **not** the other's (a check of the text, not
+   of a report a session wrote).
 
 ## The containment is STATED, not implied — ~~measured, at head~~ at this method's real level
 
@@ -200,8 +210,11 @@ shape, only the `agent_type` varying: `product-lead` + `navigate_page` draws no 
 only agent whose `tools:` line names the shipped `chrome-devtools` server (`grep -n '^tools:'
 agents/*.md` in the method), and its brief records that the input-carrying tools are excluded
 natively in Claude Code and Kiro and by instruction in Codex. That list limits the shipped server;
-it is **not** what contains this rite's route, which is the host's authenticated browser, and the
-root session that usually holds that browser is bound by no agent's tool list.
+~~it is **not** what contains this rite's route, which is the host's authenticated browser, and the
+root session that usually holds that browser is bound by no agent's tool list.~~ *(Struck 2026-12-08,
+mhw#626: since mhw ADR-0058 the shipped server is this rite's route.)* For `product-lead` it is now the
+route's limit too. The root session, which usually runs the collection, is bound by no agent's tool
+list, so there the route is as open as it was.
 
 ## The steps
 
@@ -217,15 +230,20 @@ the not-collected literal is not made.
 
 **Stated per host, because the route is a property of the host and not of this rite.** ~~*"Claude in
 Chrome"* is one host's name for it; it does not exist on the other.~~ Each host carries the
-capability through its own native carrier, or does not carry it yet; *"Claude in Chrome"* is Claude
-Code's carrier and names nothing on another host. No row below is a substitute for another: when the
-route is not reachable on this host, the picker below is asked on this host.
+capability through its own native carrier, or does not carry it yet; ~~*"Claude in Chrome"* is Claude
+Code's carrier and names nothing on another host.~~ *(Struck 2026-12-08, mhw#626: since mhw ADR-0058
+the carrier is the same on every host, the `chrome-devtools` server, which attaches to the owner's own
+running Chrome and its logins (`--autoConnect`, mhw#224). Claude Code's built-in Claude in Chrome server
+is switched off under a declared MCP active set.)* No row
+below is a substitute for another: when the route is not reachable on this host, the picker below is
+asked on this host.
 
 | host | the route | the check, and how settled it is |
 |---|---|---|
-| **Claude Code** | the Claude in Chrome extension, driven by the session that holds it | one read-only call to the extension. **Measured failure form:** *"Browser extension is not connected"* — the exact text ~~`docs/funnel-review/collected/sprint-04.tsv` records~~ the plugin's store records in `docs/funnel-review/collected/sprint-04.tsv`. **One collection file declares a read** from the root session through this extension: the plugin's store, `collected/sprint-05.tsv`, reported as `FUNNEL-REVIEW-RAN` in `docs/funnel-review/sprint-05.md`, committed 2026-10-10. No collection file in that store declares a read by a dispatched persona (`collected/sprint-02.tsv`, written by one, collected nothing) |
-| **Codex** | its native Chrome carrier. The probe of 2026-09-30 ([#128, probe](https://github.com/tedeuxx/mhw/issues/128#issuecomment-6099743491); [#128, correction](https://github.com/tedeuxx/mhw/issues/128#issuecomment-6099743514)), from the **root session**: carrier reachable, **observed**; the authenticated analytics tab discovered, **observed**; its content read, **not observed** (each bounded read timed out). From a **dispatched persona**: **not observed**, per the correction, which supersedes the probe's dispatched-persona lines | none that has passed — treat the route as **not reachable** until one attempt reads an analytics surface's content and says so. The probe proves only its bounded failures, not that the page is unreadable from Codex; the probe records that a clean attempt must let the collector own the tab first |
-| **Kiro** | not measured | treat as not reachable |
+| **Claude Code, Codex, Kiro** (since mhw#626) | the `chrome-devtools` server, rendered by the workstation to the three agent harnesses and attached to the owner's own running Chrome | **one read-only read of the analytics surface's content** through the server (a snapshot or the page text of the authenticated analytics tab, never a form, a click or a script). **It passes when that read returns the surface's content**, and then the rite continues to step 1; otherwise the route is not reachable here and the picker below is asked. No such read is recorded on any host yet, so the first run is the measurement, and its outcome is said in the report |
+| ~~**Claude Code**~~ (before mhw#626; Claude Code's built-in server for it is switched off under a declared MCP active set) | the Claude in Chrome extension, driven by the session that holds it | one read-only call to the extension. **Measured failure form:** *"Browser extension is not connected"* — the exact text ~~`docs/funnel-review/collected/sprint-04.tsv` records~~ the plugin's store records in `docs/funnel-review/collected/sprint-04.tsv`. **One collection file declares a read** from the root session through this extension: the plugin's store, `collected/sprint-05.tsv`, reported as `FUNNEL-REVIEW-RAN` in `docs/funnel-review/sprint-05.md`, committed 2026-10-10. No collection file in that store declares a read by a dispatched persona (`collected/sprint-02.tsv`, written by one, collected nothing) |
+| ~~**Codex**~~ (before mhw#626; replaced by the first row) | its native Chrome carrier. The probe of 2026-09-30 ([#128, probe](https://github.com/tedeuxx/mhw/issues/128#issuecomment-6099743491); [#128, correction](https://github.com/tedeuxx/mhw/issues/128#issuecomment-6099743514)), from the **root session**: carrier reachable, **observed**; the authenticated analytics tab discovered, **observed**; its content read, **not observed** (each bounded read timed out). From a **dispatched persona**: **not observed**, per the correction, which supersedes the probe's dispatched-persona lines | none that has passed — treat the route as **not reachable** until one attempt reads an analytics surface's content and says so. The probe proves only its bounded failures, not that the page is unreadable from Codex; the probe records that a clean attempt must let the collector own the tab first |
+| ~~**Kiro**~~ (before mhw#626; replaced by the first row) | not measured | treat as not reachable |
 | **any other host** | ~~unmeasured~~ not measured | treat as not reachable |
 
 ~~**Codex** · **not established.** Its extension browser drove the production site for the sprint-03
@@ -235,9 +253,13 @@ reachable** until one attempt reads an analytics surface and says so.~~ *(The Co
 2026-10-16, #128. The 2026-09-30 probe replaced its last clause; the sweep clause is not re-verified
 here.)*
 
-**The shipped `chrome-devtools` server is NOT this route on any host**, and must not be tried as a
+~~**The shipped `chrome-devtools` server is NOT this route on any host**, and must not be tried as a
 fallback: it holds no authenticated session to any analytics or post-metrics surface (the sprint-04
-record says so in its own reason), and it has not completed a sweep of any kind (#525).
+record says so in its own reason), and it has not completed a sweep of any kind (#525).~~ *(Struck
+2026-12-08, mhw#626: it IS the route on every host since mhw ADR-0058. Its first reason stopped being
+true with mhw#224, which attached it to the owner's own Chrome and its logins; the sprint-04 record
+describes the isolated launch before that. That it has not read an analytics surface yet is what the
+first row of the table says.)*
 
 ~~**If the route is not reachable, send the owner ONE line — an ACTION, not a menu:**~~
 
@@ -273,7 +295,7 @@ Each option states its consequence, and that consequence is the whole preamble:*
   into the not-collected report. **A skip is a result with a reason; an absent file is not.**
 - **He fills the collection file himself** — the owner's alternative, and it needs no browser in the
   loop at all. His file declares `collected: yes <date> owner` and carries `figure:` lines in the
-  store's contract; step 2 runs on it unchanged. **Nothing here can tell his file from a driver's, and
+  collection file's shape (step 1); step 2 reads it unchanged. **Nothing here can tell his file from a driver's, and
   nothing needs to**: both are assertions by whoever wrote them, which is the bound the store already
   carries.
 
@@ -293,8 +315,8 @@ without asking him; he corrected it in the same session. So:
 - **A not-collected report written before he answered is the defect**, whatever the reason in its
   line. "The browser looked unreachable" is the check's result, not his decision.
 - **Connecting the route is his act, and nothing stands in for it.** The rite does not fall back to
-  another route while it waits for his answer; the shipped `chrome-devtools` server is not this route
-  (above).
+  another route while it waits for his answer. ~~the shipped `chrome-devtools` server is not this route
+  (above).~~ *(Struck 2026-12-08, mhw#626: it is the route now; there is no other to fall back to.)*
 
 **Evidence level: an instruction.** Nothing fires this rite, nothing checks that the picker was asked
 before the file was written, and a `collected: no` line written without asking him reads exactly like
@@ -311,9 +333,9 @@ would settle it for that host.
 ### 1 · Collect — where the authenticated browser is, and nowhere else
 
 **The output of this step is a file, not a paragraph:**
-`docs/funnel-review/collected/<period>.tsv` in the consuming repository, in the contract the method
-installs beside its scripts, `{{method-scripts}}/funnel-review-contract/README.md` (#181; its source
-is `method/scripts/funnel-review-contract/README.md`). Until #181 this sentence pointed
+`docs/funnel-review/collected/<period>.tsv` in the consuming repository, in the shape *The collection
+file* below declares. ~~in the contract the method installed beside its scripts~~ *(struck
+2026-11-24, mhw#599: the contract left with the command; its declarations are below.)* Until #181 this sentence pointed
 at a README inside the store, and that README lived only in the deprecated plugin's own store, which
 a rite installed from the method cannot read. The store is the consuming
 repository's; a store kept in another repository before #181 stays there, as history, and the
@@ -333,11 +355,17 @@ Read, for the period:
 - **every per-piece read and engagement figure, per piece × per language**, using the per-piece and
   per-language dimensions the consuming repository declares. Group editions by the key that repository
   derives. Write each one with the qualified metric spelling `<metric>:<piece>:<language>`; whole-site
-  figures stay unqualified. The script prints a language caveat on every qualified figure, because a
+  figures stay unqualified. The report prints a language caveat on every qualified figure, because a
   link pinned to one language sets that value by the link, not by the reader. **A neutral share
   address**, one that carries no language of its own, **stays a page-path figure**: it is reported
   under its path, never assigned a language;
-- **the post metrics** for each piece published in the period — impressions, reactions, comments;
+- **the post metrics** ~~for each piece published in the period~~ for **each post** published in the
+  period, whatever its format — impressions, reactions, comments. *(Widened 2026-11-23, mhw#564: a
+  rotation post has no piece behind it, so "each piece" missed it.)* **Each
+  post figure carries the post's format code** from `published-voice` rule 26, read from the post
+  record the consuming repository keeps, in the post spelling
+  `<metric>.<format>.<post>` (for example `reactions.F2.<post>`). A post whose record carries no code is
+  written with the format `unlabelled`, **never with a guessed code**;
 - **nothing else.** X analytics are out of scope by name; they were not read even in the prototype.
 
 **Declare the internal-traffic state; never leave it to be assumed.** The collection file carries one
@@ -354,6 +382,37 @@ include the owner's own sessions. By the state of the property's internal-traffi
   do not compare it with a fully filtered period as if the two were alike;
 - **no marking exists** — declare `none`, and read every figure as including the owner's own sessions.
 
+#### The collection file — its shape, read literally
+
+**This section is the collection file's contract.** ~~The store contract the method installed
+beside its scripts~~ *(struck 2026-11-24, mhw#599: that contract, its fixtures and `mhw funnel-review`
+left the CLI together; what they declared is here.)*
+Each declaration is positional, at column 0, read literally. A token that can also occur inside
+wrapped prose is not a declaration; a **position** is.
+
+```
+collected: yes <date> <provenance>                                   the surfaces were read
+collected: no  <reason>                                              they were not, and this is NOT "no findings"
+internal-traffic: <none|testing-excluded-by-query|active> <effective-date> <how>
+figure: <surface> <metric> <value> <sample-size>
+```
+
+- Lines starting with `#` and blank lines are ignored. Only the first `collected:` and the first
+  `internal-traffic:` line count.
+- **A skipped period** is `collected: no skipped by the owner on <date>: <reason>`; **a file the owner
+  filled in himself** declares `collected: yes <date> owner`.
+- **`<surface>` is a closed set:** `ga4` and `site` (the site's own analytics), `linkedin` and `x`
+  (platform-reported). Any other surface is UNDECLARED (step 2).
+- **`<metric>`** is a whole-site name, or `<metric>:<piece>:<language>` for a per-piece, per-language
+  figure, or `<metric>.<format>.<post>` for a post figure. No part carries a space or a `:` beyond
+  these separators. A post figure carries no language, so it gets no language caveat.
+- **`<sample-size>` is mandatory and is digits only.** A line without one is not a figure.
+- **The period name is any string that sorts.** The prior period is the greatest collected name
+  lexically below this one; lexical on purpose, so mix no two naming conventions in one store.
+- **The two files of a period are different kinds of thing.** `collected/<period>.tsv` is the only
+  record that a surface was read, and what the next period compares against; `<period>.md` is the
+  report, derived from it. Keep both.
+
 ~~**Write `collected: no <reason>` and stop when the browser is not authenticated.**~~ *(Struck
 2026-11-01, #131: it let the not-collected file be written without asking him.)* **When the browser
 is not authenticated, go back to step 0's picker; write `collected: no <reason>` and stop only after
@@ -366,25 +425,126 @@ browser at all is UNMEASURED — that is a hypothesis, in those words**, and thi
 happens wherever the authenticated browser is reachable, and every step after it needs no browser.
 What would settle it is one dispatch attempting the act and reporting what came back.
 
-### 2 · Analyse — no network, no credential, against the committed file
+### 2 · Analyse — you compute it, against the committed file, and every figure cites its line
+
+~~`mhw funnel-review <period>`~~ *(struck 2026-11-24, mhw#599: the command left the CLI. The owner
+accepted the trade on 2026-11-23, «Aceito, com fonte»: the driver computes the figures, each citing its
+source, and the report is no longer byte-for-byte repeatable.)* **No network call, no credential, no
+browser:** read `docs/funnel-review/collected/<period>.tsv` and the prior period's file, both committed,
+and nothing else.
+
+**1. Decide the state from the `collected:` line, and nothing else.**
+
+- No collection file at that path, a file with no column-0 `collected:` line, or one that says neither
+  `yes` nor `no` → **NOT-COLLECTED**, with that reason.
+- `collected: no …` → **NOT-COLLECTED**, quoting the line as the reason. No figure below it is used.
+- `collected: yes …` → **RAN**.
+
+**2. On RAN, turn each `figure:` line into one figure, and cite it.** For every figure, write:
 
 ```
-mhw funnel-review <period>
+- <surface> · <metric> = <value> · n=<sample-size> · <baseline> · <ceiling>[ · <locale caveat>] · source: collected/<period>.tsv line <L>
 ```
 
-It reads the collection file and the prior period's, prints each figure with its sample size and its
-ceiling clause, prints the comparison against the baseline or says there is none, and prints the
-report skeleton. **It makes no network call** — asserted by a suite that puts a recorder on `PATH` in
-place of `curl`, `wget`, `gh`, `nc`, `ssh`, `open` and `osascript` and reads a file that can be
-non-empty, with one direct invocation proving it can.
+- **`source:` is the line number in the committed collection file**, so the owner can check the figure
+  against the line it came from. A figure with no source line is not written. A number you derived
+  yourself (a ratio, a sum, a per-format group) is written as derived and names every source line it
+  used: `derived from collected/<period>.tsv lines <L1>, <L2>`.
+- **`<baseline>`**: the prior period's line with **the same surface and the same metric, compared as
+  plain strings** (a `.` matches only itself): `prior <prior> = <value> (n=<n>), collected/<prior>.tsv
+  line <L>`; `not measured in <prior>` when it has no such line; `no prior period on record` when there
+  is no prior file.
+- **`<ceiling>`**, by surface, and it rides with every figure:
+  - `ga4`, `site`: `consent-ceiling: consenting sessions only — the consent banner gates analytics on
+    this site, so a reader who declined is invisible by design`;
+  - `linkedin`, `x`: `consent-ceiling: does not apply to <surface> — this figure is platform-reported,
+    the consent banner gates nothing there, and the platform's own sampling is unstated and
+    unverifiable from here`;
+  - anything else: `consent-ceiling: UNDECLARED for surface <surface> — read the figure as unbounded,
+    and declare the surface before quoting it`.
+- **The locale caveat**, only on a `<metric>:<piece>:<language>` figure: `locale-caveat: a link pinned
+  to one language sets this value by the link, not by the reader`.
+- **A `figure:` line with fewer than four fields, or a sample size that is not digits, is UNUSABLE**:
+  quote it verbatim under `## Unusable collection lines`, with its line number, and never as a figure.
+  Dropping it would hide that a collection came back wrong.
+
+**3. The internal-traffic line.** Copy the file's `internal-traffic:` line verbatim into the header when
+its state is one of the three and it carries a date and a `<how>`. Otherwise write
+`internal-traffic: UNDECLARED — figures may include the owner's own sessions`, quoting what the file
+declared, if anything.
+
+**Check before you land it**, because nothing else will: every figure's value and n are the ones on its
+source line, every baseline is the prior file's line it names, and no figure lacks a `source:`. The
+figures are your reading of the file, not a computation anyone can re-run byte for byte; the source
+citation is what makes each one checkable.
+
+### The report — two templates, one per state
+
+**NOT-COLLECTED** (no findings section at all):
+
+```
+# <period> — funnel review
+
+commit: <git rev-parse HEAD of the store's repository>
+collection: docs/funnel-review/collected/<period>.tsv
+cap: 2 findings, the ceiling and not a quota
+<the internal-traffic line, or UNDECLARED>
+
+FUNNEL-REVIEW-NOT-COLLECTED
+
+Nothing was read this period. Reason: <the reason>
+
+This is NOT "the funnel is healthy" and it is NOT "no findings". No surface was reached, so this
+report makes no claim about the funnel at all.
+```
+
+**RAN**:
+
+```
+# <period> — funnel review
+
+commit: <git rev-parse HEAD of the store's repository>
+collection: docs/funnel-review/collected/<period>.tsv
+cap: 2 findings, the ceiling and not a quota
+<the internal-traffic line, or UNDECLARED>
+
+FUNNEL-REVIEW-RAN
+
+## Figures
+
+<one line per figure, as above; or "None. The surfaces were read and returned no usable figure.">
+
+## Unusable collection lines
+
+<only when there is one>
+
+## Findings
+
+<at most 2, or "None this period">
+
+## What I would leave alone
+```
+
+The literal is written **at column 0, exactly once**, and the two never appear in one report. The cap
+line is in every report. **The candidate-rule shape (step 3) goes under Findings only, and only at
+column 0 when it is a real candidate**: never paste it as an example, or the planning queue counts it.
 
 ### 3 · Report — at most two findings, into the store
 
 `product-lead` writes `docs/funnel-review/<period>.md`. It is the driver for the same reason it drives
 `/sprint-review`: it holds the reader's and the market's side, and the owner named that view for
-exactly this work. It holds `Write` and `Bash`, so it runs step 2 and lands the file itself; nothing
+exactly this work. It holds `Write` and `Bash`, so it does step 2 and lands the file itself; nothing
 is relayed through the orchestrator, because relaying is what turns a rite's own artifact into
 somebody else's summary of it.
+
+**When the report compares posts, it compares them BY FORMAT CODE (mhw#564).** Read the format
+segment of each post figure and group by it: `F1` against `F1`, `F2` against `F2`, each `F3` variant
+on its own, on **reactions and comments**, which are what a post is measured on; impressions are
+context, not the score. Never pool formats into one average, and never compare a rotation post with
+an `F1` post as if alike: one carries a link and an article, the other carries neither. **`unlabelled`
+posts are reported as such and left out of every per-format comparison.** Say the n of each group
+beside it; one post per format is a story about one post. A per-format group is a derived figure
+(step 2): it names every source line it used.
 
 **A finding is:** what the numbers show · the figure that shows it · what it costs · the change
 proposed, or the price of leaving it. **At most two, the driver choosing which** — and *"None this
@@ -407,16 +567,63 @@ Evidence: <each `figure:` line it rests on, quoted verbatim from collected/<peri
 - **It is a candidate inside a finding, not a third finding.** The cap is unchanged.
 - **The not-collected branch carries none**, because it carries no findings section at all.
 - **`Candidate rule:` and `Evidence:` are written at COLUMN 0**, exactly as above. The position is
-  what `/sprint-planning` reads the queue by (step 4), and it is also what keeps the shape that
-  `mhw funnel-review` prints as guidance from counting as a candidate. The command indents that
-  template by four spaces, so a report that keeps the template as written contains no phantom open
-  candidate.
+  what `/sprint-planning` reads the queue by (step 4). ~~It is also what keeps the shape that
+  `mhw funnel-review` prints as guidance from counting as a candidate.~~ *(Struck 2026-11-24, mhw#599:
+  the command left the CLI, and no report carries the shape as guidance any more.)* Write the shape
+  only for a real candidate: a pasted example at column 0 is counted as an open one.
 
 **The honest bound on a candidate, stated with it rather than discovered later:** the samples are
 small — #473's own body reports one read event reaching a single-digit number of users over four
 weeks, a figure it publishes without a command, so nothing in this tree can re-derive it — so **a
 candidate is a story
 about that n**, and its evidence line shows the n precisely so the owner can weigh it.
+
+### 3a · Record the run in the iteration's milestone (mhw#598)
+
+**When the rite has finished, once the report is committed and pushed, record the run in the description of
+the milestone of the iteration whose retrospective this rite runs beside.**
+This line is what proves the rite ran (owner, 2026-11-23: «Seção no milestone»), and session check 3 of
+`agents-configuration` reads it. The section is `## Rites ran`, one line per rite,
+`- funnel-review <YYYY-MM-DD> <report link>`; a second run for the same iteration replaces this rite's line.
+**Only a report carrying `FUNNEL-REVIEW-RAN` is a run.** A `FUNNEL-REVIEW-NOT-COLLECTED` report
+writes no line.
+Use today's UTC date and a link to the report at its commit
+(`https://github.com/<owner>/<repo>/blob/<commit>/<path>`), so the link survives the branch. Compose
+the new description from the current one:
+
+```
+# rite-record: funnel-review
+gh api repos/<owner>/<repo>/milestones/<number> | jq -rs --arg rite funnel-review --arg date <date> --arg link <report-link> '
+def lines: (.description // "") | gsub("\r"; "") | sub("\n+$"; "") | split("\n");
+def section_end: (map(test("^## ")) | index(true)) // length;
+if length != 1 or (.[0] | type != "object" or (has("number") | not))
+then error("rite record: the milestone read failed") else .[0] end
+| if ($rite | test("^(sprint-review|funnel-review|sprint-retrospective|sprint-planning)$") | not)
+  or ($date | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$") | not)
+  or ($link | test("^https://[^[:space:]]+$") | not)
+then error("rite record: a bad rite name, date or report link") else . end
+| lines as $ls
+| ("- " + $rite + " " + $date + " " + $link) as $row
+| ($ls | index("## Rites ran")) as $h
+| if $h == null then
+    (if ($ls | length) == 0 then [] else $ls + [""] end) + ["## Rites ran", $row]
+  else
+    ($ls[$h + 1:] | section_end) as $n
+    | $ls[:$h + 1]
+      + [$ls[$h + 1:$h + 1 + $n][] | select(. != "" and (startswith("- " + $rite + " ") | not))]
+      + [$row]
+      + (if $n < ($ls | length) - $h - 1 then [""] + $ls[$h + 1 + $n:] else [] end)
+  end
+| join("\n")'
+```
+
+It keeps the rest of the description and prints the new text; a failed read, a bad date or a bad link
+exits non-zero and prints nothing. `Write` that text to a scratchpad file, then update under the expect-before-update
+guard of `/sprint-planning` step 4a: keep the description the compose read, read it again
+(`gh api repos/<owner>/<repo>/milestones/<number> --jq .description`), and only if it is unchanged run
+`gh api repos/<owner>/<repo>/milestones/<number> -X PATCH -F description=@<path>`. If it changed,
+compose again. **If the update fails, say so in the rite's report to the owner**: until the line is
+written, session check 3 reads this rite as not having run. Nothing writes the line but this step.
 
 ### 4 · The output is a PROPOSAL, and the owner opens whatever becomes work
 
@@ -466,8 +673,8 @@ As of 2026-10-10 the plugin's store held three reports: two `FUNNEL-REVIEW-NOT-C
 sprint-04) and one `FUNNEL-REVIEW-RAN` (sprint-05) with no `Candidate rule:` line, so that command
 still printed nothing there. As of 2026-10-16 the consuming repository's `main` holds no file under
 `docs/funnel-review/`, so its store has not run. The zero is real, not a dead pattern:
-the `candidate queue` test of mhw's `test/method/funnel-review.test.js` appends a column-0 candidate to a report
-the command wrote and asserts the selector finds it.
+the `candidate queue` test of mhw's `test/method/funnel-review.test.js` runs the selector over a
+synthetic report with a column-0 candidate and asserts it finds it.
 
 **`held` keeps the candidate open.** It is his explicit *"ask me again next planning"*, and the next
 planning's count includes it. **`adopted` does not edit the ruler either.** An adopted candidate is
@@ -520,6 +727,11 @@ refuses to print a figure that arrived without one.
   no matcher at all.
 - **Nothing pairs a report with its collection.** A report with no collection file beside it passes
   every check in this repository.
+- **Nothing recomputes a figure (mhw#599).** The driver reads each figure off the collection file and
+  cites its line; no command re-derives it, so a misread value or a wrong baseline line passes every
+  check here. The `source:` citation is what lets the owner check one against its line. The owner
+  accepted this on 2026-11-23 (*«Aceito, com fonte»*) in place of `mhw funnel-review`'s byte-for-byte
+  output.
 - **The cap is held over LANDED artifacts only.** mhw's `test/method/funnel-review.test.js` counts
   `## Finding` headings in the reports that exist under the store root; mhw's own tree holds no store, so
   there it counts nothing. A period that was never
@@ -537,7 +749,7 @@ refuses to print a figure that arrived without one.
 - **Nothing observes whether a piece improved after a candidate became a rule.** No layer reads a
   draft against a prior one, and at these sample sizes a movement in the next period is not evidence
   of a cause. A later period's funnel is what there is, and this rite already says it cannot attribute.
-- **Nothing checks that a figure was actually split (#181).** The script prints the language caveat
+- **Nothing checks that a figure was actually split (#181).** The report prints the language caveat
   on every figure spelled `<metric>:<piece>:<language>` and on nothing else, so a per-piece figure
   collected unsplit, under a whole-site name, prints as a whole-site figure with no caveat and no
   warning.
@@ -554,12 +766,14 @@ refuses to print a figure that arrived without one.
   repository is narrow, and it reads strings.** ~~`global/method/method_commands_test.py`~~ `test/render/method-commands.test.js` (#489) asserts that
   it carries the headings `## The steps` and `## What this rite cannot see`. mhw's `test/method/funnel-review.test.js`
   asserts that it carries no verdict literal and no decision field, that it publishes the
-  candidate-queue selector verbatim, and that it cites the store contract. Other suites there check
+  candidate-queue selector verbatim, and that it carries the collection file's shape, both report
+  templates and the source citation. Other suites there check
   every method file for pointers, mentions and rendering. None asserts that a session obeyed any rule
   here.
 
 **By this loop's own test — *would something stop me, or only my memory?* — this rite is an
-instruction.** What it changes is that the analysis is repeatable, the baseline has a home, and the
+instruction.** What it changes is that ~~the analysis is repeatable~~ every figure cites the line it
+came from (struck 2026-11-24, mhw#599: the model computes it now), the baseline has a home, and the
 two states that used to look identical now print different strings — and, since #473 in the plugin
 and #128 here, that the clock counts only the second of them, and that a finding has a written shape by which it can reach the
 owner as a candidate rule.

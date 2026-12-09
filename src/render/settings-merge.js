@@ -4,16 +4,23 @@
 // Issue #67 (the ownership record).
 //
 //   node src/render/settings-merge.js --phase=merge --mode=install|check|dry-run --settings=FILE
-//        --floor-claude=FILE --stamp=STAMP [--paste-cmd=COMMAND]
+//        --floor-claude=FILE --stamp=STAMP [--paste-cmd=COMMAND] [--pattern-prompt-cmd=COMMAND --pattern-tool-cmd=COMMAND]
+//        [--term-judge=on]
 //   node src/render/settings-merge.js --phase=uninstall --settings=FILE --floor-claude=FILE
 //
 // --floor-claude is the rendered floor, one Claude Code rule per line (install.sh's $floor_claude).
 // --paste-cmd is the paste filter's hook command; without it the entry of ours is removed instead of
-// written (paste filter refused, or --hooks=managed). An entry of a removed hook (the HITL picker guard,
-// the restart guard) is always removed.
+// written (paste filter refused, or --hooks=managed; and since #600 always: `mhw hook prompt` left the CLI,
+// so mhw install-user never passes it and an earlier install's entry is removed). An entry of a removed hook (the HITL picker guard,
+// the restart guard) is always removed. --pattern-prompt-cmd and --pattern-tool-cmd are the fixed-pattern
+// check's two entries (#588): UserPromptSubmit, and PreToolUse on the Bash tool; without them they are removed.
+// --term-judge=on places the third-party term check (#589): a `prompt`-type UserPromptSubmit entry whose text
+// is src/render/term-judge.js's JUDGE_PROMPT, found again by JUDGE_ID in that text; without it, it is removed.
 //
 // The file is never replaced: every other key, hook and permission rule is kept in its place, no existing
-// deny entry is removed, a missing floor rule is appended, and a 0600 backup is left beside it. It is read
+// deny entry is removed but one this installer recorded as its own floor rule that has since left the
+// floor (#593: such a rule would otherwise stay forever, unrecorded, and survive uninstall), a missing floor
+// rule is appended, and a 0600 backup is left beside it. It is read
 // and written the way jq 1.7.1 did (src/lib/jq-json.js, S19's reader): key order, number literals and string
 // escapes come out as jq wrote them, so the rendered deny set is byte for byte what the jq program wrote
 // (test/golden/S20). A file jq refuses is refused; a file jq reads and strict JSON does not (NaN, a
@@ -29,6 +36,8 @@ import { keyOptions } from '../lib/key-options.js';
 import { privateCopy } from '../lib/private-copy.js';
 import { classify, stringify, compact, equal, typeOf, JqNumber } from '../lib/jq-json.js';
 import { unifiedHunks } from '../lib/unified-diff.js';
+import { JUDGE_ID, JUDGE_MODEL, JUDGE_PROMPT, JUDGE_TIMEOUT } from './term-judge.js';
+import { journaled } from '../lib/journal.js';
 
 /** @typedef {import('../lib/jq-json.js').JqValue} JqValue */
 /** @typedef {Map<string, JqValue>} JqObject */
@@ -41,8 +50,10 @@ const PROG = 'settings-merge.js';
 export const STAMP_KEY = NAME;
 /** The deny-floor rules this installer appended (Issue #67). */
 export const OWN_KEY = NAME + '-owned-deny';
-/** The prompt hook's command carries this (`mhw hook prompt`, Node since #488). */
+/** The prompt hook's command carried this (`mhw hook prompt`, Node since #488, removed by #600): an entry of it is removed. */
 export const PASTE_ID = '/bin/mhw.js" hook prompt --harness ';
+/** The fixed-pattern check's commands carry this (src/hooks/pattern-check.js, installed by #588). */
+export const PATTERN_ID = '/pattern-check.js" ';
 /** The Python core an earlier install merged (before #488): always removed. */
 export const OLD_PASTE_ID = NAME + '/clipboard_guard.py';
 /** Removed hooks (ADR-0028; ADR-0013 2026-10-05): kept so an entry an earlier version merged is deleted. */
@@ -87,8 +98,17 @@ function commandText(h) {
   return typeof c === 'string' ? c : compact(c);
 }
 
-/** `(.command? // "") | tostring | contains($id)`. @param {JqValue} h @param {string} id */
-const ours = (h, id) => commandText(h).includes(id);
+/** A prompt hook's text (#589), "" for any other entry. @param {JqValue} h */
+function promptText(h) {
+  const p = h instanceof Map ? (h.get('prompt') ?? null) : null;
+  return typeof p === 'string' ? p : '';
+}
+
+/**
+ * `(.command? // "") | tostring | contains($id)`, and since #589 the same over a prompt hook's text, so the
+ * term check's entry is found by JUDGE_ID. @param {JqValue} h @param {string} id
+ */
+const ours = (h, id) => commandText(h).includes(id) || promptText(h).includes(id);
 
 /**
  * jq's `$list | index($r) != null`: an element equal to r, or, when r is a non-empty array, a contiguous
@@ -187,6 +207,46 @@ export function pasteGroup(cmd) {
   return new Map(/** @type {Array<[string, JqValue]>} */ ([['hooks', [hook]]]));
 }
 
+/**
+ * The third-party term check's group (#589): {hooks: [{type: "prompt", prompt: JUDGE_PROMPT, model: JUDGE_MODEL, timeout: 30}]}.
+ */
+export function judgeGroup() {
+  const hook = new Map(/** @type {Array<[string, JqValue]>} */ ([['type', 'prompt'], ['prompt', JUDGE_PROMPT], ['model', JUDGE_MODEL],
+    ['timeout', new JqNumber(String(JUDGE_TIMEOUT))]]));
+  return new Map(/** @type {Array<[string, JqValue]>} */ ([['hooks', [hook]]]));
+}
+
+/**
+ * The fixed-pattern check's PreToolUse group (#588): on the Bash tool only, the one that runs git push and
+ * gh pr create. @param {string} cmd
+ */
+export function toolGroup(cmd) {
+  const hook = new Map(/** @type {Array<[string, JqValue]>} */ ([['type', 'command'], ['command', cmd], ['timeout', new JqNumber('30')]]));
+  return new Map(/** @type {Array<[string, JqValue]>} */ ([['matcher', 'Bash'], ['hooks', [hook]]]));
+}
+
+/**
+ * #588: when the fixed-pattern check's entry is removed (the check refused, or --hooks=managed) from a
+ * PreToolUse list that held nothing else, the emptied list goes too, so the file reads as it did before the
+ * check was ever merged. A list that held an entry of anyone else is left as place() leaves it.
+ * @param {JqObject} before @param {JqObject} after
+ * @returns {JqObject}
+ */
+function withoutEmptiedPreToolUse(before, after) {
+  const was = index(index(before, 'hooks'), 'PreToolUse');
+  if (!Array.isArray(was) || !was.length) return after;
+  const onlyOurs = was.every((g) => {
+    const hs = index(g, 'hooks');
+    return Array.isArray(hs) && hs.length > 0 && hs.every((h) => ours(h, PATTERN_ID));
+  });
+  const hooks = index(after, 'hooks');
+  const now = index(hooks, 'PreToolUse');
+  if (!onlyOurs || !Array.isArray(now) || now.length || !(hooks instanceof Map)) return after;
+  const h2 = new Map(hooks);
+  h2.delete('PreToolUse');
+  return withKey(after, 'hooks', h2);
+}
+
 /** The stamp key's value. @param {string} stamp */
 export function stampValue(stamp) {
   return MARKER_ID + '; source: global/install.sh (only the hook entries and deny-floor rules merged into this file; every other key is yours); '
@@ -199,9 +259,11 @@ export function stampValue(stamp) {
  * @param {string[]} floor the floor rules, deduplicated in file order
  * @param {JqValue} paste the paste filter's group, or null
  * @param {string} stamp
+ * @param {{ prompt: JqValue, tool: JqValue }} [pattern] the fixed-pattern check's two groups (#588), or nulls
+ * @param {JqValue} [judge] the third-party term check's group (#589), or null
  * @returns {JqObject}
  */
-export function merged(doc, floor, paste, stamp) {
+export function merged(doc, floor, paste, stamp, pattern = { prompt: null, tool: null }, judge = null) {
   const perms = doc.get('permissions') ?? null;
   const dRaw = perms instanceof Map ? alt(perms.get('deny') ?? null, []) : [];
   const d0 = Array.isArray(dRaw) ? dRaw : [];
@@ -220,14 +282,22 @@ export function merged(doc, floor, paste, stamp) {
   let out = place(doc, 'PreToolUse', HOOK_ID, null);
   out = withoutOldPaste(out);
   out = place(out, 'UserPromptSubmit', PASTE_ID, paste);
+  out = place(out, 'UserPromptSubmit', PATTERN_ID, pattern.prompt);
+  out = place(out, 'UserPromptSubmit', JUDGE_ID, judge);
+  out = place(out, 'PreToolUse', PATTERN_ID, pattern.tool);
+  out = withoutEmptiedPreToolUse(doc, out);
   out = place(out, 'SessionStart', RESTART_ID, null);
   out = place(out, 'PreToolUse', RESTART_ID, null);
   const p = out.get('permissions') ?? null;
-  const d = /** @type {JqValue[]} */ (alt(p instanceof Map ? (p.get('deny') ?? null) : null, []));
+  const d0list = /** @type {JqValue[]} */ (alt(p instanceof Map ? (p.get('deny') ?? null) : null, []));
+  // #593: a rule recorded as ours that is no longer in the floor leaves with the record entry.
+  const gone = Array.isArray(record) ? record.filter((x) => !floor.some((f) => equal(f, x))) : [];
+  const d = gone.length ? d0list.filter((e) => !gone.some((g) => equal(g, e))) : d0list;
   const missing = floor.filter((r) => !d.some((e) => equal(e, r)));
-  if (missing.length) {
+  if (missing.length || d.length !== d0list.length) {
     const base = /** @type {JqObject} */ (alt(p, new Map()));
-    out = withKey(out, 'permissions', withKey(base, 'deny', [...d, ...missing]));
+    const next = [...d, ...missing];
+    out = withKey(out, 'permissions', withKey(base, 'deny', next));
   }
   out = withKey(out, STAMP_KEY, stampValue(stamp));
   return withKey(out, OWN_KEY, own);
@@ -263,6 +333,9 @@ export function unmerged(doc, floor) {
   let out = drop(doc, 'PreToolUse', HOOK_ID);
   out = drop(out, 'UserPromptSubmit', PASTE_ID);
   out = drop(out, 'UserPromptSubmit', OLD_PASTE_ID);
+  out = drop(out, 'UserPromptSubmit', PATTERN_ID);
+  out = drop(out, 'UserPromptSubmit', JUDGE_ID);
+  out = drop(out, 'PreToolUse', PATTERN_ID);
   out = drop(out, 'SessionStart', RESTART_ID);
   out = drop(out, 'PreToolUse', RESTART_ID);
   if (equal(out.get('hooks') ?? null, new Map())) {
@@ -365,7 +438,7 @@ function raise(ctx, n) {
  */
 function backup(ctx, file) {
   try {
-    privateCopy(file, file + '.pmhwc-backup');
+    journaled('backup', file + '.pmhwc-backup', () => privateCopy(file, file + '.pmhwc-backup'));
     return true;
   } catch {
     ctx.err('REFUSE  ' + file + '.pmhwc-backup: the backup could not be created exclusively; no backup written\n');
@@ -377,9 +450,11 @@ function backup(ctx, file) {
 function replace(file, text, keepMode) {
   const tmp = file + '.new.' + process.pid;
   const mode = keepMode ? fs.statSync(file).mode & 0o7777 : null;
-  fs.writeFileSync(tmp, text);
-  if (mode !== null) fs.chmodSync(tmp, mode);
-  fs.renameSync(tmp, file);
+  journaled('write', file, () => {
+    fs.writeFileSync(tmp, text);
+    if (mode !== null) fs.chmodSync(tmp, mode);
+    fs.renameSync(tmp, file);
+  });
 }
 
 /**
@@ -440,12 +515,16 @@ export function mergeStep(ctx) {
   const stamp = ctx.opts['--stamp'];
   const floor = dedupe(floorRules(ctx.opts['--floor-claude']));
   const paste = ctx.opts['--paste-cmd'] ? pasteGroup(ctx.opts['--paste-cmd']) : null;
+  const pattern = {
+    prompt: ctx.opts['--pattern-prompt-cmd'] ? pasteGroup(ctx.opts['--pattern-prompt-cmd']) : null,
+    tool: ctx.opts['--pattern-tool-cmd'] ? toolGroup(ctx.opts['--pattern-tool-cmd']) : null,
+  };
   const has = exists(settings);
   const cur = current(ctx, settings, has);
   if (cur === null) return;
   let want;
   try {
-    want = merged(cur, floor, paste, stamp);
+    want = merged(cur, floor, paste, stamp, pattern, ctx.opts['--term-judge'] === 'on' ? judgeGroup() : null);
   } catch (e) {
     if (!(e instanceof JqError)) throw e;
     ctx.err('REFUSE  ' + settings + ': its hooks or permissions section has an unexpected shape; left untouched\n');
@@ -509,7 +588,8 @@ export function uninstallStep(ctx) {
 
 // ---- The command line ----------------------------------------------------------------------------------
 
-const OPTIONS = new Set(['--phase', '--mode', '--settings', '--floor-claude', '--stamp', '--paste-cmd']);
+const OPTIONS = new Set(['--phase', '--mode', '--settings', '--floor-claude', '--stamp', '--paste-cmd', '--pattern-prompt-cmd', '--pattern-tool-cmd',
+  '--term-judge']);
 const USAGE = 'usage: ' + PROG + ' --phase=merge --mode=install|check|dry-run --settings=FILE --floor-claude=FILE --stamp=STAMP [--paste-cmd=COMMAND]\n'
   + '       ' + PROG + ' --phase=uninstall --settings=FILE --floor-claude=FILE\n';
 

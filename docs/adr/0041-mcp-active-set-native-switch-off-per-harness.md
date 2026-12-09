@@ -96,7 +96,8 @@ The set is the `servers` of the local definition, `active_set` opts in, and the 
   a default that already meets the decision needs no second switch.
 - **The policy servers** ([ADR-0038](0038-chrome-devtools-mcp-at-user-scope-bounded-by-origin.md)) are
   never treated as outside the set on the surfaces they name, ~~and they are not part of parity:~~ and a
-  policy server the local definition does not name is not part of parity: they are tracked, not the owner's, and `chrome-devtools` is Claude Code only by that record. *Amended 2026-10-26:* a policy server the local definition also
+  policy server the local definition does not name is not part of parity: they are tracked, not the owner's, and ~~`chrome-devtools` is Claude Code only by that record~~
+  `chrome-devtools` is on Claude Code, Codex and Kiro by that record since ADR-0058. *Amended 2026-10-26:* a policy server the local definition also
   names is a set member, extended to the other surfaces by the local copy, and the policy's surfaces
   count towards its parity (amendment below).
 - **claude.ai connectors** are declared by display name, `on` (in the set) or `off` (denied). A
@@ -111,9 +112,11 @@ The set is the `servers` of the local definition, `active_set` opts in, and the 
 | **Kiro** IDE and CLI | a server in `~/.kiro/settings/mcp.json` | `"disabled": true` on the entry; a `"disabled": false` is recorded and restored | documented ([Kiro MCP configuration](https://kiro.dev/docs/mcp/configuration/): *"disabled — Whether the server is disabled (default: false)"*). Not probed: kiro-cli 2.34.0 refuses `mcp list` in a throwaway HOME without a login |
 | **Claude desktop app** | a server in `claude_desktop_config.json` | **none: report only.** The file has no per-server switch, and its connectors are account-level | stated limit |
 
-**Exempt (decision 2):** `node_repl` (the Codex app's own REPL server, named on the Issue) and
-`claude-in-chrome` (Claude Code's built-in Chrome server, named in the settings reference). Matched by
-name on every agent harness, so a server of the owner's under one of these names is exempt too.
+**Exempt (decision 2):** `node_repl` (the Codex app's own REPL server, named on the Issue) ~~and
+`claude-in-chrome` (Claude Code's built-in Chrome server, named in the settings reference)~~. Matched by
+name on every agent harness, so a server of the owner's under ~~one of these names~~ that name is exempt
+too. *(Amended 2026-12-08, ADR-0058: the exemption of the browser and computer-use servers is
+withdrawn; see the amendment of that date.)*
 
 **Every write** keeps the previous file as `<config>.pmhwc-mcp-active-backup` (0600) and prints the
 names it turned off or back on. What was changed is recorded in the manifest (`mcp-managed.json`,
@@ -292,6 +295,130 @@ exit 3. The probes no longer use the proxy environment or Python's certificate s
 directly and verify TLS against Node's. The `--lib` bridge the original used to reach the renderer is
 removed. *Written and tested* in throwaway homes (macOS locally; Linux in CI); not installed on the
 reference machine.
+
+## Amendment 2026-12-08: the browser exemption withdrawn ([Issue #626](https://github.com/tedeuxx/mhw/issues/626), ADR-0058)
+
+The owner made `chrome-devtools` the one browser tool and switched the others off, withdrawing their
+exemption ([#626, 2026-12-05](https://github.com/tedeuxx/mhw/issues/626#issuecomment-7436161827));
+[ADR-0058](0058-chrome-devtools-is-the-one-browser-tool.md) holds the decision. Decision 2 now reads:
+only the server an agent harness app writes for its own REPL (`node_repl`) is exempt. Under a declared
+set:
+
+- **`claude-in-chrome` is denied in Claude Code by name, whether or not a file names it**: it is built
+  in, so no configuration lists it. The entry is written, recorded and removed like any other the active
+  set writes. Documented (settings reference: a `deniedMcpServers` entry for `claude-in-chrome` blocks
+  the server); not probed in a signed-in session.
+- **`computer-use`**, and `claude-in-chrome` where Codex or Kiro configures it, are turned off by the
+  switches above. `computer-use` was never on the exempt list, so where it was configured outside the set
+  the code already turned it off.
+- **A declared set that names either still validates**: both renders print a `REPORT` line, leave the
+  name out (not rendered, not a set member) and render the rest. Without `active_set` it renders as
+  before. A copy an earlier render left in the local Codex block is the one exception to "a managed-block
+  server is never switched": it is turned off there until the next `mhw mcp render` drops it.
+- **`--mode=check` prints one `NOTE` line per agent harness** where a withdrawn tool stands, with its
+  state and evidence level; ~~`mhw status` shows it with the other active-set lines~~ `mhw status` shows no `NOTE` line (struck 2026-12-08, #627).
+
+The opt-in is unchanged: with no declared set, nothing is switched off, these two included.
+
+Evidence: written and tested in throwaway homes (`test/mcp/active.test.js`). The parity goldens of S13 and
+S14 declare each difference the withdrawal makes (`test/golden/S13`, `S14`, `expected-differences.json`).
+Not installed on the reference machine.
+
+## Amendment 2026-12-08: the check names each connector declared off ([Issue #627](https://github.com/tedeuxx/mhw/issues/627), ADR-0059)
+
+The owner decided that a local server stays where it covers a capability in the three agent harnesses,
+and a claude.ai connector is switched off only there
+([#627, 2026-12-05](https://github.com/tedeuxx/mhw/issues/627#issuecomment-7436185646));
+[ADR-0059](0059-a-local-mcp-server-over-a-claude-ai-connector-where-it-covers.md) holds the decision and
+the per-capability table. The switch is unchanged: a connector declared `off` is a `serverName`
+`claude.ai <Name>` entry in `deniedMcpServers`. What changes is what the check says about it: under a
+declared set with a connector declared `off`, `--mode=check`, `--mode=dry-run` and `--mode=install` print
+one `NOTE` line on Claude Code naming each connector declared off and whether its deny entry is written:
+`off, by a deniedMcpServers entry` or `on, install denies it` (read from the settings file in check and
+dry-run; in install, `off` is the entry being written, not a read-back), with its evidence level.
+Whether a connector of that name exists in the account is not read. `mhw status` shows no `NOTE` line;
+before install it shows the connector in the `DRIFT` line.
+
+Evidence: written and tested in throwaway homes (`test/mcp/active.test.js`); the line is declared in the
+S13 and S14 parity goldens (`expected-differences.json`). Not installed on the reference machine.
+
+## Amendment 2026-12-09: the tracked baseline and the overlay set ([Issue #628](https://github.com/tedeuxx/mhw/issues/628), ADR-0060)
+
+**Status of this amendment: proposed**, for the owner's ratification. The record's earlier decisions stay
+accepted. It applies the rule of [ADR-0060](0060-one-tool-per-capability-github-through-gh-only.md) (one
+tool per capability, the same in Claude Code, Codex and Kiro, local and cloud) to what is tracked here,
+as #628 asks; ADR-0058 and ADR-0059 settled the content, so this amendment makes no product call.
+
+**Two layers, one parity rule.**
+
+- **The tracked baseline is `global/mcp/policy-servers.json`.** It carries only public vendor tools and
+  the capability each serves, rendered the same into the three agent harnesses by the policy render
+  (ADR-0038, ADR-0058). Today it holds one server: `chrome-devtools`, the browser, with
+  `"surfaces": ["claude-code", "codex", "kiro"]`. Every entry names its surfaces explicitly and its set is
+  exactly those three; `test/render/policy-baseline.test.js` holds that on the file. A public tool that
+  cannot run on one agent harness is left out of the file, or listed in that test's `EXCEPTIONS` and on
+  the line below, which the test parses and compares with `EXCEPTIONS` in both directions:
+
+  Exceptions: none.
+- **The owner's own servers stay in his untracked overlay**, the local MCP definition and its
+  `active_set`, as decision 1 already requires: under a declared set, every member is on in the three
+  agent harnesses, and validation refuses a member whose `surfaces` leaves one out. Nothing about them
+  enters the repository: not a name, a URL, a command or a credential.
+- **GitHub is not an MCP entry in either layer.** Under ADR-0060 its tool is the `gh` CLI, a prerequisite
+  (`global/prerequisites.json`), not a server; the GitHub MCP server is to leave the active set.
+
+**Kiro's set, read for #628 on 2026-12-09.** One read-only `jq` over `~/.kiro/settings/mcp.json` on the
+reference machine, printing keys, the `disabled` flag and field names, never values. Evidence level:
+*read from the installed configuration file*, not a running session. It holds 5 servers, all local
+(stdio), all enabled, one capability each: talking to GitHub, a browser, maps, music and video. Against
+the decisions of 2/4 to 4/4:
+
+- the GitHub server is on, and ADR-0060 turns it off once the owner acts;
+- the browser copy differs from the policy's command and arguments (a boolean comparison, values not
+  printed). The policy render to Kiro ([#626](https://github.com/tedeuxx/mhw/issues/626), ADR-0058) is
+  in no release yet: the newest tag, v10.1.1, renders the policy server to Claude Code only. So that copy
+  was not written by the policy render. mhw's own manifest on the reference machine (read for one
+  membership, no values) records it as written by the render of his local definition, which ADR-0058's
+  owner action covers: make the local copy match the policy's, or drop `codex` and `kiro` from that
+  entry's `surfaces`, then `mhw mcp render`. A copy written by hand instead, which no manifest records,
+  is refused: measured by the `agents-lead` lens on #628's pull request, in a throwaway HOME,
+  `mhw mcp render --policy --mode=check` printed `REFUSE` and exited 3, and `mhw install` refuses the
+  same way, until the entry is removed;
+- the spreadsheet capability that ADR-0059 keeps on a local server has no server in Kiro, so parity there
+  is missing;
+- the video capability is matched to no decision of 2/4 to 4/4 (ADR-0058, ADR-0059 and ADR-0060 do not
+  name it). It is the owner's own server: under a declared set it is turned off unless he makes it a
+  member, on the three surfaces.
+
+All four are owner acts in his overlay and a fresh `mhw install` of a release that contains #626, named
+on the verdict's `owner-check:` line, not tracked changes.
+
+**The cloud, stated rather than implied.** User MCP configuration does not reach a Claude Code cloud
+session (#597), and `chrome-devtools` attaches to the owner's running Chrome (#224), which a cloud VM does
+not have. So, derived from those two facts and not measured in a cloud session, **no MCP server of the
+baseline reaches a cloud environment.** What reaches one is `gh`,
+installed and authenticated by the cloud setup script; that is #581's to build and to verify in its
+canary, and this amendment verifies nothing in the cloud. Codex and Kiro cloud environments were not
+read.
+
+**What checks what.** Three checks, each seeing something the others do not:
+
+- `mhw mcp render --check` confirms that the servers mhw rendered match the local definition. It does
+  not check cross-harness parity: without `active_set`, a server on two surfaces passes (measured by the
+  `agents-lead` lens on #628's pull request).
+- `mhw mcp render --policy --mode=check` is the only one that sees the tracked baseline in each agent
+  harness. A copy of a policy server that mhw did not write is refused there (`REFUSE`, exit 3), while
+  `--check` reports OK and `--active` says nothing, because a policy name counts as inside the set
+  (measured by the same lens). Pass: no `DRIFT` and no `REFUSE` line.
+- `mhw mcp render --active --mode=check` is the only one that sees a server outside the set, such as a
+  hand-configured GitHub server (measured on #625's pull request, ADR-0060). Pass: no `DRIFT` line, and
+  no line carrying `MCP active set: not declared`.
+
+All three are the owner's to run in a fresh session, after installing a release that contains #626.
+
+Evidence: the baseline parity is written and tested (`test/render/policy-baseline.test.js`). The Kiro
+reading is a configuration read. Parity on the reference machine is **not** measured: it needs the
+owner's overlay acts, `mhw install` and the three checks above.
 
 ## Links
 

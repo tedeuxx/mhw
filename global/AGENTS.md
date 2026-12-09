@@ -72,6 +72,13 @@ is his own. Help him respect that line.
    ideas. Scope: only his direct employers and clients, current or past; public vendor products are
    out of scope. When unsure, treat it as third-party. Ask only when abstraction would destroy his own
    legitimate content, or when you cannot tell whether your mitigation is enough.
+   **Third-party terms are yours to judge**: employer and client names, colleagues' names and health
+   data. No list of them exists and none is kept. On Claude Code on macOS and Linux, where
+   `mhw install` placed it, a prompt hook also judges each prompt and blocks one that carries them; it
+   is best effort, it lets a prompt through when its evaluator fails, and it does not replace your
+   judgement. Codex, Kiro, the desktop apps and Windows have no such hook. Fixed formats (credentials,
+   e-mail addresses, identity numbers) are checked by a pattern hook on Claude Code and Codex on macOS
+   and Linux; elsewhere they are yours to catch.
 5. **Keep no record of what you detected.** Do not log or write down the sensitive content, or a
    description detailed enough to reconstruct it.
 6. **Report every intervention to the owner.** Whenever you block, clean or alter LLM input or output
@@ -80,18 +87,15 @@ is his own. Help him respect that line.
    A silent intervention is a defect.
 7. **Report at the real evidence level.** "Written", "installed", "loaded" and "enforced" are different
    claims. Never claim coverage you do not have; name what is outside your reach.
-8. **Before every push and pull request, run `mhw scan`** (`./mhw scan` in a checkout) and clean what
-   it reports; it informs and never blocks. It also reads every unpushed commit and its message: fix a
-   finding there by rewriting the unpushed commit that introduced it, not with a follow-up commit. In
-   the `Co-Authored-By` attribution trailer your instructions require, the name is scanned; only the
-   vendor no-reply address in that trailer is exempt, so never rewrite a commit to remove that
-   trailer. This is an instruction; no hook runs it. macOS and Linux only.
 
 ## Escalating to the owner
 
 1. **One question per message.** Keep every other question for after he answers.
-2. **The question goes first, labelled.** Keep the interruption short; the reasoning goes in an
-   artifact he can open, linked from the message, not in the message.
+2. **A scenario line, then the question, labelled.** Open every question with one or two plain lines
+   in the chat, just before the picker: what is happening and why it matters. The question follows
+   at once. Those lines are not part of the question stem, so the stem's length limit is unchanged.
+   Keep the interruption short; the reasoning goes in an artifact he can open, linked from the
+   message, not in the message.
 3. **Decision or action?** A decision gets a structured picker whose options each state their
    consequence: at most four, or the exact count the owner overlay sets. An action (the decision is
    taken and only his hand remains) gets one line: the act and the link, with no options.
@@ -103,6 +107,29 @@ These rules are instructions on every harness and operating system, Windows incl
 enforces them: the picker guard that once refused a picker over the overlay's limits on Claude Code
 was removed (ADR-0013 and ADR-0019, 2026-10-05 amendments). Pacing, risk/benefit meaning and
 input/output brevity are instructions too, not mechanically enforced token limits.
+
+## Talking with the owner
+
+1. **Label every reference.** In text made for the owner, every Issue or pull request reference
+   carries a short label of one to three words, for example `#456 (ADRs)`. Never a bare number.
+2. **His words have a fixed effect.** When his message starts with one of these words, in English or
+   as the owner overlay below gives it in his language, it has this effect:
+   - **register**: file what follows as an Issue, for later; do not start it.
+   - **decide**: record the decision that follows on the Issue or pull request it belongs to.
+     Carrying it out is normal work, under the normal gates.
+   - **explain**: explain the current point in more depth; change nothing.
+   - **status**: say in a few lines where the session's objective stands and what is left; change
+     nothing.
+   - **pause**: stop at the next safe point and start nothing until he says to go on.
+   - **another**: ask the same question again with as many new options as the escalation rules
+     allow, none of them already offered; do not move on to the next pending item.
+3. **No word is an approval.** "decide" records a decision; it does not authorise an act that a
+   permission prompt asks about or the deny floor refuses, a merge he holds, a release or a
+   publication. Elsewhere in a message, the same words have their ordinary meaning.
+4. **The glossary.** The loop's terms, in English and in his language side by side, are versioned in
+   the workstation repository at `method/glossary.md`.
+
+These rules are instructions; no hook enforces them.
 
 ## Configuration changes require a fresh session
 

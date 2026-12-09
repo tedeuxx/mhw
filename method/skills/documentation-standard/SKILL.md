@@ -12,7 +12,7 @@ purpose: "keep documentation diffable and decisions durable, so a fresh context 
 > merging and filing; that is why installing this method is opt-in until the cutover, #63.) Read any rule they
 > held as an **instruction you follow**. What is still mechanical, where the workstation installed it:
 > the **deny floor** (native deny rules by command prefix — force-push, `git reset --hard`, recursive `rm`, `git clean -f`,
-> the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods, `gh repo delete`/`archive`/`rename`, releases and
+> the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods spelled before the endpoint (since mhw#593 a user-level rule set, not the floor), `gh repo delete`/`archive`/`rename`, releases and
 > package publishing, `terraform apply`/`destroy`, `sudo`), and **each agent's own tool list**, which is
 > native in Claude Code and Kiro and an instruction in Codex. The session checks that replaced the
 > plugin's reporting hooks are in `agents-configuration`, *Session-start and end-of-turn checks*.
@@ -243,8 +243,9 @@ owns and the `docs` that describe it:
 - **A changed path belongs to the first capability, in manifest order, whose `code` matches it.**
   Order from specific to general, and end with a catch-all if the repository has one.
 
-**The check: `mhw docs-baseline check --base=<ref> [--body-file=<pull-request body>]`**, run by CI on
-every pull request. Every capability a change touches must change one of its `docs` by **more than
+**The check: the `docs-baseline` gate of the delivery gates Action**, `uses:
+tedeuxx/mhw/actions/delivery-gates@<ref>` with `gate: docs-baseline`, `base: <ref>` and `body-file: <the
+pull-request body>` (it was `mhw docs-baseline check` until mhw#592), run by CI on every pull request. Every capability a change touches must change one of its `docs` by **more than
 whitespace** (`git diff -w --ignore-blank-lines`). Otherwise the pull-request body carries, at column
 0 and outside a code fence, one of:
 
@@ -267,19 +268,22 @@ A new capability for new code needs no escape: coverage is judged by the head ma
 
 The check is mechanical and narrow: a one-word doc edit passes it, and so does a dishonest `none`.
 Whether the right document changed in the right way stays the gate's judgement. A manifest whose
-catch-all owns most of the tree makes almost any document edit satisfy almost any change; `mhw onboard`
-prints how many tracked files each capability owns, so the proportion is visible.
+catch-all owns most of the tree makes almost any document edit satisfy almost any change; the
+`onboard` skill reports how many tracked files each capability owns, so the proportion is visible.
 
-**Onboarding: `mhw onboard [--project=DIR]`** validates read-only and reports each gap: the manifest,
-the five items, that every tracked file belongs to a capability, and any `additional_docs` a
-`project-policy.json` declares. **`mhw onboard --scaffold`** first writes the missing files of the
-default proposal: never one that exists, never through a directory that resolves outside the project
-(decided for every file before anything is created), and never an ADR record; anything at or under the
-ADR library, compared case-folded on the resolved path, other than its index and template is refused.
-Run it on an existing repository to
-see its gaps; run it with `--scaffold` on a new one. A project adds documents or Definition-of-Done
+**Onboarding: the `onboard` skill** (~~`mhw onboard [--project=DIR]` and `--scaffold`~~, struck
+2026-11-24, mhw#599: the command left the CLI and its procedure is the skill). It validates read-only
+and reports each gap: the manifest, the five items, that every tracked file belongs to a capability,
+and any `additional_docs` a `project-policy.json` declares. Asked to scaffold, it first writes the
+missing files of the default proposal: never one that exists, never through a directory that resolves
+outside the project (decided for every file before anything is created), and never an ADR record;
+anything at or under the ADR library, compared case-folded on the resolved path, other than its index
+and template is refused. Run it on an existing repository to see its gaps, and with scaffolding on a
+new one. **The authority on the manifest is the delivery gates Action**: its `docs-baseline` gate
+validates the manifest on every pull request and its `contract` gate validates `project-policy.json`;
+the skill names both and decides neither. A project adds documents or Definition-of-Done
 criteria on top of this baseline through the optional `baseline_override` section of its
-`project-policy.json`, which may only add (`mhw policy check` refuses anything else).
+`project-policy.json`, which may only add (the contract validator refuses anything else).
 
 ### Licensing — the `LICENSE` file and the manifest field
 

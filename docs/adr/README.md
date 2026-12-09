@@ -5,9 +5,22 @@ The Architecture Decision Records of this repository, in MADR format
 it. An accepted record is amended by appending and striking in place; a reversed one is superseded by a
 new record and kept as its history.
 
-This index is maintained by hand (Issue #65). The status column repeats each record's own `Status`
+~~This index is maintained by hand (Issue #65). The status column repeats each record's own `Status`
 line in short form; where they differ, the record wins. Re-derive the list with
-`grep -m1 -n 'Status' docs/adr/0*.md`.
+`grep -m1 -n 'Status' docs/adr/0*.md`.~~ *(Struck 2026-12-05, Issue #430: the index is generated.)*
+
+The table under **Index** is generated from each record's title line and its `Status` field by
+`node docs/adr/generate-index.js`; do not edit it by hand. After adding or amending a record, run that
+command and commit the result; on a merge conflict in the table, take either side and run it again.
+`npm test` fails while the committed table differs from the generated one (`test/adr-index.test.js`).
+The status cell is the first lifecycle word (`accepted`, `proposed`, `superseded`, `rejected`) left in
+the record's `Status` field once struck text is removed, plus what supersedes the record, or parts of
+it, where that field says so. Dates, scope and the status of an amendment stay in the record, which
+wins. The titles are the records' own; the short summaries the hand-kept table carried are gone.
+
+**The owner asks below are hand-written, deliberately** (Issue #430): some carry no record at all (a
+credential, an interview), so the records cannot generate them. The generator keeps everything outside
+the index block byte for byte.
 
 ## Owner asks still pending
 
@@ -45,54 +58,121 @@ Each is raised one at a time, when a slice reaches it.
    vendored as the paste wrapper's pty, with the macOS binaries byte-identical to npm and the Linux ones
    built by this repository's CI from the pinned source (no npm integrity covers those). The Linux build
    is already the owner's decision on PR #521; the record as a whole is proposed.~~
-   *Ratified on 2026-11-20 ([«Ratificar»](https://github.com/tedeuxx/mhw/issues/487#issuecomment-7053800611)). No record in this index is proposed.*
+   *Ratified on 2026-11-20 ([«Ratificar»](https://github.com/tedeuxx/mhw/issues/487#issuecomment-7053800611)). ~~No record in this index is proposed.~~ ~~ADR-0045 is, since #591 (ask 8), and ADR-0046, since #592 (ask 9).~~ ~~None is, since the ratifications of 2026-11-24 (asks 8 to 10).~~ ~~ADR-0048 is, since #593 (ask 11).~~ ~~ADR-0048 is, since #593 (ask 11), and ADR-0049, since #129 (ask 12).~~ ADR-0048 is, since #593 (ask 11), ADR-0049, since #129 (ask 12), and ADR-0050, since #502 (ask 13). ADR-0052 is too, since #437 (ask 14), and ADR-0053, since #550 (ask 15).*
+8. ~~**Ratify [ADR-0045](0045-delivery-route-on-github-rulesets-and-a-skill.md)**
+   ([#591](https://github.com/tedeuxx/mhw/issues/591)): the review verdicts as commit statuses, their
+   trust model, and the rulesets for `rc/next` and `main`. The route itself is already his ruling
+   (*"GitHub + skill"*); applying the rulesets is a separate `owner-action` Issue.~~
+   *Ratified on 2026-11-24 ([«Ratifico»](https://github.com/tedeuxx/mhw/issues/591#issuecomment-7133422761)).*
+9. ~~**Ratify [ADR-0046](0046-delivery-gates-as-a-reusable-github-action.md)**
+   ([#592](https://github.com/tedeuxx/mhw/issues/592)): the delivery gates, the contract validator and
+   the documentation baseline check as one composite GitHub Action. The destination is already his
+   ruling (*"It becomes a reusable GitHub Action."*); the Action's shape is agent-written.~~
+   *Ratified on 2026-11-24 ([«Ratifico»](https://github.com/tedeuxx/mhw/issues/592#issuecomment-7130734920); [date corrected](https://github.com/tedeuxx/mhw/issues/592#issuecomment-7134109017)).*
+10. ~~**Ratify [ADR-0047](0047-third-party-terms-judged-by-the-model.md)**
+   ([#589](https://github.com/tedeuxx/mhw/issues/589)): third-party terms judged by the model, a Claude
+   Code `prompt`-type hook, and the term lists, salt and `mhw add-term` removed. The direction is already
+   his (PRD sections 5 and 6); the hook's wording and the leftover handling are the agents'.~~
+   *Ratified on 2026-11-24 ([«Ratifico»](https://github.com/tedeuxx/mhw/issues/589#issuecomment-7132828476)).*
+   *Its 2026-11-24 amendment ([#590](https://github.com/tedeuxx/mhw/issues/590)), the paste wrapper removed on
+   his ruling «Só hook no envio», is proposed: how install takes out the old shell block (backup names,
+   `--check` as STALE) is the agents', for his ratification at the release candidate.*
+11. **Ratify [ADR-0048](0048-the-baseline-renders-the-gh-api-rules.md)**
+   ([#593](https://github.com/tedeuxx/mhw/issues/593)): the `gh api` rule set the baseline renders, its
+   residuals, and the retirement of the hand-kept `Bash(gh api:*)` deny. Opening the floor's write denies
+   and moving that deny into the baseline are already his decisions (*«Abrir o deny»*, *«Mover para o
+   baseline»*); the rules' shape is the agents'. ~~Since #593 this is the one record here that is proposed.~~
+   ~~Since #129 it is one of two proposed records here; ADR-0049 is the other (ask 12).~~ Since #502 it is one
+   of three proposed records here, with ADR-0049 (ask 12) and ADR-0050 (ask 13).
+12. **Ratify [ADR-0049](0049-editorial-harness-ongoing-book-and-visual-pair.md)**
+   ([#129](https://github.com/tedeuxx/mhw/issues/129)): the editorial harness writes the site as an
+   ongoing book. The rules themselves are his, ruled on #129 and its refinements; where they live, what
+   was rejected and what they cost are the agents', for his ratification.
+13. **Choose how the owner-writable node is locked, then ratify [ADR-0050](0050-one-node-runtime.md)**
+   ([#502](https://github.com/tedeuxx/mhw/issues/502); his ruling «Aceitar agora, travar no fim», PR #536):
+   a root-owned, self-contained node in the admin layer, a refusal of an owner-writable one, or keeping the
+   reported residual. The record carries the criterion and the three options open; nothing is chosen.
+   Ratifying it also ratifies declaring `test/helpers/pty-run.py` (a CPython test-only pty driver) in the
+   `runtime-guard` allowance.
+14. **Ratify [ADR-0052](0052-scrum-master-reads-the-tracker-read-only.md)**
+   ([#437](https://github.com/tedeuxx/mhw/issues/437)): `scrum-master` holds `Read, Grep, Glob, Bash`
+   with a `shell-allowlist` of reads. The grant (*read-only*) and the middle path (Kiro narrowed
+   natively, Codex sandboxed and handed the pool, Claude Code by instruction) are his rulings
+   ([middle path](https://github.com/tedeuxx/mhw/issues/437#issuecomment-7445285588)); the `shell-allowlist` field, the measured Claude Code result and the
+   rejected options are the agents', for his ratification.
+15. **Ratify [ADR-0053](0053-install-records-every-write-in-a-journal.md)**
+   ([#550](https://github.com/tedeuxx/mhw/issues/550)): `mhw install` records every file write of the install
+   steps in a journal (paths and digests only, in the XDG state directory) and `mhw status` names a run that stopped part-way.
+   The direction (*record and recover*) is his, in the blueprint-import PRD; the journal's shape, what it
+   leaves out and the interim recovery command (~~`mhw install` until #551's `mhw recover`~~ `mhw install`,
+   which since #551 offers the roll-back; no `mhw recover`, on his ruling) are the agents', for his
+   ratification. Its 2026-12-06 amendment (#551) adds the roll-back inside `mhw install`; the placement is his,
+   and the rest of the amendment is the agents' (what is left, never on `--yes`, uninstall supersedes).
 
 ## Index
 
-| Record | Decision | Status |
+<!-- adr-index:begin (generated by `node docs/adr/generate-index.js`; do not edit by hand) -->
+| Record | Title | Status |
 | --- | --- | --- |
-| [0001](0001-record-decisions-as-madr.md) | Record significant decisions as MADR records | accepted |
-| [0002](0002-automatic-semver-cut-policy.md) | Numeric SemVer on every merge to `main`, with a cut policy | ~~proposed (the cut table)~~ accepted 2026-11-17 (the 2026-10-10 cut table) |
-| [0003](0003-distribution-requirements-access-modes.md) | Distribution requirements: supported access modes | ~~proposed~~ accepted 2026-11-17; the local proxy rejected |
-| [0004](0004-stoic-ethical-foundation.md) | Stoic ethics as the ethical foundation | accepted; the Courage row amended 2026-11-17 (#30) |
-| [0005](0005-detection-response-hitl-without-log.md) | On detection: owner in the loop, no record kept | accepted |
-| [0006](0006-coverage-scope-all-agent-surfaces.md) | Coverage: every agent surface of both vendor families | accepted |
-| [0007](0007-session-start-model-and-effort-defaults.md) | Session-start model and effort defaults per surface | ~~proposed~~ accepted 2026-11-17 (medium effort, Codex included) |
-| [0008](0008-personal-workstation-no-confidential-persistence.md) | No employer or client confidential data persisted | accepted |
-| [0009](0009-what-is-mine-individual-knowledge-vs-third-party-property.md) | What is his: individual knowledge versus third-party property | ~~proposed~~ accepted 2026-11-17, in full |
-| [0010](0010-global-brief-rendered-to-each-harness.md) | One global brief rendered to each agent harness | accepted |
-| [0011](0011-clipboard-prompt-anonymisation.md) | Clipboard prompts cleaned automatically (watcher, then hook, then wrapper) | superseded by 0033 |
-| [0012](0012-operational-judgement-delegated-to-the-harness.md) | Operational judgement delegated to the agent harness | accepted; the operating rule ~~proposed~~ accepted 2026-11-17 |
-| [0013](0013-hitl-escalation-calibration.md) | Escalation calibration; the picker guard removed | accepted; the guard removed 2026-10-05 |
-| [0014](0014-purpose-boundary-firewall-vs-plugin.md) | This repository is the firewall, the plugin the way of working | accepted, in full 2026-11-17; reversed in part by ~~the proposed~~ the accepted 0032 |
-| [0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md) | Ethical locks on the owner's own aims | accepted; first concrete lock ratified 2026-10-17; the 2026-11-20 amendment accepted 2026-11-20 ([ratification](https://github.com/tedeuxx/mhw/issues/523#issuecomment-7053423698)) |
-| [0016](0016-user-level-deny-floor-rendered-per-harness.md) | The deny floor, rendered per agent harness | accepted; the admin-layer amendment and the 2026-10-24 presence amendment (0040) ~~proposed~~ accepted 2026-11-17 |
-| [0017](0017-single-source-mcp-with-secret-indirection.md) | One MCP definition, credentials from the OS secret store | ~~proposed~~ accepted 2026-11-17 |
-| [0018](0018-portable-personal-profile-and-unified-harness-management.md) | Portable personal profile (the owner overlay) | ~~proposed design~~ accepted 2026-11-17 |
-| [0019](0019-paced-conversation-and-three-path-decisions.md) | Paced conversation and three-option decisions | accepted preferences |
-| [0020](0020-desktop-preference-convergence.md) | Desktop app preferences converge | accepted requirement; settings ~~proposed~~ accepted 2026-11-17 |
-| [0021](0021-workspace-session-intake-and-ci-publication.md) | Session intake and publication; intake removed, `rc/next` route | accepted requirements; amended 2026-10-05 |
-| [0022](0022-restart-after-active-customization-changes.md) | Restart after configuration changes | accepted requirement; an instruction only |
-| [0023](0023-breaking-glass-all-layers-native-switch.md) | Total breaking glass through each native switch | ~~proposed~~ accepted 2026-11-17; ended 2026-10-04 |
-| [0024](0024-breaking-glass-per-layer-expiring-switches.md) | Expiring per-layer switches | superseded by 0028 |
-| [0025](0025-hook-layers-in-the-native-admin-layer.md) | Hooks in each agent harness's admin layer | ~~proposed~~ accepted 2026-11-17; restart-guard and switch parts superseded by 0028 |
-| [0026](0026-four-distribution-layers-rubric.md) | Four distribution layers and the placement rubric; `distribution.json` applies it (2026-10-11) | accepted 2026-10-11; parts changed by 0035 (accepted) and by ~~the proposed~~ the accepted (2026-11-17) 0027, 0028, 0032~~, 0036~~ and the accepted 0036 |
-| [0027](0027-native-carrier-per-component-from-the-enforcement-matrix.md) | Native carrier per component, from the enforcement matrix | ~~proposed~~ accepted 2026-11-17 |
-| [0028](0028-remove-restart-guard-and-expiring-switches-os-privilege-only.md) | Restart guard and switches removed; OS privilege only | ~~proposed~~ accepted 2026-11-17 |
-| [0029](0029-provenance-stamp-in-every-installed-file.md) | Provenance stamp in every installed file | ~~proposed~~ accepted 2026-11-17 |
-| [0030](0030-version-key-and-one-entry-point.md) | Version key and the `./workstation` entry point | ~~proposed~~ accepted 2026-11-17 |
-| [0031](0031-pre-authorisation-allow-list-behind-the-admin-floor.md) | Inner-loop pre-authorisation behind the admin floor | ~~proposed~~ accepted 2026-11-17 |
-| [0032](0032-this-repository-is-the-single-source-of-the-working-method.md) | This repository is the single source of the working method | ~~proposed~~ accepted 2026-11-17 |
-| [0033](0033-paste-cleaning-wrapper-primary-hook-safety-net.md) | Paste cleaning: wrapper first, prompt hook as safety net | ~~proposed~~ accepted 2026-11-17; supersedes 0011 |
-| [0034](0034-npm-distribution-from-github-by-tag.md) | npm distribution from GitHub by tag, with an archive stamp; the `mhw` command and its postinstall (2026-10-06) | ~~proposed~~ accepted 2026-11-17 |
-| [0035](0035-workstation-blueprint-reconciliation.md) | Workstation harness blueprint reconciled item by item (2026-10-10) | accepted |
-| [0036](0036-kiro-shared-deny-floor-permissions-yaml.md) | Kiro IDE and Kiro CLI share one deny floor in the user-level `permissions.yaml` (2026-10-11) | ~~proposed~~ accepted 2026-10-11 |
-| [0037](0037-agents-md-is-the-only-root-brief.md) | `AGENTS.md` is the only root brief in every repository the owner authors; no `CLAUDE.md` (2026-10-11) | ~~proposed~~ accepted 2026-10-11 |
-| [0038](0038-chrome-devtools-mcp-at-user-scope-bounded-by-origin.md) | A `chrome-devtools` MCP server at Claude Code user scope, pinned, ~~bounded by the project's declared origin~~ with no origin bound since its 2026-10-29 amendment D8 (2026-10-13) | accepted 2026-10-15 |
-| [0039](0039-codex-managed-daemon-version-and-headroom.md) | Review Codex daemon descriptor configuration without managing it (2026-10-18) | ~~proposed~~ accepted 2026-11-17 |
-| [0040](0040-presence-conditioned-secret-renewal-through-the-browser.md) | With the owner present, the agent may create or renew a secret through his browser, copying without reading; the Bash denies unchanged (2026-10-24) | ~~proposed~~ accepted 2026-11-17; ~~canary owed~~ real-page canary passed for the script route on 2026-10-29, rerun owed under the D8 launch |
-| [0041](0041-mcp-active-set-native-switch-off-per-harness.md) | The MCP active set, turned off natively in each agent harness outside it (2026-10-24) | ~~proposed~~ accepted 2026-11-17 |
-| [0042](0042-node-pty-vendored-for-the-paste-wrapper.md) | node-pty 1.1.0, vendored with its macOS prebuilds from npm and Linux pty.node built by our CI from the pinned source, is the paste wrapper's pty; where it cannot load the wrapper refuses visibly (2026-11-20, #487) | ~~proposed~~ accepted 2026-11-20 ([ratification](https://github.com/tedeuxx/mhw/issues/487#issuecomment-7053800611)) |
-| [0043](0043-backlog-grooming-batch-confirmation-and-scrum-for-mhw.md) | Backlog grooming closes and rewrites the owner's Issues on one batch confirmation, under safeguards; mhw runs `scrum`, scoped by `loop-mode-repos` (2026-11-20) | ~~proposed~~ accepted 2026-11-20 ([ratification](https://github.com/tedeuxx/mhw/issues/522#issuecomment-7050932440)) |
-| [0044](0044-documentation-and-dod-baseline-with-an-add-only-override.md) | A declared documentation baseline kept current by every merge request (`mhw docs-baseline check`, `mhw onboard`), and an add-only test/DoD override in `project-policy.json` with a coverage floor of 85; amends 0015 (2026-11-20) | ~~proposed~~ accepted 2026-11-20 ([ratification](https://github.com/tedeuxx/mhw/issues/523#issuecomment-7053423698)) |
-| [0046](0046-the-plugin-is-a-mirror-of-the-method.md) | The method's agent briefs name `tadeumendonca-skills` as its plugin-form mirror; the evidence their old notice carried lives in the record (2026-11-23, #579) | accepted 2026-11-23 ([ratification](https://github.com/tedeuxx/mhw/pull/601#issuecomment-7110437425)) |
+| [0001](0001-record-decisions-as-madr.md) | Record significant decisions as MADR-format ADRs | accepted |
+| [0002](0002-automatic-semver-cut-policy.md) | Automatic numeric SemVer on merge, with a cut policy for a policy-set artifact | accepted |
+| [0003](0003-distribution-requirements-access-modes.md) | Distribution requirements: supported access modes | accepted |
+| [0004](0004-stoic-ethical-foundation.md) | The firewall's ethical foundation: Stoic ethics | accepted |
+| [0005](0005-detection-response-hitl-without-log.md) | On detection: human-in-the-loop only, no auditable record on the workstation | accepted |
+| [0006](0006-coverage-scope-all-agent-surfaces.md) | Coverage scope: every agent surface of both vendor families, not only the CLIs | accepted |
+| [0007](0007-session-start-model-and-effort-defaults.md) | Standardise the session-start default model and reasoning effort per surface | accepted |
+| [0008](0008-personal-workstation-no-confidential-persistence.md) | The reference workstation is personal: no persistence of employer or client confidential data | accepted |
+| [0009](0009-what-is-mine-individual-knowledge-vs-third-party-property.md) | What is mine: individual knowledge vs third-party property | accepted |
+| [0010](0010-global-brief-rendered-to-each-harness.md) | One global brief, rendered from a single source to each harness's user-level location | accepted |
+| [0011](0011-clipboard-prompt-anonymisation.md) | Clipboard-borne prompts are anonymised and cleaned of employer and client references, automatically | superseded by 0033 |
+| [0012](0012-operational-judgement-delegated-to-the-harness.md) | Operational judgement is delegated to the agent harness, to minimise human error | accepted |
+| [0013](0013-hitl-escalation-calibration.md) | HITL escalation calibration: one generic policy, an owner overlay, and a user-level guard where a harness can carry one | accepted |
+| [0014](0014-purpose-boundary-firewall-vs-plugin.md) | Purpose boundary: this repository is the firewall, the plugin is the way of working | accepted |
+| [0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md) | Master of first principles: ethical locks on the owner's own aims | accepted |
+| [0016](0016-user-level-deny-floor-rendered-per-harness.md) | A generic user-level deny floor, rendered per harness | accepted |
+| [0017](0017-single-source-mcp-with-secret-indirection.md) | One MCP definition, rendered per surface, with credentials read from the OS secret store at launch | accepted |
+| [0018](0018-portable-personal-profile-and-unified-harness-management.md) | Portable personal profile and unified harness management | accepted |
+| [0019](0019-paced-conversation-and-three-path-decisions.md) | Paced conversation and three-path decisions at user level | accepted |
+| [0020](0020-desktop-preference-convergence.md) | Converge Claude and Codex desktop user preferences | accepted |
+| [0021](0021-workspace-session-intake-and-ci-publication.md) | Workspace session intake and CI publication at improvement-session completion | accepted |
+| [0022](0022-restart-after-active-customization-changes.md) | Restart after active customization changes | accepted |
+| [0023](0023-breaking-glass-all-layers-native-switch.md) | Total breaking glass: every hook layer off through each harness's native switch | accepted |
+| [0024](0024-breaking-glass-per-layer-expiring-switches.md) | Breaking glass: one expiring, root-owned switch per hook protection layer | superseded by 0028 |
+| [0025](0025-hook-layers-in-the-native-admin-layer.md) | Hook layers in each harness's native admin layer (workstation v2) | accepted; parts superseded by 0028 |
+| [0026](0026-four-distribution-layers-rubric.md) | Four distribution layers and the rubric that places each artifact | accepted |
+| [0027](0027-native-carrier-per-component-from-the-enforcement-matrix.md) | Each component class uses the native carrier the enforcement matrix names | accepted |
+| [0028](0028-remove-restart-guard-and-expiring-switches-os-privilege-only.md) | Remove the restart guard and the expiring switches; OS privilege is the only way to turn a hook off | accepted |
+| [0029](0029-provenance-stamp-in-every-installed-file.md) | A provenance stamp (release and commit) in every installed file, checked by `--check` | accepted |
+| [0030](0030-version-key-and-one-entry-point.md) | A per-project version key, checked by instruction and by `./workstation status`, behind one entry point | accepted |
+| [0031](0031-pre-authorisation-allow-list-behind-the-admin-floor.md) | Pre-authorise the inner loop at user level, widened only behind the admin deny floor | accepted |
+| [0032](0032-this-repository-is-the-single-source-of-the-working-method.md) | This repository is the single source of the working method, rendered into each agent harness's native user-level carriers | accepted |
+| [0033](0033-paste-cleaning-wrapper-primary-hook-safety-net.md) | Paste cleaning: the wrapper cleans first, the prompt hook is the safety net | accepted; superseded by 0047 |
+| [0034](0034-npm-distribution-from-github-by-tag.md) | Distribute the workstation through npm, installed from GitHub by tag | accepted |
+| [0035](0035-workstation-blueprint-reconciliation.md) | Reconcile the workstation harness blueprint item by item | accepted |
+| [0036](0036-kiro-shared-deny-floor-permissions-yaml.md) | Kiro IDE and Kiro CLI share one deny floor in the user-level permissions.yaml | accepted |
+| [0037](0037-agents-md-is-the-only-root-brief.md) | AGENTS.md is the only root brief in every repository the owner authors | accepted |
+| [0038](0038-chrome-devtools-mcp-at-user-scope-bounded-by-origin.md) | A `chrome-devtools` MCP server at Claude Code user scope, ~~bounded by origin~~ | accepted |
+| [0039](0039-codex-managed-daemon-version-and-headroom.md) | Review Codex daemon descriptor configuration without managing it | accepted |
+| [0040](0040-presence-conditioned-secret-renewal-through-the-browser.md) | With the owner present, the agent may create or renew a secret through his browser | accepted |
+| [0041](0041-mcp-active-set-native-switch-off-per-harness.md) | The MCP active set, turned off natively in each agent harness outside it | accepted |
+| [0042](0042-node-pty-vendored-for-the-paste-wrapper.md) | node-pty 1.1.0, vendored with its macOS prebuilds, is the paste wrapper's pty | accepted; superseded by 0047 |
+| [0043](0043-backlog-grooming-batch-confirmation-and-scrum-for-mhw.md) | Backlog grooming closes and rewrites the owner's Issues on one batch confirmation, and mhw runs scrum | accepted |
+| [0044](0044-documentation-and-dod-baseline-with-an-add-only-override.md) | A declared documentation baseline kept current by every merge request, and an add-only test/DoD override | accepted |
+| [0045](0045-delivery-route-on-github-rulesets-and-a-skill.md) | The delivery route on GitHub rulesets and a skill; the review verdicts as commit statuses | accepted |
+| [0046](0046-delivery-gates-as-a-reusable-github-action.md) | The delivery gates, the contract validator and the documentation baseline check as one reusable GitHub Action | accepted |
+| [0047](0047-third-party-terms-judged-by-the-model.md) | Third-party terms are judged by the model; no term list, no salt, no `mhw add-term` | accepted |
+| [0048](0048-the-baseline-renders-the-gh-api-rules.md) | The baseline renders the `gh api` rules; the floor's write-method denies and `mhw milestone` leave | proposed |
+| [0049](0049-editorial-harness-ongoing-book-and-visual-pair.md) | The editorial harness writes the site as an ongoing book, signed `THIS IS WHAT I THOUGHT`, with a cover and a reflective footer on every article | proposed |
+| [0050](0050-one-node-runtime.md) | One runtime, Node, held by a CI check | proposed |
+| [0051](0051-install-detects-the-machine-it-runs-on.md) | `mhw install` detects the machine it runs on: the harnesses present, root, and a Claude Code cloud VM | proposed |
+| [0052](0052-scrum-master-reads-the-tracker-read-only.md) | `scrum-master` reads the tracker itself, read-only, narrowed where the harness can | proposed |
+| [0053](0053-install-records-every-write-in-a-journal.md) | `mhw install` records every write in a journal, and `mhw status` names a run that stopped part-way | proposed |
+| [0054](0054-the-method-removes-local-git-paths-proven-merged.md) | The method removes local git paths proven merged, never forced, under the owner's confirmation | proposed |
+| [0055](0055-windows-through-wsl-or-git-bash.md) | Windows means WSL or Git Bash; the native Windows installer is removed | proposed |
+| [0056](0056-sprint-admission-is-offered-to-the-owner-never-automatic.md) | Sprint admission is offered to the owner, never automatic | proposed |
+| [0057](0057-the-cli-only-distributes-six-public-commands.md) | The mhw CLI only distributes: six public commands and two documented internals | proposed |
+| [0058](0058-chrome-devtools-is-the-one-browser-tool.md) | `chrome-devtools` is the one browser tool, in Claude Code, Codex and Kiro | proposed |
+| [0059](0059-a-local-mcp-server-over-a-claude-ai-connector-where-it-covers.md) | A local MCP server over a claude.ai connector, where the server covers the capability | proposed |
+| [0060](0060-one-tool-per-capability-github-through-gh-only.md) | One tool per capability; GitHub only through `gh` | proposed |
+| [0061](0061-the-plugin-is-a-mirror-of-the-method.md) | The method's agent briefs name tadeumendonca-skills as its plugin-form mirror, and the evidence their old notice carried lives here | accepted |
+<!-- adr-index:end -->

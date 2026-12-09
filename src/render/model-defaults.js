@@ -4,7 +4,10 @@
 // recorded from the Python original.
 //
 //   node src/render/model-defaults.js --mode=install|check|dry-run|uninstall [--stamp="release: R; commit: C"]
-//                                     [--policy=FILE|none] [--home=DIR]
+//                                     [--policy=FILE|none] [--home=DIR] [--skip=codex,kiro]
+//
+// --skip names agent harnesses mhw install found absent (Issue #580, src/lib/environment.js): their file is
+// neither read nor written, and their record entry is kept as it is.
 //
 // The policy is one versioned file, overlay/model-defaults.json (the owner's values: model IDs depend on
 // his subscriptions, so the generic layer pins none). Each value is written into the harness's own native
@@ -50,6 +53,7 @@ import { loads, dumps, pyStrip, pyRepr, isPyWs, isDict, PyFloat, JsonDecodeError
 import { tomlInvalid } from './toml-guard.js';
 import { parse as jqParse, JqParseError } from '../lib/jq-json.js';
 import { utf8Error, utf8ErrorText, splitLines } from '../lib/py-text.js';
+import { journaled } from '../lib/journal.js';
 
 // CPython's UTF-8 error and str.splitlines() live in src/lib/py-text.js since #499; re-exported for the S10 suites.
 export { utf8Error, splitLines };
@@ -481,13 +485,16 @@ export class NativeFile {
     fs.mkdirSync(path.dirname(this.path), { recursive: true });
     // The backup first: if it cannot be made, no temporary file is left behind and nothing is replaced.
     if (this.exists) {
-      privateCopy(this.path, this.path + BACKUP, { lexists: this.seams.lexists, platform: this.platform, env: this.env });
+      journaled('backup', this.path + BACKUP, () => privateCopy(this.path, this.path + BACKUP,
+        { lexists: this.seams.lexists, platform: this.platform, env: this.env }));
     }
     const tmp = path.join(path.dirname(this.path), path.basename(this.path) + '.new.' + process.pid);
     try {
-      writeText(tmp, this.text(), this.platform);
-      if (this.exists) fs.chmodSync(tmp, fs.statSync(this.path).mode & 0o7777);
-      (this.seams.rename || fs.renameSync)(tmp, this.path);
+      journaled('write', this.path, () => {
+        writeText(tmp, this.text(), this.platform);
+        if (this.exists) fs.chmodSync(tmp, fs.statSync(this.path).mode & 0o7777);
+        (this.seams.rename || fs.renameSync)(tmp, this.path);
+      });
     } catch (e) {
       try {
         fs.lstatSync(tmp);
@@ -671,13 +678,17 @@ export function run(argv, opts = {}) {
   let policyFile = null;
   /** @type {string | null} */
   let home = null;
+  /** @type {Set<string>} */
+  const skip = new Set();
   for (const arg of argv) {
     const value = arg.slice(arg.indexOf('=') + 1);
     if (arg.startsWith('--mode=')) mode = value;
     else if (arg.startsWith('--stamp=')) stamp = value;
     else if (arg.startsWith('--policy=')) policyFile = value;
     else if (arg.startsWith('--home=')) home = pyPath(value, platform);
-    else {
+    else if (arg.startsWith('--skip=') && value.split(',').every((x) => x === 'codex' || x === 'kiro')) {
+      for (const x of value.split(',')) skip.add(x === 'kiro' ? 'kiro-cli' : x);
+    } else {
       warn('unknown argument: ' + arg);
       return 2;
     }
@@ -719,6 +730,11 @@ export function run(argv, opts = {}) {
   const setRecord = (k, v) => Object.defineProperty(newRecord, k, { value: v, writable: true, enumerable: true, configurable: true });
   const roots = [h, ...(env.CODEX_HOME ? [pyPath(env.CODEX_HOME, platform)] : [])];
   for (const { harness, file, want, rec, replaced } of plan(policy, record, target, platform)) {
+    if (skip.has(harness)) {
+      say('SKIP    ' + file + ': ' + (harness === 'codex' ? 'Codex' : 'Kiro') + ' not found on this machine (model defaults ' + harness + ')');
+      if (Object.keys(rec).length) setRecord(file, entry(harness, rec, replaced));
+      continue;
+    }
     if (!inside(file, roots, cwd, platform)) {
       // A recorded file outside --home (and CODEX_HOME) is never edited: a record read through a leaked
       // XDG_DATA_HOME must not reach the real settings of a test's or a dry run's caller.
@@ -862,8 +878,10 @@ export function run(argv, opts = {}) {
     } else {
       fs.mkdirSync(path.dirname(rpath), { recursive: true });
       const tmp = path.join(path.dirname(rpath), path.basename(rpath) + '.new.' + process.pid);
-      writeText(tmp, recordText(newRecord, stamp), platform);
-      fs.renameSync(tmp, rpath);
+      journaled('write', rpath, () => {
+        writeText(tmp, recordText(newRecord, stamp), platform);
+        fs.renameSync(tmp, rpath);
+      });
       say('WROTE   ' + rpath + ' (' + stamp + ')');
     }
   } else if (rstate === 'ours') {
@@ -875,7 +893,7 @@ export function run(argv, opts = {}) {
     } else if (mode === 'dry-run') {
       say('WOULD REMOVE ' + rpath);
     } else {
-      fs.unlinkSync(rpath);
+      journaled('remove', rpath, () => fs.unlinkSync(rpath));
       say('REMOVED ' + rpath);
     }
   }

@@ -1,0 +1,103 @@
+{
+  "description": "The declared exceptions of the references arm of .github/scripts/skills-structural-check.js (#553). A relative link in a rendered method source must name a file in this checkout, and a backticked /name must name a method skill or command, unless it is declared here with its reason. An entry that no longer matches an unresolved reference is stale and fails the check (test/ci/skills-structural-check.test.js).",
+  "links": [
+    {
+      "file": "method/skills/agents-configuration/SKILL.md",
+      "target": "../../docs/adr/0002-roster-and-dev-loop.md",
+      "reason": "A decision record of the tadeumendonca-skills plugin, where this text was written before ADR-0032 moved the method here (#61). Resolved from this file the link names method/docs/adr/0002-roster-and-dev-loop.md, which does not exist, and docs/adr/ holds no record named 0002-roster-and-dev-loop.md either. Re-pointing the method's plugin-era ADR citations is a change to the method's prose, not to this check."
+    },
+    {
+      "file": "method/skills/agents-configuration/SKILL.md",
+      "target": "../../docs/adr/0004-controls-and-enforcement.md",
+      "reason": "A decision record of the tadeumendonca-skills plugin, where this text was written before ADR-0032 moved the method here (#61). Resolved from this file the link names method/docs/adr/0004-controls-and-enforcement.md, which does not exist, and docs/adr/ holds no record named 0004-controls-and-enforcement.md either. Re-pointing the method's plugin-era ADR citations is a change to the method's prose, not to this check."
+    },
+    {
+      "file": "method/skills/agents-configuration/SKILL.md",
+      "target": "../../docs/adr/0006-verification-and-its-artifacts.md",
+      "reason": "A decision record of the tadeumendonca-skills plugin, where this text was written before ADR-0032 moved the method here (#61). Resolved from this file the link names method/docs/adr/0006-verification-and-its-artifacts.md, which does not exist, and docs/adr/ holds no record named 0006-verification-and-its-artifacts.md either. Re-pointing the method's plugin-era ADR citations is a change to the method's prose, not to this check."
+    },
+    {
+      "file": "method/skills/agents-configuration/SKILL.md",
+      "target": "../../docs/adr/0011-skills-and-preload.md",
+      "reason": "A decision record of the tadeumendonca-skills plugin, where this text was written before ADR-0032 moved the method here (#61). Resolved from this file the link names method/docs/adr/0011-skills-and-preload.md, which does not exist, and docs/adr/ holds no record named 0011-skills-and-preload.md either. Re-pointing the method's plugin-era ADR citations is a change to the method's prose, not to this check."
+    },
+    {
+      "file": "method/skills/documentation-standard/SKILL.md",
+      "target": "../../docs/adr/0020-an-adr-earns-its-place-by-explaining-the-current-codebase.md",
+      "reason": "A decision record of the tadeumendonca-skills plugin, where this text was written before ADR-0032 moved the method here (#61). Resolved from this file the link names method/docs/adr/0020-an-adr-earns-its-place-by-explaining-the-current-codebase.md, which does not exist, and docs/adr/ holds no record named 0020-an-adr-earns-its-place-by-explaining-the-current-codebase.md either. Re-pointing the method's plugin-era ADR citations is a change to the method's prose, not to this check."
+    },
+    {
+      "file": "method/agents/quality-assurance.md",
+      "target": "../docs/adr/0006-verification-and-its-artifacts.md",
+      "reason": "A decision record of the tadeumendonca-skills plugin, where this text was written before ADR-0032 moved the method here (#61). Resolved from this file the link names method/docs/adr/0006-verification-and-its-artifacts.md, which does not exist, and docs/adr/ holds no record named 0006-verification-and-its-artifacts.md either. Re-pointing the method's plugin-era ADR citations is a change to the method's prose, not to this check."
+    },
+    {
+      "file": "method/agents/scrum-master.md",
+      "target": "../docs/adr/0002-roster-and-dev-loop.md",
+      "reason": "A decision record of the tadeumendonca-skills plugin, where this text was written before ADR-0032 moved the method here (#61). Resolved from this file the link names method/docs/adr/0002-roster-and-dev-loop.md, which does not exist, and docs/adr/ holds no record named 0002-roster-and-dev-loop.md either. Re-pointing the method's plugin-era ADR citations is a change to the method's prose, not to this check."
+    },
+    {
+      "file": "method/agents/tech-lead.md",
+      "target": "../docs/adr/0020-an-adr-earns-its-place-by-explaining-the-current-codebase.md",
+      "reason": "A decision record of the tadeumendonca-skills plugin, where this text was written before ADR-0032 moved the method here (#61). Resolved from this file the link names method/docs/adr/0020-an-adr-earns-its-place-by-explaining-the-current-codebase.md, which does not exist, and docs/adr/ holds no record named 0020-an-adr-earns-its-place-by-explaining-the-current-codebase.md either. Re-pointing the method's plugin-era ADR citations is a change to the method's prose, not to this check."
+    }
+  ],
+  "names": [
+    {
+      "name": "goal",
+      "reason": "An agent harness's own goal command (Claude Code, Codex and Kiro CLI), not a method skill or command."
+    },
+    {
+      "name": "hooks",
+      "reason": "Claude Code's own hooks command, named by /handoff as an example of a prompt that opens with a slash."
+    },
+    {
+      "name": "install-github-app",
+      "reason": "Claude Code's own command that installs the Claude Code GitHub App (scm, the runbook step)."
+    },
+    {
+      "name": "backend",
+      "reason": "A skill of the site project, which the method's text says is not part of this method."
+    },
+    {
+      "name": "frontend",
+      "reason": "A skill of the site project, which the method's text says is not part of this method."
+    },
+    {
+      "name": "cloud-infrastructure",
+      "reason": "A skill of the site project, which the method's text says is not part of this method."
+    },
+    {
+      "name": "architecture",
+      "reason": "A page of the owner's published site (a route), which content-writer and product-lead name as an anchor; not a command."
+    },
+    {
+      "name": "devops",
+      "reason": "The former devops skill, split at #97 into scm, ci, quality-gates and provisioning; named as history."
+    },
+    {
+      "name": "new-idea",
+      "reason": "The old name of /new-prd, removed as an alias at #524; named as history."
+    },
+    {
+      "name": "dev-loop",
+      "reason": "A retired plugin skill whose content now lives in agents-configuration and engineering-standards; named as history."
+    },
+    {
+      "name": "autonomy-on",
+      "reason": "One of the two typed commands merged into /autonomy at #368; named as history."
+    },
+    {
+      "name": "autonomy-off",
+      "reason": "One of the two typed commands merged into /autonomy at #368; named as history."
+    },
+    {
+      "name": "playwright",
+      "reason": "A retired skill, named in struck text in engineering-standards: folded into the site project's frontend skill."
+    },
+    {
+      "name": "postman",
+      "reason": "A retired skill, named in struck text in engineering-standards: folded into the site project's backend skill."
+    }
+  ]
+}

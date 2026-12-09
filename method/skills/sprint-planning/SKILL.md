@@ -43,7 +43,8 @@ the citation honest in both directions.
 ## What this is, and the one thing it is not
 
 **It ASSEMBLES and RANKS. It does not PLACE.** Placement — an item acquiring a milestone — is the
-owner's act (#365). ~~held by `permission-guard.sh` rule 10, whose prompt reaches him and nobody else.
+owner's act (mhw#325, transferred from tadeumendonca-skills#365): here at the confirmation, and between plannings through `/new-issue`'s admission
+picker (#532). ~~held by `permission-guard.sh` rule 10, whose prompt reaches him and nobody else.
 Nothing in this rite may set a milestone without his answer to that prompt~~ — **STRUCK 2026-09-04
 (#383): rules 10 and 11 are deleted, on the owner's own pricing of the act
 (*«mexer em milestones nao é um risco crucial a iniciativa»*).**
@@ -116,11 +117,13 @@ already assembled, ranked and composed. ~~item by item~~ **struck #393: that for
 **It is executed in the ORCHESTRATOR's context because the owner confirms the composition there.**
 ~~Only one of its writes is mechanically out of a persona's reach, by accident.~~ **Struck 2026-09-29
 (#537): all reviewed milestone routes run as ~~`python3 method/scripts/milestone-*.py`~~
-`mhw milestone <verb>` (since mhw#475), which ~~the project allow layer permits without a prompt for the
+~~`mhw milestone <verb>` (since mhw#475)~~ `gh api` against the milestones endpoint (since mhw#593), which
+~~the project allow layer permits without a prompt for the
 orchestrator and every persona holding Bash~~ any persona holding Bash can reach; whether one prompts
-is the settings layers' answer (the workstation pre-authorises only `mhw milestone read`).** That reach is
-intentional under the owner's pricing of milestone acts as non-critical; no settings layer changes in
-this slice.
+is the settings layers' answer (~~the workstation pre-authorises only `mhw milestone read`~~ since
+mhw#593 the workstation's `gh api` rule set pre-authorises the milestone calls, read and write, on
+Claude Code and Kiro, and none on Codex).** That reach is intentional under the owner's pricing of
+milestone acts as non-critical.
 
 ## The rite is unattended; only its CONFIRMATION addresses him (#393)
 
@@ -155,9 +158,10 @@ prompt whose justification was in question no longer fires.
 either settings layer, which is **an absence, not a control**: an unrelated `allow` entry added later
 removes it silently and nothing would say so.~~ **Struck 2026-09-29 (#537): creation is now
 ~~`python3 method/scripts/milestone-create.py …`; the existing `python3` permission reaches it without a prompt
-for the orchestrator and for every Bash-holding persona. No settings entry was added.~~** Since mhw#475
-creation is `mhw milestone create …`, which no workstation allow entry pre-authorises. Step 4a carries
-the operative call.
+for the orchestrator and for every Bash-holding persona. No settings entry was added.~~** ~~Since mhw#475
+creation is `mhw milestone create …`, which no workstation allow entry pre-authorises.~~ Since mhw#593
+creation is `gh api repos/<owner>/<repo>/milestones -X POST …`, pre-authorised by the workstation's
+`gh api` rule set on Claude Code and Kiro. Step 4a carries the operative call.
 
 ## The trigger
 
@@ -304,7 +308,10 @@ step 3's ONE activation as a COUNT, and the default is that none becomes an Issu
 wants filed under the *change* option; **an Issue exists only where he says so**, it is filed with **no
 milestone** like every other Issue (#365), and it reaches a composition at the **next** planning rather
 than this one — it has no `ready` and no estimate, so it is not eligible for this pool by predicate.
-The per-finding detail lives in `docs/planning/<iteration>.md`, where he pulls it if he wants it.
+**Its body carries the column-0 line `rite-output: /sprint-planning <iteration>`** (#532), so the
+sprint admission check never offers it for the sprint this rite just created: rite output belongs to
+the next planning, by the owner's mhw#325 (transferred from tadeumendonca-skills#365) rule. The same holds of a candidate rule filed from the funnel
+reports below. The per-finding detail lives in `docs/planning/<iteration>.md`, where he pulls it if he wants it.
 
 **The handoff shape is unexercised and this rite is its first test.** `sprint-01`'s rite produced seven
 files and none of them has ever been ruled on. Read a mismatch between what those files carry and what
@@ -334,7 +341,7 @@ line under each open candidate, in the same PR as `docs/planning/<iteration>.md`
 
 | his answer | the line | what follows |
 |---|---|---|
-| names it adopted | `Ruled: adopted <date> at /sprint-planning <iteration>` | filed as an Issue with **no milestone**, like a retrospective finding he names. The `published-voice` edit is that Issue's work, and nothing here edits the ruler |
+| names it adopted | `Ruled: adopted <date> at /sprint-planning <iteration>` | filed as an Issue with **no milestone** and a `rite-output:` line, like a retrospective finding he names. The `published-voice` edit is that Issue's work, and nothing here edits the ruler |
 | names it held | `Ruled: held <date> at /sprint-planning <iteration>` | stays open and is counted again next planning |
 | does not name it | `Ruled: not adopted <date> at /sprint-planning <iteration>` | closed. His confirmation of the default is the ruling |
 
@@ -345,8 +352,9 @@ that an empty queue and an unread one do not look alike.
 
 ## Step 2 — the ranking is DISPATCHED to `scrum-master`, and here is why
 
-**This rite dispatches `scrum-master` exactly once, to rank the assembled pool. It is the only dispatch
-the rite makes.** The decision is recorded here rather than left to a reader, because #378 made it a
+**This rite dispatches `scrum-master` exactly once, to rank the ~~assembled~~ pool. It is the only dispatch
+the rite makes.** *(Struck 2026-12-05, #437: the profile reads the pool from the tracker itself with step
+1's query; see *What it is given* below.)* The decision is recorded here rather than left to a reader, because #378 made it a
 condition of building this rite at all.
 
 **Why dispatched rather than ranked in place.** The orchestrator has seen the whole session and is
@@ -356,9 +364,14 @@ argument `/sprint-retrospective` already accepts as its mechanism, applied one s
 orchestrator, which has seen the whole session and is therefore the context least able to see its own
 bias in a ranking."*
 
-**Why dispatching it cannot leak placement, which is the property that makes this safe.** It holds
+~~**Why dispatching it cannot leak placement, which is the property that makes this safe.** It holds
 `tools: []` — no `Bash`, no `Edit`, no dispatch — so it cannot assign a milestone, file an Issue or
-apply a label even if it tried. ~~And rule 10 denies `--milestone` to **every** non-empty `agent_type`
+apply a label even if it tried.~~ **Struck 2026-12-05 (#437, ADR-0052): it holds `Read, Grep, Glob,
+Bash` now, with a `shell-allowlist` of reads.** Kiro narrows that shell natively and Codex keeps it in a
+read-only sandbox, but **on Claude Code nothing narrows it, so there it CAN reach a milestone write, an
+Issue and a label, and only its brief says it does not.** The owner ruled *read-only* on #437, then the
+middle path for how it is held ([ruling](https://github.com/tedeuxx/mhw/issues/437#issuecomment-7445285588)). The paragraphs below are the record of the empty grant; their warning is now the
+current state. ~~And rule 10 denies `--milestone` to **every** non-empty `agent_type`
 regardless. Two independent layers, neither of which depends on the brief being obeyed.~~
 
 **STRUCK 2026-09-04 (#383): rules 10 and 11 are deleted, so there is ONE layer, not two.** Re-measured
@@ -366,8 +379,8 @@ against the head guard, same payloads, one per line:
 
 ```
 [scrum-master] gh issue edit 5 --repo o/r --milestone "s2"      -> NO decision from any layer
-[scrum-master] mhw milestone create "s2" --repo o/r              -> reachable if the profile held Bash
-[scrum-master] mhw milestone update 2  --repo o/r                -> reachable if the profile held Bash
+[scrum-master] gh api repos/o/r/milestones -X POST -f title=s2   -> reachable if the profile held Bash
+[scrum-master] gh api repos/o/r/milestones/2 -X PATCH -F description=@f -> reachable if the profile held Bash
 ```
 
 **The paragraph below already argued that the surviving layer is the one doing the work, and that
@@ -376,13 +389,21 @@ dispatch safe today is the FIRST layer — `tools: []`, so there is no `Bash` to
 second is a floor over one act, not a fence around the profile."* That is now the whole of it. **A
 subagent holding `Bash` reaches every spelling, because there is no rule left to name one and no
 permission layer reads inside a script.** So the warning it ended on is no longer about a future
-loosening — **it is the current state, and the only thing standing between this profile and a milestone
-write is its empty `tools:` line.** That line is declared explicitly rather than omitted for exactly
-this reason (#386: an absent `tools:` key inherits everything the parent holds).
+loosening — **it is the current state, and ~~the only thing standing between this profile and a milestone
+write is its empty `tools:` line~~ since #437 nothing mechanical stands between this profile and a
+milestone write on Claude Code: it holds `Bash`, and its brief's read-only list is the whole of the limit.** ~~That
+line is declared explicitly rather than omitted for exactly this reason~~ Its `tools:` line is still
+declared explicitly rather than omitted (#386: an absent `tools:` key inherits everything the parent
+holds, `Write` and `Edit` included).
 
-**What it is given:** the three classes from step 1, verbatim, ~~both repositories~~ every repository
+~~**What it is given:** the three classes from step 1, verbatim,~~ ~~both repositories~~ ~~every repository
 `loop-mode-repos` names (#522), with labels and
-`sp:N` where present. **What it returns:** a ranked eligible pool and its process findings, in its
+`sp:N` where present.~~ **Struck 2026-12-05 (#437). What it is given:** the repositories
+`loop-mode-repos` names, the iteration title and the second input's candidates; **it runs step 1's
+query itself, read-only, and derives the three classes.** On Codex it cannot (a read-only sandbox
+with no network, ADR-0052), so there the rite hands it step 1's raw query output, unedited. Step 1 stays the rite's own record in the
+planning artifact; a difference between the pool the rite assembled and the pool the profile read is a
+process finding, written in *What could not be assembled*, never reconciled silently. **What it returns:** a ranked eligible pool and its process findings, in its
 own `SELECTION-RECORD` shape.
 
 ### The ratified rules ORDER BETWEEN CLASSES AND NOT WITHIN ONE, and that has to be said here
@@ -597,15 +618,25 @@ violated completion condition. Say it in the artifact — *nothing admitted, no 
 here is the pool he ruled out* — and stop; the rulings are the product of that run.
 
 **4a · create the iteration, once per repository that has admitted items. The ordered body goes to a
-FILE first — `Write` it to the session scratchpad — and the file's PATH is what the command carries:**
+FILE first — `Write` it to the session scratchpad — and the file's PATH is what the command carries.**
+~~`mhw milestone create "<iteration>" --repo <owner>/<repo> --description-file <path>`~~ *(struck
+2026-11-24, mhw#593: `mhw milestone` left the CLI; the rite calls `gh api` itself, ADR-0048 of mhw)*.
+**List first, and stop on a duplicate title:**
 
 ```
-mhw milestone create "<iteration>" --repo <owner>/<repo> --description-file <path>
+gh api repos/<owner>/<repo>/milestones -X GET -f state=all -f per_page=100 --paginate --jq '.[].title'
+gh api repos/<owner>/<repo>/milestones -X POST -f title=<iteration> -F description=@<path>
 ```
 
-(`mhw milestone …` is the npm-installed command on `PATH`; in a checkout of mhw with no npm install,
-`./mhw milestone …` there runs the same route. It was ~~`python3 method/scripts/milestone-create.py`~~ until
-mhw#475, with the same arguments and output.)
+**Spell every milestone call this way: the endpoint first, the method after it.** That is the spelling
+the workstation's `gh api` rule set pre-authorises on Claude Code and Kiro; the same call spelled
+method first (`gh api -X POST repos/…`) is denied on Claude Code, because a deny beats an allow,
+forbidden on Codex, and asked on Kiro. On Codex no
+rule pre-authorises a milestone call (a prefix rule's token is exact, and the repository varies), so
+it reaches the approval prompt. `-F description=@<path>` makes `gh` read the file, so the body never
+travels as a shell argument. **Read the title list before the create, and if `<iteration>` is already
+there, do not create a second one: stop and say so.** The create prints the new milestone as JSON;
+its `number` is what a later read, update or close uses (4b admits by title).
 
 **The ordered body NEVER travels as a shell argument, and this is a production rule rather than a style
 one.** `/shell`'s `--body-file` rule has no per-case exception, and this flag is exactly that class.
@@ -630,41 +661,55 @@ Three things make it sharper here than the general shape:
   round): the update can repair it, but may overwrite an edit concurrent with its GET/PATCH interval**;
   file-only input remains the safe default.
 
-**The inline `--description <text>` form is REMOVED from the route, not left beside the file route.**
-Measured at head: ~~`python3 method/scripts/milestone-create.py "probe" --description "x"` → `unrecognized arguments:
---description`, exit 2~~ `mhw milestone create "probe" --description "x"` → `unrecognized argument:
---description`, exit 2 (mhw#475; its suite holds it). Keeping both would have fixed this caller and not the script — a later caller
-picks the convenient spelling, which is the whole reason `/shell`'s rule is written without exceptions.
+~~**The inline `--description <text>` form is REMOVED from the route, not left beside the file route.**
+Measured at head: `mhw milestone create "probe" --description "x"` → `unrecognized argument:
+--description`, exit 2 (mhw#475; its suite holds it).~~ *(Struck 2026-11-24, mhw#593: with the command
+gone, nothing refuses `-f description=<text>`; that the body goes only through `-F description=@<path>`
+is now an instruction.)* Keeping both spellings in use is how a later caller picks the convenient one,
+which is the whole reason `/shell`'s rule is written without exceptions.
 
 ~~**This still PROMPTS because `scripts/` matches no allow entry.**~~ **Struck 2026-09-29 (#537): the
 route uses the ~~already-allowlisted~~ `python3` interpreter ~~and runs without a prompt~~.** **Struck
 2026-11-02 (mhw#242): the workstation allow list does not grant `python3` as an interpreter, so whether
-this prompts is another settings layer's answer.** The script fails
-loudly if listing existing milestones fails, refuses a duplicate title and prints structured JSON.
+this prompts is another settings layer's answer.** ~~The script fails
+loudly if listing existing milestones fails, refuses a duplicate title and prints structured JSON.~~
+*(Struck 2026-11-24, mhw#593: there is no script; the duplicate-title refusal is the list-first step
+above, an instruction.)*
 
-**It works because a hole is open, and this rite repeats that rather than relying on the script's own
+~~**It works because a hole is open, and this rite repeats that rather than relying on the script's own
 header to say it.** Neither the settings matcher nor `permission-guard.sh` looks inside a script, which
-is the same blindness that makes `python3 -c "…gh api -X POST…"` reach the write API. **No document here
-may claim the raw-API route is closed.**
+is the same blindness that makes `python3 -c "…gh api -X POST…"` reach the write API.~~ *(Struck
+2026-11-24, mhw#593: the hole the route used is gone with the route; the call is a plain `gh api` that
+the permission layer sees, under the rule set the owner chose, ADR-0048 of mhw.)* **No document here
+may claim the raw-API route is closed**: a write spelled endpoint first to any other endpoint is asked,
+not denied, and under Claude Code's auto mode an ask is its classifier's decision, not a person's.
 
-**Where the milestone already exists**, read it by number, write the proposed ordered body and current
-description to separate scratchpad files, then run the best-effort stale-read check and update:
+**Where the milestone already exists**, read it by number, write the proposed ordered body to a
+scratchpad file, then update it under the **expect-before-update guard** (it was `--expect-file` of the
+deleted `mhw milestone update`; it is now an instruction, and nothing compares the two texts for you):
 
 ```
-mhw milestone read <number> --repo <owner>/<repo>
-mhw milestone update <number> --repo <owner>/<repo> \
-  --expect-file <prior-path> --description-file <new-path>
+gh api repos/<owner>/<repo>/milestones/<number> --jq .description
+gh api repos/<owner>/<repo>/milestones/<number> -X PATCH -F description=@<new-path>
 ```
+
+1. **Keep the description you composed against.** The first read, when you started composing, is the
+   expected prior text; keep it, word for word, in its own scratchpad file.
+2. **Read it again immediately before the PATCH and compare.** If the description now differs from the
+   expected prior text in any way, **do not update**: someone changed it while you composed. Stop, show
+   both texts, and recompose against the new one.
+3. **Say the prior text in your report** once the PATCH returns, as the old command printed it.
 
 ~~The update prints the prior description and refuses if `--expect-file` no longer matches, so a
 concurrent planning cannot be overwritten silently.~~ **Struck 2026-09-29 (#537, repair round): it
 refuses only when the GET already differs from `--expect-file`. GitHub's milestone PATCH has no
 documented conditional-write support, so a change after the GET can still be overwritten silently.
-Treat `--expect-file` as a best-effort preflight, never as a lock or CAS.**
+Treat `--expect-file` as a best-effort preflight, never as a lock or CAS.** The same holds of the guard
+above: a write landing between the second read and the PATCH is overwritten.
 
-**If 4a fails after the human has approved it, STOP. Do not enter 4b.** The script exits non-zero on a
-duplicate title, an unresolvable repository, invalid JSON and every `gh` failure, and prints structured
-JSON on success. **If the JSON is not printed, there is no milestone**, and
+**If 4a fails after the human has approved it, STOP. Do not enter 4b.** `gh api` exits non-zero on an
+unresolvable repository, a refused request and every other failure; the create prints the new
+milestone as JSON on success. **If that JSON is not printed, there is no milestone**, and
 4b would then issue N `gh issue edit --milestone` calls against a title that does not exist: N more
 prompts, N failures, and a half-executed planning whose artifact says a composition landed. Record the
 failure in step 5 and hand it back.
@@ -693,8 +738,10 @@ healthy pool. Nothing detects this.
 
 ## Step 5 — the artifact, and what it is standing in for
 
-**The orchestrator writes `docs/planning/<iteration>.md`** on a branch, and **it is the only durable
-record that this rite ran** — no `docs/selection/` file is written, per step 2.
+**The orchestrator writes `docs/planning/<iteration>.md`** on a branch, and ~~**it is the only durable
+record that this rite ran**~~ **it is the rite's report**; the line step 5a writes into the new
+milestone, linking it, is what session check 3 reads as the run *(struck 2026-12-05, mhw#598)* — no
+`docs/selection/` file is written, per step 2.
 
 **This rite costs a branch, a PR and a gate pass**, exactly as `/sprint-retrospective` says of itself.
 That is correct rather than regrettable — it is a `loop` diff and it is reviewed like one. Two things
@@ -703,7 +750,9 @@ follow that the retrospective does not have to face, and they are stated rather 
 - **The branch does not exist when the rite starts.** Planning precedes work by construction, so the
   branch is cut *for the artifact*, not found.
 - **The tracker writes in step 4 are LIVE and the artifact is not.** If the PR carrying this file is
-  rejected, the milestone and the N admissions stand and the only record that the rite ran does not.
+  rejected, the milestone and the N admissions stand and the ~~only~~ record that the rite ran does not
+  *(struck 2026-12-05, mhw#598: step 5a's milestone line stands with the milestone, and its link then
+  names a commit on a branch that never merged)*.
   **So write and commit the pool, the ranking, the proposed composition and the activation log BEFORE
   step 4 runs**, and append the confirmed composition, the pendency and the failures after. That does not make the writes reversible — nothing
   here does; `--remove-milestone` is the corrective act and it is the owner's — it makes them
@@ -758,7 +807,56 @@ Write it only after the whole composition is confirmed. Its stable sprint key ma
 repository/milestone numbers and counted Issues; matching milestone titles is insufficient. Preserve
 the commitment estimate and provenance. A boundary the owner did not set is `null`, never inferred
 from the first implementation timestamp or a milestone date. This artifact activates no observer:
-the acting contexts still prepare explicit events, and `mhw worklog` (until mhw#476 `method/scripts/worklog.py`) only reads retained files.
+the acting contexts still prepare explicit events, ~~and `mhw worklog` (until mhw#476 `method/scripts/worklog.py`) only reads retained files~~
+with the `worklog` skill. *(Struck at mhw#594: `mhw worklog` left the CLI, and with it the only reader
+of this file. Nothing computes a sprint report from it now; whether one is owed belongs to the reusable
+workflow, mhw#592.)*
+
+### Step 5a — record the run in the new iteration's milestone (mhw#598)
+
+**When the rite has finished, once `docs/planning/<iteration>.md` is committed and pushed, record the run in the iteration created in step 4a's milestone description.**
+This line is what proves the rite ran (owner, 2026-11-23: «Seção no milestone»), and session check 3 of
+`agents-configuration` reads it. The section is `## Rites ran`, one line per rite,
+`- sprint-planning <YYYY-MM-DD> <report link>`; a second run for the same iteration replaces this rite's line.
+Planning writes into the milestone it created, which it can only do after step 4a; if 4a failed,
+there is no milestone and no line, and step 4a's failure is already the report.
+Use today's UTC date and a link to the report at its commit
+(`https://github.com/<owner>/<repo>/blob/<commit>/<path>`), so the link survives the branch. Compose
+the new description from the current one:
+
+```
+# rite-record: sprint-planning
+gh api repos/<owner>/<repo>/milestones/<number> | jq -rs --arg rite sprint-planning --arg date <date> --arg link <report-link> '
+def lines: (.description // "") | gsub("\r"; "") | sub("\n+$"; "") | split("\n");
+def section_end: (map(test("^## ")) | index(true)) // length;
+if length != 1 or (.[0] | type != "object" or (has("number") | not))
+then error("rite record: the milestone read failed") else .[0] end
+| if ($rite | test("^(sprint-review|funnel-review|sprint-retrospective|sprint-planning)$") | not)
+  or ($date | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$") | not)
+  or ($link | test("^https://[^[:space:]]+$") | not)
+then error("rite record: a bad rite name, date or report link") else . end
+| lines as $ls
+| ("- " + $rite + " " + $date + " " + $link) as $row
+| ($ls | index("## Rites ran")) as $h
+| if $h == null then
+    (if ($ls | length) == 0 then [] else $ls + [""] end) + ["## Rites ran", $row]
+  else
+    ($ls[$h + 1:] | section_end) as $n
+    | $ls[:$h + 1]
+      + [$ls[$h + 1:$h + 1 + $n][] | select(. != "" and (startswith("- " + $rite + " ") | not))]
+      + [$row]
+      + (if $n < ($ls | length) - $h - 1 then [""] + $ls[$h + 1 + $n:] else [] end)
+  end
+| join("\n")'
+```
+
+It keeps the rest of the description and prints the new text; a failed read, a bad date or a bad link
+exits non-zero and prints nothing. `Write` that text to a scratchpad file, then update under the expect-before-update
+guard of `/sprint-planning` step 4a: keep the description the compose read, read it again
+(`gh api repos/<owner>/<repo>/milestones/<number> --jq .description`), and only if it is unchanged run
+`gh api repos/<owner>/<repo>/milestones/<number> -X PATCH -F description=@<path>`. If it changed,
+compose again. **If the update fails, say so in the rite's report to the owner**: until the line is
+written, session check 3 reads this rite as not having run. Nothing writes the line but this step.
 
 ## Step 6 — report the pendency the drain will refuse on, and do not resolve it
 
@@ -794,8 +892,10 @@ a known next act instead of a surprise at the drain's door.
   review.
 - ~~**It does not close an iteration.** No command available to this loop can read whether a milestone
   is open or closed; closing is a click in a browser.~~ **Struck 2026-09-29 (#537).** Read state with
-  `mhw milestone read`; after the closing rites, close with `mhw milestone close`. Neither act is
-  handed to the owner.
+  ~~`mhw milestone read`~~ `gh api repos/<owner>/<repo>/milestones/<number>` (its `state`,
+  `open_issues` and `closed_issues`); after the closing rites, close it ~~with `mhw milestone close`~~
+  only when that read says `open`, with `gh api repos/<owner>/<repo>/milestones/<number> -X PATCH -f
+  state=closed` (mhw#593). Neither act is handed to the owner.
 - **It does not judge the work.** Whether a slice is correct is `quality-assurance`'s, whether an order
   serves the owner's objective is `product-lead`'s.
 
@@ -806,8 +906,8 @@ a known next act instead of a surprise at the drain's door.
   mistyped iteration title, and a planning that composed three items out of thirty are
   indistinguishable from the tracker.
 - **Nothing observes that `scrum-master` was dispatched.** `dispatch-metrics-stop.sh` reads an Issue
-  number out of the branch name, and a planning branch need not carry one; the profile holds no tools,
-  so it leaves no other trace.
+  number out of the branch name, and a planning branch need not carry one; ~~the profile holds no tools,
+  so it leaves no other trace~~ its reads since #437 leave no trace in the tracker either.
 - **Nothing observes the ONE-ACTIVATION rule or the two-activation bound.** Both are disciplines,
   checkable by reading the artifact's activation log and by nothing else — and the log is written by
   the same context that would have broken the bound. **A rite that walked him through fifteen items
@@ -825,8 +925,11 @@ a known next act instead of a surprise at the drain's door.
 - **A milestone that already exists under a near-miss title.** `sprint-01` against `sprint-1` is two
   iterations that each read healthy, and the create route only refuses an exact duplicate **within one
   repository**.
-- **Whether the pool it was handed is the pool that exists.** `scrum-master` is shown a pool and cannot
-  query one, so a truncated assembly produces a confident ranking of the wrong set.
+- **Whether the pool it was handed is the pool that exists.** ~~`scrum-master` is shown a pool and cannot
+  query one, so a truncated assembly produces a confident ranking of the wrong set.~~ **Struck
+  2026-12-05 (#437): it queries the pool itself now, so a hand-made truncation no longer reaches it.** A
+  query of its own without `--limit 200`, or over a repository nobody named, still ranks the wrong set
+  confidently; its record names the queries it ran so that can be checked.
 - **AN ITEM CARRIED OVER FROM THE PREVIOUS ITERATION.** Step 1 assembles `milestone == null`, so an open
   item still carrying the last iteration's milestone is **invisible to this rite entirely** — not
   presented, not ruled on, and silently still in a closed iteration's contents. **The class is

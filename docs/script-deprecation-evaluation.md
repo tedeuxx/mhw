@@ -74,18 +74,18 @@ Measured by searching the tree for each script's name, test files and decision r
 | `mhw` | POSIX entry point: ~~checks for `python3`, then runs `global/workstation.py`~~ a Node file since #495 that runs `bin/mhw.js`, so it answers exactly as the npm `mhw`. | The owner; `outbound-scan.yml`; `bin/mhw.js` on macOS and Linux. | None. CC `/status`, Cx `/status` and K `/context show` report the session, not the workstation (documented). | The one door to install, status, check, scan, update and uninstall. | **keep** |
 | `bin/mhw.js` | The npm package's command: ~~runs `./mhw`~~ answers every command in Node (`src/cli.js`; install, update and uninstall since #495), ~~or runs `install.ps1` on Windows~~ on Windows too since #497. | npm, which links it onto `PATH`. | None. npm is a distribution channel, not an agent harness. | The npm install route ([ADR-0034](adr/0034-npm-distribution-from-github-by-tag.md)). | **keep** |
 | ~~`global/workstation.py`~~ `src/commands/lifecycle.js`, `install.js`, `update.js`, `uninstall.js` (Node since #495) | The logic behind `mhw`: install, ~~status (stamp, version key, drift),~~ ~~check,~~ ~~scan,~~ update, uninstall. Status is Node since #493 (`src/commands/status.js`, its readers in `src/lib/readers/`), check since #494 (`src/commands/check.js`), scan since #486, and install, update and uninstall since #495, when `workstation.py` was deleted. | `mhw`. | None. No agent harness compares installed configuration with a versioned source (assumed: no vendor documents one). | ~~Status, drift report and version key~~ Install, ~~check,~~ update and uninstall; the status view, drift report, version key and check are in the Node commands. | **keep** |
-| `bin/postinstall.js` (its decisions in `src/commands/postinstall.js` since #495) | npm postinstall: repairs a dangling global install from a git dependency, then prints one next-step line. | npm. | None. It works around an npm defect (cited: measured earlier on npm 11.13.0 under Issue #68, 2026-10-06, per the script's header; not re-run today), not an agent harness gap. | A broken global install on affected npm versions. | **keep as the exception** |
+| ~~`bin/postinstall.js` (its decisions in `src/commands/postinstall.js` since #495)~~ | ~~npm postinstall: repairs a dangling global install from a git dependency, then prints one next-step line.~~ | ~~npm.~~ | ~~None. It works around an npm defect (cited: measured earlier on npm 11.13.0 under Issue #68, 2026-10-06, per the script's header; not re-run today), not an agent harness gap.~~ | ~~A broken global install on affected npm versions.~~ | ~~**keep as the exception**~~ **removed** (#584): with no lifecycle script npm does not prepare the git dependency, so there is no link to repair |
 
 ### Rendering into each agent harness
 
 | Script | What it does | Called by | Native multi-harness replacement (evidence) | Lost if removed | Recommendation |
 | --- | --- | --- | --- | --- | --- |
 | ~~`global/install.sh`~~ `src/commands/install-user.js` (`mhw install-user`, Node since #503; the shell form is deleted) | Renders the brief, deny floor, hooks, overlay and other settings into each user layer, with owner-only backups. | `global/workstation.py`. | None. It writes the native carriers. No agent harness syncs user configuration from a versioned source (assumed). | Rendering, and so the whole source-to-machine contract. | **keep** |
-| ~~`global/install.ps1`~~ `src/commands/install-windows.js` (Node since #497; the PowerShell form is deleted) | The Windows form of the installer. | `bin/mhw.js` on Windows (`mhw install`, `check`, `status`). | None, as above. | The Windows route. | **keep** |
+| ~~`global/install.ps1`~~ ~~`src/commands/install-windows.js` (Node since #497; the PowerShell form is deleted)~~ | The Windows form of the installer. | ~~`bin/mhw.js` on Windows (`mhw install`, `check`, `status`).~~ | None, as above. | The Windows route. | ~~**keep**~~ **removed** by [#606](https://github.com/tedeuxx/mhw/issues/606) (ADR-0055): Windows runs `src/commands/install-user.js` under WSL or Git Bash |
 | ~~`global/install-managed.sh`~~ `src/commands/install-admin.js` (`mhw install-admin`, Node since #496; the shell form is deleted) | Installs the admin (managed) layer: the floor no lower layer can override. | `mhw install --admin`. | The managed-settings files it writes are the native target (CC, Cx documented; K cited: the README records it as read from the installed Kiro bundle, not documented by the vendor). Nothing produces them from the policy. | The non-overridable floor. | **keep** |
 | ~~`global/allow-list.sh`~~ `src/render/allow-list.js` (Node since #490) | Merges the pre-authorisation allow list and removes retired allow entries. | `install.sh`. | The allow list is a native setting (CC documented). Nothing writes it from the policy. | The managed allow list. | **keep** |
 | ~~`global/private_copy.py`~~ `src/lib/private-copy.js` (Node since #484; the Python form is deleted) | Shared helper: every backup of an agent harness configuration is owner-only (0600). | ~~`kiro_permissions.py`, `mcp_render.py`, `model_defaults.py`~~ (all Node since #482, #484 and #481); a shell form in `install.sh` (~~also used by `allow-list.sh`~~; the Node allow-list step uses `src/lib/private-copy.js` since #490); a PowerShell form (`Copy-Private`) in `install.ps1`. | Not applicable: a helper of other scripts. | Owner-only backups, which can hold configuration values. | **keep** |
-| `global/profile/profile.py` (since #479: `mhw profile`, `src/commands/profile.js`) | Renders the owner overlay (language, decision tone, limits) into the brief. | `install.sh`, `install.ps1`, CI. | None. The brief is a native carrier; nothing renders a profile into it. | The owner overlay. | **keep** |
+| `global/profile/profile.py` (since #479: ~~`mhw profile`~~ `src/commands/profile.js`, run inside `mhw install` since #596) | Renders the owner overlay (language, decision tone, limits) into the brief. | `install.sh`, `install.ps1`, CI. | None. The brief is a native carrier; nothing renders a profile into it. | The owner overlay. | **keep** |
 | `global/kiro/kiro_permissions.py` (since #482: `src/render/kiro-permissions.js`, its reader `src/lib/yaml-subset.js`) | Merges the deny floor into Kiro `permissions.yaml` and the Kiro admin file. | `install.sh`, `install.ps1`, `install-managed.sh`. | The target file is native (K documented). Nothing produces it from the floor. | The Kiro floor. | **keep** |
 | `global/models/model_defaults.py` | Pins each agent harness's model and effort, reports old to new, restores on uninstall. | `install.sh`, `install.ps1`. | The keys are native in all three (documented). Nothing sets them from policy. | Uniform session-start defaults and their restore. | **keep** |
 | `global/method/method_render.py` | Renders `method/` into native agents, skills, commands and steering~~, and installs the method scripts~~. Node since #489 (`src/render/method.js`), which installs no script: the rites run `mhw` commands. | `install.sh`, `install.ps1`. | A plugin, marketplace or Powers package is the native distribution (documented). [ADR-0032](adr/0032-this-repository-is-the-single-source-of-the-working-method.md) replaced the plugin with this renderer. | The method's only install route. | **keep** |
@@ -96,12 +96,12 @@ Measured by searching the tree for each script's name, test files and decision r
 | --- | --- | --- | --- | --- | --- |
 | ~~`global/mcp/mcp_render.py`~~ `mhw mcp render`, `src/render/mcp.js` (Node since #484) | Renders the policy MCP servers into each agent harness, checking credential names. | `install.sh`, `workstation.py`. | Each agent harness's MCP configuration is the native target (documented). No cross-harness sync from one source (assumed). | One MCP definition for all agent harnesses ([ADR-0017](adr/0017-single-source-mcp-with-secret-indirection.md)). | **keep** |
 | ~~`global/mcp/mcp_active.py`~~ `src/commands/mcp-active.js` (Node since #485) | Turns off every MCP server outside the declared active set, through each agent harness's own switch. | `mhw mcp render --active` on every install, check and uninstall (it runs this file with python3 until #485, and this file reaches the renderer through `src/render/mcp.js --lib`). | It writes the native switches: Cx `enabled = false`, CC `deniedMcpServers`, K `"disabled": true` (per the script; documented). The Claude desktop app has no per-server switch. | The active set ([ADR-0041](adr/0041-mcp-active-set-native-switch-off-per-harness.md)). | **keep** |
-| ~~`global/mcp/mcp_connect.py`~~ `src/commands/mcp-connect.js` (Node since #485) | Opt-in probe: starts each active server as each agent harness would and reports whether it answers, never printing a value. | `mhw status --mcp-connect`. | Partial. CC `claude mcp list` reports server health (documented). K lists loaded servers with `/mcp` (documented). Cx `codex mcp list` lists configuration; a health check is not documented (assumed absent). | One uniform, value-free check across all three; the "needs login" distinction. | **keep as the exception** (gap: Cx) |
+| ~~`global/mcp/mcp_connect.py`~~ `src/commands/mcp-connect.js` (Node since #485) | Opt-in probe: starts each active server as each agent harness would and reports whether it answers, never printing a value. | ~~`mhw status --mcp-connect`~~ `mhw mcp check` (since v11, #595). | Partial. CC `claude mcp list` reports server health (documented). K lists loaded servers with `/mcp` (documented). Cx `codex mcp list` lists configuration; a health check is not documented (assumed absent). | One uniform, value-free check across all three; the "needs login" distinction. | **keep as the exception** (gap: Cx) |
 | ~~`global/mcp/mcp-launch.sh`~~ `mhw mcp launch` (Node since #483) | Starts an MCP server with its secret read from the keychain. | MCP configuration rendered by `mhw mcp render`; `mcp_connect.py`. | MCP configuration expands environment variables (CC documented; Cx and K assumed). That reads the process environment, not the keychain. | Secrets never at rest in configuration or the shell environment. | **keep as the exception** (no native keychain read) |
 | `global/chrome_debugging.py` | Sets Chrome's remote-debugging preference so the `chrome-devtools` server can attach, only when Chrome is not running. | `install.sh`, `workstation.py`. | None in any agent harness: it is a browser preference. The alternative is the owner's own click at `chrome://inspect`, which the owner chose to automate (#224). | The automatic setup the owner asked for. | **keep as the exception** |
 
 *Amended 2026-11-19 ([#480](https://github.com/tedeuxx/mhw/issues/480)): `chrome_debugging.py` was
-moved, not removed: it is `mhw chrome-debugging` in Node (`src/render/chrome-debugging.js`), with the same
+moved, not removed: it is ~~`mhw chrome-debugging`~~ (no command since #596: `mhw install-user` runs it in process) in Node (`src/render/chrome-debugging.js`), with the same
 output and the same written file, byte for byte, and the Python file and its suite are deleted.
 `install.sh` and `workstation.py`'s status read spawn it. The rows stay as this evaluation read them.*
 
@@ -145,10 +145,37 @@ were kept and then moved, not removed: they are `mhw worklog` and `mhw launch-li
 (`src/commands/worklog.js`, `src/commands/launch-line.js`), with the same output, and the Python files
 are deleted, `confine.py` with them (its last importers). The rows stay as this evaluation read them.*
 
+*Amended 2026-11-24 ([#594](https://github.com/tedeuxx/mhw/issues/594)): `mhw worklog` left the CLI
+(CLI native baseline PRD, section 5) and `src/commands/worklog.js` is deleted. The method's `worklog`
+skill reads each agent harness's own session log and posts the event; the contract stays
+`method/scripts/worklog-contract/event.schema.json`. The rows stay as this evaluation read them.*
+
+*Amended 2026-11-24 ([#599](https://github.com/tedeuxx/mhw/issues/599)): `mhw launch-line` and
+`mhw funnel-review` left the CLI (CLI native baseline PRD, section 5); `src/commands/launch-line.js` and
+`src/commands/funnel-review.js` are deleted, with the S07 goldens, the funnel-review fixtures and its
+store contract. `/handoff` writes the launch command itself (or names the harness's native resume) and
+`/funnel-review` writes the report, each figure citing its source line. The rows stay as this
+evaluation read them.*
+
+*Amended 2026-11-24 ([#593](https://github.com/tedeuxx/mhw/issues/593)): `mhw milestone` left the CLI
+(CLI native baseline PRD, section 5) and `src/commands/milestone.js` is deleted. The method skills call
+`gh api` against the milestones endpoint; by the owner's decision the floor's `gh api` write prefixes
+left `global/deny-floor.conf` and the workstation renders its own `gh api` rule set
+([ADR-0048](adr/0048-the-baseline-renders-the-gh-api-rules.md)). The rows and the measurement list
+below stay as this evaluation read them.*
+
+*Amended 2026-12-09 ([#625](https://github.com/tedeuxx/mhw/issues/625)): the GitHub MCP server the
+milestone rows below name as a possible carrier is not a route. By the owner's rule
+([ADR-0060](adr/0060-one-tool-per-capability-github-through-gh-only.md)) GitHub goes only through `gh`,
+and that server leaves the active set. The rows stay as this evaluation read them.*
+
 *Amended 2026-11-19 ([#477](https://github.com/tedeuxx/mhw/issues/477)): `rite-cadence.py`, kept as the
 exception below, was moved, not removed: it is `mhw rite-cadence` in Node
 (`src/commands/rite-cadence.js`), with the same output, and the Python file and its suite are deleted.
 The row stays as this evaluation read it.*
+*Amended 2026-12-05 ([#598](https://github.com/tedeuxx/mhw/issues/598)): `mhw rite-cadence` left the
+CLI too. Each rite's skill writes a dated line into its iteration's milestone, and session check 3
+reads those lines with `gh api` (CLI native baseline PRD, section 5).*
 *Amended 2026-11-19 ([#478](https://github.com/tedeuxx/mhw/issues/478)): `funnel-review.sh` was kept and
 then moved, not removed: it is `mhw funnel-review` in Node (`src/commands/funnel-review.js`), with the same
 output (the usage line names `mhw funnel-review`, and `-h`/`--help` print it), and the shell script and its
@@ -208,7 +235,7 @@ carrier. The change to watch for:
 
 | Script | What would make it replaceable |
 | --- | --- |
-| `bin/postinstall.js` | npm fixes the dangling global install from a git dependency. |
+| ~~`bin/postinstall.js`~~ | ~~npm fixes the dangling global install from a git dependency.~~ Removed by #584: mhw has no lifecycle script, so the defect is not reached. |
 | ~~`mcp_connect.py`~~ `mcp-connect.js` | Codex gains a native MCP health check, so all three report health. |
 | ~~`mcp-launch.sh`~~ `mhw mcp launch` | MCP configuration reads a secret from the OS keychain natively, on all three. |
 | `chrome_debugging.py` | The `chrome-devtools` server no longer needs the preference, or the owner prefers his own click. |
@@ -217,7 +244,7 @@ carrier. The change to watch for:
 | ~~`merge_authority.py`~~ `src/lib/merge-authority.js` | An agent harness that validates a project brief against a declared schema or a skill's contract. |
 | `delivery.js` | A forge rule that requires a verdict pinned to the head before merge. |
 | `method_issue_sync.py` (since #500: `method-issue-sync.js`) | A CI agent allow list that can limit writes to one Issue. |
-| Milestone family | A `gh milestone` subcommand, or a GitHub MCP server the deny floor can see (see hypothesis 1). |
+| Milestone family | A `gh milestone` subcommand~~, or a GitHub MCP server the deny floor can see (see hypothesis 1)~~ *(struck 2026-12-09, [ADR-0060](adr/0060-one-tool-per-capability-github-through-gh-only.md): GitHub only through `gh`; hypothesis 1 is closed)*. |
 | `worklog.py`, `rite-cadence.py`, `funnel-review.sh`, `launch-line.py` | No native mechanism is in view; these compute results the model would otherwise generate. |
 
 ## Not checked
@@ -228,6 +255,11 @@ carrier. The change to watch for:
   put GitHub writes on a channel the prefix deny floor does not see: the floor denies `gh api` write
   methods by prefix, and an MCP tool call is not a shell command. This would remove a control silently.
   To settle it: list that server's tools, then probe one deny per agent harness.
+  *Closed 2026-12-09 ([#625](https://github.com/tedeuxx/mhw/issues/625),
+  [ADR-0060](adr/0060-one-tool-per-capability-github-through-gh-only.md)): by the owner's rule, GitHub
+  goes only through `gh`, and the GitHub MCP server leaves the active set. Milestone writes take the
+  `gh api` route (ADR-0048), never an MCP server, so the question decides nothing. It was closed by that
+  decision, not settled by a probe: the server's tools were not listed and no deny was probed.*
 - **Hypothesis 2, carried from the first pass.** `git log -S'<marker>'` cannot replace
   `rite-cadence.py`, because `-S` matches a marker added or removed. To settle it: run it against the
   `rite-cadence.test.py` fixtures.

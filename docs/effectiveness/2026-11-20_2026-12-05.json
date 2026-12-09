@@ -1,0 +1,203 @@
+{
+  "schema": "mhw-effectiveness-aggregate:v1",
+  "source": {
+    "schema": "mhw-effectiveness-report:v1",
+    "repo": "tedeuxx/mhw",
+    "window": {
+      "since": "2026-11-20",
+      "until": "2026-12-05"
+    },
+    "git": {
+      "commit": "d1b840ddd40398a5cc2aa9aca86beb8db81c95d9"
+    }
+  },
+  "metrics": {
+    "gate": {
+      "source": "gate-marker",
+      "class": "model-cross-context"
+    },
+    "lens": {
+      "source": "lens-marker",
+      "class": "model-cross-context"
+    },
+    "ceiling_h": {
+      "source": "gate-or-lens-marker",
+      "class": "model-cross-context"
+    },
+    "merge_reverts": {
+      "source": "git",
+      "class": "objective"
+    },
+    "reopened": {
+      "source": "unavailable",
+      "class": "objective"
+    },
+    "owner_authorizations": {
+      "source": "owner-comment",
+      "class": "human"
+    },
+    "usage": {
+      "source": "worklog-usage",
+      "class": "self-reported"
+    },
+    "issues": {
+      "source": "tracker-state",
+      "class": "objective"
+    }
+  },
+  "not_counted": [
+    "firewall_interventions"
+  ],
+  "pull_requests": {
+    "count": 64,
+    "numbers": [
+      516,
+      518,
+      519,
+      520,
+      521,
+      525,
+      526,
+      527,
+      528,
+      529,
+      530,
+      533,
+      534,
+      535,
+      536,
+      537,
+      538,
+      539,
+      540,
+      541,
+      542,
+      543,
+      544,
+      545,
+      546,
+      547,
+      548,
+      549,
+      557,
+      558,
+      559,
+      560,
+      562,
+      572,
+      573,
+      575,
+      585,
+      586,
+      602,
+      603,
+      604,
+      605,
+      608,
+      610,
+      611,
+      612,
+      613,
+      614,
+      615,
+      616,
+      617,
+      618,
+      619,
+      629,
+      630,
+      631,
+      632,
+      633,
+      634,
+      636,
+      637,
+      638,
+      639,
+      640
+    ]
+  },
+  "gate": {
+    "rounds": 89,
+    "prs_without_round": 0,
+    "rounds_per_pr_median": 1,
+    "rounds_per_pr_max": 4,
+    "literals": {
+      "APPROVE-AND-MERGE": 72,
+      "APPROVE-PENDING-HUMAN": 2,
+      "APPROVE-EXECUTOR-BLOCKED": 0,
+      "REQUEST-CHANGES": 15,
+      "APPROVE-AND-MERGE-BOUNDARY": 0,
+      "OTHER": 0,
+      "MALFORMED": 0
+    },
+    "reversals": 15,
+    "prs_with_reversal": 12
+  },
+  "lens": {
+    "rounds": 114,
+    "prs_with_round": 50,
+    "states": {
+      "CLOSED": 95,
+      "OPEN": 19,
+      "MALFORMED": 0
+    }
+  },
+  "ceiling_h": {
+    "known": 64,
+    "median": 2.47,
+    "max": 318.9
+  },
+  "merge_reverts": {
+    "total": 0,
+    "prs_reverted": 0,
+    "unknown": 0
+  },
+  "reopened": {
+    "known": 0,
+    "unknown": 61,
+    "source": "unavailable"
+  },
+  "owner_authorizations": {
+    "urls": 27,
+    "prs_with_authorization": 18,
+    "unrecognised": 0
+  },
+  "usage": {
+    "records": 0,
+    "native": 0,
+    "tokens_input": null,
+    "tokens_output": null,
+    "credits": null,
+    "coverage": {
+      "complete": 0,
+      "partial": 0,
+      "none": 64
+    }
+  },
+  "issues": {
+    "count": 61,
+    "closed_in_window": 41,
+    "unreadable": 0,
+    "closed_state_reasons": {
+      "COMPLETED": 38,
+      "NOT_PLANNED": 2,
+      "REOPENED": 0,
+      "DUPLICATE": 1,
+      "OTHER": 0,
+      "NONE": 0
+    },
+    "usage": {
+      "records": 0,
+      "native": 0,
+      "tokens_input": null,
+      "tokens_output": null,
+      "credits": null,
+      "coverage": {
+        "complete": 0,
+        "partial": 0,
+        "none": 61
+      }
+    }
+  }
+}

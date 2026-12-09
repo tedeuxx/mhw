@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { readGolden, writeGolden, UPDATE } from '../helpers/golden.js';
 import { throwawayHome, which } from '../helpers/home.js';
-import { copyWorkingTree, snapshotTree } from '../helpers/parity.js';
+import { copyRecordedTree, snapshotTree } from '../helpers/parity.js';
 import { goldenName, differences as diffsOf, baseTree } from '../helpers/mcp-golden.js';
 import { CASES, STUB_GH } from './cases.js';
 
@@ -42,7 +42,7 @@ after(() => h.cleanup());
 
 /** Why the cases cannot run here, or ''. */
 function missing() {
-  if (!POSIX) return 'POSIX only: on Windows mhw status is mhw install-windows --check (#497)';
+  if (!POSIX) return 'POSIX only: the throwaway trees of this suite are POSIX; Windows (WSL or Git Bash since #606) is measured by the Git Bash leg of the windows job';
   for (const t of TOOLS) if (!which(t)) return t + ' is not on PATH';
   return '';
 }
@@ -59,7 +59,7 @@ function archive(tree, describe) {
  */
 function prepare(from, label) {
   const tree = path.join(fs.mkdtempSync(path.join(h.dir, label + '-')), 'tree');
-  if (from === ROOT) copyWorkingTree(ROOT, tree);
+  if (from === ROOT) copyRecordedTree(ROOT, tree);
   else fs.cpSync(from, tree, { recursive: true, verbatimSymlinks: true });
   archive(tree, 'v3.1.0');
   fs.mkdirSync(path.join(tree, '.git'));
@@ -100,6 +100,8 @@ function play(c, tree, o = {}) {
   const root = path.join(base, 'root');
   const tmp = path.join(base, 'tmp');
   for (const d of [home, root, tmp]) fs.mkdirSync(d);
+  // A machine that carries Codex and Kiro (#580: install configures only the harnesses it finds).
+  for (const d of ['.codex', '.kiro']) fs.mkdirSync(path.join(home, d));
   const w = { home, root, dir: base, tree };
   const bin = binDir(base, c.stubs || {});
   c.setup?.(w);

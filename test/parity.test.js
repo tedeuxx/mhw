@@ -113,7 +113,10 @@ test('live: the head matches the base revision run on its own throwaway HOMEs', 
   try {
     // An entry with whenBaseHas applies only while the base tree still holds that file, so it expires on
     // its own once the change that needed it has merged (#475).
-    const live = expected.filter((/** @type {{ whenBaseHas?: string }} */ e) => !e.whenBaseHas || fs.existsSync(path.join(base, e.whenBaseHas)));
+    // whenBaseLacks (#588) is the mirror: it applies only while the base does not hold that file yet, so it
+    // expires once the change that added it has merged.
+    const live = expected.filter((/** @type {{ whenBaseHas?: string, whenBaseLacks?: string }} */ e) => (!e.whenBaseHas || fs.existsSync(path.join(base, e.whenBaseHas)))
+      && (!e.whenBaseLacks || !fs.existsSync(path.join(base, e.whenBaseLacks))));
     const diffs = [];
     for (const c of cases) {
       const original = transcript(base, c);
@@ -131,9 +134,9 @@ test('live: the head matches the base revision run on its own throwaway HOMEs', 
 });
 
 // The status case is retired since S27 (#497): it ran install.ps1 -Check, which is gone, so what follows the
-// two lines is now mhw install-windows --check (test/install/windows.test.js). The two lines are still the
-// first two.
-test('the expected difference is real: status prints a NODE line and, since S16 (#487), a PASTE line first', () => {
+// NODE line was mhw install-windows --check until #606 (ADR-0055), and is the status view itself since. The PASTE line S16 (#487) added
+// after it left with the paste wrapper (#590).
+test('the expected difference is real: status prints a NODE line first, and no PASTE line since #590', () => {
   const c = spec.cases.find((/** @type {{ name: string }} */ x) => x.name === 'windows-status-relative-powershell');
   assert.ok(c);
   const head = transcript(HEAD, c);
@@ -141,5 +144,5 @@ test('the expected difference is real: status prints a NODE line and, since S16 
   assert.equal(golden.stdout, '');
   const lines = head.stdout.split('\n');
   assert.match(lines[0], /^NODE    /);
-  assert.match(lines[1], /^PASTE   /);
+  assert.ok(!lines.some((l) => l.startsWith('PASTE')), head.stdout);
 });

@@ -25,7 +25,9 @@
 //   glob <words>*   shell              "<words>*"   as written
 //   file <path>     fs_read, fs_write  "<path>"     (a leading ~/ is the home directory)
 // A pattern is present when some deny rule of that exact capability, with no exclude list, lists it. The
-// missing patterns are appended as new deny rules, one per capability. Nothing is ever removed on install.
+// missing patterns are appended as new deny rules, one per capability. On install nothing of the owner's is
+// ever removed; a pattern that left the floor is taken out of a rule mhw recorded as its own (#593: the
+// gh api write entries left the floor, and an upgraded file must equal it), and such a rule left empty goes.
 //
 // Merge, never clobber. The file is read with the strict reader of src/lib/yaml-subset.js, never a
 // general YAML library: anything outside Kiro's schema subset, or a file Kiro itself would reject, is
@@ -65,6 +67,7 @@ import { loads, dumps, pyRepr, isPyWs, isDict, JsonDecodeError } from '../lib/py
 import { privateCopy } from '../lib/private-copy.js';
 import { realpathLoose } from '../lib/confine.js';
 import { NAME, MARKER_ID } from '../lib/marker.js';
+import { journaled } from '../lib/journal.js';
 
 export { Refuse };
 export const BACKUP = '.pmhwc-backup';
@@ -425,9 +428,15 @@ function mkdirs(dir, mode = 0o777) {
  * Kiro creates it; an existing file keeps its mode. The temporary file has a random name and is created
  * exclusively in the same directory, so a link planted at a predictable name cannot redirect the write.
  * Text is written as Python's text mode writes it: "\n" becomes "\r\n" on Windows.
+ * Recorded in the install's write journal when there is one (#550).
  * @param {string} p @param {string} text @param {Ctx} ctx
  */
 export function write(p, text, ctx) {
+  journaled('write', p, () => writeThrough(p, text, ctx));
+}
+
+/** write()'s body. @param {string} p @param {string} text @param {Ctx} ctx */
+function writeThrough(p, text, ctx) {
   const real = realpath(p, ctx);
   let mode = 0o600;
   if (exists(real)) mode = fs.statSync(real).mode & 0o7777;
@@ -827,8 +836,32 @@ export function run(mode, stamp, want, floorFrom, ctx) {
       ctx.ops.writeOwned(kept, rec.created, stamp, ctx);
     }
   }
+  // #593: a pattern that left the floor leaves the rule mhw recorded as its own (only that rule, matched
+  // exactly as uninstall matches it); a rule left with no pattern goes whole, never kept empty.
+  let pruned = 0;
+  if (kept.length) {
+    const found = matchEntries(doc.rules, kept);
+    const drop = new Set();
+    const rules = doc.rules.map((r) => ({ ...r }));
+    /** @type {Entry[]} */
+    const next = [];
+    kept.forEach((entry, k) => {
+      const i = /** @type {number} */ (found[k]);
+      const match = entry.match.filter((x) => want[entry.capability].includes(x));
+      pruned += entry.match.length - match.length;
+      if (!match.length) drop.add(i);
+      else {
+        if (match.length !== entry.match.length) rules[i] = { ...rules[i], match: [...match] };
+        next.push({ capability: entry.capability, match });
+      }
+    });
+    if (pruned) {
+      doc = { rules: rules.filter((_, i) => !drop.has(i)), policies: doc.policies };
+      kept = next;
+    }
+  }
   const have = text === null ? 'none' : stampOf(text);
-  if (text !== null && nMiss === 0 && have === stamp) {
+  if (text !== null && nMiss === 0 && !pruned && have === stamp) {
     say('OK      ' + p + ' (all ' + nWant + ' deny-floor patterns present; ' + stamp + ')');
     return 0;
   }
@@ -855,11 +888,12 @@ export function run(mode, stamp, want, floorFrom, ctx) {
   const created = rec ? rec.created : text === null;
   const appended = [...kept, ...CAPS.filter((c) => miss[c].length).map((c) => ({ capability: c, match: [...miss[c]] }))];
   const backup = p + BACKUP;
-  if (text !== null) privateCopy(realpath(p, ctx), backup);
+  if (text !== null) journaled('backup', backup, () => privateCopy(realpath(p, ctx), backup));
   ctx.appended = nMiss;
   ctx.ops.write(p, newText, ctx);
   ctx.ops.writeOwned(appended, created, stamp, ctx);
   if (text === null) say('MERGED  ' + p + ' (new file; ' + nWant + ' deny-floor patterns)');
+  else if (nMiss === 0 && pruned) say('MERGED  ' + p + ' (' + pruned + ' pattern(s) mhw had added and the floor no longer lists removed, every rule of yours kept; previous version kept as ' + backup + ')');
   else if (nMiss === 0) say('RESTAMPED ' + p + ' (' + stamp + '; previous version kept as ' + backup + ')');
   else say('MERGED  ' + p + ' (' + nMiss + ' deny-floor pattern(s) added, every rule of yours kept; previous version kept as ' + backup + ')');
   return 0;

@@ -3,31 +3,33 @@
 //
 //   mhw status [--verbose]              the status view
 //   mhw status --summary                the session-start runtime summary an agent harness relays (#80)
-//   mhw status --mcp-connect[=SECONDS]  also start each MCP active-set server and say whether it answers
-//                                       (opt-in: it starts processes; exit 1 when one fails; #219)
+//   (The MCP connection test, --mcp-connect until v11, is `mhw mcp check` since #595: status starts no process.)
 //   Options: --overlay=DIR|none, --project=DIR (default: the git root of the current directory).
 //
 // Read-only. It runs `mhw install-user --check` (global/install.sh until #503) and, when an admin layer of ours is on disk,
 // `mhw install-admin --check` on this node (global/install-managed.sh until #496), and summarises their lines; it renders nothing
 // itself. The validated --overlay reaches the installers through WORKSTATION_OVERLAY, never their argv.
 // git, gh and the agent harness CLIs are the first on PATH, run by absolute path (src/lib/onpath.js).
-// Status never fails on what it reads: exit 0, 2 on a usage error, 1 when --mcp-connect finds a failure.
-// macOS and Linux; on Windows `mhw status` is `mhw install-windows --check` after its NODE and PASTE lines (src/cli.js, #497). node: modules only.
+// Status never fails on what it reads: exit 0, 2 on a usage error.
+// One route on every OS since #606 (ADR-0055): Windows runs it under WSL or Git Bash (`mhw install-windows --check`
+// after the NODE line until then). node: modules only.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NAME, KEY_FILE, MARKER, inHome, codexHome, managedRoot, isFile, readText, runLines, resolvePath, homeOf,
-  splitlines, readJson, get, pathlibJoin } from '../lib/readers/common.js';
+  readJson, get, pathlibJoin } from '../lib/readers/common.js';
 import { keyVerdict, readKey, mismatchLine } from '../lib/readers/version-key.js';
 import { adminDropin, adminState, adminInstalled, adminPresent, adminStamp, adminReport, issues, leadingWord } from '../lib/readers/admin.js';
 import { readHooks, hooksText, hookNodeText, termListsState } from '../lib/readers/hooks.js';
 import { readSettings, enabledPlugins, methodState, permissionsText, unreadSources, METHOD_PLUGIN } from '../lib/readers/settings.js';
 import { workspace } from '../lib/readers/workspace.js';
 import { harnessVersions, runtime } from '../lib/readers/host.js';
+import { remote, adminSupported, NO_ADMIN_HERE } from '../lib/environment.js';
 import * as ownerActions from '../lib/readers/owner-actions.js';
+import { workspaceFindings as baseUrlFindings } from '../lib/base-url.js';
 import { statusText as chromeStatus, systemName } from '../render/chrome-debugging.js';
-import { runAbsolute } from '../lib/run.js';
 import { cmpStr, isPyWs } from '../lib/py.js';
+import { incompleteRun } from '../lib/journal.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export { MARKER };
@@ -43,8 +45,10 @@ export { MARKER };
  *   runtime: string, admin_state?: string, admin_code?: number, settings?: Setting[], permissions?: string,
  *   method?: { installed: boolean | null, duplicate: string[], unread?: string }, npm?: string[], chrome_debugging?: string | null,
  *   unread?: import('../lib/readers/settings.js').Unread[],
- *   owner_actions?: string, hook_node?: string, terms?: [boolean, string] }} Facts
- *   hook_node, terms: #488 (the prompt hook's node, and the term lists the salt file does not cover)
+ *   owner_actions?: string, hook_node?: string, terms?: [boolean, string], base_url?: string[],
+ *   install_run?: ReturnType<typeof incompleteRun> }} Facts
+ *   install_run: #550, the newest `mhw install` run when its write journal says it stopped part-way
+ *   hook_node, terms: #488 (the prompt hook's node); terms since #589: what an earlier install left of the term lists
  */
 
 /** An npm install of this repository (Issue #68, ADR-0034): package.json present, no .git. @param {string} root */
@@ -60,8 +64,9 @@ export function npmPackage(root = ROOT) {
 export function wordsOf(root = ROOT) {
   const npm = npmPackage(root);
   const cmd = npm ? 'mhw' : './mhw';
+  // #606 (lens B6 on PR #650): no admin layer to install on a Windows node, so no password to ask for.
   return { npm, cmd, fix: cmd + ' install', source: npm ? 'this package' : 'this checkout',
-    adminNext: 'next: ' + cmd + ' install (it asks for your administrator password once)' };
+    adminNext: adminSupported() ? 'next: ' + cmd + ' install (it asks for your administrator password once)' : NO_ADMIN_HERE };
 }
 
 let W = wordsOf();
@@ -229,41 +234,6 @@ export function activeLine(line) {
 }
 
 /**
- * The connection check's own lines, under one heading; its tag and its word are dropped. Untagged lines
- * (a refusal) are not shown: the exit code is, with where to read the reason.
- * @param {string[]} lines
- * @param {number} code
- */
-export function mcpConnectLines(lines, code = 0) {
-  /** @type {string[]} */
-  let out = [];
-  for (const line of lines) {
-    if (line.endsWith(' (MCP connect)')) {
-      const t = line.slice(0, -' (MCP connect)'.length);
-      out.push(splitFirstWord(t));
-    }
-  }
-  if (!out.length) out = ['no result (exit ' + code + '); run mhw mcp render --active --mode=connect for the reason'];
-  return ['  mcp connect      ' + out[0], ...out.slice(1).map((x) => MCP_INDENT + x)];
-}
-
-/**
- * str.split(None, 1)[-1]: what follows the first word and the whitespace after it, or the word itself
- * when it is the only one ('' where Python raised IndexError on a line of whitespace only).
- * @param {string} t
- */
-function splitFirstWord(t) {
-  const cps = Array.from(t);
-  let i = 0;
-  while (i < cps.length && isPyWs(cps[i])) i++;
-  const start = i;
-  while (i < cps.length && !isPyWs(cps[i])) i++;
-  const word = cps.slice(start, i).join('');
-  while (i < cps.length && isPyWs(cps[i])) i++;
-  return i < cps.length ? cps.slice(i).join('') : word;
-}
-
-/**
  * [value, layer] of the lowest layer that sets the key (workspace beats user), or null.
  * @param {Setting[]} settings @param {string} harness @param {string} key
  * @returns {[string, string] | null}
@@ -313,7 +283,8 @@ export function modelsText(f) {
   const override = overridden.length ? '; overridden by the workspace: ' + overridden.join(', ') : '';
   const lines = (f.user_lines || []).filter((l) => l.includes(MODELS_TAG));
   if (!lines.length) return values + '; policy: none (no model-defaults.json in the overlay)' + override;
-  const differ = lines.filter((l) => !l.startsWith('OK'));
+  // A harness install found absent is a SKIP line (Issue #580): nothing is pending for it.
+  const differ = lines.filter((l) => !l.startsWith('OK') && !l.startsWith('SKIP'));
   if (!differ.length) return values + '; policy: ' + (overridden.length ? 'user layer matches' : 'matches') + override;
   // Issue #145: install writes the pinned value whatever the key holds, so a differing harness is a
   // pending write for `mhw install`, never a value of the owner's held back from it.
@@ -344,7 +315,7 @@ const DRIFT_CATEGORIES = /** @type {Array<[string, string[]]>} */ ([
   ['paste wrapper', ['paste']],
   ['allow list', ['allow list', 'permissions.allow', 'allow-list']],
   ['deny floor', ['deny-floor', 'deny floor', '/.claude/settings.json', 'permissions.yaml', 'managed-settings', 'requirements.toml']],
-  ['hooks', ['hooks.json', 'clipboard', 'hook']],
+  ['hooks', ['hooks.json', 'clipboard', 'hook', 'pattern-check']], // pattern-check: the fixed-pattern check's files (#588)
   ['MCP', ['mcp', 'claude.json', 'codex:', 'kiro:', 'claude-code:']],
   ['models', ['model']],
   ['method', ['/skills/', '/agents/', '/commands/', '/prompts/', '/method/']],
@@ -358,7 +329,7 @@ const DRIFT_WORDS = ['DRIFT', 'MISSING', 'STALE', 'REFUSE', 'STAMP'];
  */
 export function driftCategory(line, env) {
   if (line.startsWith('STALE')) return 'removed controls';
-  if (Object.values(briefPaths(env)).some((p) => line.includes(p))) return 'brief';
+  if (Object.values(briefPaths(env)).some((p) => slashed(line).includes(slashed(p)))) return 'brief';
   const low = line.toLowerCase();
   for (const [name, needles] of DRIFT_CATEGORIES) {
     if (needles.some((n) => low.includes(n.toLowerCase()))) return name;
@@ -465,6 +436,26 @@ export function methodText(m) {
  */
 export function renderStatus(f, verbose = false) {
   const lines = ['Workstation status'];
+  // #550: an install that stopped part-way comes first, with the command that rolls it back or finishes it.
+  if (f.install_run) lines.push('  install run      ' + installRunText(f.install_run));
+  return renderRest(f, verbose, lines);
+}
+
+/**
+ * The status line for an install run its journal records as stopped part-way (#550). Install is the command
+ * that recovers it (#551, the owner's ruling: no seventh command): in a terminal it offers to roll the run
+ * back from its backups; an install that runs to the end finishes it instead.
+ * @param {NonNullable<ReturnType<typeof incompleteRun>>} r
+ */
+export function installRunText(r) {
+  return 'INCOMPLETE: the install started ' + r.started + ' stopped part-way after ' + r.writes + ' recorded write(s)'
+    + (r.open ? ' (' + r.open + ' begun, not finished)' : '')
+    + (r.left ? ' (a roll-back left ' + r.left + ' file(s) as they are)' : '')
+    + '; ' + W.fix + ' in a terminal offers to roll it back, or finishes it (journal: ' + r.file + ')';
+}
+
+/** renderStatus after its first lines. @param {Facts} f @param {boolean} verbose @param {string[]} lines */
+function renderRest(f, verbose, lines) {
   lines.push('  source           ' + shortStamp(f.source) + ' (' + W.source + ')');
   const user = sortedSet(Object.values(f.user_stamps));
   const userText = user.length ? user.map(shortStamp).join(' / ') : 'none';
@@ -480,7 +471,7 @@ export function renderStatus(f, verbose = false) {
   lines.push('  check            ' + check);
   lines.push(...adminReport(f.admin_lines, adminCode, '  admin layer      ', { source: W.source, next: W.adminNext }));
   if (!f.admin && (f.admin_state ?? 'absent') === 'absent' && !f.admin_lines.length) {
-    // Repeats the step a missed npm postinstall printed (Issue #68): absent is a next step, not silence.
+    // A package npm installed and `mhw install` never ran from (Issue #68): absent is a next step, not silence.
     lines.push('  admin layer      not installed; ' + W.adminNext);
   }
   const harnesses = Object.entries(f.harnesses).filter(([, v]) => v !== null).map(([h]) => h);
@@ -492,8 +483,9 @@ export function renderStatus(f, verbose = false) {
   lines.push('  layers           managed: ' + managedText(f) + ' · user: ' + (user.length ? 'installed' : 'absent') +
     ' · workspace: ' + wsText + ' · plugin: ' + pluginText);
   for (const finding of ws.brief || []) lines.push('  root brief       ' + finding);
+  for (const finding of f.base_url || []) lines.push('  base url         ' + finding + ' (redirects the subscription bearer; informs only)');
   lines.push('  protections      brief: ' + f.brief + ' · deny floor: ' + f.floor + ' · hooks registered: ' + f.hooks);
-  // #488: the node the prompt hook runs, and any hashed term list the salt file does not cover.
+  // #488: the node the prompt hook runs; #589: any term list or salt an earlier install left.
   lines.push('  hook node        ' + (f.hook_node ?? 'not read'));
   lines.push('  term lists       ' + (f.terms ? f.terms[1] : 'not read'));
   lines.push('  method           ' + methodText(f.method));
@@ -538,7 +530,9 @@ export function renderSummary(f, env) {
   const key = f.key;
   const keyText = key === null ? 'no ' + KEY_FILE + ' in the workspace' : key.required + ' ' + key.state;
   const owner = f.owner_actions ? ' · owner actions: ' + f.owner_actions : '';
-  lines.push('  workstation      ' + stamp + ' · source: ' + sourceText(f.source || 'none') + ' · version key: ' + keyText + owner);
+  // #550: an incomplete install rides on the workstation item, so the summary keeps its ten-line limit.
+  const run = f.install_run ? ' · INCOMPLETE INSTALL (' + W.fix + ' rolls it back or finishes it)' : '';
+  lines.push('  workstation      ' + stamp + ' · source: ' + sourceText(f.source || 'none') + ' · version key: ' + keyText + owner + run);
   const ws = f.workspace;
   // The root-brief check rides on the workspace item, so the summary keeps its ten-line limit.
   const brief = (ws.brief || []).length;
@@ -549,11 +543,13 @@ export function renderSummary(f, env) {
   const off = settings.filter(([, , k, v]) => k === 'disableAllHooks' && v === 'true').map(([h, layer]) => h + ' ' + layer);
   if (off.length) overrides.unshift('HOOKS OFF: disableAllHooks in ' + off.join(', '));
   for (const u of (f.unread || []).filter((x) => x.layer === 'workspace')) overrides.push(u.harness + ' not read (' + u.reason + ')');
+  // #27 rides on the overrides item, so the summary keeps its ten-line limit.
+  for (const finding of f.base_url || []) overrides.unshift('BASE URL ' + finding);
   lines.push('  overrides        ' + (overrides.length ? overrides.join('; ') : 'no workspace setting overrides a user default'));
   lines.push('  cannot override  ' + cannotOverride(f));
   // The installers' --check drift rides on the protections item (Issue #38).
   const drift = driftText(f.user_lines || [], f.admin_lines || [], f.admin_code || 0, env);
-  // #488: a term list the salt no longer covers rides on the protections item too, so it is never silent.
+  // #589: a term list or salt an earlier install left rides on the protections item too, so it is never silent.
   const terms = f.terms && !f.terms[0] ? ' · TERMS ' + f.terms[1] : '';
   lines.push('  protections      brief ' + f.brief + ' · hooks ' + f.hooks + (drift ? ' · ' + drift : '') + terms +
     ' · evidence: installed; loaded and enforced need a session canary');
@@ -568,13 +564,28 @@ export function renderSummary(f, env) {
 // ---------------------------------------------------------------------------------------------------
 // Facts gathering: reads installed files and runs the installers' own --check.
 
+/**
+ * A path or a line with every backslash read as a slash. Under Git Bash the node is the Windows node, and
+ * the installer's --check lines mix `\` and `/` in one path (#606, ADR-0055), so a brief path is matched
+ * against a line only after both are read this way.
+ * @param {string} s
+ */
+const slashed = (s) => s.replaceAll('\\', '/');
+
 /** @param {string[]} lines @param {Env} env */
-function summariseProtections(lines, env) {
-  const briefs = Object.values(briefPaths(env));
-  const brief = lines.filter((l) => (l.startsWith('OK') || l.startsWith('STAMP')) && briefs.some((p) => l.includes(p))).length;
+export function summariseProtections(lines, env) {
+  const briefs = Object.values(briefPaths(env)).map(slashed);
+  const read = lines.map(slashed);
+  const brief = read.filter((l) => (l.startsWith('OK') || l.startsWith('STAMP')) && briefs.some((p) => l.includes(p))).length;
+  // A harness install found absent (Issue #580) is not counted against the brief; it is named instead.
+  const skipped = Object.entries(briefPaths(env)).filter(([, p]) => read.some((l) => l.startsWith('SKIP    ' + slashed(p) + ':'))).map(([h]) => h);
+  const found = 3 - skipped.length;
   let floor = 'not reported';
   for (const l of lines) if (l.startsWith('FLOOR   carried by: ')) floor = l.slice('FLOOR   carried by: '.length);
-  return { brief: 'installed in ' + brief + '/3 agent harnesses (an instruction)', floor, hooks: hooksText(readHooks(env)) };
+  const text = skipped.length
+    ? 'installed in ' + brief + '/' + found + ' agent harness(es) found (an instruction); ' + skipped.join(', ') + ' not found on this machine'
+    : 'installed in ' + brief + '/3 agent harnesses (an instruction)';
+  return { brief: text, floor, hooks: hooksText(readHooks(env)) };
 }
 
 /**
@@ -667,12 +678,15 @@ export function gather(project, env, cwd) {
     source, user_stamps: userStamps, admin, admin_stamp: stamp,
     user_issues: issues(userLines), admin_issues: issues(adminLines),
     user_lines: userLines, admin_lines: adminLines, harnesses: harnessVersions(env),
-    workspace: ws, plugins, brief, floor, hooks, hook_node: hookNodeText(env), terms: termListsState(env), key, runtime: runtime(env), admin_state: managedState,
+    workspace: ws, plugins, brief, floor, hooks, hook_node: hookNodeText(env), terms: termListsState(env), key, runtime: (remote(env) ? 'Claude Code cloud VM (CLAUDE_CODE_REMOTE=true) · ' : '') + runtime(env), admin_state: managedState,
     admin_code: adminCode, settings: readSettings(env, ws.root), unread: unreadSources(env, ws.root),
     permissions: permissionsText(env, ws.root),
     method: methodState(env, userLines, plugins), npm: npmNotes(source, userStamps),
     chrome_debugging: chromeStatus(systemName(), homeOf(env)),
     owner_actions: ownerActions.text(ownerActions.read({ env })),
+    // #27: a workspace env.ANTHROPIC_BASE_URL, as file:line and a category; it informs and never blocks.
+    base_url: baseUrlFindings(ws.root),
+    install_run: incompleteRun(env),
   };
 }
 
@@ -700,17 +714,6 @@ export function validOverlay(value, env, cwd) {
 }
 
 /**
- * mhw status --mcp-connect: the owner-run connection check, after the status view (Issue #219).
- * @param {number} timeout @param {Env} env @param {(line: string) => void} out
- */
-export function mcpConnectStatus(timeout, env, out) {
-  const r = runAbsolute(process.execPath, [path.join(ROOT, 'src', 'render', 'mcp.js'), '--active', '--mode=connect', '--timeout=' + timeout],
-    { env, stdio: ['inherit', 'pipe', 'pipe'] });
-  for (const line of mcpConnectLines(splitlines(r.stdout + r.stderr), r.code)) out(line);
-  return r.code ? 1 : 0;
-}
-
-/**
  * @param {string[]} argv the arguments after `status`
  * @param {Env} env
  * @param {{ cwd?: string, out?: (line: string) => void, err?: (line: string) => void }} [o]
@@ -726,15 +729,16 @@ export function main(argv, env, o = {}) {
   let project = null;
   let verbose = false;
   let summary = false;
-  /** @type {number | null} */
-  let connect = null;
   for (const arg of argv) {
     if (arg.startsWith('--overlay=')) overlay = arg.slice('--overlay='.length);
     else if (arg.startsWith('--project=')) project = arg.slice('--project='.length);
     else if (arg === '-v' || arg === '--verbose') verbose = true;
     else if (arg === '--summary') summary = true;
-    else if (/^--mcp-connect(=[1-9][0-9]{0,3})?$/.test(arg)) connect = arg.includes('=') ? Number(arg.split('=')[1]) : 30;
-    else {
+    else if (arg === '--mcp-connect' || arg.startsWith('--mcp-connect=')) {
+      // Removed in v11 (#595): the connection test starts processes, and status never does.
+      err('mhw: unknown argument for status: ' + arg + ' (the MCP connection test is now mhw mcp check [--timeout=SECONDS])');
+      return 2;
+    } else {
       err('mhw: unknown argument for status: ' + arg);
       return 2;
     }
@@ -752,7 +756,7 @@ export function main(argv, env, o = {}) {
   }
   const facts = gather(project, child, cwd);
   for (const line of summary && !verbose ? renderSummary(facts, child) : renderStatus(facts, verbose)) out(line);
-  return connect ? mcpConnectStatus(connect, child, out) : 0;
+  return 0;
 }
 
 // Re-exported for the tests, which build facts by hand.

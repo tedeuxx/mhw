@@ -24,7 +24,7 @@ skills:
 > merging and filing; that is why installing this method is opt-in until the cutover, #63.) Read any rule they
 > held as an **instruction you follow**. What is still mechanical, where the workstation installed it:
 > the **deny floor** (native deny rules by command prefix — force-push, `git reset --hard`, recursive `rm`, `git clean -f`,
-> the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods, `gh repo delete`/`archive`/`rename`, releases and
+> the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods spelled before the endpoint (since mhw#593 a user-level rule set, not the floor), `gh repo delete`/`archive`/`rename`, releases and
 > package publishing, `terraform apply`/`destroy`, `sudo`), and **each agent's own tool list**, which is
 > native in Claude Code and Kiro and an instruction in Codex. The session checks that replaced the
 > plugin's reporting hooks are in `agents-configuration`, *Session-start and end-of-turn checks*.
@@ -484,16 +484,22 @@ artifact instead of a claim that lived in someone else's context.
 
 ## `scrum-master` — the eighth profile, and it hands you findings rather than arguing with you (#375)
 
-**It is the roster's only tool-less profile, and that is the whole reason it exists at all.** Its
+~~**It is the roster's only tool-less profile, and that is the whole reason it exists at all.** Its
 frontmatter declares `tools: []`, an explicit empty grant: no dispatch, no `Edit`, no `Bash`, no label,
-no milestone. **Written explicitly because OMITTING the key inherits every tool the parent holds** —
+no milestone.~~ **Struck 2026-12-05 (#437, ADR-0052): it holds `Read, Grep, Glob, Bash` now, to read
+the tracker itself — no dispatch, no `Write`, no `Edit`, and a `Bash` limited by a `shell-allowlist` of
+reads.** Your lens escalated the whole-`Bash` grant; the owner ruled the middle path
+([ruling](https://github.com/tedeuxx/mhw/issues/437#issuecomment-7445285588)): Kiro narrows the shell natively, Codex keeps the read-only sandbox and hands it
+the raw query output, and on Claude Code a `Bash(<prefix>:*)` agent entry was measured and is not honoured,
+so there the list is an instruction (ADR-0052). Its `tools:` key stays explicit: **Written explicitly because OMITTING the key inherits every tool the parent holds** —
 measured through `Task` against build 2.1.252 (#386), where the no-key spelling ran `Bash` and left a
 file on disk. In agent frontmatter, absence is inheritance, so a brief arguing from a missing key is
 arguing from the largest grant in the roster, not the smallest. It
-derives and ranks an eligible pool from what it is shown, selects one profile plus one stage, and
+derives and ranks an eligible pool ~~from what it is shown~~ that it reads from the tracker (#437), selects one profile plus one stage, and
 returns a selection record; the orchestrator executes it. **You priced a profile that would have held
 milestone-write and recommended against it; the owner overrode that on a design where the profile holds
-nothing** (ADR-0002's twenty-eighth amendment records which half of amendment #7 that reverses, and
+nothing** — and since #437 it holds a read-only shell that can mechanically reach that write, which is
+the objection returning on Claude Code, ruled on by the owner as above and recorded in ADR-0052 (ADR-0002's twenty-eighth amendment records which half of amendment #7 that reverses, and
 which half stands).
 
 **Where it stops and you begin.** Its object is whether the **process** ran — a rite skipped, a state

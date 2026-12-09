@@ -7,10 +7,10 @@
 //           <scenario>.node.json, and the difference is named in expected-differences.json.
 //   live:   while the base revision still holds install.sh (until this slice merges), both run on the same
 //           inputs. MHW_UPDATE_GOLDEN=1 rewrites the goldens from the base side (and the declared Node ones).
-// Both sides run a tree assembled in the scenario's directory from their own src/, bin/ and method/ and the
+// Both sides run a tree assembled in the scenario's directory from their own src/ and bin/ and the
 // frozen inputs of test/golden/S25/inputs (the global brief, the floor, the allow list, the clipboard
-// defaults, the policy MCP servers and an owner overlay), so a later change to those sources does not move
-// the goldens. POSIX only: the user layer is macOS and Linux (mhw install-windows on Windows, test/install/windows.test.js; #497).
+// defaults, the policy MCP servers, an owner overlay and the method), so a later change to those sources
+// does not move the goldens. POSIX only: the throwaway trees are POSIX (Windows runs this installer under WSL or Git Bash since #606, ADR-0055).
 // Normalised: the scenario's directory (<T>), the node (<NODE>), the stamp, Chrome's Local State path (it is
 // per OS) and the byte counts of WOULD WRITE lines (they carry the stamp).
 import { test, after } from 'node:test';
@@ -25,6 +25,9 @@ import { readGolden, writeGolden, goldenPath, UPDATE } from '../helpers/golden.j
 import { apply as applyChange, baseRevision, assertTranscriptInventory } from '../helpers/install-golden.js';
 import { extractRevision, normalise } from '../helpers/parity.js';
 import { SCENARIOS } from './cases.js';
+import { patternPath, stripFile, stripOutput } from '../helpers/s588.js';
+import { stripWrapper } from '../helpers/s590.js';
+import { harnessStubs } from '../helpers/home.js';
 
 const SLICE = 'S25';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -45,8 +48,12 @@ function freshDir(label) {
  * @param {string} source a checkout or an extracted revision @param {string} dest @param {boolean} shell
  */
 export function assemble(source, dest, shell) {
-  for (const p of ['src', 'bin', 'method', 'package.json', '.bumpversion.toml']) fs.cpSync(path.join(source, p), path.join(dest, p), { recursive: true });
+  for (const p of ['src', 'bin', 'package.json', '.bumpversion.toml']) fs.cpSync(path.join(source, p), path.join(dest, p), { recursive: true });
   fs.cpSync(path.join(INPUTS, 'global'), path.join(dest, 'global'), { recursive: true });
+  // The method is a frozen input too: hooks-managed-and-method installs it and the tree pins each file's sha256,
+  // so the checkout's own method/ would move the golden on every method change, and with install.sh retired
+  // the golden can no longer be re-recorded. Copied from origin/rc/next at 7cfb551, the method the goldens hold.
+  fs.cpSync(path.join(INPUTS, 'method'), path.join(dest, 'method'), { recursive: true });
   fs.cpSync(path.join(INPUTS, 'overlay'), path.join(dest, 'overlay'), { recursive: true });
   if (shell) fs.copyFileSync(path.join(source, 'global', 'install.sh'), path.join(dest, 'global', 'install.sh'));
 }
@@ -62,6 +69,7 @@ function tree(dir, norm) {
   const walk = (rel) => {
     for (const name of fs.readdirSync(path.join(dir, rel)).sort((a, b) => (a < b ? -1 : Number(a > b)))) {
       const r = rel ? rel + '/' + name : name;
+      if (patternPath(r)) continue; // #588's own files: test/hooks/pattern-check-install.test.js holds them
       const st = fs.lstatSync(path.join(dir, r));
       const mode = (st.mode & 0o777).toString(8);
       if (st.isSymbolicLink()) out.push({ path: r, kind: 'link', mode: '-', data: norm(fs.readlinkSync(path.join(dir, r))) });
@@ -69,7 +77,7 @@ function tree(dir, norm) {
         out.push({ path: r, kind: 'dir', mode, data: '' });
         walk(r);
       } else {
-        const text = norm(fs.readFileSync(path.join(dir, r), 'utf8'));
+        const text = norm(stripFile(r, fs.readFileSync(path.join(dir, r), 'utf8')));
         out.push({ path: r, kind: 'file', mode, data: text.length > 2048 ? 'sha256:' + crypto.createHash('sha256').update(text).digest('hex') : text });
       }
     }
@@ -106,7 +114,8 @@ export function runScenario(sc, source, side) {
   for (const r of sc.runs) {
     for (const c of r.before || []) apply(c);
     /** @type {Record<string, string>} */
-    const env = { PATH: '/usr/bin:/bin', HOME: d.H, LANG: 'C', TMPDIR: path.join(T, 'tmp'), SHELL: '/bin/zsh', MHW_NODE: process.execPath };
+    // Codex and Kiro are on PATH, outside the recorded HOME tree: install-user configures only what it finds (#580).
+    const env = { PATH: harnessStubs(path.join(T, 'harness-bin')) + ':/usr/bin:/bin', HOME: d.H, LANG: 'C', TMPDIR: path.join(T, 'tmp'), SHELL: '/bin/zsh', MHW_NODE: process.execPath };
     for (const [k, v] of Object.entries({ ...sc.env, ...r.env })) {
       if (v === null) delete env[k];
       else env[k] = at(v);
@@ -117,7 +126,7 @@ export function runScenario(sc, source, side) {
     const p = side === 'shell'
       ? spawnSync('/bin/sh', [path.join(treeDir, 'global', 'install.sh'), ...args], { encoding: 'utf8', env, cwd: T, timeout: 120000 })
       : spawnSync(process.execPath, [path.join(treeDir, 'bin', 'mhw.js'), 'install-user', ...args], { encoding: 'utf8', env, cwd: T, timeout: 120000 });
-    runs.push({ run: r.label || r.args.join(' ') || 'install', code: p.status, stdout: norm(p.stdout), stderr: norm(p.stderr), tree: tree(d.H, norm) });
+    runs.push({ run: r.label || r.args.join(' ') || 'install', code: p.status, stdout: stripOutput(norm(p.stdout)), stderr: stripOutput(norm(p.stderr)), tree: tree(d.H, norm) });
   }
   return runs;
 }
@@ -165,7 +174,8 @@ test('golden: mhw install-user matches the transcripts recorded from install.sh'
   assertTranscriptInventory(SLICE, SCENARIOS);
   for (const sc of SCENARIOS) {
     const want = readGolden(SLICE, 'transcripts/' + sc.name + (sc.declared ? '.node.json' : '.json'));
-    assert.deepEqual(fold(runScenario(sc, ROOT, 'node'), sc.name), fold(want, sc.name), sc.name);
+    // #590: the paste wrapper's snippet and start-up block, taken out of both sides (test/helpers/s590.js).
+    assert.deepEqual(fold(stripWrapper(runScenario(sc, ROOT, 'node')), sc.name), fold(stripWrapper(want), sc.name), sc.name);
   }
 });
 
@@ -184,7 +194,7 @@ test('live: install.sh at the base revision, and mhw install-user here, on the s
       continue;
     }
     assert.deepEqual(shell, readGolden(SLICE, 'transcripts/' + sc.name + '.json'), sc.name + ': the base no longer matches its golden');
-    if (!sc.declared) assert.deepEqual(fold(runScenario(sc, ROOT, 'node'), sc.name), fold(shell, sc.name), sc.name);
+    if (!sc.declared) assert.deepEqual(fold(stripWrapper(runScenario(sc, ROOT, 'node')), sc.name), fold(stripWrapper(shell), sc.name), sc.name);
   }
 });
 

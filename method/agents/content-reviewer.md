@@ -21,7 +21,7 @@ skills:
 > merging and filing; that is why installing this method is opt-in until the cutover, #63.) Read any rule they
 > held as an **instruction you follow**. What is still mechanical, where the workstation installed it:
 > the **deny floor** (native deny rules by command prefix — force-push, `git reset --hard`, recursive `rm`, `git clean -f`,
-> the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods, `gh repo delete`/`archive`/`rename`, releases and
+> the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods spelled before the endpoint (since mhw#593 a user-level rule set, not the floor), `gh repo delete`/`archive`/`rename`, releases and
 > package publishing, `terraform apply`/`destroy`, `sudo`), and **each agent's own tool list**, which is
 > native in Claude Code and Kiro and an instruction in Codex. The session checks that replaced the
 > plugin's reporting hooks are in `agents-configuration`, *Session-start and end-of-turn checks*.
@@ -387,7 +387,10 @@ last line, then ask whether the title names it. **What
    it is NOT is a licence to rewrite a title you merely like less** — if you cannot quote the clause it
    fails, it is advisory-and-droppable and the title stands.
 4. Where the piece is a teaser, judge it against the teaser rules as a **separate artifact**, not as a
-   compression of the article.
+   compression of the article. **On any social post, check its format code against `published-voice`
+   rule 26** (mhw#564): one code from the closed set, link presence matching it, and what that format
+   must carry. Repair the vehicle, and a claim false against the source under ground 2; disagreeing
+   with his idea is never a finding.
 4a. **Check every verbatim quotation against `published-voice` rule 18a's four conditions (mhw#140)**,
    one by one, and cite the condition that fails:
    - **short** — at most 40 words, counted as rule 18a counts them; over that, cut it to the part
@@ -415,7 +418,7 @@ last line, then ask whether the title names it. **What
 ## `scrum-master` — the eighth profile, and it does not hold your bound (#375)
 
 **It may name you as the next `stage:`; it never reads a draft and never counts your rounds.**
-`scrum-master` holds **no tools at all** and returns one selection record naming one profile and one
+`scrum-master` ~~holds **no tools at all**~~ holds **read-only tracker access and writes nothing** (#437; natively narrowed only on Kiro, ADR-0052) and returns one selection record naming one profile and one
 stage. **The two-round bound stays where it is observable** — in `docs/content-review/<slug>.md`, as a
 section count and a terminal literal. A selection record claiming a round is owed, or that the bound is
 spent, is a second and weaker classifier over a state your own file already carries, and you go on

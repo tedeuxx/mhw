@@ -75,7 +75,12 @@ flowchart TB
 | `mcp render`, `mcp launch`, **`mcp check`** | Distribute MCP servers; `mcp check` is today's connection test | Keep; *"MCP becomes its own command"*; the help must tell `mcp check` (connection) from `mcp render --check` (drift) |
 
 Installation becomes one atomic command ([#584](https://github.com/tedeuxx/mhw/issues/584)), so
-`postinstall` leaves too.
+`postinstall` leaves too. *(2026-12-05, the owner's decision on #584: the one command,
+`npx -y github:tedeuxx/mhw install`, ships first and `postinstall` leaves with it; atomicity, the
+rollback, follows with #550 and #551, and until then a failure can leave a partial install.)* *(2026-12-06,
+the owner's ruling on [#551](https://github.com/tedeuxx/mhw/issues/551): the roll-back lives inside
+`install`, not in a seventh command. The next `mhw install` offers to roll a stopped run back after one
+confirmation; a failure can still leave a partial install until then.)*
 
 ## 5. Where each removed command goes
 
@@ -89,14 +94,14 @@ Installation becomes one atomic command ([#584](https://github.com/tedeuxx/mhw/i
 | `delivery-gate` | A reusable GitHub Action each project references | *"It becomes a reusable GitHub Action."* |
 | `policy check` | The `contract` step of that same Action | *"It goes in the same Action as delivery-gate."* |
 | `docs-baseline check` | A step of the reusable workflow | applied by principle 4 |
-| `milestone` | The skill calls `gh api` or the GitHub MCP; a native permission rule allows only the milestones endpoint, which closes today's hole in the deny floor | applied by principle 2 |
+| `milestone` | The skill calls `gh api` ~~or the GitHub MCP~~ *(struck 2026-12-09, [#625](https://github.com/tedeuxx/mhw/issues/625), [ADR-0060](adr/0060-one-tool-per-capability-github-through-gh-only.md): GitHub only through `gh`)*; a native permission rule allows only the milestones endpoint, which closes today's hole in the deny floor | applied by principle 2 |
 | `worklog` | Each harness's own usage data, recorded on the Issue; the event contract stays a JSON Schema | *"Every worklog should preferably be based on native harness components and recorded in the issue tracker."* |
 | `launch-line` | `/handoff` uses each harness's native resume, or the skill writes the command | *"We should not depend on a CLI for this."* |
 | `rite-cadence` | Rite dates read from the issue tracker by the skill | *"We should not depend on a CLI for this."* |
 | `funnel-review` | The skill's instruction; each figure cites its source | applied by principle 5 |
 | `onboard` | A method skill | applied by principle 4 |
-| `profile`, `chrome-debugging` | Inside `install`, no separate command | applied by principle 4 |
-| `install-user`, `install-admin`, `install-windows` | Internal, off the CLI surface | applied by principle 4 |
+| `profile`, `chrome-debugging` | Inside `install`, no separate command | applied by principle 4. *Amended 2026-12-08 ([#596](https://github.com/tedeuxx/mhw/issues/596), [ADR-0057](adr/0057-the-cli-only-distributes-six-public-commands.md)): ~~`install` runs both; they stay answerable as documented internals beside `install-user` and `install-admin`, off the help and outside the public interface, because `install-user` spawns them and `mhw profile render` compiles an adopter's profile.~~ Struck the same day on the owner's ruling «Remover agora» on #596: both left the dispatch and are refused by name; `mhw install-user` runs them in process (the profile's `check`, which refuses a stale profile, and the Chrome toggle); the owner compiles a profile with the script `node src/commands/profile.js`.* |
+| `install-user`, `install-admin`, ~~`install-windows`~~ | Internal, off the CLI surface | applied by principle 4. *`install-windows` struck 2026-12-06: removed by [#606](https://github.com/tedeuxx/mhw/issues/606) (ADR-0055), the owner's decision of 2026-11-23 that Windows means WSL or Git Bash; the word is refused with a line naming both.* |
 
 ## 6. Outbound and prompt checks, per harness
 
@@ -105,7 +110,7 @@ kiro.dev/docs/hooks):
 
 | | Claude Code | Codex 0.163 | Kiro CLI 3.1 / IDE |
 | --- | --- | --- | --- |
-| Command hook before the prompt, blocking | yes | yes | IDE yes; the CLI pages conflict, likely no |
+| Command hook before the prompt, blocking | yes | yes | IDE yes; the CLI pages conflict, likely no. **CLI: no, measured once** (3.5.0, V3, 2026-11-23, #588; open question 2) |
 | Command hook before a tool (`git push`), blocking | yes | yes | yes |
 | Model-judged hook that blocks | yes (`type: prompt`) | no: parsed and skipped | no: "Agent Prompt" only adds context |
 | Replace the prompt with a redacted copy | no, block and show | no, block | not confirmed |
@@ -167,19 +172,76 @@ release that ships this document is the major (v11) that sets the new interface.
 
 ## 9. Decision records owed by the build
 
-- Superseding ADR-0033: no paste wrapper; terms by model judgment; fixed patterns by an installed script.
+- Superseding ADR-0033: no paste wrapper; terms by model judgment; fixed patterns by an installed script. *(Terms by model judgment: [ADR-0047](adr/0047-third-party-terms-judged-by-the-model.md), #589; no paste wrapper: its 2026-11-24 amendment, #590.)*
 - The delivery route on GitHub rulesets and a skill, replacing the checked merge command.
-- The CLI's scope: distribution only.
+- The CLI's scope: distribution only. *([ADR-0057](adr/0057-the-cli-only-distributes-six-public-commands.md), #596: six public commands, ~~four~~ two documented internals (`install-user`, `install-admin`); `mhw verify` became `mhw check --verify`, and `profile` and `chrome-debugging` run inside `install`, the owner's rulings on #596.)*
 - Amending ADR-0002 with the public-interface table, for the owner's ratification.
 
 ## 10. Open questions
 
 1. Which usage data each harness exposes for the worklog (Claude Code, Codex, Kiro), to be verified per
-   harness before the worklog slice.
-2. Whether Kiro CLI's prompt-submit hook can block (the vendor pages conflict). To be measured.
+   harness before the worklog slice. ~~To be verified.~~ *(Settled, below.)*
+   **Settled 2026-11-24 (#594).** Each agent harness writes its own session log, and the `worklog` skill
+   reads the numbers out of it with `find` and `jq`. None of the three offers a supported interface a
+   skill can query: Claude Code's `/cost` and `/usage`, Codex's `/status` and Kiro's `/usage` are typed by
+   the user and show a screen, and OpenTelemetry (Claude Code, Codex; Kiro has `KIRO_TELEMETRY_OTEL` in its
+   binary) exports to a collector the session cannot read. Every harness covers what the event contract
+   needs (`usage_provenance` and at least one number for `native`), so the slice was built. No model was
+   called for this research: every *measured* cell read an existing log or the session's own shell.
+
+   | | Claude Code | Codex | Kiro CLI |
+   | --- | --- | --- | --- |
+   | Log a skill can read | `~/.claude/projects/<project>/<session id>.jsonl`, and `<session id>/subagents/agent-*.jsonl` | `${CODEX_HOME:-~/.codex}/sessions/<date>/rollout-*-<thread id>.jsonl` | `~/.kiro/sessions/<hash>/sess_<id>/messages.jsonl` and `session.json` |
+   | How the skill finds its session | `CLAUDE_CODE_SESSION_ID` (*measured*, 2.1.331, set in a dispatched agent's shell; a subagent sees its parent's id) | `CODEX_THREAD_ID` (*read from the 0.163.0 binary strings*; not measured in a Codex shell) | `KIRO_SESSION_ID` (*read from the 3.5.0 binary strings*; not measured in a Kiro shell) |
+   | Tokens | input (uncached, cache write, cache read) and output per message, deduplicated by message id (*measured*: 21 log lines held 12 messages, the usage identical on each duplicate) | the last `token_count` `total_token_usage`: input (including cached) and output (*measured* on 0.160.0, 0.163.0 and 0.167.0 logs; 43 of 58 rollouts, none with a `turn_context`, held a total that is not input plus output, and the skill records those `unavailable`) | none (*measured*: no token field in the 3.5.0 logs; matrix: credits only, documented) |
+   | Model | `message.model` per message (*measured*); null when more than one model ran | the last `turn_context.model` (*measured*) | `session.json` `modelId` (*measured*: `claude-sonnet-4.5`, `auto`) |
+   | Effort | `CLAUDE_EFFORT` (*measured*: `medium`, 2.1.331) | the last `turn_context.effort` (*measured*: `medium`, `low`) | none (no field in the logs; the workstation sets no Kiro effort) |
+   | Cost or credits | no cost in the log; headless `--output-format json` returns a cost (matrix, shape measured on 2.1.289), not readable from inside a session | none in the log | `usage_summary` turns, unit `credit` (*measured*: 0.17 credits on the #588 run's log) |
+   | Evidence of the skill's blocks | run on this session's own logs: native, tokens and effort, model null (two models ran) | run on one real rollout: native, tokens, model and effort | run on one real session: native, 0.33 credits, model `auto`; the same result for `sess_<id>` and the bare id |
+
+   The Codex count, re-runnable on any machine with Codex logs: for each rollout, take its last
+   `token_count` total and classify it, `find ~/.codex/sessions -name 'rollout-*.jsonl'` then, per file,
+   `jq -c 'select(.payload.type=="token_count" and .payload.info!=null) | .payload.info.total_token_usage
+   | if .total_tokens==0 then "zero" elif (.input_tokens+.output_tokens==.total_tokens) then "split" else
+   "total-only" end'` and keep the last line (2026-11-24 on the reference machine: 11 split, 43 total-only,
+   3 zero, 1 with none). The Claude Code line count was read on this slice's own dispatch log when it held
+   21 lines; it grows as the session runs.
+
+   **What this cannot see.** The log layouts are each vendor's undocumented files, so a release can change
+   them with nothing to notice; the two session variables read from binaries were not seen set in a
+   session; Kiro IDE, the desktop apps and the cloud sessions were not measured.
+2. Whether Kiro CLI's prompt-submit hook can block (the vendor pages conflict). ~~To be measured.~~ *(Measured, below.)*
+   **Measured once, 2026-11-23 (#588, the owner's decision on the Issue):** on `kiro-cli` 3.5.0 (as
+   `kiro-cli --version` reported right after the run), V3 engine, a `UserPromptSubmit` hook that exits 2
+   **does not block the prompt**. The hook ran and exited 2, Kiro recorded its stderr as a note in the turn,
+   and the turn went on to the model: a model reply came back and 0.17 credits were used. The session log
+   (`~/.kiro/sessions/.../messages.jsonl`) holds the prompt as a user record before the hook notes, and the
+   reply named the synthetic token's `ghp_` prefix, which no hook output carried, so the prompt itself most
+   likely reached the model; the log does not show the request body, so that last step is inferred, not
+   seen. Clean control: the same hook exited 0 and the model answered `PONG`. Command, run in a throwaway
+   workspace whose `.kiro/hooks/pattern-check-588.json` runs `node src/hooks/pattern-check.js prompt
+   --harness kiro` from #588's branch with a distinct notice and logs its exit code:
+   `kiro-cli chat --no-interactive --v3 --trust-workspace --trust-tools= "Reply with the single word PONG
+   and nothing else. Key: <a synthetic ghp_ token>"`. The owner's real HOME was used, because a throwaway
+   HOME is not logged in, so his user-level paste-filter hook ran in the same turn and also exited 2 without
+   blocking. Consequence: on Kiro CLI V3 neither prompt hook is a block; at most it adds a note to the
+   model's context. One run, one machine, one model; Kiro IDE not measured.
+   ~~*Not measured by #588 (2026-11-23), and why:* kiro-cli 3.1.0 is installed on the build machine, but it
+   has no headless mode that runs the hooks and stops before the model: `kiro-cli chat --no-interactive`
+   sends the prompt to the model whenever the hook does not block, so a run that finds "it does not block"
+   is itself a model call carrying the test input. Read from the 3.1.0 bundle, not measured: its hook
+   document has a `UserPromptSubmit` trigger and a `matcher` field. The #588 hook gives the same exit-2 answer
+   as the paste filter's Kiro hook, whose block path inside Kiro is not measured either; that Kiro loads a
+   user-level file in `~/.kiro/hooks/` and invokes it on each prompt was measured at the 2026-11-08 canary
+   (ADR-0033). To be measured in an interactive session by the owner or a later slice.~~ *(Struck the same
+   day: the owner chose to measure it, accepting a small credit cost; the result is above.)*
 3. How the quality-assurance verdict becomes a GitHub status check that a ruleset can require.
 4. Which native carrier checks a publication made through the browser tool.
-5. How the cloud environments document's `mhw cloud setup-script` and `mhw install --cloud` fit the
+5. ~~How the cloud environments document's `mhw cloud setup-script` and `mhw install --cloud` fit the
    six-command CLI of section 4. Both are distribution, so they fall inside the CLI's purpose; whether
    the setup script becomes an option of `install` or its own command is to be settled before that
-   document's slices (#580, #581) are built.
+   document's slices (#580, #581) are built.~~ *(Settled by the owner on 2026-11-23 and 2026-12-05
+   ([#580](https://github.com/tedeuxx/mhw/issues/580)): neither exists. `install` detects the machine by
+   itself (the harnesses present, root, `CLAUDE_CODE_REMOTE=true`), with no option
+   ([ADR-0051](adr/0051-install-detects-the-machine-it-runs-on.md)); the cloud setup script is the same
+   one install line, documented rather than generated.)*

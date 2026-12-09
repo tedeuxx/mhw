@@ -39,7 +39,7 @@ test('a git install resolves every runtime dependency and installs no devDepende
       PATH: [path.dirname(process.execPath), path.dirname(git), '/usr/bin', '/bin'].join(path.delimiter),
       HOME: home, TMPDIR: t, npm_config_cache: path.join(t, 'cache'), npm_config_prefix: path.join(t, 'prefix'),
       npm_config_userconfig: path.join(t, 'npmrc'), npm_config_update_notifier: 'false', npm_config_fund: 'false',
-      npm_config_audit: 'false', MHW_POSTINSTALL_TTY: '0',
+      npm_config_audit: 'false',
     };
     // --offline with an empty cache: the route must need nothing from the registry.
     const install = spawnSync(NPM, ['install', '-g', '--offline', 'git+file://' + src], { env, cwd: t, encoding: 'utf8' });

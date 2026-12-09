@@ -69,5 +69,170 @@
     "base": ", or install\\.sh --method;",
     "replace": ";",
     "why": "#503 (S25 of #470) deleted global/install.sh: the METHOD line the working-method step prints when the method is not installed named it as the second way to opt in ('./mhw install --method, or install.sh --method'), a pointer to a file that no longer exists. It now names `install --method` only. The rest of the line, and every other line, is compared unchanged."
+  },
+  {
+    "case": [
+      "prereq-repository-declaration-nothing-on-path"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "<the python3 item: present, this machine's version>\\n",
+    "head": "(?!)",
+    "replace": "",
+    "why": "#502 (S32 of #470, one Node runtime; owner ruling on #494, «Adiar para a S32»): python3 left global/prerequisites.json and the closed probe set (src/lib/prerequisites.js COMMANDS), because no mhw command runs Python any more. The frozen input test/golden/S23/inputs/prerequisites-base.json drops its python3 item for the same reason (a declaration naming a command outside the probe set is refused), so the head prints no python3 line where the recorded base printed one. Every other line is compared unchanged."
+  },
+  {
+    "case": [
+      "prereq-repository-declaration-nothing-on-path"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "ABSENT  pwsh \\[optional\\]: missing \\(pwsh not found\\) -> [^\\n]*\\n",
+    "head": "(?!)",
+    "replace": "",
+    "why": "#502 (S32 of #470): the dead pwsh probe left the closed probe set (src/lib/prerequisites.js COMMANDS). Nothing in mhw runs PowerShell since #497 deleted install.ps1, and global/prerequisites.json had no pwsh item already. The frozen input drops its pwsh item, so the head prints no pwsh line where the recorded base printed an ABSENT one (optional, so the exit code and the required count are unchanged)."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "head": ", pattern-check\\.js(?=[,\\n])",
+    "replace": "",
+    "why": "#588: the admin layer's summary lines (ADMIN MISSING, DRIFT or STAMP <names>) name the fixed-pattern check's file among the others; that one name is taken out of the head side, so the line and its other names are still compared. Applied before the entry that drops whole lines naming the check's files."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "the admin layer differs from this checkout: \\d+ target\\(s\\)",
+    "head": "the admin layer differs from this checkout: \\d+ target\\(s\\)",
+    "replace": "the admin layer differs from this checkout: <N> target(s)",
+    "why": "#588: the admin layer's count of differing targets grows by the fixed-pattern check's file (bin/hook/src/hooks/pattern-check.js), so it is read as <N> on both sides; the names of the differing targets are still compared on the ADMIN lines that follow."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "head": "[^\\n]*pattern-check[^\\n]*\\n",
+    "replace": "",
+    "why": "#588 (the fixed-pattern check; ADR-0033 and ADR-0035 decision 7 amendments of 2026-11-23): mhw install also installs the check's script and core under <data dir>/pattern-check, its own Kiro hook file and, in the admin layer, bin/hook/src/hooks/pattern-check.js. Each line the head prints that names one of those files (an OK, MISSING, WROTE, REMOVED, SKIP or STAMP line of --check, install or uninstall) is taken out of the head side; nothing else in the line set changes, and every other line is still compared. test/hooks/pattern-check-install.test.js and test/install/admin.test.js hold those files and lines."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "[^\\n]*personal-multi-harness-workstation-configuration-paste-filter\\.json[^\\n]*\\n",
+    "head": "(?!)",
+    "replace": "",
+    "why": "#600 (the CLI native baseline PRD, slice 2b; ADR-0033 and ADR-0035 decision 7, 2026-11-23 amendments): `mhw hook prompt` left the CLI, and with it the Kiro CLI V3 hook file that ran it, ~/.kiro/hooks/personal-multi-harness-workstation-configuration-paste-filter.json. Install no longer writes or checks it (it retires one an earlier release left), so every line naming it in the original's transcript (MISSING, OK, DRIFT, WOULD WRITE, REMOVED) is taken out of the base side here; the fixed-pattern check's own Kiro file carries the prompt half (its lines are taken out of the head by the #588 entry). Every other line is still compared."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": ", hook-(?:entry|prompt)\\.js(?=[,\\n])",
+    "head": "(?!)",
+    "replace": "",
+    "why": "#600: the admin layer no longer stages `mhw hook prompt`'s entry and module (bin/hook/src/commands/hook-entry.js and hook-prompt.js; an --apply deletes them as legacy files), so the original's lines naming either file, and the two names in its summary lines, are taken out of the base side. The count of differing targets is already normalised."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "[^\\n]*hook/src/commands/hook-(?:entry|prompt)\\.js[^\\n]*\\n",
+    "head": "(?!)",
+    "replace": "",
+    "why": "#600: the admin layer no longer stages `mhw hook prompt`'s entry and module (bin/hook/src/commands/hook-entry.js and hook-prompt.js; an --apply deletes them as legacy files), so the original's lines naming either file, and the two names in its summary lines, are taken out of the base side. The count of differing targets is already normalised."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "[^\\n]*NOTE {4}automatic paste cleaning[^\\n]*\\n[^\\n]*\\n|[^\\n]*(?:personal-multi-harness-workstation-configuration/paste-filter\\.sh|paste-wrapper start-up block|activates the paste wrapper)[^\\n]*\\n",
+    "head": "(?!)",
+    "replace": "",
+    "why": "#590 (the CLI native baseline PRD, slice 4): the paste wrapper is removed, so install no longer writes or checks its shell snippet (paste-filter.sh) or its start-up block, and prints no NOTE asking the owner to add the start-up line by hand. `mhw check` therefore prints no OK, MISSING or DRIFT line for either; one an earlier install left is named STALE and removed by install (test/install/install-user.test.js, test/render/shell-rc.test.js). Every such line is taken out of the original's side."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "paste wrapper, ",
+    "head": "(?!)",
+    "replace": "",
+    "why": "#590: with the snippet and the start-up block no longer install targets, a HOME without them has no drift in the 'paste wrapper' category, so a drift list no longer names it."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "\\b185(?= deny-floor)|\\b185(?=/185 )|(?<=/)185\\b",
+    "head": "\\b177(?= deny-floor)|\\b177(?=/177 )|(?<=/)177\\b",
+    "replace": "<N>",
+    "why": "#593 (the CLI native baseline PRD, slice 7a; ADR-0048, the owner's decision «Abrir o deny»): the eight `gh api -X|--method POST|PUT|PATCH|DELETE` entries left global/deny-floor.conf, so every count of the floor's rules this view prints moved by eight, the Claude Code and Kiro counts from 185 to 177 and the Codex prefix rules from 161 to 153. Only those counts, in the positions the floor lines print them, are read as <N> on both sides; every other word of each line is still compared, and test/render/gh-api.test.js holds that the floor lists no gh api write."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "\\b161(?=/161 )|(?<=/)161(?= prefix rules)",
+    "head": "\\b153(?=/153 )|(?<=/)153(?= prefix rules)",
+    "replace": "<N>",
+    "why": "#593 (the CLI native baseline PRD, slice 7a; ADR-0048, the owner's decision «Abrir o deny»): the eight `gh api -X|--method POST|PUT|PATCH|DELETE` entries left global/deny-floor.conf, so every count of the floor's rules this view prints moved by eight, the Claude Code and Kiro counts from 185 to 177 and the Codex prefix rules from 161 to 153. Only those counts, in the positions the floor lines print them, are read as <N> on both sides; every other word of each line is still compared, and test/render/gh-api.test.js holds that the floor lists no gh api write."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "head": "[^\\n]*no hand-kept Bash\\(gh api:\\*\\) deny[^\\n]*\\n",
+    "replace": "",
+    "why": "#593 (ADR-0048): install now reports the retirement of the owner's hand-kept `Bash(gh api:*)` deny, and on a settings file without one it prints `OK ... no hand-kept Bash(gh api:*) deny`. That one line is taken out of the head side; every other line is still compared, and test/render/gh-api.test.js holds the retirement, its backup and its restore."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "(?<=wide tier, )23(?= allow rules)|(?<=acceptEdits \\(user\\), )23(?= allow rules)",
+    "head": "(?<=wide tier, )22(?= allow rules)|(?<=acceptEdits \\(user\\), )22(?= allow rules)",
+    "replace": "<N>",
+    "why": "#593 (ADR-0048) and PR #618 finding P1: the wide-tier Claude Code allow list lost the `mhw milestone read` route (`mhw milestone` left the CLI), and the baseline's milestones allow is pinned to the repositories overlay/gh-api.conf names (the owner's route 2), so a run with --overlay=none renders no milestones allow and the wide count is one lower. The narrow-tier and Kiro counts are unchanged under --overlay=none for the same reason. Only the wide-tier Claude Code count is read as <N> on both sides; test/render/gh-api.test.js and test/render/allow-list.test.js hold the rules themselves."
   }
 ]

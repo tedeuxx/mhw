@@ -9,7 +9,7 @@
 //           held to the golden too; until then the same functions cut out of this tree's install.sh.
 //   live:   where the base revision still holds the jq programs (until this slice merges), both run on the
 //           same inputs. MHW_UPDATE_GOLDEN=1 rewrites the goldens from the base side, never from Node.
-// POSIX only: install.sh never runs on Windows (mhw install-windows, #497, merges its own settings). The pure functions are
+// POSIX only: the throwaway trees are POSIX (Windows runs the same installer under WSL or Git Bash since #606). The pure functions are
 // tested on every OS in settings-merge.test.js. Normalised before comparing: the scenario's directory (<T>)
 // and CRLF. Intended differences: test/golden/S20/expected-differences.json.
 import { test, after } from 'node:test';
@@ -106,7 +106,7 @@ function runScenario(sc, tree_) {
       env: { PATH: process.env.PATH || '', HOME: d.H, TMPDIR: path.join(T, 'tmp'), LANG: 'C', MHW_NODE: process.execPath,
         A_WRAP_NODE: '/opt/s20/bin/node', A_WRAP_MHW: '/opt/s20/mhw/bin/mhw.js',
         A_INSTALL_SH: path.join(tree_, 'global', 'install.sh'), A_SCRIPT_DIR: path.join(tree_, 'global'),
-        A_MODE: r.mode || 'install', A_HOOKS: r.hooks || 'user', A_PASTE_OK: r.paste === false ? '0' : '1', A_STAMP: r.stamp || STAMP,
+        A_MODE: r.mode || 'install', A_HOOKS: r.hooks || 'user', A_PASTE_OK: r.paste === false ? '0' : '1', A_PATTERN_OFF: '1', A_PASTE_LEGACY: '1', A_STAMP: r.stamp || STAMP,
         A_MANAGED_ROOT: d.A, A_FLOOR: path.join(INPUTS, 'deny-floor.conf'),
         A_FLOOR_CLAUDE: path.join(INPUTS, sc.floor === 'dup' ? 'floor-dup.claude' : 'floor.claude'),
         A_FLOOR_CODEX: path.join(INPUTS, 'floor.codex'), A_NODE: process.execPath, A_PHASE: r.phase },

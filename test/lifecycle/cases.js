@@ -1,4 +1,5 @@
-// The S24 parity cases (#495, convention 3 of #470): mhw install, update, uninstall, postinstall and the
+// The S24 parity cases (#495, convention 3 of #470): mhw install, update, uninstall, postinstall (an unknown
+// subcommand since #584; its steps pin the refusal) and the
 // usage text, each case on a fresh throwaway HOME and admin root, every step through `node <tree>/bin/mhw.js`.
 // At the base revision those commands ran global/workstation.py (through the shell ./mhw); at the head they
 // run src/commands/lifecycle.js. Every value here is SYNTHETIC; npm is always a stand-in (MHW_NPM), never

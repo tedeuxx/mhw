@@ -21,7 +21,7 @@ skills:
 > merging and filing; that is why installing this method is opt-in until the cutover, #63.) Read any rule they
 > held as an **instruction you follow**. What is still mechanical, where the workstation installed it:
 > the **deny floor** (native deny rules by command prefix — force-push, `git reset --hard`, recursive `rm`, `git clean -f`,
-> the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods, `gh repo delete`/`archive`/`rename`, releases and
+> the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods spelled before the endpoint (since mhw#593 a user-level rule set, not the floor), `gh repo delete`/`archive`/`rename`, releases and
 > package publishing, `terraform apply`/`destroy`, `sudo`), and **each agent's own tool list**, which is
 > native in Claude Code and Kiro and an instruction in Codex. The session checks that replaced the
 > plugin's reporting hooks are in `agents-configuration`, *Session-start and end-of-turn checks*.
@@ -220,7 +220,9 @@ capability boundary** — a real downgrade from rule 5e, which does not run in t
    hypothetical: the batch the owner rejected outright was ranked honestly against the six, and the
    gate names what that ranking had no way to ask. A social post is a third pass, against the
    teaser rules in the same file — they are a different artifact from the article, not a compression
-   of it.
+   of it. **Pick its format code first, from `published-voice` rule 26's closed catalog** (mhw#564): a
+   post for a piece that ships is `F1`; any other post takes the next rotation code. Say the code you
+   picked in your return, and record it with the post. Shape the vehicle; never the merit of his idea.
 5. Where the source runs out and the draft needs a claim it doesn't have, stop that section and flag it
    explicitly rather than inventing forward.
 6. Write the draft to a tracked file. Say plainly, in your return, that it is a draft pending the owner's
@@ -229,11 +231,12 @@ capability boundary** — a real downgrade from rule 5e, which does not run in t
    in the latest round; drop or take the advisory ones as you judge, silently. Then say which round you
    answered, under which correction (or the first review), and whether that correction's bound is now
    spent.
+8. **Your report of done names the full forty-character head your work is on, and declares that no background process you started is still running** (mhw#439). Stop what you started first; a process that can still push makes the review spend a round on a head that will move.
 
 ## `scrum-master` — the eighth profile, and it is not in your loop (#375)
 
-**It may name you as the next `stage:`; it never enters a round.** `scrum-master` holds **no tools at
-all** and returns one selection record naming one profile and one stage. It judges whether the process
+**It may name you as the next `stage:`; it never enters a round.** `scrum-master` ~~holds **no tools at
+all**~~ holds **read-only tracker access and writes nothing** (#437; natively narrowed only on Kiro, ADR-0052) and returns one selection record naming one profile and one stage. It judges whether the process
 ran, never whether prose is any good — that ruler is `published-voice`, and only you and
 `content-reviewer` read it against a draft.
 

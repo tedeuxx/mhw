@@ -1,6 +1,7 @@
 // The lifecycle commands of mhw on macOS and Linux, read from argv the way global/workstation.py read them
-// (#495, S24 of #470): mhw install, update, uninstall and postinstall, the usage text, and the answer to an
-// unknown subcommand. src/cli.js sends here every POSIX command that no other module answers.
+// (#495, S24 of #470): mhw install, update and uninstall, the usage text, and the answer to an unknown
+// subcommand. `mhw postinstall` was removed by #584 with the npm postinstall it ran: it is an unknown
+// subcommand now. src/cli.js sends here every POSIX command that no other module answers.
 //
 // Every argument is read before any command runs, in workstation.py's order: a word the command does not
 // take is refused (exit 2), then --overlay is validated (exit 2 unless 'none' or an existing directory),
@@ -11,9 +12,10 @@ import { STDIO } from '../lib/lifecycle.js';
 import { install } from './install.js';
 import { update } from './update.js';
 import { uninstall } from './uninstall.js';
-import { postinstall, ROOT } from './postinstall.js';
+import { ROOT } from '../lib/package.js';
 import { wordsOf, validOverlay, OVERLAY_ENV } from './status.js';
-import { USAGE, DOC } from './usage.js';
+import { USAGE, DOC, PUBLIC_COMMANDS } from './usage.js';
+import { JOURNAL_ENV } from '../lib/journal.js';
 
 /** @typedef {import('../lib/readers/common.js').Env} Env */
 /** @typedef {import('../lib/lifecycle.js').Io} Io */
@@ -39,7 +41,7 @@ export function parse(command, rest) {
     else if (arg === '--admin' && command === 'install') p.admin = true;
     else if ((arg === '-y' || arg === '--yes') && UX.has(command)) p.yes = true;
     else if (arg === '--no-admin' && command === 'install') p.noAdmin = true;
-    else if (arg === '--method' && (command === 'install' || command === 'postinstall')) p.method = true;
+    else if (arg === '--method' && command === 'install') p.method = true;
     else if (command === 'update' && p.wanted === undefined && !arg.startsWith('-')) p.wanted = arg;
     else return { err: 'mhw: unknown argument for ' + command + ': ' + arg };
   }
@@ -67,6 +69,8 @@ export function main(argv, env, o = {}) {
   // The installers' messages name the same command this process was reached by (Issue #68).
   /** @type {Env} */
   const child = { ...env, MHW_CMD: wordsOf(ROOT).cmd, MHW_NODE: process.execPath };
+  // Only install opens a write journal (#550); an inherited MHW_JOURNAL never reaches update or uninstall.
+  delete child[JOURNAL_ENV];
   if (p.overlay !== null) {
     const valid = validOverlay(p.overlay, env, cwd);
     if (valid === null) {
@@ -82,9 +86,9 @@ export function main(argv, env, o = {}) {
     }
     return install({ adminOnly: p.admin, method: p.method, verbose: p.verbose, yes: p.yes, noAdmin: p.noAdmin }, child, io);
   }
-  if (p.command === 'postinstall') return postinstall(io);
   if (p.command === 'update') return update(p.wanted, { verbose: p.verbose, yes: p.yes }, child, io);
   if (p.command === 'uninstall') return uninstall({ verbose: p.verbose, yes: p.yes }, child, io);
-  io.err('mhw: unknown subcommand ' + p.command + ' (install, install --admin, status, check, scan, policy check, update, uninstall)\n');
+  // The public commands of src/cli.js, in its order (#596, ADR-0057); test/cli-surface.test.js holds the two equal.
+  io.err('mhw: unknown subcommand ' + p.command + ' (' + PUBLIC_COMMANDS.join(', ') + ')\n');
   return 2;
 }

@@ -1,112 +1,67 @@
 // The mhw command line (#470). S01 (#472) was the strangler's first step; since S24 (#495) every command
-// on macOS and Linux is answered in Node, and the package's ./mhw is a Node file that runs bin/mhw.js.
+// is answered in Node, and the package's ./mhw is a Node file that runs bin/mhw.js.
 // `mhw status` prints a NODE line first (D11), naming the running node against engines.node.
-//   macOS and Linux: install, update, uninstall, postinstall and the usage text are
-//                    src/commands/lifecycle.js (#495), moved from global/workstation.py.
-//   Windows:         install, install --method, check and status (= check) run `mhw install-windows`
-//                    (src/commands/install-windows.js, #497, S27; it was global\install.ps1); update is
-//                    answered here; install --admin and uninstall do not exist there.
-// Moved commands (the strangler's later steps) are answered here on every OS: `mhw delivery` (#474),
-// `mhw milestone` (#475), `mhw worklog` and `mhw launch-line` (#476), `mhw rite-cadence` (#477),
-// `mhw funnel-review` (#478), `mhw profile` (#479), `mhw chrome-debugging` (#480), `mhw mcp launch` (#483)
-// `mhw scan` (#486), `mhw status` (#493, after its NODE and PASTE lines; macOS and Linux), `mhw check`
-// (#494; macOS and Linux; on Windows both run `mhw install-windows --check`, #497), and `mhw hook prompt`, `mhw hook
-// check-config` and `mhw add-term` (#488); new in Node:
-// `mhw docs-baseline check` and `mhw onboard` (#523), `mhw policy check` (#498, S28; on Windows too), and
-// `mhw delivery-gate` (#499, S29; on Windows too), the reference CI/CD's evidence and recovery gates, and
-// `mhw install-user` (#503, S25; macOS and Linux), the user-layer installer install, update, uninstall,
-// check and status run (it was global/install.sh), `mhw install-admin` (#496, S26; macOS and Linux), the
-// admin-layer installer mhw install, update, uninstall, check and status run (it was global/install-managed.sh),
-// and `mhw install-windows` (#497, S27), the user layer on Windows (it was global/install.ps1).
+//   install, update, uninstall and the usage text are src/commands/lifecycle.js (#495), moved from
+//   global/workstation.py (`mhw postinstall` left with the npm postinstall, #584).
+//   `npx -y github:tedeuxx/mhw install` reaches the same install (#584).
+// One route on every OS since #606 (ADR-0055): Windows runs mhw under WSL or Git Bash, through the same
+// commands as macOS and Linux. `mhw install-windows` (#497, S27; it was global\install.ps1) left with the native
+// Windows path, so the word is refused with a line naming WSL and Git Bash, and nothing maps a command onto it.
+// ~~`mhw verify` (#429) is new in Node: after an install it measures what needs no person.~~ Since #596
+// (ADR-0057, the owner's ruling on #596) that measurement is `mhw check --verify`, and the word `verify` is
+// refused with a line naming it. The surface is six public commands (PUBLIC below) and two documented
+// internals (INTERNAL). ~~`profile` and `chrome-debugging` run inside install, off the help.~~ Since the
+// owner's second ruling on #596 («Remover agora») they left the dispatch: mhw install-user runs both in
+// process, and each word is refused with a line saying it runs inside `mhw install`.
+// Moved commands (the strangler's later steps) are answered here: `mhw profile` (#479), `mhw chrome-debugging` (#480), `mhw mcp launch` (#483)
+// `mhw status` (#493, after its NODE line; the PASTE line left with the paste wrapper, #590), `mhw check`
+// (#494); new in Node: `mhw install-user` (#503, S25), the user-layer installer install, update, uninstall,
+// check and status run (it was global/install.sh), and `mhw install-admin` (#496, S26; macOS and Linux), the
+// admin-layer installer mhw install, update, uninstall, check and status run (it was global/install-managed.sh).
 // Every path is resolved from this file's own location, never from the current directory. Interpreters
 // this file runs go by absolute path, never looked up on PATH. A moved command may look a program up on
-// PATH through src/lib/onpath.js (absolute entries only) and then run it by that absolute path: mhw scan
-// does so for git. node: modules only (convention 5 of #470; test/deps-graph.test.js holds that). `mhw hook prompt` normally never reaches
-// this file: bin/mhw.js sends it to src/commands/hook-entry.js first (#488).
+// PATH through src/lib/onpath.js (absolute entries only) and then run it by that absolute path. node: modules
+// only (convention 5 of #470; test/deps-graph.test.js holds that).
+// `mhw scan` and `mhw hook` left the CLI at #600 (CLI native baseline PRD, section 5): the outbound check is
+// the fixed-pattern check's hook (src/hooks/pattern-check.js, #588), and CI runs the scan's engine from
+// .github/scripts/outbound-scan.js. Both words are unknown subcommands like any other. `mhw worklog` (#476)
+// left at #594 (section 5 too): the worklog method skill records the event from each agent harness's own
+// usage data, and the contract stays method/scripts/worklog-contract/event.schema.json.
+// `mhw add-term` left the CLI at #589 (the same section): third-party terms are judged by the model, with no
+// term list and no salt, so `add-term` is an unknown subcommand too.
+// `mhw launch-line` (#476), `mhw funnel-review` (#478) and `mhw onboard` (#523) left at #599 (the same
+// section): /handoff writes the launch command itself or uses the harness's native resume, the
+// funnel-review skill writes the report with each figure citing its source, and onboarding is the
+// method skill `onboard`. All three are unknown subcommands.
+// `mhw milestone` (#475) left at #593 (the same section, ADR-0048): the method skills call `gh api` under
+// the baseline's gh api rule set, so `milestone` is an unknown subcommand as well. `mhw rite-cadence` (#477)
+// left at #598 (the same section): each rite's skill writes a dated line into the iteration's milestone and
+// session check 3 reads those lines with `gh api`, so `rite-cadence` is unknown too.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { enginesNode, nodeLine } from './lib/version.js';
 import { runAbsolute } from './lib/run.js';
-import { delivery } from './commands/delivery.js';
-import { main as milestoneMain } from './commands/milestone.js';
-import { main as worklogMain } from './commands/worklog.js';
-import { main as launchLineMain } from './commands/launch-line.js';
-import { main as riteCadenceMain } from './commands/rite-cadence.js';
-import { main as funnelReviewMain } from './commands/funnel-review.js';
-import { main as profileMain } from './commands/profile.js';
-import { main as chromeDebuggingMain } from './render/chrome-debugging.js';
 import { main as installUserMain } from './commands/install-user.js';
-import { main as installWindowsMain } from './commands/install-windows.js';
 import { main as mcpLaunchMain } from './commands/mcp-launch.js';
-import { main as scanMain } from './commands/scan.js';
-import { main as pasteWrapperMain, statusLine as pasteStatusLine } from './commands/paste-wrapper.js';
-import { checkMain as docsBaselineMain, onboardMain } from './commands/docs-baseline.js';
-import { runHook } from './commands/hook-entry.js';
-import { checkConfig } from './commands/hook-prompt.js';
-import { main as addTermMain } from './commands/add-term.js';
+import { main as mcpCheckMain } from './commands/mcp-check.js';
 import { main as statusMain } from './commands/status.js';
 import { main as checkMain } from './commands/check.js';
-import { main as policyMain } from './commands/project-policy.js';
 import { main as lifecycleMain } from './commands/lifecycle.js';
-import { updateLines } from './commands/update.js';
-import { main as deliveryGateMain } from './commands/delivery-gate.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const USAGE = [
-  'mhw install [--method] [--overlay=DIR|none] | check | status | update [vX.Y.Z] | scan [--base=REF | PATH... | --file=PATH]',
-  '(Windows: install --admin, scan and uninstall are macOS and Linux only)',
-];
-
-/**
- * @typedef {{ code: number, out?: string[], err?: string, argv?: string[] }} Plan
- */
-
-export { updateLines };
-
-/**
- * `mhw install-windows`'s arguments for install, check and status, or a refusal (install.ps1's -Check,
- * -Method and -Overlay until #497).
- * @param {string} command
- * @param {string[]} rest
- * @returns {Plan}
- */
-function windowsArgs(command, rest) {
-  const argv = command === 'install' ? [] : ['--check'];
-  for (const arg of rest) {
-    if (arg === '--method' && command === 'install') {
-      argv.push('--method');
-    } else if (arg.startsWith('--overlay=') && arg.length > '--overlay='.length) {
-      argv.push(arg);
-    } else {
-      const note = arg === '--admin' ? ' (macOS and Linux only)' : '';
-      return { code: 2, err: 'mhw: unknown argument for ' + command + ': ' + arg + note };
-    }
-  }
-  return { code: 0, argv };
-}
-
-/**
- * Windows: the subcommand mapped onto `mhw install-windows`, an answer printed here, or a refusal.
- * @param {string[]} argv
- * @returns {Plan}
- */
-export function windowsPlan(argv) {
-  const [command, ...rest] = argv;
-  if (!command || ['-h', '--help', 'help'].includes(command)) {
-    return { code: command ? 0 : 2, out: USAGE };
-  }
-  if (command === 'update') {
-    if (rest.length > 1 || (rest[0] || '').startsWith('-')) {
-      return { code: 2, err: 'mhw: update takes at most one tag' };
-    }
-    return updateLines(rest[0], ROOT);
-  }
-  if (!['install', 'check', 'status'].includes(command)) {
-    return { code: 2, err: 'mhw: ' + command + ' is not available on Windows (install, check, status, update)' };
-  }
-  return windowsArgs(command, rest);
-}
+// #606 (ADR-0055): the native Windows installer left the CLI; on Windows mhw runs under WSL or Git Bash.
+export const INSTALL_WINDOWS_GONE = 'mhw: install-windows was removed (#606): on Windows, run mhw under WSL or Git Bash, '
+  + 'where `mhw install`, `check`, `status`, `update` and `uninstall` are the same commands as on macOS and Linux';
+// #596 (ADR-0057): `mhw verify` (#429) is `mhw check --verify`, so the CLI keeps its six public commands.
+export const VERIFY_GONE = 'mhw: verify is now an option of check (#596): run `mhw check --verify`';
+// #596 (ADR-0057, the owner's ruling «Remover agora»): the profile compiler and the Chrome toggle run inside install.
+export const PROFILE_GONE = 'mhw: profile runs inside `mhw install` (#596): install checks the overlay\'s profile.json; '
+  + 'compile it with `node src/commands/profile.js render` in a checkout, or '
+  + '`node "$(npm root -g)/mhw/src/commands/profile.js" render` after an npm install (global/profile/README.md); '
+  + 'there is no separate command';
+export const CHROME_GONE = 'mhw: chrome-debugging runs inside `mhw install` (#596): install sets Chrome\'s remote-debugging key, '
+  + 'and `mhw status` reports it; there is no separate command';
 
 /**
  * @param {{ code: number, error?: Error }} r
@@ -127,131 +82,119 @@ function printNodeLine(nodeVersion) {
   fs.writeSync(1, nodeLine(nodeVersion, enginesNode(ROOT)).line + '\n');
 }
 
+// The CLI's surface (#596, ADR-0057; section 4 of the CLI native baseline PRD): six public commands and the
+// internals the installers run. The public six are the interface ADR-0002's 2026-11-23 amendment declares;
+// a word in neither table is answered by the lifecycle module, which refuses it as an unknown subcommand.
+// test/cli-surface.test.js holds both tables to these exact lists.
+
 /**
- * The commands moved to Node: answered here on every OS, never forwarded.
- * @type {Record<string, (argv: string[], env: Record<string, string | undefined>) => number>}
+ * The public commands, in the order the help names them. Each gets the whole argv, its own word first.
+ * @type {Record<string, (argv: string[], env: Record<string, string | undefined>, opts: { nodeVersion?: string }) => number>}
  */
-const MOVED = {
-  milestone: milestoneMain, // #475, S04
-  worklog: worklogMain, // #476, S05
-  'launch-line': launchLineMain, // #476, S05
-  'rite-cadence': riteCadenceMain, // #477, S06
-  'funnel-review': funnelReviewMain, // #478, S07
-  profile: profileMain, // #479, S08
-  // #480, S09: the install step install.sh spawns, and the status line mhw status reads.
-  'chrome-debugging': chromeDebuggingMain,
-  // #503, S25: the user-layer installer, moved from global/install.sh; mhw install, update, uninstall,
-  // check and status run it.
-  'install-user': installUserMain,
-  // #497, S27: the same layer on Windows, moved from global/install.ps1; mhw install, check and status run
-  // it there.
-  'install-windows': installWindowsMain,
-  // #496, S26: the admin-layer installer, moved from global/install-managed.sh. A child process, not an
-  // import: it loads the vendored TOML parser, which must stay off the import graph of `mhw hook prompt`
-  // (convention 5 of #470, test/deps-graph.test.js).
-  'install-admin': (argv, env) => exitWith(runAbsolute(process.execPath, [path.join(ROOT, 'src', 'commands', 'install-admin.js'), ...argv], { stdio: 'inherit', env })),
-  // #483, S12: `mhw mcp launch`, the MCP launcher the renderer installs a copy of; #484, S13: `mhw mcp render`.
-  mcp: mcpMain,
-  scan: scanMain, // #486, S15: the outbound scan, on the cleaning core (src/lib/clean.js)
-  // #487, S16: the paste wrapper the shell functions run. A relayed session resolves later and exits
-  // by itself (process.exit); the 0 returned here is replaced then.
-  'paste-wrapper': (argv, env) => {
-    const r = pasteWrapperMain(argv, env);
-    return typeof r === 'number' ? r : 0;
+const PUBLIC = {
+  // #495 (S24): install, update and uninstall are src/commands/lifecycle.js.
+  install: (argv, env) => lifecycleMain(argv, env),
+  update: (argv, env) => lifecycleMain(argv, env),
+  uninstall: (argv, env) => lifecycleMain(argv, env),
+  // #493 (S22): the status view is Node; the NODE line goes first (D11).
+  status: (argv, env, opts) => {
+    printNodeLine(opts.nodeVersion || process.version);
+    return statusMain(argv.slice(1), env);
   },
-  // #488, S17: the prompt hook (bin/mhw.js answers it before loading this file; this route is the same
-  // entry, for a caller that reaches main()), the settings check, and add-term. Both async commands exit
-  // by themselves once answered (process.exit); the 0 returned here is replaced then.
-  hook: hookMain,
-  'add-term': (argv, env) => {
-    addTermMain(argv, env).then((code) => process.exit(code), (e) => {
-      fs.writeSync(2, 'mhw add-term: ' + (e instanceof Error ? e.name : 'Error') + '\n');
-      process.exit(1);
-    });
-    return 0;
-  },
-  // #523: the documentation baseline's pull-request check, and the onboarding entry point.
-  'docs-baseline': docsBaselineMain,
-  onboard: onboardMain,
-  policy: policyMain, // #498, S28: mhw policy check, the project-policy validator (ADR-0015 lock 3)
-  'delivery-gate': deliveryGateMain, // #499, S29: the reference CI/CD's gates (ADR-0015 locks 4 and 5)
+  // #494 (S23); `mhw check --verify` is the post-install measurement (#429), `mhw verify` until #596.
+  check: (argv, env) => checkMain(argv.slice(1), env),
+  // #483, S12: `mhw mcp launch`, the MCP launcher the renderer installs a copy of; #484, S13: `mhw mcp render`;
+  // #595: `mhw mcp check`, the connection test (`mhw status --mcp-connect` until v11).
+  mcp: (argv, env) => mcpMain(argv.slice(1), env),
 };
 
 /**
- * `mhw hook prompt --harness H [--config FILE]` and `mhw hook check-config [--config FILE]` (#488).
- * @param {string[]} argv
- * @param {Record<string, string | undefined>} env
+ * The internals: commands `mhw install`, `check`, `status` and `uninstall` run, documented and outside the
+ * public interface (ADR-0057). They stay in this table because the installers spawn them through
+ * bin/mhw.js; they are not in the help. Each gets the arguments after its word.
+ * @type {Record<string, (argv: string[], env: Record<string, string | undefined>) => number>}
  */
-function hookMain(argv, env) {
-  if (argv[0] === 'prompt') {
-    runHook(argv.slice(1), env).then((code) => process.exit(code), () => process.exit(0)); // runHook reports its own failures
-    return 0;
-  }
-  if (argv[0] === 'check-config') {
-    const r = checkConfig(argv.slice(1), env);
-    if (r.stdout) fs.writeSync(1, r.stdout);
-    if (r.stderr) fs.writeSync(2, r.stderr);
-    return r.code;
-  }
-  console.error('usage: mhw hook prompt --harness claude|codex|kiro [--config FILE]   the UserPromptSubmit hook (payload on stdin)\n'
-    + '       mhw hook check-config [--config FILE]                          the effective non-secret settings');
-  return 2;
-}
+const INTERNAL = {
+  // #503, S25: the user-layer installer, moved from global/install.sh.
+  'install-user': installUserMain,
+  // #496, S26: the admin-layer installer, moved from global/install-managed.sh. A child process, not an
+  // import: it loads the vendored TOML parser, which must stay off the import graph of the hook path
+  // (convention 5 of #470, test/deps-graph.test.js).
+  'install-admin': (argv, env) => exitWith(runAbsolute(process.execPath, [path.join(ROOT, 'src', 'commands', 'install-admin.js'), ...argv], { stdio: 'inherit', env })),
+  // `profile` (#479) and `chrome-debugging` (#480) left this table at #596 (the owner's ruling «Remover
+  // agora»): mhw install-user imports both and runs them in process. They are refused by name (REFUSED).
+};
+
+/** The two tables' words, for the surface test and the help. */
+export const COMMANDS = Object.freeze({
+  public: Object.freeze(Object.keys(PUBLIC)),
+  internal: Object.freeze(Object.keys(INTERNAL)),
+});
 
 /**
- * `mhw mcp launch ...` (#483) and `mhw mcp render ...` (#484); anything else is a usage error.
+ * Words that left the CLI and are refused by name, with the route that replaced them (exit 2, nothing run).
+ * Every other removed word is an unknown subcommand.
+ * @type {Record<string, string>}
+ */
+export const REFUSED = {
+  // #606 (ADR-0055): the native Windows installer left the CLI; on Windows mhw runs under WSL or Git Bash.
+  'install-windows': INSTALL_WINDOWS_GONE,
+  // #596 (ADR-0057, the owner's ruling on #596): the post-install measurement is an option of check.
+  verify: VERIFY_GONE,
+  // #596 (ADR-0057, the owner's ruling «Remover agora»): both run inside mhw install, with no command of their own.
+  profile: PROFILE_GONE,
+  'chrome-debugging': CHROME_GONE,
+};
+// `mhw paste-wrapper` (#487) left the CLI at #590 with the wrapper itself: a pasted credential is caught by
+// the fixed-pattern check on submit (#588), which blocks and shows a redacted copy, so the word is unknown.
+// `mhw docs-baseline check`, `mhw policy check` and `mhw delivery-gate` left the CLI at #592 (ADR-0046):
+// they are the delivery gates Action (actions/delivery-gates/). `mhw onboard` (#523) left at #599: it is
+// the method skill `onboard`. Each word is an unknown subcommand like any other.
+
+// `mcp check` tests connections (it starts processes); `mcp render --check` checks drift (it starts none).
+export const MCP_USAGE = 'usage: mhw mcp check [--timeout=SECONDS]   connection test: start each MCP active-set server and say\n'
+  + '                                          whether it answers (default 30 seconds per server; exit 1 when one fails)\n'
+  + '       mhw mcp render --check             drift check: exit 1 when an installed MCP configuration differs from the\n'
+  + '                                          definition; it starts nothing (mhw mcp render --help)\n'
+  + '       mhw mcp render [--dry-run | --scan | --policy ... | --active ...]\n'
+  + '       mhw mcp launch [--keychain PATH] [--secret NAME=SOURCE]... -- command [args...]';
+
+/**
+ * `mhw mcp launch ...` (#483), `mhw mcp render ...` (#484) and `mhw mcp check ...` (#595); anything else is a
+ * usage error.
  * @param {string[]} argv
  * @param {Record<string, string | undefined>} env
  */
 function mcpMain(argv, env) {
   if (argv[0] === 'launch') return mcpLaunchMain(argv.slice(1), env);
   // A child process, not an import: the renderer loads the vendored TOML parser, which must stay off the
-  // import graph of `mhw hook prompt` (convention 5 of #470, test/deps-graph.test.js).
+  // import graph of the hook path (convention 5 of #470, test/deps-graph.test.js).
   if (argv[0] === 'render') {
     return exitWith(runAbsolute(process.execPath, [path.join(ROOT, 'src', 'render', 'mcp.js'), ...argv.slice(1)], { stdio: 'inherit', env }));
   }
-  console.error('usage: mhw mcp launch [--keychain PATH] [--secret NAME=SOURCE]... -- command [args...]\n'
-    + '       mhw mcp render [--dry-run | --check | --scan | --policy ... | --active ...] (mhw mcp render --help)');
+  if (argv[0] === 'check') return mcpCheckMain(argv.slice(1), env);
+  console.error(MCP_USAGE);
   return 2;
 }
 
 /**
  * @param {string[]} argv
- * @param {string} platform
  * @param {Record<string, string | undefined>} env
  * @param {{ nodeVersion?: string }} [opts]
  * @returns {number}
  */
-export function main(argv, platform, env, opts = {}) {
-  // The first moved command (#474, S03): mhw delivery runs here on every platform, never forwarded.
-  if (argv[0] === 'delivery') {
-    const r = delivery(argv.slice(1), { cwd: process.cwd(), env, platform: process.platform });
-    if (r.stdout) fs.writeSync(1, r.stdout);
-    if (r.stderr) fs.writeSync(2, r.stderr);
-    return r.code;
+export function main(argv, env, opts = {}) {
+  // `mhw delivery` (#474) left the CLI at #591 (ADR-0045): GitHub rulesets and the merge-pull-request skill
+  // carry the delivery route, so the word is an unknown subcommand like any other; so did `mhw scan` and
+  // `mhw hook` at #600, and `mhw worklog` at #594.
+  const word = argv[0];
+  // own keys only, so `mhw constructor` is answered like any unknown word
+  if (argv.length && Object.hasOwn(REFUSED, word)) {
+    console.error(REFUSED[word]);
+    return 2;
   }
-  // own keys only, so `mhw constructor` is forwarded like any unknown word
-  if (argv.length && Object.hasOwn(MOVED, argv[0])) return MOVED[argv[0]](argv.slice(1), env);
-  if (argv[0] === 'status') {
-    printNodeLine(opts.nodeVersion || process.version);
-    // #487: whether the paste wrapper's pty library loads here; a FAIL names the reason. Never the exit code.
-    fs.writeSync(1, pasteStatusLine(env, platform) + '\n');
-    // #493 (S22): the status view itself is Node on macOS and Linux; on Windows it is install-windows --check (#497).
-    if (platform !== 'win32') return statusMain(argv.slice(1), env);
-  }
-  // #494 (S23): mhw check is Node on macOS and Linux; on Windows it is install-windows --check (#497).
-  if (argv[0] === 'check' && platform !== 'win32') return checkMain(argv.slice(1), env);
-  // #495 (S24): install, update, uninstall, postinstall and the usage text are Node on macOS and Linux.
-  if (platform !== 'win32') return lifecycleMain(argv, env);
-  const plan = windowsPlan(argv);
-  if (plan.err) {
-    console.error(plan.err);
-    return plan.code;
-  }
-  if (plan.out) {
-    console.log(plan.out.join('\n'));
-    return plan.code;
-  }
-  // #497 (S27): its steps run on the node running this file, as mhw install's do on macOS and Linux.
-  return installWindowsMain(plan.argv || [], { ...env, MHW_NODE: process.execPath });
+  if (argv.length && Object.hasOwn(PUBLIC, word)) return PUBLIC[word](argv, env, opts);
+  if (argv.length && Object.hasOwn(INTERNAL, word)) return INTERNAL[word](argv.slice(1), env);
+  // #495 (S24): the usage text (no argument, -h, --help, help) and the unknown-subcommand refusal.
+  return lifecycleMain(argv, env);
 }

@@ -15,11 +15,13 @@
 //   --surfaces=a,b                 restrict to these surfaces: codex, claude-code, claude-desktop, kiro
 //   mhw mcp render --policy --mode=install|check|dry-run|uninstall [--stamp=S]
 //                                  the policy servers (ADR-0038), global/mcp/policy-servers.json, rendered
-//                                  by global/install.sh on every mhw install
+//                                  by global/install.sh on every mhw install; into Codex too since ADR-0058,
+//                                  as a managed block of its own in config.toml
 //   mhw mcp render --active --mode=install|check|dry-run|uninstall|connect [--stamp=S] [--source=FILE]
 //                  [--timeout=SECONDS, connect only]
 //                                  the MCP active set (Issue #219, ADR-0041), src/commands/mcp-active.js, and
-//                                  its connection check, src/commands/mcp-connect.js (Node since #485, S14)
+//                                  its connection check, src/commands/mcp-connect.js (Node since #485, S14),
+//                                  which `mhw mcp check` runs (#595)
 //
 // `node src/render/mcp.js` takes the same arguments (global/install.sh runs it that way).
 //
@@ -55,6 +57,7 @@ import { PyOSError, pyOSError, utf8Error } from './kiro-permissions.js';
 import { splitLines } from './model-defaults.js';
 import { ci, py } from '../lib/clean.js';
 import { SPACE as PY_SPACE_RANGES, IGNORE_CASE } from '../lib/clean-unicode.js';
+import { journaled } from '../lib/journal.js';
 
 export { PROJECT, MARKER_ID };
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -62,6 +65,21 @@ const RENDERER_REL = 'src/render/mcp.js';
 export const BLOCK_BEGIN = '# >>> ' + MARKER_ID + ' (mcp servers); generated, do not edit inside this block: re-run mhw mcp render';
 export const BLOCK_BEGIN_PREFIX = '# >>> ' + MARKER_ID + ' (mcp servers)';
 export const BLOCK_END = '# <<< ' + MARKER_ID + ' (mcp servers)';
+// The policy servers' own block in the Codex config.toml (ADR-0058, Issue #626): a second managed block,
+// apart from the local definition's, so the two renders never edit each other's lines. No stamp is written
+// into it; the policy's stamp lives in the manifest, as it does for the JSON surfaces.
+export const POLICY_BLOCK_BEGIN = '# >>> ' + MARKER_ID + ' (policy mcp servers); generated, do not edit inside this block: re-run mhw install';
+export const POLICY_BLOCK_BEGIN_PREFIX = '# >>> ' + MARKER_ID + ' (policy mcp servers)';
+export const POLICY_BLOCK_END = '# <<< ' + MARKER_ID + ' (policy mcp servers)';
+/** @typedef {{ begin: string, prefix: string, end: string, name: string }} BlockKind */
+/** @type {BlockKind} */
+export const LOCAL_BLOCK = { begin: BLOCK_BEGIN, prefix: BLOCK_BEGIN_PREFIX, end: BLOCK_END, name: 'the managed block' };
+/** @type {BlockKind} */
+export const POLICY_BLOCK = { begin: POLICY_BLOCK_BEGIN, prefix: POLICY_BLOCK_BEGIN_PREFIX, end: POLICY_BLOCK_END, name: "the policy servers' managed block" };
+// ADR-0058 (Issue #626): chrome-devtools is the one browser tool. The other browser tools found on this
+// workstation are withdrawn: an active set may not name them, and the active set turns them off.
+export const BROWSER_TOOL = 'chrome-devtools';
+export const BROWSER_WITHDRAWN = ['claude-in-chrome', 'computer-use'];
 export const SURFACES = /** @type {const} */ (['codex', 'claude-code', 'claude-desktop', 'kiro']);
 // The launcher (#483, S12 of #470): src/commands/mcp-launch.js, which replaced global/mcp/mcp-launch.sh.
 export const LAUNCHER_SRC = path.join(ROOT, 'src', 'commands', 'mcp-launch.js');
@@ -905,6 +923,27 @@ export function entry(surface, server, launcher) {
 /** @param {Dict} s */
 const serverSurfaces = (s) => get(s, 'surfaces', [...SURFACES]);
 
+/**
+ * ADR-0058: under a declared active set, the browser tools other than chrome-devtools are left out of the
+ * local definition, so they are neither rendered nor kept on; the rest renders. Without an active set the
+ * definition is returned as it is. -> [the definition to use, the names left out].
+ * @param {Map<string, any>} doc @returns {[Map<string, any>, string[]]}
+ */
+export function withoutWithdrawn(doc) {
+  if (!has(doc, 'active_set')) return [doc, []];
+  const servers = get(doc, 'servers');
+  const left = BROWSER_WITHDRAWN.filter((n) => has(servers, n));
+  if (!left.length) return [doc, []];
+  const next = dict(entries(doc));
+  next.set('servers', dict(entries(servers).filter(([n]) => !left.includes(n))));
+  return [next, left];
+}
+
+/** The REPORT line for the names withoutWithdrawn left out. @param {string[]} left @param {string} tail */
+export const withdrawnLine = (left, tail) => 'REPORT  ' + left.join(', ') + ': browser tool(s) ADR-0058 withdrew (' + BROWSER_TOOL
+  + ' is the one browser tool), named in a definition that declares an active set: not rendered, and turned off where '
+  + 'configured; the other servers are rendered' + tail + '\n';
+
 /** name -> entry for the servers this surface carries. @param {Dict} doc @param {string} surface @param {[string, string] | null} launcher */
 export function desired(doc, surface, launcher) {
   return dict(entries(get(doc, 'servers')).filter(([, s]) => pyIn(surface, serverSurfaces(s))).map(([n, s]) => [n, entry(surface, s, launcher)]));
@@ -945,13 +984,13 @@ export function policyConflicts(doc, policyDoc, launcher) {
   return out;
 }
 
-/** The block's begin and end line indexes. @param {string[]} lines */
-function markers(lines) {
+/** The block's begin and end line indexes. @param {string[]} lines @param {BlockKind} [kind] */
+function markers(lines, kind = LOCAL_BLOCK) {
   const begins = [];
   const ends = [];
   for (let i = 0; i < lines.length; i++) {
-    if (lines[i].startsWith(BLOCK_BEGIN_PREFIX)) begins.push(i);
-    if (rstripChars(lines[i], '\r\n') === BLOCK_END) ends.push(i);
+    if (lines[i].startsWith(kind.prefix)) begins.push(i);
+    if (rstripChars(lines[i], '\r\n') === kind.end) ends.push(i);
   }
   return { begins, ends };
 }
@@ -999,9 +1038,12 @@ function heldCopies(surface, file, names, managedBefore) {
 /** json.dumps(s) of a TOML string: JSON's escapes are valid in a TOML basic string. @param {unknown} s */
 const tomlStr = (s) => dumps(s, { ensureAscii: true });
 
-/** The managed block. stamp: the provenance stamp (ADR-0029), written into the opening marker line. @param {Map<string, any>} servers @param {string | null} [stamp] */
-export function tomlBlock(servers, stamp = null) {
-  const lines = [stamp ? BLOCK_BEGIN.replace(' (mcp servers); ', ' (mcp servers); ' + stamp + '; ') : BLOCK_BEGIN];
+/**
+ * The managed block. stamp: the provenance stamp (ADR-0029), written into the opening marker line.
+ * @param {Map<string, any>} servers @param {string | null} [stamp] @param {BlockKind} [kind]
+ */
+export function tomlBlock(servers, stamp = null, kind = LOCAL_BLOCK) {
+  const lines = [stamp ? kind.begin.replace(' (mcp servers); ', ' (mcp servers); ' + stamp + '; ') : kind.begin];
   for (const [name, e] of servers) {
     lines.push('[mcp_servers.' + name + ']');
     lines.push('command = ' + tomlStr(get(e, 'command')));
@@ -1013,7 +1055,7 @@ export function tomlBlock(servers, stamp = null) {
     lines.push('');
   }
   if (lines[lines.length - 1] === '') lines.pop();
-  lines.push(BLOCK_END);
+  lines.push(kind.end);
   return lines.join('\n') + '\n';
 }
 
@@ -1030,25 +1072,40 @@ function without(parsed, names) {
 
 /**
  * The new config.toml text, and the block's servers before. Every edit is proved by a parse before it is accepted.
- * @param {string} oldText @param {Map<string, any>} want @param {string | null} [stamp]
+ * @param {string} oldText @param {Map<string, any>} want @param {string | null} [stamp] @param {BlockKind} [kind]
  * @returns {[string, any]}
  */
-export function codexPlan(oldText, want, stamp = null) {
+export function codexPlan(oldText, want, stamp = null, kind = LOCAL_BLOCK) {
+  const split = splitBlock(oldText, want, kind);
+  if (split === null) return [oldText, dict()];
+  const base = rstripChars(split.outside, '\n');
+  let newText;
+  if (want.size) newText = (base ? base + '\n\n' : '') + tomlBlock(want, stamp, kind);
+  else newText = base ? base + '\n' : '';
+  proveRendered(newText, want, split.out);
+  return [newText, split.oursBefore];
+}
+
+/**
+ * One managed block of a config.toml, read and checked before it is edited: its line range (start -1 when
+ * there is none), the text outside it parsed, and its servers before. null when there is no block and nothing
+ * to write. Refuse(3) on damaged markers, invalid TOML, content after the block that its last table would
+ * absorb, or a wanted name configured outside the block.
+ * @param {string} oldText @param {Map<string, any>} want @param {BlockKind} kind
+ */
+function splitBlock(oldText, want, kind) {
   const lines = splitKeep(oldText);
-  const { begins, ends } = markers(lines);
-  let blockText;
-  let outside;
-  if (!begins.length && !ends.length) {
-    if (!want.size) return [oldText, dict()];
-    blockText = '';
-    outside = oldText;
-  } else if (begins.length === 1 && ends.length === 1 && begins[0] < ends[0]) {
-    blockText = lines.slice(begins[0], ends[0] + 1).join('');
-    outside = [...lines.slice(0, begins[0]), ...lines.slice(ends[0] + 1)].join('');
-  } else {
-    throw new Refuse(3, "the managed block's markers are damaged (missing, repeated or out of order); "
+  const { begins, ends } = markers(lines, kind);
+  let start = -1;
+  let stop = -1;
+  if (begins.length === 1 && ends.length === 1 && begins[0] < ends[0]) [start, stop] = [begins[0], ends[0]];
+  else if (begins.length || ends.length) {
+    throw new Refuse(3, kind.name + "'s markers are damaged (missing, repeated or out of order); "
       + 'fix or remove them by hand, then re-run');
   }
+  if (start < 0 && !want.size) return null;
+  const blockText = start < 0 ? '' : lines.slice(start, stop + 1).join('');
+  const outside = start < 0 ? oldText : [...lines.slice(0, start), ...lines.slice(stop + 1)].join('');
   let old;
   let out;
   let oursBefore;
@@ -1060,20 +1117,20 @@ export function codexPlan(oldText, want, stamp = null) {
     throw new Refuse(3, 'not valid TOML (' + msgOf(e) + '); left untouched');
   }
   if (!pyEq(without(old, isD(oursBefore) ? keysOf(oursBefore) : []), out)) {
-    throw new Refuse(3, 'content after the managed block is parsed into its last table, so moving the block '
+    throw new Refuse(3, 'content after ' + kind.name + ' is parsed into its last table, so moving the block '
       + 'would change what that content means; move it above the block by hand');
   }
-  const outServers = get(out, 'mcp_servers', dict());
-  const hand = [...want.keys()].filter((n) => pyIn(n, outServers));
+  const hand = [...want.keys()].filter((n) => pyIn(n, get(out, 'mcp_servers', dict())));
   if (hand.length) {
-    throw new Refuse(3, 'server(s) ' + hand.join(', ') + ' are also configured outside the managed block, by hand. Codex refuses '
+    throw new Refuse(3, 'server(s) ' + hand.join(', ') + ' are also configured outside ' + kind.name + ', by hand. Codex refuses '
       + 'to load a config with a duplicate table, so nothing was written: remove those tables '
       + '(after moving any credential to the Keychain), then re-run');
   }
-  const base = rstripChars(outside, '\n');
-  let newText;
-  if (want.size) newText = (base ? base + '\n\n' : '') + tomlBlock(want, stamp);
-  else newText = base ? base + '\n' : '';
+  return { lines, start, stop, outside, out, oursBefore };
+}
+
+/** Refuse(3) unless newText parses to the text outside the block plus exactly the wanted servers. @param {string} newText @param {Map<string, any>} want @param {any} out */
+function proveRendered(newText, want, out) {
   let parsed;
   try {
     parsed = tomlLoads(newText);
@@ -1084,7 +1141,6 @@ export function codexPlan(oldText, want, stamp = null) {
   if (!pyEq(without(parsed, want.keys()), out) || [...want].some(([n, e]) => !pyEq(get(got, n), e))) {
     throw new Refuse(3, 'the rendered TOML does not parse back to the intended content; nothing written');
   }
-  return [newText, oursBefore];
 }
 
 /**
@@ -1119,18 +1175,20 @@ export function atomicWrite(file, text, backup, suffix = BACKUP, ctx = undefined
   let mode = 0o600;
   if (exists(file)) {
     mode = fs.statSync(file).mode & 0o7777;
-    if (backup) privateCopy(file, file + suffix, ctx ? { platform, env: ctx.env } : {});
+    if (backup) journaled('backup', file + suffix, () => privateCopy(file, file + suffix, ctx ? { platform, env: ctx.env } : {}));
   }
   const tmp = file + '.new.' + process.pid;
   try {
-    const fd = fs.openSync(tmp, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_TRUNC, mode);
-    try {
-      fs.writeSync(fd, platform === 'win32' ? text.replaceAll('\n', '\r\n') : text);
-    } finally {
-      fs.closeSync(fd);
-    }
-    fs.chmodSync(tmp, mode);
-    fs.renameSync(tmp, file);
+    journaled('write', file, () => {
+      const fd = fs.openSync(tmp, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_TRUNC, mode);
+      try {
+        fs.writeSync(fd, platform === 'win32' ? text.replaceAll('\n', '\r\n') : text);
+      } finally {
+        fs.closeSync(fd);
+      }
+      fs.chmodSync(tmp, mode);
+      fs.renameSync(tmp, file);
+    });
   } catch (e) {
     if (exists(tmp)) fs.unlinkSync(tmp);
     throw e;
@@ -1304,7 +1362,7 @@ class Run {
     if (why) this.say('KEPT', old, 'the retired shell launcher; ' + why);
     else if (this.mode === 'dry-run') this.ctx.out('WOULD REMOVE ' + old + ' (the retired shell launcher)\n');
     else {
-      fs.unlinkSync(old);
+      journaled('remove', old, () => fs.unlinkSync(old));
       this.say('REMOVED', old, 'the retired shell launcher');
     }
   }
@@ -1451,11 +1509,12 @@ export function render(mode, source, surfaces, adopt, ctx) {
     throw new Refuse(2, source + ' is inside a git work tree and not ignored, so it could be committed. The definition '
       + 'lives only in the untracked local overlay');
   }
-  const doc = loadSource(source, ctx);
+  const [doc, withdrawn] = withoutWithdrawn(/** @type {Map<string, any>} */ (loadSource(source, ctx)));
   const policyDoc = loadPolicy();
   const covered = policySurfaces(policyDoc);
   const stamp = provenance(ctx);
   ctx.out('SOURCE  ' + stamp + '\n');
+  if (withdrawn.length) ctx.out(withdrawnLine(withdrawn, ''));
   const managed = lists(get(loadManifestDoc(ctx), 'surfaces', dict()));
   const stamps = loadStamps(ctx);
   const run = new Run(mode, adopt, stamp, ctx);
@@ -1547,7 +1606,6 @@ export function loadPolicy(file = POLICY_SRC) {
     if (!isD(s)) continue;
     if (truthy(get(s, 'secrets')) || truthy(get(s, 'not_secret'))) errs.push('policy server ' + r(name) + ': a tracked server may not name a secret');
     if (!has(s, 'surfaces')) errs.push('policy server ' + r(name) + ': "surfaces" must be stated');
-    else if (pyIn('codex', get(s, 'surfaces', []))) errs.push('policy server ' + r(name) + ': the Codex surface is not rendered for policy servers');
   }
   if (errs.length) throw new Refuse(2, 'invalid policy MCP servers ' + file + ':\n  - ' + errs.join('\n  - '));
   return /** @type {Map<string, any>} */ (doc);
@@ -1585,7 +1643,85 @@ export function describe(e) {
 }
 
 /**
- * Render, check, preview or remove the policy servers in each JSON surface they name -> exit code.
+ * The policy servers' block in the Codex config.toml (ADR-0058): [old text, new text, the block's servers
+ * before], or the reason it is refused. A policy server that the local definition's block still carries is
+ * refused by name, so the two blocks never hold one table twice (Codex refuses a duplicate table). The
+ * refusal names the surfaces in conflict: Codex, and each other policy surface where the manifest records
+ * the local definition's copy of that name.
+ * @param {string} cfg @param {Map<string, any>} want @param {Record<string, string[]>} [localRec] the manifest's local record
+ * @param {Map<string, Set<string>>} [covered] name -> the policy's surfaces
+ * @returns {[string, string, any] | string}
+ */
+export function policyCodexPlan(cfg, want, localRec = {}, covered = new Map()) {
+  let text = '';
+  try {
+    text = readText(cfg);
+  } catch (e) {
+    if (!(e instanceof PyOSError && e.cls === 'FileNotFoundError')) return 'unreadable (' + clsOf(e) + '); left untouched';
+  }
+  const lines = splitKeep(text);
+  const local = markers(lines, LOCAL_BLOCK);
+  if (local.begins.length === 1 && local.ends.length === 1 && local.begins[0] < local.ends[0]) {
+    let inLocal;
+    try {
+      inLocal = tomlServers(lines.slice(local.begins[0], local.ends[0] + 1).join(''));
+    } catch {
+      inLocal = dict();
+    }
+    const both = [...want.keys()].filter((n) => isD(inLocal) && has(inLocal, n));
+    if (both.length) {
+      const where = ['codex', ...SURFACES.filter((s) => s !== 'codex'
+        && both.some((n) => (covered.get(n) || new Set()).has(s) && (localRec[s] || []).includes(n)))].join(', ');
+      return 'server(s) ' + both.join(', ') + " are in the local MCP definition's managed block too, and Codex refuses a duplicate "
+        + "table; nothing was written. Make the local copy match the policy's, or leave " + where + ' out of its "surfaces" '
+        + '(the policy renders it there), then run mhw mcp render, then re-run mhw install';
+    }
+  }
+  try {
+    const [newText, oursBefore] = policyCodexText(text, want);
+    return [text, newText, isD(oursBefore) ? oursBefore : dict()];
+  } catch (e) {
+    if (e instanceof Refuse) return e.message;
+    throw e;
+  }
+}
+
+/**
+ * The new config.toml text with the policy servers' block, and that block's servers before. Unlike the local
+ * definition's block, which is always moved to the end, this one is edited in place, and a new one is put
+ * just above the local block: the local block stays last, so `mhw mcp render --check` does not read the
+ * policy's write as drift. Every edit is proved by a parse before it is accepted.
+ * @param {string} oldText @param {Map<string, any>} want @returns {[string, any]}
+ */
+export function policyCodexText(oldText, want) {
+  const split = splitBlock(oldText, want, POLICY_BLOCK);
+  if (split === null) return [oldText, dict()];
+  const { lines, start, stop } = split;
+  let newText;
+  if (start >= 0) {
+    const tail = lines.slice(stop + 1);
+    if (want.size) newText = [...lines.slice(0, start), tomlBlock(want, null, POLICY_BLOCK), ...tail].join('');
+    else {
+      const head = lines.slice(0, start).join('');
+      const rest = tail.join('');
+      newText = rest.trim() ? head + rest.replace(/^(\r?\n)+/, '') : (rstripChars(head, '\n') ? rstripChars(head, '\n') + '\n' : '');
+    }
+  } else {
+    const local = markers(lines, LOCAL_BLOCK);
+    if (local.begins.length === 1) {
+      const at = local.begins[0];
+      newText = [...lines.slice(0, at), tomlBlock(want, null, POLICY_BLOCK), '\n', ...lines.slice(at)].join('');
+    } else {
+      const base = rstripChars(oldText, '\n');
+      newText = (base ? base + '\n\n' : '') + tomlBlock(want, null, POLICY_BLOCK);
+    }
+  }
+  proveRendered(newText, want, split.out);
+  return [newText, split.oursBefore];
+}
+
+/**
+ * Render, check, preview or remove the policy servers in each surface they name -> exit code.
  * @param {string} mode @param {string | null} stamp @param {Ctx} ctx @param {string} [file]
  */
 export function renderPolicy(mode, stamp, ctx, file = POLICY_SRC) {
@@ -1599,7 +1735,7 @@ export function renderPolicy(mode, stamp, ctx, file = POLICY_SRC) {
   const pol = dict(entries(get(mdoc, 'policy', dict())));
   const pstamps = dict(entries(get(mdoc, 'policy_stamps', dict())));
   let status = 0;
-  for (const surface of SURFACES.filter((s) => s !== 'codex')) {
+  for (const surface of SURFACES) {
     const want = mode === 'uninstall' ? dict() : desired(doc, surface, null);
     const before = pol.get(surface) || [];
     if (!want.size && !before.length) continue;
@@ -1613,33 +1749,57 @@ export function renderPolicy(mode, stamp, ctx, file = POLICY_SRC) {
       ctx.out('SKIP    ' + surface + ': not installed (' + installedDir + ' absent)\n');
       continue;
     }
-    let data;
-    try {
-      data = readJson(cfg);
-    } catch (e) {
-      if (e instanceof PyOSError && e.cls === 'FileNotFoundError') data = dict();
-      else {
-        ctx.err('REFUSE  ' + cfg + ': not readable JSON (' + clsOf(e) + '); left untouched\n');
+    /** @type {Array<[string, unknown, unknown]>} */
+    let changes;
+    /** @type {() => string} */
+    let render;
+    if (surface === 'codex') {
+      // ADR-0058 (Issue #626): the policy servers get their own managed block in config.toml.
+      const plan = policyCodexPlan(cfg, want, lists(get(mdoc, 'surfaces', dict())), policySurfaces(doc));
+      if (typeof plan === 'string') {
+        ctx.err('REFUSE  ' + cfg + ': ' + plan + '\n');
         status = Math.max(status, 3);
         continue;
       }
+      const [, newText, oursBefore] = plan;
+      changes = sorted(new Set([...want.keys(), ...keysOf(oursBefore)]))
+        .filter((n) => !pyEq(get(oursBefore, n, null), want.has(n) ? want.get(n) : null))
+        .map((n) => [n, get(oursBefore, n, null), want.has(n) ? want.get(n) : null]);
+      render = () => newText;
+    } else {
+      let data;
+      try {
+        data = readJson(cfg);
+      } catch (e) {
+        if (e instanceof PyOSError && e.cls === 'FileNotFoundError') data = dict();
+        else {
+          ctx.err('REFUSE  ' + cfg + ': not readable JSON (' + clsOf(e) + '); left untouched\n');
+          status = Math.max(status, 3);
+          continue;
+        }
+      }
+      const current = isD(data) ? get(data, 'mcpServers', dict()) : null;
+      if (!isD(current)) {
+        ctx.err('REFUSE  ' + cfg + ': not a JSON object with an mcpServers object; left untouched\n');
+        status = Math.max(status, 3);
+        continue;
+      }
+      // A copy the local definition's render wrote here earlier is mhw's own, and the policy's now (ADR-0058 put
+      // Kiro under the policy): it is replaced, never refused as a hand entry.
+      const localBefore = lists(get(mdoc, 'surfaces', dict()))[surface] || [];
+      const hand = [...want.keys()].filter((n) => has(current, n) && !before.includes(n) && !localBefore.includes(n) && !pyEq(get(current, n), want.get(n)));
+      if (hand.length) {
+        ctx.err('REFUSE  ' + cfg + ': server(s) ' + hand.join(', ') + ' already exist and were not written by mhw (by hand, or by '
+          + '`claude mcp add`). Remove them, then re-run; nothing was written\n');
+        status = Math.max(status, 3);
+        continue;
+      }
+      const names = sorted(new Set([...want.keys(), ...before]));
+      changes = names.filter((n) => !pyEq(get(current, n, null), want.has(n) ? want.get(n) : null))
+        .map((n) => [n, get(current, n, null), want.has(n) ? want.get(n) : null]);
+      const jsonData = /** @type {Map<string, any>} */ (data);
+      render = () => dumps(jsonPlan(jsonData, want, before, true), { indent: 2, sortKeys: false }) + '\n'; // hand-configured names were refused above
     }
-    const current = isD(data) ? get(data, 'mcpServers', dict()) : null;
-    if (!isD(current)) {
-      ctx.err('REFUSE  ' + cfg + ': not a JSON object with an mcpServers object; left untouched\n');
-      status = Math.max(status, 3);
-      continue;
-    }
-    const hand = [...want.keys()].filter((n) => has(current, n) && !before.includes(n) && !pyEq(get(current, n), want.get(n)));
-    if (hand.length) {
-      ctx.err('REFUSE  ' + cfg + ': server(s) ' + hand.join(', ') + ' already exist and were not written by mhw (by hand, or by '
-        + '`claude mcp add`). Remove them, then re-run; nothing was written\n');
-      status = Math.max(status, 3);
-      continue;
-    }
-    const names = sorted(new Set([...want.keys(), ...before]));
-    const changes = names.filter((n) => !pyEq(get(current, n, null), want.has(n) ? want.get(n) : null))
-      .map((n) => [n, get(current, n, null), want.has(n) ? want.get(n) : null]);
     const what = changes.map(([n, o, w]) => n + ' ' + describe(o) + ' -> ' + describe(w)).join('; ');
     if (!changes.length) {
       if (want.size && pstamps.get(surface) !== st) {
@@ -1663,9 +1823,8 @@ export function renderPolicy(mode, stamp, ctx, file = POLICY_SRC) {
       ctx.out('WOULD CHANGE ' + cfg + ': ' + what + ' (policy MCP servers; backup ' + path.basename(cfg) + POLICY_BACKUP + ')\n');
       continue;
     } else {
-      const next = jsonPlan(/** @type {Map<string, any>} */ (data), want, before, true); // hand-configured names were refused above
       const existed = exists(cfg);
-      atomicWrite(cfg, dumps(next, { indent: 2, sortKeys: false }) + '\n', true, POLICY_BACKUP, ctx);
+      atomicWrite(cfg, render(), true, POLICY_BACKUP, ctx);
       ctx.out('CHANGED ' + cfg + ': ' + what + ' (policy MCP servers, ADR-0038' + (existed ? '; previous file kept as ' + cfg + POLICY_BACKUP : '') + ')\n');
     }
     if (mode === 'install' || mode === 'uninstall') {
@@ -1684,7 +1843,7 @@ export function renderPolicy(mode, stamp, ctx, file = POLICY_SRC) {
     mdoc.set('policy_stamps', pstamps);
     if (MANIFEST_KEYS.some((k) => truthy(get(mdoc, k)))) writeManifest(mdoc, ctx);
     else if (exists(manifestPath(ctx))) {
-      fs.unlinkSync(manifestPath(ctx));
+      journaled('remove', manifestPath(ctx), () => fs.unlinkSync(manifestPath(ctx)));
       ctx.out('REMOVED ' + manifestPath(ctx) + ' (it recorded only the policy MCP servers)\n');
     }
   }
@@ -1798,10 +1957,11 @@ export function scan(surfaces, ctx) {
 
 /**
  * The facts the active set (src/commands/mcp-active.js) reads: the definition and the policy servers read
- * and checked here, and the entries each harness renders. doc null: no definition, or uninstall.
- * @param {Map<string, any> | null} doc @param {Ctx} ctx
+ * and checked here, and the entries each harness renders. rawDoc null: no definition, or uninstall. Under an active set, the withdrawn browser tools are left out (ADR-0058).
+ * @param {Map<string, any> | null} rawDoc @param {Ctx} ctx
  */
-export function activeFacts(doc, ctx) {
+export function activeFacts(rawDoc, ctx) {
+  const [doc, withdrawn] = rawDoc === null ? [null, []] : withoutWithdrawn(/** @type {Map<string, any>} */ (rawDoc));
   const declared = doc !== null && has(doc, 'active_set');
   const policyDoc = loadPolicy();
   const policy = get(policyDoc, 'servers');
@@ -1812,6 +1972,7 @@ export function activeFacts(doc, ctx) {
   const facts = dict();
   facts.set('defined', doc !== null);
   facts.set('declared', declared);
+  facts.set('withdrawn', withdrawn);
   facts.set('servers', declared ? keysOf(get(doc, 'servers')) : []);
   facts.set('on', sorted(entries(connectors).filter(([, v]) => v === 'on').map(([n]) => n)));
   facts.set('off', sorted(entries(connectors).filter(([, v]) => v === 'off').map(([n]) => n)));

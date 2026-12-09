@@ -70,13 +70,20 @@ behaviour is ratified in [ADR-0004](docs/adr/0004-stoic-ethical-foundation.md). 
 response is **human-in-the-loop only, with no auditable record kept on the workstation**
 ([ADR-0005](docs/adr/0005-detection-response-hitl-without-log.md)). The reference workstation is
 personal by policy and never persists employer or client confidential data
-([ADR-0008](docs/adr/0008-personal-workstation-no-confidential-persistence.md)). Pasted
+([ADR-0008](docs/adr/0008-personal-workstation-no-confidential-persistence.md)). ~~Pasted
 content is cleaned where it enters an agent harness command line, as he decided (*"tem que ser limpo
 sozinho"*): a pty wrapper launcher, activated by shell functions the owner sources, replaces an
 employer or client reference, a credential or personal data in a bracketed paste before the agent
-harness sees it. A prompt hook on Claude Code and Codex is the safety net: in a session the wrapper
-did not start, it blocks such a prompt and shows a redacted copy
-([ADR-0033](docs/adr/0033-paste-cleaning-wrapper-primary-hook-safety-net.md), ~~proposed~~ accepted 2026-11-17; it supersedes
+harness sees it.~~ *Struck 2026-11-24 ([#590](https://github.com/tedeuxx/mhw/issues/590)): the owner
+reversed "tem que ser limpo sozinho" with* **«Só hook no envio»** *(only the hook on submit). There is no
+paste wrapper: nothing cleans a paste when it is pasted.* A pasted credential or other fixed-format
+finding is caught only when the prompt is **submitted**, by a prompt hook on Claude Code and Codex:
+~~in a session the wrapper did not start,~~ it blocks such a prompt and shows a redacted copy, which the
+owner resends *(since #600 the fixed-pattern check, an installed script, in every session; no hook command
+names `mhw`, and `mhw hook prompt` left the CLI)*. **Kiro CLI has no paste protection:** Kiro CLI V3 does not
+block on a prompt-submit hook (measured once on #588), so a pasted secret reaches the model there
+([ADR-0047](docs/adr/0047-third-party-terms-judged-by-the-model.md), 2026-11-24 amendment;
+[ADR-0033](docs/adr/0033-paste-cleaning-wrapper-primary-hook-safety-net.md), ~~proposed~~ accepted 2026-11-17; it supersedes
 [ADR-0011](docs/adr/0011-clipboard-prompt-anonymisation.md), whose clipboard watcher was withdrawn on
 the owner's correction). Operational
 judgement is delegated to the agent harness to minimise human error; legal responsibility stays with
@@ -140,12 +147,21 @@ Concretely, it must keep three things true on this machine:
    ~~suited to a policy-set artifact~~ — ~~plain SemVer since 2026-10-06: **major** for a breaking change
    (something a consumer must change), **minor** for an incremental feature (including adding or
    removing a control when no consumer has to change anything), **patch** for a bug fix or a change with no behaviour change (docs, tests, CI)~~
-   since 2026-10-10: **major** for a breaking change (something that worked stops working the same way
+   ~~since 2026-10-10: **major** for a breaking change (something that worked stops working the same way
    for an existing user), **minor** for a new functionality, **patch** for a bug fix or an incremental
-   change to something that already exists, docs, tests and CI included — declared on the pull request as exactly one
-   `semver:major|minor|patch` label; a pull request without exactly one fails a check. The cut policy
+   change to something that already exists, docs, tests and CI included~~ since 2026-11-23 (#587):
+   **major** only for a break of the **public interface** (a command or option of the `mhw` CLI is
+   removed or changes meaning, or the overlay schema the user writes becomes incompatible), **minor**
+   for a new functionality, including a new control, skill or harness, **patch** for a fix or an
+   incremental change to something that exists (method, skills, briefs, controls, docs, tests, CI); a
+   control removed or weakened is minor or patch, and the release notes must say so — declared on the pull request as exactly one
+   `semver:major|minor|patch` label; a pull request without exactly one fails a check, whose message
+   names the three rows. The cut policy
    and the mechanism are in [ADR-0002](docs/adr/0002-automatic-semver-cut-policy.md), which is
-   ~~**proposed** until the owner ratifies the cut table~~ accepted (the owner ratified the cut table on 2026-11-17). Since 2026-10-05 the only pull request into
+   ~~**proposed** until the owner ratifies the cut table~~ accepted (the owner ratified it on 2026-11-17,
+   [Issue #24](https://github.com/tedeuxx/mhw/issues/24)); its 2026-11-23 amendment, the public-interface
+   table above, ~~awaits his ratification~~ was ratified by him on 2026-11-23
+   ([Issue #587](https://github.com/tedeuxx/mhw/issues/587#issuecomment-7112877579)). Since 2026-10-05 the only pull request into
    `main` is the release candidate from `rc/next`; slices merge into `rc/next` (Issue #60, ADR-0021).
    The release candidate's label is the largest part among the changes it contains.
 
@@ -201,23 +217,30 @@ The source of truth for every layer lives here, versioned; what is installed on 
   `rc/next` → `main` is never merged without his explicit go; the install and canary after it are
   his. This is the owner's standing authorization for this repository, not permission to bypass
   tests or protection rules, and a pause for questions publishes nothing.
-- Follow `workspace/README.md` and `workspace/session-policy.json`. For a slice and for the release
+- Follow `workspace/README.md` and `workspace/session-policy.json`. ~~For a slice and for the release
   candidate alike, use the checked merge command (`./mhw delivery merge --pr N`, Node, #474), then the
-  read-only delivery verifier (`./mhw delivery verify --pr N`). For a slice into `rc/next` it requires the `tests` run registered on
-  the head, `delivery-ci`, Sonar and `docs-baseline` green, a clean merge state, a `quality-assurance` verdict
-  approving that exact head and, on harness paths, the `agents-lead` lens CLOSED at that head, or at
-  an earlier head it carries forward from (the owner's ruling on #474; the exact three-line templates
-  and the carry-forward conditions are in `workspace/README.md`; the lens's line 3, `the lens is CLOSED`,
-  is this repository's contract, not the plugin's); it
-  merges with a real merge commit pinned to the head; a PR into `main` from any branch other than `rc/next` is refused. This
-  route is *written* and tested against a synthetic `gh`; no real PR has exercised it yet. Never announce a release complete
-  until it confirms the exact head is in a merged PR covered by a successful version workflow and a
-  published newer numeric SemVer release. Report a blocker instead of calling local commits a
-  delivery.
-- No workspace skill carries this route (the `session-finish` skill was removed on 2026-10-29, owner's
-  decision on PR #233). Agents on every harness follow `workspace/README.md` and run
-  `./mhw delivery` directly. The release candidate is never merged without his explicit go.
-  Nothing mechanical enforces the release-candidate rule: it is an instruction.
+  read-only delivery verifier.~~ *(Struck 2026-11-23, #591: `mhw delivery` left the CLI;
+  [ADR-0045](docs/adr/0045-delivery-route-on-github-rulesets-and-a-skill.md).)* The route is GitHub's
+  own protection plus a skill. The rulesets declared in `global/github-repo-settings.json` require, on
+  `rc/next` and `main`, `delivery-ci`, `scan`, `docs-baseline`, `semver-label`, Sonar, `review/route`
+  and `review/quality-assurance`, and on `rc/next` also `review/agents-lead`, a pull request, merge
+  commits only and an up-to-date head. The three `review/` statuses are posted on the head by
+  `.github/workflows/review-status.yml` from the strict-header verdict comments: a `quality-assurance`
+  verdict approving that exact head and, on harness paths, the `agents-lead` lens CLOSED at that head
+  or at an earlier head it carries forward from (the owner's ruling on #474; templates and conditions
+  in `workspace/README.md`; the lens's line 3, `the lens is CLOSED`, is this repository's contract, not
+  the plugin's); a PR into `main` from any branch other than `rc/next` is refused. The executor follows
+  the `merge-pull-request` method skill and merges with
+  `gh pr merge N --merge --match-head-commit SHA`. The rulesets are *written and tested* against their
+  schema, **not applied**: applying them is the owner's act, an `owner-action` Issue. Until then no
+  status is required by anything, and the skill's conditions are the whole check. Never announce a
+  release complete until the skill's after-merge proof holds (a successful version workflow and a
+  published newer numeric SemVer release containing the merge). Report a blocker instead of calling
+  local commits a delivery.
+- ~~No workspace skill carries this route~~ *(Struck 2026-11-23, #591: the `merge-pull-request` method
+  skill carries it; the `session-finish` skill stays removed, owner's decision on PR #233.)* The release
+  candidate is never merged without his explicit go. Nothing mechanical enforces the release-candidate
+  rule: it is an instruction.
 
 - **No secret value is ever committed here** — not tokens, API keys, passwords, OAuth client secrets,
   service-account files, nor a config file copied verbatim from a machine that contains them. Reference
@@ -256,6 +279,12 @@ Since 2026-10-06 (ADR-0034 amendment) the package and command are `mhw` (~~`work
 alias~~; the alias was removed in v7, Issue #206), and the npm line installs the user layer through a `postinstall`: *written and tested*, probed
 from GitHub at the branch head into throwaway prefixes and HOMEs with npm 11.13.0 (fresh, upgrade from
 v4.1.0, `--ignore-scripts`, local install, `npm uninstall -g`). Not installed on the reference machine.
+*Amended 2026-12-05 ([#584](https://github.com/tedeuxx/mhw/issues/584)):* the postinstall and
+`mhw postinstall` are removed, and `npx -y github:tedeuxx/mhw install` is the one install command (one
+confirmation, the password once; macOS and Linux). *Written and tested*; not installed. ~~No rollback yet
+(#550, #551): a failure can leave a partial install.~~ *Amended 2026-12-06 (#551):* a failure can still
+leave a partial install; the next `mhw install`, in a terminal, offers to roll it back from the write
+journal of #550, after one `y` (*written and tested*, not installed).
 
 - **Session-start model and effort defaults** ([ADR-0035](docs/adr/0035-workstation-blueprint-reconciliation.md)
   slice B, amending [ADR-0007](docs/adr/0007-session-start-model-and-effort-defaults.md)): each
@@ -264,7 +293,9 @@ v4.1.0, `--ignore-scripts`, local install, `npm uninstall -g`). Not installed on
   [#481](https://github.com/tedeuxx/mhw/issues/481): same files and exit codes; the output differences are declared in
   `test/golden/S10/expected-differences.json`). *Written and tested* in throwaway homes; **not installed**
   on the reference machine, and no default checked in a new session. ~~macOS and Linux only.~~ Windows
-  too since the #145 follow-up (~~`install.ps1`~~ `mhw install-windows` since #497, CI-tested). ~~On that
+  too since the #145 follow-up (~~`install.ps1`~~ ~~`mhw install-windows` since #497~~ the same installer
+  under WSL or Git Bash since #606; under Git Bash the pins are *written*, not CI-tested, as the job runs
+  with no overlay). ~~On that
   machine the owner holds his own Claude Code `model` and Codex `model_reasoning_effort`; install keeps
   them, so those two pins take effect only after he deletes the keys.~~ *Struck 2026-10-11
   ([#145](https://github.com/tedeuxx/mhw/issues/145)):* install writes the pin over any value, reports
@@ -274,10 +305,11 @@ v4.1.0, `--ignore-scripts`, local install, `npm uninstall -g`). Not installed on
   ADR-0035 amendment of 2026-10-11). Besides the model pins above, `mhw install` ~~removes the `aws-api`
   MCP server from the Codex user configuration (`global/mcp/mcp_retire.py`),~~ removes the wildcard allows of
   `find` and `awk` (`Bash(x *)`, `Bash(x:*)`, `Bash(x*)`) from the Claude Code user allow list
-  (`global/allow-retired.conf`), and adds the paste
+  (`global/allow-retired.conf`), and ~~adds the paste
   wrapper's block to `~/.zshrc` or `~/.bashrc` (on macOS also the bash login file, `~/.bash_profile` or
-  `~/.bash_login`; never `~/.profile`). Each keeps a backup and prints old -> new; uninstall
-  removes the block and restores the model values, and the ~~MCP and~~ allow removals are restorable from
+  `~/.bash_login`; never `~/.profile`)~~ *(since #590, with the paste wrapper removed, takes out the block
+  an earlier install wrote there, never adding one; a backup is never overwritten)*. Each keeps a backup
+  and prints old -> new; uninstall restores the model values, and the ~~MCP and~~ allow removals are restorable from
   their backups. *Written and tested* in throwaway homes; **not installed** on the reference machine.
   ~~Windows (`install.ps1`) does none of the four.~~ *Amended 2026-10-11 (#145 follow-up):* `install.ps1`
   does ~~the MCP removal,~~ the model pins and the allow removal, through the same scripts; the paste wrapper
@@ -286,10 +318,16 @@ v4.1.0, `--ignore-scripts`, local install, `npm uninstall -g`). Not installed on
   are removed from both installers; a leftover `aws-api` table or an enabled plugin is removed by hand,
   and `mhw status` names the plugin.
 - **Outbound scan** ([ADR-0035](docs/adr/0035-workstation-blueprint-reconciliation.md) decision 7,
-  slice F): `mhw scan` checks the files and commits a branch changed and prints `file:line`, the
-  category and the length, never the text; the `outbound-scan` CI check runs it on every pull request.
-  *Written and tested*; **not installed** on the reference machine. Findings never block; employer and
-  client terms are not checked on the CI runner. macOS and Linux only.
+  slice F): ~~`mhw scan` checks the files and commits a branch changed and prints `file:line`, the
+  category and the length, never the text; the `outbound-scan` CI check runs it on every pull request.~~
+  *Amended 2026-11-23 ([#600](https://github.com/tedeuxx/mhw/issues/600)):* `mhw scan` and `mhw hook`
+  left the CLI, and brief rule 8, the instruction to scan before every push, left the global brief. In an agent
+  harness the fixed-pattern check's `PreToolUse` hook (#588) blocks a `git push` or `gh pr create` that
+  would send a fixed-format finding; the `outbound-scan` CI check runs the same engine from
+  `.github/scripts/outbound-scan.js` on every pull request and prints `file:line`, the category and the
+  length, never the text. *Written and tested*; **not installed** on the reference machine. The CI check
+  never blocks; employer and client terms are not checked on the runner, and a push from the owner's own
+  terminal is checked by nothing on the workstation.
 - **Owner-action queue** ([ADR-0035](docs/adr/0035-workstation-blueprint-reconciliation.md) decision 9):
   actions only the owner can take are Issues in mhw labelled `owner-action`, and `mhw status` shows
   their open count, or `not read` with a reason, never a false 0. *Written and tested*; **not
@@ -299,8 +337,8 @@ v4.1.0, `--ignore-scripts`, local install, `npm uninstall -g`). Not installed on
   `~/.kiro/settings/permissions.yaml`, which Kiro IDE and Kiro CLI V3 read (*documented*). The owner's
   rules are kept, and the previous file is backed up 0600. *Written and tested* in throwaway homes;
   **not installed** on the reference machine; not *enforced-measured* in any Kiro build. Kiro CLI 2.x
-  is the default engine, and sessions started through the paste wrapper run on it; it does not read
-  the file. The IDE has no paste wrapper, no prompt hook, no model default and no allow list (it
+  is the default engine~~, and sessions started through the paste wrapper run on it~~ (no paste wrapper
+  since #590); it does not read the file. The IDE has ~~no paste wrapper,~~ no prompt hook, no model default and no allow list (it
   ignores the CLI agent `workstation.json`). The IDE bundle reads a root-owned admin file,
   `managed-settings.json`, as its `administration` scope. That is *read from the bundle*: ~~nothing is
   rendered there and nothing is measured, and Kiro CLI V3 was not checked. Rendering the floor there is
@@ -310,9 +348,22 @@ v4.1.0, `--ignore-scripts`, local install, `npm uninstall -g`). Not installed on
   The Kiro agent now carries the V3 form beside the 2.0 fields~~, and on the V3 engine the paste wrapper
   cleans nothing, because that engine does not enable bracketed paste (*observed* 2026-10-11)~~.
   *Amended 2026-11-08 ([#455](https://github.com/tedeuxx/mhw/issues/455),
-  [#463](https://github.com/tedeuxx/mhw/pull/463)):* on Kiro CLI 3.1.0 (V3) the wrapper cleaned a
-  synthetic paste (*measured* once); it does not check typed text. ~~Windows does not render the Kiro floor.~~ *Amended 2026-10-11:*
+  [#463](https://github.com/tedeuxx/mhw/pull/463)):* ~~on Kiro CLI 3.1.0 (V3) the wrapper cleaned a
+  synthetic paste (*measured* once); it does not check typed text.~~ *(Struck 2026-11-24, #590: the wrapper
+  is removed, and Kiro CLI has no paste protection.)* ~~Windows does not render the Kiro floor.~~ *Amended 2026-10-11:*
   `install.ps1` renders it too (*written and CI-tested*; Kiro on Windows not measured). *Amended 2026-11-21
   ([#497](https://github.com/tedeuxx/mhw/issues/497)):* `install.ps1` is deleted; on Windows `mhw install`,
-  `check` and `status` run `mhw install-windows`, the same steps in Node (*written and CI-tested*), and the
-  paste wrapper there stays *not measured* (D7).
+  `check` and `status` run `mhw install-windows`, the same steps in Node (*written and CI-tested*)~~, and the
+  paste wrapper there stays *not measured* (D7)~~ (no paste wrapper since #590). *Amended 2026-12-06
+  ([#606](https://github.com/tedeuxx/mhw/issues/606), [ADR-0055](docs/adr/0055-windows-through-wsl-or-git-bash.md)):*
+  `mhw install-windows` is removed; Windows means WSL or Git Bash, running the same `mhw install`
+  (under Git Bash, `install --method`, `check`, `status` and `uninstall` are *CI-tested* with no overlay and
+  no harness, and no fixed-pattern hook is registered; the model pins, `update` and ~~`verify`~~
+  `check --verify` (`mhw verify` until #596) are not measured there; WSL is Linux, not measured).
+  *Amended 2026-12-08 ([#596](https://github.com/tedeuxx/mhw/issues/596),
+  [ADR-0057](docs/adr/0057-the-cli-only-distributes-six-public-commands.md)):* the CLI is six public commands
+  (`install`, `update`, `uninstall`, `status`, `check`, `mcp`) and two documented internals (`install-user`,
+  `install-admin`); `mhw verify` is `mhw check --verify`, and `profile` and `chrome-debugging` run inside
+  `mhw install` with no command (install still refuses a stale profile; the compiler is the script
+  `node src/commands/profile.js`), the owner's rulings on #596.
+  *Written and tested*; not installed.

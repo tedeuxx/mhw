@@ -10,7 +10,7 @@
 //
 // `mhw install` runs this command (src/lib/lifecycle.js); `mhw install --admin` is the owner's entry. It
 // runs on node: src/cli.js starts this file as a child of the node running mhw, by absolute path, because it
-// loads the vendored TOML parser, which stays off the import graph of `mhw hook prompt` (convention 5).
+// loads the vendored TOML parser, which stays off the import graph of the hook path (convention 5).
 //
 // The admin hook names node by absolute path: the node `mhw install-user` rendered into the user layer, the
 // node running mhw. On Homebrew or nvm that node, and the libraries it loads, are owner-writable code, so a
@@ -18,7 +18,6 @@
 // S32 (#536, #502: «Aceitar agora, travar no fim»): this command names the node's ownership on its NODE line,
 // and `mhw status` flags an owner-writable one (src/lib/readers/hooks.js).
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -29,22 +28,16 @@ import { parseToml } from '../lib/toml.js';
 import { dumps } from '../lib/py.js';
 import { nodeOwnership } from '../lib/readers/hooks.js';
 import { adminDoc, adminValidate, wantFromYaml } from '../render/kiro-permissions.js';
-import { nodeLookup, pasteWrap } from './install-user.js';
+import { nodeLookup, pasteWrap, toolWrap } from './install-user.js';
+import { DROPIN, HOOK_FILES, FILES, LEGACY, targets } from '../lib/admin-paths.js';
+
+export { HOOK_FILES, FILES, LEGACY, targets };
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const MHW_JS = path.join(ROOT, 'bin', 'mhw.js');
-const DROPIN = '50-' + NAME + '.json';
 /** What the admin documents name as their source: kept as install-managed.sh wrote it, so an installed layer reads OK, not DRIFT. */
 const SOURCE = 'global/install-managed.sh';
-// The prompt hook in Node (#488, S17 of #470): a root-owned copy of the hook's own JavaScript, so no process
-// running as the owner can change THOSE files. It does NOT make the admin layer's hook root-owned end to end:
-// it runs the node `mhw install-user` found (see the header).
-export const HOOK_FILES = ['hook/package.json', 'hook/src/commands/hook-entry.js', 'hook/src/commands/hook-prompt.js', 'hook/src/lib/clean.js', 'hook/src/lib/clean-unicode.js'];
-export const FILES = ['clipboard.conf', ...HOOK_FILES];
-// Removed by ADR-0028 (restart guard, switches) and by ADR-0013's 2026-10-05 amendment (HITL picker guard),
-// and the Python hook core (#488); an earlier --apply installed them. Deleted by --apply and --remove,
-// reported by --check.
-export const LEGACY = ['restart_guard.py', 'breaking_glass.py', 'hitl-escalation-guard.sh', 'hitl.conf', 'clipboard_guard.py'];
+// HOOK_FILES, FILES, LEGACY, DROPIN and targets() live in src/lib/admin-paths.js since #550; re-exported here.
 const STAGE_EXTRA = ['../claude.json', '../requirements.toml', '../kiro.json'];
 const PASTE_ENV = '/usr/bin/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE';
 const QUOTED = /["\\$`']/;
@@ -127,25 +120,6 @@ function readBin(p) {
   } catch {
     return null;
   }
-}
-
-/**
- * The paths of the admin layer under root (empty on a real run).
- * @param {string} root
- */
-export function targets(root) {
-  const darwin = os.type() === 'Darwin';
-  const base = root + (darwin ? '/Library/Application Support/' : '/etc/') + NAME;
-  const claudeDir = root + (darwin ? '/Library/Application Support/ClaudeCode' : '/etc/claude-code') + '/managed-settings.d';
-  return {
-    base,
-    bin: base + '/bin',
-    switches: base + '/breaking-glass',
-    claudeDir,
-    claude: claudeDir + '/' + DROPIN,
-    codex: root + '/etc/codex/requirements.toml',
-    kiro: root + (darwin ? '/Library/Application Support/Kiro/managed-settings.json' : '/etc/kiro/managed-settings.json'),
-  };
 }
 
 /** The last `; release: …; commit: …` followed by ';' (sed's greedy `.*; \(…\);`), or ''. @param {string} line @param {boolean} quotes */
@@ -264,7 +238,8 @@ export function renderedNode(settingsFile) {
     if (!Array.isArray(hooks)) continue;
     for (const h of hooks) {
       const c = jqGet(h, 'command');
-      if (typeof c !== 'string' || !c.includes('hook prompt --harness')) continue;
+      // The fixed-pattern check's prompt entry (#588); it was `mhw hook prompt`'s until #600.
+      if (typeof c !== 'string' || !c.includes('/pattern-check.js" prompt --harness')) continue;
       const prefix = PASTE_ENV + ' "';
       if (!c.startsWith('/bin/sh -c ') || c.slice(12, 12 + prefix.length) !== prefix) return '';
       const rest = c.slice(12 + prefix.length);
@@ -300,12 +275,18 @@ export function render(ctx, st) {
   const { t } = ctx;
   fs.mkdirSync(path.join(st, 'home'), { recursive: true });
   fs.mkdirSync(path.join(st, 'bin'), { recursive: true });
+  // The stage renders every harness's form, whatever this machine carries: install-user skips a harness it
+  // finds absent (Issue #580), and the Codex and Kiro admin documents are built from what it renders here, so
+  // the stage home holds both harnesses' directories and the admin layer stays complete.
+  for (const d of ['.codex', '.kiro']) fs.mkdirSync(path.join(st, 'home', d), { recursive: true });
   // The user-layer installer renders every hook file (overlay included) into a throwaway home; reuse, never
   // duplicate. It runs on the node found, by absolute path.
   /** @type {Env} */
   const childEnv = { ...ctx.env, HOME: path.join(st, 'home') };
   delete childEnv.CODEX_HOME;
   delete childEnv.XDG_DATA_HOME;
+  // The stage is a throwaway home, not the station: its writes are never journaled as the install's (#550).
+  delete childEnv.MHW_JOURNAL;
   const r = runAbsolute(ctx.node, [MHW_JS, 'install-user', ...(ctx.overlay ? [ctx.overlay] : [])], { env: childEnv });
   fs.writeFileSync(path.join(st, 'install.log'), r.stdout + r.stderr);
   if (r.code !== 0 || r.error) {
@@ -348,10 +329,14 @@ export function render(ctx, st) {
     warn(ctx, 'REFUSE  the node path holds a quote, backslash, dollar sign or backtick');
     throw new Exit(2);
   }
-  ctx.nodeLine = 'NODE    the admin hook runs ' + nodeOwnership(hookNode) + '; the owner accepted an owner-writable node until S32 (#536)';
-  const nodecmd = PASTE_ENV + ' "' + hookNode + '" "' + t.bin + '/hook/src/commands/hook-entry.js"';
-  const pasteClaude = pasteWrap('claude', nodecmd + ' --harness claude --config "' + t.bin + '/clipboard.conf"');
-  const pasteCodex = pasteWrap('codex', nodecmd + ' --harness codex --config "' + t.bin + '/clipboard.conf"');
+  ctx.nodeLine = 'NODE    the admin hook runs ' + nodeOwnership(hookNode) + '; the owner accepted an owner-writable node (#536); its lock is open (ADR-0050, #502)';
+  // The fixed-pattern check (#588): the root-owned copy, before the prompt and before a tool call. Since #600
+  // it is the only prompt hook here: `mhw hook prompt`'s entry (hook-entry.js) is gone, and the
+  // --defer-to-paste-filter flag with it.
+  const patcmd = (/** @type {string} */ h, /** @type {string} */ mode) => PASTE_ENV + ' "' + hookNode + '" "' + t.bin + '/hook/src/hooks/pattern-check.js" '
+    + mode + ' --harness ' + h + ' --config "' + t.bin + '/clipboard.conf"';
+  const patPrompt = { claude: pasteWrap('claude', patcmd('claude', 'prompt')), codex: pasteWrap('codex', patcmd('codex', 'prompt')) };
+  const patTool = { claude: toolWrap(patcmd('claude', 'pre-tool')), codex: toolWrap(patcmd('codex', 'pre-tool')) };
   // The deny floor exactly as install-user rendered it (global entries, then the overlay's), so the admin copy
   // cannot drift from the user copy: the throwaway home started empty, so its deny list is the floor plus the
   // allow list's own Edit protections (ADR-0031), which are user-level and named by their owner key.
@@ -365,10 +350,13 @@ export function render(ctx, st) {
   fs.writeFileSync(path.join(st, 'floor.json'), JSON.stringify(floor) + '\n');
   // JSON has no comment: one top-level key of ours carries the stamp. Claude Code ignores a key it does not
   // know (measured on 2.1.289 through --settings; see ADR-0029).
-  const hook = new Map(/** @type {Array<[string, any]>} */ ([['type', 'command'], ['command', pasteClaude], ['timeout', new JqNumber('30')]]));
+  const entry = (/** @type {string} */ cmd) => new Map(/** @type {Array<[string, any]>} */ ([['type', 'command'], ['command', cmd], ['timeout', new JqNumber('30')]]));
   const doc = new Map(/** @type {Array<[string, any]>} */ ([
     [NAME, MARKER_ID + '; source: ' + SOURCE + '; ' + stamp + '; do not edit, re-run the installer'],
-    ['hooks', new Map([['UserPromptSubmit', [new Map([['hooks', [hook]]])]]])],
+    ['hooks', new Map(/** @type {Array<[string, any]>} */ ([
+      ['UserPromptSubmit', [new Map([['hooks', [entry(patPrompt.claude)]]])]],
+      ['PreToolUse', [new Map(/** @type {Array<[string, any]>} */ ([['matcher', 'Bash'], ['hooks', [entry(patTool.claude)]]]))]],
+    ]))],
     ['permissions', new Map([['deny', floor]])],
   ]));
   fs.writeFileSync(path.join(st, 'claude.json'), jqStringify(/** @type {any} */ (doc)) + '\n');
@@ -376,8 +364,11 @@ export function render(ctx, st) {
     '# ' + MARKER_ID + '; source: ' + SOURCE + '; ' + stamp + '; do not edit, re-run the installer',
     '# ADR-0025. No allow_managed_hooks_only and no [features] pin: user and plugin hooks keep running.',
     '[hooks]', 'managed_dir = ' + jqQuote(t.bin),
-    // One hook since ADR-0028 removed the restart guard: the paste filter.
-    '', '[[hooks.UserPromptSubmit]]', '', '[[hooks.UserPromptSubmit.hooks]]', 'type = "command"', 'command = ' + jqQuote(pasteCodex), 'timeout = 30',
+    // Since ADR-0028 removed the restart guard, and #600 `mhw hook prompt`: the fixed-pattern check (#588),
+    // before the prompt, and before every tool call (no matcher: the script passes any call that is not a
+    // git push or gh pr create).
+    '', '[[hooks.UserPromptSubmit]]', '', '[[hooks.UserPromptSubmit.hooks]]', 'type = "command"', 'command = ' + jqQuote(patPrompt.codex), 'timeout = 30',
+    '', '[[hooks.PreToolUse]]', '', '[[hooks.PreToolUse.hooks]]', 'type = "command"', 'command = ' + jqQuote(patTool.codex), 'timeout = 30',
     // The deny floor's command entries as admin prefix rules (ADR-0016, 2026-10-05 amendment). They merge
     // with every .rules file and the most restrictive decision wins, so "codex exec --ignore-rules" cannot
     // skip them. A file or glob entry has no Codex form (ADR-0016).
@@ -489,7 +480,7 @@ function checkMode(ctx) {
     for (const f of FILES) compare(path.join(st, 'bin', f), t.bin + '/' + f);
     for (const f of LEGACY) {
       if (exists(t.bin + '/' + f)) {
-        say(ctx, 'STALE   ' + t.bin + '/' + f + ': a removed hook\'s file (ADR-0028, ADR-0013); --apply deletes it');
+        say(ctx, 'STALE   ' + t.bin + '/' + f + ': a removed hook\'s file (' + (f.startsWith('hook/') ? '#600' : 'ADR-0028, ADR-0013') + '); --apply deletes it');
         status = 1;
       }
     }
@@ -652,6 +643,7 @@ function install(ctx, work) {
   // What an earlier release installed for the restart guard, the breaking-glass switches (ADR-0028) and the
   // HITL picker guard (ADR-0013, 2026-10-05 amendment).
   for (const f of LEGACY) rmF(ctx, t.bin + '/' + f);
+  rmdirQuiet(t.bin + '/hook/src/commands'); // emptied by the two LEGACY files of #600
   rmJson(ctx, t.switches);
   rmdirQuiet(t.switches);
 }
@@ -664,7 +656,7 @@ function removeMode(ctx) {
     return 2;
   }
   for (const f of [...FILES, ...LEGACY]) rmF(ctx, t.bin + '/' + f);
-  for (const d of ['hook/src/commands', 'hook/src/lib', 'hook/src', 'hook']) rmdirQuiet(t.bin + '/' + d);
+  for (const d of ['hook/src/commands', 'hook/src/lib', 'hook/src/hooks', 'hook/src', 'hook']) rmdirQuiet(t.bin + '/' + d);
   rmJson(ctx, t.switches);
   rmF(ctx, t.claude);
   if (exists(t.codex) && !codexForeign(t.codex)) rmF(ctx, t.codex);

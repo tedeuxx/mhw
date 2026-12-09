@@ -27,18 +27,47 @@ of the problem each one solves, and aligned with the owner one item at a time.
   restores. An install that stops part-way (a refused password, an error, an interrupt) has no
   automatic way back to its previous state.
 - **Target:** every write of an install run is recorded as it happens (paths and digests only, never
-  content). `mhw recover` rolls the newest incomplete run back from its backups, after one
+  content). ~~`mhw recover` rolls the newest incomplete run back from its backups, after one
+  confirmation.~~ *(Struck 2026-12-06, #551, the owner's ruling* "Dentro do install" *on
+  [#551](https://github.com/tedeuxx/mhw/issues/551#issuecomment-7464577137): no seventh command.)*
+  `mhw install`, on finding the newest incomplete run, rolls it back from its backups after one
   confirmation. `mhw status` names an incomplete run.
 - **Owner's answer:** record and recover.
+- **Built, the record (2026-12-06, [#550](https://github.com/tedeuxx/mhw/issues/550)):** the file writes of
+  `mhw install`'s steps are recorded as they happen in a journal under `${XDG_STATE_HOME:-~/.local/state}`
+  (paths and SHA-256 digests only; the npx route's `npm pack` and `npm install -g`, directories, modes and
+  the Windows installer are not, per ADR-0053's Consequences),
+  and `mhw status` names a run that stopped part-way, naming `mhw install` as the command that ~~finishes it
+  until `mhw recover` ([#551](https://github.com/tedeuxx/mhw/issues/551)) lands~~ rolls it back or finishes it
+  ([ADR-0053](adr/0053-install-records-every-write-in-a-journal.md)). *Written and tested*, not installed.
+- **Built, the roll-back (2026-12-06, [#551](https://github.com/tedeuxx/mhw/issues/551)):** before its own
+  plan, `mhw install` offers to roll the newest stopped run back. It asks once, in a terminal, and only `y`
+  rolls back. Each restored file is then verified by its digest. With `--yes` or no terminal it never rolls
+  back: it says so and goes on, and the install that goes on finishes the stopped run. Files changed after
+  the run, files with no backup and the system-wide files are left and named. `mhw uninstall` supersedes a
+  stopped run. Details in [ADR-0053, Amendment](adr/0053-install-records-every-write-in-a-journal.md#amendment-2026-12-06-551-the-roll-back-is-inside-mhw-install).
+  *Written and tested*, not installed.
 
 ### 1.2 Post-install verification
 
 - **Problem:** `mhw status` reports "evidence: installed; loaded and enforced need a session canary".
   The canary is entirely manual.
-- **Target:** `mhw verify` measures each check that needs no person, one line each. For each remaining
+- **Target:** ~~`mhw verify`~~ `mhw check --verify` measures each check that needs no person, one line each. For each remaining
   item it prints the one manual step. It raises the evidence from *installed* to *loaded* only where
   the check actually measured it. It never writes the station.
 - **Owner's answer:** in.
+- *Amended 2026-12-08 ([#596](https://github.com/tedeuxx/mhw/issues/596), the owner's ruling «Dentro do check»):*
+  the command is `mhw check --verify`, so the CLI keeps six public commands; `mhw verify` is refused with a
+  line naming the option. The checks, their evidence levels and the manual steps are unchanged.
+- **Built (2026-12-05, [#429](https://github.com/tedeuxx/mhw/issues/429)):** `mhw verify` (macOS and Linux),
+  *written and tested*, not installed. Its fixed list: the user layer's files, each harness's brief, deny
+  floor and prompt hook. Only the Codex brief and deny floor are measured to *loaded* (`codex debug
+  prompt-input`, `codex execpolicy check`, no login and no model call); every other item stays at *installed*
+  at most, and drops to *none* when its installed file is missing, when its prompt hook check fails, or, for a
+  brief or deny floor item not measured to *loaded*, when the user layer differs, and each harness item prints
+  its manual step; the user layer item prints the fix command instead. Codex writes into its own home on every
+  run (measured on codex-cli 0.163.0), so its probes run in a throwaway one, outside HOME. This narrows the
+  target's "never writes the station" to "nothing in HOME".
 
 ### 1.3 First-run tour
 
@@ -55,8 +84,12 @@ of the problem each one solves, and aligned with the owner one item at a time.
 - **Problem, measured:** this clone holds 53 worktrees (`git worktree list | wc -l`) and 159 local
   branches already merged into `rc/next` (`git branch --merged rc/next | wc -l`). Nothing in
   `workspace/` or `method/` removes them.
-- **Target:** after a slice merges, ~~`delivery.py merge`~~ `mhw delivery merge` (Node since #474) removes that slice's worktree and local branch.
-  It does so only when the merged head equals the local head and nothing is uncommitted. The remote
+- **Target:** after a slice merges, ~~`delivery.py merge`~~ ~~`mhw delivery merge` (Node since #474)~~
+  the executor, by the `merge-pull-request` skill's *After the merge* step (#433; the CLI command left
+  at #591), removes that slice's worktree and local branch.
+  It does so only when the merged head equals the local head, the branch is merged, and nothing
+  ~~is uncommitted~~ would be lost: no uncommitted file, and no ignored file that is not regenerable
+  (an unforced `git worktree remove` deletes ignored files). The remote
   branch is not touched.
 - **Owner's answer:** local only, after proof.
 
@@ -70,6 +103,11 @@ of the problem each one solves, and aligned with the owner one item at a time.
   acting, and reports sizes, never contents.
 - **Owner's answer:** all classes, against the recommendation to start with git only. The single
   confirmation and the proof per item are therefore mandatory.
+- **Built, git classes ([#435](https://github.com/tedeuxx/mhw/issues/435)):** the `/cleanup` command
+  scans merged worktrees and merged local branches, and removes them under one confirmation with the
+  proof of section 2.1 ([ADR-0054](adr/0054-the-method-removes-local-git-paths-proven-merged.md),
+  proposed). Tool caches, container images and old backups are not built yet. *Written and tested*;
+  not installed.
 
 ## 3. The delivery loop
 
@@ -101,9 +139,10 @@ of the problem each one solves, and aligned with the owner one item at a time.
 ### 3.4 Issue closing
 
 - **Problem:** slices merge into `rc/next`, and GitHub runs a closing keyword only on a merge into the
-  default branch. A slice's Issue stays open until the release candidate lands, unless it is closed by
-  hand.
-- **Target:** ~~`delivery.py merge`~~ `mhw delivery merge` (Node since #474) closes the slice's Issue right after the merge into `rc/next`. Commits
+  default branch. A slice's Issue ~~stays open until the release candidate lands, unless it is closed by
+  hand~~ stays open, even after the release candidate lands, unless it is closed.
+- **Target:** ~~`delivery.py merge`~~ ~~`mhw delivery merge` (Node since #474)~~ the executor, by the
+  `merge-pull-request` skill's *After the merge* step (#434; the CLI command left at #591), closes the slice's Issue right after the merge into `rc/next`. Commits
   keep a non-closing `Refs #N`.
 - **Owner's answer:** at the slice merge.
 
@@ -123,6 +162,12 @@ of the problem each one solves, and aligned with the owner one item at a time.
   corrections, and rules not followed. It proposes a short list, each item citing a real artifact,
   and searches for an existing Issue first. It **opens nothing without the owner's confirmation**.
 - **Owner's answer:** it proposes, the owner opens.
+- **Built ([#441](https://github.com/tedeuxx/mhw/issues/441)):** `/session-lessons` reads only the
+  session's tracker artifacts (the owner's choice on 2026-12-05, *"Artefatos do tracker"*), never an
+  agent harness transcript, proposes at most three lessons each citing its artifact, searches the open
+  Issues first, and opens or posts nothing without the owner's confirmation of each item. *Written and
+  tested: the tests check the command's text, not a session's behaviour; reading no transcript and
+  opening nothing unconfirmed are instructions.*
 
 ### 3.7 Local test environment
 
@@ -139,10 +184,14 @@ of the problem each one solves, and aligned with the owner one item at a time.
 
 ### 4.1 Generated ADR index
 
-- **Problem:** `docs/adr/README.md` is hand-written. No duplicate number and no merge conflict were
+- **Problem:** `docs/adr/README.md` ~~is~~ was hand-written. No duplicate number and no merge conflict were
   found (`ls docs/adr`, last 30 merges), but parallel builds (3.2) raise the risk.
 - **Target:** the index is generated from the records, and a check fails when it is stale.
 - **Owner's answer:** generate, against the recommendation to leave it out.
+- **Built ([#430](https://github.com/tedeuxx/mhw/issues/430)):** `node docs/adr/generate-index.js`
+  writes the table from each record's title and `Status` field and refuses a duplicate number;
+  `test/adr-index.test.js`, in `npm test`, fails while the committed table is stale. The owner asks
+  stay hand-written, as the index says. *Written and tested.*
 
 ### 4.2 Short vocabulary and labels
 

@@ -21,7 +21,7 @@ skills:
 > merging and filing; that is why installing this method is opt-in until the cutover, #63.) Read any rule they
 > held as an **instruction you follow**. What is still mechanical, where the workstation installed it:
 > the **deny floor** (native deny rules by command prefix — force-push, `git reset --hard`, recursive `rm`, `git clean -f`,
-> the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods, `gh repo delete`/`archive`/`rename`, releases and
+> the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods spelled before the endpoint (since mhw#593 a user-level rule set, not the floor), `gh repo delete`/`archive`/`rename`, releases and
 > package publishing, `terraform apply`/`destroy`, `sudo`), and **each agent's own tool list**, which is
 > native in Claude Code and Kiro and an instruction in Codex. The session checks that replaced the
 > plugin's reporting hooks are in `agents-configuration`, *Session-start and end-of-turn checks*.
@@ -757,7 +757,7 @@ say whether they had. A rule with no state is applied inconsistently AND silentl
 ## First — read the positioning source of truth, do not infer it
 
 The owner's positioning lives in a **private, gitignored directory** (typically `.brand/`:
-`positioning.md`, `surfaces.md`, and a sync playbook). **Read `positioning.md` and `surfaces.md` before
+`positioning.md`, `surfaces.md`; the sync procedure itself is the `positioning-sync` skill, not a private note). **Read `positioning.md` and `surfaces.md` before
 ruling on any copy.** If the directory is absent, say so and work only from what the repo itself states —
 never reconstruct positioning from memory or from the copy under review, which is circular.
 
@@ -955,7 +955,8 @@ The two halves above ask *does the copy say what we mean*. This one asks the que
 - **Evidence proximity.** The strongest claim on any surface should be one click from the artifact that
   proves it. Flag a claim whose proof is three navigations away, or absent.
 - **Cross-surface sync.** A positioning change propagates to *every* surface in one batch or it does not
-  propagate. **Name the surfaces a change leaves stale** — that list is your highest-value output,
+  propagate; the procedure, its steps and the coherence check after it are the `positioning-sync` skill
+  (#567). **Name the surfaces a change leaves stale** — that list is your highest-value output,
   because it is the one nobody else is holding. Report it on every reader-facing review, even when the
   list is empty, and say it is empty.
 
@@ -1031,10 +1032,14 @@ the finding to the owner through its record, never back to you as a re-ranking.
 
 **Amendment #7 absorbed `scrum-master` into you and that finding is not reversed.** What was absorbed
 was ceremony facilitation and ordering opinions, which are yours; what the rebuilt profile owns is a
-written selection record naming who acts next, which nothing in this loop produced. It holds **no tools
+written selection record naming who acts next, which nothing in this loop produced. ~~It holds **no tools
 at all** — it cannot post, edit, dispatch, label or file — so it enlarges no capability surface, which
 is the argument the #375 intake made against it and the reason it does not reach the profile that
-shipped.
+shipped.~~ **Struck 2026-12-05 (#437, ADR-0052): it reads the tracker itself through a shell limited to
+reads** — narrowed natively on Kiro, in a read-only sandbox on Codex, and on Claude Code by instruction
+only, so there it can mechanically post, label or file. That is the #375 objection returning; the owner
+ruled *read-only*, then the middle path ([ruling](https://github.com/tedeuxx/mhw/issues/437#issuecomment-7445285588)). It still dispatches nobody and
+writes nothing by its brief.
 
 **It does not touch your veto and it does not touch `content`.** A truth finding on a published claim is
 still yours and still blocking at the merge gate, and `content` is selected by the owner one piece at a

@@ -1,10 +1,8 @@
 // Convention 5 of #470: the hook and core path stay dependency-free. Everything statically reachable
 // (import ... from, export ... from, bare import, and import() of a string literal) from the CLI entry
-// imports only node: modules and files of this repository. The pty library (D2) is the one exception
-// (#487): src/lib/pty.js loads the vendored node-pty at run time with createRequire, never by a static
-// import, so the graph below stays package-free and the paste wrapper's redaction path (clean.js) with
-// it; test/vendor.test.js holds pty.js as the one file that names it. A vendored package (src/vendor/)
-// counts as a package. A renderer may import one; the entry may not reach it.
+// imports only node: modules and files of this repository. The pty library (D2, #487) was the one exception,
+// loaded at run time by src/lib/pty.js; it left with the paste wrapper (#590), so there is none now. A
+// vendored package (src/vendor/) counts as a package. A renderer may import one; the entry may not reach it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -12,9 +10,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-// The entries on the hook path: what a harness hook runs (`mhw hook prompt` will enter here) and what
-// npm runs at install time, before the package's own dependencies are guaranteed to be there.
-export const CORE_ENTRIES = ['bin/mhw.js', 'bin/postinstall.js'];
+// The entries on the hook path: what a harness hook runs (`mhw hook prompt` will enter here). npm runs no
+// script of mhw at install time since #584 removed the postinstall.
+export const CORE_ENTRIES = ['bin/mhw.js'];
 /** A repository-relative path with POSIX separators, the same on every OS. @param {string} f */
 const posix = (f) => path.relative(ROOT, f).split(path.sep).join('/');
 const ALLOWED_PACKAGES = new Set(/** @type {string[]} */ ([]));
@@ -77,8 +75,11 @@ test('the hook and core path imports only node: modules', () => {
   assert.deepEqual(bad, []);
   assert.ok(seen.includes('src/cli.js'), 'the walk reached the CLI');
   assert.ok(!seen.includes('src/lib/toml.js'), 'the TOML library module is off the hook path');
-  // #487: the paste wrapper and its redaction path are on the walk, and the pty reaches none of it statically.
-  for (const f of ['src/commands/paste-wrapper.js', 'src/lib/clean.js', 'src/lib/pty.js']) assert.ok(seen.includes(f), f);
+  // #590: the paste wrapper and its pty loader are gone from the walk, and from the tree.
+  for (const f of ['src/commands/paste-wrapper.js', 'src/lib/pty.js']) {
+    assert.ok(!seen.includes(f), f);
+    assert.ok(!fs.existsSync(path.join(ROOT, f)), f);
+  }
   assert.ok(!seen.some((f) => f.startsWith('src/vendor/')), 'a vendored file is statically reachable');
 });
 
