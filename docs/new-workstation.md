@@ -27,11 +27,9 @@ macOS/Linux:
 node bin/mhw.js install-user --overlay=none --dry-run
 ```
 
-Windows (PowerShell or any shell; `install.ps1` until #497):
-
-```powershell
-node bin\mhw.js install-windows --overlay=none --dry-run
-```
+~~Windows (PowerShell or any shell; `install.ps1` until #497): `node bin\mhw.js install-windows --overlay=none --dry-run`~~
+*Struck 2026-12-06 ([#606](https://github.com/tedeuxx/mhw/issues/606), ADR-0055):* on Windows, open WSL or
+Git Bash and run the `sh` lines above; `install-windows` is removed.
 
 For a personal profile, copy `global/profile/profile.example.json` into a directory you control and
 edit its choices. Validate and render it with the [profile compiler](../global/profile/README.md):
@@ -66,12 +64,10 @@ macOS/Linux:
 `./mhw install --overlay=none` in your own terminal also installs the admin layer: it asks for your
 administrator password once, after RETURN. `--no-admin` leaves it out.
 
-Windows (PowerShell or any shell; `install.ps1` until #497):
-
-```powershell
-node bin\mhw.js install --overlay=none
-node bin\mhw.js check --overlay=none
-```
+~~Windows (PowerShell or any shell; `install.ps1` until #497): `node bin\mhw.js install --overlay=none`,
+then `node bin\mhw.js check --overlay=none`.~~
+*Struck 2026-12-06 ([#606](https://github.com/tedeuxx/mhw/issues/606), ADR-0055):* on Windows, open WSL or
+Git Bash and run the `sh` lines above; the native PowerShell route is removed.
 
 Use the same overlay choice in preview, apply and check. The installer refuses unmanaged conflicts;
 resolve them deliberately instead of deleting existing configuration. A successful check establishes

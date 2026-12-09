@@ -60,8 +60,9 @@ Chosen: option 1.
 
 - **The instruction, every harness.** `global/AGENTS.md`, rule 4: third-party terms are the agent's to
   judge, no list exists, and the Claude Code hook does not replace that judgement.
-- **The hook, Claude Code only, on macOS and Linux; `mhw install-windows` installs no hook, so Claude
-  Code on Windows has the brief only.** `mhw install` merges into `~/.claude/settings.json` one entry
+- **The hook, Claude Code only, on macOS and Linux; ~~`mhw install-windows` installs no hook, so Claude
+  Code on Windows has the brief only~~ and, since #606 (ADR-0055), on Windows under Git Bash (written, not
+  measured).** `mhw install` merges into `~/.claude/settings.json` one entry
   `{"type": "prompt", "prompt": <src/render/term-judge.js JUDGE_PROMPT>, "model": "claude-haiku-5-5",
   "timeout": 30}` under
   `UserPromptSubmit`, in a group of its own. It is found again by the text `JUDGE_ID` at the start of its
@@ -109,7 +110,8 @@ Chosen: option 1.
   measured.
 - Bad: **Codex, Kiro and Windows have no mechanical term check.** Between #600 and this record only the
   paste wrapper still read a list. From this record on, nothing on Codex, on Kiro, or on Claude Code on
-  Windows (where `mhw install-windows` installs no hook) checks a term at all.
+  Windows ~~(where `mhw install-windows` installs no hook)~~ checks a term at all (until #606; see the
+  2026-12-06 amendment).
 - Bad: **not in the admin layer.** Under `--hooks=managed` the term check stays a user-level entry, which
   a process running as the owner can remove. Rendering it into the managed drop-in is not built here.
 - Bad: the block message Claude Code shows begins with the hook's own prompt text in brackets, so it is
@@ -234,3 +236,10 @@ paste-time cleaning, not a check of typed text.
   (fixed patterns), [#590](https://github.com/tedeuxx/mhw/issues/590) (the wrapper), and
   [#563](https://github.com/tedeuxx/mhw/issues/563) and [#583](https://github.com/tedeuxx/mhw/issues/583),
   which lose their object.
+
+## Amendment 2026-12-06: Windows under Git Bash (#606)
+
+[ADR-0055](0055-windows-through-wsl-or-git-bash.md) removes `mhw install-windows`. On Windows mhw runs
+`mhw install-user` under WSL (Linux) or Git Bash. Under Git Bash install places the `prompt`-type term
+check in Claude Code's settings too, as it needs no node and no script (*written*, not measured in a
+session); the sentences above that say Windows gets no hook describe the native path until #606.

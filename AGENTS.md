@@ -293,7 +293,9 @@ journal of #550, after one `y` (*written and tested*, not installed).
   [#481](https://github.com/tedeuxx/mhw/issues/481): same files and exit codes; the output differences are declared in
   `test/golden/S10/expected-differences.json`). *Written and tested* in throwaway homes; **not installed**
   on the reference machine, and no default checked in a new session. ~~macOS and Linux only.~~ Windows
-  too since the #145 follow-up (~~`install.ps1`~~ `mhw install-windows` since #497, CI-tested). ~~On that
+  too since the #145 follow-up (~~`install.ps1`~~ ~~`mhw install-windows` since #497~~ the same installer
+  under WSL or Git Bash since #606; under Git Bash the pins are *written*, not CI-tested, as the job runs
+  with no overlay). ~~On that
   machine the owner holds his own Claude Code `model` and Codex `model_reasoning_effort`; install keeps
   them, so those two pins take effect only after he deletes the keys.~~ *Struck 2026-10-11
   ([#145](https://github.com/tedeuxx/mhw/issues/145)):* install writes the pin over any value, reports
@@ -352,4 +354,9 @@ journal of #550, after one `y` (*written and tested*, not installed).
   `install.ps1` renders it too (*written and CI-tested*; Kiro on Windows not measured). *Amended 2026-11-21
   ([#497](https://github.com/tedeuxx/mhw/issues/497)):* `install.ps1` is deleted; on Windows `mhw install`,
   `check` and `status` run `mhw install-windows`, the same steps in Node (*written and CI-tested*)~~, and the
-  paste wrapper there stays *not measured* (D7)~~ (no paste wrapper since #590).
+  paste wrapper there stays *not measured* (D7)~~ (no paste wrapper since #590). *Amended 2026-12-06
+  ([#606](https://github.com/tedeuxx/mhw/issues/606), [ADR-0055](docs/adr/0055-windows-through-wsl-or-git-bash.md)):*
+  `mhw install-windows` is removed; Windows means WSL or Git Bash, running the same `mhw install`
+  (under Git Bash, `install --method`, `check`, `status` and `uninstall` are *CI-tested* with no overlay and
+  no harness, and no fixed-pattern hook is registered; the model pins, `update` and `verify` are not
+  measured there; WSL is Linux, not measured).

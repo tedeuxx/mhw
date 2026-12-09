@@ -1,21 +1,18 @@
 // The mhw command line (#470). S01 (#472) was the strangler's first step; since S24 (#495) every command
-// on macOS and Linux is answered in Node, and the package's ./mhw is a Node file that runs bin/mhw.js.
+// is answered in Node, and the package's ./mhw is a Node file that runs bin/mhw.js.
 // `mhw status` prints a NODE line first (D11), naming the running node against engines.node.
-//   macOS and Linux: install, update, uninstall and the usage text are src/commands/lifecycle.js (#495),
-//                    moved from global/workstation.py (`mhw postinstall` left with the npm postinstall, #584).
-//                    `npx -y github:tedeuxx/mhw install` reaches the same install (#584).
-//   Windows:         install, install --method, check and status (= check) run `mhw install-windows`
-//                    (src/commands/install-windows.js, #497, S27; it was global\install.ps1); update is
-//                    answered here; install --admin and uninstall do not exist there. Install from npx's
-//                    cache is refused there (#584): it would install from a copy npm may clear.
-// `mhw verify` (#429, macOS and Linux) is new in Node: after an install it measures what needs no person.
-// Moved commands (the strangler's later steps) are answered here on every OS: `mhw profile` (#479), `mhw chrome-debugging` (#480), `mhw mcp launch` (#483)
-// `mhw status` (#493, after its NODE line; macOS and Linux; the PASTE line left with the paste wrapper, #590), `mhw check`
-// (#494; macOS and Linux; on Windows both run `mhw install-windows --check`, #497); new in Node:
-// `mhw install-user` (#503, S25; macOS and Linux), the user-layer installer install, update, uninstall,
-// check and status run (it was global/install.sh), `mhw install-admin` (#496, S26; macOS and Linux), the
-// admin-layer installer mhw install, update, uninstall, check and status run (it was global/install-managed.sh),
-// and `mhw install-windows` (#497, S27), the user layer on Windows (it was global/install.ps1).
+//   install, update, uninstall and the usage text are src/commands/lifecycle.js (#495), moved from
+//   global/workstation.py (`mhw postinstall` left with the npm postinstall, #584).
+//   `npx -y github:tedeuxx/mhw install` reaches the same install (#584).
+// One route on every OS since #606 (ADR-0055): Windows runs mhw under WSL or Git Bash, through the same
+// commands as macOS and Linux. `mhw install-windows` (#497, S27; it was global\install.ps1) left with the native
+// Windows path, so the word is refused with a line naming WSL and Git Bash, and nothing maps a command onto it.
+// `mhw verify` (#429) is new in Node: after an install it measures what needs no person.
+// Moved commands (the strangler's later steps) are answered here: `mhw profile` (#479), `mhw chrome-debugging` (#480), `mhw mcp launch` (#483)
+// `mhw status` (#493, after its NODE line; the PASTE line left with the paste wrapper, #590), `mhw check`
+// (#494); new in Node: `mhw install-user` (#503, S25), the user-layer installer install, update, uninstall,
+// check and status run (it was global/install.sh), and `mhw install-admin` (#496, S26; macOS and Linux), the
+// admin-layer installer mhw install, update, uninstall, check and status run (it was global/install-managed.sh).
 // Every path is resolved from this file's own location, never from the current directory. Interpreters
 // this file runs go by absolute path, never looked up on PATH. A moved command may look a program up on
 // PATH through src/lib/onpath.js (absolute entries only) and then run it by that absolute path. node: modules
@@ -43,75 +40,17 @@ import { runAbsolute } from './lib/run.js';
 import { main as profileMain } from './commands/profile.js';
 import { main as chromeDebuggingMain } from './render/chrome-debugging.js';
 import { main as installUserMain } from './commands/install-user.js';
-import { main as installWindowsMain } from './commands/install-windows.js';
 import { main as mcpLaunchMain } from './commands/mcp-launch.js';
 import { main as mcpCheckMain } from './commands/mcp-check.js';
 import { main as statusMain } from './commands/status.js';
 import { main as checkMain } from './commands/check.js';
 import { main as verifyMain } from './commands/verify.js';
 import { main as lifecycleMain } from './commands/lifecycle.js';
-import { updateLines } from './commands/update.js';
-import { npxCopy } from './lib/package.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const USAGE = [
-  'mhw install [--method] [--overlay=DIR|none] | check | status | update [vX.Y.Z]',
-  '(Windows: install --admin and uninstall are macOS and Linux only)',
-];
-
-/**
- * @typedef {{ code: number, out?: string[], err?: string, argv?: string[] }} Plan
- */
-
-// Issue #584: the npx route puts mhw on PATH with npm on macOS and Linux only; on Windows it says the two
-// commands instead of installing from npx's cache, which npm may clear.
-export const NPX_WINDOWS = 'mhw: on Windows, install with `npm install -g github:tedeuxx/mhw#vX.Y.Z`, then `mhw install` (the npx route is macOS and Linux only)';
-
-export { updateLines };
-
-/**
- * `mhw install-windows`'s arguments for install, check and status, or a refusal (install.ps1's -Check,
- * -Method and -Overlay until #497).
- * @param {string} command
- * @param {string[]} rest
- * @returns {Plan}
- */
-function windowsArgs(command, rest) {
-  const argv = command === 'install' ? [] : ['--check'];
-  for (const arg of rest) {
-    if (arg === '--method' && command === 'install') {
-      argv.push('--method');
-    } else if (arg.startsWith('--overlay=') && arg.length > '--overlay='.length) {
-      argv.push(arg);
-    } else {
-      const note = arg === '--admin' ? ' (macOS and Linux only)' : '';
-      return { code: 2, err: 'mhw: unknown argument for ' + command + ': ' + arg + note };
-    }
-  }
-  return { code: 0, argv };
-}
-
-/**
- * Windows: the subcommand mapped onto `mhw install-windows`, an answer printed here, or a refusal.
- * @param {string[]} argv
- * @returns {Plan}
- */
-export function windowsPlan(argv) {
-  const [command, ...rest] = argv;
-  if (!command || ['-h', '--help', 'help'].includes(command)) {
-    return { code: command ? 0 : 2, out: USAGE };
-  }
-  if (command === 'update') {
-    if (rest.length > 1 || (rest[0] || '').startsWith('-')) {
-      return { code: 2, err: 'mhw: update takes at most one tag' };
-    }
-    return updateLines(rest[0], ROOT);
-  }
-  if (!['install', 'check', 'status'].includes(command)) {
-    return { code: 2, err: 'mhw: ' + command + ' is not available on Windows (install, check, status, update)' };
-  }
-  return windowsArgs(command, rest);
-}
+// #606 (ADR-0055): the native Windows installer left the CLI; on Windows mhw runs under WSL or Git Bash.
+export const INSTALL_WINDOWS_GONE = 'mhw: install-windows was removed (#606): on Windows, run mhw under WSL or Git Bash, '
+  + 'where `mhw install`, `check`, `status`, `update` and `uninstall` are the same commands as on macOS and Linux';
 
 /**
  * @param {{ code: number, error?: Error }} r
@@ -143,9 +82,8 @@ const MOVED = {
   // #503, S25: the user-layer installer, moved from global/install.sh; mhw install, update, uninstall,
   // check and status run it.
   'install-user': installUserMain,
-  // #497, S27: the same layer on Windows, moved from global/install.ps1; mhw install, check and status run
-  // it there.
-  'install-windows': installWindowsMain,
+  // `mhw install-windows` (#497, S27) left the CLI at #606 with the native Windows path (ADR-0055): it is
+  // refused by name in main below, so the line names the route that replaced it.
   // #496, S26: the admin-layer installer, moved from global/install-managed.sh. A child process, not an
   // import: it loads the vendored TOML parser, which must stay off the import graph of the hook path
   // (convention 5 of #470, test/deps-graph.test.js).
@@ -188,41 +126,29 @@ function mcpMain(argv, env) {
 
 /**
  * @param {string[]} argv
- * @param {string} platform
  * @param {Record<string, string | undefined>} env
  * @param {{ nodeVersion?: string }} [opts]
  * @returns {number}
  */
-export function main(argv, platform, env, opts = {}) {
+export function main(argv, env, opts = {}) {
   // `mhw delivery` (#474) left the CLI at #591 (ADR-0045): GitHub rulesets and the merge-pull-request skill
   // carry the delivery route, so the word is an unknown subcommand like any other; so did `mhw scan` and
   // `mhw hook` at #600, and `mhw worklog` at #594.
+  if (argv[0] === 'install-windows') {
+    console.error(INSTALL_WINDOWS_GONE);
+    return 2;
+  }
   // own keys only, so `mhw constructor` is forwarded like any unknown word
   if (argv.length && Object.hasOwn(MOVED, argv[0])) return MOVED[argv[0]](argv.slice(1), env);
   if (argv[0] === 'status') {
     printNodeLine(opts.nodeVersion || process.version);
-    // #493 (S22): the status view itself is Node on macOS and Linux; on Windows it is install-windows --check (#497).
-    if (platform !== 'win32') return statusMain(argv.slice(1), env);
+    // #493 (S22): the status view itself is Node.
+    return statusMain(argv.slice(1), env);
   }
-  // #494 (S23): mhw check is Node on macOS and Linux; on Windows it is install-windows --check (#497).
-  if (argv[0] === 'check' && platform !== 'win32') return checkMain(argv.slice(1), env);
-  // #429: mhw verify measures what needs no person after an install; macOS and Linux, like check.
-  if (argv[0] === 'verify' && platform !== 'win32') return verifyMain(argv.slice(1), env);
-  // #495 (S24): install, update, uninstall and the usage text are Node on macOS and Linux.
-  if (platform !== 'win32') return lifecycleMain(argv, env);
-  if (argv[0] === 'install' && npxCopy(ROOT)) {
-    console.error(NPX_WINDOWS);
-    return 2;
-  }
-  const plan = windowsPlan(argv);
-  if (plan.err) {
-    console.error(plan.err);
-    return plan.code;
-  }
-  if (plan.out) {
-    console.log(plan.out.join('\n'));
-    return plan.code;
-  }
-  // #497 (S27): its steps run on the node running this file, as mhw install's do on macOS and Linux.
-  return installWindowsMain(plan.argv || [], { ...env, MHW_NODE: process.execPath });
+  // #494 (S23): mhw check is Node.
+  if (argv[0] === 'check') return checkMain(argv.slice(1), env);
+  // #429: mhw verify measures what needs no person after an install.
+  if (argv[0] === 'verify') return verifyMain(argv.slice(1), env);
+  // #495 (S24): install, update, uninstall and the usage text.
+  return lifecycleMain(argv, env);
 }

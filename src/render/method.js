@@ -18,7 +18,7 @@
 // of the method present, it writes nothing and prints one METHOD line saying so. With --opt-in, or once a
 // rendered file is present, it renders and checks every target.
 //
-// mhw install-user and mhw install-windows (install.sh and install.ps1 until #503 and #497) run this as
+// mhw install-user (install.sh until #503; mhw install-windows, install.ps1 until #497, until #606) runs this as
 // their own rendering step and pass the provenance stamp they derived (ADR-0029), so the stamp is derived
 // once. ./mhw install, check, status and uninstall reach it
 // through them.

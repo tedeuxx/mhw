@@ -354,8 +354,8 @@ recorded writing.~~
 - **Kiro has no effort setting here.** Its effort is a per-model entry, and whether the pinned model
   accepts one was not verified, so the policy refuses a Kiro effort.
 - ~~**Windows:** `install.ps1` does not render these values. The control is macOS and Linux only.~~
-  *Struck 2026-10-11: `install.ps1` runs the same script since the #145 follow-up; see the amendment
-  "Windows parity and the bash login file".*
+  ~~*Struck 2026-10-11: `install.ps1` runs the same script since the #145 follow-up; see the amendment
+  "Windows parity and the bash login file".*~~ *(struck 2026-12-06, #606: the native Windows installer is removed; see [ADR-0055](0055-windows-through-wsl-or-git-bash.md) and the amendment of that date below)*
 - **A vendor-retired pinned ID passes `--check` and breaks the session, with no fallback.** `--check`
   compares strings only. Measured on Claude Code by the agents-lead review of #119: a retired ID makes
   the session exit with a model error rather than fall back to a default. For Codex and Kiro the
@@ -472,8 +472,10 @@ never block a push or a merge, but a scan that cannot run holds the checked merg
 says that it is an instruction, that no hook runs it, and that it is macOS and Linux only. It also tells
 the agent to fix a finding in an unpushed commit by rewriting that commit, not with a follow-up commit.*
 
-**7. Declared gaps.** On Windows, `bin/mhw.js` does not route `scan`, so the command exists on macOS and
-Linux only. ~~The scan reads the working tree, not the commits, so with uncommitted edits it does not
+**7. Declared gaps.** ~~On Windows, `bin/mhw.js` does not route `scan`, so the command exists on macOS and
+Linux only.~~ *(Struck 2026-12-06, #606: `bin/mhw.js` maps nothing per OS any more
+([ADR-0055](0055-windows-through-wsl-or-git-bash.md)), and `mhw scan` itself left the command line at #600;
+CI runs the scan from `.github/scripts/outbound-scan.js`.)* ~~The scan reads the working tree, not the commits, so with uncommitted edits it does not
 scan exactly what a push sends.~~ *Corrected 2026-10-10 (#120 review, lens finding 1): that sentence
 understated the gap. Scanning only the final tree missed content added in one unpushed commit and
 removed in a later one, and it missed commit messages. The default mode now also scans the added lines
@@ -536,7 +538,8 @@ name. `gh label list --search` was not used: right after creation it did not fin
 - `mhw status` now makes one or two network calls, so it can wait up to 10 seconds when GitHub is slow
   to answer. A machine with no gh, or with gh not logged in, answers at once.
 - Pull requests carrying the label are not counted: `gh issue list` lists Issues only.
-- On Windows, `mhw status` runs `install.ps1`'s check, which does not show the count.
+- ~~On Windows, `mhw status` runs `install.ps1`'s check, which does not show the count.~~ *(Amended
+  2026-12-06, below: the same status view under WSL or Git Bash.)*
 
 ## Amendment 2026-10-10: implementing decision 1 in mhw (sphere line)
 
@@ -638,18 +641,20 @@ shell gets the line printed as an owner step, the one residual.
 The two gaps named in item 7 above, and stated on the release candidate PR #148, are closed as far as each
 platform allows. Refs #145.
 
-**1. Windows.** `global/install.ps1` now runs three of the four items, through the same Python scripts
+**1. Windows.** ~~`global/install.ps1` now runs three of the four items, through the same Python scripts
 `install.sh` runs, in the same order (the MCP step before the model step, so the model backup never holds
-the retired server):
+the retired server):~~ *Struck 2026-12-06 (#606): item 1, its table and the paragraph after it describe the
+native Windows installer, which [ADR-0055](0055-windows-through-wsl-or-git-bash.md) removes; Windows runs
+`mhw install-user` under WSL or Git Bash (see the amendment of that date below).*
 
-| #145 item | `install.ps1` |
+| #145 item | ~~`install.ps1`~~ |
 | --- | --- |
-| Codex MCP: `aws-api` leaves `config.toml` | ~~`global/mcp/mcp_retire.py`, unchanged~~ removed 2026-10-18 (#206) |
-| Model and effort pins (Claude Code, Codex, Kiro CLI) | ~~`global/models/model_defaults.py --home=%USERPROFILE%`~~ `node src\render\model-defaults.js --home=%USERPROFILE%` (struck 2026-11-19, #481: see the amendment of that date), with the overlay's `model-defaults.json` |
-| Retired `find` and `awk` allows | in PowerShell, from `global/allow-retired.conf`: exactly the listed rules leave `permissions.allow`, backup `settings.json.pmhwc-allow-backup`, the same `CHANGED`, `DRIFT` and `WOULD CHANGE` lines |
-| Paste wrapper start-up block | **cannot apply**: the wrapper needs a POSIX pty and `/usr/bin/python3` (ADR-0011, ADR-0033). One `NOTE` line says so |
+| Codex MCP: `aws-api` leaves `config.toml` | ~~`global/mcp/mcp_retire.py`, unchanged~~ ~~removed 2026-10-18 (#206)~~ |
+| Model and effort pins (Claude Code, Codex, Kiro CLI) | ~~`global/models/model_defaults.py --home=%USERPROFILE%`~~ ~~`node src\render\model-defaults.js --home=%USERPROFILE%` (struck 2026-11-19, #481: see the amendment of that date), with the overlay's `model-defaults.json`~~ |
+| Retired `find` and `awk` allows | ~~in PowerShell, from `global/allow-retired.conf`: exactly the listed rules leave `permissions.allow`, backup `settings.json.pmhwc-allow-backup`, the same `CHANGED`, `DRIFT` and `WOULD CHANGE` lines~~ |
+| Paste wrapper start-up block | ~~**cannot apply**: the wrapper needs a POSIX pty and `/usr/bin/python3` (ADR-0011, ADR-0033). One `NOTE` line says so~~ |
 
-Each Python step needs Python 3.9 or later; without it the step prints `SKIP` and the run exits 2, as the
+~~Each Python step needs Python 3.9 or later; without it the step prints `SKIP` and the run exits 2, as the
 working-method step already did. Declared limits on Windows: there is no `mhw uninstall` (it is refused
 there), so the backup beside each file is the way back. Every backup is owner-only on Windows too (a
 security finding is fixed, never accepted): 0600 is a POSIX mode, so the empty backup is first given an
@@ -658,7 +663,7 @@ access list that grants the current user alone, with inheritance disabled, and o
 for the Python steps). A failure to set it writes no backup. *Written and tested*: CI runs
 `global/install.test.ps1` section 14 under Windows PowerShell 5.1 and PowerShell 7, and asserts the
 access list of all six backups there and of the deny-floor backup in section 6. **Not installed** on any
-Windows machine.
+Windows machine.~~ *(Struck 2026-12-06, #606: see above.)*
 
 **2. The bash login file on macOS.** A bash login shell, which Terminal.app opens, reads the first of
 `~/.bash_profile`, `~/.bash_login` and `~/.profile` that exists, and never `~/.bashrc`. On macOS with
@@ -685,8 +690,9 @@ the wrapper functions on macOS); **not installed**.
 
 **3. One backup helper.** The four Python copies of `private_copy` (they had drifted: only the Kiro one used
 `O_NOFOLLOW`) are now one, `global/private_copy.py`. Each step puts `global/` first on `sys.path`, so no module
-of that name on `PYTHONPATH` or in site-packages can stand in for it (tested). On Windows the exclusive handle
-stays open while the access list is set, and the bytes go through that handle. The shell form in `install.sh` stays, because
+of that name on `PYTHONPATH` or in site-packages can stand in for it (tested). ~~On Windows the exclusive handle
+stays open while the access list is set, and the bytes go through that handle.~~ *(Struck 2026-12-06, #606:
+no native Windows install path remains; see [ADR-0055](0055-windows-through-wsl-or-git-bash.md).)* The shell form in `install.sh` stays, because
 `install.sh` must run without `python3`. It never opens the destination: it refuses anything still there
 after the unlink, writes the bytes into a fresh `mktemp` file beside it (exclusive, 0600) and hard-links that
 to the destination. `link(2)` is exclusive and does not follow a link already there, so nothing planted
@@ -877,10 +883,11 @@ harness, the pinned value written whatever the key holds, the owner's latest val
 `"replaced"` and restored on uninstall, the 0600 backup, and Codex's `config.toml` edited line by
 line at top level, never re-serialised.
 
-- **Who runs it.** `install.sh` and `install.ps1` run `node src/render/model-defaults.js`, with the
+- **Who runs it.** `install.sh` ~~and `install.ps1`~~ run `node src/render/model-defaults.js`, with the
   node `bin/mhw.js` runs on (`MHW_NODE`, an absolute path), else the first `node` on `PATH`. A
   missing node is `SKIP` and exit 2, as a missing Python was. An absolute `MHW_NODE` that is not an
   executable file is `REFUSE` and exit 2, never replaced by another node. The version is not checked.
+  *(`install.ps1` struck 2026-12-06, #606: see [ADR-0055](0055-windows-through-wsl-or-git-bash.md).)*
 - **What is the same.** The files written, the exit codes and every output line, except as declared in
   `test/golden/S10/expected-differences.json`: the reason text of the parse-guard refusal comes from
   the vendored TOML parser instead of tomllib, and four residuals are named (the guard always runs,
@@ -970,7 +977,8 @@ details below are the agents' and await his ratification at the release candidat
 - **What it does not reach.** A push or pull request made outside an agent harness, or through a tool
   that is not a shell command (the GitHub MCP, a browser); a commit whose added text is binary; the files
   of the working tree that no commit carries (they are not sent). Employer and client terms (#589).
-- **Windows: not carried by this slice.** `mhw install-windows` installs no hook of any kind today (the
+- **Windows: not carried by this slice.** ~~`mhw install-windows` installs no hook of any kind today~~
+  *(Amended 2026-12-06, below: under Git Bash install registers none of these hooks either, and says so.)* (the
   paste filter was never measured there, D7 of #470), and how Claude Code, Codex and Kiro run a command
   hook on Windows is not measured. Rendering these entries there is left for a later slice of #588's
   scope, named in its pull request, rather than written unmeasured.
@@ -1036,3 +1044,9 @@ owner's decision; the details below are the agents' and await his ratification a
 - Related: [ADR-0005](0005-detection-response-hitl-without-log.md),
   [ADR-0017](0017-single-source-mcp-with-secret-indirection.md),
   [ADR-0019](0019-paced-conversation-and-three-path-decisions.md)
+
+## Amendment 2026-12-06: Windows through WSL or Git Bash (#606)
+
+[ADR-0055](0055-windows-through-wsl-or-git-bash.md) removes the native Windows installer (`install.ps1`,
+then `mhw install-windows`). Windows runs the same `mhw install-user` as macOS and Linux, under WSL or Git
+Bash. What the 2026-10-11 Windows parity amendment gave Windows (the model pins and the retired-allow removal) now comes from that one installer, and that amendment's item 1 is struck; under Git Bash the installer registers no fixed-pattern hook (one `NOTE` line says so), and the model pins your overlay sets are written but not measured there. The sentences struck above describe the native path until #606.

@@ -538,13 +538,13 @@ describe('the hooks reader', () => {
     const mhw = script();
     write(path.join(env.HOME, '.claude', 'settings.json'), JSON.stringify(entry('UserPromptSubmit', nodeCmd(node, mhw, 'claude'))));
     // PR #536 lens B3: a registered hook that cannot start is a FAIL item, never just absent.
-    assert.deepEqual(readHooks(env).user, ['paste filter (Claude Code) FAIL: ' + node + ' and ' + mhw + ' not found, the prompt hook cannot start']);
+    assert.deepEqual(readHooks(env).user, ['fixed-pattern check (Claude Code) FAIL: ' + node + ' and ' + mhw + ' not found, the prompt hook cannot start']);
     write(node, '#\n');
-    assert.deepEqual(readHooks(env).user, ['paste filter (Claude Code) FAIL: ' + mhw + ' not found, the prompt hook cannot start'], 'the entry it runs is missing');
-    assert.match(hooksText(readHooks(env)), /user: paste filter \(Claude Code\) FAIL: .*pattern-check\.js not found/);
+    assert.deepEqual(readHooks(env).user, ['fixed-pattern check (Claude Code) FAIL: ' + mhw + ' not found, the prompt hook cannot start'], 'the entry it runs is missing');
+    assert.match(hooksText(readHooks(env)), /user: fixed-pattern check \(Claude Code\) FAIL: .*pattern-check\.js not found/);
     write(mhw, '#\n');
     write(path.join(env.HOME, '.codex', 'hooks.json'), JSON.stringify(entry('UserPromptSubmit', nodeCmd(node, mhw, 'codex'))));
-    assert.deepEqual(readHooks(env).user, ['paste filter (Claude Code)', 'paste filter (Codex)']);
+    assert.deepEqual(readHooks(env).user, ['fixed-pattern check (Claude Code)', 'fixed-pattern check (Codex)']);
     assert.ok(hookNodeText(env).startsWith(node + ' ('), hookNodeText(env));
     if (process.getuid && process.getuid() !== 0) assert.match(hookNodeText(env), /owner-writable: a process running as you can replace it, or the libraries it loads/);
     fs.unlinkSync(node);
@@ -557,7 +557,7 @@ describe('the hooks reader', () => {
     write(path.join(env.HOME, '.claude', 'settings.json'), JSON.stringify(entry('UserPromptSubmit', wrapped)));
     write(node, '#\n');
     write(mhw, '#\n');
-    assert.deepEqual(readHooks(env).user, ['paste filter (Claude Code)']);
+    assert.deepEqual(readHooks(env).user, ['fixed-pattern check (Claude Code)']);
     fs.unlinkSync(mhw);
     assert.match(String(readHooks(env).user), /FAIL: .*pattern-check\.js not found/);
   });
@@ -593,17 +593,17 @@ describe('the hooks reader', () => {
     const doc = { version: 'v1', hooks: [{ description: MARKER + '; source: src/hooks/pattern-check.js', name: 'fixed-pattern check, prompt', trigger: 'UserPromptSubmit', action: { type: 'command', command: cmd }, timeout: 30 },
       { description: MARKER + '; source: src/hooks/pattern-check.js', name: 'fixed-pattern check, outbound', trigger: 'PreToolUse', action: { type: 'command', command: cmd.replace('" prompt --harness', '" pre-tool --harness') }, timeout: 30 }] };
     write(kiro, JSON.stringify(doc));
-    assert.deepEqual(readHooks(env).user, ['paste filter (Kiro CLI V3) FAIL: ' + node + ' and ' + mhw + ' not found, the prompt hook cannot start'], 'its node and entry are missing');
+    assert.deepEqual(readHooks(env).user, ['fixed-pattern check (Kiro CLI V3) FAIL: ' + node + ' and ' + mhw + ' not found, the prompt hook cannot start'], 'its node and entry are missing');
     write(node, '#\n');
     write(mhw, '#\n');
-    assert.deepEqual(readHooks(env).user, ['paste filter (Kiro CLI V3)']);
+    assert.deepEqual(readHooks(env).user, ['fixed-pattern check (Kiro CLI V3)']);
     doc.hooks[0].action.command = cmd.replace('--harness kiro', '--harness codex');
     write(kiro, JSON.stringify(doc));
-    assert.deepEqual(readHooks(env).user, ['paste filter (Kiro CLI V3, modified)']);
+    assert.deepEqual(readHooks(env).user, ['fixed-pattern check (Kiro CLI V3, modified)']);
     write(kiro, '{not json');
-    assert.deepEqual(readHooks(env).user, ['paste filter (Kiro CLI V3, modified: not JSON)', 'a file not read']);
+    assert.deepEqual(readHooks(env).user, ['fixed-pattern check (Kiro CLI V3, modified: not JSON)', 'a file not read']);
     write(kiro, '[1]');
-    assert.deepEqual(readHooks(env).user, ['paste filter (Kiro CLI V3, modified)']);
+    assert.deepEqual(readHooks(env).user, ['fixed-pattern check (Kiro CLI V3, modified)']);
     fs.unlinkSync(kiro);
     assert.deepEqual(readHooks(env).user, []);
     assert.equal(KIRO_HOOK, NAME + '-pattern-check.json');
@@ -664,15 +664,15 @@ describe('the hooks reader', () => {
     write(req, '[[hooks.UserPromptSubmit]]\ncommand = ' + codexCmd + '\n');
     write(node, '#\n');
     write(entryJs, '#\n');
-    assert.deepEqual(readHooks(env).admin, [LEFTOVER, 'paste filter (Claude Code)']);
+    assert.deepEqual(readHooks(env).admin, [LEFTOVER, 'fixed-pattern check (Claude Code)']);
     write(req, '# ' + MARKER + '\n[[hooks.UserPromptSubmit]]\ncommand = ' + codexCmd + '\n');
-    assert.deepEqual(readHooks(env).admin, [LEFTOVER, 'paste filter (Claude Code)', 'paste filter (Codex)']);
+    assert.deepEqual(readHooks(env).admin, [LEFTOVER, 'fixed-pattern check (Claude Code)', 'fixed-pattern check (Codex)']);
     // #600: an admin layer from before #600 still registers hook-entry.js; it is a leftover, not the prompt hook.
     const oldEntry = path.join(bin, 'hook', 'src', 'commands', 'hook-entry.js');
     const oldAdmin = '/usr/bin/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE "' + node + '" "' + oldEntry + '" --harness codex --config "x"';
     write(oldEntry, '#\n');
     write(req, '# ' + MARKER + '\n[[hooks.UserPromptSubmit]]\ncommand = ' + JSON.stringify(oldAdmin) + '\n');
-    assert.deepEqual(readHooks(env).admin, [LEFTOVER, 'paste filter (Claude Code)', hookPromptLeftover('Codex')]);
+    assert.deepEqual(readHooks(env).admin, [LEFTOVER, 'fixed-pattern check (Claude Code)', hookPromptLeftover('Codex')]);
   });
 });
 
@@ -933,5 +933,25 @@ describe('the owner-action count: read with gh, read-only; not read (<reason>) a
     for (const out of [st.renderStatus(facts({ owner_actions: 'not read (gh not found)' })), st.renderSummary(facts({ owner_actions: 'not read (gh not found)' }), ENV)]) {
       assert.deepEqual(out.filter((l) => /owner actions.*\b0 open/.test(l)), []);
     }
+  });
+});
+
+// Under Git Bash the node is the Windows node, and the installer's --check prints brief paths with `\` and `/`
+// mixed (windows job at e056d80: status said 0/3 while check found all three briefs OK). #606, ADR-0055.
+describe('brief count across path separators (#606)', () => {
+  const env = { HOME: 'D:\\a\\home', CODEX_HOME: 'D:\\a\\home\\.codex' };
+  const ok = (/** @type {string} */ p) => 'OK      ' + p + ' (release: v1.0.0; commit: abc)';
+  test('mixed and backslash-only check lines count every brief', () => {
+    const lines = [ok('D:\\a\\home/.claude/CLAUDE.md'), ok('D:\\a\\home\\.codex/AGENTS.md'),
+      ok('D:\\a\\home\\.kiro\\steering\\workstation-global-brief.md')];
+    assert.match(st.summariseProtections(lines, env).brief, /^installed in 3\/3 /);
+    assert.equal(st.driftCategory('DRIFT   D:\\a\\home\\.codex/AGENTS.md: differs', env), 'brief');
+  });
+  test('a SKIP line with the other separator is named, not counted', () => {
+    const lines = [ok('D:\\a\\home\\.claude\\CLAUDE.md'), 'SKIP    D:\\a\\home\\.codex\\AGENTS.md: codex not found'];
+    assert.match(st.summariseProtections(lines, env).brief, /^installed in 1\/2 agent harness\(es\) found .*Codex not found/);
+  });
+  test('control: a line for another file counts nothing', () => {
+    assert.match(st.summariseProtections([ok('D:\\a\\home\\.claude\\settings.json')], env).brief, /^installed in 0\/3 /);
   });
 });

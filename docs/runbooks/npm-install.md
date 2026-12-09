@@ -177,17 +177,28 @@ If both packages end up installed anyway, `mhw status` and `mhw check` say so wi
 
 ## Windows
 
+*Since [#606](https://github.com/tedeuxx/mhw/issues/606) (ADR-0055) Windows means WSL or Git Bash:* `mhw`
+runs there through the same commands as on macOS and Linux, and `mhw install-windows` exits 2 with a line
+naming WSL and Git Bash. Under WSL everything above applies (it is Linux; the Ubuntu CI runners stand in
+for it, no WSL distribution is started in CI). Under Git Bash the node is the Windows node: `mhw install`
+writes the user layer and registers no fixed-pattern hook (one `NOTE` line says so), there is no admin
+layer, and `uninstall` works. The windows CI job measures the brief, the deny floor, the working method
+(`install --method`), the absent hook and admin offer, `check`, `status` and `uninstall`, with a throwaway
+HOME and no overlay; it does not measure the model pins (no overlay sets them), `mhw update` or `verify`'s harness checks
+(it asserts only verify's one `prompt hooks` line, which says the prompt-hook items do not apply there).
+The npx route is not measured there. What follows is the route until #606.
+
 ~~`mhw` runs `global\install.ps1`. `install`, `install --method` and `--overlay=DIR|none` map onto
 `install.ps1`, `-Method` and `-Overlay`. `check` and `status` both run `install.ps1 -Check`.~~ *Since
 [#497](https://github.com/tedeuxx/mhw/issues/497) (S27 of #470) `install.ps1` is deleted and no PowerShell
-runs:* `install`, `install --method` and `--overlay=DIR|none` run `mhw install-windows`, in Node, on the
+runs:* ~~`install`, `install --method` and `--overlay=DIR|none` run `mhw install-windows`, in Node, on the
 node that runs `mhw`; `check` and `status` run `mhw install-windows --check` (`status` after its NODE and
 PASTE lines). `update`
 prints the npm command, then `mhw install`. `install --admin` and `uninstall` do not exist on Windows and
 are refused with exit 2. As on macOS and Linux, npm installs nothing else (no postinstall since #584);
 the npx route is refused there (exit 2, naming the two commands);
 there is no admin layer, no install conversation and no runtime summary on Windows yet. Exercised in CI
-only.
+only.~~ *(Struck by #606: the route above.)*
 
 ## Check what was installed
 

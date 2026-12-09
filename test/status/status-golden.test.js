@@ -42,7 +42,7 @@ after(() => h.cleanup());
 
 /** Why the cases cannot run here, or ''. */
 function missing() {
-  if (!POSIX) return 'POSIX only: on Windows mhw status is mhw install-windows --check (#497)';
+  if (!POSIX) return 'POSIX only: the throwaway trees of this suite are POSIX; Windows (WSL or Git Bash since #606) is measured by the Git Bash leg of the windows job';
   for (const t of TOOLS) if (!which(t)) return t + ' is not on PATH';
   return '';
 }

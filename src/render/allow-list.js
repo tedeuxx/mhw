@@ -41,6 +41,7 @@ import { parse as parseJson, classify, stringify, equal, contains, alt, get, cod
 import { unifiedHunks } from '../lib/unified-diff.js';
 import * as ghApi from './gh-api.js';
 import { journaled } from '../lib/journal.js';
+import { adminSupported, NO_ADMIN_HERE } from '../lib/environment.js';
 
 /** @typedef {import('../lib/jq-json.js').JqValue} JqValue */
 /** @typedef {Map<string, JqValue>} JqObject */
@@ -1009,8 +1010,9 @@ export function step(ctx, parsed) {
   const cmd = ctx.opts['--cmd'] || './mhw';
   const stamp = ctx.opts['--stamp'];
   if (tier.claude === 'narrow' || tier.codex === 'narrow') {
+    // #606 (lens B6 on PR #650): on a Windows node there is no admin layer to install, so no password to ask for.
     ctx.out('RISK    admin deny floor incomplete (Claude Code: ' + tier.claude + ', Codex: ' + tier.codex + ' tier): an allow list without the admin barrier is limited to reading; '
-      + cmd + ' install (it asks for your administrator password once) widens it\n');
+      + (adminSupported() ? cmd + ' install (it asks for your administrator password once) widens it' : NO_ADMIN_HERE) + '\n');
   }
   if (!jqOnlySettings(ctx)) {
     if (!retireStep(ctx)) return;

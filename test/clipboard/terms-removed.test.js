@@ -63,15 +63,13 @@ test('no shipped code reads a term list or a salt (bin/, src/, .github/scripts/)
 test('`mhw add-term` is an unknown subcommand', () => {
   const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'add-term'], { encoding: 'utf8', env: { ...process.env, MHW_NODE: process.execPath } });
   assert.equal(p.status, 2, p.stdout + p.stderr);
-  // On Windows the CLI's own router refuses every command it does not route, before the subcommand table
-  // (src/cli.js); both refusals exit 2 and run nothing.
-  if (process.platform === 'win32') assert.match(p.stderr, /^mhw: add-term is not available on Windows /);
-  else assert.match(p.stderr, /^mhw: unknown subcommand add-term /);
+  // One refusal on every OS since #606: the Windows router left src/cli.js.
+  assert.match(p.stderr, /^mhw: unknown subcommand add-term /);
   assert.equal(p.stdout, '');
 });
 
 // QA B1 on PR #614: every sentence that says where the term check or the pattern hook applies carries its OS
-// scope, because on Windows `mhw install-windows` renders the brief and installs no hook. Table-driven: one
+// scope, because Windows (before #606, `mhw install-windows`) installed no hook. Table-driven: one
 // row per file, the sentences found by what they claim, each held to "macOS and Linux".
 const SCOPED = /\b(?:a prompt hook also judges|checked by a pattern hook|The hook, Claude Code only|a `prompt`-type hook\s+install renders)/;
 /** [file, how to read its text] */

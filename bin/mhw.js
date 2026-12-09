@@ -9,5 +9,6 @@
 
 const env = process.env;
 const { main } = await import('../src/cli.js');
-// WORKSTATION_LAUNCHER_PLATFORM: tests only, so the Windows mapping is exercised on every runner.
-process.exitCode = main(process.argv.slice(2), env.WORKSTATION_LAUNCHER_PLATFORM || process.platform, env);
+// One route on every OS since #606 (ADR-0055); WORKSTATION_LAUNCHER_PLATFORM, which let the tests run the
+// Windows mapping on every runner, left with that mapping.
+process.exitCode = main(process.argv.slice(2), env);

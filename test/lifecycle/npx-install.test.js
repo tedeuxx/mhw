@@ -9,7 +9,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawnSync } from 'node:child_process';
 import { install, fromNpx, npxSpec, commandLine } from '../../src/commands/install.js';
 import { npxCopy } from '../../src/lib/package.js';
 
@@ -214,16 +213,4 @@ test('a checkout and an npm install keep their own install: no npm step, no hand
   assert.deepEqual(r.npm(), []);
   assert.equal(passed, false);
   assert.ok(!s.text.includes('The mhw command:'));
-});
-
-test('on Windows, install from npx\'s cache is refused with the two commands to run instead', { skip: process.platform === 'win32' && 'the copy is laid out with a POSIX launcher' }, () => {
-  const root = path.join(base, 'win', '_npx', 'h', 'node_modules', 'mhw');
-  fs.mkdirSync(root, { recursive: true });
-  for (const f of ['package.json', 'bin', 'src', 'global', 'overlay']) fs.cpSync(path.join(ROOT, f), path.join(root, f), { recursive: true });
-  const env = { ...process.env, WORKSTATION_LAUNCHER_PLATFORM: 'win32', USERPROFILE: path.join(base, 'win-home'), HOME: path.join(base, 'win-home') };
-  const p = spawnSync(process.execPath, [path.join(root, 'bin', 'mhw.js'), 'install'], { env, encoding: 'utf8' });
-  assert.equal(p.status, 2, p.stdout + p.stderr);
-  assert.equal(p.stdout, '');
-  assert.match(p.stderr, /^mhw: on Windows, install with `npm install -g github:tedeuxx\/mhw#vX\.Y\.Z`, then `mhw install`/);
-  assert.ok(!fs.existsSync(path.join(base, 'win-home', '.claude')), 'nothing written');
 });

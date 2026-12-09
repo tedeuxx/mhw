@@ -123,8 +123,8 @@ test('the three commands are unknown to the CLI, and so are onboard, launch-line
     const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), ...argv], { cwd: tmp, env: ENV, encoding: 'utf8' });
     assert.equal(p.status, 2, argv.join(' '));
     assert.equal(p.stdout, '', argv.join(' '));
-    // POSIX: the lifecycle parser's refusal; Windows: the Windows plan's (src/cli.js, windowsPlan).
-    assert.match(p.stderr, new RegExp('^mhw: (?:unknown (?:subcommand|argument for) ' + argv[0] + '\\b|' + argv[0] + ' is not available on Windows)'), argv.join(' '));
+    // The lifecycle parser's refusal, on every OS since #606 (the Windows plan left src/cli.js).
+    assert.match(p.stderr, new RegExp('^mhw: unknown (?:subcommand|argument for) ' + argv[0] + '\\b'), argv.join(' '));
   }
   const usage = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), '--help'], { cwd: tmp, env: ENV, encoding: 'utf8' });
   assert.doesNotMatch(usage.stdout, /policy check|delivery-gate|docs-baseline|onboard|launch-line|funnel-review/);

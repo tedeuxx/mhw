@@ -21,7 +21,7 @@ import { onPath } from '../lib/onpath.js';
 import { runAbsolute } from '../lib/run.js';
 import { deriveStamp, parseFloor } from '../lib/user-layer.js';
 import { termLeftovers } from '../lib/term-leftovers.js';
-import { harnesses, remote } from '../lib/environment.js';
+import { harnesses, remote, WINDOWS_HOOKS_NOTE } from '../lib/environment.js';
 import { journaled } from '../lib/journal.js';
 
 /** @typedef {Record<string, string | undefined>} Env */
@@ -215,7 +215,7 @@ function answersAsNode(node, env) {
   return r.stdout.replace(/\n+$/, '') === 'mhw-node-ok';
 }
 
-// The stamp and the deny floor: src/lib/user-layer.js since #497 (mhw install-windows uses them too).
+// The stamp and the deny floor: src/lib/user-layer.js since #497 (mhw install-windows, removed by #606, used them too).
 export { deriveStamp, parseFloor } from '../lib/user-layer.js';
 
 // ------------------------------------------------------------------------------------------- the paste filter
@@ -273,6 +273,9 @@ export const jsonBody = (s) => s.replaceAll('\\', '\\\\').replaceAll('"', '\\"')
  *   absent?: Array<{ harness: string, why: string }>, remote?: boolean
  * }} Ctx
  */
+
+// WINDOWS_HOOKS_NOTE: src/lib/environment.js since the lens on PR #650, so src/lib/lifecycle.js shows it.
+export { WINDOWS_HOOKS_NOTE };
 
 /** raise: the status only goes up. @param {Ctx} ctx @param {number} n */
 export function raise(ctx, n) {
@@ -521,6 +524,15 @@ function prepareTargets(ctx, src, floorSrc, clipConfSrc) {
   } else ctx.wrapNode = pathNode;
   const p = ctx.paths;
   ctx.pasteOk = true;
+  // Windows outside WSL (#606, ADR-0055): under Git Bash this runs on a Windows node, whose paths the hooks'
+  // /bin/sh command lines cannot name, so the fixed-pattern check's hooks are not registered there; a
+  // declared gap, as on the native Windows path before it, and no failure (WINDOWS_HOOKS_NOTE).
+  if (process.platform === 'win32') {
+    ctx.pasteOk = false;
+    // The NOTE is about what install writes; uninstall writes nothing, so it is not said there (lens on PR #650).
+    if (ctx.mode !== 'uninstall') say(ctx, WINDOWS_HOOKS_NOTE);
+    return null;
+  }
   // A single quote too: the hook command is a /bin/sh -c '...' (#488).
   if (/["\\$`']/.test(p.clipDest + p.clipConfDest + p.patternDir + ctx.wrapNode)) {
     ctx.pasteOk = false;
@@ -1201,8 +1213,8 @@ function pasteFiles(ctx) {
   const p = ctx.paths;
   const snippet = "the paste wrapper's shell snippet, removed (#590: a pasted credential is caught by the hook on submit)";
   if (!ctx.pasteOk) {
-    raise(ctx, 2);
-    say(ctx, 'SKIP    ' + p.codexHooks + ': the paste filter cannot run here (see the REFUSE line above)');
+    if (process.platform !== 'win32') raise(ctx, 2);
+    say(ctx, 'SKIP    ' + p.codexHooks + ': the paste filter cannot run here (see the ' + (process.platform === 'win32' ? 'NOTE' : 'REFUSE') + ' line above)');
     say(ctx, 'SKIP    ' + p.patternDir + ' and ' + p.kiroPattern + ': the fixed-pattern check cannot run here either (#588)');
     retire(ctx, p.snippetDest, snippet);
     return;
@@ -1290,8 +1302,11 @@ export function run(ctx) {
     const absentCodex = absentWhy(ctx, 'codex') !== '';
     const names = ['Claude Code', ...(absentCodex ? [] : ['Codex']), ...(absentWhy(ctx, 'kiro') ? [] : ['Kiro'])];
     const list = names.length === 3 ? 'Claude Code, Codex and Kiro' : names.join(' and ');
+    // The /hooks clause only when a Codex hook is ours to trust: none where the hooks are not registered (a
+    // Windows node, #606, or a refused node), so install never sends the owner to approve a hook that is not there.
+    const codexHook = !absentCodex && ctx.pasteOk;
     say(ctx, 'RESTART REQUIRED: open fresh ' + list + ' sessions before further work'
-      + (absentCodex ? '.' : '; Codex hook trust remains an owner action in /hooks.'));
+      + (codexHook ? '; Codex hook trust remains an owner action in /hooks.' : '.'));
   }
   return ctx.status;
 }

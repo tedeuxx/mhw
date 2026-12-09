@@ -80,8 +80,9 @@ Option 1. Two further decisions ride on it:
   `npm install -g` (they run before the journal opens, so a failure there leaves no run file and `mhw
   status` names nothing), writes made by `mhw update`, `mhw uninstall` or an installer run on its own (no
   `MHW_JOURNAL`; `mhw update` and `mhw uninstall` drop an inherited one), the admin step's throwaway stage
-  (its child runs without `MHW_JOURNAL`), and the Windows installer (`mhw install-windows`), which is not
-  instrumented.
+  (its child runs without `MHW_JOURNAL`)~~, and the Windows installer (`mhw install-windows`), which is not
+  instrumented~~. *(Struck 2026-12-06, #606: `mhw install-windows` is removed; see the amendment of that date
+  below.)*
 - Bad: a journal file that cannot be opened or appended to is said once and the install goes on: the
   install matters more than its record, so that run is not fully recorded. When it cannot be opened, an
   inherited `MHW_JOURNAL` is dropped, so no step appends to a file this run did not open; a step's append
@@ -168,8 +169,9 @@ CLI native baseline's six commands stand.
 - **Bad:** a re-install whose files have no backups (most generated files) can only be rolled back in
   part. The interrupted run itself is never atomic: a failure still leaves a partial install until the next
   `mhw install` rolls it back or finishes it.
-- **Windows:** never reached there. `mhw install` on Windows runs `mhw install-windows`, which writes no
-  journal, so there is no stopped run to offer. The roll-back's library tests run on Windows CI too; the
+- **Windows:** ~~never reached there. `mhw install` on Windows runs `mhw install-windows`, which writes no
+  journal, so there is no stopped run to offer.~~ *(Struck 2026-12-06, #606: see the amendment of that date
+  below.)* The roll-back's library tests run on Windows CI too; the
   end-to-end ones are POSIX only.
 - Evidence: *written and tested* in throwaway homes and admin roots, including a real `mhw install` killed
   mid-run (`test/install/rollback.test.js`). Not installed on the reference machine.
@@ -179,3 +181,10 @@ CLI native baseline's six commands stand.
 - [Requirements document, 1.1 Recoverable install](../mhw-product-requirements-document-blueprint-import-concepts.md#11-recoverable-install)
 - [ADR-0005](0005-detection-response-hitl-without-log.md), [ADR-0008](0008-personal-workstation-no-confidential-persistence.md)
 - `src/lib/journal.js`, `src/lib/rollback.js`, `src/commands/install.js`, `src/commands/status.js`, `test/install/journal.test.js`, `test/install/rollback.test.js`
+
+## Amendment 2026-12-06: Windows under Git Bash (#606)
+
+[ADR-0055](0055-windows-through-wsl-or-git-bash.md) removes `mhw install-windows`. On Windows `mhw install`
+now runs the same journaled install under WSL or Git Bash, so the *Windows: never reached there* bullet
+above, now struck, describes the native path until #606. Under Git Bash the journal is *written and CI-tested* only
+through the install the windows job runs; a stopped run and its roll-back are not exercised there.
