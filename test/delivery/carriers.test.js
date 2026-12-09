@@ -182,3 +182,48 @@ test('the merge skill closes a slice\'s Issues after its merge into rc/next, cit
   assert.ok(status.includes('until someone closes the Issue by hand. The release candidate\'s merge does not close it: its body carries no closing keyword, and commits use `Refs #N` by convention (a stray closing keyword in a commit message would still close its Issue then).'));
   assert.ok(!status.includes('until the release candidate lands'), 'no RC-merge fallback in live text');
 });
+
+test('the release-candidate route names the local, informative model-graded eval and its evidence level (#554)', () => {
+  const route = liveOf('workspace/README.md').split(/\s+/).join(' ');
+  const release = route.slice(route.indexOf('## Releasing the candidate'), route.indexOf('## Boundaries and recovery'));
+  const clauses = [
+    '**Before his go, the owner runs the model-graded skills eval locally**',
+    '`claude plugin eval` on his own machine and credential',
+    '**The target is the owner\'s to choose, and none resolves yet**',
+    'the repository has no plugin manifest and no eval suite (no `evals/` directory), so until one is authored the step has nothing to run.',
+    'The result is informative: it is not a merge condition, a missing or failing result does not hold the merge, and his go does.',
+    'No API secret goes into CI, and CI makes no model call.',
+    '**Evidence level: an instruction; nothing enforces it.** No check, status or ruleset runs the eval or reads its result.',
+    'the structural check `skills-structural-check` (#553)',
+    '*ADR-0062\'s reading, pending the owner\'s ratification:* run it with `--no-publish`',
+    'with `--output-dir` and `--report` pointing outside this checkout',
+    '`evals/results/` is gitignored',
+    'no prompts, transcripts or grader text.',
+    '0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md',
+  ];
+  for (const clause of clauses) assert.ok(release.includes(clause), clause);
+  // Inversions a reworded step could slip in beside the pinned clauses.
+  for (const m of release.matchAll(/\bholds? the merge/g)) {
+    assert.ok(release.slice(Math.max(0, m.index - 9), m.index) === 'does not ', 'only "does not hold the merge"');
+  }
+  assert.ok(!/(?<!No )API secret (goes|is) (in|into) CI/.test(release), 'no API secret in CI');
+  assert.ok(!/\b(is|are) enforced\b/i.test(release), 'not enforced');
+  const ignored = read('.gitignore').split(/\r?\n/);
+  assert.ok(ignored.includes('evals/results/'), 'the default eval output is gitignored');
+  const adrPath = 'docs/adr/0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md';
+  assert.ok(exists(adrPath));
+  const adr = read(adrPath).split(/\s+/).join(' ');
+  assert.match(read(adrPath), /^- \*\*Status:\*\* proposed\./m);
+  for (const clause of [
+    '`skills-structural-check` job',
+    'No API secret goes into CI and no CI job calls a model.',
+    'It is not a merge condition: no check, status or ruleset reads it, and a missing or failing result does not hold the merge.',
+    '**It is an instruction, and nothing enforces it.**',
+    '`--no-publish` keeps the HTML report off claude.ai',
+    'No prompts, transcripts or grader text',
+    'with `--output-dir` and `--report` pointing outside the checkout, and `.gitignore` carries `evals/results/`',
+    '**No eval suite exists yet.**',
+    'The target is the owner\'s to choose, and none resolves yet',
+    'effectiveness of subagents',
+  ]) assert.ok(adr.includes(clause), clause);
+});

@@ -61,7 +61,8 @@ const RITE_COMMAND_HISTORY = [
 // The old names, removed at #524. None may render in any carrier.
 /** @type {Record<string, string>} */
 const RETIRED = { 'new-idea': 'new-prd', 'idea-to-issues': 'prd-to-issues' };
-const RETIRED_NOTE = "> **Read this first: hooks named below are the retired plugin's, not controls you have (#61).**";
+// The rites' notice heading, corrected on #579: the hooks are the plugin mirror's, and they did not retire.
+const MIRROR_NOTE = "> **Read this first: hooks named below are the plugin mirror's, not controls you have (#61).**";
 // Phrases that carry the behaviour the Issues require, beyond the headings.
 /** @type {Record<string, string[]>} */
 const PHRASES = {
@@ -390,7 +391,7 @@ describe('rites', () => {
         const text = read(p);
         const lines = text.split('\n');
         missing.push(...headings.filter((x) => !lines.includes(x)).map((x) => name + '/' + h + ': ' + x));
-        if (!text.includes(RETIRED_NOTE)) missing.push(name + '/' + h + ': the retired-hooks note');
+        if (!text.includes(MIRROR_NOTE)) missing.push(name + '/' + h + ': the mirror-hooks note');
       }
     }
     assert.deepEqual(missing, []);
@@ -398,7 +399,7 @@ describe('rites', () => {
   test('no plugin-namespaced invocation', () => {
     for (const name of Object.keys(RITES)) {
       const text = read(path.join(SOURCE, 'skills', name, 'SKILL.md'));
-      const after = text.split(RETIRED_NOTE)[1];
+      const after = text.split(MIRROR_NOTE)[1];
       const body = after.slice(after.indexOf('\n\n') + 2);
       assert.doesNotMatch(body, /\/tadeumendonca-skills:[a-z]/, name);
     }

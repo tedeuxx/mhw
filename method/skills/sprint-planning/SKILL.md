@@ -4,8 +4,10 @@ description: "Assemble everything that could enter the next iteration — the el
 purpose: "give iteration composition an object, so the pool the owner rules on is assembled and ranked by a fresh context rather than remembered by the session that produced it, and so the retrospective's proposals reach a moment where they can be ruled on at all"
 ---
 
-> **Read this first: hooks named below are the retired plugin's, not controls you have (#61).** This
-> text moved from the `tadeumendonca-skills` plugin (this rite at #130, from its `main` at `4882b911`). Where
+> **Read this first: hooks named below are the plugin mirror's, not controls you have (#61).** The
+> source of this text is the `method/` directory of `tedeuxx/mhw`; `tedeuxx/tadeumendonca-skills` is
+> its plugin-form mirror, a harness plugin that carries as much of what mhw maintains as it can
+> (the workstation repository's ADR-0061). This rite came from the mirror's `main` at `4882b911` (#130). Where
 > it names a plugin hook, guard rule or test (`hooks/…`, `permission-guard.sh` and its numbered rules,
 > `mcp-guard.sh`, `inventory-counts.test.sh` and the like), it describes that plugin; **none of those runs
 > in this method**. Read any rule they held as an **instruction you follow**. What is still mechanical,
@@ -21,7 +23,8 @@ purpose: "give iteration composition an object, so the pool the owner rules on i
 > the documents a rite reads to, the same for every agent harness.
 >
 > **Not shipped by this method:** `scripts/milestone-create.sh` and `scripts/milestone-update.sh`,
-> the plugin's retired predecessors of the Python routes, named below only as history.
+> the scripts the plugin carried before #537 as the predecessors of the Python routes, since deleted
+> there too; named below only as history.
 
 > **A skill, not a command, since 2026-10-26** (the owner: *"para mim sao skills"*). Invoke it by name:
 > Claude Code `/sprint-planning`, Codex `$sprint-planning`, Kiro `/sprint-planning`. Any agent harness may also load it

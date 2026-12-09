@@ -4,8 +4,10 @@ description: "Run the iteration retrospective as a rite — consult each persona
 purpose: "give the closing of an iteration an object, so improvement stops being invented by the one role that saw the whole iteration and is therefore the least able to see its own bias in the list it produces"
 ---
 
-> **Read this first: hooks named below are the retired plugin's, not controls you have (#61).** This
-> text moved from the `tadeumendonca-skills` plugin (this rite at #130, from its `main` at `4882b911`). Where
+> **Read this first: hooks named below are the plugin mirror's, not controls you have (#61).** The
+> source of this text is the `method/` directory of `tedeuxx/mhw`; `tedeuxx/tadeumendonca-skills` is
+> its plugin-form mirror, a harness plugin that carries as much of what mhw maintains as it can
+> (the workstation repository's ADR-0061). This rite came from the mirror's `main` at `4882b911` (#130). Where
 > it names a plugin hook, guard rule or test (`hooks/…`, `permission-guard.sh` and its numbered rules,
 > `mcp-guard.sh`, `inventory-counts.test.sh` and the like), it describes that plugin; **none of those runs
 > in this method**. Read any rule they held as an **instruction you follow**. What is still mechanical,
@@ -181,8 +183,9 @@ The scope record carries, each with the command that produced it:
 onto every Issue the dispatch resolved**, under the marker
 `<!-- dispatch-metrics: <plugin>:<agent_type> #<issue> -->`. Per Issue in the iteration:~~
 
-**Struck 2026-11-01 (#138): nothing writes `dispatch-metrics` comments any more.** Their producer was
-a plugin hook, retired with the plugin (#61), and no harness this method installs to registers it.
+**Struck 2026-11-01 (#138): in this method nothing writes `dispatch-metrics` comments any more.** Their
+producer was a plugin hook, which does not run in this method (#61; the plugin mirror still registers
+`dispatch-metrics-stop.sh`), and no harness this method installs to registers it.
 **The live source is the PR verdict markers**, in the next subsection; derive the set from them and
 read the round command below for review cost. The query and the six limits that follow are kept as
 history: they explain the comments an iteration before the retirement carries, and they say how far

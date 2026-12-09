@@ -8,7 +8,9 @@ purpose: "hold the path a change takes into the trunk, so every change reaches m
 > owner runs it today. Everything specific to GitHub sits in one section at the end, *Tool section —
 > GitHub*. To move to another forge, replace that section only; the rules above it stay as they are.
 
-> **Hooks named below are the retired plugin's, not controls you have (#61).** Where this text names a
+> **Hooks named below are the plugin mirror's, not controls you have (#61).** The source of this text is
+> the `method/` directory of `tedeuxx/mhw`; `tedeuxx/tadeumendonca-skills` is its plugin-form mirror
+> (the workstation repository's ADR-0061). Where this text names a
 > plugin hook or guard rule (`permission-guard.sh`, `wip-guard.sh` and the like), it describes that
 > plugin; none of those runs in this method. Read any rule they held as an **instruction you follow**.
 > What is still mechanical, where the workstation installed it, is the **deny floor** (native deny rules
