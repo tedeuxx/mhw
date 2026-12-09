@@ -275,9 +275,9 @@
   {
     "case": "help",
     "stream": "stdout",
-    "pattern": "(?<!\\(Issue #429\\); exit 1 when a\\n {42}check fails\\n)(?<=\\n)(?=    \\./mhw update \\[vX\\.Y\\.Z\\] \\[--yes\\])",
+    "pattern": "(?<!\\(Issue #429\\); exit 1 when a\\n {42}check fails\\n)(?<!\\n {42}was a command of its own until #596\\)\\n)(?<=\\n)(?=    \\./mhw update \\[vX\\.Y\\.Z\\] \\[--yes\\])",
     "replace": "    ./mhw verify                        (macOS and Linux) after an install, measure each check that needs no\n                                          person, one line each, and print the one manual step for each item it\n                                          cannot measure; it writes nothing in HOME (Issue #429); exit 1 when a\n                                          check fails\n",
-    "why": "A new subcommand (#429, section 1.2 of the blueprint-import PRD): `mhw verify` measures after an install what needs no person and prints the manual step for each item it cannot measure. The usage text gains its three lines before `./mhw update`; they are inserted on the original's side, only where they are not there yet, so the new text is compared and every other line is compared unchanged."
+    "why": "A new subcommand (#429, section 1.2 of the blueprint-import PRD): `mhw verify` measures after an install what needs no person and prints the manual step for each item it cannot measure. The usage text gains its three lines before `./mhw update`; they are inserted on the original's side, only where they are not there yet (neither the verify lines nor the check --verify lines that replaced them in #596, so a base that already carries #596 gets no second copy), so the new text is compared and every other line is compared unchanged."
   },
   {
     "case": "help",
@@ -289,9 +289,9 @@
   {
     "case": "help",
     "stream": "stdout",
-    "pattern": "(?<=    \\./mhw status --summary {14}the session-start runtime summary an agent harness relays \\(#80\\)\\n)",
+    "pattern": "(?<=    \\./mhw status --summary {14}the session-start runtime summary an agent harness relays \\(#80\\)\\n)(?!    \\./mhw status --project=DIR )",
     "replace": "    ./mhw status --project=DIR          read DIR as the workspace: its .workstation-version and its own\n                                          settings (default: the git root of the current directory)\n",
-    "why": "The help rewrite of #596 (CLI v11 10/10, ADR-0057; section 4 of the CLI native baseline PRD), the owner's calls on the help: show status --project in the help. The option is unchanged (status read it before #596); the usage paragraph now names it. Applied on the original's side, after the entries above, so the new text is compared; every other line is compared unchanged."
+    "why": "The help rewrite of #596 (CLI v11 10/10, ADR-0057; section 4 of the CLI native baseline PRD), the owner's calls on the help: show status --project in the help. The option is unchanged (status read it before #596); the usage paragraph now names it. Applied on the original's side, after the entries above, and only where the lines are not there yet, so a base that already carries #596 gets no second copy; the new text is compared and every other line is compared unchanged."
   },
   {
     "case": "help",
@@ -310,9 +310,9 @@
   {
     "case": "help",
     "stream": "stdout",
-    "pattern": "(?<=\\n {42}no uninstall script, measured with npm 11\\.13\\.0\\))(?=\\n)",
+    "pattern": "(?<=\\n {42}no uninstall script, measured with npm 11\\.13\\.0\\))(?=\\n)(?!\\n    Every command but mcp takes --overlay=DIR\\|none)",
     "replace": "\n    Every command but mcp takes --overlay=DIR|none: the profile to install or compare (default: the\n    repository's overlay/). The MCP commands: mhw mcp render --help; mhw mcp launch is what an installed\n    MCP entry runs.",
-    "why": "The help rewrite of #596 (CLI v11 10/10, ADR-0057; section 4 of the CLI native baseline PRD), the owner's calls on the help: show --overlay in the main help, for every command but mcp, whose subcommands refuse it (lens B1 on PR #653) (only the whole text, with no argument, named it), and point at mcp render and mcp launch, the two other mcp subcommands of section 4. Two lines are added at the end of the usage paragraph. Applied on the original's side, after the entries above, so the new text is compared; every other line is compared unchanged."
+    "why": "The help rewrite of #596 (CLI v11 10/10, ADR-0057; section 4 of the CLI native baseline PRD), the owner's calls on the help: show --overlay in the main help, for every command but mcp, whose subcommands refuse it (lens B1 on PR #653) (only the whole text, with no argument, named it), and point at mcp render and mcp launch, the two other mcp subcommands of section 4. Two lines are added at the end of the usage paragraph. Applied on the original's side, after the entries above, and only where the lines are not there yet, so a base that already carries #596 gets no second copy; the new text is compared and every other line is compared unchanged."
   },
   {
     "case": "unknown-subcommand",
