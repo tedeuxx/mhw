@@ -56,7 +56,7 @@ test('the help names the six public commands and no other', () => {
   assert.match(text, /on a Windows node\n +\(Git Bash\) it prints SKIP/);
   // The whole text (no argument) names the internals as internals.
   assert.match(usage.DOC.replace(/\s+/g, ' '), /The internals, outside that interface, are install-user and install-admin:/);
-  assert.match(usage.DOC.replace(/\s+/g, ' '), /The profile compiler and the Chrome toggle run inside install-user, with no command of their own\./);
+  assert.match(usage.DOC.replace(/\s+/g, ' '), /The profile check and the Chrome toggle run inside install-user, with no command of their own; a profile is compiled with node src\/commands\/profile\.js render\./);
 });
 
 test('every public command and internal is answered by its own module, not refused as unknown', () => {
@@ -141,7 +141,7 @@ test('profile and chrome-debugging are refused by name, run nothing, and install
     assert.match(line, /runs inside `mhw install` \(#596\)/);
   }
   const src = fs.readFileSync(path.join(ROOT, 'src', 'commands', 'install-user.js'), 'utf8').replace(/\r\n/g, '\n');
-  assert.match(src, /^import \{ installStep as profileStep \} from '\.\/profile\.js';$/m);
+  assert.match(src, /^import \{ run as profileRun \} from '\.\/profile\.js';$/m);
   assert.match(src, /^import \{ main as chromeMain \} from '\.\.\/render\/chrome-debugging\.js';$/m);
   // No step spawns bin/mhw.js with either word any more.
   assert.doesNotMatch(src, /bin\/mhw\.js', '(profile|chrome-debugging)'/);

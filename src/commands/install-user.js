@@ -25,7 +25,7 @@ import { termLeftovers } from '../lib/term-leftovers.js';
 import { harnesses, remote, WINDOWS_HOOKS_NOTE } from '../lib/environment.js';
 import { journaled } from '../lib/journal.js';
 // In process since #596 (ADR-0057): `mhw profile` and `mhw chrome-debugging` left the CLI.
-import { installStep as profileStep } from './profile.js';
+import { run as profileRun } from './profile.js';
 import { main as chromeMain } from '../render/chrome-debugging.js';
 
 /** @typedef {Record<string, string | undefined>} Env */
@@ -409,12 +409,12 @@ export function prepare(argv, env, io, repoRoot = ROOT) {
     io.err('overlay directory not found: ' + overlay + '\n');
     return 2;
   }
-  // Structured profiles must be compiled and current before any target is written (ADR-0018). Since #596
-  // (ADR-0057) the compiler runs in this process: install compiles a stale profile.json, journaled, then
-  // checks it; check and dry-run only check (`mhw profile check`, a node child process, until #596).
+  // Structured profiles must be compiled and current before any target is written (ADR-0018): a stale one
+  // refuses the run, in every mode, and nothing here writes the overlay. The check runs in this process since
+  // #596 (ADR-0057; a child `mhw profile check` until then); the owner regenerates with
+  // `node src/commands/profile.js render`.
   if (a.mode !== 'uninstall' && overlay && isFile(overlay + '/profile.json')) {
-    const code = profileStep({ cwd: overlay, env, out: (s) => io.out(s), err: (s) => io.err(s), write: a.mode === 'install',
-      journal: (paths, fn) => journaled('write', paths, fn, { env }) });
+    const code = profileRun(['check', '--source', 'profile.json', '--output', '.'], { cwd: overlay, env, out: (s) => io.out(s), err: (s) => io.err(s) });
     if (code !== 0) return code;
   }
   const paths = pathsOf(home, env);

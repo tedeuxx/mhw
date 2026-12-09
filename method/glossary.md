@@ -19,7 +19,7 @@ none exists yet.
 
 A word at the start of an owner message, with the fixed effect the global brief gives it. No word is
 an approval. This file is not installed (its tables are, inside `/welcome`, once the method is): the
-Portuguese words reach every session through the owner overlay, which ~~`mhw profile`~~ `mhw install` (since #596; `mhw profile` until then) renders from `conversation.owner_words` (`src/commands/profile.js`,
+Portuguese words reach every session through the owner overlay, which ~~`mhw profile`~~ the profile compiler (`node src/commands/profile.js`; `mhw profile` until #596) renders from `conversation.owner_words` (`src/commands/profile.js`,
 `OWNER_WORDS`); a test holds the two lists equal.
 
 | Term | Meaning | Termo | Significado |

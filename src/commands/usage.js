@@ -62,8 +62,9 @@ export const DOC = [
   [
     'The public commands are install, update, uninstall, status, check and mcp (ADR-0057, #596). The',
     'internals, outside that interface, are install-user and install-admin: mhw install runs them,',
-    'decides their flags and summarises their output; it renders nothing itself. The profile compiler',
-    'and the Chrome toggle run inside install-user, with no command of their own.',
+    'decides their flags and summarises their output; it renders nothing itself. The profile check',
+    'and the Chrome toggle run inside install-user, with no command of their own; a profile is compiled',
+    'with node src/commands/profile.js render.',
     'Version key (Issue #57): a project declares the',
     "workstation release range it needs in a .workstation-version file, for example \">=3.1 <4\"; status",
     'compares it with the installed provenance stamp (ADR-0029) and never fails on a mismatch.',

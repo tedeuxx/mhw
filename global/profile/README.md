@@ -13,10 +13,9 @@ check on macOS, Ubuntu and Windows. ~~Since #596 `mhw profile` is a documented i
 runs its `check`, it is off the help and outside the public interface, and it still answers as below.~~
 *Amended 2026-12-08 ([#596](https://github.com/tedeuxx/mhw/issues/596), the owner's ruling «Remover
 agora», [ADR-0057](../../docs/adr/0057-the-cli-only-distributes-six-public-commands.md)):* `mhw profile`
-left the CLI and `mhw profile` is refused. **The profile is compiled by `mhw install`:** install (the
-`mhw install-user` step, in process) validates the overlay's `profile.json`, renders the generated files
-when they are missing or stale (journaled, one `PROFILE` line), then checks them; a dry run and
-`mhw check` only report the drift.
+left the CLI and `mhw profile` is refused. The compiler is run as a script, below. `mhw install` (its
+`mhw install-user` step, in process) runs its `check` before writing any target and refuses a stale or
+uncompiled profile (ADR-0018); nothing in mhw writes the overlay.
 
 ## Source and generated files
 
@@ -55,9 +54,7 @@ access is restricted. Native category gaps and the manual step are in
 
 ~~From the repository root: `./mhw profile validate|plan|render|check --source overlay/profile.json`
 (`--output overlay` for render and check); after an npm install the command was `mhw profile`.~~
-*Struck 2026-12-08 (#596): there is no such command.* For a profile you edit, run
-`mhw install --overlay=DIR`, which compiles it. The compiler's own command line stays, for this
-repository's suites and its CI byte-for-byte check, as a script in a checkout:
+*Struck 2026-12-08 (#596): there is no such command.* The compiler is a script; from a checkout's root:
 
 ```sh
 node src/commands/profile.js validate --source overlay/profile.json
@@ -66,11 +63,14 @@ node src/commands/profile.js render --source overlay/profile.json --output overl
 node src/commands/profile.js check --source overlay/profile.json --output overlay
 ```
 
-~~On Windows, `node bin\mhw.js profile` in a checkout, with the same arguments in PowerShell.~~ Source and output paths must stay within the current working
+After an npm install the script is `$(npm root -g)/mhw/src/commands/profile.js`
+(`node "$(npm root -g)/mhw/src/commands/profile.js" render ...`). Its own `--help` names the script.
+~~On Windows, `node bin\mhw.js profile` in a checkout, with the same arguments in PowerShell.~~ On Windows,
+the same lines under WSL or Git Bash. Source and output paths must stay within the current working
 directory, including after resolving parent symlinks. To create your own profile, copy the example
-into a directory you control and pass it to `mhw install --overlay=DIR` (~~change into that directory,
-and invoke the compiler by its absolute path, `node /path/to/repository/bin/mhw.js profile ...`, with
-`--source profile.json --output .`~~, until #596). Installers scope their drift check to the explicitly
+into a directory you control, change into that directory, and invoke the compiler by its absolute
+path (~~`node /path/to/repository/bin/mhw.js profile ...`~~ `node /path/to/repository/src/commands/profile.js ...`
+since #596) with `--source profile.json --output .`; then pass the directory to `mhw install --overlay=DIR`. Installers scope their drift check to the explicitly
 selected overlay directory. Generated artifact names are restricted to the four names above.
 
 `validate` and `plan` write nothing. `render` updates only its marked outputs, leaves unrelated files

@@ -9,7 +9,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import {
   run, readJson, validate, pyEq, loadProfile, plain, plan, compileProfile, writeOrCheck, isManaged, confinedPath,
-  readText, Refuse, MANAGED, MAX_BYTES, SPEC, installStep,
+  readText, Refuse, MANAGED, MAX_BYTES, SPEC, specFor, SCRIPT_PROG,
 } from '../../src/commands/profile.js';
 import { helpText, usageText, parse } from '../../src/lib/argparse.js';
 import { PyFloat } from '../../src/lib/py.js';
@@ -322,10 +322,13 @@ test('pyEq is Python ==: numbers across int, float and bool; deep containers wit
 });
 
 test('the help is argparse\'s: required option unbracketed, choices as the metavar, unhelped actions unpadded', () => {
-  const h = helpText(SPEC, 80);
+  // Under the spelling the S08 transcripts were recorded with (`mhw profile`, until #596), so the wrap widths
+  // are the recorded ones; SPEC itself names the script (SCRIPT_PROG).
+  const h = helpText(specFor('mhw profile'), 80);
   assert.ok(h.startsWith('usage: mhw profile [-h] --source SOURCE [--output OUTPUT]\n                   {validate,plan,render,check}\n\nValidate'));
   assert.ok(h.includes('\npositional arguments:\n  {validate,plan,render,check}\n\noptions:\n  -h, --help            show this help message and exit\n  --source SOURCE\n  --output OUTPUT\n'));
-  assert.equal(usageText(SPEC, 200), 'usage: mhw profile [-h] --source SOURCE [--output OUTPUT] {validate,plan,render,check}\n');
+  assert.equal(usageText(specFor('mhw profile'), 200), 'usage: mhw profile [-h] --source SOURCE [--output OUTPUT] {validate,plan,render,check}\n');
+  assert.equal(usageText(SPEC, 200), 'usage: node src/commands/profile.js [-h] --source SOURCE [--output OUTPUT] {validate,plan,render,check}\n');
   assert.deepEqual(parse(SPEC, ['bogus', '-h']), { kind: 'error', message: "argument command: invalid choice: 'bogus' (choose from validate, plan, render, check)" });
   assert.deepEqual(parse(SPEC, ['-h', 'bogus']), { kind: 'help' });
   assert.deepEqual(parse(SPEC, ['plan']), { kind: 'error', message: 'the following arguments are required: --source' });
@@ -343,64 +346,14 @@ test('the compiler is no mhw subcommand since #596; it runs as a script and mhw 
   assert.equal(viaBin.stdout, '');
 });
 
-/** A workdir with a compiled overlay; returns the dir. */
-function compiled() {
+test('the script\'s own --help names the script, never the refused `mhw profile` (#596)', () => {
   const dir = workdir();
-  assert.equal(cli(dir, ['render', '--source', 'profile.json', '--output', '.']).code, 0);
-  return dir;
-}
-
-/** installStep with captured output and a recording journal. @param {string} cwd @param {boolean} write */
-function step(cwd, write) {
-  let out = '';
-  let err = '';
-  /** @type {string[][]} */
-  const journaled = [];
-  const code = installStep({ cwd, env: {}, write, out: (x) => { out += x; }, err: (x) => { err += x; },
-    journal: (paths, fn) => { journaled.push(paths); return fn(); } });
-  return { code, out, err, journaled };
-}
-
-test('install\'s profile step: a current profile prints the check alone and writes nothing (#596)', () => {
-  const dir = compiled();
-  const before = fs.readdirSync(dir).map((n) => n + ':' + fs.readFileSync(path.join(dir, n), 'utf8')).join('|');
-  for (const write of [true, false]) {
-    assert.deepEqual(step(dir, write), { code: 0, out: 'OK: generated overlay is current\n', err: '', journaled: [] });
-  }
-  assert.equal(fs.readdirSync(dir).map((n) => n + ':' + fs.readFileSync(path.join(dir, n), 'utf8')).join('|'), before);
-});
-
-test('install\'s profile step: install compiles a stale profile, journaled; check and dry-run only report the drift (#596)', () => {
-  const dir = compiled();
-  const d = doc();
-  d.conversation.decision_tone = d.conversation.decision_tone === 'concise' ? 'didactic' : 'concise';
-  fs.writeFileSync(path.join(dir, 'profile.json'), JSON.stringify(d));
-  const agents = fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8');
-  const report = step(dir, false);
-  assert.equal(report.code, 1);
-  assert.match(report.out, /^DRIFT: AGENTS\.md/);
-  assert.equal(fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8'), agents, 'check and dry-run write nothing');
-  const r = step(dir, true);
-  assert.equal(r.code, 0, r.err);
-  assert.match(r.out, /^PROFILE compiled AGENTS\.md(, [^\n]+)? from profile\.json \(mhw install, #596\)\nOK: generated overlay is current\n$/);
-  assert.equal(r.journaled.length, 1);
-  assert.ok(r.journaled[0].includes(path.join(dir, 'AGENTS.md')), 'the compiled files are journaled');
-  assert.notEqual(fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8'), agents);
-  assert.deepEqual(step(dir, false), { code: 0, out: 'OK: generated overlay is current\n', err: '', journaled: [] });
-});
-
-test('install\'s profile step: a refusal is the check\'s, word for word, and nothing is written (#596)', () => {
-  const dir = compiled();
-  fs.writeFileSync(path.join(dir, 'AGENTS.md'), 'hand-written, not managed\n');
-  const d = doc();
-  d.conversation.decision_tone = d.conversation.decision_tone === 'concise' ? 'didactic' : 'concise';
-  fs.writeFileSync(path.join(dir, 'profile.json'), JSON.stringify(d));
-  const viaCheck = cli(dir, ['check', '--source', 'profile.json', '--output', '.']);
-  const r = step(dir, true);
-  assert.deepEqual({ code: r.code, out: r.out, err: r.err }, { code: viaCheck.code, out: viaCheck.stdout, err: viaCheck.stderr });
-  assert.equal(r.code, 3);
-  assert.deepEqual(r.journaled, []);
-  assert.equal(fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8'), 'hand-written, not managed\n');
+  const p = spawnSync(process.execPath, [path.join(ROOT, 'src', 'commands', 'profile.js'), '--help'], { cwd: dir, encoding: 'utf8', env: { ...process.env, COLUMNS: '120' } });
+  assert.equal(p.status, 0, p.stderr);
+  assert.ok(p.stdout.startsWith('usage: ' + SCRIPT_PROG + ' '), p.stdout.slice(0, 120));
+  for (const c of ['validate', 'plan', 'render', 'check']) assert.ok(p.stdout.includes('    ' + SCRIPT_PROG + ' ' + c + ' --source '), c);
+  assert.doesNotMatch(p.stdout, /mhw profile/);
+  assert.equal(SCRIPT_PROG, 'node src/commands/profile.js');
 });
 
 // Until #596 the installer ran `mhw profile check` as a child of MHW_NODE or node on PATH, and refused a profile

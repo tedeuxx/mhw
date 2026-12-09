@@ -386,7 +386,8 @@ The first installable tag is the first release that carries `package.json`; olde
 `mhw --help` lists them. `install-user` and `install-admin` are documented internals that `mhw install`
 runs, outside the public interface (ADR-0002, 2026-11-23 amendment). ~~`profile` and `chrome-debugging`~~
 were internals too until the owner's ruling «Remover agora» on #596: they run inside `mhw install-user`, in
-process, and `mhw install` compiles the overlay's `profile.json` itself; both words are refused. Any other
+process (install checks the profile and refuses a stale one; the compiler is the script
+`node src/commands/profile.js`); both words are refused. Any other
 word is refused. ~~On Windows `install`, `check` and `status` run `mhw install-windows`, in Node (~~`install.ps1`~~ until [#497](https://github.com/tedeuxx/mhw/issues/497)).~~ On Windows, run it under WSL or Git Bash: the same commands as on macOS and Linux ([#606](https://github.com/tedeuxx/mhw/issues/606), [ADR-0055](docs/adr/0055-windows-through-wsl-or-git-bash.md)); `mhw install-windows` is removed.
 
 **Or from a git clone**, the alternative. macOS and Linux, from the repository root (Node.js 26 or

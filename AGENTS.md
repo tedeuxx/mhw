@@ -364,5 +364,6 @@ journal of #550, after one `y` (*written and tested*, not installed).
   [ADR-0057](docs/adr/0057-the-cli-only-distributes-six-public-commands.md)):* the CLI is six public commands
   (`install`, `update`, `uninstall`, `status`, `check`, `mcp`) and two documented internals (`install-user`,
   `install-admin`); `mhw verify` is `mhw check --verify`, and `profile` and `chrome-debugging` run inside
-  `mhw install` with no command (install compiles a stale profile itself), the owner's rulings on #596.
+  `mhw install` with no command (install still refuses a stale profile; the compiler is the script
+  `node src/commands/profile.js`), the owner's rulings on #596.
   *Written and tested*; not installed.

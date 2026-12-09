@@ -1,5 +1,6 @@
-// mhw chrome-debugging --mode=install|check|dry-run|uninstall|status (#480, S09 of #470): the Node form of
-// global/chrome_debugging.py, which this slice deletes. Issue #224; ADR-0038, amendment 2026-10-24.
+// Chrome's remote-debugging toggle, main(['--mode=install|check|dry-run|uninstall|status']) (#480, S09 of #470;
+// `mhw chrome-debugging` until #596, when it left the CLI: mhw install-user runs it in process, and mhw status
+// reads statusText, ADR-0057): the Node form of global/chrome_debugging.py, which #480 deleted. Issue #224; ADR-0038, amendment 2026-10-24.
 //
 // The chrome-devtools MCP server attaches to the owner's running Chrome (--autoConnect), which needs the
 // remote-debugging server he would otherwise turn on at chrome://inspect/#remote-debugging. That toggle is
@@ -55,7 +56,7 @@ const PROCESS = { Darwin: 'Google Chrome', Linux: 'chrome' };
 const LABEL = '(Chrome remote debugging)';
 const SERVER = 'chrome-devtools';
 export const MODES = ['install', 'check', 'dry-run', 'uninstall', 'status'];
-export const USAGE = 'usage: mhw chrome-debugging --mode=install|check|dry-run|uninstall|status';
+export const USAGE = 'usage: src/render/chrome-debugging.js main --mode=install|check|dry-run|uninstall|status';
 
 /** The new file is in place, but fsync of its directory failed: the rename may not survive a crash. */
 export class NotSynced extends Error {}

@@ -44,23 +44,26 @@ to, and removes commands.
   (ADR-0002, 2026-11-23 amendment).
 - A removed word must not fail silently, and must not run anything.
 - ~~No mechanism removed in this slice (#596's seams): every behaviour stays reachable.~~ *(Struck
-  2026-12-08 on the owner's second ruling: `mhw profile render` is removed on purpose, and install compiles
-  the profile instead.)*
+  2026-12-08 on the owner's second ruling: the `mhw profile` command is removed on purpose; the compiler
+  stays reachable as a script.)*
+- A stale profile refuses installation, as accepted [ADR-0018](0018-portable-personal-profile-and-unified-harness-management.md)
+  says; nothing in mhw writes the overlay.
 
 ## Considered options
 
 1. ~~**Six public commands in one table, four internals in a second, and every other word refused
    (chosen).**~~ **Six public commands in one table, four internals (`install-user`, `install-admin`,
-   `profile`, `chrome-debugging`) in a second.** Rejected by the owner's second ruling on #596: the
-   internals still answer when a person types them, so "internal" was a documented status, not a lock,
-   and it deviated from section 5 for `profile` and `chrome-debugging`.
+   `profile`, `chrome-debugging`) in a second.** Not chosen: the owner's second ruling on #596 chose
+   option 2. What it would have kept: `mhw profile render` and `mhw chrome-debugging` as typed commands,
+   documented as internals; what it cost: a deviation from section 5 for those two, and internals that
+   answer when typed, so "internal" was a documented status, not a lock.
 2. **Six public commands, two internals, and `profile` and `chrome-debugging` run inside install, in
    process (chosen on the owner's ruling «Remover agora»).** ~~Rejected for this slice: it changes how the
    installer spawns its steps (the profile check runs before any target is written) and it removes
    `mhw profile render`, which an adopter uses for compiling his own profile. That is a mechanism change,
    which #596's seams exclude.~~ The owner accepted those costs. Trade-off: an adopter who edits
-   `profile.json` no longer has a compile command; install compiles it, so a preview (`--dry-run`) and
-   `mhw check` can only report the drift.
+   `profile.json` compiles it with the script `node src/commands/profile.js render` (in a checkout; after an
+   npm install, `$(npm root -g)/mhw/src/commands/profile.js`) instead of an mhw command.
 3. **Keep `mhw verify` as a seventh public command.** Rejected by the owner on #596.
 
 ## Decision outcome
@@ -85,13 +88,16 @@ Option 2.
   `bin/mhw.js chrome-debugging`:
   - the Chrome toggle's lines, exit codes and written file are the same; it no longer needs a node of its
     own, so with no node on PATH and no `MHW_NODE` it runs instead of printing a SKIP;
-  - the profile step checks the overlay's `profile.json` as before, and **install compiles it** when the
-    generated files are missing or stale (one `PROFILE` line naming them, the write journaled), so the
-    docs' "the profile is compiled by `mhw install`" is true. A current profile prints exactly what the
-    check printed before; a dry run and `mhw check` still only report the drift; an invalid profile or an
-    unmanaged file in the way stops the install with the check's own refusal, nothing written.
-  - The compiler's own command line stays as a script, `node src/commands/profile.js`, for this
-    repository's suites and the CI byte-for-byte check of the committed overlay; it is not an mhw command.
+  - the profile step is the check, as before: it prints what `mhw profile check` printed, and a stale or
+    uncompiled profile refuses the run in every mode, with nothing written (ADR-0018). ~~install compiles
+    it when the generated files are missing or stale~~ *(written at 6076a47 and reverted the same day: the
+    owner's ruling removed the commands and asked for no compile in install; the admin layer's stage, which
+    runs `install-user` in install mode, wrote the real overlay unjournaled through it)*. No route of mhw
+    (install, check, dry run, `mhw check`, the admin stage) writes the overlay, and a test holds that.
+  - The compiler's own command line stays as a script, `node src/commands/profile.js`
+    (`validate|plan|render|check`), with its own `--help` naming the script: the owner regenerates an
+    overlay with it, and the CI byte-for-byte check of the committed overlay runs it. It ships in the npm
+    package at `$(npm root -g)/mhw/src/commands/profile.js`. It is not an mhw command.
 - **The help** is rewritten: the `--method` text no longer waits for the plugin cutover (done, #130);
   `--overlay` and `status --project` are shown; `mcp check` (the connection test) is told from
   `mcp render --check` (the drift check), and the help says that on a Windows node (Git Bash, ADR-0055)
@@ -116,10 +122,11 @@ Option 2.
 - ~~Bad: the internals answer when typed, and nothing but the help and this record says they are not
   interface. An adopter who scripts `mhw profile render` relies on an internal.~~ *(Struck on the second
   ruling.)* Bad: `install-user` and `install-admin` still answer when typed.
-- Bad: an adopter loses `mhw profile validate|plan|render|check`. Install validates and compiles, but
-  there is no command to preview a profile's plan or compile it without installing.
-- Bad: install now writes into the overlay directory when its profile is stale (it only read it before).
-  The write is journaled and confined to the four generated names, and only marked files are replaced.
+- Bad: an adopter loses `mhw profile validate|plan|render|check`; the same four run as
+  `node <package>/src/commands/profile.js`, a path he has to know (the docs name it for a checkout and an
+  npm install).
+- ~~Bad: install now writes into the overlay directory when its profile is stale.~~ *(Reverted the same
+  day; install, as before, only reads the overlay.)*
 - Bad: `mcp check` still tests nothing under Git Bash; the help now says so, and the test itself is
   unchanged (it needs process groups the Windows node does not have).
 - Neutral: `mhw verify` never shipped in a release (v10.1.1 does not carry #636), and it was outside the
@@ -138,7 +145,12 @@ Strike-and-append, not rewritten:
   section 4 is unchanged (the owner's ruling); section 5's row for `profile` and `chrome-debugging` and
   section 9's scope bullet point here.
 - [`docs/new-workstation.md`](../new-workstation.md) and [`global/profile/README.md`](../../global/profile/README.md):
-  the `mhw profile render` instructions are struck; the profile is compiled by `mhw install`.
+  the `mhw profile render` instructions are struck; the profile is compiled with the script
+  `node src/commands/profile.js render`, and install refuses a stale one.
+- [ADR-0018](0018-portable-personal-profile-and-unified-harness-management.md) (accepted): unchanged; a
+  stale profile still refuses installation.
+- [ADR-0038](0038-chrome-devtools-mcp-at-user-scope-bounded-by-origin.md): its sentence naming
+  `mhw chrome-debugging` is struck and amended to the module `mhw install-user` runs in process.
 
 ## Links
 
