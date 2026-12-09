@@ -14,8 +14,9 @@
 ## Context and problem
 
 The owner's ask on #531 (2026-11-20, translated): beyond some test in CI of the effectiveness of skills
-before a new mhw version is published for use, he also wants effectiveness information logged at
-runtime. This record is about the first half: how the method's skills are evaluated before a release.
+before a new mhw version is published for use, he also wants information on the effectiveness of
+subagents logged at runtime. This record is about the first half: how the method's skills are evaluated
+before a release.
 
 Two kinds of evaluation exist, and they prove different things:
 
@@ -80,10 +81,19 @@ The question D1 put to the owner: where does the model-graded eval run, and does
 - **The comment's form, this record's reading for his ratification:** the command with its options, the
   CLI version, the head it ran against, and the score per case with the threshold result. No prompts,
   transcripts or grader text, because the pull request is public. `--no-publish` keeps the HTML report
-  local, because by default the command publishes it to claude.ai.
+  off claude.ai, where by default the command publishes it.
+- **The report stays out of the checkout, this record's reading for his ratification.** `--no-publish`
+  stops only the upload: the report and the run results (prompts, answers, grader text) are still
+  written, by default under the plugin's eval directory or `./evals/results/`, inside a public
+  repository's checkout. The step runs with `--output-dir` and `--report` pointing outside the checkout,
+  and `.gitignore` carries `evals/results/` so the default location is not committed by a later
+  `git add -A`. The ignore entry covers only that path; a run pointed at another path inside the
+  checkout is not caught.
 - **No eval suite exists yet.** There is no `evals/` directory on `rc/next` and no case file in the
-  repository, so until a suite is authored the step has nothing to run. Authoring one is outside this
-  record and its slice; which plugin target and which cases are the owner's to open as work.
+  repository, so until a suite is authored the step has nothing to run. The target is the owner's to
+  choose, and none resolves yet: the repository has no plugin manifest, and whether `method/` resolves
+  as a skills-dir target is not measured. Authoring a suite and choosing its target are outside this
+  record and its slice, and are the owner's to open as work.
 - **Where it is written:** `workspace/README.md`, step 1 of *Releasing the candidate*, names the step
   and its evidence level.
 
@@ -118,6 +128,7 @@ The question D1 put to the owner: where does the model-graded eval run, and does
 | D1 is the owner's ruling | his comment on #531, cited above |
 | The structural check runs in CI and turns `delivery-ci` red on a finding | written and tested (#553, PR #648) |
 | That check blocks a merge by a required status | **not**: the ruleset is written, not applied |
+| `evals/results/` is ignored by git | written: `.gitignore` |
 | The local step is named in the release route | written: `workspace/README.md`, *Releasing the candidate*, step 1 |
 | The owner runs the eval before a release candidate | **not**: an instruction; no run measured, no suite exists |
 | `claude plugin eval` options and default publishing | read from `--help` on CLI 2.1.337, 2026-12-09; not run |

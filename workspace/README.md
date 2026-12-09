@@ -187,15 +187,19 @@ docker (`CONTAINER_RUNTIME`).
 1. Open or update the PR `rc/next` → `main` with one semver label. **Before his go, the owner runs the
    model-graded skills eval locally** (D1 on #531,
    [ADR-0062](../docs/adr/0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md),
-   proposed): `claude plugin eval` on his own machine and credential, against this PR's head, with
-   `--no-publish`. Its result goes on this PR as a comment: the command with its options, the CLI version,
-   the head, and the score per case with the threshold result; never prompts, transcripts or grader text.
-   The result is informative: it is not a merge condition, a missing or failing result does not hold the
-   merge, and his go does. **Evidence level: an instruction; nothing enforces it.** No check, status or
-   ruleset runs the eval or reads the comment, and CI makes no model call and holds no API secret. What
-   CI runs, and what blocks there, is the structural check `skills-structural-check` (#553), which proves
-   structure only, not that a skill triggers or helps. No eval suite exists on `rc/next` yet (no `evals/`
-   directory), so until one is authored the step has nothing to run.
+   proposed): `claude plugin eval` on his own machine and credential, against this PR's head. **The
+   target is the owner's to choose, and none resolves yet**: the repository has no plugin manifest and no
+   eval suite (no `evals/` directory), so until one is authored the step has nothing to run. The result
+   is informative: it is not a merge condition, a missing or failing result does not hold the merge, and
+   his go does. No API secret goes into CI, and CI makes no model call. **Evidence level: an
+   instruction; nothing enforces it.** No check, status or ruleset runs the eval or reads its result.
+   What CI runs, and what blocks there, is the structural check `skills-structural-check` (#553), which
+   proves structure only, not that a skill triggers or helps. *ADR-0062's reading, pending the owner's
+   ratification:* run it with `--no-publish` (by default the report is published to claude.ai), and
+   with `--output-dir` and `--report` pointing outside this checkout, because the report carries prompts,
+   answers and grader text and this repository is public (`evals/results/` is gitignored for the default
+   location). Its result goes on this PR as a comment: the command with its options, the CLI version, the
+   head, and the score per case with the threshold result; no prompts, transcripts or grader text.
 2. On the owner's go, the executor merges by the `merge-pull-request` skill (~~`./mhw delivery merge
    --pr NUMBER` from a checkout of `rc/next`~~, struck 2026-11-23, #591). His go is his own comment on
    the PR authorizing the merge; `quality-assurance` then posts a verdict at the same head citing that

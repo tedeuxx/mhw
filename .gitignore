@@ -18,3 +18,7 @@ __pycache__/
 # npm pack output and an npm work tree (Issue #68); the package is installed from GitHub, never packed in.
 *.tgz
 node_modules/
+
+# Local model-graded eval output (ADR-0062): its report carries prompts, answers and grader text, and this
+# repository is public. The route writes it outside the checkout; this catches the default location.
+evals/results/
