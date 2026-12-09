@@ -342,6 +342,61 @@ before install it shows the connector in the `DRIFT` line.
 Evidence: written and tested in throwaway homes (`test/mcp/active.test.js`); the line is declared in the
 S13 and S14 parity goldens (`expected-differences.json`). Not installed on the reference machine.
 
+## Amendment 2026-12-09: the tracked baseline and the overlay set ([Issue #628](https://github.com/tedeuxx/mhw/issues/628), ADR-0060)
+
+**Status of this amendment: proposed**, for the owner's ratification. The record's earlier decisions stay
+accepted. It applies the rule of [ADR-0060](0060-one-tool-per-capability-github-through-gh-only.md) (one
+tool per capability, the same in Claude Code, Codex and Kiro, local and cloud) to what is tracked here,
+as #628 asks; ADR-0058 and ADR-0059 settled the content, so this amendment makes no product call.
+
+**Two layers, one parity rule.**
+
+- **The tracked baseline is `global/mcp/policy-servers.json`.** It carries only public vendor tools and
+  the capability each serves, rendered the same into the three agent harnesses by the policy render
+  (ADR-0038, ADR-0058). Today it holds one server: `chrome-devtools`, the browser, with
+  `"surfaces": ["claude-code", "codex", "kiro"]`. Every entry names its surfaces explicitly and its set is
+  exactly those three; `test/render/policy-baseline.test.js` holds that on the file. A public tool that
+  cannot run on one agent harness is left out of the file, or listed in that test's `EXCEPTIONS` and
+  stated by name, in backticks, in this section. **There is no exception today.**
+- **The owner's own servers stay in his untracked overlay**, the local MCP definition and its
+  `active_set`, as decision 1 already requires: under a declared set, every member is on in the three
+  agent harnesses, and validation refuses a member whose `surfaces` leaves one out. Nothing about them
+  enters the repository: not a name, a URL, a command or a credential.
+- **GitHub is not an MCP entry in either layer.** Under ADR-0060 its tool is the `gh` CLI, a prerequisite
+  (`global/prerequisites.json`), not a server; the GitHub MCP server leaves the active set.
+
+**Kiro's set, read for #628 on 2026-12-09.** One read-only `jq` over `~/.kiro/settings/mcp.json` on the
+reference machine, printing keys, the `disabled` flag and field names, never values. Evidence level:
+*read from the installed configuration file*, not a running session. It holds 5 servers, all local
+(stdio), all enabled, one capability each: talking to GitHub, a browser, maps, music and video. Against
+the decisions of 2/4 to 4/4:
+
+- the GitHub server is on, and ADR-0060 turns it off once the owner acts;
+- the browser copy differs from the policy's command and arguments (a boolean comparison, values not
+  printed): the reference machine has not installed the release that renders the policy server to Kiro
+  (ADR-0058);
+- the spreadsheet capability that ADR-0059 keeps on a local server has no server in Kiro, so parity there
+  is missing.
+
+All three are owner acts in his overlay and a fresh `mhw install`, named on the verdict's `owner-check:`
+line, not tracked changes.
+
+**The cloud, stated rather than implied.** User MCP configuration does not reach a Claude Code cloud
+session (#597), and `chrome-devtools` attaches to the owner's running Chrome (#224), which a cloud VM does
+not have. So **no MCP server of the baseline reaches a cloud environment.** What reaches one is `gh`,
+installed and authenticated by the cloud setup script; that is #581's to build and to verify in its
+canary, and this amendment verifies nothing in the cloud. Codex and Kiro cloud environments were not
+read.
+
+**What checks what.** `mhw mcp render --check` reports drift between the local definition and mhw's
+managed blocks, which is parity of what the overlay renders. Only
+`mhw mcp render --active --mode=check` sees a server outside the set, such as a hand-configured GitHub
+server (measured on #625's pull request, ADR-0060). Both are the owner's to run in a fresh session.
+
+Evidence: the baseline parity is written and tested (`test/render/policy-baseline.test.js`). The Kiro
+reading is a configuration read. Parity on the reference machine is **not** measured: it needs the
+owner's overlay acts, `mhw install` and the two checks above.
+
 ## Links
 
 - Issue [#219](https://github.com/tedeuxx/mhw/issues/219) (decisions 1 to 5 and the consolidated
