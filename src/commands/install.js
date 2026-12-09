@@ -7,6 +7,8 @@
 //   mhw install --no-admin            the user layer only, no password asked
 //   mhw install --admin               the admin layer only
 //   mhw install --method              also render the working method (method/)
+//   mhw install --project=DIR         also render DIR's own agents and skills (DIR/.mhw/method/) into DIR's
+//                                     carriers, before any user-level copy is removed (#576); opts in to the method
 //
 // Run by `npx -y github:tedeuxx/mhw install` (Issue #584), this copy sits in npx's cache, which npm may
 // clear at any time, so the workstation is never installed from it: after the one confirmation it puts
@@ -115,7 +117,7 @@ export function planLines(plan, names = 'Claude Code, Codex and Kiro', root = fa
 }
 
 /**
- * @param {{ adminOnly?: boolean, method?: boolean, verbose?: boolean, yes?: boolean, noAdmin?: boolean }} o
+ * @param {{ adminOnly?: boolean, method?: boolean, verbose?: boolean, yes?: boolean, noAdmin?: boolean, project?: string }} o
  * @param {Env} env the environment the installers get (MHW_CMD, MHW_NODE and the overlay already set)
  * @param {Io} io
  * @param {{ asking?: boolean, access?: typeof adminAccess, confirm?: typeof confirm, ask?: typeof askYes, run?: Runner, root?: string,
@@ -125,7 +127,7 @@ export function planLines(plan, names = 'Claude Code, Codex and Kiro', root = fa
  * @returns {number}
  */
 export function install(o, env, io, t = {}) {
-  const { adminOnly = false, method = false, yes = false, noAdmin = false } = o;
+  const { adminOnly = false, method = false, yes = false, noAdmin = false, project = '' } = o;
   const run = t.run || capture;
   const root = t.root || ROOT;
   const w = wordsOf(root);
@@ -144,6 +146,10 @@ export function install(o, env, io, t = {}) {
   const plan = installPlan(!noAdmin, !adminOnly, env, run);
   const changes = planLines(plan, harnessWords(env), !managedRoot(env) && isRoot());
   if (npx) changes.unshift(commandLine(version));
+  if (project) {
+    changes.push('Project ' + project + ': render its own agents and skills (.mhw/method/) into its carriers, '
+      + 'and install the working method at user level, as --method does');
+  }
   if (!changes.length && !method) {
     heading(w.npm ? 'mhw ' + version.replace(/^v+/, '') + ' is already installed and up to date' : 'This workstation already matches this checkout', env, io);
     nextSteps(['Run `' + cmd + ' status` to see what is installed.'], env, io);
@@ -288,7 +294,9 @@ export function adminPaths(env) {
  * @returns {number} the exit code, or PARTLY
  */
 function installSteps(o, plan, cmd, asking, env, io, run, access) {
-  const { adminOnly = false, method = false, verbose = false, noAdmin = false } = o;
+  const { adminOnly = false, method = false, verbose = false, noAdmin = false, project = '' } = o;
+  // The project target (#576) rides on the user layer's method step, in the install and in its check.
+  const projectArgs = project ? ['--project=' + project] : [];
   /** @type {string[]} */
   const failed = [];
   /** @type {string[]} */
@@ -310,13 +318,13 @@ function installSteps(o, plan, cmd, asking, env, io, run, access) {
   }
   if (!adminOnly) {
     heading('Installing your settings', env, io);
-    const [code, lines] = run(NODE, installArgs(['--hooks=' + hooksMode(env), ...(method ? ['--method'] : [])], env), env);
+    const [code, lines] = run(NODE, installArgs(['--hooks=' + hooksMode(env), ...(method ? ['--method'] : []), ...projectArgs], env), env);
     show(lines, verbose, io);
     if (code !== 0) failed.push('Your settings (exit ' + code + '; `' + cmd + ' install --verbose` shows why)');
     owner = ownerSteps(lines);
   }
   heading('Checking', env, io);
-  const [ccode, clines] = run(NODE, installArgs(['--check', '--hooks=' + hooksMode(env)], env), env);
+  const [ccode, clines] = run(NODE, installArgs(['--check', '--hooks=' + hooksMode(env), ...projectArgs], env), env);
   if (!adminOnly && ccode !== 0) {
     show(clines.filter(isProblem), verbose, io);
     failed.push('Your settings still differ in ' + Math.max(issues(clines), 1) + ' file(s)');
@@ -394,7 +402,7 @@ export function installFailedSteps(env, spec) {
  * @returns {number}
  */
 export function fromNpx(root, version, o, env, io, run, pass = passThrough, findNpm = npmBinary) {
-  const { adminOnly = false, method = false, verbose = false, noAdmin = false } = o;
+  const { adminOnly = false, method = false, verbose = false, noAdmin = false, project = '' } = o;
   const spec = npxSpec(env, root);
   const again = 'Run `npx -y ' + spec + ' install` again.';
   const npm = findNpm(env);
@@ -444,6 +452,7 @@ export function fromNpx(root, version, o, env, io, run, pass = passThrough, find
     return 1;
   }
   io.out('mhw ' + version.replace(/^v+/, '') + ' is on PATH (' + entry + ').\n');
-  const flags = [...(adminOnly ? ['--admin'] : []), ...(noAdmin ? ['--no-admin'] : []), ...(method ? ['--method'] : []), ...uxFlags(verbose, true)];
+  const flags = [...(adminOnly ? ['--admin'] : []), ...(noAdmin ? ['--no-admin'] : []), ...(method ? ['--method'] : []),
+    ...(project ? ['--project=' + project] : []), ...uxFlags(verbose, true)];
   return pass(process.execPath, [entry, 'install', ...flags], env, io);
 }

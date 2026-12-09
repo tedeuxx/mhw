@@ -69,6 +69,9 @@ The owner runs it through mhw install, update and uninstall; this is their inter
                                     and from \${ZDOTDIR:-~}/.zshrc, ~/.bashrc, ~/.bash_profile and ~/.bash_login,
                                     keeping a backup; nothing is ever added. --shell-rc=none names no extra file.
   --method                          opt-in (Issue #61): render the working method (method/) too
+  --project=DIR                     also render DIR/.mhw/method/{agents,skills} into DIR's own carriers for
+                                    Claude Code, Codex and Kiro, before any user-level copy is removed (#576);
+                                    it opts in to the working method, as --method does
 
 Exit codes: 0 ok · 1 drift, stamp or missing (--check) · 2 usage, invalid floor entry or missing dependency ·
 3 something UNMANAGED or unreadable is in the way.
@@ -267,7 +270,7 @@ export const jsonBody = (s) => s.replaceAll('\\', '\\\\').replaceAll('"', '\\"')
 
 /**
  * @typedef {{
- *   env: Env, io: Io, home: string, mode: string, hooksMode: string, methodOptin: boolean, overlay: string,
+ *   env: Env, io: Io, home: string, mode: string, hooksMode: string, methodOptin: boolean, project: string, overlay: string,
  *   managedRoot: string, shellRc: string, scriptDir: string, repoRoot: string, dataDir: string, stamp: string,
  *   work: string, status: number, paths: Record<string, string>, brief: Buffer, briefSha: string, briefFrom: string,
  *   floor: string, floorFrom: string, floorClaude: string, floorCodex: string, floorCodexWords: string[],
@@ -338,12 +341,13 @@ export function pathsOf(home, env) {
 /**
  * The command line, as install.sh read it. A usage error is [2, message]; --help is [0, USAGE].
  * @param {string[]} argv @param {Env} env @param {string} repoRoot
- * @returns {{ mode: string, hooksMode: string, methodOptin: boolean, overlay: string, managedRoot: string, shellRc: string } | [number, string]}
+ * @returns {{ mode: string, hooksMode: string, methodOptin: boolean, project: string, overlay: string, managedRoot: string, shellRc: string } | [number, string]}
  */
 export function parseArgs(argv, env, repoRoot) {
   let mode = 'install';
   let hooksMode = 'user';
   let methodOptin = false;
+  let project = '';
   let overlay = repoRoot + '/overlay';
   if (env.WORKSTATION_OVERLAY !== undefined) overlay = env.WORKSTATION_OVERLAY === 'none' ? '' : env.WORKSTATION_OVERLAY;
   let managedRoot = '';
@@ -356,6 +360,7 @@ export function parseArgs(argv, env, repoRoot) {
     else if (arg === '--hooks=user') hooksMode = 'user';
     else if (arg === '--hooks=managed') hooksMode = 'managed';
     else if (arg === '--method') methodOptin = true;
+    else if (arg.startsWith('--project=') && arg.length > '--project='.length) project = arg.slice('--project='.length); // the renderer makes it absolute against this cwd
     else if (arg === '--overlay=none') overlay = '';
     else if (arg.startsWith('--overlay=')) overlay = arg.slice('--overlay='.length);
     else if (arg === '--shell-rc=none') shellRc = 'none';
@@ -364,7 +369,14 @@ export function parseArgs(argv, env, repoRoot) {
     else return [2, 'unknown argument: ' + arg];
   }
   if (shellRc !== '' && shellRc !== 'none' && !shellRc.startsWith('/')) return [2, '--shell-rc needs an absolute path, got: ' + shellRc];
-  return { mode, hooksMode, methodOptin, overlay, managedRoot, shellRc };
+  // Naming a project to render is the opt-in (#576): without it the renderer would print "not installed" and
+  // render neither level, so the project copy a moved agent needs would silently not be written.
+  // Uninstall removes only files of ours, the project's included, but a project's carriers are tracked files
+  // the consumer owns: --project with --uninstall is refused, so no `mhw` uninstall touches a project's carriers;
+  // the renderer run by hand with --mode=uninstall --project=DIR still removes them (#576, lens A2).
+  if (project && mode === 'uninstall') return [2, '--project does not combine with --uninstall: a project\'s carriers are its own'];
+  if (project) methodOptin = true;
+  return { mode, hooksMode, methodOptin, project, overlay, managedRoot, shellRc };
 }
 
 /** current_version of .bumpversion.toml (every matching line, as sed -n ...p prints them), or ''. @param {string} root */
@@ -928,6 +940,9 @@ export function methodStep(ctx) {
   if (!node) return;
   const args = [ctx.scriptDir + '/../src/render/method.js', '--mode=' + ctx.mode, '--stamp=' + ctx.stamp];
   if (ctx.methodOptin) args.push('--opt-in');
+  // The project target (#576): the renderer writes the project carriers before any user-level removal, so a
+  // moved agent stays dispatchable by name. Project carriers are never skipped: they serve every machine.
+  if (ctx.project) args.push('--project=' + ctx.project);
   if (ctx.mode !== 'uninstall' && absentList(ctx)) args.push('--skip=' + absentList(ctx));
   raise(ctx, runNode(ctx, node, args));
 }

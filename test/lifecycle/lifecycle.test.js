@@ -122,7 +122,7 @@ test('main refuses a bad --overlay before running anything, for install, update 
     assert.equal(s.err, "mhw: --overlay takes 'none' or an existing directory\n");
     assert.equal(s.text, '');
   }
-  assert.deepEqual(parse('update', ['v1.0.0', '--yes']), { command: 'update', overlay: null, verbose: false, admin: false, wanted: 'v1.0.0', method: false, yes: true, noAdmin: false });
+  assert.deepEqual(parse('update', ['v1.0.0', '--yes']), { command: 'update', overlay: null, verbose: false, admin: false, wanted: 'v1.0.0', method: false, yes: true, noAdmin: false, project: null });
   assert.deepEqual(parse('install', ['--yes', 'x']), { err: 'mhw: unknown argument for install: x' });
 });
 

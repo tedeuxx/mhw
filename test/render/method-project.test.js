@@ -328,3 +328,48 @@ test('a project whose carrier is a user-level one (CODEX_HOME inside it) writes 
   assert.match(r.out, /carriers resolve to the user-level ones/);
   assert.ok(!fs.existsSync(path.join(dir, '.codex')), 'the shared carrier was written');
 });
+
+// Criterion 3 of #576, across the steps a real move takes: the consumer lands its project copy while the method
+// still ships the agent, then the method release drops it and the owner runs a plain install, then the owner
+// trusts the project in Codex. After every step, each harness has a copy it reads, so the agent stays
+// dispatchable by name. Codex reads a project agent only in a trusted project (measured, 0.163.0).
+test('a moved agent stays dispatchable by name on every harness at every step of the move', () => {
+  const h = methodHome();
+  const src = sourceCopy();
+  const codexHome = tempDir('codex-steps');
+  const env = { CODEX_HOME: codexHome };
+  const dir = project();
+  const user = { claude: h.p('.claude/agents/tech-lead.md'), codex: path.join(codexHome, 'agents', 'tech-lead.toml'), kiro: h.p('.kiro/agents/tech-lead.json') };
+  const proj = { claude: path.join(dir, '.claude', 'agents', 'tech-lead.md'), codex: path.join(dir, '.codex', 'agents', 'tech-lead.toml'),
+    kiro: path.join(dir, '.kiro', 'agents', 'tech-lead.json') };
+  let trusted = false;
+  /** @param {string} step */
+  const dispatchable = (step) => {
+    assert.ok(fs.existsSync(user.claude) || fs.existsSync(proj.claude), step + ': Claude Code has no copy');
+    assert.ok(fs.existsSync(user.kiro) || fs.existsSync(proj.kiro), step + ': Kiro has no copy');
+    assert.ok(fs.existsSync(user.codex) || (trusted && fs.existsSync(proj.codex)), step + ': Codex has no copy it reads');
+  };
+  // Step 0: the method ships the agent; only user copies.
+  assert.equal(h.run(['--mode=install', '--source=' + src], { env }).code, 0);
+  dispatchable('step 0');
+  // Step 1: the consumer adds its own copy while the method still ships it; both copies exist.
+  fs.copyFileSync(path.join(src, 'agents', 'tech-lead.md'), path.join(dir, '.mhw', 'method', 'agents', 'tech-lead.md'));
+  let r = h.run(['--mode=install', '--source=' + src, '--project=' + dir], { env });
+  assert.equal(r.code, 0, r.out);
+  for (const f of Object.values(proj)) assert.ok(fs.existsSync(f), 'step 1: ' + f + ' missing\n' + r.out);
+  dispatchable('step 1');
+  // Step 2: the method release drops the agent; a plain install, with no --project.
+  fs.rmSync(path.join(src, 'agents', 'tech-lead.md'));
+  r = h.run(['--mode=install', '--source=' + src], { env });
+  assert.equal(r.code, 0, r.out);
+  assert.ok(!fs.existsSync(user.claude), 'step 2: the Claude Code user copy should go, the project copy serves');
+  assert.match(r.out, /HELD {4}.*tech-lead\.toml: Codex does not trust the project/);
+  dispatchable('step 2');
+  // Step 3: the owner trusts the project in Codex; the next plain install removes the last user copy.
+  fs.writeFileSync(path.join(codexHome, 'config.toml'), '[projects."' + dir.replaceAll('\\', '\\\\') + '"]\ntrust_level = "trusted"\n');
+  trusted = true;
+  r = h.run(['--mode=install', '--source=' + src], { env });
+  assert.equal(r.code, 0, r.out);
+  assert.ok(!fs.existsSync(user.codex), 'step 3: once trusted, the Codex user copy goes\n' + r.out);
+  dispatchable('step 3');
+});
