@@ -341,5 +341,12 @@
     "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/mcp-managed\\.json$",
     "whenBaseLacks": "docs/adr/0058-chrome-devtools-is-the-one-browser-tool.md",
     "why": "ADR-0058 (#626): the manifest records the policy server on Codex and Kiro too, so its content differs; compared by kind and mode only until the base holds the record."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "(?<=\\n {42}once installed, every install and update keeps it current\\n)(?!    \\./mhw install --project=DIR )",
+    "replace": "    ./mhw install --project=DIR         also render DIR's own agents and skills (DIR/.mhw/method/) into its\n                                          Claude Code, Codex and Kiro carriers, before any user copy is removed;\n                                          it installs the working method at user level too, as --method does\n",
+    "why": "#576: `mhw install` takes --project=DIR and hands it to the working method's project target, so a moved agent's project copy is written before its user copy is removed; it installs the working method at user level too, as --method does (lens A1 on PR #662). The usage paragraph names the new option under --method. Applied on the original's side, after the entries above, and only where the lines are not there yet, so a base that already carries #576 gets no second copy; the new text is compared and every other line is compared unchanged."
   }
 ]
