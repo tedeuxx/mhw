@@ -1113,8 +1113,9 @@ method step's renderer, in the install and in the check that follows it. It is m
 working directory and must be an existing directory; `mhw install` refuses it with `--admin`, which runs
 no user layer. Naming a project opts in to the working method, as `--method` does: without the opt-in the
 renderer writes neither level, so the project copy would silently not be written. Project carriers are
-never skipped for an absent harness, because they are tracked files that serve every machine. `update`
-and `uninstall` do not take it.
+never skipped for an absent harness, because they are tracked files that serve every machine. `mhw update`
+and `mhw uninstall` do not take it, and `mhw install-user` refuses it with `--uninstall`, so no uninstall
+touches a project's carriers.
 
 **The order of a move, as the owner runs it.** (1) The consumer adds the agent to its `.mhw/method/` and
 renders it with `mhw install --project=<consumer>` while the method still ships it: both copies exist,
@@ -1134,8 +1135,8 @@ user copy, and nothing can tell a retired agent from a moved one there; that ord
 `test/render/method-project.test.js`. Each new guarded line goes red when mutated in the source and green
 when restored. The renderer's own output was loaded on 2026-12-09 in a throwaway home
 and project: listed by Claude Code `2.1.337`, parsed as an agent role and model-visible as a skill by
-Codex `0.163.0` (the agent only in a trusted project); Kiro CLI `3.5.0` needs a login for every listing
-command, so its rows stay as the [native enforcement matrix](../native-enforcement-matrix.md) records
+Codex `0.163.0` (the agent only in a trusted project); Kiro CLI `3.5.0` needs a login for both commands tried
+(`agent list`, `agent validate`), so its rows stay as the [native enforcement matrix](../native-enforcement-matrix.md) records
 them. Not installed, and no fresh-session canary has run.
 
 ## Links

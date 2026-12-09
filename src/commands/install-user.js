@@ -371,6 +371,9 @@ export function parseArgs(argv, env, repoRoot) {
   if (shellRc !== '' && shellRc !== 'none' && !shellRc.startsWith('/')) return [2, '--shell-rc needs an absolute path, got: ' + shellRc];
   // Naming a project to render is the opt-in (#576): without it the renderer would print "not installed" and
   // render neither level, so the project copy a moved agent needs would silently not be written.
+  // Uninstall removes only files of ours, the project's included, but a project's carriers are tracked files
+  // the consumer owns: --project with --uninstall is refused, so no uninstall touches a project (#576, lens A2).
+  if (project && mode === 'uninstall') return [2, '--project does not combine with --uninstall: a project\'s carriers are its own'];
   if (project) methodOptin = true;
   return { mode, hooksMode, methodOptin, project, overlay, managedRoot, shellRc };
 }

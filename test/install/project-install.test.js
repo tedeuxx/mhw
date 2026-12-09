@@ -75,6 +75,16 @@ test('install-user --project renders the project carriers of all three harnesses
   assert.match(c.out, new RegExp('DRIFT .*' + AGENT + '\\.md'));
 });
 
+test('install-user refuses --project with --uninstall, and removes nothing of the project', { skip }, () => {
+  const m = machine('uninstall');
+  assert.equal(mhw(['install-user', '--managed-root=' + m.root, '--project=' + m.proj], envOf(m)).code, 0);
+  const r = mhw(['install-user', '--uninstall', '--managed-root=' + m.root, '--project=' + m.proj], envOf(m));
+  assert.equal(r.code, 2, r.out);
+  assert.match(r.out, /--project does not combine with --uninstall/);
+  for (const f of carriers(m.proj)) assert.ok(fs.existsSync(f), f + ' was removed\n' + r.out);
+  assert.ok(fs.existsSync(path.join(m.home, '.claude', 'agents', 'tech-lead.md')), 'nothing ran: the user layer is still there');
+});
+
 test('install-user resolves a relative --project against its working directory', { skip }, () => {
   const m = machine('relative');
   const r = mhw(['install-user', '--managed-root=' + m.root, '--project=proj'], envOf(m), m.dir);
@@ -125,6 +135,7 @@ test('mhw install hands --project to the user layer and to its check, and names 
   const code = install({ yes: true, noAdmin: true, project: proj }, env, io, { asking: false, run, root: ROOT, npx: false });
   assert.equal(code, 0, text);
   assert.ok(text.includes('Project ' + proj + ': render its own agents and skills'), text);
+  assert.ok(text.includes('install the working method at user level, as --method does'), text);
   const user = calls.filter((a) => a.includes('install-user'));
   const installs = user.filter((a) => !a.includes('--check'));
   const checks = user.filter((a) => a.includes('--check'));

@@ -146,7 +146,10 @@ export function install(o, env, io, t = {}) {
   const plan = installPlan(!noAdmin, !adminOnly, env, run);
   const changes = planLines(plan, harnessWords(env), !managedRoot(env) && isRoot());
   if (npx) changes.unshift(commandLine(version));
-  if (project) changes.push('Project ' + project + ': render its own agents and skills (.mhw/method/) into its carriers');
+  if (project) {
+    changes.push('Project ' + project + ': render its own agents and skills (.mhw/method/) into its carriers, '
+      + 'and install the working method at user level, as --method does');
+  }
   if (!changes.length && !method) {
     heading(w.npm ? 'mhw ' + version.replace(/^v+/, '') + ' is already installed and up to date' : 'This workstation already matches this checkout', env, io);
     nextSteps(['Run `' + cmd + ' status` to see what is installed.'], env, io);

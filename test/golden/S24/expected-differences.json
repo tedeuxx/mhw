@@ -660,7 +660,7 @@
     ],
     "base": "(?<=\\n {42}once installed, every install and update keeps it current\\n)",
     "head": "(?!)",
-    "replace": "    ./mhw install --project=DIR         also render DIR's own agents and skills (DIR/.mhw/method/) into its\n                                          Claude Code, Codex and Kiro carriers, before any user copy is removed\n",
-    "why": "#576: `mhw install` takes --project=DIR and hands it to the working method's project target, so a moved agent's project copy is written before its user copy is removed. The usage paragraph names the new option under --method. Applied on the original's side, after the entries above, so the new text is compared; every other line is compared unchanged. Steps 0 to 3 (--help, -h, help and no argument) all print it."
+    "replace": "    ./mhw install --project=DIR         also render DIR's own agents and skills (DIR/.mhw/method/) into its\n                                          Claude Code, Codex and Kiro carriers, before any user copy is removed;\n                                          it installs the working method at user level too, as --method does\n",
+    "why": "#576: `mhw install` takes --project=DIR and hands it to the working method's project target, so a moved agent's project copy is written before its user copy is removed. The usage paragraph names the new option under --method, and says it installs the working method at user level too, as --method does (lens A1 on PR #662). Applied on the original's side, after the entries above, so the new text is compared; every other line is compared unchanged. Steps 0 to 3 (--help, -h, help and no argument) all print it."
   }
 ]

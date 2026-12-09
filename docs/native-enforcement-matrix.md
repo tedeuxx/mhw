@@ -124,8 +124,8 @@ Measured on 2026-11-23 in a throwaway project and a throwaway home, on Claude Co
 | Dispatch as a subagent | **not measured** | **not measured** | **not measured** |
 | Same name as a user-level agent | **measured** (#571 audit, `--agent`): the project copy replaces it | **measured, partly**: no warning; which copy runs is not measured | **not measured** |
 
-**Re-measured 2026-12-09, on the renderer's own output** (Claude Code `2.1.337`, Codex `0.163.0`, Kiro
-CLI `3.5.0`, macOS). A throwaway project's `.mhw/method/` source (one agent preloading one project skill,
+**Re-measured 2026-12-09, on the renderer's own output** (Claude Code `2.1.337`, Codex `0.163.0`; Kiro
+CLI `3.5.0` attempted; macOS). A throwaway project's `.mhw/method/` source (one agent preloading one project skill,
 each carrying a nonce) was rendered by `node src/render/method.js --mode=install --opt-in --home=$S/home
 --project=$S/proj`, and every harness ran under `env -i` with `HOME`, `CODEX_HOME` and `CLAUDE_CONFIG_DIR`
 in the throwaway home, no credential and no model call:
@@ -134,10 +134,10 @@ in the throwaway home, no credential and no model call:
   agent in `agents` and the skill in `skills`; the same command in an empty directory: 0 hits.
 - Codex skill: `codex debug prompt-input hi` in the project carries the skill's name and nonce; in an empty
   directory: 0 hits.
-- Codex agent: with a second copy of the rendered `.toml` beside it, `codex doctor` reports *"duplicate agent
-  role name `probe576b_agent`"* only once the throwaway `config.toml` trusts the project; untrusted, no
-  warning. With the copy removed, no warning: the rendered file parses as an agent role.
-- Kiro CLI `3.5.0`: `kiro-cli agent list` and `agent validate` answer *"You are not logged in"*, so the Kiro
+- Codex agent: the rendered file parses as an agent role. With a second copy of the rendered `.toml` beside
+  it and the throwaway `config.toml` trusting the project, `codex doctor` reports *"duplicate agent role name
+  `probe576b_agent`"*. Untrusted, no warning (the directory is not read); with the copy removed, no warning.
+- Kiro CLI `3.5.0`: `kiro-cli agent list` and `agent validate`, both commands tried, answer *"You are not logged in"*, so the Kiro
   rows above stand as they are. Read from the `3.5.0` binary strings: the default agent resources include
   `skill://.kiro/skills/*/SKILL.md`, the project-relative form the renderer writes.
 
