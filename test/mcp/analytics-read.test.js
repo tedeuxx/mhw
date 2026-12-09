@@ -304,6 +304,7 @@ test('an unusable stored key never comes back in the message: through the tool a
     assert.equal(out.result.isError, true);
     clean(out.result.content[0].text);
     assert.equal(s.calls.length, 0);
+    /** @type {Record<string, string | undefined>} */
     const env = { ...process.env, [KEY_VAR]: value };
     delete env[PROPERTY_VAR];
     const p = spawnSync(process.execPath, [SERVER, '--check-key'], { encoding: 'utf8', env, timeout: 20000 });
