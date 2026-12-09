@@ -134,7 +134,11 @@ named on the verdict's `owner-check:` line:
 - **The deny follows the display name.** If claude.ai renames the connector, the entry stops matching
   and nothing reports it (ADR-0041).
 - **Kiro is not measured.** #597 did not read Kiro's set (One-tool-per-capability 4/4 does). Whether the
-  three servers start and answer in Kiro is the canary in step 4, not run here.
+  three servers start and answer in Kiro is the canary in step 4, not run here. *Appended 2026-12-09
+  ([#628](https://github.com/tedeuxx/mhw/issues/628)): 4/4 read Kiro's configuration file, not a running
+  session. It names an enabled music server and an enabled maps server, and no spreadsheet server
+  ([ADR-0041](0041-mcp-active-set-native-switch-off-per-harness.md), amendment of 2026-12-09). Whether
+  they start and answer is still the canary in step 4.*
 - **The local servers carry their own credentials.** A token for each lives in his Keychain or
   environment (ADR-0017); the record names none.
 - **Opt-in, as ADR-0041.** Without a declared active set, nothing is switched off.
