@@ -173,4 +173,5 @@ Each is raised one at a time, when a slice reaches it.
 | [0057](0057-the-cli-only-distributes-six-public-commands.md) | The mhw CLI only distributes: six public commands and two documented internals | proposed |
 | [0058](0058-chrome-devtools-is-the-one-browser-tool.md) | `chrome-devtools` is the one browser tool, in Claude Code, Codex and Kiro | proposed |
 | [0059](0059-a-local-mcp-server-over-a-claude-ai-connector-where-it-covers.md) | A local MCP server over a claude.ai connector, where the server covers the capability | proposed |
+| [0060](0060-one-tool-per-capability-github-through-gh-only.md) | One tool per capability; GitHub only through `gh` | proposed |
 <!-- adr-index:end -->
