@@ -104,7 +104,7 @@ test('one tool, read-only: tools/list names run_report alone and marks it read-o
 function blocker(out) {
   assert.equal(out.result.isError, true);
   const text = out.result.content[0].text;
-  for (const secret of [PEM, 'PRIVATE KEY', TOKEN, KEY_JSON]) assert.ok(!text.includes(secret), 'the message carries a secret');
+  for (const secret of [PEM, 'PRIVATE KEY', TOKEN, KEY_JSON, B64]) assert.ok(!text.includes(secret), 'the message carries a secret');
   return text;
 }
 
@@ -285,4 +285,30 @@ test('SIGUSR1 opens no debugger in the process that holds the key', { skip: proc
   assert.equal(code, 0);
   assert.ok(!err.includes('Debugger listening'), err);
   assert.equal(err, '');
+});
+
+test('an unusable stored key never comes back in the message: through the tool and through --check-key (#660 gate)', async () => {
+  const stored = [
+    KEY_JSON.slice(0, -1),
+    JSON.stringify({ type: 'authorized_user', private_key: PEM }),
+    JSON.stringify({ type: 'service_account', private_key: PEM }),
+  ].flatMap((v) => [v, Buffer.from(v).toString('base64')]);
+  for (const value of stored) {
+    /** @param {string} text */
+    const clean = (text) => {
+      assert.match(text, /^BLOCKER analytics credential unusable/);
+      for (const secret of [PEM, 'PRIVATE KEY', value]) assert.ok(!text.includes(secret), 'the message carries the stored value');
+    };
+    const s = stub();
+    const out = await call(server({ env: { [KEY_VAR]: value, [PROPERTY_VAR]: PROPERTY }, fetch: s.fetch }), ARGS);
+    assert.equal(out.result.isError, true);
+    clean(out.result.content[0].text);
+    assert.equal(s.calls.length, 0);
+    const env = { ...process.env, [KEY_VAR]: value };
+    delete env[PROPERTY_VAR];
+    const p = spawnSync(process.execPath, [SERVER, '--check-key'], { encoding: 'utf8', env, timeout: 20000 });
+    assert.equal(p.status, 1);
+    clean(p.stdout);
+    for (const secret of [PEM, 'PRIVATE KEY', value]) assert.ok(!p.stderr.includes(secret), 'stderr carries the stored value');
+  }
 });
