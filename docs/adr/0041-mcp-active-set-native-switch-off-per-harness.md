@@ -316,13 +316,29 @@ set:
   before. A copy an earlier render left in the local Codex block is the one exception to "a managed-block
   server is never switched": it is turned off there until the next `mhw mcp render` drops it.
 - **`--mode=check` prints one `NOTE` line per agent harness** where a withdrawn tool stands, with its
-  state and evidence level; `mhw status` shows it with the other active-set lines.
+  state and evidence level; ~~`mhw status` shows it with the other active-set lines~~ `mhw status` does not show it: it keeps the `DRIFT`, `REPORT`, `ABSENT` and `REFUSE` lines only (struck 2026-12-08, #627).
 
 The opt-in is unchanged: with no declared set, nothing is switched off, these two included.
 
 Evidence: written and tested in throwaway homes (`test/mcp/active.test.js`). The parity goldens of S13 and
 S14 declare each difference the withdrawal makes (`test/golden/S13`, `S14`, `expected-differences.json`).
 Not installed on the reference machine.
+
+## Amendment 2026-12-08: the check names each connector declared off ([Issue #627](https://github.com/tedeuxx/mhw/issues/627), ADR-0059)
+
+The owner decided that a local server stays where it covers a capability in the three agent harnesses,
+and a claude.ai connector is switched off only there
+([#627, 2026-12-05](https://github.com/tedeuxx/mhw/issues/627#issuecomment-7436185646));
+[ADR-0059](0059-a-local-mcp-server-over-a-claude-ai-connector-where-it-covers.md) holds the decision and
+the per-capability table. The switch is unchanged: a connector declared `off` is a `serverName`
+`claude.ai <Name>` entry in `deniedMcpServers`. What changes is what the check says about it: under a
+declared set, `--mode=check`, `--mode=dry-run` and `--mode=install` print one `NOTE` line on Claude Code
+naming each connector declared off, with `off, by a deniedMcpServers entry` or `on, install denies it`
+and its evidence level, so the owner's confirmation reads a name rather than the count in the `OK` line.
+`mhw status` does not show `NOTE` lines; before install it shows the connector in the `DRIFT` line.
+
+Evidence: written and tested in throwaway homes (`test/mcp/active.test.js`); the line is declared in the
+S13 and S14 parity goldens (`expected-differences.json`). Not installed on the reference machine.
 
 ## Links
 

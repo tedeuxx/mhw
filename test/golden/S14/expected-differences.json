@@ -97,6 +97,17 @@
     "stream": [
       "stdout"
     ],
+    "head": "NOTE    claude-code: claude\\.ai connector\\(s\\) declared off: [^\\n]*\\n",
+    "replace": "",
+    "why": "ADR-0059 (Issue #627): under a declared set, the head prints one NOTE line naming each claude.ai connector declared off and where it stands (off, by a deniedMcpServers entry; or on, install denies it), with its evidence level, so a check names the connector it switches off rather than only counting it; the original had no such line. test/mcp/active.test.js holds the line."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "stdout"
+    ],
     "head": "claude-in-chrome, |, claude-in-chrome(?= \\()",
     "replace": "",
     "why": "ADR-0058 (Issue #626): claude-in-chrome is no longer exempt in Claude Code: under a declared set the head denies it by name, so it appears in the lists of servers on outside the set, turned off and turned back on. It is taken out of the head list here; the count beside the list is compared as <N> by the next entry. test/mcp/active.test.js holds the full lists."

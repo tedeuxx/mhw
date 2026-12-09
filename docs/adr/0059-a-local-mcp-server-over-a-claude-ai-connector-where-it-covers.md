@@ -1,0 +1,147 @@
+# ADR-0059: A local MCP server over a claude.ai connector, where the server covers the capability
+
+- **Status:** proposed. The decision is the owner's
+  ([#627, 2026-12-05](https://github.com/tedeuxx/mhw/issues/627#issuecomment-7436185646)); this record of
+  it waits for his ratification.
+- **Deciders:** the owner, answering the intake question on #627 with *"Local onde cobre"* ("Local where
+  it covers"), under the rule he ratified on
+  [#625](https://github.com/tedeuxx/mhw/issues/625#issuecomment-7436147965) the same day; written by the
+  developer lane for #627
+- **Date:** 2026-12-08
+- **Issues:** [#627](https://github.com/tedeuxx/mhw/issues/627) (One tool per capability 3/4), part of
+  [#597](https://github.com/tedeuxx/mhw/issues/597)
+- **Amends:** [ADR-0041](0041-mcp-active-set-native-switch-off-per-harness.md) (the active-set check names
+  each connector declared off).
+
+## Context and problem
+
+The owner ratified *one tool per capability* on #625: each capability uses the tool that works the same
+in Claude Code, Codex and Kiro, local and cloud; a claude.ai connector only where nothing else does. #597
+listed two overlaps this record settles, read from the installed Claude Code and Codex configurations and
+from the connectors visible in a session (2026-11-23): Spotify, and a *Google* row.
+
+#627 asked for a record that amends the one from One-tool-per-capability 1/4. **That record is not
+written yet**: #625 is open and no ADR on `rc/next` holds the rule. So this is its own record, as
+[ADR-0058](0058-chrome-devtools-is-the-one-browser-tool.md) is for 2/4, and it cites the owner's ratifying
+comment directly. When 1/4's record lands, it can point here.
+
+The two kinds of tool reach differently. A claude.ai connector reaches Claude Code only (ADR-0041:
+Claude Code fetches the connectors itself; the Claude desktop app and claude.ai hold them at account
+level). A local MCP server, rendered from the owner's local definition (ADR-0017), can reach the three
+agent harnesses.
+
+## Decision drivers
+
+- The rule of #625, and the owner's answer on #627: local servers stay where they run the same in the
+  three agent harnesses; a claude.ai connector is switched off only for a capability a local server
+  covers. Drive, Gmail and Calendar keep their connectors.
+- Capabilities, not product names: *Google* is several capabilities.
+- Native mechanisms first: the switch is ADR-0041's `deniedMcpServers` entry, already built.
+- No server name of the owner's in a tracked file: the active set lives in his untracked overlay
+  (ADR-0041). This record names capabilities and public vendor products only.
+
+## The capabilities, one by one
+
+"Measured" below means the presence was read from installed files by #597 on 2026-11-23 (Claude Code and
+Codex; Kiro was not read), or seen as a connected connector in a session on 2026-12-08. "Documented"
+means the claim rests on a vendor's text, not on a call through both tools.
+
+| Capability | Tools that cover it on this workstation | Overlap | Evidence | Outcome |
+| --- | --- | --- | --- | --- |
+| Music | a local Spotify MCP server (Claude Code, Codex); the claude.ai Spotify connector (Claude Code) | **yes** | presence measured (#597); that both cover the same capability is #597's reading, not compared call by call | the local server stays; the connector is declared `off` |
+| Maps | a local Google Maps MCP server (Claude Code, Codex) | no | presence measured (#597); no claude.ai maps connector was found | the local server stays |
+| Spreadsheets | a local Google Sheets MCP server (Codex only); the claude.ai Google Drive connector reads a spreadsheet as a file | partial: reading a spreadsheet's content | presence measured (#597); the Drive connector's reach documented by its own server instructions, read in a session on 2026-12-08 | the local server stays for spreadsheets; the Drive connector stays for files, by the owner's answer |
+| Files | the claude.ai Google Drive connector | no | measured (connected in a session, 2026-12-08) | stays |
+| Mail | the claude.ai Gmail connector | no | measured (connected in a session, 2026-12-08) | stays |
+| Calendar | the claude.ai Google Calendar connector | no | measured (connected in a session, 2026-12-08) | stays |
+
+The Drive connector's instructions also name separate Google Docs, Sheets and Slides connectors. #597 did
+not find a Sheets connector on this workstation, so nothing here acts on one. If the owner connects one
+while a local spreadsheet server covers spreadsheets, this rule declares it `off` too.
+
+## Considered options
+
+1. **A local server where it covers the capability; a connector off only there (chosen by the owner).**
+   One tool per capability, reaching the three agent harnesses. Trade-off: the local servers need the
+   owner's own credentials in his Keychain or environment (ADR-0017) and their parity in Kiro is not yet
+   measured; a connector needs only his claude.ai sign-in.
+2. **The connectors everywhere a connector exists; the local servers off.** Rejected: a connector reaches
+   Claude Code only, so Codex and Kiro lose the capability, and the rule of #625 asks for the same tool
+   in the three.
+3. **Keep both and report the overlap.** Rejected by the rule: it leaves two tools on for one capability.
+
+## Decision outcome
+
+**Chosen: option 1.** Nothing new switches a connector off: ADR-0041 already turns a connector declared
+`off` into a `{ "serverName": "claude.ai <Name>" }` entry in `deniedMcpServers` (`~/.claude/settings.json`),
+under a declared active set. What this record adds:
+
+- **The rule, applied per capability**: the table above.
+- **The check names the connector it switches off.** `mhw mcp render --active --mode=check` (and so the
+  active-set step of the user-layer check) prints one `NOTE` line on Claude Code naming each connector declared
+  off and where it stands: `off, by a deniedMcpServers entry`, or `on, install denies it`, with its
+  evidence level. Before, the check only counted the entries mhw had written (`OK … (N turned off by
+  mhw)`), so it could not say which connector was off. Before install, the connector is also in the
+  `DRIFT` line, which `mhw status` shows; the `NOTE` line is not shown by `mhw status`, which keeps
+  `DRIFT`, `REPORT`, `ABSENT` and `REFUSE` lines only.
+
+### What the owner does on his machine
+
+The active set and the local definition are his untracked overlay; mhw does not edit them. The acts,
+named on the verdict's `owner-check:` line:
+
+1. In the local MCP definition, declare the Spotify connector `off` under `active_set.connectors`, by the
+   display name claude.ai shows (the record cannot read that name; a wrong name denies nothing).
+   Declare Google Drive, Gmail and Google Calendar `on`, or leave them out: a connector the overlay does
+   not name is not acted on.
+2. Keep the local Spotify, Google Maps and Google Sheets servers as set members with no `surfaces`, or
+   with `codex`, `claude-code` and `kiro` in them. Under a declared set, validation refuses a member that
+   leaves out one of the three (ADR-0041, parity). A server that is not a set member is turned off.
+3. Run `mhw install` in a fresh session (ADR-0022), then `mhw mcp render --active --mode=check`: it must
+   print the `NOTE` line with the Spotify connector `off, by a deniedMcpServers entry`, and no `ABSENT`
+   line for the three servers.
+4. In a fresh session of each agent harness, one read-only call per kept server (a search on the music
+   server, a geocode on the maps server, a read of a spreadsheet he owns). An agent harness where one
+   cannot run is named on the Issue.
+
+## Consequences
+
+### Good
+
+- One tool per capability for music; maps and spreadsheets reach Codex and Kiro as well as Claude Code
+  once their parity is in place.
+- The check names the switched-off connector, so the owner's confirmation reads a name, not a count.
+
+### Bad, and the limits
+
+- **The Claude desktop app and claude.ai keep the connector.** Connectors are account-level; ADR-0041
+  only reports the desktop app. Switching the Spotify connector off everywhere means disconnecting it in
+  the claude.ai settings, which also removes it from Claude Code; that is the owner's call, not this
+  record's.
+- **The deny follows the display name.** If claude.ai renames the connector, the entry stops matching
+  and nothing reports it (ADR-0041).
+- **Kiro is not measured.** #597 did not read Kiro's set (One-tool-per-capability 4/4 does). Whether the
+  three servers start and answer in Kiro is the canary in step 4, not run here.
+- **The local servers carry their own credentials.** A token for each lives in his Keychain or
+  environment (ADR-0017); the record names none.
+- **Opt-in, as ADR-0041.** Without a declared active set, nothing is switched off.
+- **macOS and Linux only**, as ADR-0041.
+
+### Evidence
+
+| Claim | Level |
+| --- | --- |
+| The capability table | presence measured by #597 (2026-11-23) and in a session (2026-12-08); same-capability pairings read, not compared call by call |
+| A connector declared `off` becomes a `deniedMcpServers` entry; the check names it, `on, install denies it` before install and `off, by a deniedMcpServers entry` after; uninstall prints no such line | written and tested in throwaway homes (`test/mcp/active.test.js`); the line is declared in the S13 and S14 parity goldens' `expected-differences.json` |
+| The deny stops the connector in Claude Code | documented (settings reference; managed MCP page, `claude.ai Slack` example); not probed in a signed-in session |
+| The overlay acts, installed, loaded or enforced on the reference machine | **not**: his acts, in a fresh session |
+
+## Links
+
+- Issues [#627](https://github.com/tedeuxx/mhw/issues/627), [#625](https://github.com/tedeuxx/mhw/issues/625),
+  [#597](https://github.com/tedeuxx/mhw/issues/597), [#626](https://github.com/tedeuxx/mhw/issues/626).
+- [ADR-0017](0017-single-source-mcp-with-secret-indirection.md),
+  [ADR-0041](0041-mcp-active-set-native-switch-off-per-harness.md),
+  [ADR-0058](0058-chrome-devtools-is-the-one-browser-tool.md),
+  [ADR-0022](0022-restart-after-active-customization-changes.md) (fresh session).
+- `src/commands/mcp-active.js` (`Run.claude`, the connector `NOTE` line), `test/mcp/active.test.js`.

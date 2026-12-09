@@ -121,6 +121,8 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
     assert.ok(p.stdout.includes('DRIFT   kiro: on outside the set: out-k, out-k2 (2)'));
     assert.ok(p.stdout.includes('DRIFT   claude-code: on outside the set: claude-in-chrome, out-u, plugin:plug2:local, plugin:plug1:web, claude.ai Synth Off (5)'));
     assert.ok(p.stdout.includes('NOTE    claude-code: browser tool(s) ADR-0058 withdrew, chrome-devtools being the one browser tool: claude-in-chrome on, install denies it'));
+    assert.ok(p.stdout.includes('NOTE    claude-code: claude.ai connector(s) declared off: claude.ai Synth Off on, install denies it (documented'), 'ADR-0059: the connector is named before install');
+    assert.ok(!p.stdout.includes('claude.ai Synth On'), 'a connector declared on is not named as off');
     if (DARWIN) assert.ok(p.stdout.includes('desk-out (1)'));
     for (const kept of ['node_repl', 'own-off', 'owners-own']) assert.ok(!p.stdout.includes(kept), kept);
     assert.ok(!p.stdout.replaceAll('chrome-devtools being the one browser tool', '').includes('chrome-devtools'), 'the policy server is kept');
@@ -137,6 +139,7 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
     p = active(h, 'check');
     assert.ok(!p.stdout.includes('DRIFT'));
     assert.ok(p.stdout.includes('claude-in-chrome off, by a deniedMcpServers entry (documented in the settings reference, not probed'));
+    assert.ok(p.stdout.includes('claude.ai connector(s) declared off: claude.ai Synth Off off, by a deniedMcpServers entry (documented'), 'ADR-0059: the check names the connector off');
     assert.ok(!active(h, 'install').stdout.includes('CHANGED'));
     p = active(h, 'uninstall');
     assert.ok(!p.stdout.includes('NOTE'), 'uninstall reports no browser state');

@@ -927,6 +927,12 @@ class Run {
     this.browser('claude-code', cfg, [[CLAUDE_BUILTIN_BROWSER,
       (Array.isArray(denied) && pyIn(builtin, denied)) || this.writing ? 'off, by a deniedMcpServers entry' : 'on, install denies it']],
     'documented in the settings reference, not probed in a signed-in session');
+    if (this.aset.off.length && this.mode !== 'uninstall') { // ADR-0059: name each connector declared off, and where it stands
+      const states = this.aset.off.map((c) => CONNECTOR + c + ' ' + ((Array.isArray(denied) && pyIn(dict([['serverName', CONNECTOR + c]]), denied))
+        || this.writing ? 'off, by a deniedMcpServers entry' : 'on, install denies it'));
+      this.say('NOTE', 'claude-code', 'claude.ai connector(s) declared off: ' + states.join('; ')
+        + ' (documented in the settings reference and the managed MCP page, not probed in a signed-in session)', cfg);
+    }
     const blocked = blockedMembers(this.aset, userServers, next.get('deniedMcpServers') ?? [], this.ctx);
     this.absent('claude-code', userCfg, this.aset.members('claude-code').filter((n) => !has(userServers, n)), [], blocked);
     this.conflict('claude-code', userCfg);

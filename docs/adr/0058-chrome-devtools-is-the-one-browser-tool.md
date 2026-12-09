@@ -114,7 +114,7 @@ ADR-0041, decision 2, is amended: only `node_repl` stays exempt. The browser too
   (`enabled = false`, recorded like any other), though tables inside that block are otherwise the
   renderer's; the next `mhw mcp render` drops the table and the record with it. Until install, the check
   reports it as drift and exits 1.
-- **`mhw mcp render --active --mode=check`** (and so `mhw status`) prints one `NOTE` line per agent
+- **`mhw mcp render --active --mode=check`** ~~(and so `mhw status`)~~ (not `mhw status`, which shows no `NOTE` line; struck 2026-12-08, #627) prints one `NOTE` line per agent
   harness where a withdrawn tool stands, with its state (`off`, or `on, install …`) and the evidence
   level above. The Claude Code line is always printed under a declared set, since the server is built
   in.
