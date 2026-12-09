@@ -57,7 +57,9 @@ export const INSTALL_WINDOWS_GONE = 'mhw: install-windows was removed (#606): on
 export const VERIFY_GONE = 'mhw: verify is now an option of check (#596): run `mhw check --verify`';
 // #596 (ADR-0057, the owner's ruling «Remover agora»): the profile compiler and the Chrome toggle run inside install.
 export const PROFILE_GONE = 'mhw: profile runs inside `mhw install` (#596): install checks the overlay\'s profile.json; '
-  + 'compile it with `node src/commands/profile.js render`; there is no separate command';
+  + 'compile it with `node src/commands/profile.js render` in a checkout, or '
+  + '`node "$(npm root -g)/mhw/src/commands/profile.js" render` after an npm install (global/profile/README.md); '
+  + 'there is no separate command';
 export const CHROME_GONE = 'mhw: chrome-debugging runs inside `mhw install` (#596): install sets Chrome\'s remote-debugging key, '
   + 'and `mhw status` reports it; there is no separate command';
 

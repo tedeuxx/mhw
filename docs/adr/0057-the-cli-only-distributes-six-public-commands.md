@@ -90,9 +90,12 @@ Option 2.
     own, so with no node on PATH and no `MHW_NODE` it runs instead of printing a SKIP;
   - the profile step is the check, as before: it prints what `mhw profile check` printed, and a stale or
     uncompiled profile refuses the run in every mode, with nothing written (ADR-0018). ~~install compiles
-    it when the generated files are missing or stale~~ *(written at 6076a47 and reverted the same day: the
-    owner's ruling removed the commands and asked for no compile in install; the admin layer's stage, which
-    runs `install-user` in install mode, wrote the real overlay unjournaled through it)*. No route of mhw
+    it when the generated files are missing or stale~~ *(written at 6076a47 and reverted the same day for
+    a measured defect: during `mhw check`, the admin layer's stage, which runs `install-user` in install
+    mode, wrote the real overlay, unjournaled. The compile was not the owner's option: the ruling record's
+    "compiled by `mhw install`" sentence was the orchestrator's addition, corrected on #596
+    ([comment](https://github.com/tedeuxx/mhw/issues/596#issuecomment-7538027701)); the owner chose only to
+    remove the two commands and have install call the modules directly)*. No route of mhw
     (install, check, dry run, `mhw check`, the admin stage) writes the overlay, and a test holds that.
   - The compiler's own command line stays as a script, `node src/commands/profile.js`
     (`validate|plan|render|check`), with its own `--help` naming the script: the owner regenerates an

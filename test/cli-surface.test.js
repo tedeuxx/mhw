@@ -139,6 +139,11 @@ test('profile and chrome-debugging are refused by name, run nothing, and install
       assert.equal(r.err, line + '\n', args.join(' '));
     }
     assert.match(line, /runs inside `mhw install` \(#596\)/);
+    if (w === 'profile') {
+      // Both places the compiler script lives, so the refusal is actionable from a checkout and an npm install.
+      assert.ok(line.includes('`node src/commands/profile.js render` in a checkout'), line);
+      assert.ok(line.includes('`node "$(npm root -g)/mhw/src/commands/profile.js" render` after an npm install'), line);
+    }
   }
   const src = fs.readFileSync(path.join(ROOT, 'src', 'commands', 'install-user.js'), 'utf8').replace(/\r\n/g, '\n');
   assert.match(src, /^import \{ run as profileRun \} from '\.\/profile\.js';$/m);
