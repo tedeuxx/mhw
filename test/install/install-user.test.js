@@ -1109,7 +1109,7 @@ test('19c. the MCP active set, through the installer', { skip }, () => {
   fs.writeFileSync(def, '{"version": 1, "servers": {"set-a": {"command": "/bin/echo"}}}\n');
   let r = inst(ha);
   assert.equal(r.code, 0);
-  // ADR-0057: the policy servers' own block is added to Codex; the owner's tables before it are untouched.
+  // ADR-0058: the policy servers' own block is added to Codex; the owner's tables before it are untouched.
   const codexText = /** @type {string} */ (read(ha + '/.codex/config.toml'));
   assert.equal(codexText.slice(0, seed.length), seed);
   assert.ok(codexText.slice(seed.length).startsWith('\n# >>> ' + MARKER + ' (policy mcp servers)'), codexText);
@@ -1150,7 +1150,7 @@ test('21. every backup of a harness config the installer writes is owner-only (0
   fs.writeFileSync(hb + '/.zshrc', 'export MINE=1\n' + blockOf(hb), { mode: 0o644 });
   assert.equal(inst(hb, ['--overlay=' + REPO_OVERLAY]).code, 0);
   const backups = files(hb).filter((f) => /\.pmhwc-.*backup$/.test(f));
-  // Six since ADR-0057: the policy render writes the Codex config.toml too, and keeps its own backup.
+  // Six since ADR-0058: the policy render writes the Codex config.toml too, and keeps its own backup.
   assert.equal(backups.length, 6, backups.join(' '));
   assert.ok(backups.includes(hb + '/.codex/config.toml.pmhwc-mcp-policy-backup'), backups.join(' '));
   assert.deepEqual(backups.filter((b) => mode(b) !== '600'), []);

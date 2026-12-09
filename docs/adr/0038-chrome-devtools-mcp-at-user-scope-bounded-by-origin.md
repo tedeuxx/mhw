@@ -103,7 +103,7 @@ Option 1.
 
 - **Definition.** `global/mcp/policy-servers.json`, tracked, in the ADR-0017 schema. The renderer
   refuses a policy server that names a secret, one without an explicit `surfaces` list, ~~and one for
-  Codex~~. One server: `chrome-devtools`, surface `claude-code` *(since 2026-12-08, ADR-0057: surfaces
+  Codex~~. One server: `chrome-devtools`, surface `claude-code` *(since 2026-12-08, ADR-0058: surfaces
   `claude-code`, `codex` and `kiro`, and Codex is a policy surface; see the amendment of that date)*.
 - **Package and posture.** `chrome-devtools-mcp@1.8.0`, pinned to that exact version (the version the
   plugin ran and `product-lead`'s excluded-tool list was written against; the registry's latest on
@@ -132,8 +132,8 @@ Option 1.
   | Agent harness | macOS | Linux | Windows |
   | --- | --- | --- | --- |
   | Claude Code CLI | written and tested | written and tested (the same code; not run on Linux here) | not rendered: `install.ps1` does not call it, and the launch needs `/bin/sh` |
-  | Codex | ~~not rendered (a declared gap)~~ written and tested since ADR-0057 | ~~not rendered~~ the same code | not rendered |
-  | Kiro CLI, Kiro IDE | ~~not rendered (a declared gap)~~ written and tested since ADR-0057 | ~~not rendered~~ the same code | not rendered |
+  | Codex | ~~not rendered (a declared gap)~~ written and tested since ADR-0058 | ~~not rendered~~ the same code | not rendered |
+  | Kiro CLI, Kiro IDE | ~~not rendered (a declared gap)~~ written and tested since ADR-0058 | ~~not rendered~~ the same code | not rendered |
   | Claude desktop, ChatGPT desktop | not rendered | not rendered | not rendered |
 
 ## Consequences
@@ -577,14 +577,14 @@ say nothing about the launch without it.
 renders only to `claude-code`. Those other surfaces get `chrome-devtools` from the owner's local MCP
 definition (the 2026-10-26 amendment), and that copy keeps its own arguments. D8 takes effect there only
 once the local definition's copy matches the policy server's command and args; until then it still
-passes whatever bound it was written with.~~ *(Struck 2026-12-08: since ADR-0057 the policy renders it
+passes whatever bound it was written with.~~ *(Struck 2026-12-08: since ADR-0058 the policy renders it
 to Codex and Kiro too; only the Claude desktop app still gets it from the local definition.)* mhw does
 not edit the owner's overlay.
 
-## Amendment 2026-12-08: the one browser tool, in three agent harnesses ([Issue #626](https://github.com/tedeuxx/mhw/issues/626), ADR-0057)
+## Amendment 2026-12-08: the one browser tool, in three agent harnesses ([Issue #626](https://github.com/tedeuxx/mhw/issues/626), ADR-0058)
 
 The owner made `chrome-devtools` the one browser tool on 2026-12-05 ([#626](https://github.com/tedeuxx/mhw/issues/626#issuecomment-7436161827)).
-[ADR-0057](0057-chrome-devtools-is-the-one-browser-tool.md) holds the decision; what it changes here:
+[ADR-0058](0058-chrome-devtools-is-the-one-browser-tool.md) holds the decision; what it changes here:
 
 - **Surfaces.** `global/mcp/policy-servers.json` names `claude-code`, `codex` and `kiro`. The renderer no
   longer refuses a policy server for Codex.
@@ -601,7 +601,7 @@ The owner made `chrome-devtools` the one browser tool on 2026-12-05 ([#626](http
   edit his overlay. Read from the code and the tests in throwaway homes, not run on his machine.
 - **Evidence.** Written and tested in throwaway homes (`test/render/mcp.test.js`); on Codex, probed with
   `codex mcp list --json` (0.163.0) reading both blocks. Not installed on the reference machine and not
-  loaded in any agent harness: that needs `mhw install`, a fresh session and the canary of ADR-0057.
+  loaded in any agent harness: that needs `mhw install`, a fresh session and the canary of ADR-0058.
 
 ## Links
 

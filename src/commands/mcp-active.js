@@ -17,7 +17,7 @@
 // Nothing happens until the definition declares "active_set": with no definition, or one without that key,
 // nothing is turned off, and what an earlier install turned off is turned back on. Exempt, never touched and
 // never reported (decision 2): the server an agent harness app writes for its own REPL (EXEMPT). The app
-// browser and computer-use servers were exempt too, until ADR-0057 (Issue #626) withdrew that exemption:
+// browser and computer-use servers were exempt too, until ADR-0058 (Issue #626) withdrew that exemption:
 // chrome-devtools is the one browser tool, so under a declared set claude-in-chrome is denied in Claude
 // Code whether or not a file names it, and computer-use is turned off wherever it is configured
 // (BROWSER_WITHDRAWN). Only names and counts are printed, never a command, a URL or any other value.
@@ -47,7 +47,7 @@ import {
 export const TAG = '(MCP active set)';
 // Decision 2 of Issue #219: an agent harness app's own browser or computer-use server. node_repl is the
 // one the Codex app writes into config.toml (named in the Issue). Matched by name, so a server of the
-// owner's under that name is exempt too. claude-in-chrome left this list with ADR-0057 (Issue #626),
+// owner's under that name is exempt too. claude-in-chrome left this list with ADR-0058 (Issue #626),
 // which withdrew the exemption of the app browser servers: see BROWSER_WITHDRAWN in src/render/mcp.js.
 export const EXEMPT = ['node_repl'];
 // Claude Code's built-in Chrome server: in no file, so the active set denies it by name, always, under a
@@ -653,7 +653,7 @@ export function wantedDenies(aset, userServers, plugins, ctx) {
     else add(entry, label);
   }
   for (const c of aset.off) add(dict([['serverName', CONNECTOR + c]]), CONNECTOR + c);
-  add(dict([['serverName', CLAUDE_BUILTIN_BROWSER]]), CLAUDE_BUILTIN_BROWSER); // ADR-0057: withdrawn, built in, so always denied
+  add(dict([['serverName', CLAUDE_BUILTIN_BROWSER]]), CLAUDE_BUILTIN_BROWSER); // ADR-0058: withdrawn, built in, so always denied
   return { want, stuck, collide };
 }
 
@@ -770,12 +770,12 @@ class Run {
   }
 
   /**
-   * ADR-0057: where each withdrawn browser tool stands on this surface, at its evidence level.
+   * ADR-0058: where each withdrawn browser tool stands on this surface, at its evidence level.
    * @param {string} surface @param {string} cfg @param {Array<[string, string]>} states @param {string} evidence
    */
   browser(surface, cfg, states, evidence) {
     if (this.mode === 'uninstall' || !this.aset.declared || !states.length) return;
-    this.say('NOTE', surface, 'browser tool(s) ADR-0057 withdrew, ' + BROWSER_TOOL + ' being the one browser tool: '
+    this.say('NOTE', surface, 'browser tool(s) ADR-0058 withdrew, ' + BROWSER_TOOL + ' being the one browser tool: '
       + states.map(([n, st]) => n + ' ' + st).join('; ') + ' (' + evidence + ')', cfg);
   }
 

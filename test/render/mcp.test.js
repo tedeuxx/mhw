@@ -949,7 +949,7 @@ group('the policy servers (ADR-0038)', () => {
     const doc = plain(M.loadPolicy());
     assert.deepEqual(Object.keys(doc.servers), ['chrome-devtools']);
     const s = doc.servers['chrome-devtools'];
-    assert.deepEqual(s.surfaces, ['claude-code', 'codex', 'kiro'], 'ADR-0057: the one browser tool, in the three agent harnesses');
+    assert.deepEqual(s.surfaces, ['claude-code', 'codex', 'kiro'], 'ADR-0058: the one browser tool, in the three agent harnesses');
     assert.equal(s.command, '/bin/sh');
     const script = s.args[1];
     assert.match(script, /exec npx --ignore-scripts -y chrome-devtools-mcp@\d+\.\d+\.\d+ /);
@@ -1067,7 +1067,7 @@ group('the policy servers (ADR-0038)', () => {
     assert.equal(run(h, ['--check', '--surfaces=claude-code']).code, 0);
   });
 
-  test('a policy server that names a secret or no surfaces is refused; Codex is a policy surface since ADR-0057', () => {
+  test('a policy server that names a secret or no surfaces is refused; Codex is a policy surface since ADR-0058', () => {
     const d = path.join(BASE, 'policy-invalid');
     fs.mkdirSync(d, { recursive: true });
     const p = path.join(d, 'p.json');
@@ -1123,7 +1123,7 @@ group('the policy servers (ADR-0038)', () => {
     assert.equal(run(h, ['--check', '--surfaces=codex']).code, 0);
   });
 
-  test('Kiro: a copy the local render wrote earlier is replaced by the policy\'s, not refused (ADR-0057)', { skip: !POSIX && 'not rendered on Windows' }, () => {
+  test('Kiro: a copy the local render wrote earlier is replaced by the policy\'s, not refused (ADR-0058)', { skip: !POSIX && 'not rendered on Windows' }, () => {
     const h = mkHome('home-policy-kiro-local');
     const cfg = targets(h).kiro;
     putJson(cfg, { mcpServers: { 'chrome-devtools': { command: '/bin/sh', args: ['-c', 'exec npx chrome-devtools-mcp --isolated'] } } });
@@ -1185,8 +1185,8 @@ group('policy extension (render)', { skip: !POSIX && 'the policy is not rendered
       assert.ok(p.stdout.includes('POLICY  ' + surface + ': chrome-devtools rendered here by the policy servers (mhw mcp render --policy'), surface);
     }
     assert.ok(!('chrome-devtools' in jload(targets(h)['claude-code']).mcpServers));
-    assert.ok(!('chrome-devtools' in (tload(targets(h).codex).mcp_servers || {})), 'ADR-0057: Codex is a policy surface');
-    assert.ok(!('chrome-devtools' in jload(targets(h).kiro).mcpServers), 'ADR-0057: Kiro is a policy surface');
+    assert.ok(!('chrome-devtools' in (tload(targets(h).codex).mcp_servers || {})), 'ADR-0058: Codex is a policy surface');
+    assert.ok(!('chrome-devtools' in jload(targets(h).kiro).mcpServers), 'ADR-0058: Kiro is a policy surface');
     assert.equal(policy(h, 'install').code, 0);
     p = run(h, []);
     assert.equal(p.code, 0, p.all);
@@ -1232,7 +1232,7 @@ group('policy extension (render)', { skip: !POSIX && 'the policy is not rendered
     assert.ok('fake-plain' in jload(targets(h).kiro).mcpServers);
     writeSource(h, sourceDoc({ 'chrome-devtools': policyCopy() }));
     assert.equal(run(h, []).code, 0);
-    // Since ADR-0057 the policy names Codex and Kiro too, so the local copy reaches only the desktop app.
+    // Since ADR-0058 the policy names Codex and Kiro too, so the local copy reaches only the desktop app.
     const desk = targets(h)['claude-desktop'];
     const deskBefore = desk ? jload(desk).mcpServers['chrome-devtools'] : undefined;
     if (desk) assert.ok(deskBefore);
@@ -1244,7 +1244,7 @@ group('policy extension (render)', { skip: !POSIX && 'the policy is not rendered
     assert.ok(!('chrome-devtools' in jload(targets(h).kiro).mcpServers));
     assert.ok('fake-new' in tload(targets(h).codex).mcp_servers);
     assert.equal(run(h, ['--check']).code, 3);
-    if (!targets(h)['claude-desktop']) return; // since ADR-0057 the one surface the policy does not name, on macOS only
+    if (!targets(h)['claude-desktop']) return; // since ADR-0058 the one surface the policy does not name, on macOS only
     writeSource(h, sourceDoc({ 'chrome-devtools': { ...different, surfaces: ['claude-desktop'] } }));
     assert.equal(run(h, []).code, 0);
     assert.deepEqual(jload(targets(h)['claude-desktop']).mcpServers['chrome-devtools'], plain(M.entry('claude-desktop', different, null)));
@@ -1268,7 +1268,7 @@ group('the real Codex binary reads what was rendered', { skip: !CODEX && 'codex 
     assert.deepEqual(got['fake-plain'].env, { FAKE_REGION: 'zz-1' });
   });
 
-  test('codex mcp list reads the policy servers\' block beside the local block (ADR-0057)', () => {
+  test('codex mcp list reads the policy servers\' block beside the local block (ADR-0058)', () => {
     const h = mkHome('home-codex-policy');
     put(targets(h).codex, 'model = "some-model"\n');
     writeSource(h, sourceDoc());

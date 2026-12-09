@@ -115,7 +115,7 @@ export function baseTree({ root, dir, holds }) {
 
 /**
  * A copy of the renderer whose policy servers file is the one the transcripts were recorded against:
- * chrome-devtools on Claude Code only. ADR-0057 (Issue #626) extended that file to Codex and Kiro, which is a
+ * chrome-devtools on Claude Code only. ADR-0058 (Issue #626) extended that file to Codex and Kiro, which is a
  * change of the INPUT, not of the code under comparison, so the parity run feeds the head the recorded input.
  * test/render/mcp.test.js holds the render on all three surfaces. -> the copy's root.
  * @param {string} root @param {string} dir

@@ -97,7 +97,7 @@ The set is the `servers` of the local definition, `active_set` opts in, and the 
 - **The policy servers** ([ADR-0038](0038-chrome-devtools-mcp-at-user-scope-bounded-by-origin.md)) are
   never treated as outside the set on the surfaces they name, ~~and they are not part of parity:~~ and a
   policy server the local definition does not name is not part of parity: they are tracked, not the owner's, and `chrome-devtools` is Claude Code only by that record *(Codex and
-Kiro too since ADR-0057)*. *Amended 2026-10-26:* a policy server the local definition also
+Kiro too since ADR-0058)*. *Amended 2026-10-26:* a policy server the local definition also
   names is a set member, extended to the other surfaces by the local copy, and the policy's surfaces
   count towards its parity (amendment below).
 - **claude.ai connectors** are declared by display name, `on` (in the set) or `off` (denied). A
@@ -115,7 +115,7 @@ Kiro too since ADR-0057)*. *Amended 2026-10-26:* a policy server the local defin
 **Exempt (decision 2):** `node_repl` (the Codex app's own REPL server, named on the Issue) ~~and
 `claude-in-chrome` (Claude Code's built-in Chrome server, named in the settings reference)~~. Matched by
 name on every agent harness, so a server of the owner's under ~~one of these names~~ that name is exempt
-too. *(Amended 2026-12-08, ADR-0057: the exemption of the browser and computer-use servers is
+too. *(Amended 2026-12-08, ADR-0058: the exemption of the browser and computer-use servers is
 withdrawn; see the amendment of that date.)*
 
 **Every write** keeps the previous file as `<config>.pmhwc-mcp-active-backup` (0600) and prints the
@@ -296,11 +296,11 @@ directly and verify TLS against Node's. The `--lib` bridge the original used to 
 removed. *Written and tested* in throwaway homes (macOS locally; Linux in CI); not installed on the
 reference machine.
 
-## Amendment 2026-12-08: the browser exemption withdrawn ([Issue #626](https://github.com/tedeuxx/mhw/issues/626), ADR-0057)
+## Amendment 2026-12-08: the browser exemption withdrawn ([Issue #626](https://github.com/tedeuxx/mhw/issues/626), ADR-0058)
 
 The owner made `chrome-devtools` the one browser tool and switched the others off, withdrawing their
 exemption ([#626, 2026-12-05](https://github.com/tedeuxx/mhw/issues/626#issuecomment-7436161827));
-[ADR-0057](0057-chrome-devtools-is-the-one-browser-tool.md) holds the decision. Decision 2 now reads:
+[ADR-0058](0058-chrome-devtools-is-the-one-browser-tool.md) holds the decision. Decision 2 now reads:
 only the server an agent harness app writes for its own REPL (`node_repl`) is exempt. Under a declared
 set:
 

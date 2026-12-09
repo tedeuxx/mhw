@@ -371,7 +371,7 @@ group('the connection check, through the CLI', { skip: POSIX_ONLY }, () => {
   test('connect starts a policy server in the set where each harness has it', async () => {
     const h = mkHome('home-ext-connect');
     const ok = { command: NODE, args: [STUB, 'ok', path.join(h, 'pid')] };
-    // Since ADR-0057 the policy names Claude Code, Codex and Kiro, so a stub stands in for the policy's copy on
+    // Since ADR-0058 the policy names Claude Code, Codex and Kiro, so a stub stands in for the policy's copy on
     // each of the three, and the local definition names the server as the policy has it (a set member).
     writeSource(h, { version: 1, active_set: {}, servers: { 'chrome-devtools': policyCopy() } });
     fs.writeFileSync(targets(h).codex, '[mcp_servers.chrome-devtools]\ncommand = ' + JSON.stringify(ok.command) + '\nargs = ' + JSON.stringify(ok.args) + '\n');

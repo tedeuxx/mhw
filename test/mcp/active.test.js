@@ -120,7 +120,7 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
     assert.ok(p.stdout.includes('DRIFT   codex: on outside the set: out-b, out-c (2)'));
     assert.ok(p.stdout.includes('DRIFT   kiro: on outside the set: out-k, out-k2 (2)'));
     assert.ok(p.stdout.includes('DRIFT   claude-code: on outside the set: claude-in-chrome, out-u, plugin:plug2:local, plugin:plug1:web, claude.ai Synth Off (5)'));
-    assert.ok(p.stdout.includes('NOTE    claude-code: browser tool(s) ADR-0057 withdrew, chrome-devtools being the one browser tool: claude-in-chrome on, install denies it'));
+    assert.ok(p.stdout.includes('NOTE    claude-code: browser tool(s) ADR-0058 withdrew, chrome-devtools being the one browser tool: claude-in-chrome on, install denies it'));
     if (DARWIN) assert.ok(p.stdout.includes('desk-out (1)'));
     for (const kept of ['node_repl', 'own-off', 'owners-own']) assert.ok(!p.stdout.includes(kept), kept);
     assert.ok(!p.stdout.replaceAll('chrome-devtools being the one browser tool', '').includes('chrome-devtools'), 'the policy server is kept');
@@ -191,7 +191,7 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
       const p = active(h, 'install');
       assert.equal(p.code, 0, p.all);
       const s = path.join(h, '.claude', 'settings.json');
-      // ADR-0057: claude-in-chrome is denied under every declared set, so it is left out of this count.
+      // ADR-0058: claude-in-chrome is denied under every declared set, so it is left out of this count.
       const written = (fs.existsSync(s) ? jload(s).deniedMcpServers || [] : []).filter((/** @type {any} */ e) => e.serverName !== 'claude-in-chrome');
       assert.equal(written.length > 0, denied, 'case ' + i);
       assert.equal(p.stdout.includes('as a server kept on'), !denied, 'case ' + i);
@@ -231,7 +231,7 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
     const empty = path.join(BASE, 'empty-path');
     fs.mkdirSync(empty, { recursive: true });
     const p = run(h, ['--active', '--mode=check'], cleanEnv(h, { PATH: empty }));
-    assert.equal(p.code, 1, p.all); // ADR-0057: the claude-in-chrome deny is drift until install
+    assert.equal(p.code, 1, p.all); // ADR-0058: the claude-in-chrome deny is drift until install
     assert.ok(p.stdout.includes('DRIFT   claude-code: on outside the set: claude-in-chrome (1)'), p.all);
     assert.ok(!p.all.includes('python3'), p.all);
     assert.match(p.stdout, /OK {6}kiro: nothing on outside the set \(0 turned off by mhw\)/);
@@ -248,12 +248,12 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
     writeSource(h, { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/echo', surfaces: ['codex', 'claude-code', 'kiro'] }, 'chrome-devtools': policyCopy() } });
     assert.equal(policy(h, 'install').code, 0);
     assert.equal(run(h, []).code, 0);
-    assert.equal(active(h, 'install').code, 0); // ADR-0057: the claude-in-chrome deny is written first
+    assert.equal(active(h, 'install').code, 0); // ADR-0058: the claude-in-chrome deny is written first
     let p = active(h, 'check');
     assert.equal(p.code, 0, p.all);
     assert.ok(!p.stdout.includes('ABSENT') && !p.stdout.includes('REPORT'));
     if (DARWIN) {
-      // Since ADR-0057 the desktop app is the one surface the policy does not name, so a divergent copy is reported there.
+      // Since ADR-0058 the desktop app is the one surface the policy does not name, so a divergent copy is reported there.
       const h2 = mkHome('home-ext-divergent');
       writeSource(h2, { version: 1, active_set: {}, servers: { 'chrome-devtools': policyCopy({ args: ['-c', 'exec /bin/echo synthetic-divergent'], surfaces: ['claude-desktop'] }) } });
       assert.equal(policy(h2, 'install').code, 0);
@@ -270,10 +270,10 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
     for (const s of ['claude-code', 'codex', 'kiro']) {
       assert.ok(p.stdout.includes('REPORT  ' + s + ": set member(s) whose local copy differs from the policy server's here, so the policy's copy runs and mhw mcp render refuses the local copy: chrome-devtools (1)"), s);
     }
-    assert.ok(!p.stdout.includes('ABSENT  codex'), 'the policy renders it on Codex since ADR-0057');
+    assert.ok(!p.stdout.includes('ABSENT  codex'), 'the policy renders it on Codex since ADR-0058');
   });
 
-  test('ADR-0057: Codex computer-use and Kiro claude-in-chrome are turned off; claude-in-chrome is denied with no file naming it', () => {
+  test('ADR-0058: Codex computer-use and Kiro claude-in-chrome are turned off; claude-in-chrome is denied with no file naming it', () => {
     const h = mkHome('home-active-browser');
     const t = targets(h);
     writeSource(h, { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/echo' } } });
@@ -284,8 +284,8 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
     let p = active(h, 'check');
     assert.equal(p.code, 1, p.all);
     assert.ok(p.stdout.includes('DRIFT   codex: on outside the set: computer-use (1)'), p.stdout);
-    assert.ok(p.stdout.includes('NOTE    codex: browser tool(s) ADR-0057 withdrew, chrome-devtools being the one browser tool: computer-use on, install turns it off (the enabled = false switch: documented; probed on codex-cli 0.163.0)'), p.stdout);
-    assert.ok(p.stdout.includes('NOTE    kiro: browser tool(s) ADR-0057 withdrew, chrome-devtools being the one browser tool: claude-in-chrome on, install turns it off'), p.stdout);
+    assert.ok(p.stdout.includes('NOTE    codex: browser tool(s) ADR-0058 withdrew, chrome-devtools being the one browser tool: computer-use on, install turns it off (the enabled = false switch: documented; probed on codex-cli 0.163.0)'), p.stdout);
+    assert.ok(p.stdout.includes('NOTE    kiro: browser tool(s) ADR-0058 withdrew, chrome-devtools being the one browser tool: claude-in-chrome on, install turns it off'), p.stdout);
     assert.ok(p.stdout.includes('DRIFT   claude-code: on outside the set: claude-in-chrome (1)'), p.stdout);
     p = active(h, 'install');
     assert.equal(p.code, 0, p.all);
@@ -302,7 +302,7 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
     assert.deepEqual(jload(path.join(h, '.claude', 'settings.json')).deniedMcpServers, []);
   });
 
-  test('ADR-0057: an undeclared set denies nothing, and a declared set may not name a withdrawn browser tool', () => {
+  test('ADR-0058: an undeclared set denies nothing, and a declared set may not name a withdrawn browser tool', () => {
     const h = mkHome('home-active-browser-undeclared');
     writeSource(h, { version: 1, servers: { 'set-a': { command: '/bin/echo' } } });
     putJson(targets(h)['claude-code'], { mcpServers: {} });
@@ -314,7 +314,7 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
       writeSource(h, { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/echo' }, [name]: { command: '/bin/echo' } } });
       p = active(h, 'check');
       assert.equal(p.code, 2, p.all);
-      assert.ok(p.stderr.includes("server '" + name + "': a browser tool withdrawn by ADR-0057 (chrome-devtools is the one browser tool)"), p.stderr);
+      assert.ok(p.stderr.includes("server '" + name + "': a browser tool withdrawn by ADR-0058 (chrome-devtools is the one browser tool)"), p.stderr);
     }
     writeSource(h, { version: 1, servers: { 'computer-use': { command: '/bin/echo' } } });
     assert.equal(run(h, ['--dry-run']).code, 0, 'without an active set the definition may still name it');
@@ -355,7 +355,7 @@ test('an unexpected manifest record is refused before anything is read', () => {
 test('names, the exempt list and the switch line', () => {
   assert.equal(A.names(['a', 'b']), 'a, b (2)');
   assert.equal(A.names([]), ' (0)');
-  assert.deepEqual(A.EXEMPT, ['node_repl'], 'ADR-0057 withdrew the browser exemption');
+  assert.deepEqual(A.EXEMPT, ['node_repl'], 'ADR-0058 withdrew the browser exemption');
   assert.equal(A.CLAUDE_BUILTIN_BROWSER, 'claude-in-chrome');
   assert.deepEqual(M.BROWSER_WITHDRAWN, ['claude-in-chrome', 'computer-use']);
   assert.equal(M.BROWSER_TOOL, 'chrome-devtools');

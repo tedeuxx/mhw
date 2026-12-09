@@ -171,7 +171,7 @@ export function copyRecordedTree(repo, dest) {
 
 /**
  * Pin the policy servers file of a copied tree to the input the goldens were recorded with: chrome-devtools on
- * Claude Code only. ADR-0057 (Issue #626) extended the tracked file to Codex and Kiro, a change of the INPUT
+ * Claude Code only. ADR-0058 (Issue #626) extended the tracked file to Codex and Kiro, a change of the INPUT
  * and not of the code a parity golden compares, and with the originals retired the goldens cannot be
  * re-recorded (the frozen-method pattern of test/lifecycle/lifecycle-golden.test.js). The render on the three
  * surfaces is held by test/render/mcp.test.js and test/install/install-user.test.js.

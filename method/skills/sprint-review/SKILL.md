@@ -128,7 +128,7 @@ Codex and Kiro the policy is not rendered: those agent harnesses get `chrome-dev
 local MCP definition, and that copy keeps whatever arguments it was written with. A `BOUND` line there,
 or no line at all because that copy does not pass `--autoConnect`, means the local copy does not match
 the policy server. D8 takes effect on those agent harnesses only once it does.~~ *(Struck 2026-12-08,
-mhw#626.)* **Since mhw ADR-0057 the workstation renders the server from its tracked policy on Claude
+mhw#626.)* **Since mhw ADR-0058 the workstation renders the server from its tracked policy on Claude
 Code, Codex and Kiro alike**, so a `BOUND` line on any of them is an install older than D8, or an older
 copy the owner's local MCP definition still puts there (the policy install refuses Codex while the
 local definition's block holds it, and says so).
@@ -157,7 +157,7 @@ SWEEP-BROWSER-UNREADY — make the chrome-devtools copy in your local MCP defini
 
 ~~On Claude Code, where the policy renders the server, the first act is a no-op when the local
 definition does not list `claude-code`, and `mhw install` alone is the fix.~~ *(Struck 2026-12-08,
-mhw#626: the policy renders the server on the three agent harnesses since mhw ADR-0057.)* The first act
+mhw#626: the policy renders the server on the three agent harnesses since mhw ADR-0058.)* The first act
 is a no-op when the local definition does not name `chrome-devtools`, and `mhw install` alone is the
 fix; where it does, its copy must match the policy server's, or leave `claude-code`, `codex` and `kiro`
 out of its `surfaces`.

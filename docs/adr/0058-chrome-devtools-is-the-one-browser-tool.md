@@ -1,4 +1,4 @@
-# ADR-0057: `chrome-devtools` is the one browser tool, in Claude Code, Codex and Kiro
+# ADR-0058: `chrome-devtools` is the one browser tool, in Claude Code, Codex and Kiro
 
 - **Status:** proposed. The decision is the owner's
   ([#626, 2026-12-05](https://github.com/tedeuxx/mhw/issues/626#issuecomment-7436161827)); this record of

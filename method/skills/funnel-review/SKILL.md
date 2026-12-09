@@ -132,7 +132,7 @@ either: it prints a date, and nothing in this method says how old is too old.
 
 *(The tool he named is no longer the carrier. His ruling of 2026-12-05 on mhw#626, «Só chrome-devtools»,
 made the `chrome-devtools` server the one browser tool on every host, and the workstation switches Claude
-in Chrome off under a declared MCP active set: mhw ADR-0057. The quote stays as he said it; the route
+in Chrome off under a declared MCP active set: mhw ADR-0058. The quote stays as he said it; the route
 table below carries the change.)*
 
 He was offered two routes — an attended fetch he drives by hand, or a read credential held by the
@@ -212,7 +212,7 @@ agents/*.md` in the method), and its brief records that the input-carrying tools
 natively in Claude Code and Kiro and by instruction in Codex. That list limits the shipped server;
 ~~it is **not** what contains this rite's route, which is the host's authenticated browser, and the
 root session that usually holds that browser is bound by no agent's tool list.~~ *(Struck 2026-12-08,
-mhw#626: since mhw ADR-0057 the shipped server is this rite's route.)* For `product-lead` it is now the
+mhw#626: since mhw ADR-0058 the shipped server is this rite's route.)* For `product-lead` it is now the
 route's limit too. The root session, which usually runs the collection, is bound by no agent's tool
 list, so there the route is as open as it was.
 
@@ -231,7 +231,7 @@ the not-collected literal is not made.
 **Stated per host, because the route is a property of the host and not of this rite.** ~~*"Claude in
 Chrome"* is one host's name for it; it does not exist on the other.~~ Each host carries the
 capability through its own native carrier, or does not carry it yet; ~~*"Claude in Chrome"* is Claude
-Code's carrier and names nothing on another host.~~ *(Struck 2026-12-08, mhw#626: since mhw ADR-0057
+Code's carrier and names nothing on another host.~~ *(Struck 2026-12-08, mhw#626: since mhw ADR-0058
 the carrier is the same on every host, the `chrome-devtools` server, which attaches to the owner's own
 running Chrome and its logins (`--autoConnect`, mhw#224). Claude in Chrome is switched off.)* No row
 below is a substitute for another: when the route is not reachable on this host, the picker below is
@@ -255,7 +255,7 @@ here.)*
 ~~**The shipped `chrome-devtools` server is NOT this route on any host**, and must not be tried as a
 fallback: it holds no authenticated session to any analytics or post-metrics surface (the sprint-04
 record says so in its own reason), and it has not completed a sweep of any kind (#525).~~ *(Struck
-2026-12-08, mhw#626: it IS the route on every host since mhw ADR-0057. Its first reason stopped being
+2026-12-08, mhw#626: it IS the route on every host since mhw ADR-0058. Its first reason stopped being
 true with mhw#224, which attached it to the owner's own Chrome and its logins; the sprint-04 record
 describes the isolated launch before that. That it has not read an analytics surface yet is what the
 first row of the table says.)*

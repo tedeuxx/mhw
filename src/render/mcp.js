@@ -15,7 +15,7 @@
 //   --surfaces=a,b                 restrict to these surfaces: codex, claude-code, claude-desktop, kiro
 //   mhw mcp render --policy --mode=install|check|dry-run|uninstall [--stamp=S]
 //                                  the policy servers (ADR-0038), global/mcp/policy-servers.json, rendered
-//                                  by global/install.sh on every mhw install; into Codex too since ADR-0057,
+//                                  by global/install.sh on every mhw install; into Codex too since ADR-0058,
 //                                  as a managed block of its own in config.toml
 //   mhw mcp render --active --mode=install|check|dry-run|uninstall|connect [--stamp=S] [--source=FILE]
 //                  [--timeout=SECONDS, connect only]
@@ -65,7 +65,7 @@ const RENDERER_REL = 'src/render/mcp.js';
 export const BLOCK_BEGIN = '# >>> ' + MARKER_ID + ' (mcp servers); generated, do not edit inside this block: re-run mhw mcp render';
 export const BLOCK_BEGIN_PREFIX = '# >>> ' + MARKER_ID + ' (mcp servers)';
 export const BLOCK_END = '# <<< ' + MARKER_ID + ' (mcp servers)';
-// The policy servers' own block in the Codex config.toml (ADR-0057, Issue #626): a second managed block,
+// The policy servers' own block in the Codex config.toml (ADR-0058, Issue #626): a second managed block,
 // apart from the local definition's, so the two renders never edit each other's lines. No stamp is written
 // into it; the policy's stamp lives in the manifest, as it does for the JSON surfaces.
 export const POLICY_BLOCK_BEGIN = '# >>> ' + MARKER_ID + ' (policy mcp servers); generated, do not edit inside this block: re-run mhw install';
@@ -76,7 +76,7 @@ export const POLICY_BLOCK_END = '# <<< ' + MARKER_ID + ' (policy mcp servers)';
 export const LOCAL_BLOCK = { begin: BLOCK_BEGIN, prefix: BLOCK_BEGIN_PREFIX, end: BLOCK_END, name: 'the managed block' };
 /** @type {BlockKind} */
 export const POLICY_BLOCK = { begin: POLICY_BLOCK_BEGIN, prefix: POLICY_BLOCK_BEGIN_PREFIX, end: POLICY_BLOCK_END, name: "the policy servers' managed block" };
-// ADR-0057 (Issue #626): chrome-devtools is the one browser tool. The other browser tools found on this
+// ADR-0058 (Issue #626): chrome-devtools is the one browser tool. The other browser tools found on this
 // workstation are withdrawn: an active set may not name them, and the active set turns them off.
 export const BROWSER_TOOL = 'chrome-devtools';
 export const BROWSER_WITHDRAWN = ['claude-in-chrome', 'computer-use'];
@@ -742,7 +742,7 @@ export function validate(doc, platform, covered = new Map()) {
     }
     if (truthy(secrets) && platform === 'win32') errs.push(where + ': secrets are not supported on Windows (the launcher is not rendered there)');
     if (has(doc, 'active_set') && BROWSER_WITHDRAWN.includes(name)) {
-      errs.push(where + ': a browser tool withdrawn by ADR-0057 (' + BROWSER_TOOL + ' is the one browser tool), so the active set '
+      errs.push(where + ': a browser tool withdrawn by ADR-0058 (' + BROWSER_TOOL + ' is the one browser tool), so the active set '
         + 'may not name it; remove it from "servers"');
     }
     if (has(doc, 'active_set') && Array.isArray(surfaces)
@@ -1625,7 +1625,7 @@ export function describe(e) {
 }
 
 /**
- * The policy servers' block in the Codex config.toml (ADR-0057): [old text, new text, the block's servers
+ * The policy servers' block in the Codex config.toml (ADR-0058): [old text, new text, the block's servers
  * before], or the reason it is refused. A policy server that the local definition's block still carries is
  * refused by name, so the two blocks never hold one table twice (Codex refuses a duplicate table).
  * @param {string} cfg @param {Map<string, any>} want @returns {[string, string, any] | string}
@@ -1729,7 +1729,7 @@ export function renderPolicy(mode, stamp, ctx, file = POLICY_SRC) {
     /** @type {() => string} */
     let render;
     if (surface === 'codex') {
-      // ADR-0057 (Issue #626): the policy servers get their own managed block in config.toml.
+      // ADR-0058 (Issue #626): the policy servers get their own managed block in config.toml.
       const plan = policyCodexPlan(cfg, want);
       if (typeof plan === 'string') {
         ctx.err('REFUSE  ' + cfg + ': ' + plan + '\n');
@@ -1759,7 +1759,7 @@ export function renderPolicy(mode, stamp, ctx, file = POLICY_SRC) {
         status = Math.max(status, 3);
         continue;
       }
-      // A copy the local definition's render wrote here earlier is mhw's own, and the policy's now (ADR-0057 put
+      // A copy the local definition's render wrote here earlier is mhw's own, and the policy's now (ADR-0058 put
       // Kiro under the policy): it is replaced, never refused as a hand entry.
       const localBefore = lists(get(mdoc, 'surfaces', dict()))[surface] || [];
       const hand = [...want.keys()].filter((n) => has(current, n) && !before.includes(n) && !localBefore.includes(n) && !pyEq(get(current, n), want.get(n)));
