@@ -209,14 +209,22 @@ test('/cleanup removes regenerable caches and unused images, holds old backups, 
   fs.symlinkSync(old[1], path.join(home, '.claude', 'link.pmhwc-backup')); // a link is never a candidate
   // B1 (PR #659 lens): the MCP configuration backups `mhw mcp render --scan` reads stay where it reads them.
   // The Codex one holds a synthetic credential-like key; they are readable, because the scan reads them.
-  const mcpBackups = [
-    path.join(home, '.codex', 'config.toml.pmhwc-backup'),
-    path.join(home, '.claude.json.pmhwc-mcp-policy-backup'),
-    path.join(home, '.kiro', 'settings', 'mcp.json.pmhwc-backup'),
+  // Table-driven over all six excluded names: each of the three MCP configuration files, with both suffixes,
+  // planted at the root where `mhw mcp render --scan` reads it, before the journal opens (so each would be
+  // old if it were not excluded).
+  const MCP_FILES = [
+    { file: path.join(home, '.claude.json'), empty: '{}\n' }, // HOME, depth 1
+    { file: path.join(home, '.codex', 'config.toml'), empty: '' }, // ${CODEX_HOME:-~/.codex}
+    { file: path.join(home, '.kiro', 'settings', 'mcp.json'), empty: '{}\n' }, // ~/.kiro/settings
   ];
-  fs.writeFileSync(mcpBackups[0], '[mcp_servers.svc]\ncommand = "x"\nenv = { SVC_TOKEN = "synthetic-value-436" }\n', { mode: 0o600 });
-  fs.writeFileSync(mcpBackups[1], '{}\n', { mode: 0o600 });
-  fs.writeFileSync(mcpBackups[2], '{}\n', { mode: 0o600 });
+  const mcpBackups = MCP_FILES.flatMap(({ file }) => ['.pmhwc-backup', '.pmhwc-mcp-policy-backup'].map((suffix) => file + suffix));
+  assert.equal(mcpBackups.length, 6);
+  for (const p of mcpBackups) {
+    fs.mkdirSync(path.dirname(p), { recursive: true });
+    fs.writeFileSync(p, MCP_FILES.find((m) => p.startsWith(m.file + '.'))?.empty ?? '', { mode: 0o600 });
+  }
+  // The Codex backup holds a synthetic credential-like key, which the scan must still see afterwards.
+  fs.writeFileSync(mcpBackups[2], '[mcp_servers.svc]\ncommand = "x"\nenv = { SVC_TOKEN = "synthetic-value-436" }\n', { mode: 0o600 });
   // ~/.kiro is a symbolic link to a directory elsewhere: `find -H` follows the root, and only the root.
   fs.renameSync(path.join(home, '.kiro'), path.join(dir, 'kiro-real'));
   fs.symlinkSync(path.join(dir, 'kiro-real'), path.join(home, '.kiro'));
@@ -313,7 +321,10 @@ test('/cleanup removes regenerable caches and unused images, holds old backups, 
   }
 
   // B1: the MCP backups were never listed, are still in place, and the scan still sees the credential.
-  for (const p of mcpBackups) assert.ok(!backups.includes(p) && fs.existsSync(p), 'kept where the MCP scan reads it: ' + p);
+  for (const p of mcpBackups) {
+    assert.ok(!backups.includes(p), 'never listed: ' + p);
+    assert.ok(fs.existsSync(p) && !fs.existsSync(hold + p), 'still in place after the hold step: ' + p);
+  }
   const after = mcpScan();
   assert.equal(after.status, 0, after.stderr);
   assert.match(after.stdout, /svc\tenv\.SVC_TOKEN/, 'the scan still sees the credential after /cleanup');
