@@ -1114,8 +1114,9 @@ working directory and must be an existing directory; `mhw install` refuses it wi
 no user layer. Naming a project opts in to the working method, as `--method` does: without the opt-in the
 renderer writes neither level, so the project copy would silently not be written. Project carriers are
 never skipped for an absent harness, because they are tracked files that serve every machine. `mhw update`
-and `mhw uninstall` do not take it, and `mhw install-user` refuses it with `--uninstall`, so no uninstall
-touches a project's carriers.
+and `mhw uninstall` do not take it, and `mhw install-user` refuses it with `--uninstall`, so no `mhw`
+uninstall touches a project's carriers; the renderer run by hand with `--mode=uninstall --project=DIR`
+still removes them.
 
 **The order of a move, as the owner runs it.** (1) The consumer adds the agent to its `.mhw/method/` and
 renders it with `mhw install --project=<consumer>` while the method still ships it: both copies exist,
