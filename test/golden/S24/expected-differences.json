@@ -650,5 +650,17 @@
     "head": "(?!)",
     "replace": "mhw: unknown subcommand $1 (install, update, uninstall, status, check, mcp)",
     "why": "#596 (ADR-0057): the unknown-subcommand refusal lists the six public commands of src/cli.js, in its order, and no longer an option (install --admin) as if it were a command; mcp, a public command since #483, was missing. Wording, stream and exit code are compared unchanged."
+  },
+  {
+    "case": [
+      "usage-and-refusals"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "(?<=\\n {42}once installed, every install and update keeps it current\\n)",
+    "head": "(?!)",
+    "replace": "    ./mhw install --project=DIR         also render DIR's own agents and skills (DIR/.mhw/method/) into its\n                                          Claude Code, Codex and Kiro carriers, before any user copy is removed\n",
+    "why": "#576: `mhw install` takes --project=DIR and hands it to the working method's project target, so a moved agent's project copy is written before its user copy is removed. The usage paragraph names the new option under --method. Applied on the original's side, after the entries above, so the new text is compared; every other line is compared unchanged. Steps 0 to 3 (--help, -h, help and no argument) all print it."
   }
 ]

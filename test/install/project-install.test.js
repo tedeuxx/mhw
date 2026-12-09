@@ -104,10 +104,10 @@ test('mhw install takes --project for install only, and refuses a missing direct
   fs.mkdirSync(path.join(BASE, 'rel-proj'), { recursive: true });
   const q = parse('install', ['--project=rel-proj']);
   assert.ok(!('err' in q));
-  assert.equal(projectOf(q, BASE), path.join(BASE, 'rel-proj'));
+  assert.deepEqual(projectOf(q, BASE), { project: path.join(BASE, 'rel-proj') });
   const none = parse('install', []);
   assert.ok(!('err' in none));
-  assert.equal(projectOf(none, BASE), '', 'no --project, no project');
+  assert.deepEqual(projectOf(none, BASE), { project: '' }, 'no --project, no project');
 });
 
 test('mhw install hands --project to the user layer and to its check, and names the project in the plan', () => {
