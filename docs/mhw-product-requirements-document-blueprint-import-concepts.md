@@ -52,10 +52,13 @@ of the problem each one solves, and aligned with the owner one item at a time.
 
 - **Problem:** `mhw status` reports "evidence: installed; loaded and enforced need a session canary".
   The canary is entirely manual.
-- **Target:** `mhw verify` measures each check that needs no person, one line each. For each remaining
+- **Target:** ~~`mhw verify`~~ `mhw check --verify` measures each check that needs no person, one line each. For each remaining
   item it prints the one manual step. It raises the evidence from *installed* to *loaded* only where
   the check actually measured it. It never writes the station.
 - **Owner's answer:** in.
+- *Amended 2026-12-08 ([#596](https://github.com/tedeuxx/mhw/issues/596), the owner's ruling «Dentro do check»):*
+  the command is `mhw check --verify`, so the CLI keeps six public commands; `mhw verify` is refused with a
+  line naming the option. The checks, their evidence levels and the manual steps are unchanged.
 - **Built (2026-12-05, [#429](https://github.com/tedeuxx/mhw/issues/429)):** `mhw verify` (macOS and Linux),
   *written and tested*, not installed. Its fixed list: the user layer's files, each harness's brief, deny
   floor and prompt hook. Only the Codex brief and deny floor are measured to *loaded* (`codex debug

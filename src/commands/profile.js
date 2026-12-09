@@ -1,12 +1,18 @@
-// mhw profile validate|plan|render|check (#479, S08 of #470): the Node form of global/profile/profile.py,
+// The profile compiler (#479, S08 of #470; `mhw profile validate|plan|render|check` until #596, when it left
+// the CLI, ADR-0057): the Node form of global/profile/profile.py,
 // which this slice deletes. It validates a preference profile against global/profile/profile.schema.json
 // and compiles the owner overlay (AGENTS.md, clipboard.conf, desktop-instructions.md, profile-plan.json)
 // that the installers append to every harness's user brief. It never installs into a harness.
 //
-//   mhw profile validate --source overlay/profile.json
-//   mhw profile plan     --source overlay/profile.json
-//   mhw profile render   --source overlay/profile.json --output overlay
-//   mhw profile check    --source overlay/profile.json --output overlay
+//   node src/commands/profile.js validate --source overlay/profile.json
+//   node src/commands/profile.js plan     --source overlay/profile.json
+//   node src/commands/profile.js render   --source overlay/profile.json --output overlay
+//   node src/commands/profile.js check    --source overlay/profile.json --output overlay
+//
+// mhw install-user runs `check` in process before writing any target (#596; a child `mhw profile check` until
+// then): a stale profile refuses the install (ADR-0018). Nothing in mhw runs `render`: the owner regenerates
+// with this script. Its own --help names the script (SCRIPT_PROG); the S08 golden transcripts were recorded
+// under `mhw profile`, so its parity runner passes that spelling (specFor).
 //
 // Exit 0: success; 1: generated output drift; 2: invalid input or usage; 3: I/O error or an unmanaged or
 // symlink conflict. Errors never echo profile values or unrecognized keys.
@@ -65,12 +71,16 @@ const PRIORITIES = {
   speed: 'Prioritize lower latency and subscription usage; reassess when the task requires more depth.',
 };
 
-export const DESCRIPTION = `Validate a preference profile and compile an overlay. Never install into a harness.
+/** How the script is run from a checkout (#596); after an npm install it is $(npm root -g)/mhw/src/commands/profile.js. */
+export const SCRIPT_PROG = 'node src/commands/profile.js';
 
-    mhw profile validate --source overlay/profile.json
-    mhw profile plan --source overlay/profile.json
-    mhw profile render --source overlay/profile.json --output overlay
-    mhw profile check --source overlay/profile.json --output overlay
+/** The help's description, naming the program it is printed for. @param {string} prog */
+export const descriptionFor = (prog) => `Validate a preference profile and compile an overlay. Never install into a harness.
+
+    ${prog} validate --source overlay/profile.json
+    ${prog} plan --source overlay/profile.json
+    ${prog} render --source overlay/profile.json --output overlay
+    ${prog} check --source overlay/profile.json --output overlay
 
 Node, node: modules only. Exit 0: success; 1: generated output drift;
 2: invalid input/usage; 3: I/O error or unmanaged/symlink conflict. Errors never echo
@@ -78,11 +88,14 @@ profile values or unrecognized keys. This is a closed preference vocabulary, not
 general-purpose JSON Schema validator or a confidential-content classifier.
 `;
 
-/** @type {import('../lib/argparse.js').ParserSpec} */
-export const SPEC = {
-  prog: 'mhw profile',
+/**
+ * The argument parser for one program name. @param {string} prog
+ * @returns {import('../lib/argparse.js').ParserSpec}
+ */
+export const specFor = (prog) => ({
+  prog,
   description: [],
-  raw: DESCRIPTION,
+  raw: descriptionFor(prog),
   options: [
     { dest: 'help', nargs: 0, strings: ['-h', '--help'],
       help: ['show', ' ', 'this', ' ', 'help', ' ', 'message', ' ', 'and', ' ', 'exit'] },
@@ -90,7 +103,11 @@ export const SPEC = {
     { dest: 'output', nargs: null, strings: ['--output'], help: [] },
   ],
   positionals: [{ dest: 'command', nargs: null, help: [], choices: ['validate', 'plan', 'render', 'check'] }],
-};
+});
+/** The parser of the script as it is run (#596). */
+export const SPEC = specFor(SCRIPT_PROG);
+/** Its description. */
+export const DESCRIPTION = descriptionFor(SCRIPT_PROG);
 
 export class Refuse extends Error {
   /** @param {number} code @param {string} message */
@@ -706,7 +723,7 @@ export function writeOrCheck(output, compiled, ctx, opts = {}) {
 
 /**
  * @typedef {{ cwd: string, env: Record<string, string | undefined>, platform?: string, terminal?: number,
- *   out: (s: string) => void, err: (s: string) => void }} Io
+ *   out: (s: string) => void, err: (s: string) => void, spec?: import('../lib/argparse.js').ParserSpec }} Io
  */
 
 /**
@@ -717,9 +734,10 @@ export function writeOrCheck(output, compiled, ctx, opts = {}) {
 export function run(argv, io) {
   const ctx = { cwd: io.cwd, platform: io.platform || process.platform };
   try {
-    const parsed = parse(SPEC, argv);
+    const spec = io.spec || SPEC;
+    const parsed = parse(spec, argv);
     if (parsed.kind === 'help') {
-      io.out(helpText(SPEC, terminalColumns(io.env, io.terminal)));
+      io.out(helpText(spec, terminalColumns(io.env, io.terminal)));
       return 0;
     }
     if (parsed.kind === 'error') throw new Refuse(2, 'invalid arguments; use --help');
@@ -761,6 +779,9 @@ export function run(argv, io) {
 }
 
 /**
+ * The profile compiler's own command line: no longer an mhw subcommand (#596). The owner regenerates an
+ * overlay with it, and the CI byte-for-byte check of the committed overlay runs it, as
+ * `node src/commands/profile.js` (SCRIPT_PROG).
  * @param {string[]} argv
  * @param {Record<string, string | undefined>} env
  */
@@ -773,3 +794,14 @@ export function main(argv, env) {
     terminal: process.stdout.isTTY ? process.stdout.columns : 0,
   });
 }
+
+// Run as a script (`node src/commands/profile.js check --source ... --output ...`): the CI byte-for-byte
+// check of the committed overlay and the suites' process-boundary runner, since `mhw profile` left the CLI.
+function isEntry() {
+  try {
+    return fs.realpathSync(process.argv[1] || '') === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+if (isEntry()) process.exitCode = main(process.argv.slice(2), process.env);

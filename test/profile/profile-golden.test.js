@@ -20,7 +20,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { run, compileProfile, loadProfile, plain, readText } from '../../src/commands/profile.js';
+import { run, compileProfile, loadProfile, plain, readText, specFor } from '../../src/commands/profile.js';
 import { isPyWs } from '../../src/lib/py.js';
 import { readGolden, writeGolden, UPDATE } from '../helpers/golden.js';
 import { which } from '../helpers/home.js';
@@ -167,11 +167,16 @@ class Fixture {
   }
 }
 
+/** The parser under the transcripts' program name. */
+const RECORDED_SPEC = specFor('mhw profile');
+
 /** @type {Runner} */
 const inProcess = { name: 'node', root: ROOT, run: (args, cwd, env) => {
   let out = '';
   let err = '';
-  const code = run(args, { cwd, env, out: (x) => { out += x; }, err: (x) => { err += x; } });
+  // The transcripts were recorded under the program name `mhw profile`; the script names itself
+  // `node src/commands/profile.js` since #596 (SCRIPT_PROG), so the parity run passes the recorded name.
+  const code = run(args, { cwd, env, spec: RECORDED_SPEC, out: (x) => { out += x; }, err: (x) => { err += x; } });
   return { code, stdout: out, stderr: err };
 } };
 
@@ -180,11 +185,12 @@ const spawned = (name, root, exe, pre) => ({ name, root, run: (args, cwd, env) =
   const p = spawnSync(exe, [...pre, ...args], { cwd, env, encoding: 'utf8' });
   return { code: p.status ?? 1, stdout: p.stdout, stderr: p.stderr };
 } });
-const binRunner = spawned('bin/mhw.js', ROOT, process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'profile']);
-const shRunner = spawned('./mhw', ROOT, '/bin/sh', [path.join(ROOT, 'mhw'), 'profile']);
-
-/** @param {import('./cases.js').Case} c */
-const runnersFor = (c) => (c.cli ? [inProcess, binRunner, ...(POSIX ? [shRunner] : [])] : [inProcess]);
+// `mhw profile` left the CLI at #596 (ADR-0057, the owner's ruling «Remover agora»): the bin/mhw.js and ./mhw
+// runners are gone. The script names itself in its help (`node src/commands/profile.js`), which re-wraps the
+// recorded usage lines, so the cases run in process under the recorded name; test/profile/profile.test.js
+// holds the script's own help and its process boundary.
+/** @param {import('./cases.js').Case} _c */
+const runnersFor = (_c) => [inProcess];
 /** @param {import('./cases.js').Case} c */
 const skipReason = (c) => (c.posix && !POSIX ? 'symlinks, POSIX only as the original ran them' : '');
 
@@ -247,7 +253,7 @@ test('every case has a golden transcript, every golden a case, and every expecte
   }
 });
 
-test('golden: the Node command, in process, through bin/mhw.js and ./mhw, matches the original\'s transcripts', { skip: UPDATE && 'MHW_UPDATE_GOLDEN=1' }, (t) => {
+test('golden: the Node command, in process, matches the original\'s transcripts', { skip: UPDATE && 'MHW_UPDATE_GOLDEN=1' }, (t) => {
   /** @type {string[]} */
   const diffs = [];
   for (const c of CASES) {

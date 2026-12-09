@@ -14,7 +14,7 @@ import { update } from './update.js';
 import { uninstall } from './uninstall.js';
 import { ROOT } from '../lib/package.js';
 import { wordsOf, validOverlay, OVERLAY_ENV } from './status.js';
-import { USAGE, DOC } from './usage.js';
+import { USAGE, DOC, PUBLIC_COMMANDS } from './usage.js';
 import { JOURNAL_ENV } from '../lib/journal.js';
 
 /** @typedef {import('../lib/readers/common.js').Env} Env */
@@ -88,6 +88,7 @@ export function main(argv, env, o = {}) {
   }
   if (p.command === 'update') return update(p.wanted, { verbose: p.verbose, yes: p.yes }, child, io);
   if (p.command === 'uninstall') return uninstall({ verbose: p.verbose, yes: p.yes }, child, io);
-  io.err('mhw: unknown subcommand ' + p.command + ' (install, install --admin, status, check, update, uninstall)\n');
+  // The public commands of src/cli.js, in its order (#596, ADR-0057); test/cli-surface.test.js holds the two equal.
+  io.err('mhw: unknown subcommand ' + p.command + ' (' + PUBLIC_COMMANDS.join(', ') + ')\n');
   return 2;
 }

@@ -100,7 +100,7 @@ confirmation; a failure can still leave a partial install until then.)*
 | `rite-cadence` | Rite dates read from the issue tracker by the skill | *"We should not depend on a CLI for this."* |
 | `funnel-review` | The skill's instruction; each figure cites its source | applied by principle 5 |
 | `onboard` | A method skill | applied by principle 4 |
-| `profile`, `chrome-debugging` | Inside `install`, no separate command | applied by principle 4 |
+| `profile`, `chrome-debugging` | Inside `install`, no separate command | applied by principle 4. *Amended 2026-12-08 ([#596](https://github.com/tedeuxx/mhw/issues/596), [ADR-0057](adr/0057-the-cli-only-distributes-six-public-commands.md)): ~~`install` runs both; they stay answerable as documented internals beside `install-user` and `install-admin`, off the help and outside the public interface, because `install-user` spawns them and `mhw profile render` compiles an adopter's profile.~~ Struck the same day on the owner's ruling «Remover agora» on #596: both left the dispatch and are refused by name; `mhw install-user` runs them in process (the profile's `check`, which refuses a stale profile, and the Chrome toggle); the owner compiles a profile with the script `node src/commands/profile.js`.* |
 | `install-user`, `install-admin`, ~~`install-windows`~~ | Internal, off the CLI surface | applied by principle 4. *`install-windows` struck 2026-12-06: removed by [#606](https://github.com/tedeuxx/mhw/issues/606) (ADR-0055), the owner's decision of 2026-11-23 that Windows means WSL or Git Bash; the word is refused with a line naming both.* |
 
 ## 6. Outbound and prompt checks, per harness
@@ -174,7 +174,7 @@ release that ships this document is the major (v11) that sets the new interface.
 
 - Superseding ADR-0033: no paste wrapper; terms by model judgment; fixed patterns by an installed script. *(Terms by model judgment: [ADR-0047](adr/0047-third-party-terms-judged-by-the-model.md), #589; no paste wrapper: its 2026-11-24 amendment, #590.)*
 - The delivery route on GitHub rulesets and a skill, replacing the checked merge command.
-- The CLI's scope: distribution only.
+- The CLI's scope: distribution only. *([ADR-0057](adr/0057-the-cli-only-distributes-six-public-commands.md), #596: six public commands, ~~four~~ two documented internals (`install-user`, `install-admin`); `mhw verify` became `mhw check --verify`, and `profile` and `chrome-debugging` run inside `install`, the owner's rulings on #596.)*
 - Amending ADR-0002 with the public-interface table, for the owner's ratification.
 
 ## 10. Open questions

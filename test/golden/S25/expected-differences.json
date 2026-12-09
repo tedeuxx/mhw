@@ -258,5 +258,20 @@
     "pattern": "; Codex hook trust remains an owner action in /hooks\\.",
     "replace": ".",
     "why": "#606 (lens B1 on PR #650): the RESTART REQUIRED line names the Codex /hooks trust step only when install wrote a Codex hook. In the scenarios where node is missing or not executable, the paste filter's hooks are not registered and the clause would send the owner to approve a hook that is not there. The clause is taken out of both sides wherever it appears, so the rest of the line, and every other line, is still compared; test/install/windows-git-bash.test.js holds both the absence and, as its control, the clause where a hook is written."
+  },
+  {
+    "name": "#596: the Chrome toggle runs in process, so it needs no node of its own",
+    "stream": "stdout",
+    "pattern": "SKIP    Chrome remote debugging: node 26 or later is required|SKIP    <CHROME_LOCAL_STATE>: no Chrome Local State \\(Chrome not installed or never started\\) \\(Chrome remote debugging\\)",
+    "replace": "<the Chrome remote-debugging step>",
+    "why": "#596 (ADR-0057, the owner's ruling «Remover agora»): `mhw chrome-debugging` left the CLI, and install-user runs the toggle in process (src/render/chrome-debugging.js, imported). Until then it ran as a child of MHW_NODE or node on PATH, and printed 'node 26 or later is required' when neither was found; in process it needs no node of its own, so in the scenarios where node is missing or not executable it runs and finds no Chrome Local State in the throwaway HOME. Both spellings of the step's line are folded to one placeholder on both sides; every other line, and the exit code, is still compared. test/install/install-user.test.js and test/render/chrome-debugging.test.js hold the step's own lines."
+  },
+  {
+    "name": "#596: with a node that is not node, the Chrome toggle now prints its line",
+    "case": "node-that-is-not-node",
+    "stream": "stdout",
+    "pattern": "<the Chrome remote-debugging step>\\n",
+    "replace": "",
+    "why": "#596 (ADR-0057, the owner's ruling «Remover agora»): until #596 the Chrome toggle ran as a child of MHW_NODE, here /usr/bin/true, which exits 0 and prints nothing, so the recorded transcript has no line for the step. In process it runs, finds no Chrome Local State in the throwaway HOME and prints its SKIP line. Applied after the entry above folds that line to its placeholder: the placeholder is taken out in this scenario only, so every other line, and the exit code, is still compared."
   }
 ]

@@ -566,5 +566,89 @@
     "head": "^==> An earlier install stopped part-way\\n  It started [^\\n]* and recorded \\d+ write\\(s\\) \\(journal: <HOME>/\\.local/state/personal-multi-harness-workstation-configuration/journal/\\d{8}T\\d{9}Z-\\d+\\.jsonl\\)\\.\\n  Not rolled back: a roll-back asks first, and --yes answers no question\\. `\\./mhw install` in a terminal offers it; an install that runs to the end finishes it instead\\.\\n",
     "replace": "",
     "why": "#551 (ADR-0053, amendment of 2026-12-06): the second install of this case finds the first one's run stopped part-way in the write journal (#550) and names it before its own plan. With --yes it never rolls back and says so in these three lines, then goes on exactly as workstation.py did; the roll-back itself is held by test/install/rollback.test.js."
+  },
+  {
+    "case": [
+      "usage-and-refusals"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "    \\./mhw install --method {14}also render the working method \\(method/\\); off by default until\\n {42}the plugin cutover \\(#63, #64\\), kept current once installed",
+    "head": "(?!)",
+    "replace": "    ./mhw install --method              also install the working method (method/: agents, skills, commands);\n                                          once installed, every install and update keeps it current",
+    "why": "The help rewrite of #596 (CLI v11 10/10, ADR-0057; section 4 of the CLI native baseline PRD), the owner's calls on the help: fix the --method text, because the plugin cutover it waited for is done (#130): the option installs the working method the first time, and once it is installed every install and update keeps it current. No behaviour changes. Applied on the original's side, after the entries above, so the new text is compared; every other line is compared unchanged. Steps 0 to 3 (--help, -h, help and no argument) all print it."
+  },
+  {
+    "case": [
+      "usage-and-refusals"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "(?<=    \\./mhw status --summary {14}the session-start runtime summary an agent harness relays \\(#80\\)\\n)",
+    "head": "(?!)",
+    "replace": "    ./mhw status --project=DIR          read DIR as the workspace: its .workstation-version and its own\n                                          settings (default: the git root of the current directory)\n",
+    "why": "The help rewrite of #596 (CLI v11 10/10, ADR-0057; section 4 of the CLI native baseline PRD), the owner's calls on the help: show status --project in the help. The option is unchanged (status read it before #596); the usage paragraph now names it. Applied on the original's side, after the entries above, so the new text is compared; every other line is compared unchanged. Steps 0 to 3 (--help, -h, help and no argument) all print it."
+  },
+  {
+    "case": [
+      "usage-and-refusals"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "(?<=\\n {42}#595; it was status --mcp-connect until v11\\))(?=\\n)",
+    "head": "(?!)",
+    "replace": "; on a Windows node\n                                          (Git Bash) it prints SKIP and starts nothing",
+    "why": "The help rewrite of #596 (CLI v11 10/10, ADR-0057; section 4 of the CLI native baseline PRD), the owner's calls on the help: the help must not offer mcp check where it does nothing. On a Windows node (Git Bash, ADR-0055) the connection test prints one SKIP line and starts no server (src/commands/mcp-connect.js); the help now says so. Not changed: the test itself. Applied on the original's side, after the entries above, so the new text is compared; every other line is compared unchanged. Steps 0 to 3 (--help, -h, help and no argument) all print it."
+  },
+  {
+    "case": [
+      "usage-and-refusals"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "    \\./mhw verify {24}\\(macOS and Linux\\) after an install, measure each check that needs no\\n(?: {42}[^\\n]*\\n){2} {42}check fails",
+    "head": "(?!)",
+    "replace": "    ./mhw check --verify                after an install, measure each check that needs no person, one line\n                                          each, and print the one manual step for each item it cannot measure;\n                                          it writes nothing in HOME; exit 1 when a check fails (Issue #429; it\n                                          was a command of its own until #596)",
+    "why": "The owner's ruling on #596 (2026-12-08, «Dentro do check»): the CLI keeps six public commands, so `mhw verify` (#429) is `mhw check --verify`, and the word verify is refused with a line naming the option. The usage text replaces the verify lines with the check --verify lines; \"(macOS and Linux)\" is dropped, since one route runs on every OS since #606. Never released (v10.1.1 does not carry #636), and outside the public interface ADR-0002 declares, so not a major. Applied on the original's side, after the entries above, so the new text is compared; every other line is compared unchanged. Steps 0 to 3 (--help, -h, help and no argument) all print it."
+  },
+  {
+    "case": [
+      "usage-and-refusals"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "(?<=\\n {42}no uninstall script, measured with npm 11\\.13\\.0\\))(?=\\n)",
+    "head": "(?!)",
+    "replace": "\n    Every command but mcp takes --overlay=DIR|none: the profile to install or compare (default: the\n    repository's overlay/). The MCP commands: mhw mcp render --help; mhw mcp launch is what an installed\n    MCP entry runs.",
+    "why": "The help rewrite of #596 (CLI v11 10/10, ADR-0057; section 4 of the CLI native baseline PRD), the owner's calls on the help: show --overlay in the main help, for every command but mcp, whose subcommands refuse it (lens B1 on PR #653) (only the whole text, with no argument, named it), and point at mcp render and mcp launch, the two other mcp subcommands of section 4. Two lines are added at the end of the usage paragraph. Applied on the original's side, after the entries above, so the new text is compared; every other line is compared unchanged. Steps 0 to 3 (--help, -h, help and no argument) all print it."
+  },
+  {
+    "case": [
+      "usage-and-refusals"
+    ],
+    "stream": [
+      "step3  stdout"
+    ],
+    "base": "<the installers named in the usage text>: <who decides the installers' flags> and\\nsummarises their output, it renders nothing itself\\. Version key",
+    "head": "(?!)",
+    "replace": "The public commands are install, update, uninstall, status, check and mcp (ADR-0057, #596). The\ninternals, outside that interface, are install-user and install-admin: mhw install runs them,\ndecides their flags and summarises their output; it renders nothing itself. The profile check\nand the Chrome toggle run inside install-user, with no command of their own; a profile is compiled\nwith node src/commands/profile.js render.\nVersion key",
+    "why": "#596 (ADR-0057): the whole text (no argument) names the six public commands and the two documented internals, install-user and install-admin, and says the profile check and the Chrome toggle run inside install-user and a profile is compiled with the compiler's script: on the owner's ruling «Remover agora» (#596) `mhw profile` and `mhw chrome-debugging` left the CLI (section 5 of the CLI native baseline PRD: inside install, no separate command). The rest of the paragraph is compared unchanged."
+  },
+  {
+    "case": [
+      "usage-and-refusals"
+    ],
+    "stream": [
+      "stderr"
+    ],
+    "base": "mhw: unknown subcommand ([^ \\n]+) \\(install, install --admin, status, check, update, uninstall\\)",
+    "head": "(?!)",
+    "replace": "mhw: unknown subcommand $1 (install, update, uninstall, status, check, mcp)",
+    "why": "#596 (ADR-0057): the unknown-subcommand refusal lists the six public commands of src/cli.js, in its order, and no longer an option (install --admin) as if it were a command; mcp, a public command since #483, was missing. Wording, stream and exit code are compared unchanged."
   }
 ]

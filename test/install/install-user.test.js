@@ -676,20 +676,47 @@ test('9b. a structured profile changed without regeneration is refused before wr
   const p = json(pd + '/profile.json');
   p.session_start.priority = 'speed';
   fs.writeFileSync(pd + '/profile.json', JSON.stringify(p, null, 2) + '\n');
+  const before = read(pd + '/AGENTS.md');
   const h = dir('home-profile-stale');
-  assert.equal(inst(h, ['--overlay=' + pd]).code, 1);
+  const r = inst(h, ['--overlay=' + pd]);
+  assert.equal(r.code, 1, r.out);
+  assert.ok(r.out.startsWith('DRIFT: '), r.out);
   assert.deepEqual(files(h), []);
-  const g = spawnSync(process.execPath, [MHW, 'profile', 'render', '--source', 'profile.json', '--output', '.'], { cwd: pd, encoding: 'utf8' });
+  assert.equal(read(pd + '/AGENTS.md'), before, 'install never writes the overlay (ADR-0018)');
+  // The owner regenerates with the compiler's script (`mhw profile render` until #596).
+  const g = spawnSync(process.execPath, [path.join(ROOT, 'src', 'commands', 'profile.js'), 'render', '--source', 'profile.json', '--output', '.'], { cwd: pd, encoding: 'utf8' });
   assert.equal(g.status, 0, g.stderr);
   assert.equal(inst(h, ['--overlay=' + pd]).code, 0);
   assert.ok(/** @type {string} */ (read(h + '/.claude/CLAUDE.md')).includes('Prioritize lower latency'));
-  // With no node at all the profile overlay is refused before anything is written.
+  // The check runs in process since #596: with no node on PATH and no MHW_NODE it still runs.
   const hn = dir('home-profile-no-node');
-  const r = inst(hn, ['--dry-run', '--overlay=' + pd], { PATH: '/usr/bin:/bin', MHW_NODE: undefined });
-  if (!fs.existsSync('/usr/bin/node') && !fs.existsSync('/bin/node')) {
-    assert.equal(r.code, 2, r.out);
-    assert.ok(r.out.includes('profile overlay requires node (26 or later); no target was written'));
+  const n = inst(hn, ['--dry-run', '--overlay=' + pd], { PATH: '/usr/bin:/bin', MHW_NODE: undefined });
+  assert.ok(n.out.startsWith('OK: generated overlay is current\n'), n.out.slice(0, 200));
+});
+
+test('9c. no route writes the overlay: install, check, dry run, mhw check and the admin stage (#596, ADR-0018)', { skip }, () => {
+  // A fresh overlay holding only profile.json: every route reports the missing generated files and writes none.
+  const pd = dir('profile-only');
+  fs.copyFileSync(path.join(REPO_OVERLAY, 'profile.json'), pd + '/profile.json');
+  const only = () => fs.readdirSync(pd).sort();
+  for (const args of [[], ['--check'], ['--dry-run']]) {
+    const r = inst(dir('home-profile-only'), [...args, '--overlay=' + pd]);
+    assert.equal(r.code, 1, args.join(' ') + ': ' + r.out);
+    assert.match(r.out, /DRIFT: AGENTS\.md/, args.join(' '));
+    assert.deepEqual(only(), ['profile.json'], 'install-user ' + args.join(' '));
   }
+  const root = dir('admin-root-profile-only');
+  /** @type {Record<string, string>} */
+  const env = { PATH: harnessPath(), HOME: dir('home-profile-only-check'), SHELL: '/bin/zsh', LANG: 'C', TMPDIR: dir('tmp'),
+    WORKSTATION_MANAGED_ROOT: root };
+  const c = spawnSync(process.execPath, [MHW, 'check', '--overlay=' + pd], { env, encoding: 'utf8', timeout: 120000 });
+  assert.notEqual(c.status, 0, c.stdout + c.stderr);
+  assert.deepEqual(only(), ['profile.json'], 'mhw check');
+  // The admin layer's stage runs install-user in install mode on a throwaway HOME: it refuses too.
+  const a = spawnSync(process.execPath, [MHW, 'install-admin', '--check', '--root=' + root], { env: { ...env, WORKSTATION_OVERLAY: pd }, encoding: 'utf8', timeout: 120000 });
+  assert.equal(a.status, 2, a.stdout + a.stderr);
+  assert.match(a.stdout + a.stderr, /REFUSE  mhw install-user could not render the hook files/, 'the stage was reached');
+  assert.deepEqual(only(), ['profile.json'], 'install-admin --check: ' + a.stdout + a.stderr);
 });
 
 test('10. a permissions section of the wrong shape is refused and left untouched', { skip }, () => {

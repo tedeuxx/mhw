@@ -1,4 +1,5 @@
-// mhw verify (#429): in a throwaway HOME with the user layer installed, verify prints one line per check of
+// mhw check --verify (#429; `mhw verify` until #596): in a throwaway HOME with the user layer installed, it
+// prints one line per check of
 // its fixed list, a MANUAL line for each item it cannot measure, and writes nothing in HOME. Codex is a
 // stand-in (CI runners have no claude, codex or kiro): a node script that answers `execpolicy check --rules`
 // from the rules file it is given and `debug prompt-input` from $CODEX_HOME/AGENTS.md, and that writes into
@@ -95,7 +96,7 @@ function installOnce() {
 test('after an install: one line per check, codex measured to loaded, the rest manual, and HOME unchanged', { skip }, () => {
   installOnce();
   const before = snapshot(h.home);
-  const r = mhw(['verify'], { PATH: stubDir + ':' + BASE_PATH });
+  const r = mhw(['check', '--verify'], { PATH: stubDir + ':' + BASE_PATH });
   const after = snapshot(h.home);
   assert.deepEqual(after, before, 'verify changed HOME');
   assert.equal(r.code, 0, r.out + r.err);
@@ -121,7 +122,7 @@ test('after an install: one line per check, codex measured to loaded, the rest m
 test('not measured: without codex on PATH nothing rises to loaded, and each codex item prints its manual step', { skip }, () => {
   installOnce();
   const before = snapshot(h.home);
-  const r = mhw(['verify']);
+  const r = mhw(['check', '--verify']);
   assert.deepEqual(snapshot(h.home), before, 'verify changed HOME');
   assert.equal(r.code, 0, r.out + r.err);
   assert.doesNotMatch(r.out, /evidence: loaded/);
@@ -133,7 +134,7 @@ test('not measured: without codex on PATH nothing rises to loaded, and each code
 
 test('not measured: a codex that forbids everything fails the calibration and stays below loaded', { skip }, () => {
   installOnce();
-  const r = mhw(['verify'], { PATH: stubDir + ':' + BASE_PATH, STUB_FORBID_ALL: '1' });
+  const r = mhw(['check', '--verify'], { PATH: stubDir + ':' + BASE_PATH, STUB_FORBID_ALL: '1' });
   assert.match(checkLine(r.out, 'deny floor codex'), /not measured: the calibration with an empty rules file was forbidden \(evidence: installed\)$/);
   assert.ok(manualLine(r.out, 'deny floor codex'));
 });
@@ -152,7 +153,7 @@ test('a codex that does not forbid the probe, and a prompt hook that blocks noth
     fs.writeFileSync(fake, 'process.stdin.resume();\n');
     const real = path.join(h.home, '.local', 'share', NAME, 'pattern-check', 'src', 'hooks', 'pattern-check.js');
     fs.writeFileSync(settingsPath, keepSettings.toString('utf8').split(real).join(fake));
-    const r = mhw(['verify'], { PATH: stubDir + ':' + BASE_PATH });
+    const r = mhw(['check', '--verify'], { PATH: stubDir + ':' + BASE_PATH });
     assert.equal(r.code, 1, r.out);
     assert.match(checkLine(r.out, 'deny floor codex'), /FAIL: codex execpolicy does not forbid `sudo -n true`.*\(evidence: none\)$/);
     assert.match(checkLine(r.out, 'prompt hook claude'), /FAIL: the installed command did not block a test credential \(evidence: none\)$/);
@@ -165,19 +166,32 @@ test('a codex that does not forbid the probe, and a prompt hook that blocks noth
 
 test('a codex whose prompt input lacks the installed brief fails the brief check', { skip }, () => {
   installOnce();
-  const r = mhw(['verify'], { PATH: stubDir + ':' + BASE_PATH, STUB_DROP_AGENTS: '1' });
+  const r = mhw(['check', '--verify'], { PATH: stubDir + ':' + BASE_PATH, STUB_DROP_AGENTS: '1' });
   assert.equal(r.code, 1, r.out);
   assert.match(checkLine(r.out, 'brief codex'), /FAIL: codex debug prompt-input does not include the installed AGENTS\.md \(evidence: installed\)$/);
   assert.ok(manualLine(r.out, 'brief codex'));
 });
 
-test('verify takes --overlay only', { skip }, () => {
-  const r = mhw(['verify', '--now']);
+test('check --verify takes --overlay only; the word verify is refused with the route (#596)', { skip }, () => {
+  const r = mhw(['check', '--verify', '--now']);
   assert.equal(r.code, 2);
-  assert.match(r.err, /unknown argument for verify: --now/);
-  const o = mhw(['verify', '--overlay=' + path.join(h.dir, 'no-such-dir')]);
+  assert.equal(r.err, 'mhw: unknown argument for check: --now\n');
+  for (const extra of ['--prerequisites', '--project=.']) {
+    const c = mhw(['check', '--verify', extra]);
+    assert.equal(c.code, 2, extra);
+    assert.equal(c.err, 'mhw: check --verify takes --overlay only\n', extra);
+    assert.equal(c.out, '', extra + ': nothing ran');
+  }
+  const o = mhw(['check', '--verify', '--overlay=' + path.join(h.dir, 'no-such-dir')]);
   assert.equal(o.code, 2);
   assert.match(o.err, /--overlay takes/);
+  // `mhw verify` (#429) left the CLI at #596: refused by name, nothing measured.
+  for (const args of [['verify'], ['verify', '--overlay=none']]) {
+    const v = mhw(args);
+    assert.equal(v.code, 2, args.join(' '));
+    assert.equal(v.err, 'mhw: verify is now an option of check (#596): run `mhw check --verify`\n');
+    assert.equal(v.out, '');
+  }
 });
 
 test('render: a MANUAL line only below loaded; exit 1 only for a measured failure', () => {

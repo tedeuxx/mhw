@@ -337,8 +337,11 @@ be on by default: *"eu nao quero ter que lembrar de ativar o cdp"*.
   on the default user data directory since Chrome 136, and the `RemoteDebuggingAllowed` policy can only
   forbid remote debugging. ~~`mhw install` does not write it~~ *(owner's decision on
   [#224](https://github.com/tedeuxx/mhw/issues/224), the same day: "mhw edita o Local State")*
-  `mhw install` sets it, through ~~`global/chrome_debugging.py`~~ `mhw chrome-debugging`
-  (`src/render/chrome-debugging.js`; moved to Node by #480, same output and written file):
+  `mhw install` sets it, through ~~`global/chrome_debugging.py`~~ ~~`mhw chrome-debugging`~~
+  `src/render/chrome-debugging.js` (moved to Node by #480, same output and written file; *amended
+  2026-12-08, [#596](https://github.com/tedeuxx/mhw/issues/596),
+  [ADR-0057](0057-the-cli-only-distributes-six-public-commands.md): `mhw chrome-debugging` left the CLI,
+  and `mhw install-user` runs the module in process, with the same lines and written file*):
   - only while Chrome is not running; if it runs, the step prints one SKIP line and writes nothing;
   - only that key: a JSON round-trip that keeps every other field and the file's mode, written to a
     temporary file in Chrome's own directory and renamed over the original;

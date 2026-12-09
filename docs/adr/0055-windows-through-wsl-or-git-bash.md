@@ -107,6 +107,14 @@ removed (ADR-0035's 2026-10-18 amendment).
 - [ADR-0053](0053-install-records-every-write-in-a-journal.md): Windows is no longer "never reached"; under
   Git Bash `mhw install` is the journaled install.
 
+## Amendment 2026-12-08: `verify` is `check --verify` ([#596](https://github.com/tedeuxx/mhw/issues/596))
+
+The owner ruled on #596 that the CLI keeps six public commands
+([ADR-0057](0057-the-cli-only-distributes-six-public-commands.md)), so `mhw verify` became
+`mhw check --verify`. Where this record names `verify` as a command the windows CI job runs (Decision
+outcome, Consequences), read `check --verify --overlay=none`: the job runs that, and asserts the same one
+`prompt hooks` line. Nothing else in this record changes.
+
 ## Links
 
 - [#606](https://github.com/tedeuxx/mhw/issues/606), the owner's decision of 2026-11-23 on it.

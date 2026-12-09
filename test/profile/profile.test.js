@@ -9,7 +9,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import {
   run, readJson, validate, pyEq, loadProfile, plain, plan, compileProfile, writeOrCheck, isManaged, confinedPath,
-  readText, Refuse, MANAGED, MAX_BYTES, SPEC,
+  readText, Refuse, MANAGED, MAX_BYTES, SPEC, specFor, SCRIPT_PROG,
 } from '../../src/commands/profile.js';
 import { helpText, usageText, parse } from '../../src/lib/argparse.js';
 import { PyFloat } from '../../src/lib/py.js';
@@ -322,56 +322,56 @@ test('pyEq is Python ==: numbers across int, float and bool; deep containers wit
 });
 
 test('the help is argparse\'s: required option unbracketed, choices as the metavar, unhelped actions unpadded', () => {
-  const h = helpText(SPEC, 80);
+  // Under the spelling the S08 transcripts were recorded with (`mhw profile`, until #596), so the wrap widths
+  // are the recorded ones; SPEC itself names the script (SCRIPT_PROG).
+  const h = helpText(specFor('mhw profile'), 80);
   assert.ok(h.startsWith('usage: mhw profile [-h] --source SOURCE [--output OUTPUT]\n                   {validate,plan,render,check}\n\nValidate'));
   assert.ok(h.includes('\npositional arguments:\n  {validate,plan,render,check}\n\noptions:\n  -h, --help            show this help message and exit\n  --source SOURCE\n  --output OUTPUT\n'));
-  assert.equal(usageText(SPEC, 200), 'usage: mhw profile [-h] --source SOURCE [--output OUTPUT] {validate,plan,render,check}\n');
+  assert.equal(usageText(specFor('mhw profile'), 200), 'usage: mhw profile [-h] --source SOURCE [--output OUTPUT] {validate,plan,render,check}\n');
+  assert.equal(usageText(SPEC, 200), 'usage: node src/commands/profile.js [-h] --source SOURCE [--output OUTPUT] {validate,plan,render,check}\n');
   assert.deepEqual(parse(SPEC, ['bogus', '-h']), { kind: 'error', message: "argument command: invalid choice: 'bogus' (choose from validate, plan, render, check)" });
   assert.deepEqual(parse(SPEC, ['-h', 'bogus']), { kind: 'help' });
   assert.deepEqual(parse(SPEC, ['plan']), { kind: 'error', message: 'the following arguments are required: --source' });
   assert.deepEqual(parse(SPEC, []), { kind: 'error', message: 'the following arguments are required: command, --source' });
 });
 
-test('./mhw and bin/mhw.js route profile to Node', () => {
+test('the compiler is no mhw subcommand since #596; it runs as a script and mhw refuses the word', () => {
   const dir = workdir();
+  const viaScript = spawnSync(process.execPath, [path.join(ROOT, 'src', 'commands', 'profile.js'), 'validate', '--source', 'profile.json'], { cwd: dir, encoding: 'utf8' });
+  assert.equal(viaScript.status, 0, viaScript.stderr);
+  assert.equal(viaScript.stdout, 'OK: valid preference profile; no installation or permission grant\n');
   const viaBin = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'profile', 'validate', '--source', 'profile.json'], { cwd: dir, encoding: 'utf8' });
-  assert.equal(viaBin.status, 0, viaBin.stderr);
-  assert.equal(viaBin.stdout, 'OK: valid preference profile; no installation or permission grant\n');
-  if (POSIX) {
-    const viaSh = spawnSync(path.join(ROOT, 'mhw'), ['profile', '--help'], { cwd: dir, encoding: 'utf8' });
-    assert.equal(viaSh.status, 0, viaSh.stderr);
-    assert.ok(viaSh.stdout.startsWith('usage: mhw profile '));
-  }
+  assert.equal(viaBin.status, 2);
+  assert.match(viaBin.stderr, /^mhw: profile runs inside `mhw install` \(#596\)/);
+  assert.equal(viaBin.stdout, '');
 });
 
-test('install.sh with no node reachable refuses a profile overlay before writing anything', { skip: !POSIX && 'install.sh is POSIX' }, (t) => {
-  if (fs.existsSync('/usr/bin/node') || fs.existsSync('/bin/node')) {
-    t.skip('a node in /usr/bin or /bin is on the reduced PATH');
-    return;
-  }
-  for (const MHW_NODE of [undefined, 'relative/node']) {
+test('the script\'s own --help names the script, never the refused `mhw profile` (#596)', () => {
+  const dir = workdir();
+  const p = spawnSync(process.execPath, [path.join(ROOT, 'src', 'commands', 'profile.js'), '--help'], { cwd: dir, encoding: 'utf8', env: { ...process.env, COLUMNS: '120' } });
+  assert.equal(p.status, 0, p.stderr);
+  assert.ok(p.stdout.startsWith('usage: ' + SCRIPT_PROG + ' '), p.stdout.slice(0, 120));
+  for (const c of ['validate', 'plan', 'render', 'check']) assert.ok(p.stdout.includes('    ' + SCRIPT_PROG + ' ' + c + ' --source '), c);
+  assert.doesNotMatch(p.stdout, /mhw profile/);
+  assert.equal(SCRIPT_PROG, 'node src/commands/profile.js');
+});
+
+// Until #596 the installer ran `mhw profile check` as a child of MHW_NODE or node on PATH, and refused a profile
+// overlay when neither was found. It runs the step in process now, so no node lookup gates it.
+test('install-user checks the profile in process, whatever node MHW_NODE or PATH names (#596)', { skip: !POSIX && 'install-user is POSIX here' }, () => {
+  const bin = base();
+  const fake = path.join(bin, 'fake-node');
+  fs.writeFileSync(fake, '#!/bin/sh\necho "fake node: $*" >&2\nexit 1\n', { mode: 0o755 });
+  for (const MHW_NODE of [undefined, 'relative/node', fake]) {
     const home = base();
     /** @type {Record<string, string>} */
     const env = { HOME: home, PATH: '/usr/bin:/bin' };
     if (MHW_NODE) env.MHW_NODE = MHW_NODE;
     const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', '--dry-run'], { env, encoding: 'utf8' });
-    assert.equal(p.status, 2, p.stderr);
-    assert.equal(p.stderr, 'profile overlay requires node (26 or later); no target was written\n');
-    assert.deepEqual(fs.readdirSync(home), []);
+    assert.ok(p.stdout.startsWith('OK: generated overlay is current\n'), String(MHW_NODE) + ': ' + p.stdout.slice(0, 200));
+    assert.doesNotMatch(p.stderr, /profile (check|render)|profile overlay requires node/, String(MHW_NODE));
+    assert.deepEqual(fs.readdirSync(home), [], 'a dry run writes nothing');
   }
-});
-
-test('install.sh runs the check with the node MHW_NODE names, by absolute path', { skip: !POSIX && 'install.sh is POSIX' }, () => {
-  const home = base();
-  const bin = base();
-  // A node that records it ran and then exits 1, so install stops right after the profile check.
-  const fake = path.join(bin, 'fake-node');
-  fs.writeFileSync(fake, '#!/bin/sh\necho "fake node: $*" >&2\nexit 1\n', { mode: 0o755 });
-  const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', '--dry-run'],
-    { env: { HOME: home, PATH: '/usr/bin:/bin', MHW_NODE: fake }, encoding: 'utf8' });
-  assert.equal(p.status, 1, p.stderr);
-  assert.equal(p.stderr, 'fake node: ' + ROOT + '/global/../bin/mhw.js profile check --source profile.json --output .\n');
-  assert.deepEqual(fs.readdirSync(home), []);
 });
 
 test('the committed overlay is current: check exits 0 and writes nothing', () => {
