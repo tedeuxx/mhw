@@ -15,6 +15,8 @@ export const USAGE = [
   '    ./mhw install --admin               the admin layer only',
   '    ./mhw install --method              also install the working method (method/: agents, skills, commands);',
   '                                          once installed, every install and update keeps it current',
+  '    ./mhw install --project=DIR         also render DIR\'s own agents and skills (DIR/.mhw/method/) into its',
+  '                                          Claude Code, Codex and Kiro carriers, before any user copy is removed',
   '    ./mhw status [--verbose]            what is installed, which layers and protections, the version key',
   '    ./mhw status --summary              the session-start runtime summary an agent harness relays (#80)',
   '    ./mhw status --project=DIR          read DIR as the workspace: its .workstation-version and its own',
