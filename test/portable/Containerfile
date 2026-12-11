@@ -20,7 +20,7 @@ ARG NODE_SHA256_X64=5c063e46bab0fbc1c17cc445d7ff129cbdcd0471be6ed83b6ab864f8143b
 
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-      ca-certificates curl xz-utils git jq python3 zsh ruby procps diffutils tar coreutils findutils \
+      ca-certificates curl xz-utils libatomic1 git jq python3 zsh ruby procps diffutils tar coreutils findutils \
  && rm -rf /var/lib/apt/lists/*
 
 RUN set -eu; \
