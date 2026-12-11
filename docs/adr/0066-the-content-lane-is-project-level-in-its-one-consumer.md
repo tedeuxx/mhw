@@ -63,7 +63,9 @@ Option 1.
   and each routing site (the review route row, the `content` rows of the states and estimator tables, the
   closing-rite order, the rite record's `funnel-review` line, the funnel candidates at planning, the
   interview at `content` intake, `scrum-master`'s stages, `developer`'s routing) says *"where the project
-  carries a content lane"*. The owner-read sentence keeps two method copies (`orchestration`,
+  carries a content lane"*. The note states the predicate once: a project carries the lane when its own
+  `.mhw/method/` carries these files; a user-level copy still `HELD` from an older install does not count.
+  The owner-read sentence keeps two method copies (`orchestration`,
   `product-lead`); the consumer's `content-publishing` carries the third.
 - **The install order** is `mhw install --project=<consumer>` before the release carrying this record is
   installed. The renderer enforces the harmless half: `MOVED_TO_PROJECT` in `src/render/method.js` names
@@ -73,9 +75,14 @@ Option 1.
   project; an install drops a recorded project that no longer carries one. A user-level uninstall removes
   every user copy, held or not, and both records, so it leaves no half state; a project's carriers are
   the project's and stay.
+- **The project requirements document** is amended in place: its section 6 rows for the two agents and
+  `published-voice` read *project (consumer)* instead of *user*, `shell` no longer lists the two agents
+  among its consumers, and section 9's sentence that the lane lives at user level is struck
+  ([`docs/mhw-product-requirements-document-project.md`](../mhw-product-requirements-document-project.md)).
 - `test/render/method-content-lane.test.js` holds both halves: the six are absent from `method/` and from a
-  fresh render, the note is in every naming file, the routing sites carry the condition, and the four
-  orders (release first, project first, a missing carrier, uninstall) behave as above.
+  fresh render, the note is in every naming file, the routing sites carry the condition, and the six
+  cases (release first, project first, a missing carrier, a project carrier symlinked to the user carrier,
+  a deleted project, uninstall) behave as above.
 
 ## Consequences
 
@@ -88,6 +95,11 @@ Option 1.
 - Bad: the lane is now the consumer's to keep current. Nothing compares its copy with the text the method
   last shipped, and a later method change that touches the lane's rules (the states table, criterion 10)
   has no test reading the consumer's side.
+- Bad: the plugin mirror `tedeuxx/tadeumendonca-skills`, regenerated weekly from `method/`, drops the six
+  on its next regeneration. A session that runs the lane through that plugin rather than through the
+  consumer's project carriers loses it there, and nothing holds a copy the way the renderer does.
+- Bad: content work started from a session outside the consumer no longer finds `content-writer` or its
+  skills; that was the reason the requirements document gave for the user level, and it is the trade.
 - Bad: Kiro project-level skills are **not measured** (CLI 3.5.0 needs a login, #662); a Kiro agent
   reaches a project skill only as a `skill://` resource, read from binary strings. The per-harness canary
   in the consumer is the owner's after the release candidate.
@@ -102,6 +114,7 @@ Option 1.
 - [#577](https://github.com/tedeuxx/mhw/issues/577), [#571](https://github.com/tedeuxx/mhw/issues/571)
   and its [audit](https://github.com/tedeuxx/mhw/issues/571#issuecomment-7103806097),
   [#576](https://github.com/tedeuxx/mhw/issues/576) and PR [#662](https://github.com/tedeuxx/mhw/pull/662)
+- [Project requirements document, sections 6 and 9](../mhw-product-requirements-document-project.md)
 - [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md) (the project target and
   its install-order residual), [ADR-0065](0065-product-lead-keeps-the-method-core-and-a-consumer-carries-its-market-side.md)
   (the files it named as owed to #577)

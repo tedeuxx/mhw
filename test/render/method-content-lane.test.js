@@ -18,8 +18,9 @@ const MOVED = [...AGENTS, ...SKILLS];
 const NAMES = new RegExp('(' + MOVED.join('|') + ')');
 const NOTE = flatten('**The content lane is project-level (mhw#577).** `content-writer`, `content-reviewer`, `published-voice`, '
   + '`content-publishing`, `positioning-sync` and `funnel-review` are not shipped by the method. A project that carries the lane '
-  + 'renders them from its own `.mhw/method/` with `mhw install --project=<dir>`. Where the project carries no content lane, none '
-  + 'of them exists: do not dispatch or load one, and say so.');
+  + 'renders them from its own `.mhw/method/` with `mhw install --project=<dir>`. **A project carries the content lane when its '
+  + 'own `.mhw/method/` carries these files**; a user-level copy still `HELD` from an older install does not count. Where the '
+  + 'project carries no content lane, none of them exists: do not dispatch or load one, and say so.');
 const CONDITION = 'where the project carries a content lane';
 const rel = (/** @type {string} */ f) => path.relative(SOURCE, f).split(path.sep).join('/');
 
@@ -183,6 +184,40 @@ describe('the install order of a moved name (#577, criterion 3)', () => {
     assert.equal(r.code, 0, r.out);
     const left = movedUserFiles(h).map((f) => path.relative(h.root, f).split(path.sep)[0]);
     assert.deepEqual([...new Set(left)], ['.kiro'], r.out);
+  });
+
+  test('a project carrier that is the user carrier is not a project copy: its user copies stay HELD', { skip: process.platform === 'win32' && 'symlinks need privilege on Windows' }, () => {
+    // A project .claude symlinked to ~/.claude: the counterpart path resolves to the user copy itself, which
+    // carries the user tag, not the project's. Counting it as placed would remove the only copy (mhw#577, A1).
+    const h = methodHome();
+    const dir = consumer();
+    const env = trusting(dir);
+    assert.equal(h.run(['--mode=install', '--source=' + oldSource()], { env }).code, 0);
+    assert.equal(h.run(['--mode=install', '--project=' + dir], { env }).code, 0);
+    assert.equal(h.run(['--mode=install', '--source=' + oldSource()], { env }).code, 0);
+    fs.rmSync(path.join(dir, '.claude'), { recursive: true });
+    fs.symlinkSync(path.join(h.root, '.claude'), path.join(dir, '.claude'));
+    const r = h.run(['--mode=install'], { env });
+    assert.equal(r.code, 0, r.out);
+    const left = movedUserFiles(h).filter((f) => !f.startsWith(dir + path.sep));
+    assert.deepEqual([...new Set(left.map((f) => path.relative(h.root, f).split(path.sep)[0]))], ['.claude'], r.out);
+    assert.equal(left.length, AGENTS.length + SKILLS.length, r.out);
+  });
+
+  test('a recorded project whose carriers no longer carry a moved name leaves the record', () => {
+    const h = methodHome();
+    const dir = consumer();
+    const env = trusting(dir);
+    assert.equal(h.run(['--mode=install', '--source=' + oldSource()], { env }).code, 0);
+    assert.equal(h.run(['--mode=install', '--project=' + dir], { env }).code, 0);
+    const record = path.join(h.root, '.local', 'share', 'personal-multi-harness-workstation-configuration', 'method', 'project-moves.json');
+    assert.deepEqual(JSON.parse(read(record)), { projects: [dir] });
+    // The project is deleted: no project carrier holds a moved name any more.
+    fs.rmSync(dir, { recursive: true });
+    const r = h.run(['--mode=install'], { env });
+    assert.equal(r.code, 0, r.out);
+    assert.ok(!fs.existsSync(record), 'the record still names a project that carries no moved name\n' + r.out);
+    assert.match(r.out, /MOVES {3}.*no project carries a moved agent or skill/);
   });
 
   test('a user-level uninstall leaves no copy of the lane and no record (no half state)', () => {

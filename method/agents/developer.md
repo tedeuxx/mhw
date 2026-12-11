@@ -197,8 +197,10 @@ not mention is a finding. Stated plainly because it is a real loss, not a wash.
 
 **The content lane is project-level (mhw#577).** `content-writer`, `content-reviewer`, `published-voice`,
 `content-publishing`, `positioning-sync` and `funnel-review` are not shipped by the method. A project that
-carries the lane renders them from its own `.mhw/method/` with `mhw install --project=<dir>`. Where the
-project carries no content lane, none of them exists: do not dispatch or load one, and say so.
+carries the lane renders them from its own `.mhw/method/` with `mhw install --project=<dir>`. **A project
+carries the content lane when its own `.mhw/method/` carries these files**; a user-level copy still `HELD`
+from an older install does not count. Where the project carries no content lane, none of them exists: do
+not dispatch or load one, and say so.
 
 - **You do not build `content`-typed Issues.** That is `content-writer`'s, where the project carries a
   content lane (#187, named `writer` until #317; project-level since mhw#577) — a second, content-scoped builder in your own tier, added because a `content` Issue had no

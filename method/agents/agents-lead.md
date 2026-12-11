@@ -247,8 +247,10 @@ rather than inferring, and say when you did.
 
 **The content lane is project-level (mhw#577).** `content-writer`, `content-reviewer`, `published-voice`,
 `content-publishing`, `positioning-sync` and `funnel-review` are not shipped by the method. A project that
-carries the lane renders them from its own `.mhw/method/` with `mhw install --project=<dir>`. Where the
-project carries no content lane, none of them exists: do not dispatch or load one, and say so.
+carries the lane renders them from its own `.mhw/method/` with `mhw install --project=<dir>`. **A project
+carries the content lane when its own `.mhw/method/` carries these files**; a user-level copy still `HELD`
+from an older install does not count. Where the project carries no content lane, none of them exists: do
+not dispatch or load one, and say so.
 
 - **Do not open Issues.** Findings go to the owner in the answer. A pre-implementation critic that files
   its own scenarios converts one decision into a queue — see `/agents-configuration`, *Review does not

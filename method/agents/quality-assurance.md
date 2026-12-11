@@ -275,8 +275,10 @@ is objective — verify each with **evidence** (a command's real output, a line 
 
 **The content lane is project-level (mhw#577).** `content-writer`, `content-reviewer`, `published-voice`,
 `content-publishing`, `positioning-sync` and `funnel-review` are not shipped by the method. A project that
-carries the lane renders them from its own `.mhw/method/` with `mhw install --project=<dir>`. Where the
-project carries no content lane, none of them exists: do not dispatch or load one, and say so.
+carries the lane renders them from its own `.mhw/method/` with `mhw install --project=<dir>`. **A project
+carries the content lane when its own `.mhw/method/` carries these files**; a user-level copy still `HELD`
+from an older install does not count. Where the project carries no content lane, none of them exists: do
+not dispatch or load one, and say so.
 
 **`content-writer` (#187, named `writer` until #317), where the project carries a content lane, merges
 through you the same gate as `developer` — its diff is prose, not code, and that changes which DoD criteria apply, not whether the gate runs.**

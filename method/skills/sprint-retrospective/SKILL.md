@@ -123,8 +123,10 @@ finds them and appends nothing.
 
 **The content lane is project-level (mhw#577).** `content-writer`, `content-reviewer`, `published-voice`,
 `content-publishing`, `positioning-sync` and `funnel-review` are not shipped by the method. A project that
-carries the lane renders them from its own `.mhw/method/` with `mhw install --project=<dir>`. Where the
-project carries no content lane, none of them exists: do not dispatch or load one, and say so.
+carries the lane renders them from its own `.mhw/method/` with `mhw install --project=<dir>`. **A project
+carries the content lane when its own `.mhw/method/` carries these files**; a user-level copy still `HELD`
+from an older install does not count. Where the project carries no content lane, none of them exists: do
+not dispatch or load one, and say so.
 
 **So this section applies only where the project carries a content lane.** Elsewhere there is no
 `/funnel-review` to run: skip it, say so in the report, and start step 1.
@@ -505,13 +507,14 @@ asks for one.~~ *(Struck 2026-11-01, #131: Step 6 now asks for one composition.)
 composition: it runs after every per-persona file has landed, so no consulted persona reads it, and it
 adds no findings of its own.**
 
-**A comment was NOT chosen, and four of the eight personas are why.** `permission-guard.sh` rule 5e
+**A comment was NOT chosen, and ~~four of the eight~~ two of the six method personas are why** (four of
+the eight until mhw#577 moved `content-writer` and `content-reviewer` to project level). `permission-guard.sh` rule 5e
 allowlists `gh pr comment` / `gh issue comment` / `gh issue create` to the orchestrator, `developer`,
-`tech-lead`, `agents-lead` and `quality-assurance`, and **denies `product-lead`, `content-writer` and
-`content-reviewer` by name — and `scrum-master` by name too (#375), for its own reason: it ~~holds
+`tech-lead`, `agents-lead` and `quality-assurance`, and **denies `product-lead`, and where the project
+carries a content lane its `content-writer` and `content-reviewer`, by name — and `scrum-master` by name too (#375), for its own reason: it ~~holds
 no `Bash` at all~~ holds a `Bash` it may use only to read (#437), so posting is outside its brief.** The
-criterion is *every persona not on rule 5e's allowlist*, and the count follows from it: **four of the
-eight cannot post their own answer at all**, and relaying them through the orchestrator reintroduces
+criterion is *every persona not on rule 5e's allowlist*, and the count follows from it: **~~four of the
+eight~~ two of the six (four of eight where the project carries a content lane) cannot post their own answer at all**, and relaying them through the orchestrator reintroduces
 exactly the aggregation this rite exists to avoid. A file lands in a diff he already reads, goes through the gate
 like any other change, and is the route rule 5e's own deny text points the denied personas at.
 
