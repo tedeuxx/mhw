@@ -44,6 +44,12 @@ guard that once checked the option count was removed (Issue #60). See
 owner words in the profile's language (Brazilian Portuguese only; an English profile gets no line),
 so a session outside this repository reads them ([#431](https://github.com/tedeuxx/mhw/issues/431)).
 
+`conversation.working_style=candid` optionally adds one line of working preferences: an informal
+register with technical terms kept in English, no flattery and no closing recap, a differing
+perspective argued and then committed to once the owner decides, and prose unless the content is a
+genuine list ([#565](https://github.com/tedeuxx/mhw/issues/565)). It is an instruction on every
+harness; nothing checks it.
+
 `desktop.notifications=essential` optionally adds the owner's low-interruption notification intent.
 The compiler distributes instructions, not GUI toggles. The reference Claude account block and its
 permission-request notification switch were applied through the native UI; Codex notification UI

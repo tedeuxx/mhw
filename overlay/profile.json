@@ -6,7 +6,8 @@
     "decision_tone": "executive-concise",
     "cadence": "paced",
     "context_discipline": "minimum-sufficient",
-    "owner_words": "localized"
+    "owner_words": "localized",
+    "working_style": "candid"
   },
   "interaction": {
     "max_question_chars": 280,

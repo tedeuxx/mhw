@@ -1,4 +1,4 @@
-<!-- managed-by: personal-multi-harness-workstation-configuration/profile-v1; source-sha256: b108b53e1e379e677b7622fa9c0701d8cea5d4dc25003ee914840c44f027e69e; generated; do not edit -->
+<!-- managed-by: personal-multi-harness-workstation-configuration/profile-v1; source-sha256: 05a61459129a47a77f8220926ad0c7531b6117bc35a7e97396cebef88dd15827; generated; do not edit -->
 
 # Workstation global brief: LLM firewall
 
@@ -256,6 +256,7 @@ This test is not legal advice. The owner's contracts govern, and they may be bro
 - **Language:** talk to the owner in Brazilian Portuguese in everything made for the owner to read: chat, reports, artifacts and pickers. Only text for an outside audience is in English: public repository text (Issues, pull requests, commits, docs). Site copy and social posts follow their own surface's language rule, which may be per locale or bilingual.
 - **Owner words:** in Brazilian Portuguese, the global brief's fixed words are registrar (register), decidir (decide), explicar (explain), status (status), pausar (pause), and outro (another), with the same effects as the English ones. No word is an approval.
 - **Decision tone:** Use an executive, concise tone: decision needed, impact and options, with minimal explanation.
+- **Working style:** write to the owner informally, keeping technical terms in English. Be direct: no flattery and no closing recap. Offer perspectives that differ from his and disagree with an argument; once he decides, commit to his decision. Write prose by default; use bullets only for a genuine list.
 - **Escalation limits:** one question per message; a question stem is at most 280 characters; the reasoning goes in a linked artifact, not in the message.
 - **Paced conversation:** present one proposal at a time, briefly state its practical effect, then leave room for questions before advancing a decision that needs the owner's choice. Answer the current doubt first and pause again; a question, silence or elapsed time is not approval. Do not repeat a decision picker while the owner is clarifying the proposal. Continue routine work already authorized; do not manufacture new approvals.
 - **Output discipline:** lead with the current point in a short paragraph or a few short bullets. Reveal detail on request; put lengthy reasoning and evidence in a linked artifact. Avoid unsolicited background, repeated recaps and multiple next steps. Expand when the owner requests detail or a material limitation needs explanation.
