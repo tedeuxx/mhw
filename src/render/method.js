@@ -1174,10 +1174,11 @@ export function run(argv, opts = {}) {
         say('REMOVED ' + file);
       }
     }
-    const record = holdsFile(ctx);
-    if (lexists(record)) {
-      fs.unlinkSync(record);
-      say('REMOVED ' + record);
+    for (const record of [holdsFile(ctx), movesFile(ctx)]) {
+      if (lexists(record)) {
+        fs.unlinkSync(record);
+        say('REMOVED ' + record);
+      }
     }
     return st.status;
   }
@@ -1282,6 +1283,19 @@ export function run(argv, opts = {}) {
   }
   const codexHeld = new Set(holds.map((e) => key(e.file, platform)));
   if (mode === 'install' && JSON.stringify(holds) !== holdsBefore) writeHolds(ctx, holds, say);
+  // The order a moved name needs (#577): its project copy is in place before its user copy goes. A project
+  // copy counts when this run renders it, or when a recorded project still carries it as the project target's.
+  const rendered = new Set(projectWanted.map((t) => key(t[0], platform)));
+  /** @param {string} f */
+  const projectCopy = (f) => rendered.has(key(f, platform)) || (lexists(f) && ours(f, null, PROJECT_TAG));
+  const movesBefore = readMoves(ctx);
+  const moves = movesBefore.filter((pr) => pr !== project);
+  if (project !== null && projectWanted.some((t) => MOVED_TO_PROJECT.has(renderedName(t[0], platform)))) moves.push(project);
+  /** @param {string} file */
+  const placed = (file) => {
+    const m = movedOf(file, ctx);
+    return m === null || moves.some((pr) => projectCopy(m.counterpart(pr)));
+  };
   for (const t of wanted) processTarget(st, mode, t, stamp, say, warn, platform);
   const keep = new Set(wanted.map((t) => key(t[0], platform)));
   for (const file of candidateFiles(ctx)) {
@@ -1295,6 +1309,13 @@ export function run(argv, opts = {}) {
         + 'stays until the owner trusts the project');
       continue;
     }
+    if (!placed(file)) {
+      const m = /** @type {{ name: string }} */ (movedOf(file, ctx));
+      say('HELD    ' + file + ': ' + m.name + ' moved to project level (mhw#' + MOVED_TO_PROJECT.get(m.name) + ') and no recorded '
+        + 'project carries its copy yet; this user-level copy stays until ' + (ctx.env.MHW_CMD || './mhw')
+        + ' install --project=<dir> renders it there');
+      continue;
+    }
     if (mode === 'check') {
       say('STALE   ' + file + ': rendered by an earlier method; install removes it');
       st.status = Math.max(st.status, 1);
@@ -1304,6 +1325,10 @@ export function run(argv, opts = {}) {
       remove(file, ctx);
       say('REMOVED ' + file + ' (no longer in method/)');
     }
+  }
+  if (mode === 'install') {
+    const live = moves.filter((pr) => pr === project || projectCandidates(pr, platform).some((f) => MOVED_TO_PROJECT.has(renderedName(f, platform))));
+    if (JSON.stringify(live) !== JSON.stringify(movesBefore)) writeMoves(ctx, live, say);
   }
   say('METHOD  installed: ' + counts.agents + ' agents, ' + counts.skills + ' skills, ' + counts.commands + ' commands from method/ into '
     + 'Claude Code (agents, skills, commands), '
@@ -1371,6 +1396,76 @@ function writeHolds(ctx, holds, say) {
     fs.renameSync(tmp, file);
   }, { env: ctx.env });
   say('HOLDS   ' + file + ': ' + holds.length + ' Codex user copies held until their project is trusted');
+}
+
+// Moved to project level (#577): an agent or skill that left method/ for one consuming project's own
+// .mhw/method/. Its user-level copy is the only copy until that project's copy is rendered, so a run removes
+// it only when a project recorded in project-moves.json (or this run's --project) carries the counterpart
+// file in the same harness carrier; otherwise it is HELD. A full uninstall removes it and the record.
+export const MOVED_TO_PROJECT = new Map([
+  ['content-writer', 577], ['content-reviewer', 577], ['published-voice', 577], ['content-publishing', 577],
+  ['positioning-sync', 577], ['funnel-review', 577],
+]);
+
+/** The record of projects that carry a moved name, beside the documents directory. @param {Ctx} ctx */
+const movesFile = (ctx) => join(ctx.platform, parentOf(homes(ctx).scripts, ctx.platform), 'project-moves.json');
+
+/** The recorded projects; an absent or unreadable record names none. @param {Ctx} ctx @returns {string[]} */
+function readMoves(ctx) {
+  try {
+    const doc = /** @type {unknown} */ (JSON.parse(readText(movesFile(ctx))));
+    const list = isDict(doc) ? /** @type {Record<string, unknown>} */ (doc).projects : null;
+    return Array.isArray(list) ? list.filter((e) => typeof e === 'string').map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** @param {Ctx} ctx @param {string[]} projects @param {(s: string) => void} say */
+function writeMoves(ctx, projects, say) {
+  const file = movesFile(ctx);
+  if (!projects.length) {
+    if (lexists(file)) journaled('remove', file, () => fs.unlinkSync(file), { env: ctx.env });
+    say('MOVES   ' + file + ': no project carries a moved agent or skill');
+    return;
+  }
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = file + '.new.' + process.pid;
+  journaled('write', file, () => {
+    writeText(tmp, JSON.stringify({ projects }, null, 2) + '\n', ctx.platform);
+    fs.renameSync(tmp, file);
+  }, { env: ctx.env });
+  say('MOVES   ' + file + ': ' + projects.length + ' project(s) carry a moved agent or skill');
+}
+
+/**
+ * The agent or skill name a rendered file carries: the directory of a SKILL.md, else the file name without
+ * its extension; '' for a Codex policy file (openai.yaml), which names no agent or skill.
+ * @param {string} file @param {string} platform
+ */
+function renderedName(file, platform) {
+  const base = basename(file, platform);
+  if (base === 'openai.yaml') return '';
+  return base === 'SKILL.md' ? basename(parentOf(file, platform), platform) : base.replace(/\.(md|toml|json)$/, '');
+}
+
+/**
+ * The moved name a user-level file renders, and its counterpart path inside a project, or null.
+ * @param {string} file @param {Ctx} ctx @returns {{ name: string, counterpart: (project: string) => string } | null}
+ */
+export function movedOf(file, ctx) {
+  const { platform } = ctx;
+  const sep = sepOf(platform);
+  const h = homes(ctx);
+  const name = renderedName(file, platform);
+  if (!MOVED_TO_PROJECT.has(name)) return null;
+  for (const k of /** @type {const} */ (['claude', 'codex', 'agents', 'kiro'])) {
+    const root = h[k].endsWith(sep) ? h[k] : h[k] + sep;
+    if (!file.startsWith(root)) continue;
+    const rel = file.slice(root.length);
+    return { name, counterpart: (project) => join(platform, projectCarriers(project, platform)[k], rel) };
+  }
+  return null;
 }
 
 /**

@@ -524,8 +524,8 @@ Where an agent harness lacks the native component, the gap is measured and state
 | quality-assurance | Single merge gate: definition of done plus production risk | agents-configuration, engineering-standards, definition-of-done, quality-gates, scm, ci, provisioning, shell | user |
 | scrum-master | Reads the pool from the tracker itself, read-only, ranks it, names who acts next; writes nothing (#437, ADR-0052) | agents-configuration, engineering-standards, orchestration, shell | user |
 | product-lead | Product and market side of the owner's public presence; uses the browser connector | agents-configuration, engineering-standards, definition-of-ready, shell | user (decided on #61, ADR-0032) |
-| content-writer | Drafts what the owner publishes, in his voice, in every external channel | agents-configuration, engineering-standards, shell, published-voice | user |
-| content-reviewer | Repairs drafts against the voice skill before the owner reads them | same as content-writer | user |
+| content-writer | Drafts what the owner publishes, in his voice, in every external channel | agents-configuration, engineering-standards, shell, published-voice | ~~user~~ project (consumer), mhw#577 / [ADR-0066](adr/0066-the-content-lane-is-project-level-in-its-one-consumer.md) |
+| content-reviewer | Repairs drafts against the voice skill before the owner reads them | same as content-writer | ~~user~~ project (consumer), mhw#577 / [ADR-0066](adr/0066-the-content-lane-is-project-level-in-its-one-consumer.md) |
 
 Optional: a calibration interview for the content agents under the wider lens (public persona and
 digital marketing across all external interaction). The owner is open to it.
@@ -546,17 +546,17 @@ a technology stack; **Reference** holds unused patterns.
 
 | # | Skill | What it is for | Category | Preloaded by | Layer | Why |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | agents-configuration | The loop's design and its component map | General | all 8 agents | user | The map of every customised agent harness component, linked to the defined agents: the rules of the agent harness and the loop. It also carries, as instructions, the session-start and end-of-session checks ([4a](#4a-hook-budget)). |
-| 2 | shell | Working-file and shell discipline | General | agents-lead, tech-lead, developer, quality-assurance, product-lead, content-writer, content-reviewer | user | The behavioural anchor for how agents use the shell and the terminal. It carries no rule that exists only to avoid a hook. |
+| 1 | agents-configuration | The loop's design and its component map | General | all ~~8~~ 6 agents (mhw#577) | user | The map of every customised agent harness component, linked to the defined agents: the rules of the agent harness and the loop. It also carries, as instructions, the session-start and end-of-session checks ([4a](#4a-hook-budget)). |
+| 2 | shell | Working-file and shell discipline | General | agents-lead, tech-lead, developer, quality-assurance, product-lead~~, content-writer, content-reviewer~~ (the two left for project level, mhw#577) | user | The behavioural anchor for how agents use the shell and the terminal. It carries no rule that exists only to avoid a hook. |
 | 3 | documentation-standard | READMEs, diagrams, decision records, requirements documents | General | agents-lead, tech-lead | user | The owner's documentation preferences, including [5a](#5a-documentation-standards-user-layer-every-repository). Every repository uses it. |
-| 4 | engineering-standards | A non-negotiable floor plus risk-calibrated judgement | General | all 8 agents | user | The owner's technical preferences behind every new solution, given to the agents that build and review it. Portable to any project. |
+| 4 | engineering-standards | A non-negotiable floor plus risk-calibrated judgement | General | all ~~8~~ 6 agents (mhw#577) | user | The owner's technical preferences behind every new solution, given to the agents that build and review it. Portable to any project. |
 | 5 | definition-of-ready | The bar an item clears before it is built | Agile (Scrum) | agents-lead, tech-lead, product-lead | user | Stops work from starting on undecided scope, so the owner is not pulled back in mid-build. |
 | 6 | definition-of-done | What "done" means and which criteria a gate proves; includes an author's self-check section (mutation-check new assertions, run the gates before submitting) | Agile (Scrum) | quality-assurance, developer | user | Keeps "the agent finished" and "the work is done" as two different claims: the gate proves each criterion with evidence. The author's self-check lives here, not in a separate skill. |
 | 7 | quality-gates | CI/CD gate policy and thresholds, with the static-analysis gate (SonarCloud) in its tool section (#97) | Technical stack | developer, quality-assurance | user | One set of thresholds that every repository's CI applies, so a merge means the same thing everywhere; project-specific thresholds stay in that project's CI. |
 | 8 | scm | Source control (GitHub): repositories, pull requests, merge commits only, the PR-only path to `main`, the integration branch `rc/next`, labels, the numeric SemVer release flow, the repository-settings standard, the Claude Code GitHub App | Technical stack | agents-lead, tech-lead, developer, quality-assurance | user | Split from the former `devops` by capability (#97). Named by capability; the GitHub specifics sit in one tool section behind a disclaimer, so a tool switch replaces that section only. |
 | 8a | ci | Continuous integration (GitHub Actions): workflows, required checks, runners, pinned actions, the release workflow | Technical stack | agents-lead, tech-lead, developer, quality-assurance | user | Split from the former `devops` (#97); same disclaimer and tool-section shape. |
 | 8b | provisioning | Provisioning (Terraform Cloud): remote state and runs, the pipeline-only IaC floor | Technical stack | tech-lead, developer, quality-assurance | user | Split from the former `devops` (#97); same disclaimer and tool-section shape. The SonarCloud part of `devops` went to `quality-gates` (row 7). |
-| 9 | published-voice | The owner's published voice and the lane from draft to published, in every channel | Public persona | content-writer, content-reviewer | user | The single skill that anchors both content agents: his voice in every external interaction, plus the drafting pair, the review bound and the social pair. Site release steps (preview, deploy) stay in the site project. |
+| 9 | published-voice | The owner's published voice and the lane from draft to published, in every channel | Public persona | content-writer, content-reviewer | ~~user~~ project (consumer), mhw#577 / [ADR-0066](adr/0066-the-content-lane-is-project-level-in-its-one-consumer.md) | The single skill that anchors both content agents: his voice in every external interaction, plus the drafting pair, the review bound and the social pair. Site release steps (preview, deploy) stay in the site project. |
 | 10 | backend | Reference pattern for a BFF on Lambda | Technical stack | none (on demand) | site | The site's stack. |
 | 11 | frontend | React + Vite SPA end to end | Technical stack | none | site | The site's stack. |
 | 12 | cloud-infrastructure | AWS in Terraform, per service | Technical stack | none | site | The site's stack. |
@@ -683,9 +683,17 @@ Slices: [#62](https://github.com/tedeuxx/mhw/issues/62),
 - The plugin is disabled at project scope.
 - The project keeps only its own items: site-stack skills, site commands, the browser MCP server where
   the open decision places it, and the version key.
-- The content agents (content-writer, content-reviewer) and the voice skill (published-voice) are not
+- ~~The content agents (content-writer, content-reviewer) and the voice skill (published-voice) are not
   site items: they live at user level, because they manage the owner's public persona in every external
-  interaction, not only the site ([6](#6-working-method-user-layer)).
+  interaction, not only the site ([6](#6-working-method-user-layer)).~~ *(Struck 2026-12-11, mhw#577:
+  the owner ruled on [#571](https://github.com/tedeuxx/mhw/issues/571) on 2026-11-23 that the content
+  lane moves to project level in its one consumer, and «Vão junto» on #577 sends `positioning-sync` and
+  `funnel-review` with it.)* The content agents, `published-voice`, `content-publishing`,
+  `positioning-sync` and `funnel-review` are project items of this site, rendered from its
+  `.mhw/method/` by `mhw install --project=<dir>`
+  ([ADR-0066](adr/0066-the-content-lane-is-project-level-in-its-one-consumer.md)). The trade it gives up:
+  content work started from a session outside this repository no longer finds `content-writer` or its
+  skills.
 - Its README states the strategy and intent explicitly: its agent harness behaviour comes from the
   managed workstation at a declared version range, why that is, and that the plugin is not used.
 - It is changed through that repository's own delivery flow.

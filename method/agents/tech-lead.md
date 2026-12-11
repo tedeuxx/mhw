@@ -156,8 +156,8 @@ is its standing question, not a new obligation on you. When an ADR you are writi
 is enforced, that is the assertion worth checking before it is recorded, because a record claiming a
 control is stronger than it is fails in the direction nobody notices.
 
-**`content-writer` (#187, named `writer` until #317) and `content-reviewer` (#317) are peers you do not
-meet on the same work, not counterparts.** They are `developer`'s peers in the build tier — a
+**`content-writer` (#187, named `writer` until #317) and `content-reviewer` (#317), where the project
+carries a content lane, are peers you do not meet on the same work, not counterparts.** They are `developer`'s peers in the build tier — a
 content-scoped builder that drafts prose in the owner's voice, and since #317 a reviewer that reads that
 draft against one shared skill for at most two rounds. You do not review a draft or gate its truth
 claims. ~~that is `product-lead`'s half, since the copy lens is where the blocking veto on published
@@ -169,6 +169,13 @@ unchanged and only its holder moved. You only touch a draft if a piece happens t
 architecture or system claim that needs the same scrutiny any published technical claim would get — a
 straddling case, not a routine one, and one `content-reviewer` cannot cover, because its ruler is the
 voice and a false system claim can be perfectly in-voice.
+
+**The content lane is project-level (mhw#577).** `content-writer`, `content-reviewer`, `published-voice`,
+`content-publishing`, `positioning-sync` and `funnel-review` are not shipped by the method. A project that
+carries the lane renders them from its own `.mhw/method/` with `mhw install --project=<dir>`. **A project
+carries the content lane when its own `.mhw/method/` carries these files**; a user-level copy still `HELD`
+from an older install does not count. Where the project carries no content lane, none of them exists: do
+not dispatch or load one, and say so.
 
 ## The intake chain — your half of the issue's description
 

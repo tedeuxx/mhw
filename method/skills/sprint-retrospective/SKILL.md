@@ -121,6 +121,16 @@ finds them and appends nothing.
 
 ## `/funnel-review` runs at THIS moment — the owner anchored it here (#401)
 
+**The content lane is project-level (mhw#577).** `content-writer`, `content-reviewer`, `published-voice`,
+`content-publishing`, `positioning-sync` and `funnel-review` are not shipped by the method. A project that
+carries the lane renders them from its own `.mhw/method/` with `mhw install --project=<dir>`. **A project
+carries the content lane when its own `.mhw/method/` carries these files**; a user-level copy still `HELD`
+from an older install does not count. Where the project carries no content lane, none of them exists: do
+not dispatch or load one, and say so.
+
+**So this section applies only where the project carries a content lane.** Elsewhere there is no
+`/funnel-review` to run: skip it, say so in the report, and start step 1.
+
 **Owner ruling, 2026-09-11, verbatim:** *«a avaliacao de metricas considerando que deveriamos estar
 trabalhando em sprints de 1 semana deveria ser feita no momento da sprint retrospective acho.»*
 
@@ -132,8 +142,8 @@ artifacts, and the funnel is nobody's artifact.
 
 **Run it BEFORE the consultation**, for the reason `/sprint-review` already runs before it: its report
 is evidence step 3 can feed back, and a report produced after the consultation is evidence the
-consultation could not read. The full order is `/sprint-review` → `/funnel-review` →
-`/sprint-retrospective` → `/sprint-planning`.
+consultation could not read. The full order is `/sprint-review` → `/funnel-review` (where the project
+carries a content lane) → `/sprint-retrospective` → `/sprint-planning`.
 
 **Nothing fires it either, and its collection step can fail in a way this rite's cannot.** It reads
 through the owner's own already-authenticated browser (owner ruling, 2026-09-10) — no credential is
@@ -142,7 +152,8 @@ literal. **A funnel report reading `FUNNEL-REVIEW-NOT-COLLECTED` is not a findin
 must not be fed to step 3 as one.**
 
 **The audience analysis is part of every retrospective, and an unreachable browser is a blocker for
-the owner, not a reason to proceed without it (#131).** `/funnel-review`'s step 0 asks him before
+the owner, not a reason to proceed without it (#131), where the project carries a content lane.**
+`/funnel-review`'s step 0 asks him before
 anything is written; a not-collected report is legitimate only after his Skip or his confirmation
 that the route cannot be made reachable. Do not start step 1 of this rite while that question is
 unanswered. *Evidence level: an instruction; nothing checks the order.*
@@ -496,13 +507,14 @@ asks for one.~~ *(Struck 2026-11-01, #131: Step 6 now asks for one composition.)
 composition: it runs after every per-persona file has landed, so no consulted persona reads it, and it
 adds no findings of its own.**
 
-**A comment was NOT chosen, and four of the eight personas are why.** `permission-guard.sh` rule 5e
+**A comment was NOT chosen, and ~~four of the eight~~ two of the six method personas are why** (four of
+the eight until mhw#577 moved `content-writer` and `content-reviewer` to project level). `permission-guard.sh` rule 5e
 allowlists `gh pr comment` / `gh issue comment` / `gh issue create` to the orchestrator, `developer`,
-`tech-lead`, `agents-lead` and `quality-assurance`, and **denies `product-lead`, `content-writer` and
-`content-reviewer` by name — and `scrum-master` by name too (#375), for its own reason: it ~~holds
+`tech-lead`, `agents-lead` and `quality-assurance`, and **denies `product-lead`, and where the project
+carries a content lane its `content-writer` and `content-reviewer`, by name — and `scrum-master` by name too (#375), for its own reason: it ~~holds
 no `Bash` at all~~ holds a `Bash` it may use only to read (#437), so posting is outside its brief.** The
-criterion is *every persona not on rule 5e's allowlist*, and the count follows from it: **four of the
-eight cannot post their own answer at all**, and relaying them through the orchestrator reintroduces
+criterion is *every persona not on rule 5e's allowlist*, and the count follows from it: **~~four of the
+eight~~ two of the six (four of eight where the project carries a content lane) cannot post their own answer at all**, and relaying them through the orchestrator reintroduces
 exactly the aggregation this rite exists to avoid. A file lands in a diff he already reads, goes through the gate
 like any other change, and is the route rule 5e's own deny text points the denied personas at.
 
@@ -604,7 +616,8 @@ final do sprint precisa ser em portugues»* · *«o relatorio de final de sprint
 pelos rosters/perfis de lideranca dentro do time»*. On the sprint-05 close the first consolidated
 report went out in English and without lead review, and he corrected both in the same session.
 
-**This rite is the consolidation point** because it runs after `/sprint-review` and `/funnel-review`,
+**This rite is the consolidation point** because it runs after `/sprint-review` and, where the project
+carries a content lane, `/funnel-review`,
 so all three closing rites' outputs exist when it ends. `/sprint-planning` is not part of the report:
 it is where he rules on it.
 

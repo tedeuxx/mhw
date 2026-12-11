@@ -203,7 +203,8 @@ consumer**, and the owner found it by opening the page himself.
 
 **It is not a blanket *"prove it is used."*** That would block every mechanism built ahead of its
 consumer, which this repo does deliberately and correctly — `published-voice` was extracted ahead of its
-second consumer and that is recorded as an accepted exception, not a defect. The scope is the narrow
+second consumer and that is recorded as an accepted exception, not a defect (it left the method with the
+content lane at mhw#577 and lives at project level where a project carries the lane). The scope is the narrow
 one: **a slice whose consumer is an authored artifact.** Where the consumer is code, a caller, a hook or
 a reader following a link, rows 1–8 already cover it and row 9 has no subject.
 
@@ -291,14 +292,23 @@ then the social pair on both networks — and **nothing carries that remainder**
 no hook, ~~and no artifact that says it happened~~. *(Struck 2026-11-02, mhw#238: the lane now asks
 for one artifact, the Issue's closing comment carrying both post URLs. It is written by instruction
 and no gate reads it.)* So on that lane the DoD's exit gate is the **merge**, and the merge is not the
-audience. A met DoD there is a *release*, never a publication: `/content-publishing` step 10 defines
-*published*.
+audience. A met DoD there is a *release*, never a publication: `/content-publishing` step 10, where the
+project carries a content lane, defines *published*.
+
+**The content lane is project-level (mhw#577).** `content-writer`, `content-reviewer`, `published-voice`,
+`content-publishing`, `positioning-sync` and `funnel-review` are not shipped by the method. A project that
+carries the lane renders them from its own `.mhw/method/` with `mhw install --project=<dir>`. **A project
+carries the content lane when its own `.mhw/method/` carries these files**; a user-level copy still `HELD`
+from an older install does not count. Where the project carries no content lane, none of them exists: do
+not dispatch or load one, and say so.
+
 
 **Do not close this by adding a posting criterion.** It would put an obligation on the gatekeeper that
 it cannot check, on **every** lane, to cover one — and a criterion with no ruler behind it is the exact
 shape this file spends its length arguing against. Row 9 (*Reach*) already carries the nearest
 obligation the DoD can honestly hold, and its column already reads `no, and it cannot be`. **The
-remainder belongs to the lane's own document** (`/content-publishing`, its steps 9 and 10), which
+remainder belongs to the lane's own document** (`/content-publishing`, its steps 9 and 10, where the
+project carries a content lane), which
 names it step by step and states there, in its own table, that nothing enforces any of it.
 
 **Why it is written here anyway:** a reader who meets the nine rows and the seam table above, and

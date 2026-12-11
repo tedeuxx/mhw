@@ -179,4 +179,5 @@ Each is raised one at a time, when a slice reaches it.
 | [0063](0063-cleanup-clears-regenerable-caches-dangling-images-and-holds-old-backups.md) | `/cleanup` clears regenerable caches and dangling images, and holds old backups instead of deleting them | proposed |
 | [0064](0064-site-analytics-read-through-a-keychain-launched-read-only-server.md) | Site analytics are read through a read-only MCP server the Keychain launcher starts | proposed |
 | [0065](0065-product-lead-keeps-the-method-core-and-a-consumer-carries-its-market-side.md) | `product-lead` keeps the method-wide core, and a consuming project carries its market side as a rule in its own brief | proposed |
+| [0066](0066-the-content-lane-is-project-level-in-its-one-consumer.md) | The content lane is project-level in its one consumer, and a moved name's user copy stays until its project copy is in place | proposed |
 <!-- adr-index:end -->

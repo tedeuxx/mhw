@@ -69,7 +69,7 @@
     },
     {
       "name": "architecture",
-      "reason": "A page of the owner's published site (a route), which content-writer and product-lead name as an anchor; not a command."
+      "reason": "A page of the owner's published site (a route), which product-lead names as an anchor (and content-writer did until it moved to project level at #577); not a command."
     },
     {
       "name": "devops",
@@ -98,6 +98,14 @@
     {
       "name": "postman",
       "reason": "A retired skill, named in struck text in engineering-standards: folded into the site project's backend skill."
+    },
+    {
+      "name": "funnel-review",
+      "reason": "A skill of the content lane, which left the method for project level at #577; the method names it only where the project carries a content lane (test/render/method-content-lane.test.js)."
+    },
+    {
+      "name": "content-publishing",
+      "reason": "A skill of the content lane, which left the method for project level at #577; the method names it only where the project carries a content lane (test/render/method-content-lane.test.js)."
     }
   ]
 }

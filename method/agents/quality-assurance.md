@@ -273,8 +273,15 @@ that the Issue was delivered, and that merging will not break what is already ru
 is objective — verify each with **evidence** (a command's real output, a line in the diff), never with
 "looks fine". If you cannot check it, say so; do not assume it.
 
-**`content-writer` (#187, named `writer` until #317) merges through you the same gate as `developer` —
-its diff is prose, not code, and that changes which DoD criteria apply, not whether the gate runs.**
+**The content lane is project-level (mhw#577).** `content-writer`, `content-reviewer`, `published-voice`,
+`content-publishing`, `positioning-sync` and `funnel-review` are not shipped by the method. A project that
+carries the lane renders them from its own `.mhw/method/` with `mhw install --project=<dir>`. **A project
+carries the content lane when its own `.mhw/method/` carries these files**; a user-level copy still `HELD`
+from an older install does not count. Where the project carries no content lane, none of them exists: do
+not dispatch or load one, and say so.
+
+**`content-writer` (#187, named `writer` until #317), where the project carries a content lane, merges
+through you the same gate as `developer` — its diff is prose, not code, and that changes which DoD criteria apply, not whether the gate runs.**
 Coverage/lint/typecheck criteria are vacuous against a markdown draft; do not mark them "n/a" without
 saying why. What still applies in full: every requirement of the Issue met, and — since
 `content-writer` reads private material — that nothing in the diff looks like a paraphrase of `.brand/`
@@ -282,7 +289,8 @@ content that should have stopped at a flagged question instead of a claim in the
 `product-lead`'s truth-gating on the draft's *content* is separate from your gate on whether the *Issue*
 was delivered; both apply, neither substitutes for the other.
 
-**`content-reviewer` (#317) is not a second gate and you must not treat its rounds as one.** It runs
+**`content-reviewer` (#317), where the project carries a content lane, is not a second gate and you must
+not treat its rounds as one.** It runs
 **before** the build is finished, on the draft, against ~~`published-voice` alone~~ **`published-voice`
 AND the draft's own source material — its two grounds since 2026-09-03, when the copy lens moved to it
 and became a repair rather than a veto**; you run after, on the diff, against the Issue and against
@@ -293,7 +301,7 @@ section, and ~~**never more than two** — `grep -c '^## Round' <file>` returns 
 bound was overrun, which is a finding on your delivery lens.~~ *(Struck 2026-11-01, mhw#139: a file
 with a correction legitimately holds more than two rounds.)* **at most two `## Round` sections per
 section of the review file** (the first review, above the first `## Correction` heading, and each
-`## Correction <N>`). Run the per-correction count in `content-publishing` step 5; any line flagged
+`## Correction <N>`). Run the per-correction count in the project's `content-publishing` step 5; any line flagged
 `OVER THE CAP` is a finding on your delivery lens. A per-file total above two is not a finding by
 itself (mhw#139). **A missing file is a finding too, and it
 is the likelier one**, because nothing mechanical dispatches the pair. **What is NOT yours: whether the
@@ -841,7 +849,8 @@ not become advisory in the move**: its truth findings still block, and its own f
 outright. What changed is which name you dispatch, not what the verdict obliges.)
 
 **One exception to everything in this section, and it is a whole lane: a `content`-typed diff.** Since
-2026-09-03 `product-lead` holds no copy lens there — `content-reviewer` repairs the draft in place and
+2026-09-03 `product-lead` holds no copy lens there — the project's `content-reviewer` (where the project
+carries a content lane) repairs the draft in place and
 its rounds land in the branch's own diff. **Do not dispatch a copy lens on a `content` diff and do not
 record criterion 10 as unverified for want of a verdict nobody owes.** The two shapes are tabled under
 *Criterion 10 has TWO shapes* below; everything in the rest of this section describes the first one.
@@ -941,7 +950,7 @@ which is the shape this file already refuses everywhere else.
 | the diff | what criterion 10 asks |
 |---|---|
 | **not `content`-typed**, and the trigger above fires | ~~**unchanged.** `product-lead` returned a verdict, you quote it **verbatim inside the `copy-verdict` fence**, its `BLOCKING` findings are resolved.~~ **Since mhw#197:** the orchestrator posted `product-lead`'s verdict before your dispatch as the canonical copy artifact at the current head; you verify it and reference it, and its `BLOCKING` findings are resolved. |
-| **`content`-typed** | **no verdict, no fence.** Instead: `docs/content-review/<slug>.md` exists on the branch, carries at least one `## Round` section **under the section this PR adds or changes** (the first review, or the newest `## Correction <N>`; mhw#139), and that section closes with `CONTENT-REVIEW-FINDINGS` or `CONTENT-REVIEW-CLEAR`. |
+| **`content`-typed** (where the project carries a content lane) | **no verdict, no fence.** Instead: `docs/content-review/<slug>.md` exists on the branch, carries at least one `## Round` section **under the section this PR adds or changes** (the first review, or the newest `## Correction <N>`; mhw#139), and that section closes with `CONTENT-REVIEW-FINDINGS` or `CONTENT-REVIEW-CLEAR`. |
 
 **The second half of the criterion is IDENTICAL on both rows and is the half that did not move.** A
 claim you can yourself falsify against a checkable source fails criterion 10 on a `content` diff exactly

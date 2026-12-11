@@ -13,10 +13,20 @@ decision and the carrier map are in
 | `commands/<name>.md` | one owner-typed command: `name`, `description`, `purpose`, `argument-hint`, `example` (a one-line example for the first-run tour, #432; written into no carrier), then its body; any other front-matter field stops the render (~~`deprecated-aliases`~~, removed at #524) | `~/.claude/commands/`; a Codex skill with implicit invocation off; a Kiro skill |
 
 **The sprint rites are skills, not commands** (owner, 2026-10-26: *"para mim sao skills"*):
-`sprint-planning`, `sprint-review`, `sprint-retrospective` and `funnel-review` live in
+`sprint-planning`, `sprint-review` and `sprint-retrospective` live in
 `skills/<name>/SKILL.md`. The owner still invokes each by name (Claude Code `/<name>`, Codex `$<name>`,
 Kiro `/<name>`), typing the iteration or period after it; a skill has no `argument-hint`, so its
 description says what it takes. Unlike a command, a skill may also be loaded by the model on its own.
+
+**The content lane is project-level (mhw#577).** `content-writer`, `content-reviewer`, `published-voice`,
+`content-publishing`, `positioning-sync` and `funnel-review` are not shipped by the method. A project that
+carries the lane renders them from its own `.mhw/method/` with `mhw install --project=<dir>`. **A project
+carries the content lane when its own `.mhw/method/` carries these files**; a user-level copy still `HELD`
+from an older install does not count. Where the project carries no content lane, none of them exists: do
+not dispatch or load one, and say so.
+
+The owner's ruling that `positioning-sync` and `funnel-review` go with the lane is recorded on mhw#577
+(*"Vão junto"*); see ADR-0066.
 
 **Installing it is opt-in until the plugin cutover (#63, #64):** `./mhw install --method`
 renders it through `mhw install-user` (~~`global/install.sh`~~ until #503; ~~on Windows `mhw install-windows --method`, `global/install.ps1 -Method` until #497~~; on Windows the same `mhw install --method` under WSL or Git Bash since #606), which runs

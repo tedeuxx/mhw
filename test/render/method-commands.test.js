@@ -15,6 +15,7 @@ import { spawnSync } from 'node:child_process';
 import { findSpans, categories, sanitise } from '../../src/lib/clean.js';
 import { ROOT, SOURCE, byCode, methodHome, sourceCopy, tempDir, read, filesUnder, methodFiles, flatten, unstruckFlat } from '../helpers/method-home.js';
 import { which } from '../helpers/home.js';
+import { MOVED_TO_PROJECT } from '../../src/render/method.js';
 
 const POSIX = process.platform !== 'win32';
 // The sections each command must carry. "What this command never does" holds the merge, publish and hook
@@ -48,15 +49,13 @@ const RITES = {
   'sprint-planning': ['## The trigger', '## What this rite does NOT do', '## What nothing enforces, said before any green is read'],
   'sprint-review': ['## The trigger, and where it sits among the three rites', '## What this rite cannot see'],
   'sprint-retrospective': ['## The trigger', '## What this cannot catch'],
-  'funnel-review': ['## The steps', '## What this rite cannot see'],
+  // funnel-review left for project level with the content lane (#577).
 };
 const RITE_RE = '(sprint-planning|sprint-review|sprint-retrospective|funnel-review)';
 // The only lines in method/ that may still name a rite's retired command path, keyed by file and phrase.
 const RITE_COMMAND_HISTORY = [
   ['commands/autonomy.md', 'git cat-file -e 5cfea0b:commands/sprint-retrospective.md'],
   ['skills/sprint-planning/SKILL.md', "`grep -c 'loop-mode' commands/sprint-planning.md` returned"],
-  ['skills/funnel-review/SKILL.md', "The original wording is in the plugin's `commands/funnel-review.md` at"],
-  ['skills/funnel-review/SKILL.md', "Both are in the plugin's `commands/funnel-review.md` at `4882b911`"],
 ];
 // The old names, removed at #524. None may render in any carrier.
 /** @type {Record<string, string>} */
@@ -416,7 +415,10 @@ describe('rites', () => {
           ...[...line.matchAll(new RegExp('`/' + RITE_RE + '\\b', 'g'))].map((m) => m[1]),
           ...[...line.matchAll(new RegExp('`\\$' + RITE_RE + '\\b', 'g'))].map((m) => m[1]),
         ]);
-        for (const name of names) if (!fs.existsSync(path.join(SOURCE, 'skills', name, 'SKILL.md'))) unresolved.push(rel + ':' + (n + 1) + ' -> ' + name);
+        // A rite that moved to project level (#577) resolves in a project that carries it: the pointer is
+        // allowed where its file carries the content-lane note (test/render/method-content-lane.test.js).
+        const projectLevel = (/** @type {string} */ name) => MOVED_TO_PROJECT.has(name) && read(path.join(SOURCE, rel)).includes('**The content lane is project-level (mhw#577).**');
+        for (const name of names) if (!fs.existsSync(path.join(SOURCE, 'skills', name, 'SKILL.md')) && !projectLevel(name)) unresolved.push(rel + ':' + (n + 1) + ' -> ' + name);
         if (new RegExp('commands/' + RITE_RE + '\\.md').test(line)) {
           history.push([rel, line]);
           if (!RITE_COMMAND_HISTORY.some(([f, phrase]) => rel === f && line.includes(phrase))) unresolved.push(rel + ':' + (n + 1) + ' names the retired command path: ' + line.trim().slice(0, 100));
@@ -590,7 +592,7 @@ describe('method scripts', () => {
     const copy = sourceCopy('document-source');
     fs.mkdirSync(path.join(copy, 'scripts', 'probe-contract'));
     fs.writeFileSync(path.join(copy, 'scripts', 'probe-contract', 'README.md'), '# probe\n');
-    fs.appendFileSync(path.join(copy, 'skills', 'funnel-review', 'SKILL.md'), '\nSee `{{method-scripts}}/probe-contract/README.md`.\n');
+    fs.appendFileSync(path.join(copy, 'skills', 'sprint-review', 'SKILL.md'), '\nSee `{{method-scripts}}/probe-contract/README.md`.\n');
     assert.equal(home.run(['--mode=install', '--source=' + copy]).code, 0);
     assert.ok(filesUnder(home.p(SCRIPTS_REL)).length);
     home.run(['--mode=uninstall', '--source=' + copy], { stamp: null, optIn: false });
@@ -613,7 +615,6 @@ const CLAUDE_MD_ALLOWED = [
   ['agents/quality-assurance.md', 'a quoted `.claude/`, `.codex/`, `.github/`, `AGENTS.md` or `CLAUDE.md`'],
   ['agents/quality-assurance.md', 'corrected in `CLAUDE.md` this round'],
   ['agents/scrum-master.md', '# 5 issues -> README.md · CLAUDE.md'],
-  ['skills/funnel-review/SKILL.md', '`CLAUDE.md` until #562'],
   ['commands/new-issue.md', '`apps/*/AGENTS.md` or `apps/*/CLAUDE.md`'],
 ];
 

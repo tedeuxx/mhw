@@ -310,6 +310,13 @@ owner works that decision out with; it does not make it.
 
 ## The states
 
+**The content lane is project-level (mhw#577).** `content-writer`, `content-reviewer`, `published-voice`,
+`content-publishing`, `positioning-sync` and `funnel-review` are not shipped by the method. A project that
+carries the lane renders them from its own `.mhw/method/` with `mhw install --project=<dir>`. **A project
+carries the content lane when its own `.mhw/method/` carries these files**; a user-level copy still `HELD`
+from an older install does not count. Where the project carries no content lane, none of them exists: do
+not dispatch or load one, and say so.
+
 | transition | type | who acts | artifact that records it |
 |---|---|---|---|
 | → **filed** | all | the owner, alone | the Issue exists |
@@ -320,9 +327,9 @@ owner works that decision out with; it does not make it.
 | filed → **ready** | `content` | `product-lead`, alone — **intake only**; it takes no part in the drafting rounds (ADR-0002, seventeenth amendment) | **`ready` label** |
 | filed → **ready** | `loop` | ~~the owner, alone~~ **the owner decides; the main session applies the label once aligned with him** (struck 2026-09-25, owner ruling 2026-09-25 on #512) — not the leads, and never a dispatch (ADR-0002, record 0015's Corollary 4) | **`ready` label** |
 | ready → **in progress** | `product` | `developer` | an open PR |
-| ready → **in progress** | `content` | `content-writer` — **not `developer`**, which has never been dispatched at a draft (ADR-0002, thirteenth amendment; this row said `developer` until #317 and was wrong for nine days) | an open PR |
+| ready → **in progress** | `content` | where the project carries a content lane, its `content-writer` — **not `developer`**, which has never been dispatched at a draft (ADR-0002, thirteenth amendment; this row said `developer` until #317 and was wrong for nine days) | an open PR |
 | ready → **in progress** | `loop` | `agents-lead` (ADR-0002, record 0015's Corollary 1) | an open PR |
-| in progress → **drafted** | `content` only | `content-reviewer`, at most **two** rounds against `published-voice`, **repairing the draft in place rather than blocking or handing back** (ADR-0002, seventeenth and thirty-second amendments) | **`docs/content-review/<slug>.md` on the branch** — one `## Round` section per round, each closed with `CONTENT-REVIEW-FINDINGS` or `CONTENT-REVIEW-CLEAR`; terminal on the first `CLEAR` or the second section, whichever comes first; one file per article, a later correction appending `## Correction <N>` with its own two-round cap (mhw#139) |
+| in progress → **drafted** | `content` only | where the project carries a content lane, its `content-reviewer`, at most **two** rounds against `published-voice`, **repairing the draft in place rather than blocking or handing back** (ADR-0002, seventeenth and thirty-second amendments) | **`docs/content-review/<slug>.md` on the branch** — one `## Round` section per round, each closed with `CONTENT-REVIEW-FINDINGS` or `CONTENT-REVIEW-CLEAR`; terminal on the first `CLEAR` or the second section, whichever comes first; one file per article, a later correction appending `## Correction <N>` with its own two-round cap (mhw#139) |
 | in progress → **reviewed** | `product` · `content` | `quality-assurance`, against the full two-lens DoD | **a `<!-- gatekeeper-verdict: … -->` comment on the PR, carrying the head SHA it read** |
 | in progress → **reviewed** | `loop` | `quality-assurance`, against the full two-lens DoD **exactly as on any other lane**, **plus** an `agents-lead` verdict marker that must be on the PR before it may classify the diff safe or merge it (ADR-0002, record 0015's Corollary 2). The marker is an **added** control, never a substitute for the DoD | **a `<!-- gatekeeper-verdict: … -->` comment on the PR, carrying the head SHA it read** |
 | reviewed → **closed** | all | `quality-assurance` — safe **and** boundary since 2026-08-23 (ADR-0002 amendment #16) · ~~the owner only on the four surviving holds~~ on the four surviving holds, `quality-assurance` too, once the owner's own comment authorizes the merge and its re-verdict at the same head cites that comment's URL (#133, owner decision 2026-11-01) | the merge, plus the verdict literal that authorised it (`APPROVE-AND-MERGE`, ~~or the retired boundary literal~~ one literal since #134) and its `owner-check:` line; on a hold, the owner's ratifying comment, cited by URL on the re-verdict's `authorization:` line |
@@ -1294,7 +1301,7 @@ revote:**
 | type | estimators |
 |---|---|
 | `product` | `product-lead` · `tech-lead` · `developer` · `quality-assurance` |
-| `content` | `product-lead` · `content-writer` · `content-reviewer` · `quality-assurance` |
+| `content` | `product-lead` · `quality-assurance`, and where the project carries a content lane its `content-writer` · `content-reviewer` |
 | `loop` | `agents-lead` · `quality-assurance` |
 
 **`scrum-master` is EXCLUDED from every row, and the exclusion is a decision rather than an oversight
@@ -1363,13 +1370,13 @@ since #401, and the sentence is struck rather than edited because this is the al
 persona that read *"two"* would not reach for the third.**
 `/sprint-retrospective` is the **method** half — the personas that ran, consulted alone, each reasoning
 from its own artifacts. `/sprint-review` (#379) is the **product** half — a bounded sweep of the running
-site, driven by `product-lead`, the only persona holding a browser. **`/funnel-review` (#401) is the
+site, driven by `product-lead`, the only persona holding a browser. **`/funnel-review` (#401), where the project carries a content lane, is the
 AUDIENCE half** — one period's published funnel read end to end, against the pieces published in it,
 driven by the same persona where the project's root brief gives it the market side (mhw#578), and
 capped at two findings. **Each finds none of the others' class**, which
 is why these are three rites and not sections of one.
 
-**The order is `/sprint-review` → `/funnel-review` → `/sprint-retrospective` → `/sprint-planning`** —
+**The order is `/sprint-review` → `/funnel-review` (where the project carries a content lane) → `/sprint-retrospective` → `/sprint-planning`** —
 Scrum's own for the three that carry Scrum names, and mechanically right for one more reason: the
 retrospective feeds each consulted persona its own artifacts, and both earlier reports are among them.
 
@@ -1738,7 +1745,7 @@ below were hooks that reported; they are now steps you run yourself.** By this l
 
    The heading is exactly `## Rites ran`, and the section ends at the next `## ` heading. A line is
    `- <rite> <YYYY-MM-DD> <https link to the report>`, single spaces, where `<rite>` is one of
-   `sprint-review`, `funnel-review`, `sprint-retrospective` and `sprint-planning`. **A rite's last run is
+   `sprint-review`, `funnel-review` (a project-level rite, where the project carries a content lane; elsewhere ignore its line), `sprint-retrospective` and `sprint-planning`. **A rite's last run is
    its latest dated line across the repository's milestones, open and closed.** Run, in this repository:
 
    ```
@@ -1766,7 +1773,7 @@ below were hooks that reported; they are now steps you run yourself.** By this l
    check fires nothing, decides no interval, and nothing runs it but you. **What it cannot tell:** a
    rite that ran without writing its line reads as never ran, and a line that does not match the format
    is not counted (it reads as never ran too, which is the visible direction); nothing compares a line's
-   date with its report. `/funnel-review` writes its line only for a report carrying
+   date with its report. `/funnel-review`, where the project carries a content lane, writes its line only for a report carrying
    `FUNNEL-REVIEW-RAN`, so a `FUNNEL-REVIEW-NOT-COLLECTED` report is still not a run. The milestone call
    is spelled endpoint first: pre-authorised by the rendered Claude Code and Kiro rules (ADR-0048; Kiro
    written, not measured, and whether Kiro matches this pipeline form is unmeasured); Codex asks.
