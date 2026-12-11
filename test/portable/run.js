@@ -22,7 +22,9 @@
 //
 // Exit 0 both legs passed; 1 a leg failed or ran emulated; 2 a usage or environment error. macOS only: the
 // second leg is the Mac's. Podman and Docker are driven through the subcommands they share (image inspect,
-// build, run, --version); no per-runtime adapter is needed for those. node: modules only.
+// build, run, --version); no per-runtime adapter is needed for those. Podman 5.7.1 was measured on the
+// station; Docker was not. A PR built in a cloud session is exempt and declares it in its body (ADR-0068,
+// the owner's ruling of 2026-12-11). node: modules only.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -104,6 +106,9 @@ function walk(dir) {
  * @returns {string[]} repository-relative paths, forward slashes, sorted
  */
 export function macosFiles(root) {
+  // Resolved once: the walk and each import's target must be in one form, or a transitive match of a
+  // relative root is silently dropped (the agents-lead lens on PR #666, A2).
+  root = path.resolve(root);
   const testDir = path.join(root, 'test');
   const files = walk(testDir).filter((f) => !f.startsWith(path.join(testDir, 'golden') + path.sep));
   const known = new Set(files);
@@ -271,7 +276,7 @@ export async function run(o) {
     return 2;
   };
   if (o.marker) fs.rmSync(o.marker, { force: true });
-  if (platform !== 'darwin') return fail('the second leg runs on macOS, and this host is ' + platform + '; CI covers the other systems');
+  if (platform !== 'darwin') return fail('the second leg runs on macOS, and this host is ' + platform + '; CI covers the other systems, and a PR built in a cloud session declares local_pass.cloud_exemption (workspace/session-policy.json) in its body instead');
   if (!(arch in UNAME)) return fail('unsupported architecture: ' + arch);
   const rt = pickRuntime(o.runtime, env);
   if ('error' in rt) return fail(rt.error);

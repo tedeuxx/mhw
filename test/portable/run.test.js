@@ -54,7 +54,11 @@ test('the derivation: darwin named directly or through a test-local import, noth
     'test/a/cycle.test.js': "import './cycle-a.js';\n",
     'test/golden/S1/case.test.js': 'darwin\n',
   });
-  assert.deepEqual(macosFiles(root), ['test/a/direct.test.js', 'test/a/dynamic.test.js', 'test/a/via.test.js']);
+  const want = ['test/a/direct.test.js', 'test/a/dynamic.test.js', 'test/a/via.test.js'];
+  assert.deepEqual(macosFiles(root), want);
+  // A relative root keeps the transitive match (via.test.js): the walk and the import targets must be in
+  // one form (the agents-lead lens on PR #666, A2).
+  assert.deepEqual(macosFiles(path.relative(process.cwd(), root) || '.'), want);
 });
 
 test('the Containerfile pins its base by digest and one Node version agrees everywhere', () => {
@@ -92,9 +96,13 @@ test('the delivery policy declares this command and this envelope, which the gat
   const p = JSON.parse(fs.readFileSync(path.join(ROOT, 'workspace', 'session-policy.json'), 'utf8'));
   assert.equal(p.local_pass.envelope, ENVELOPE);
   assert.equal(p.local_pass.command, 'node test/portable/run.js --marker=FILE');
+  assert.match(p.local_pass.author, /^[A-Za-z0-9-]+$/, 'the marker author is a GitHub login');
+  assert.match(p.local_pass.cloud_exemption, /^local-pass: exempt, /);
   const brief = fs.readFileSync(path.join(ROOT, 'method', 'agents', 'quality-assurance.md'), 'utf8');
+  assert.match(brief, /\*\*by the declared `author` login\*\*/);
+  assert.match(brief, /That line is the author's claim and nothing verifies it/);
   assert.match(brief, /^### Where the repository declares a local pass, its marker must name the head/m);
-  assert.match(brief, /Read it from the pull request's\s+\*\*base\*\*/);
+  assert.match(brief, /Read it\s+from the pull request's\s+\*\*base\*\*/);
 });
 
 test('summary reads the last node:test counts', () => {
@@ -210,7 +218,7 @@ test('end to end: a non-macOS host and a stale boundary are refused before anyth
   const f = fixture();
   const r = await go(f, {}, { platform: 'linux' });
   assert.equal(r.code, 2);
-  assert.match(r.out, /runs on macOS, and this host is linux/);
+  assert.match(r.out, /runs on macOS, and this host is linux; .*cloud_exemption/);
   const g = fixture('{"macos": [{"path": "test/gone.test.js", "reason": "x"}], "not_run_locally": []}');
   const r2 = await go(g);
   assert.equal(r2.code, 2);

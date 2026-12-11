@@ -3,7 +3,8 @@
 - **Status:** proposed
 - **Deciders:** the owner, through Issue [#442](https://github.com/tedeuxx/mhw/issues/442) (its acceptance
   criteria ask for this record) and his intake ruling of 2026-12-05 on it (*"Reusar o #620"*, reuse #620,
-  which this record does not do yet: see option 4); written by the builder of #442
+  which this record does not do yet: see option 4), and his ruling of 2026-12-11 on PR #666 (*"Isentar a
+  nuvem"*, see the amendment); written by the builder of #442
 - **Date:** 2026-12-11
 
 ## Context and problem
@@ -25,7 +26,9 @@ requires before it merges, and it adds a tool class (a container image) to the d
 - The local run tests exactly the commit the marker names, never a working tree.
 - No emulation: an emulated container is slow, and it would test a different machine code path from both
   the station and CI's arm64 runners.
-- Podman and Docker both work, through the subcommands they share, with no per-runtime branch.
+- ~~Podman and Docker both work~~ Podman and Docker are driven through the subcommands they share, with no
+  per-runtime branch. *(Amended 2026-12-11: Podman 5.7.1 is measured on the station; Docker is written
+  and not measured.)*
 - The gate's requirement cannot be lifted by the diff it is reviewing.
 - Nothing in the local run reaches the owner's real home, keychain or agent harness configuration.
 
@@ -69,7 +72,8 @@ command and the envelope). The gate brief (`method/agents/quality-assurance.md`,
 repository declares a local pass, its marker must name the head*) reads the declaration from the pull
 request's base, selects the newest comment whose line 1 is the envelope and requires its line 2 to be
 `head: ` and the forty-character head it reviews; missing or stale is `REQUEST-CHANGES` naming the
-command. The marker body is:
+command. *(Amended 2026-12-11, below: only comments by the declared account count, and a PR built in a
+cloud session is exempt.)* The marker body is:
 
 ```
 <!-- local-pass: portable-suite -->
@@ -99,17 +103,51 @@ the conservative reading of an unclear hold is that it applies.
 - Good: the marker names the commit the run tested, and the run tests a clone of that commit, so an
   uncommitted change cannot pass for the head.
 - Good: the derivation makes the macOS boundary a checked list instead of a judgement.
-- Bad: the marker is the author's attestation; nothing verifies that the run happened. It is evidence for
-  review, not a control, and the rulesets' CI checks stay the authority.
-- Bad: a pull request built where there is no Mac or no container runtime, a cloud session for one,
+- Bad: ~~the marker is the author's attestation~~ the marker is the declared account's attestation (the
+  2026-12-11 amendment; before it, any commenter's on a public repository); nothing verifies that the run
+  happened. It is evidence for review, not a control, and the rulesets' CI checks stay the authority.
+- ~~Bad: a pull request built where there is no Mac or no container runtime, a cloud session for one,
   cannot produce the marker; it waits for a run on the station. That conflicts with the owner's direction
-  of 2026-12-05 that the cloud environment is the priority, and is left to him.
+  of 2026-12-05 that the cloud environment is the priority, and is left to him.~~ *(Struck 2026-12-11: the
+  owner ruled; see the amendment below.)*
 - Bad: a moved head needs a new run of several minutes, also when the gate merges the base into the
   branch.
 - Bad: what the boundary rule does not see is a file whose behaviour differs on macOS only through the BSD
   tools a subprocess runs and that never names `darwin`. That class is caught by CI's macOS leg only.
 - Bad: Ubuntu's archive tools (git 2.43 among them) are not the runner image's versions, which are newer
   and more numerous; `ubuntu-latest` is a moving label, and the digest is moved by a reviewed pull request.
+
+## 2026-12-11 amendment: the cloud is exempt, and only the declared account's marker counts
+
+Raised by the `agents-lead` lens on PR #666 at `13097e8`
+([verdict](https://github.com/tedeuxx/mhw/pull/666#issuecomment-7638359949), B1 and B2).
+
+**The cloud exemption, the owner's ruling.** In his words, translated: *"Isentar a nuvem"* (exempt the
+cloud) ([ruling](https://github.com/tedeuxx/mhw/pull/666#issuecomment-7638375788)). A PR built on the
+station requires the marker at its head; a PR built in a cloud session (no Mac) is exempt and relies on
+CI. He was shown three options: exempt the cloud (chosen); require it always, so cloud PRs wait for a
+station run; make it optional, so the gate requires nothing. The route:
+
+- `local_pass.cloud_exemption` in `workspace/session-policy.json` is one exact line. A PR built in a cloud
+  session carries it in its body, at column 0. The gate honours it only on a PR opened by
+  `local_pass.author`, and says in its verdict that the criterion was met by exemption.
+- **The line is the author's claim, and nothing verifies it.** No layer can tell where a session ran, so a
+  station-built PR that carries the line skips the local pass unseen. CI's required checks are the
+  evidence for an exempt PR, as they were for every PR before this record.
+- Any session on the station may run the command at a PR's head and post the marker; the author need not.
+
+**Only the declared account's marker counts (B2).** The repository is public, so any account can post a
+comment that opens with the envelope, both to satisfy the criterion and, because the newest wins, to
+withdraw a valid marker. The gate now selects only comments whose author login is `local_pass.author`,
+the one account every persona posts through. That makes the marker that account's attestation. It still
+does not say which session ran the command, and nothing verifies that the run happened.
+
+**Evidence level of the rule.** It is *written*. The gate reads its installed brief, so the requirement
+and the exemption apply only after a release and an install. The runner was measured with Podman 5.7.1 on
+the station; Docker is driven through the same subcommands and is not measured.
+
+**Left as stated above, deliberately:** a moved base still needs a new run for every queued PR (the lens's
+A1; no carry-forward is designed here), and the #620 reuse is still the owner's to decide (option 4).
 
 ## Links
 
