@@ -5,7 +5,7 @@ assembled: 2026-12-11 · repositories: tedeuxx/mhw only (tadeumendonca-io runs i
 
 ## The pool as assembled
 - carried over from mhw-sprint-01: 36 open Issues, reconciled by quality-assurance against rc/next a41710b — 12 delivered and closable, 15 delivered awaiting an owner check, 3 partial, 1 not started, 5 owner-blocked
-- unmilestoned: 24 — eligible 8, awaiting the owner (no `ready`) 9, blocked or owner-action 6, excluded by the owner 1 (#624; #79 is also excluded)
+- unmilestoned: 24 — eligible 8, awaiting the owner (no `ready`) 9, blocked or owner-action 5 plus #607 (`owner-action`, not `loop`), excluded by the owner 2 (#624, #79); the scope record's 24 counts `loop` only
 - proposals read from docs/retrospective/mhw-sprint-01/: 6 findings across 3 files; none filed (default)
 - funnel candidates: 0 — mhw has no docs/funnel-review/
 
@@ -33,8 +33,17 @@ Activation 1 (2026-12-11): three options — Núcleo (7 items), Tudo (16 items),
 ## The composition as confirmed
 #442 #565 #574 #620 #621 #622 #623 (milestone mhw-sprint-02, number 2).
 
+## Worklog snapshot
+
+- repository: tedeuxx/mhw · milestone: number 2 (`mhw-sprint-02`) · counting unit: open Issues in the milestone, weighted by their `sp:` label
+- counted Issues: #442 #565 #574 #620 #621 #622 #623 (7)
+- commitment: **40** story points (8 + 2 + 1 + 13 + 8 + 5 + 3); provenance: planning poker, agents-lead and quality-assurance dispatched in isolation, median; #565's sp:2 is its 2026-12-05 estimate
+- timezone: America/Sao_Paulo
+- boundaries: start `null`, end `null` — the owner set neither, and none is inferred from a timestamp
+- `docs/planning/mhw-sprint-02.worklog.json` is not written: as in mhw-sprint-01, no acting context prepares worklog events for this iteration, so the file would carry the snapshot above and nothing a reader of `method/scripts/worklog.py` needs.
+
 ## Estimates (planning-poker, agents-lead and quality-assurance in isolation; median)
-#442 sp:8 · #565 sp:2 (prior) · #574 sp:1 (already delivered by #586; closing only) · #620 sp:13 · #621 sp:8 · #622 sp:5 · #623 sp:3. Both estimators returned identical figures.
+#442 sp:8 · #565 sp:2 (prior) · #574 sp:1 (already delivered by #586; closing only; labelled `blocked` until the owner rules on #586) · #620 sp:13 · #621 sp:8 · #622 sp:5 · #623 sp:3. Both estimators returned identical figures.
 
 ## Estimation pendency this leaves
 none.
