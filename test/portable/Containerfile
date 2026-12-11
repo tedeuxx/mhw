@@ -23,6 +23,12 @@ RUN apt-get update \
       ca-certificates curl xz-utils libatomic1 git jq python3 zsh ruby procps diffutils tar coreutils findutils \
  && rm -rf /var/lib/apt/lists/*
 
+# The runner is not root, and two arms of the suite skip as root (a mode-000 file is readable to root).
+RUN useradd --create-home --uid 1001 --shell /bin/bash runner
+
+# Node goes where actions/setup-node puts it, /opt/hostedtoolcache/node/<version>/<arch>, owned by the
+# runner as there: the admin-layer suite asserts the node it renders is owner-writable, and a root-owned
+# /usr/local/bin/node read "not writable by you" and failed two arms (the first local run, 2026-12-11).
 RUN set -eu; \
     case "$(dpkg --print-architecture)" in \
       arm64) arch=arm64; sum="$NODE_SHA256_ARM64" ;; \
@@ -32,12 +38,15 @@ RUN set -eu; \
     file="node-v${NODE_VERSION}-linux-${arch}.tar.xz"; \
     curl -fsSLo "/tmp/$file" "https://nodejs.org/dist/v${NODE_VERSION}/$file"; \
     echo "$sum  /tmp/$file" | sha256sum -c -; \
-    tar -xJf "/tmp/$file" -C /usr/local --strip-components=1 --no-same-owner; \
+    dest="/opt/hostedtoolcache/node/${NODE_VERSION}/${arch}"; \
+    mkdir -p "$dest"; \
+    tar -xJf "/tmp/$file" -C "$dest" --strip-components=1 --no-same-owner; \
     rm -f "/tmp/$file"; \
-    node --version
+    chown -R runner:runner /opt/hostedtoolcache; \
+    ln -s "$dest" /opt/hostedtoolcache/node/current; \
+    /opt/hostedtoolcache/node/current/bin/node --version
 
-# The runner is not root, and two arms of the suite skip as root (a mode-000 file is readable to root).
-RUN useradd --create-home --uid 1001 --shell /bin/bash runner
 USER runner
 WORKDIR /home/runner
+ENV PATH=/opt/hostedtoolcache/node/current/bin:$PATH
 ENV CI=true
