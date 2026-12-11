@@ -74,6 +74,15 @@ turned out to encode route-vs-anchor by design.
 
 ### 2 · If the ask is `content`-typed: interview the owner FIRST
 
+**The content lane is project-level (mhw#577).** `content-writer`, `content-reviewer`, `published-voice`,
+`content-publishing`, `positioning-sync` and `funnel-review` are not shipped by the method. A project that
+carries the lane renders them from its own `.mhw/method/` with `mhw install --project=<dir>`. Where the
+project carries no content lane, none of them exists: do not dispatch or load one, and say so.
+
+**The interview runs only where the project carries a content lane**; the skills it names below are that
+lane's, at project level. Where the project carries none, a `content` ask has no drafting pair to reach:
+say so to the owner and file nothing as `content`.
+
 **Scope: `content` only.** A `product` ask skips this step entirely and goes straight to the **two-lead**
 dispatch in step 3; a `loop` ask skips it and goes straight to the **`agents-lead`-alone** dispatch in the
 same step. Nothing in it changes either of those two intakes.
@@ -359,7 +368,8 @@ the rule quietly stops being applied.
    dispatched subagent, a headless run (`claude -p`, `codex exec`), an AFK `/autonomy on` drain and a
    harness with no picker are none of them present;
 5. the Issue is **not rite output**. The rule's first sentence still applies: what `/sprint-review`,
-   `/sprint-retrospective`, `/funnel-review` and `/sprint-planning` file belongs to the **next**
+   `/sprint-retrospective`, `/funnel-review` (where the project carries a content lane) and
+   `/sprint-planning` file belongs to the **next**
    sprint's prioritisation and is never offered. A rite that files an Issue writes the column-0 line
    `rite-output: /<rite> <iteration>` into its body, and the candidate check below skips that line.
 

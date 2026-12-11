@@ -68,7 +68,8 @@ describe('the plugin mirror notice in the method files (#579)', () => {
     for (const [label, re, hit] of FORBIDDEN) assert.match(masked(hit), re, label);
   });
   test('the agent briefs are found', () => {
-    assert.ok(AGENTS.length >= 8, String(AGENTS.length));
+    // Six since #577: content-writer and content-reviewer left for project level.
+    assert.ok(AGENTS.length >= 6, String(AGENTS.length));
     assert.ok(OTHERS.length >= 13, String(OTHERS.length));
   });
   test('no method file carries the old notice or calls the mirror retired', () => {
@@ -97,8 +98,9 @@ describe('the plugin mirror notice in the method files (#579)', () => {
     }
     assert.deepEqual(missing, []);
     // Seven briefs carried the notice on 2026-11-23 (tech-lead never did), and thirteen skills and
-    // commands; fewer means one lost it.
-    assert.ok(noticed.agents >= 7, String(noticed.agents));
-    assert.ok(noticed.others >= 13, String(noticed.others));
+    // commands; #577 moved two of each (content-writer, content-reviewer, content-publishing, funnel-review)
+    // to project level, so five and eleven. Fewer means one lost it.
+    assert.ok(noticed.agents >= 5, String(noticed.agents));
+    assert.ok(noticed.others >= 11, String(noticed.others));
   });
 });

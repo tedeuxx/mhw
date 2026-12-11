@@ -28,7 +28,11 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { NEED, ROOT, block, readRepo, runWithStubGh } from '../helpers/skill-block.js';
 
-const RITES = ['sprint-review', 'funnel-review', 'sprint-retrospective', 'sprint-planning'];
+// The rites the method ships, each with its write block. funnel-review left for project level with the content
+// lane (#577): the read block still recognises its line (a project that carries the lane writes it), so the
+// read side counts READ_RITES.
+const RITES = ['sprint-review', 'sprint-retrospective', 'sprint-planning'];
+const READ_RITES = ['sprint-review', 'funnel-review', 'sprint-retrospective', 'sprint-planning'];
 /** @param {string} skill */
 const skillText = (skill) => readRepo(path.join('method', 'skills', skill, 'SKILL.md'));
 const cleanups = /** @type {Array<() => void>} */ ([]);
@@ -113,7 +117,7 @@ test('the read block: last ran across open and closed milestones and pages, neve
 test('the read block: no milestone at all is never ran for every rite', { skip: NEED }, () => {
   const r = run(fill(READ()), { all: [[]], open: [[]] });
   assert.equal(r.status, 0, r.stderr);
-  assert.equal(r.stdout, RITES.map((x) => x + ': never ran (no milestone carries its line)\n').join(''));
+  assert.equal(r.stdout, READ_RITES.map((x) => x + ': never ran (no milestone carries its line)\n').join(''));
 });
 
 test('the read block: a failed read exits non-zero and never reads as never ran', { skip: NEED }, () => {
@@ -177,7 +181,7 @@ for (const rite of RITES) {
     const back = run(fill(READ()), { all: [[{ title: 'sprint-04', description: w.stdout }]] });
     assert.equal(back.status, 0, back.stderr);
     assert.ok(back.stdout.includes(`${rite}: last ran 2026-12-05 (sprint-04, ${link})\n`), back.stdout);
-    assert.equal(back.stdout.split('\n').filter((l) => l.includes('never ran')).length, RITES.length - 1, back.stdout);
+    assert.equal(back.stdout.split('\n').filter((l) => l.includes('never ran')).length, READ_RITES.length - 1, back.stdout);
   });
 }
 
@@ -193,10 +197,10 @@ test('the write block: a rerun replaces the rite\'s own line and keeps the other
 
 test('the write block: an empty description holds only the section', { skip: NEED }, () => {
   for (const description of [null, '', '\n\n']) {
-    const w = run(fill(WRITE('funnel-review'), { '<number>': '1', '<date>': '2026-12-05', '<report-link>': 'https://e.x/f' }),
+    const w = run(fill(WRITE('sprint-retrospective'), { '<number>': '1', '<date>': '2026-12-05', '<report-link>': 'https://e.x/f' }),
       { one: { number: 1, title: 's', description } });
     assert.equal(w.status, 0, w.stderr);
-    assert.equal(w.stdout, '## Rites ran\n' + row('funnel-review', '2026-12-05', 'https://e.x/f') + '\n', String(description));
+    assert.equal(w.stdout, '## Rites ran\n' + row('sprint-retrospective', '2026-12-05', 'https://e.x/f') + '\n', String(description));
   }
 });
 

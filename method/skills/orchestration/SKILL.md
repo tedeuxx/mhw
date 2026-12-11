@@ -28,7 +28,12 @@ The routing labels type an item by what it changes. Each type gets this chain:
 | --- | --- |
 | `loop` | one `agents-lead` lens pass, plus the gate |
 | `product` | the leads' lenses as the change warrants, plus the gate |
-| `content` | `content-writer` drafts, `content-reviewer` repairs the draft in place (two rounds at most), plus the gate |
+| `content` | where the project carries a content lane: its `content-writer` drafts, its `content-reviewer` repairs the draft in place (two rounds at most), plus the gate |
+
+**The content lane is project-level (mhw#577).** `content-writer`, `content-reviewer`, `published-voice`,
+`content-publishing`, `positioning-sync` and `funnel-review` are not shipped by the method. A project that
+carries the lane renders them from its own `.mhw/method/` with `mhw install --project=<dir>`. Where the
+project carries no content lane, none of them exists: do not dispatch or load one, and say so.
 
 - **The gate runs on every merge request, under both of its lenses.** Routing never narrows a gate
   criterion, never removes a hold and never changes a verdict literal.
@@ -44,7 +49,7 @@ The routing labels type an item by what it changes. Each type gets this chain:
 
 **Do not dispatch `quality-assurance` until the builder's reported head is the pull request's current
 head.** Run this first, before the reader-facing phase below, so no copy artifact is posted at a head that moves. A builder's report of done names the full forty-character head its work is on, and declares that no
-background process it started is still running (the `developer` and `content-writer` briefs require both).
+background process it started is still running (the `developer` brief requires both, and so does the `content-writer` brief where the project carries a content lane).
 
 1. **Read the pull request's current head** with `gh pr view <n> --json headRefOid` (or the REST
    `pulls/<n>` route where GraphQL is unavailable) and compare it with the head in the report.
@@ -202,20 +207,22 @@ form only where their act applies. An interview stays distinct: it elicits witho
    thinks. An escalation asks him to settle what you already reduced.
 
 **The owner's read before a content merge is an action under rule 4: one line, the act and the preview
-link.** What he reads is fixed by the `content` lane's canonical sentence, owned by the
-`content-publishing` skill and copied here word for word because this is the skill you load before you
-put anything to him:
+link.** What he reads is fixed by the `content` lane's canonical sentence. This skill is its method copy,
+because this is the skill you load before you put anything to him; where the project carries a content
+lane, its `content-publishing` skill carries the same sentence word for word:
 
 The owner reads a piece in the application's preview mode before it publishes: a new piece at its held preview, a correction to a published piece as a pending revision at the piece's own URL. Never a Claude Artifact, a paste, a file or a screenshot. Where the preview mode cannot render the case, say so to the owner and stop: nothing goes live, and the change waits. This governs his read of a publication only, not an Artifact he asked for elsewhere, such as a closing-rite report.
 
 An acceptance criterion or a remembered note that names an Artifact for his read is a conflict to name,
 not an instruction. His record of the read is his own comment on the release merge request, naming the
-URLs he read. The sequence, including a correction to a published piece, is in `content-publishing`.
+URLs he read. The sequence, including a correction to a published piece, is in the project's
+`content-publishing`, where the project carries a content lane.
 
 **Do not report a new `content` piece as published, done or reached until both of its social post URLs
 exist; until then it is "released, social pair pending"**, in a reply, in `what-else`, in the
 `Objective reached` close line and in a worklog event. A release that deployed is not a publication.
-The definition is `content-publishing` step 10, and it is not restated here (mhw#238).
+The definition is `content-publishing` step 10, where the project carries a content lane, and it is not
+restated here (mhw#238).
 
 **Rule 4 was once built as an automatic control and removed. Do not rebuild it.** It classified by the
 spelling of option labels, not by the shape of the choice. A preventive control whose false positives
@@ -264,10 +271,11 @@ or check reads a route, a mode or the form of a question. A test in the reposito
 method asserts that this skill carries them, that each of the eleven pointer sites the move wrote in
 method files (ten repointed from a root brief, one added) names this skill, and that none keeps the old
 root-brief wording. A pointer written elsewhere, in new wording, is not checked. The same test asserts
-that the owner-read sentence is identical in its three copies and that no method file matches the
+that the owner-read sentence is identical in its two method copies and that no method file matches the
 pattern `ARTIFACT_READ` in that test, which recognises two phrasings of an Artifact for the owner's
 read. Other phrasings pass. It also asserts that the sentence on reporting a `content` piece as
-published is in *How to ask the owner*, and that `content-publishing` steps 9 and 10 carry the
-definition and the order (mhw#238). It also pins the clauses of *Before the gate* here, the matching
+published is in *How to ask the owner* (mhw#238); `content-publishing`, which carries the definition and
+the order in its steps 9 and 10, left the method with the content lane (mhw#577), so no method test reads
+it. It also pins the clauses of *Before the gate* here, the matching
 clauses in `autonomy`, `quality-assurance` and `product-lead`, and the rendered skill in the Claude
 Code, Codex and Kiro carriers (mhw#197). It pins the clauses of *the head the builder reported* and the matching clause in each builder brief (mhw#439). A second test pins the clauses of *Record usage on each Issue you dispatched work for* and the pointers to it in `worklog` and `autonomy` (mhw#556). It asserts the rules are *written*, never that a session followed them.

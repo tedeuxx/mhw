@@ -235,7 +235,8 @@ are the failure this rite's own shape refuses.
 ### What the choice COSTS, because two reasons for it and no price is not how this file argues
 
 **The driver's competence is split, and only half of it is native.** The judgement half is squarely
-its own — layout that reads wrong, wording against `published-voice`, cross-surface staleness. **The
+its own — layout that reads wrong, wording against `published-voice` (where the project carries a content
+lane), cross-surface staleness. **The
 mechanical half is not a product judgement**, and `agents/product-lead.md` states the risk in its own
 words: *"the risk is that you under-read console noise a builder would recognise."*
 
@@ -464,17 +465,24 @@ the one door its driver holds. **This is an instruction and nothing enforces it.
   property of the site rather than of the reporter, and capping it would hide failures. The judgement
   half is bounded by the same instruction the retrospective uses and by nothing else.
 - **Nothing scopes the driver's `Write`.** It is instructed to write one report file; nothing stops it
-  writing elsewhere. `content-reviewer` carries the identical unenforced shape.
+  writing elsewhere. `content-reviewer`, where the project carries a content lane, carries the identical
+  unenforced shape.
 - **`hooks/scripts/inventory-counts.test.sh` asserts this file's rules are WRITTEN.** It cannot assert
   that a session obeyed any of them, and no arm anywhere claims otherwise.
 
 ## What this rite cannot see
 
+**The content lane is project-level (mhw#577).** `content-writer`, `content-reviewer`, `published-voice`,
+`content-publishing`, `positioning-sync` and `funnel-review` are not shipped by the method. A project that
+carries the lane renders them from its own `.mhw/method/` with `mhw install --project=<dir>`. Where the
+project carries no content lane, none of them exists: do not dispatch or load one, and say so.
+
 - **Anything outside the three axes above.** See *And the sweep is INCOMPLETE*.
 - **Anything only a logged-in reader meets.** No agent authenticates, and that rule is not suspended
   because a tool made it easy.
 - **Whether a finding is worth acting on.** It has no ruler for layout and only one for wording
-  (`published-voice`, quoted by clause or it is a preference, not a finding). That asymmetry is
+  (`published-voice`, where the project carries a content lane, quoted by clause or it is a preference,
+  not a finding; with no content lane it has none). That asymmetry is
   deliberate and is not repaired by inventing a design standard at the moment one is needed.
 - **Every defect in the method.** Those are `/sprint-retrospective`'s class. **This rite finds none of
   them, and that rite finds none of these** — which is why there are two, and why the plural in

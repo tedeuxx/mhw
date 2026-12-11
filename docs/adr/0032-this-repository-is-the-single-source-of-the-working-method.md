@@ -1127,8 +1127,10 @@ the project in Codex; the next install removes the last user copy. A test walks 
 readable copy on each harness after each one.
 
 **Consequences.** Good: the order holds through the command the owner runs. Bad: it holds only if step 1
-precedes step 2. A plain install of a release that dropped an agent no project ever rendered removes the
-user copy, and nothing can tell a retired agent from a moved one there; that order is an instruction.
+precedes step 2. ~~A plain install of a release that dropped an agent no project ever rendered removes the
+user copy, and nothing can tell a retired agent from a moved one there; that order is an instruction.~~
+*(Struck 2026-12-11, #577: the renderer now tells them apart for a declared move; see the 2026-12-11
+amendment.)*
 
 **Evidence level.** *Written and tested*: `test/install/project-install.test.js` (end to end through
 `./mhw install-user` in a throwaway home and project, the argument handling, and the arguments
@@ -1139,6 +1141,17 @@ and project: listed by Claude Code `2.1.337`, parsed as an agent role and model-
 Codex `0.163.0` (the agent only in a trusted project); Kiro CLI `3.5.0` needs a login for both commands tried
 (`agent list`, `agent validate`), so its rows stay as the [native enforcement matrix](../native-enforcement-matrix.md) records
 them. Not installed, and no fresh-session canary has run.
+
+## Amendment 2026-12-11: a declared move holds its user copy until a project copy is in place ([Issue #577](https://github.com/tedeuxx/mhw/issues/577))
+
+The content lane is the first real move ([ADR-0066](0066-the-content-lane-is-project-level-in-its-one-consumer.md)).
+`MOVED_TO_PROJECT` in `src/render/method.js` declares the moved names. A user-level copy of one is removed
+only when this run's `--project`, or a project recorded in `project-moves.json`, carries the counterpart
+file in the same carrier; otherwise it is `HELD`. So step 2 before step 1 no longer loses a copy: the
+release is installed, the lane's user copies stay, and the project install removes them once its copies
+are written. A user-level uninstall removes held copies and the record. A retired name that is not
+declared is still removed as before. *Written and tested* (`test/render/method-content-lane.test.js`);
+not installed.
 
 ## Links
 

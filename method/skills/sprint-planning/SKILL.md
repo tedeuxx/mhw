@@ -322,10 +322,18 @@ this step expects as a finding about the handoff, not as a defect in the ruling.
 
 ### The third input — open candidate rules from the funnel reports (#473)
 
+**The content lane is project-level (mhw#577).** `content-writer`, `content-reviewer`, `published-voice`,
+`content-publishing`, `positioning-sync` and `funnel-review` are not shipped by the method. A project that
+carries the lane renders them from its own `.mhw/method/` with `mhw install --project=<dir>`. Where the
+project carries no content lane, none of them exists: do not dispatch or load one, and say so.
+
+**So this input exists only where the project carries a content lane.** Elsewhere write
+*"funnel candidates: none — the project carries no content lane"* and go on.
+
 **`/funnel-review` may attach a candidate rule for `published-voice` to a finding. The owner ruled on
 2026-09-25 that those candidates wait for THIS rite**: *«Fila no planning»*, recorded on #473. So this
 step reads them. The queue is the reports themselves, with no separate store, and
-`skills/funnel-review/SKILL.md` defines the shape. Its step 3 defines the column-0 `Candidate rule:` and
+the project's `funnel-review` skill defines the shape. Its step 3 defines the column-0 `Candidate rule:` and
 `Evidence:` lines, and its step 4 defines the `Ruled:` lines:
 
 ```
@@ -772,7 +780,7 @@ assembled: <YYYY-MM-DD>  ·  repositories: <both, named>
 ## The pool as assembled
 eligible: <n> · awaiting the owner: <n> · content (not drained): <n>
 proposals read from docs/retrospective/<previous>/: <n findings across <n> files>
-funnel candidates open in docs/funnel-review/: <n> — each ruled in the activation log below
+funnel candidates open in docs/funnel-review/: <n> — each ruled in the activation log below (where the project carries a content lane)
 
 ## The ranking as returned
 <scrum-master's ranked list, verbatim, and its process findings>

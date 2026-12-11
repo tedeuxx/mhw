@@ -113,7 +113,14 @@ check is being offered as evidence.
 
 **The test-suite instance is stated once, in `/code-review`** — mutate the source, count the reds,
 restore — and is deliberately not restated here. This section is the class that instance belongs to;
-`/content-publishing` carries another instance of the same class, at the point a link is composed.
+`/content-publishing`, where the project carries a content lane, carries another instance of the same
+class, at the point a link is composed.
+
+**The content lane is project-level (mhw#577).** `content-writer`, `content-reviewer`, `published-voice`,
+`content-publishing`, `positioning-sync` and `funnel-review` are not shipped by the method. A project that
+carries the lane renders them from its own `.mhw/method/` with `mhw install --project=<dir>`. Where the
+project carries no content lane, none of them exists: do not dispatch or load one, and say so.
+
 
 ## The judgment — twelve principles, two tiers
 
