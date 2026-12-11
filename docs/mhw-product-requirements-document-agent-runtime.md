@@ -19,8 +19,12 @@ console on the owner's machine, and shaped so the same setup can later move to t
 ## Evidence level
 
 **Everything in this document is *written*. Nothing is built, installed, loaded or enforced.** Where a
-statement rests on a measurement, a vendor document or an assumption, it says which. No container
-image, launcher or console exists in this repository today.
+statement rests on a measurement, a vendor document or an assumption, it says which. ~~No container
+image, launcher or console exists in this repository today.~~ *Amended 2026-12-11 ([#620](https://github.com/tedeuxx/mhw/issues/620)):*
+the container definition, the session launcher and the install-time default are *written and tested*
+([ADR-0067](adr/0067-container-session-mode-install-time-default-and-runtime-adapters.md)); the image was
+built and smoke-tested once on Podman on the reference machine (*measured*). Nothing is installed there, and
+no console exists.
 
 ## 1. Problem
 
@@ -88,7 +92,8 @@ mode alone first and over relying on the native sandboxes only.
   command-line subset Podman and Docker share (`run`, `build`, `ps`, `stop`, `rm`, the Compose
   specification), and a small adapter per runtime covers only where they diverge (socket path, rootless
   user mapping, the macOS virtual machine: `podman machine` or Docker Desktop). The build is to list
-  each divergence with its evidence level; none is measured yet. An equivalent runtime mhw has not mapped is reported as unsupported,
+  each divergence with its evidence level; ~~none is measured yet~~ *since #620 the table is in ADR-0067, the
+  Podman rows measured on macOS*. An equivalent runtime mhw has not mapped is reported as unsupported,
   never guessed.
 - **One runtime-neutral container definition** serves every supported runtime. Any difference between
   them is stated where it applies, never hidden.

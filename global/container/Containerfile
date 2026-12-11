@@ -1,0 +1,31 @@
+# The one container definition for an mhw agent session (#620, ADR-0067). Runtime-neutral: Podman and Docker
+# both build it with `-f`, and nothing in it names either runtime.
+# The base is an official Linux image pinned by the digest of its multi-architecture index (amd64 and
+# arm64), so a build is reproducible; the pin moves only through a reviewed pull request. The tag beside the
+# digest is for the reader; the digest is what is pulled. test/session/containerfile.test.js fails on a
+# FROM without a digest.
+FROM docker.io/library/node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+
+# What the agent harnesses and a session need: TLS roots, curl and unzip for the Kiro CLI installer, git.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl git unzip \
+ && rm -rf /var/lib/apt/lists/*
+
+# Claude Code and Codex at their latest release. The launcher rebuilds the image with --no-cache when it is
+# more than seven days old, which is what moves these forward.
+RUN npm install -g @anthropic-ai/claude-code @openai/codex \
+ && npm cache clean --force
+
+# The session runs as the image's unprivileged user, never root.
+USER node
+WORKDIR /home/node
+ENV PATH=/home/node/.local/bin:$PATH
+
+# Kiro CLI through its vendor installer, into ~/.local/bin of that user.
+RUN curl -fsSL https://cli.kiro.dev/install | bash
+
+LABEL org.opencontainers.image.title="mhw-session" \
+      org.opencontainers.image.source="https://github.com/tedeuxx/mhw"
+# The base image's entrypoint script hands an unknown first word to node; a session runs its command as given.
+ENTRYPOINT []
+CMD ["bash"]

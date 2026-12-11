@@ -180,4 +180,5 @@ Each is raised one at a time, when a slice reaches it.
 | [0064](0064-site-analytics-read-through-a-keychain-launched-read-only-server.md) | Site analytics are read through a read-only MCP server the Keychain launcher starts | proposed |
 | [0065](0065-product-lead-keeps-the-method-core-and-a-consumer-carries-its-market-side.md) | `product-lead` keeps the method-wide core, and a consuming project carries its market side as a rule in its own brief | proposed |
 | [0066](0066-the-content-lane-is-project-level-in-its-one-consumer.md) | The content lane is project-level in its one consumer, and a moved name's user copy stays until its project copy is in place | proposed |
+| [0067](0067-container-session-mode-install-time-default-and-runtime-adapters.md) | Container session mode, an install-time default, one runtime-neutral definition and per-runtime adapters | proposed |
 <!-- adr-index:end -->

@@ -1,0 +1,206 @@
+// The session launcher and its runtime compatibility layer (#620, ADR-0067). A stub runtime only: every
+// runtime command goes through an injected exec that records it and answers as a runtime would, and the
+// runtime "binary" on PATH is an empty executable file in a throwaway directory. Nothing here starts Podman or
+// Docker; the measured build and smoke test are recorded in the pull request, not run by this suite.
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { main, parseArgs, IMAGE, MAX_AGE_MS, NO_FIREWALL } from '../../src/session/launcher.js';
+import { adapterFor, parseCreated, UnsupportedRuntime, SHARED, ADAPTERS } from '../../src/session/runtime.js';
+import { validRecord, readRecord, recordDir, fromEnv, SESSION_FILE } from '../../src/session/record.js';
+
+const POSIX = process.platform !== 'win32';
+const cleanups = /** @type {Array<() => void>} */ ([]);
+after(() => cleanups.forEach((c) => c()));
+const NOW = Date.UTC(2026, 11, 11, 12, 0, 0);
+const DAY = 24 * 60 * 60 * 1000;
+
+/** A throwaway directory with a bin/ of empty executables, and its own data directory. @param {string[]} bins */
+function box(bins) {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-session-')));
+  cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(dir, 'bin'));
+  fs.mkdirSync(recordDir({ XDG_DATA_HOME: path.join(dir, 'data') }), { recursive: true });
+  for (const b of bins) fs.writeFileSync(path.join(dir, 'bin', b), '', { mode: 0o755 });
+  return { dir, env: { PATH: path.join(dir, 'bin'), XDG_DATA_HOME: path.join(dir, 'data') } };
+}
+
+/** @param {string} dir @param {object} doc */
+const record = (dir, doc) => fs.writeFileSync(path.join(recordDir({ XDG_DATA_HOME: path.join(dir, 'data') }), SESSION_FILE), JSON.stringify(doc));
+
+/**
+ * A stub runtime: the image's age (null: not built), the ps answer, the machine state, per-command codes.
+ * @param {{ created?: string | null, ps?: string, vm?: string, fail?: string }} [o]
+ */
+function stub(o = {}) {
+  /** @type {Array<{ bin: string, args: string[] }>} */
+  const calls = [];
+  /** @type {import('../../src/session/launcher.js').Exec} */
+  const exec = (bin, args) => {
+    calls.push({ bin, args });
+    const verb = args[0] === 'image' ? 'inspect' : args[0];
+    if (o.fail && args.includes(o.fail)) return { code: 3, out: '' };
+    if (verb === 'inspect') return o.created === null || o.created === undefined ? { code: 1, out: '' } : { code: 0, out: o.created + '\n' };
+    if (verb === 'ps') return { code: 0, out: o.ps || '' };
+    if (verb === 'machine') return { code: 0, out: (o.vm ?? 'running') + '\n' };
+    if (verb === 'info') return { code: o.vm === 'stopped' ? 1 : 0, out: '27.0.0\n' };
+    if (verb === 'run' && args.includes('--version')) return { code: 0, out: args[args.length - 2] + ' 1.0.0\n' };
+    return { code: 0, out: '' };
+  };
+  return { calls, exec };
+}
+
+function sink() {
+  const s = { out: '', err: '', io: { out: (/** @type {string} */ t) => { s.out += t; }, err: (/** @type {string} */ t) => { s.err += t; } } };
+  return s;
+}
+
+/** Podman's {{.Created}} (measured, Podman 5.7.1) for a time. @param {number} ms */
+const podmanTime = (ms) => new Date(ms).toISOString().replace('T', ' ').replace(/\.(\d{3})Z$/, '.$1000000 +0000 UTC');
+
+test('the record: two keys, validated; container needs a runtime; scripted answers are validated too', () => {
+  assert.deepEqual(validRecord({ session_mode: 'container', container_runtime: 'podman' }), { session_mode: 'container', container_runtime: 'podman' });
+  assert.equal(typeof validRecord({ session_mode: 'vm', container_runtime: 'podman' }), 'string');
+  assert.equal(typeof validRecord({ session_mode: 'container', container_runtime: 'none' }), 'string');
+  assert.equal(typeof validRecord({ session_mode: 'host', container_runtime: 'Pod Man' }), 'string');
+  assert.equal(fromEnv({}), null);
+  assert.deepEqual(fromEnv({ MHW_SESSION_MODE: 'container', MHW_CONTAINER_RUNTIME: 'docker' }), { session_mode: 'container', container_runtime: 'docker' });
+  assert.match(String(fromEnv({ MHW_SESSION_MODE: 'cloud' })), /MHW_SESSION_MODE/);
+  assert.deepEqual(readRecord(null), { absent: true });
+});
+
+test('the compatibility layer: podman and docker are mapped; any other name is unsupported, named, never guessed', () => {
+  assert.deepEqual(Object.keys(ADAPTERS), ['podman', 'docker']);
+  assert.deepEqual([...SHARED], ['build', 'run', 'ps', 'stop', 'rm', 'image']);
+  for (const name of ['finch', 'nerdctl', 'other', 'constructor']) {
+    assert.throws(() => adapterFor(name), (e) => e instanceof UnsupportedRuntime && e.message.includes('"' + name + '"') && /unsupported/.test(e.message));
+  }
+});
+
+test('an image creation time is read from either runtime\'s format', () => {
+  const t = Date.UTC(2026, 11, 9, 17, 24, 47, 708);
+  assert.equal(parseCreated('2026-12-09 17:24:47.708097453 +0000 UTC'), t); // Podman 5.7.1, measured
+  assert.equal(parseCreated('2026-12-09T17:24:47.708097453Z'), t); // Docker, RFC 3339 (documented)
+  assert.equal(parseCreated('2026-12-09T14:24:47.708-03:00'), t);
+  assert.equal(parseCreated('yesterday'), null);
+});
+
+test('the default mode is the record\'s; --mode overrides it; with no record it is host', { skip: !POSIX && 'POSIX paths' }, () => {
+  const b = box(['claude', 'podman']);
+  const host = stub();
+  // No record: host, the harness on PATH, run with the arguments after --.
+  let s = sink();
+  assert.equal(main(['--', '--resume'], b.env, { exec: host.exec, io: s.io, platform: 'linux' }), 0, s.err);
+  assert.deepEqual(host.calls, [{ bin: path.join(b.dir, 'bin', 'claude'), args: ['--resume'] }]);
+  // The record says container: the default goes to the runtime.
+  record(b.dir, { session_mode: 'container', container_runtime: 'podman' });
+  const c = stub({ created: podmanTime(NOW - DAY) });
+  s = sink();
+  assert.equal(main(['--issue=620'], b.env, { exec: c.exec, io: s.io, platform: 'linux', now: () => NOW, tty: false }), 0, s.err);
+  const run = c.calls.find((x) => x.args[0] === 'run');
+  assert.deepEqual(run?.args, ['run', '--rm', '-i', '--name', 'mhw-session-620', '-e', 'MHW_ISSUE=620', IMAGE, 'claude']);
+  assert.equal(run?.bin, path.join(b.dir, 'bin', 'podman'));
+  assert.ok(s.err.includes(NO_FIREWALL), 'container mode says it carries no firewall layers yet');
+  // --mode=host overrides the recorded container default.
+  const h2 = stub();
+  s = sink();
+  assert.equal(main(['--mode=host'], b.env, { exec: h2.exec, io: s.io, platform: 'linux' }), 0, s.err);
+  assert.deepEqual(h2.calls.map((x) => path.basename(x.bin)), ['claude']);
+  // ...and --mode=container overrides a host default.
+  record(b.dir, { session_mode: 'host', container_runtime: 'podman' });
+  const c2 = stub({ created: podmanTime(NOW) });
+  assert.equal(main(['--mode=container', '--harness=kiro'], b.env, { exec: c2.exec, io: sink().io, platform: 'linux', now: () => NOW, tty: false }), 0);
+  assert.deepEqual(c2.calls.at(-1)?.args.slice(-2), [IMAGE, 'kiro-cli']);
+});
+
+test('an unmapped runtime exits non-zero, names it and calls it unsupported; nothing runs', { skip: !POSIX && 'POSIX paths' }, () => {
+  const b = box(['finch']);
+  record(b.dir, { session_mode: 'container', container_runtime: 'finch' });
+  const st = stub();
+  const s = sink();
+  assert.equal(main([], b.env, { exec: st.exec, io: s.io, platform: 'linux' }), 2);
+  assert.match(s.err, /container runtime "finch" is unsupported/);
+  assert.deepEqual(st.calls, []);
+  // The same for a name given on the command line.
+  const s2 = sink();
+  assert.equal(main(['--mode=container', '--runtime=nerdctl'], b.env, { exec: st.exec, io: s2.io, platform: 'linux' }), 2);
+  assert.match(s2.err, /"nerdctl" is unsupported/);
+});
+
+test('weekly rebuild: a backdated image is rebuilt with --no-cache; a fresh one is not rebuilt; a missing one is built', { skip: !POSIX && 'POSIX paths' }, () => {
+  const b = box(['podman', 'docker']);
+  record(b.dir, { session_mode: 'container', container_runtime: 'podman' });
+  const opts = (/** @type {ReturnType<typeof stub>} */ st) => ({ exec: st.exec, io: sink().io, platform: 'linux', now: () => NOW, tty: false });
+  const builds = (/** @type {ReturnType<typeof stub>} */ st) => st.calls.filter((x) => x.args[0] === 'build').map((x) => x.args);
+  const old = stub({ created: podmanTime(NOW - MAX_AGE_MS - 1000) });
+  assert.equal(main([], b.env, opts(old)), 0);
+  assert.equal(builds(old).length, 1);
+  assert.equal(builds(old)[0][1], '--no-cache');
+  assert.ok(builds(old)[0].includes('-f') && builds(old)[0].some((a) => a.endsWith('Containerfile')));
+  const fresh = stub({ created: podmanTime(NOW - 6 * DAY) });
+  assert.equal(main([], b.env, opts(fresh)), 0);
+  assert.deepEqual(builds(fresh), []);
+  const none = stub({ created: null });
+  assert.equal(main([], b.env, opts(none)), 0);
+  assert.equal(builds(none).length, 1);
+  assert.ok(!builds(none)[0].includes('--no-cache'));
+  // Docker's RFC 3339 time reads the same way.
+  const dock = stub({ created: new Date(NOW - 8 * DAY).toISOString() });
+  assert.equal(main(['--runtime=docker'], b.env, opts(dock)), 0);
+  assert.equal(builds(dock)[0][1], '--no-cache');
+  assert.ok(dock.calls.every((x) => path.basename(x.bin) === 'docker'));
+  // A failed build stops before the session.
+  const broken = stub({ created: null, fail: 'build' });
+  assert.equal(main([], b.env, opts(broken)), 1);
+  assert.ok(!broken.calls.some((x) => x.args[0] === 'run'));
+});
+
+test('the smoke test runs each agent harness --version in the image and fails on any non-zero exit', { skip: !POSIX && 'POSIX paths' }, () => {
+  const b = box(['podman']);
+  const ok = stub({ created: podmanTime(NOW) });
+  const s = sink();
+  assert.equal(main(['--smoke', '--runtime=podman'], b.env, { exec: ok.exec, io: s.io, platform: 'linux', now: () => NOW }), 0, s.out + s.err);
+  assert.deepEqual(ok.calls.filter((x) => x.args[0] === 'run').map((x) => x.args), ['claude', 'codex', 'kiro-cli'].map((c) => ['run', '--rm', IMAGE, c, '--version']));
+  const bad = stub({ created: podmanTime(NOW), fail: 'kiro-cli' });
+  const s2 = sink();
+  assert.equal(main(['--smoke', '--runtime=podman'], b.env, { exec: bad.exec, io: s2.io, platform: 'linux', now: () => NOW }), 1);
+  assert.match(s2.out, /^FAIL {4}kiro-cli --version/m);
+});
+
+test('macOS: a stopped virtual machine is named with the runtime\'s own hint; a second session on one issue is refused', { skip: !POSIX && 'POSIX paths' }, () => {
+  const b = box(['podman', 'docker']);
+  record(b.dir, { session_mode: 'container', container_runtime: 'podman' });
+  for (const [name, hint] of [['podman', /podman machine start/], ['docker', /Docker Desktop/]]) {
+    const st = stub({ vm: 'stopped' });
+    const s = sink();
+    assert.equal(main(['--runtime=' + name], b.env, { exec: st.exec, io: s.io, platform: 'darwin' }), 1);
+    assert.match(s.err, /** @type {RegExp} */ (hint));
+    assert.ok(!st.calls.some((x) => ['build', 'run'].includes(x.args[0])));
+  }
+  const busy = stub({ created: podmanTime(NOW), ps: 'mhw-session-7\n' });
+  const s = sink();
+  assert.equal(main(['--issue=7'], b.env, { exec: busy.exec, io: s.io, platform: 'linux', now: () => NOW }), 1);
+  assert.match(s.err, /already running \(mhw-session-7\)/);
+  assert.ok(!busy.calls.some((x) => x.args[0] === 'run'));
+});
+
+test('usage: bad values are refused; an unreadable record is refused, never read as host', { skip: !POSIX && 'POSIX paths' }, () => {
+  for (const bad of [['--mode=vm'], ['--harness=gemini'], ['--issue=abc'], ['--stop'], ['--wat']]) assert.ok('err' in parseArgs(bad), bad.join(' '));
+  const b = box(['claude']);
+  fs.writeFileSync(path.join(recordDir(b.env), SESSION_FILE), '{"session_mode": "container"}');
+  const s = sink();
+  assert.equal(main([], b.env, { exec: stub().exec, io: s.io, platform: 'linux' }), 2);
+  assert.match(s.err, /container_runtime is not a runtime name/);
+  // The record is in the local overlay of the data directory, whichever overlay a command was given.
+  assert.equal(recordDir({ HOME: '/h' }), '/h/.local/share/personal-multi-harness-workstation-configuration/local-overlay');
+  assert.equal(recordDir({ HOME: '/h', XDG_DATA_HOME: '/x' }), '/x/personal-multi-harness-workstation-configuration/local-overlay');
+});
+
+test('--stop --issue=N stops that issue\'s container and builds nothing', { skip: !POSIX && 'POSIX paths' }, () => {
+  const b = box(['podman']);
+  const st = stub({ created: null });
+  assert.equal(main(['--stop', '--issue=7', '--runtime=podman'], b.env, { exec: st.exec, io: sink().io, platform: 'linux' }), 0);
+  assert.deepEqual(st.calls.map((x) => x.args), [['stop', 'mhw-session-7']]);
+});

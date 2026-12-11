@@ -253,6 +253,15 @@ export function askYes(prompt, io) {
 }
 
 /**
+ * The key pressed, as a byte (#620: the session-mode questions of mhw install). The same one-key reading as
+ * confirm; at the end of input, x.
+ * @param {string} prompt @param {Io} io
+ */
+export function askKey(prompt, io) {
+  return oneKey(prompt, io);
+}
+
+/**
  * Show the prompt and read one key, the terminal out of line mode, echo and signals for that key. Without
  * terminal modes, the first character of a line; at the end of input, 'x'.
  * @param {string} prompt @param {Io} io

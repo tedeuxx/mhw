@@ -251,7 +251,7 @@ test('mhw install, killed part-way in a throwaway HOME, is rolled back by the ne
   // The next install, in a terminal: one question, y, and the roll-back. It stops there.
   const s = sink();
   let asked = 0;
-  const code = install({ noAdmin: true }, b.env, s.io, { asking: true, ask: () => { asked++; return true; },
+  const code = install({ noAdmin: true }, b.env, s.io, { asking: true, key: () => 0x6e, ask: () => { asked++; return true; },
     run: () => { throw new Error('the install went on after the roll-back'); } });
   assert.equal(asked, 1);
   assert.equal(code, 0, s.text);
@@ -432,7 +432,7 @@ test('A4: the npx copy hands the declined run to the installed mhw it runs', { s
     return [0, []];
   });
   const code = install({ noAdmin: true }, { ...b.env, npm_config_global_prefix: prefix }, sink().io, {
-    asking: true, npx: true, root, ask: () => false, confirm: () => true, run: runner,
+    asking: true, key: () => 0x6e, npx: true, root, ask: () => false, confirm: () => true, run: runner,
     pass: (_exe, _args, env) => { passed = env; return 0; },
   });
   assert.equal(code, 0);

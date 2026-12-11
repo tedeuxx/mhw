@@ -132,6 +132,7 @@
     {"id": "container-runtime", "name": "Docker or Podman", "category": "local-tool",
      "required": "optional", "lanes": {"workstation": "optional"},
      "presence": {"commands": ["docker", "podman"]}, "version": {"args": ["--version"]},
-     "manual": "Optional; the container mode is not built (#78)"}
+     "preferred": {"kind": "session-runtime"},
+     "manual": "Optional; the container session mode needs one (#620, ADR-0067): install Podman or Docker, then run `mhw install` to choose it"}
   ]
 }

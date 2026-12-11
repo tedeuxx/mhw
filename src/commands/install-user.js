@@ -43,6 +43,14 @@ export const OUTBOUND_START_NOTICE = 'Outbound check (ADR-0035 decision 7): inte
  * script's relative import of the core resolves in both. No hook command names mhw.
  */
 export const PATTERN_FILES = Object.freeze(['src/hooks/pattern-check.js', 'src/lib/clean.js', 'src/lib/clean-unicode.js']);
+/**
+ * The session launcher's files (#620, ADR-0067): each source and its name under <data dir>/session. The
+ * launcher is an installed file, not an mhw subcommand; the container definition goes beside it.
+ */
+export const SESSION_FILES = Object.freeze([
+  ['src/session/launcher.js', 'launcher.js'], ['src/session/record.js', 'record.js'], ['src/session/runtime.js', 'runtime.js'],
+  ['global/container/Containerfile', 'Containerfile'],
+]);
 
 export const USAGE = `Render the global brief to each harness, install the user-level deny floor (Kiro's too, ADR-0036), and
 install the paste filter at the harness-CLI prompt (ADR-0010, ADR-0016, ADR-0033), render the inner-loop
@@ -329,6 +337,8 @@ export function pathsOf(home, env) {
     patternDir: dataDir + '/pattern-check',
     patternScript: dataDir + '/pattern-check/src/hooks/pattern-check.js',
     kiroPattern: home + '/.kiro/hooks/' + NAME + '-pattern-check.json',
+    // The session launcher (#620): its scripts and the container definition.
+    sessionDir: dataDir + '/session',
     claudeBrief: home + '/.claude/CLAUDE.md',
     codexBrief: codex + '/AGENTS.md',
     kiroBrief: home + '/.kiro/steering/workstation-global-brief.md',
@@ -616,6 +626,18 @@ export function render(ctx, kind) {
     return Buffer.concat([Buffer.from('// ' + MARKER_ID + '; source: ' + rel + '; ' + stamp + '; do not edit, re-run the installer\n', 'utf8'),
       fs.readFileSync(ctx.repoRoot + '/' + rel)]);
   }
+  if (kind === 'sespkg') {
+    // The module type for the launcher's imports and the marker in a key of ours. The launcher reads the
+    // session-mode record from the local overlay (record.js recordDir), so this file does not change with --overlay.
+    return Buffer.from('{"type": "module", "' + NAME + '": "' + MARKER_ID + '; source: src/session (#620); ' + stamp
+      + '; do not edit, re-run the installer"}\n', 'utf8');
+  }
+  if (kind.startsWith('sesfile:')) {
+    const rel = kind.slice('sesfile:'.length);
+    const lead = rel.endsWith('.js') ? '// ' : '# ';
+    return Buffer.concat([Buffer.from(lead + MARKER_ID + '; source: ' + rel + '; ' + stamp + '; do not edit, re-run the installer\n', 'utf8'),
+      fs.readFileSync(ctx.repoRoot + '/' + rel)]);
+  }
   if (kind === 'kiropattern') {
     // Kiro CLI V3's hook file format (as the paste filter's, kas 2.35.2): before each prompt, and before every
     // tool call (no matcher: the script passes any call that is not a git push or gh pr create).
@@ -876,7 +898,7 @@ export function mergeSettings(ctx) {
 export function uninstallUser(ctx) {
   const p = ctx.paths;
   for (const dest of [p.claudeBrief, p.codexBrief, p.kiroBrief, p.hookDest, p.hookConfDest, p.codexRules, p.clipDest, p.clipConfDest,
-    p.codexHooks, p.kiroHook, p.kiroPattern, ...patternDests(p), p.wrapDest, p.snippetDest, p.restartDest, p.glassDest, p.glasscmdDest,
+    p.codexHooks, p.kiroHook, p.kiroPattern, ...patternDests(p), ...sessionDests(p), p.wrapDest, p.snippetDest, p.restartDest, p.glassDest, p.glasscmdDest,
     p.clipPlist]) {
     if (isFile(dest) && isManaged(dest)) {
       rmF(dest);
@@ -891,6 +913,7 @@ export function uninstallUser(ctx) {
   for (const d of ['/src/hooks', '/src/lib', '/src', '']) {
     if (rmdir(p.patternDir + d) && d === '') say(ctx, 'REMOVED ' + p.patternDir + ' (empty)');
   }
+  if (rmdir(p.sessionDir)) say(ctx, 'REMOVED ' + p.sessionDir + ' (empty)');
   if (rmdir(ctx.dataDir)) say(ctx, 'REMOVED ' + ctx.dataDir + ' (empty)');
   if (isFile(p.kiroHook + '.pmhwc-backup')) {
     say(ctx, 'NOTE    ' + p.kiroHook + '.pmhwc-backup kept (a 0600 copy of a hook file install replaced; Kiro does not load it)');
@@ -1209,6 +1232,22 @@ function patternFiles(ctx) {
   harnessTarget(ctx, 'kiro', 'kiropattern', p.kiroPattern);
 }
 
+/** The session launcher's installed files (#620), package.json first. @param {Record<string, string>} p */
+export function sessionDests(p) {
+  return [p.sessionDir + '/package.json', ...SESSION_FILES.map(([, name]) => p.sessionDir + '/' + name)];
+}
+
+/**
+ * The session launcher (#620, ADR-0067): its scripts and the container definition under the data directory,
+ * each stamped. It is a file the owner runs with node, not an mhw subcommand.
+ * @param {Ctx} ctx
+ */
+function sessionFiles(ctx) {
+  const p = ctx.paths;
+  processTarget(ctx, 'sespkg', p.sessionDir + '/package.json');
+  for (const [rel, name] of SESSION_FILES) processTarget(ctx, 'sesfile:' + rel, p.sessionDir + '/' + name);
+}
+
 /**
  * The paste filter's files: the Codex hooks (user mode only) and the fixed-pattern check's, then the retired
  * paste wrapper's: its Python copy (#487) and its shell snippet (#590), which goes whatever the node. The
@@ -1294,6 +1333,7 @@ export function run(ctx) {
   processTarget(ctx, 'clipconf', p.clipConfDest);
   termListsStep(ctx);
   pasteFiles(ctx);
+  sessionFiles(ctx);
   startupStep(ctx); // the retired paste wrapper's start-up block leaves every start-up file (#590)
   plist(ctx);
   mergeSettings(ctx);

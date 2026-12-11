@@ -26,6 +26,7 @@ import { apply as applyChange, baseRevision, assertTranscriptInventory } from '.
 import { extractRevision, normalise } from '../helpers/parity.js';
 import { SCENARIOS } from './cases.js';
 import { patternPath, stripFile, stripOutput } from '../helpers/s588.js';
+import { sessionPath, stripSession } from '../helpers/s620.js';
 import { stripWrapper } from '../helpers/s590.js';
 import { harnessStubs } from '../helpers/home.js';
 
@@ -55,6 +56,9 @@ export function assemble(source, dest, shell) {
   // the golden can no longer be re-recorded. Copied from origin/rc/next at 7cfb551, the method the goldens hold.
   fs.cpSync(path.join(INPUTS, 'method'), path.join(dest, 'method'), { recursive: true });
   fs.cpSync(path.join(INPUTS, 'overlay'), path.join(dest, 'overlay'), { recursive: true });
+  // #620: the session launcher's container definition, which install-user places; not in the frozen inputs, and
+  // taken out of the head-side transcript (test/helpers/s620.js), so it is the checkout's own.
+  if (fs.existsSync(path.join(source, 'global', 'container'))) fs.cpSync(path.join(source, 'global', 'container'), path.join(dest, 'global', 'container'), { recursive: true });
   if (shell) fs.copyFileSync(path.join(source, 'global', 'install.sh'), path.join(dest, 'global', 'install.sh'));
 }
 
@@ -69,7 +73,7 @@ function tree(dir, norm) {
   const walk = (rel) => {
     for (const name of fs.readdirSync(path.join(dir, rel)).sort((a, b) => (a < b ? -1 : Number(a > b)))) {
       const r = rel ? rel + '/' + name : name;
-      if (patternPath(r)) continue; // #588's own files: test/hooks/pattern-check-install.test.js holds them
+      if (patternPath(r) || sessionPath(r)) continue; // #588's and #620's own files: their own tests hold them
       const st = fs.lstatSync(path.join(dir, r));
       const mode = (st.mode & 0o777).toString(8);
       if (st.isSymbolicLink()) out.push({ path: r, kind: 'link', mode: '-', data: norm(fs.readlinkSync(path.join(dir, r))) });
@@ -126,7 +130,7 @@ export function runScenario(sc, source, side) {
     const p = side === 'shell'
       ? spawnSync('/bin/sh', [path.join(treeDir, 'global', 'install.sh'), ...args], { encoding: 'utf8', env, cwd: T, timeout: 120000 })
       : spawnSync(process.execPath, [path.join(treeDir, 'bin', 'mhw.js'), 'install-user', ...args], { encoding: 'utf8', env, cwd: T, timeout: 120000 });
-    runs.push({ run: r.label || r.args.join(' ') || 'install', code: p.status, stdout: stripOutput(norm(p.stdout)), stderr: stripOutput(norm(p.stderr)), tree: tree(d.H, norm) });
+    runs.push({ run: r.label || r.args.join(' ') || 'install', code: p.status, stdout: stripSession(stripOutput(norm(p.stdout))), stderr: stripSession(stripOutput(norm(p.stderr))), tree: tree(d.H, norm) });
   }
   return runs;
 }

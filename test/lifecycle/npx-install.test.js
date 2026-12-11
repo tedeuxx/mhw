@@ -118,7 +118,7 @@ test('the npx route asks once: an abort runs no npm, RETURN puts mhw on PATH and
   let handed = /** @type {string[] | null} */ (null);
   /** @type {any} */
   const pass = (/** @type {string} */ exe, /** @type {string[]} */ args) => { handed = [exe, ...args]; return 0; };
-  assert.equal(install({}, ENV, s.io, { root, asking: true, confirm: () => false, run: r.run, pass }), 1);
+  assert.equal(install({}, ENV, s.io, { root, asking: true, key: () => 0x6e, confirm: () => false, run: r.run, pass }), 1);
   assert.ok(s.text.includes('Aborted; nothing was changed.'));
   assert.deepEqual(r.npm(), []);
   assert.equal(handed, null);
@@ -126,7 +126,7 @@ test('the npx route asks once: an abort runs no npm, RETURN puts mhw on PATH and
   r = runner({ modules });
   s = sink();
   let asked = 0;
-  assert.equal(install({ verbose: true }, ENV, s.io, { root, asking: true, confirm: () => (asked++, true), run: r.run, pass }), 0, s.text);
+  assert.equal(install({ verbose: true }, ENV, s.io, { root, asking: true, key: () => 0x6e, confirm: () => (asked++, true), run: r.run, pass }), 0, s.text);
   assert.equal(asked, 1);
   assert.deepEqual(r.npm().map((c) => c[1]), ['pack', 'install', 'root']);
   assert.equal(r.npm()[0][2], root, 'npm packs this very copy');
