@@ -1,0 +1,43 @@
+# The portable suite's container (#442, ADR-0068): the `node` job of .github/workflows/tests.yml, on its
+# ubuntu-latest leg, at the station's own CPU architecture. No emulation: the base is a multi-architecture
+# index, so Podman or Docker pulls the image for the host's architecture (linux/arm64 on Apple silicon).
+# test/portable/run.js builds it and runs `npm ci`, `npm run typecheck` and `npm test` in it.
+#
+# What is pinned, and against what:
+# - the OS: ubuntu:24.04, the release ubuntu-latest names today, by its index digest, read from
+#   registry-1.docker.io on 2026-12-11 (amd64 and arm64v8 among its platforms). ubuntu-latest is a moving
+#   label; when GitHub moves it, this pin is moved by a reviewed pull request, not followed.
+# - Node: the version every actions/setup-node step of tests.yml pins (test/portable/run.test.js asserts
+#   they are equal), from nodejs.org, verified against the SHA-256 of SHASUMS256.txt for that version.
+# - the tools the suite looks for on PATH (git, jq, python3, zsh, ruby, ps, diff, tar, mkfifo). They come
+#   from Ubuntu's archive unpinned, as the runner's do; the runner carries more tools and newer git than
+#   noble's, and that difference is not closed here.
+FROM docker.io/library/ubuntu@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+
+ARG NODE_VERSION=26.13.1
+ARG NODE_SHA256_ARM64=89e1853138db51e8b82d3e98ba9c0d3f2956a28e5e55ea1b7e12d25aae92d5dd
+ARG NODE_SHA256_X64=5c063e46bab0fbc1c17cc445d7ff129cbdcd0471be6ed83b6ab864f8143bc864
+
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      ca-certificates curl xz-utils git jq python3 zsh ruby procps diffutils tar coreutils findutils \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN set -eu; \
+    case "$(dpkg --print-architecture)" in \
+      arm64) arch=arm64; sum="$NODE_SHA256_ARM64" ;; \
+      amd64) arch=x64; sum="$NODE_SHA256_X64" ;; \
+      *) echo "unsupported architecture: $(dpkg --print-architecture)" >&2; exit 1 ;; \
+    esac; \
+    file="node-v${NODE_VERSION}-linux-${arch}.tar.xz"; \
+    curl -fsSLo "/tmp/$file" "https://nodejs.org/dist/v${NODE_VERSION}/$file"; \
+    echo "$sum  /tmp/$file" | sha256sum -c -; \
+    tar -xJf "/tmp/$file" -C /usr/local --strip-components=1 --no-same-owner; \
+    rm -f "/tmp/$file"; \
+    node --version
+
+# The runner is not root, and two arms of the suite skip as root (a mode-000 file is readable to root).
+RUN useradd --create-home --uid 1001 --shell /bin/bash runner
+USER runner
+WORKDIR /home/runner
+ENV CI=true

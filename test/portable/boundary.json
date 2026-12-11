@@ -1,0 +1,34 @@
+{
+  "description": "The portable/macOS boundary of the local pass (#442, ADR-0068). The portable leg runs the whole suite in the container (test/portable/Containerfile), as the ubuntu-latest leg of the tests workflow's node job does. The macOS leg runs the files listed under macos on the host Mac. A file is listed when its own text, or the text of a test-local module it imports (transitively, inside test/), names darwin: its expectations branch on macOS, or it injects the macOS branch. The list is derived by macosFiles() in run.js, and test/portable/run.test.js fails when this file and the derivation disagree, in either direction. What the rule does not see: a file whose behaviour differs on macOS only through the BSD tools a subprocess runs (sh, tar, find, du, sed) and that never names darwin. That class runs on macOS in CI only.",
+  "macos": [
+    { "path": "test/check/check-golden.test.js", "reason": "its golden arm compares against transcripts recorded on macOS and runs only there" },
+    { "path": "test/check/prerequisites.test.js", "reason": "imports test/check/cases.js, whose admin and drop-in paths branch on darwin" },
+    { "path": "test/install/admin-golden.test.js", "reason": "imports test/install/admin-cases.js, whose admin-layer paths branch on Darwin" },
+    { "path": "test/install/admin.test.js", "reason": "imports test/install/admin-cases.js, whose admin-layer paths branch on Darwin" },
+    { "path": "test/install/environment.test.js", "reason": "its admin directory is /Library/Application Support on darwin and /etc elsewhere" },
+    { "path": "test/install/install-user.test.js", "reason": "the managed-settings drop-in and the Chrome Local State path it asserts branch on darwin" },
+    { "path": "test/lifecycle/lifecycle-golden.test.js", "reason": "its golden arm compares against transcripts recorded on macOS and runs only there" },
+    { "path": "test/lifecycle/lifecycle.test.js", "reason": "the managed-settings drop-in directory it asserts branches on darwin" },
+    { "path": "test/mcp/active.test.js", "reason": "the Claude desktop surface exists only on darwin, and its arms branch on it" },
+    { "path": "test/mcp/check.test.js", "reason": "counts four MCP surfaces on darwin and three elsewhere" },
+    { "path": "test/mcp/connect.test.js", "reason": "counts four connected surfaces on darwin and three elsewhere" },
+    { "path": "test/render/allow-list.test.js", "reason": "renders for darwin and linux by injection; its result does not depend on the host, and the rule lists it anyway" },
+    { "path": "test/render/chrome-debugging.test.js", "reason": "injects the Darwin profile path; its result does not depend on the host, and the rule lists it anyway" },
+    { "path": "test/render/mcp.test.js", "reason": "validates the darwin surfaces and branches on the host; its real-keychain arm is not run locally (not_run_locally)" },
+    { "path": "test/render/shell-rc.test.js", "reason": "injects --uname=Darwin; its result does not depend on the host, and the rule lists it anyway" },
+    { "path": "test/scan/scan-node.test.js", "reason": "injects platform darwin into the scan; its result does not depend on the host, and the rule lists it anyway" },
+    { "path": "test/status/status-golden.test.js", "reason": "its golden arm compares against transcripts recorded on macOS and runs only there" },
+    { "path": "test/status/status.test.js", "reason": "the managed bin directory it asserts branches on darwin" },
+    { "path": "test/portable/run.test.js", "reason": "imports test/portable/run.js, which names darwin for its host leg" }
+  ],
+  "not_run_locally": [
+    {
+      "what": "the real-keychain arm of test/render/mcp.test.js (PMHWC_REAL_KEYCHAIN_TESTS=1)",
+      "reason": "ADR-0017 allows the real /usr/bin/security only on the ephemeral macOS runner; the opt-in is set in the tests workflow and nowhere else, and run.js never passes it"
+    },
+    {
+      "what": "the other jobs of the tests workflow (shellcheck, runtime-guard, skills-structural-check, profiles, suites, git-route, windows, isolation-smoke, prod-canary-installed-not-enforced)",
+      "reason": "the local pass reproduces the node job only; the others stay CI's"
+    }
+  ]
+}
