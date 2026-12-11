@@ -56,6 +56,9 @@ export const OWNER_WORDS = {
   'pt-BR': [['register', 'registrar'], ['decide', 'decidir'], ['explain', 'explicar'], ['status', 'status'],
     ['pause', 'pausar'], ['another', 'outro']],
 };
+// The working style a profile may select (#565): rendered only when conversation.working_style=candid, so a
+// profile without the field compiles to the same bytes.
+export const CANDID = '- **Working style:** write to the owner informally, keeping technical terms in English. Be direct: no flattery and no closing recap. Offer perspectives that differ from his and disagree with an argument; once he decides, commit to his decision. Write prose by default; use bullets only for a genuine list.';
 /** @type {Record<string, string>} */
 const TONES = {
   concise: 'Keep decision requests concise and state the practical consequence.',
@@ -621,6 +624,7 @@ export function compileProfile(profile, root = ROOT) {
         + ", with the same effects as the English ones. No word is an approval."]
       : []),
     '- **Decision tone:** ' + TONES[conversation.decision_tone],
+    ...(conversation.working_style === 'candid' ? [CANDID] : []),
     '- **Escalation limits:** one question per message; ' + length
     + '; the reasoning goes in a linked artifact, not in the message.',
     ...discipline,

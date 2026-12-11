@@ -17,7 +17,8 @@
         "decision_tone": { "type": "string", "enum": ["concise", "executive-concise", "conversational", "didactic"] },
         "cadence": { "type": "string", "enum": ["paced"] },
         "context_discipline": { "type": "string", "enum": ["minimum-sufficient"] },
-        "owner_words": { "type": "string", "enum": ["localized"] }
+        "owner_words": { "type": "string", "enum": ["localized"] },
+        "working_style": { "type": "string", "enum": ["candid"] }
       }
     },
     "interaction": {

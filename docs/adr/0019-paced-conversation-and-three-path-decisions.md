@@ -131,3 +131,18 @@ Vendor references inspected 2026-10-02; no new minimum supported harness version
 - Evidence level: *written* in the compiler and the regenerated overlay, *tested* by
   `global/profile/profile_test.py` and `global/install.test.sh` (the three rendered briefs carry the
   rule). Not installed; compliance is not measured.
+
+## Amendment 2026-12-11: the owner's working style joins the overlay ([Issue #565](https://github.com/tedeuxx/mhw/issues/565))
+
+- The owner's working preferences lived in a consumer project's private, version-control-ignored
+  note, which no harness loads. They move here as an optional profile field,
+  `conversation.working_style: "candid"`, rendered as one **Working style** line after the decision
+  tone: an informal register with technical terms kept in English, no flattery and no closing recap,
+  a differing perspective argued and then committed to once the owner decides, and prose unless the
+  content is a genuine list. A profile without the field compiles to the same bytes.
+- One preference from that note was dropped rather than moved: asking how the owner would approach a
+  problem before offering a solution. It conflicts with the global brief's *Decide what is yours*;
+  the owner reviews that classification on the pull request.
+- Evidence level: *written* in the compiler and the regenerated overlay, *tested* by
+  `test/profile/working-style.test.js` (mutation-checked against the renderer). Not installed;
+  compliance is not measured.
