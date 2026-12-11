@@ -310,6 +310,30 @@ argument and it is bounded on purpose; re-litigating it from the gate is how a b
 unbounded one at the last possible moment. The parallel to hold is `agents-lead`'s marker on a harness
 diff — you check that the artifact exists and reads against the right head, never that you agree with it.
 
+### Where the repository declares a local pass, its marker must name the head (#442, ADR-0068)
+
+**A repository declares a local pass in its delivery policy: the `local_pass` object of
+`workspace/session-policy.json`, carrying `command` and `envelope`.** Read it from the pull request's
+**base** (`git show origin/<baseRefName>:workspace/session-policy.json`), never from the head: a diff that
+deletes the declaration must not lift the requirement it is changing. Where the base carries no such
+object, this section does not apply, and you say nothing about it.
+
+**Where it is declared, the pull request carries a local-pass marker at the head you are reviewing.**
+Select the newest comment whose line 1 is exactly the declared `envelope`, at column 0. Its line 2 must
+be `head: ` followed by the full forty-character `headRefOid` you read for your verdict. Read only those
+two lines; the lines after them are the run's evidence, for a human. A marker in a fence, a blockquote or
+indented is not a marker.
+
+- **Missing, or naming another head: the criterion is unmet.** It is a delivery-lens finding, and the
+  verdict is `REQUEST-CHANGES` naming the declared `command`. A marker never carries forward: it
+  attests a test run of one tree, and any change to the tree can break that run.
+- **If you moved the head yourself** (a merge of the base, a fix), the marker is now stale. You may run
+  the declared command at the new head and post its marker before your verdict; otherwise the verdict
+  asks for it.
+- **What it is not.** It is the author's attestation that the command passed at that head; nothing
+  verifies that the run happened. It does not replace the CI checks the rulesets require, and it is
+  not a hold: it never decides who merges.
+
 ## The production lens — what it obliges, and where `n/a` kills it
 
 **You apply it on EVERY MR, not only on diffs that touch it.** That was the point of the rule when a

@@ -88,6 +88,15 @@ test('the marker: lines 1 and 2 are read strictly', () => {
   assert.equal(markerHead(ENVELOPE + '\n\nhead: ' + head + '\n'), '');
 });
 
+test('the delivery policy declares this command and this envelope, which the gate reads from the base', () => {
+  const p = JSON.parse(fs.readFileSync(path.join(ROOT, 'workspace', 'session-policy.json'), 'utf8'));
+  assert.equal(p.local_pass.envelope, ENVELOPE);
+  assert.equal(p.local_pass.command, 'node test/portable/run.js --marker=FILE');
+  const brief = fs.readFileSync(path.join(ROOT, 'method', 'agents', 'quality-assurance.md'), 'utf8');
+  assert.match(brief, /^### Where the repository declares a local pass, its marker must name the head/m);
+  assert.match(brief, /Read it from the pull request's\s+\*\*base\*\*/);
+});
+
 test('summary reads the last node:test counts', () => {
   assert.deepEqual(summary('ℹ tests 3\nℹ pass 2\nℹ fail 1\n# tests 9\n# pass 9\n# fail 0\n'), { tests: 9, pass: 9, fail: 0 });
 });
