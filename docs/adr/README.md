@@ -182,4 +182,5 @@ Each is raised one at a time, when a slice reaches it.
 | [0066](0066-the-content-lane-is-project-level-in-its-one-consumer.md) | The content lane is project-level in its one consumer, and a moved name's user copy stays until its project copy is in place | proposed |
 | [0067](0067-container-session-mode-install-time-default-and-runtime-adapters.md) | Container session mode, an install-time default, one runtime-neutral definition and per-runtime adapters | proposed |
 | [0068](0068-a-local-pass-marker-at-the-head-is-a-review-precondition.md) | A local-pass marker at the head is a review precondition, from a native-architecture container and the host | proposed |
+| [0069](0069-firewall-layers-in-the-container-read-only-mount-and-a-copy-at-each-start.md) | The firewall layers in the container, a read-only host mount and a copy at each start | proposed |
 <!-- adr-index:end -->

@@ -6,8 +6,11 @@
 //     (2026-12-11 22:04:21.49751598 +0000 UTC, measured, Podman 5.7.1), Docker RFC 3339 (documented);
 //   - the macOS virtual machine: `podman machine` (measured) or Docker Desktop (documented), checked before a
 //     container starts;
-//   - the API socket path and the rootless user mapping, recorded here for the console (Runtime 5/5) and the
-//     host mounts (Runtime 2/5); this launcher mounts nothing, so it uses neither.
+//   - the API socket path, recorded here for the console (Runtime 5/5);
+//   - the user mapping for the firewall's host mounts (#621, ADR-0069): rootless Podman shows a host file as
+//     root's inside the container, so the image's user (node, 1000) cannot read a 0600 one; Podman maps the host
+//     user to 1000 with --userns=keep-id:uid=1000,gid=1000 (measured, Podman 5.7.1). Docker gets no argument: a
+//     bind mount keeps the host owner (documented), so a 0600 host file is readable only when its owner is 1000.
 // A runtime name without an adapter is refused as unsupported, never guessed.
 // This file is copied beside the launcher by mhw install-user, so it imports nothing but node: modules.
 import fs from 'node:fs';
@@ -24,6 +27,7 @@ export const SHARED = Object.freeze(['build', 'run', 'ps', 'stop', 'rm', 'image'
  *   vmHint: string,
  *   socket: string,
  *   userArgs: string[],
+ *   mountUserArgs: string[],
  * }} Adapter
  */
 
@@ -37,6 +41,7 @@ export const ADAPTERS = Object.freeze({
     vmHint: 'start the Podman machine with `podman machine start`',
     socket: 'macOS: `podman machine inspect --format {{.ConnectionInfo.PodmanSocket.Path}}`; Linux: $XDG_RUNTIME_DIR/podman/podman.sock',
     userArgs: ['--userns=keep-id'],
+    mountUserArgs: ['--userns=keep-id:uid=1000,gid=1000'],
   },
   docker: {
     name: 'docker',
@@ -46,6 +51,7 @@ export const ADAPTERS = Object.freeze({
     vmHint: 'start Docker Desktop',
     socket: '/var/run/docker.sock',
     userArgs: ['--user', '<uid>:<gid>'],
+    mountUserArgs: [],
   },
 });
 

@@ -376,5 +376,12 @@
     "pattern": "^  - Session mode: record the default \\(host or container\\) and the container runtime in .*$|^Session mode: host, container runtime: none \\(recorded in .*\\)$",
     "whenBaseLacks": "src/session/launcher.js",
     "why": "#620 (ADR-0067): mhw install plans and reports the session-mode record it writes in <data dir>/local-overlay/session.local.json, which a base without the launcher does not write. The two lines are left out on both sides while the base lacks the launcher; test/session/install-session.test.js holds them."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/session/(launcher\\.js|runtime\\.js|Containerfile)$",
+    "whenBaseLacks": "docs/adr/0069-firewall-layers-in-the-container-read-only-mount-and-a-copy-at-each-start.md",
+    "why": "#621 (ADR-0069): the session launcher places the firewall layers in a container session, the Podman adapter maps the host user, and the container definition makes the firewall's places node's, so the three installed files differ in content; compared by kind and mode only until the base holds the record. test/session/firewall.test.js holds the placement."
   }
 ]

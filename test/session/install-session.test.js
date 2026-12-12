@@ -84,12 +84,17 @@ test('a non-interactive install records host; an interactive one records the ans
   assert.equal(install({ noAdmin: true }, b2.env, s2.io, { asking: true, confirm: () => true, key: k.key }), 0, s2.text);
   assert.equal(k.asked.length, 2);
   assert.deepEqual(json(b2.file), { session_mode: 'container', container_runtime: 'docker' });
+  // A stage a killed container session left (#621, ADR-0069) goes with the launcher; the login volumes are left.
+  const stage = path.join(path.dirname(launcherPath(b2.env)), 'firewall', 'mhw-session-9', 'codex');
+  fs.mkdirSync(stage, { recursive: true });
+  fs.writeFileSync(path.join(stage, 'requirements.toml'), '# managed\n');
   // Uninstall removes the record (both keys) and the launcher.
   const u = sink();
   assert.equal(uninstall({ yes: true }, b2.env, u.io, { asking: false, npm: false }), 0, u.text);
   assert.ok(!fs.existsSync(b2.file), 'the record is gone');
   assert.ok(!fs.existsSync(path.dirname(b2.file)), 'and its empty local overlay');
   assert.ok(!fs.existsSync(launcherPath(b2.env)), 'the launcher is gone');
+  assert.ok(!fs.existsSync(path.dirname(launcherPath(b2.env))), 'and the session directory, its leftover stage included');
   assert.match(u.text, /Removed the session mode record/);
 });
 
