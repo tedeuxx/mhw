@@ -141,6 +141,8 @@ test('the mask: an e-mail, an account number, an ARN, a directory id and a start
   for (const v of [EMAIL, ACCOUNT, DIRECTORY, 'corp.awsapps', 'arn:aws']) assert.ok(!m.includes(v), v);
   const device = 'Open https://view.awsapps.com/start/#/device?user_code=ABCD-EFGH and enter ABCD-EFGH';
   assert.equal(mask(device), device);
+  const notEmail = 'prompt node' + at + 'localhost $';
+  assert.equal(mask(notEmail), notEmail, 'an @ with no dotted domain is not an e-mail address');
   assert.equal(shown('/x/podman', ['login', '--identity-provider', 'https://' + DIRECTORY + '.awsapps.com/start', '--region', 'us-east-1']),
     'podman login --identity-provider <masked> --region us-east-1');
   assert.equal(shown('podman', ['--identity-provider=corp']), 'podman --identity-provider=<masked>');

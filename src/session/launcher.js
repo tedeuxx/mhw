@@ -75,9 +75,10 @@ export const KIRO_ISSUE = 'https://github.com/tedeuxx/mhw/issues/623';
  */
 export function containerRefusal(harness, state = KIRO_CONTAINER) {
   if (harness !== 'kiro' || state === 'supported') return '';
-  const why = state === 'refused' ? 'its headless login inside a container was measured and did not hold'
-    : state === 'unmeasured' ? 'its headless login inside a container is not measured yet'
-      : 'its container support state is not one of ' + KIRO_CONTAINER_STATES.join(', ');
+  /** @type {Record<string, string>} */
+  const reasons = { refused: 'its headless login inside a container was measured and did not hold',
+    unmeasured: 'its headless login inside a container is not measured yet' };
+  const why = Object.hasOwn(reasons, state) ? reasons[state] : 'its container support state is not one of ' + KIRO_CONTAINER_STATES.join(', ');
   return 'Kiro CLI is not supported in container mode: ' + why + ' (#623, ' + KIRO_ISSUE + '); run it with --mode=host';
 }
 export const COPY_COST ='WARN    the policy copied into ~/.claude and ~/.codex is writable while the container runs: an agent inside '

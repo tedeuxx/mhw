@@ -65,10 +65,21 @@ export function plan(loginArgs) {
  * @param {string} bin @param {string[]} args
  */
 export function shown(bin, args) {
-  return [path.basename(bin), ...args.map((a, i) => (args[i - 1] === '--identity-provider' || a.includes('://') ? '<masked>'
-    : a.startsWith('--identity-provider=') ? '--identity-provider=<masked>'
-      : a === ROOT || a.startsWith(ROOT + path.sep) ? '.' + a.slice(ROOT.length) : a))].map((a) => (/[\s']/.test(a) || a === '' ? "'" + a + "'" : a)).join(' ');
+  /** @param {string} a @param {number} i */
+  const one = (a, i) => {
+    if (args[i - 1] === '--identity-provider' || a.includes('://')) return '<masked>';
+    if (a.startsWith('--identity-provider=')) return '--identity-provider=<masked>';
+    if (a === ROOT || a.startsWith(ROOT + path.sep)) return '.' + a.slice(ROOT.length);
+    return a;
+  };
+  /** @param {string} a */
+  const quoted = (a) => (/[\s']/.test(a) || a === '' ? "'" + a + "'" : a);
+  return [path.basename(bin), ...args.map(one)].map(quoted).join(' ');
 }
+
+/** An e-mail address: a local part, @, and a domain holding a dot followed by two letters or more. */
+const EMAIL = /[\w.%+-]+@[A-Za-z\d.-]+/g;
+const EMAIL_DOMAIN = /\.[A-Za-z]{2,}$/;
 
 /**
  * Mask what could identify an account in Kiro CLI's login output. The device-flow URL and code stay readable: the
@@ -77,11 +88,11 @@ export function shown(bin, args) {
  */
 export function mask(text) {
   return text
-    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '<masked-email>')
+    .replace(EMAIL, (m) => (EMAIL_DOMAIN.test(m.slice(m.indexOf('@'))) ? '<masked-email>' : m))
     .replace(/arn:aws[a-z-]*:[^\s"'<>]*/g, '<masked-arn>')
-    .replace(/(?<![0-9])[0-9]{12}(?![0-9])/g, '<masked-account>')
-    .replace(/\bd-[0-9a-f]{10}\b/gi, '<masked-directory>')
-    .replace(/\b([a-z0-9-]+)\.awsapps\.com/gi, (m, host) => (host.toLowerCase() === 'view' ? m : '<masked>.awsapps.com'));
+    .replace(/(?<!\d)\d{12}(?!\d)/g, '<masked-account>')
+    .replace(/\bd-[\da-f]{10}\b/gi, '<masked-directory>')
+    .replace(/\b([a-z\d-]+)\.awsapps\.com/gi, (m, host) => (host.toLowerCase() === 'view' ? m : '<masked>.awsapps.com'));
 }
 
 /**
@@ -141,7 +152,7 @@ const realRun = (bin, args, how) => {
 const realCommit = () => {
   const git = onPath('git', process.env);
   const r = git ? spawnSync(git, ['-C', ROOT, 'rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }) : null;
-  return r && r.status === 0 ? String(r.stdout).trim() : 'not read';
+  return r?.status === 0 ? String(r.stdout).trim() : 'not read';
 };
 
 /**
@@ -154,8 +165,8 @@ export async function main(argv, env, d = {}) {
   const sep = argv.indexOf('--');
   const opts = sep < 0 ? argv : argv.slice(0, sep);
   const loginArgs = sep < 0 ? [] : argv.slice(sep + 1);
-  const known = ['--dry-run', '--stop-before-login', '--cleanup', '-h', '--help'];
-  const bad = opts.find((o) => !known.includes(o));
+  const known = new Set(['--dry-run', '--stop-before-login', '--cleanup', '-h', '--help']);
+  const bad = opts.find((o) => !known.has(o));
   if (bad) {
     io.err('kiro-login-probe: unknown argument: ' + bad + '\n');
     return 2;
@@ -209,7 +220,7 @@ export async function main(argv, env, d = {}) {
     return 2;
   }
   const v = await step('VERSION', p.version, 'capture');
-  const version = /kiro-cli\s+[0-9][^\s]*/.exec(v.out)?.[0] || '(not read)';
+  const version = /kiro-cli\s+\d\S*/.exec(v.out)?.[0] || '(not read)';
   io.out((v.code === 0 ? 'OK      ' : 'FAIL    ') + 'Kiro CLI version: ' + version + ' (exit ' + v.code + ')\n');
   if (v.code !== 0) return 2;
   const ex = await run(podman, p.exists, 'quiet');
@@ -251,5 +262,5 @@ export async function main(argv, env, d = {}) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main(process.argv.slice(2), process.env).then((c) => { process.exitCode = c; });
+  process.exitCode = await main(process.argv.slice(2), process.env);
 }
