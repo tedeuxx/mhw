@@ -36,7 +36,7 @@ RUN set -eu; \
       *) echo "unsupported architecture: $(dpkg --print-architecture)" >&2; exit 1 ;; \
     esac; \
     file="node-v${NODE_VERSION}-linux-${arch}.tar.xz"; \
-    curl -fsSLo "/tmp/$file" "https://nodejs.org/dist/v${NODE_VERSION}/$file"; \
+    curl --proto '=https' --tlsv1.2 -fsSLo "/tmp/$file" "https://nodejs.org/dist/v${NODE_VERSION}/$file"; \
     echo "$sum  /tmp/$file" | sha256sum -c -; \
     dest="/opt/hostedtoolcache/node/${NODE_VERSION}/${arch}"; \
     mkdir -p "$dest"; \

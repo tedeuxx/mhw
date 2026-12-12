@@ -48,6 +48,10 @@ export const HOST_NODE = Object.freeze({
   }),
 });
 const UNAME = Object.freeze({ arm64: 'aarch64', x64: 'x86_64' });
+/** Byte (UTF-16 code unit) order, not locale order: the list is compared across machines, so it must not depend on one. @param {string} a @param {string} b */
+export const byteOrder = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+/** The host leg's tar: macOS's own, by absolute path, so no directory on PATH can stand in for it. */
+const TAR = '/usr/bin/tar';
 
 // The container leg. $1 is the commit; the bundle arrives on stdin.
 const CONTAINER_SH = [
@@ -128,7 +132,7 @@ export function macosFiles(root) {
     memo.set(file, hit);
     return hit;
   };
-  return files.filter((f) => f.endsWith('.test.js') && names(f)).map((f) => path.relative(root, f).split(path.sep).join('/')).sort();
+  return files.filter((f) => f.endsWith('.test.js') && names(f)).map((f) => path.relative(root, f).split(path.sep).join('/')).sort(byteOrder);
 }
 
 /**
@@ -225,7 +229,7 @@ async function pinnedNode(arch, log) {
   const tarball = dir + '.tar.xz';
   fs.writeFileSync(tarball, buf);
   fs.rmSync(dir, { recursive: true, force: true });
-  const x = spawnSync('tar', ['-xJf', tarball, '-C', cache], { encoding: 'utf8' });
+  const x = spawnSync(TAR, ['-xJf', tarball, '-C', cache], { encoding: 'utf8' });
   fs.rmSync(tarball, { force: true });
   if (x.status !== 0) throw new Error('tar: ' + x.stderr);
   fs.writeFileSync(stamp, sum);
@@ -291,7 +295,7 @@ export async function run(o) {
   const boundary = /** @type {{ macos: { path: string }[] }} */ (JSON.parse(fs.readFileSync(path.join(root, 'test', 'portable', 'boundary.json'), 'utf8')));
   const hostFiles = boundary.macos.map((e) => e.path);
   const derived = macosFiles(root);
-  if (JSON.stringify([...hostFiles].sort()) !== JSON.stringify(derived)) {
+  if (JSON.stringify([...hostFiles].sort(byteOrder)) !== JSON.stringify(derived)) {
     return fail('test/portable/boundary.json does not list the derived macOS-specific files; run node --test test/portable/run.test.js');
   }
 

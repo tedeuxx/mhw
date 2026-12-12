@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { ROOT, BOUNDARY, CONTAINERFILE, ENVELOPE, HOST_NODE, macosFiles, containerfilePins, workflowNodePins, formatMarker, markerHead, summary, pickRuntime, parseArgs, run } from './run.js';
+import { ROOT, BOUNDARY, CONTAINERFILE, ENVELOPE, HOST_NODE, byteOrder, macosFiles, containerfilePins, workflowNodePins, formatMarker, markerHead, summary, pickRuntime, parseArgs, run } from './run.js';
 import { which } from '../helpers/home.js';
 
 const GIT = which('git');
@@ -36,7 +36,7 @@ test('boundary.json lists exactly the derived macOS-specific files, each once an
   const listed = b.macos.map((/** @type {{ path: string }} */ e) => e.path);
   assert.equal(new Set(listed).size, listed.length, 'a path is listed twice');
   for (const e of b.macos) assert.ok(typeof e.reason === 'string' && e.reason.trim().length > 10, 'no reason for ' + e.path);
-  assert.deepEqual([...listed].sort(), macosFiles(ROOT));
+  assert.deepEqual([...listed].sort(byteOrder), macosFiles(ROOT));
   for (const e of b.not_run_locally) assert.ok(e.what && e.reason);
 });
 
@@ -59,6 +59,17 @@ test('the derivation: darwin named directly or through a test-local import, noth
   // A relative root keeps the transitive match (via.test.js): the walk and the import targets must be in
   // one form (the agents-lead lens on PR #666, A2).
   assert.deepEqual(macosFiles(path.relative(process.cwd(), root) || '.'), want);
+});
+
+test('the derived list is in byte order, not locale order', () => {
+  const root = tree(fs.mkdtempSync(path.join(work, 'order-')), {
+    'test/a/a.test.js': "'darwin';\n",
+    'test/a/B.test.js': "'darwin';\n",
+    'test/a/c.test.js': "'darwin';\n",
+  });
+  // Byte order puts the capital first; a locale comparator would not.
+  assert.deepEqual(macosFiles(root), ['test/a/B.test.js', 'test/a/a.test.js', 'test/a/c.test.js']);
+  assert.deepEqual(['b', 'a', 'B'].sort(byteOrder), ['B', 'a', 'b']);
 });
 
 test('the Containerfile pins its base by digest and one Node version agrees everywhere', () => {
@@ -149,13 +160,17 @@ case "$2" in ci) exit 0 ;; esac
 exit 64
 `;
 
-/** A throwaway repository with one commit, a stub runtime and a stub Node. @param {string} [boundary] */
-function fixture(boundary = '{"macos": [], "not_run_locally": []}', hostNode = 'v26.13.1') {
+/**
+ * A throwaway repository with one commit, a stub runtime and a stub Node.
+ * @param {string} [boundary] @param {string} [hostNode] @param {Record<string, string>} [extra] more files
+ */
+function fixture(boundary = '{"macos": [], "not_run_locally": []}', hostNode = 'v26.13.1', extra = {}) {
   const dir = fs.mkdtempSync(path.join(work, 'e2e-'));
   const repo = tree(path.join(dir, 'repo'), {
     'test/portable/boundary.json': boundary,
     'test/portable/Containerfile': 'FROM docker.io/library/ubuntu@sha256:' + '0'.repeat(64) + '\nARG NODE_VERSION=26.13.1\n',
     'README.md': 'x\n',
+    ...extra,
   });
   const g = (/** @type {string[]} */ ...a) => assert.equal(spawnSync(/** @type {string} */ (GIT), ['-C', repo, ...a], { encoding: 'utf8' }).status, 0, a.join(' '));
   g('init', '-q');
@@ -184,6 +199,14 @@ async function go(f, extra = {}, o = {}) {
 }
 
 const e2eSkip = (!POSIX && 'POSIX stubs') || (!GIT && 'git is not on PATH') || false;
+
+test('end to end: a boundary listed in another order than the derivation is accepted', { skip: e2eSkip }, async () => {
+  const f = fixture(JSON.stringify({ macos: [{ path: 'test/z.test.js', reason: 'r' }, { path: 'test/B.test.js', reason: 'r' }, { path: 'test/a.test.js', reason: 'r' }], not_run_locally: [] }),
+    'v26.13.1', { 'test/z.test.js': "'darwin';\n", 'test/B.test.js': "'darwin';\n", 'test/a.test.js': "'darwin';\n" });
+  const r = await go(f);
+  assert.equal(r.code, 0, r.out);
+  assert.match(fs.readFileSync(f.log, 'utf8'), /^host --test test\/z\.test\.js test\/B\.test\.js test\/a\.test\.js$/m);
+});
 
 test('end to end: both legs pass and the marker names HEAD', { skip: e2eSkip }, async () => {
   const f = fixture();
