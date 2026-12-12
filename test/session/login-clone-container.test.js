@@ -19,7 +19,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { main, firewall, sessionArgs, stageDir, stageManaged, unstage, IMAGE, LOGIN_VOLUMES, LOGIN_TARGETS, WORK } from '../../src/session/launcher.js';
+import { main, firewall, sessionArgs, stageDir, stageManaged, unstage, IMAGE, LOGIN_VOLUMES, LOGIN_TARGETS, WORK, CLAUDE_JSON } from '../../src/session/launcher.js';
 import { adapterFor } from '../../src/session/runtime.js';
 import { PATTERN_FILES } from '../../src/commands/install-user.js';
 
@@ -94,7 +94,13 @@ function host() {
   for (const p of [remote, ...fs.readdirSync(remote, { recursive: true }).map((f) => path.join(remote, String(f)))]) {
     fs.chmodSync(p, fs.statSync(p).isDirectory() ? 0o777 : 0o666);
   }
-  return { dir, env, fw, stage, volumes, remote, head: () => git(remote, ['rev-parse', 'main']).out };
+  // safe.directory for the remote, as git's system configuration: git 2.39 (the image's) honours safe.directory only from
+  // the system, global or command-line scope, and ignores it from GIT_CONFIG_COUNT (measured on Docker, run 48995565365).
+  // The start writes the global file and clones before the session's command runs, so the system file carries it.
+  const gitconfig = path.join(dir, 'system.gitconfig');
+  fs.writeFileSync(gitconfig, '[safe]\n\tdirectory = /srv/remote.git\n');
+  fs.chmodSync(gitconfig, 0o644);
+  return { dir, env, fw, stage, volumes, remote, gitconfig, head: () => git(remote, ['rev-parse', 'main']).out };
 }
 
 /**
@@ -106,7 +112,7 @@ function session(h, container, command, env = []) {
   const args = sessionArgs({ container, adapter: adapterFor(RUNTIME), repo: '/srv/remote.git', fw: h.fw, stage: h.stage, tty: false, command, volumes: h.volumes });
   const at = args.indexOf(IMAGE);
   // safe.directory: on Docker the remote's owner is not the image's user, and git would refuse it as dubious.
-  const safe = ['-e', 'GIT_CONFIG_COUNT=1', '-e', 'GIT_CONFIG_KEY_0=safe.directory', '-e', 'GIT_CONFIG_VALUE_0=/srv/remote.git'];
+  const safe = ['-v', h.gitconfig + ':/srv/system.gitconfig:ro', '-e', 'GIT_CONFIG_SYSTEM=/srv/system.gitconfig'];
   return [...args.slice(0, at), '-v', h.remote + ':/srv/remote.git', ...safe, ...env, ...args.slice(at)];
 }
 
@@ -179,4 +185,26 @@ test('the outbound check runs before a push from inside the container: a credent
   const pushed = rt(session(h, 'mhw-lcc-c-' + process.pid, ['sh', '-c', clean]));
   assert.equal(pushed.code, 0, pushed.err);
   assert.equal(h.head(), pushed.out.trim(), 'a clean commit is pushed, and the push is the only way it left');
+});
+
+test('a fresh container keeps the logins and drops what an agent granted: gh\'s config.yml and .claude.json\'s per-project grants', { skip: SKIP }, () => {
+  const h = host();
+  // First container: plant, as an agent might, synthetic stand-ins for a login and for the grants (no real credential).
+  const plant = 'const fs=require("fs");'
+    + 'fs.writeFileSync(' + JSON.stringify(CLAUDE_JSON) + ',JSON.stringify({oauthAccount:{emailAddress:"t@example.invalid"},'
+    + 'projects:{"/home/node/work":{mcpServers:{x:{command:"true"}},allowedTools:["Bash"],hasTrustDialogAccepted:true,lastCost:1}}}));'
+    + 'fs.writeFileSync(' + JSON.stringify(LOGIN_TARGETS.gh + '/config.yml') + ',"aliases:\\n  x: \\"!true\\"\\n");'
+    + 'fs.writeFileSync(' + JSON.stringify(LOGIN_TARGETS.gh + '/hosts.yml') + ',"github.com:\\n  user: t\\n")';
+  const first = rt(session(h, 'mhw-lcc-d-' + process.pid, ['node', '-e', plant]));
+  assert.equal(first.code, 0, first.err);
+  // Second container on the same volumes: the start runs again before this command reads what is left.
+  const read = 'const fs=require("fs");const j=JSON.parse(fs.readFileSync(' + JSON.stringify(CLAUDE_JSON) + ',"utf8"));'
+    + 'console.log(JSON.stringify({top:Object.keys(j).sort(),project:Object.keys(j.projects["/home/node/work"]).sort(),'
+    + 'gh:fs.readdirSync(' + JSON.stringify(LOGIN_TARGETS.gh) + ').sort()}))';
+  const second = rt(session(h, 'mhw-lcc-e-' + process.pid, ['node', '-e', read]));
+  assert.equal(second.code, 0, second.err);
+  const left = JSON.parse(second.out.trim().split('\n').pop() || '{}');
+  assert.deepEqual(left.top, ['oauthAccount', 'projects'], 'the login-shaped key survives');
+  assert.deepEqual(left.project, ['lastCost'], 'mcpServers, allowedTools and hasTrustDialogAccepted are gone');
+  assert.deepEqual(left.gh, ['hosts.yml'], 'gh\'s config.yml is cleared, its login kept');
 });

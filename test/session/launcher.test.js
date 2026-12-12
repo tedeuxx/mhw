@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { main, parseArgs, cloneUrl, IMAGE, MAX_AGE_MS, COPY_COST, START, EGRESS, LOGIN_VOLUMES, LOGIN_TARGETS, OUTBOUND_IN } from '../../src/session/launcher.js';
+import { main, parseArgs, cloneUrl, IMAGE, MAX_AGE_MS, COPY_COST, START, EGRESS, LOGIN_VOLUMES, LOGIN_TARGETS, OUTBOUND_IN, CLEARED, CLAUDE_JSON,
+  PROJECT_KEYS } from '../../src/session/launcher.js';
 import { adapterFor, parseCreated, UnsupportedRuntime, SHARED, ADAPTERS } from '../../src/session/runtime.js';
 import { validRecord, readRecord, recordDir, fromEnv, SESSION_FILE } from '../../src/session/record.js';
 
@@ -237,6 +238,11 @@ test('the clone: --repo, else the origin here, goes in as MHW_REPO; a GitHub SSH
   assert.equal(cloneUrl('https://github.com/tedeuxx/mhw.git'), 'https://github.com/tedeuxx/mhw.git');
   for (const bad of ['', '--upload-pack=x', 'a b', 'x\ny']) assert.equal(cloneUrl(bad), '', JSON.stringify(bad));
   assert.ok('err' in parseArgs(['--repo=--upload-pack=touch']));
+  // A3: the userinfo of a URL (a synthetic user and password) is dropped before it is printed or passed in.
+  const secret = 'pw' + 'Q'.repeat(12);
+  assert.equal(cloneUrl('https://someone:' + secret + '@example.invalid/o/r.git'), 'https://example.invalid/o/r.git');
+  assert.equal(cloneUrl('https://' + secret + '@github.com/o/r.git'), 'https://github.com/o/r.git');
+  assert.equal(cloneUrl('https://example.invalid/o/r@v1.git'), 'https://example.invalid/o/r@v1.git', 'an @ in the path is kept');
   const b = box(['podman']);
   record(b.dir, { session_mode: 'container', container_runtime: 'podman' });
   const run = (/** @type {string[]} */ argv, /** @type {string} */ origin) => {
@@ -250,6 +256,9 @@ test('the clone: --repo, else the origin here, goes in as MHW_REPO; a GitHub SSH
   assert.match(given.err, /^CLONE {3}https:\/\/example\.invalid\/r\.git fresh into \/home\/node\/work inside the container/m);
   const origin = run([], 'git@github.com:o/r.git');
   assert.ok(origin.args.includes('MHW_REPO=https://github.com/o/r.git'));
+  const withUser = run([], 'https://someone:' + secret + '@example.invalid/o/r.git');
+  assert.ok(withUser.args.includes('MHW_REPO=https://example.invalid/o/r.git'));
+  assert.ok(!(withUser.args.join(' ') + withUser.err).includes(secret), 'the password is neither printed nor passed in');
   // The clone is in the container's own layer: no mount lands on the work directory or above it.
   assert.ok(!origin.args.some((a, i) => origin.args[i - 1] === '-v' && /:\/home\/node(?:\/work)?(?::|$)/.test(a)));
 });
@@ -273,4 +282,16 @@ test('the outbound check: placed read-only when mhw install placed it, and the s
   assert.ok(hook > 0 && START.includes('node ' + OUTBOUND_IN.prePush + ' "$@"'), 'the pre-push hook runs the adapter');
   assert.ok(hook < START.indexOf('git clone') && START.indexOf('git clone') < START.indexOf('exec "$@"'));
   assert.ok(START.includes("credential.https://github.com.helper '!gh auth git-credential'"));
+});
+
+test('the start visits every login volume CLEARED names, and strips the per-project grants from Claude Code\'s .claude.json', () => {
+  // A1: the loop over the volumes names every harness CLEARED lists, gh included.
+  const loop = /for h in ([a-z ]+); do case/.exec(START);
+  assert.ok(loop, 'the start loops over the login volumes');
+  assert.deepEqual(loop[1].trim().split(/\s+/).sort(), Object.keys(CLEARED).sort());
+  // A2: the strip runs on the volume's .claude.json, after the copy and before the clone and the session.
+  const strip = START.indexOf(CLAUDE_JSON + ';');
+  assert.ok(strip > START.indexOf('cp -Rf') && strip < START.indexOf('git clone'), 'the strip sits between the copy and the clone');
+  for (const k of PROJECT_KEYS) assert.ok(START.includes('"' + k + '"'), k);
+  assert.deepEqual([...PROJECT_KEYS], ['mcpServers', 'allowedTools', 'hasTrustDialogAccepted']);
 });

@@ -85,8 +85,10 @@ A layer whose host file is absent is printed as a `GAP` line and not mounted.
   settings files that carry their entries are placed, so the entries reach Claude Code, but their commands do
   not exist in the image. That such a command then fails as a non-blocking hook error is a *hypothesis*, not
   measured. The outbound and prompt hooks of the CLI native baseline document, section 6, are not placed either.
-  *(Amended 2026-12-12, [#622](https://github.com/tedeuxx/mhw/issues/622): the outbound half now runs inside the
-  container as git's pre-push hook, on the installed check mounted read-only; ADR-0067's 2026-12-12 amendment.)*
+  *(Amended 2026-12-12, [#622](https://github.com/tedeuxx/mhw/issues/622): inside the container only a `git push` is
+  checked, by git's pre-push hook running the installed check mounted read-only. A command's text, and what `gh`
+  sends (a pull request's or Issue's title and body, a `--body-file`), are not checked, and `gh` is logged in there;
+  ADR-0067's 2026-12-12 amendment.)*
 - **Codex's user hooks file** (`$CODEX_HOME/hooks.json`) is not copied, for the same reason.
 - ~~**Kiro CLI's login** has no volume yet (Runtime 3/5), so Kiro CLI logs in again at each start.~~ *(Struck
   2026-12-12, [#622](https://github.com/tedeuxx/mhw/issues/622): Kiro CLI's login has the volume `mhw-login-kiro`;

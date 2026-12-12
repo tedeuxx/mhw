@@ -120,32 +120,42 @@ plain-text configuration *mhw* writes. A credential file an agent harness or `gh
 not mhw's configuration: mhw neither writes nor reads it, and the `gh` token in `hosts.yml` is in plain text.
 
 **What persists in a volume, beyond the login.** The start command clears the paths each harness reads policy
-from, as ADR-0069 lists, and for `gh` its `config.yml` (aliases, which can run a shell command). The rest persists:
-session history, Claude Code's memory, Kiro CLI's conversations, and Claude Code's `.claude.json`, which also
-holds project trust and user-scope MCP servers an agent may add. Those reach the next container; the user layer's
-`deniedMcpServers`, copied at each start, still applies to them.
+from, as ADR-0069 lists, and for `gh` its `config.yml` (aliases, which can run a shell command). In Claude Code's
+`.claude.json` it removes each project's `mcpServers`, `allowedTools` and `hasTrustDialogAccepted`: every repository is
+cloned to the same path, so a grant an agent made for one would otherwise apply to the next. The rest of the file,
+the login included, is kept; a file that is not readable JSON stops the container before the agent harness starts,
+and the file is never printed (*measured*, Podman 5.7.1). The rest persists: session history, Claude Code's memory,
+Kiro CLI's conversations, and the user-scope MCP servers an agent may add to `.claude.json`. Those reach the next
+container; the user layer's `deniedMcpServers`, copied at each start, still applies to them. The Kiro volume has no
+cleared list: no Kiro CLI policy file was found in it.
 
 **The repository is cloned fresh, and work leaves only by `git push`.** The launcher passes the repository
 (`--repo=URL`, else the `origin` of the directory it runs in; a GitHub SSH address becomes HTTPS, because no SSH
-key is in the container) as `MHW_REPO`, and the start command clones it into `/home/node/work`, the container's own
+key is in the container; any `user:password@` of a URL is dropped before it is printed or passed) as `MHW_REPO`, and the start command clones it into `/home/node/work`, the container's own
 writable layer, never a mount. `--rm` and the launcher's `--stop` remove the container and the clone with it. `gh`
 is git's credential helper for `https://github.com`. A failed clone is printed and the session still starts, so
 `gh auth login` can run first; git never asks on a terminal during the clone.
 
-**The outbound check runs before a push, from what the installed baseline carries.** The agent harnesses' own hooks
-do not run in the container (their commands name host paths, ADR-0069), so the trigger is git's native pre-push
-hook (`core.hooksPath`, written at each start). It runs a small adapter, `pre-push.js`, installed beside the
+**Inside the container only a `git push` is checked.** The agent harnesses' own hooks do not run there (their
+commands name host paths, ADR-0069), so nothing checks a command's text, and nothing checks what `gh` sends: the
+title and body of `gh pr create` or `gh issue create`, a `--body-file`, a comment. On the host the fixed-pattern
+check covers those; in the container it does not, and this amendment puts a logged-in `gh` there. **That is a gap,
+not a control.** The one trigger left is git's native pre-push hook (`core.hooksPath`, written at each start). It runs a small adapter, `pre-push.js`, installed beside the
 launcher, which hands the commits the push sends to the fixed-pattern check `mhw install` placed
 (`<data dir>/pattern-check`, mounted read-only with its settings). It adds no check of its own, and it fails
 closed: a finding, a malformed ref line, or a check that is not placed or does not finish refuses the push.
-**It is a check placed, not a wall**: an agent inside the container can skip it with `git push --no-verify` or
-another `core.hooksPath`, as the owner can push from his own terminal on the host.
+**It is a check placed, not a wall.** An agent inside the container can skip it: `git push --no-verify`; another
+`core.hooksPath`, global or in the clone's own configuration; rewriting the hook file, which lives in the
+container's writable home; or a `node` placed earlier on `PATH`, which the hook calls by name. The owner can also
+push from his own terminal on the host. The user deny floor, copied into Claude Code's and Codex's volumes at each
+start, refuses `git push --no-verify` and its listed spellings by prefix (ADR-0016); it reaches none of the other
+routes.
 
 **Open egress, stated.** The launcher passes no network argument: the container uses the runtime's default network,
 as a host session uses the host's (section 4.5). **The container does not guard against exfiltration.** A session
 can send anything it can read to any address. The content controls are the ones the installed baseline carries,
-placed by Runtime 2/5 and this amendment: the firewall layers, and the outbound check before `git push`. The
-launcher prints this as an `EGRESS` line before every container session.
+placed by Runtime 2/5 and this amendment: the firewall layers, and the outbound check before `git push`, which
+covers neither a command's text nor what `gh` sends. The launcher prints this as an `EGRESS` line before every container session.
 
 ## Consequences
 
@@ -172,8 +182,9 @@ launcher prints this as an `EGRESS` line before every container session.
   not ask again; the clone goes with the container, and a commit that is not pushed leaves nothing behind (*measured*,
   Podman 5.7.1, with a local bare remote).
 - Bad *(amendment, #622)*: the container does not guard against exfiltration (open egress); the `gh` token sits in
-  plain text in its volume; the pre-push check can be skipped from inside; `.claude.json` and the other non-policy
-  paths of a volume persist across containers; whether a login survives is the owner's check, not measured.
+  plain text in its volume; only `git push` is checked inside (not a command's text, not what an authenticated `gh`
+  sends), and that check can be skipped from inside; the user-scope MCP servers in `.claude.json` and the other
+  non-policy paths of a volume persist across containers; whether a login survives is the owner's check, not measured.
 
 ## Links
 

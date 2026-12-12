@@ -57,7 +57,8 @@ export const HARNESSES = Object.freeze({ claude: 'claude', codex: 'codex', kiro:
 export const COPY_COST = 'WARN    the policy copied into ~/.claude and ~/.codex is writable while the container runs: an agent inside '
   + 'can change it, or add settings, rules, hooks, agents or skills, for that container\'s life. The next start removes '
   + 'those paths from the login volume and copies the host policy again (ADR-0069); the login, the history and Claude '
-  + 'Code\'s memory persist, and so does Claude Code\'s .claude.json (#622). The agent harnesses\' hooks do not run inside the container.';
+  + 'Code\'s memory persist, and so does Claude Code\'s .claude.json, less each project\'s grants (#622). The agent harnesses\' hooks do not '
+  + 'run inside the container: only a git push is checked there, not what gh sends.';
 
 /** @typedef {Record<string, string | undefined>} Env */
 /** @typedef {{ out: (s: string) => void, err: (s: string) => void }} Io */
@@ -114,14 +115,16 @@ export function containerfileOf(here) {
 /**
  * The URL a clone inside the container uses, or '' when the text is not one: no control character, no leading
  * dash. A GitHub SSH address becomes its HTTPS form, because no SSH key is in the container and gh is git's
- * credential helper there.
+ * credential helper there. Any userinfo of a URL (user:password@) is dropped, so a credential an origin carries is
+ * neither printed nor passed into the container (#622, A3).
  * @param {string} text
  */
 export function cloneUrl(text) {
   const t = text.trim();
   if (!t || t.startsWith('-') || /[\u0000-\u001f\u007f\s]/.test(t)) return '';
   const ssh = /^(?:ssh:\/\/)?git@github\.com[:/](.+)$/.exec(t);
-  return ssh ? 'https://github.com/' + ssh[1] : t;
+  if (ssh) return 'https://github.com/' + ssh[1];
+  return t.replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/?#]*@/i, '$1');
 }
 
 /** The origin of the repository in this directory, or ''. @param {string} cwd */
@@ -291,7 +294,8 @@ export const EGRESS = 'EGRESS  open: the container uses the runtime\'s default n
 const DROPIN = '50-personal-multi-harness-workstation-configuration.json';
 /** The agent harnesses' hooks are not placed: their commands name host paths and a host interpreter. */
 export const HOOK_GAP = 'the agent harnesses\' hooks (the prompt hook and the fixed-pattern check): their commands name host paths, so they '
-  + 'do not run inside the container; the outbound half runs as git\'s pre-push hook instead, when it is placed';
+  + 'do not run inside the container. Only a git push is checked there, by git\'s pre-push hook when it is placed; a command\'s text, and '
+  + 'what gh sends (gh pr create or gh issue create, a title, a body or --body-file), are not checked, and gh is logged in there';
 
 /**
  * @typedef {{ harness: string, layer: string, host: string, target: string, how: 'ro' | 'copy', evidence: string,
@@ -462,13 +466,29 @@ export const CLEARED = Object.freeze({
   gh: Object.freeze(['config.yml']),
 });
 
+/**
+ * At each start, remove from Claude Code's .claude.json (kept in its volume through CLAUDE_CONFIG_DIR) each project's
+ * mcpServers, allowedTools and hasTrustDialogAccepted, so what an agent granted under the one clone path does not
+ * reach the next repository; the login and everything else are kept (#622, A2). The file is never printed: a file
+ * that cannot be read as JSON stops the container with a fixed message (fail closed). Absent, nothing is done.
+ */
+export const CLAUDE_JSON = LOGIN_TARGETS.claude + '/.claude.json';
+export const PROJECT_KEYS = Object.freeze(['mcpServers', 'allowedTools', 'hasTrustDialogAccepted']);
+const STRIP_JS = 'const fs=require("fs"),f=process.argv[1];if(!fs.existsSync(f))process.exit(0);let j;'
+  + 'try{j=JSON.parse(fs.readFileSync(f,"utf8"))}catch{console.error("mhw-start: "+f+" is not readable JSON; the session does not start");process.exit(1)}'
+  + 'const p=j&&typeof j==="object"&&j.projects;let n=0;if(p&&typeof p==="object")for(const e of Object.values(p))'
+  + 'if(e&&typeof e==="object")for(const k of ' + JSON.stringify(PROJECT_KEYS) + ')if(k in e){delete e[k];n++}'
+  + 'if(n){const t=f+".mhw-tmp";fs.writeFileSync(t,JSON.stringify(j,null,2),{mode:0o600});fs.renameSync(t,f)}';
+const NODE_CLEAN = '/usr/bin/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE node';
+
 /** The hook git runs before a push inside the container: the adapter, with node's injection variables cleared. */
-const PRE_PUSH = '#!/bin/sh\nexec /usr/bin/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE node ' + OUTBOUND_IN.prePush
+const PRE_PUSH = '#!/bin/sh\nexec ' + NODE_CLEAN + ' ' + OUTBOUND_IN.prePush
   + ' "$@"\n';
 
 /**
  * The container's command. In each login volume, remove the paths CLEARED names; for Claude Code and Codex, copy
- * the policy from its read-only mount. Then point git at the pre-push hook (the outbound check) and at gh as its
+ * the policy from its read-only mount; remove the per-project grants from Claude Code's .claude.json (STRIP_JS). Then
+ * point git at the pre-push hook (the outbound check) and at gh as its
  * GitHub credential helper, in the container's own ~/.gitconfig; clone MHW_REPO fresh into WORK, never asking on a
  * terminal (a failed clone is said and the session still starts, so gh auth login can run); run the session in
  * WORK. A failed removal or copy stops the container before the agent harness starts; cp -f replaces a copy an
@@ -478,6 +498,7 @@ export const START = 'set -eu; for h in claude codex gh; do case $h in '
   + 'claude) d=' + LOGIN_TARGETS.claude + '; l=\'' + CLEARED.claude.join(' ') + '\';; codex) d=' + LOGIN_TARGETS.codex + '; l=\''
   + CLEARED.codex.join(' ') + '\';; gh) d=' + LOGIN_TARGETS.gh + '; l=\'' + CLEARED.gh.join(' ') + '\';; esac; mkdir -p "$d"; '
   + 'for p in $l; do rm -rf "$d/$p"; done; if [ -d ' + POLICY_IN + '/$h ]; then cp -Rf ' + POLICY_IN + '/$h/. "$d"/; fi; done; '
+  + NODE_CLEAN + ' -e \'' + STRIP_JS + '\' ' + CLAUDE_JSON + '; '
   + 'mkdir -p ' + GIT_HOOKS + '; printf \'' + PRE_PUSH.replaceAll('%', '%%') + '\' > ' + GIT_HOOKS + '/pre-push; chmod 0555 ' + GIT_HOOKS + '/pre-push; '
   + 'git config --global core.hooksPath ' + GIT_HOOKS + '; git config --global credential.https://github.com.helper \'\'; '
   + 'git config --global --add credential.https://github.com.helper \'!gh auth git-credential\'; '
