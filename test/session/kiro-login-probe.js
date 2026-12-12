@@ -74,11 +74,11 @@ export function shown(bin, args) {
   };
   /** @param {string} a */
   const quoted = (a) => (/[\s']/.test(a) || a === '' ? "'" + a + "'" : a);
-  return [path.basename(bin), ...args.map(one)].map(quoted).join(' ');
+  return [path.basename(bin), ...args.map((a, i) => one(a, i))].map(quoted).join(' ');
 }
 
 /** An e-mail address: a local part, @, and a domain holding a dot followed by two letters or more. */
-const EMAIL = /[\w.%+-]+@[A-Za-z\d.-]+/g;
+const EMAIL = /(?<![\w.%+-])[\w.%+-]+@[A-Za-z\d.-]+/g;
 const EMAIL_DOMAIN = /\.[A-Za-z]{2,}$/;
 
 /**
