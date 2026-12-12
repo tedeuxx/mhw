@@ -143,6 +143,13 @@ test('the mask: an e-mail, an account number, an ARN, a directory id and a start
   assert.equal(mask(device), device);
   const notEmail = 'prompt node' + at + 'localhost $';
   assert.equal(mask(notEmail), notEmail, 'an @ with no dotted domain is not an e-mail address');
+  // A trailing '.' or '-' is split off before the domain test and kept after the mask (synthetic example.com).
+  const addr = 'someone' + at + 'example.com';
+  const deep = 'someone' + at + 'mail.example.com';
+  assert.equal(mask('Signed in as ' + addr + '.'), 'Signed in as <masked-email>.', 'an address ending a sentence');
+  assert.equal(mask('as ' + addr + '. Done'), 'as <masked-email>. Done', 'an address followed by ". Done"');
+  assert.equal(mask(addr + '-'), '<masked-email>-', 'an address followed by "-"');
+  assert.equal(mask('user ' + deep + '.'), 'user <masked-email>.', 'a multi-label domain followed by "."');
   assert.equal(shown('/x/podman', ['login', '--identity-provider', 'https://' + DIRECTORY + '.awsapps.com/start', '--region', 'us-east-1']),
     'podman login --identity-provider <masked> --region us-east-1');
   assert.equal(shown('podman', ['--identity-provider=corp']), 'podman --identity-provider=<masked>');

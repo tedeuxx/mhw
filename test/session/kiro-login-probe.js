@@ -82,13 +82,25 @@ const EMAIL = /(?<![\w.%+-])[\w.%+-]+@[A-Za-z\d.-]+/g;
 const EMAIL_DOMAIN = /\.[A-Za-z]{2,}$/;
 
 /**
+ * One e-mail candidate, masked when its domain qualifies. A trailing `.` or `-` (a sentence end, a dash after the
+ * address) is split off before the domain test and kept after the mask; a plain loop, so nothing backtracks.
+ * @param {string} m
+ */
+function maskEmail(m) {
+  let end = m.length;
+  while (end > 0 && (m[end - 1] === '.' || m[end - 1] === '-')) end -= 1;
+  const core = m.slice(0, end);
+  return EMAIL_DOMAIN.test(core.slice(core.indexOf('@'))) ? '<masked-email>' + m.slice(end) : m;
+}
+
+/**
  * Mask what could identify an account in Kiro CLI's login output. The device-flow URL and code stay readable: the
  * AWS Builder ID host (view.awsapps.com) is kept, any other awsapps.com host is masked.
  * @param {string} text
  */
 export function mask(text) {
   return text
-    .replace(EMAIL, (m) => (EMAIL_DOMAIN.test(m.slice(m.indexOf('@'))) ? '<masked-email>' : m))
+    .replace(EMAIL, (m) => maskEmail(m))
     .replace(/arn:aws[a-z-]*:[^\s"'<>]*/g, '<masked-arn>')
     .replace(/(?<!\d)\d{12}(?!\d)/g, '<masked-account>')
     .replace(/\bd-[\da-f]{10}\b/gi, '<masked-directory>')

@@ -410,6 +410,6 @@
     "stream": "tree",
     "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/session/launcher\\.js$",
     "whenBaseLacks": "test/session/kiro-login-probe.js",
-    "why": "#623: the session launcher records Kiro CLI's container state and refuses Kiro CLI in container mode until the owner's measurement records it supported, so the installed launcher differs in content; compared by kind and mode only until the base holds the probe that measures it. test/session/launcher.test.js holds the behaviour."
+    "why": "#623: the session launcher records Kiro CLI's container state, supported as the owner measured it, and refuses Kiro CLI in container mode for any other recorded state, so the installed launcher differs in content; compared by kind and mode only until the base holds the probe that measures it. test/session/launcher.test.js holds the behaviour."
   }
 ]
