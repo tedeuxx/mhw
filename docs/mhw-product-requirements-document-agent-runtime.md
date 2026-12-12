@@ -107,8 +107,12 @@ mode alone first and over relying on the native sandboxes only.
 
 - **All three command-line agent harnesses** in version 1: Claude Code, Codex and Kiro CLI, on Linux,
   each able to run headless.
-- **Kiro CLI login inside a container is not measured.** It is an open item to measure before Kiro is
-  declared supported in container mode ([section 8](#8-open-decisions)).
+- ~~**Kiro CLI login inside a container is not measured.** It is an open item to measure before Kiro is
+  declared supported in container mode ([section 8](#8-open-decisions)).~~ *Measured 2026-12-12
+  ([#623](https://github.com/tedeuxx/mhw/issues/623)):* Kiro CLI logs in headless in the container through
+  the device flow, and the login survives a fresh container on its volume. Kiro CLI is supported in container
+  mode. Measured once, on macOS arm64 with Podman 5.7.1 and a Builder ID login; Identity Center, Docker, the
+  `KIRO_API_KEY` route and a Linux host are not measured.
 
 ### 4.3 What persists and what is ephemeral
 
@@ -265,16 +269,18 @@ flowchart LR
 
 ## 8. Open decisions
 
-Nothing in the numbered list is decided for this document's runtime. Each is written as open rather
-than guessed. Item 1 is settled for Claude Code cloud environments only, by another document.
+~~Nothing in the numbered list is decided for this document's runtime.~~ Items 1 and 3 are not decided for
+this document's runtime. Each was written as open rather than guessed. Item 1 is settled for Claude Code cloud environments only, by another document. Item 2 was
+settled by a measurement on 2026-12-12 and is struck in place.
 
 1. **How the firewall layers reach a cloud runtime in phase 2.** Version 1 mounts them from the host,
    which a cloud host cannot do. Candidates (built into the image, fetched at start from a release,
    another route) are for a later interview. For Claude Code cloud environments only, the
    [cloud environments document](mhw-product-requirements-document-cloud-environments.md) settles it:
    the environment's setup script installs the latest mhw release inside the VM.
-2. **Kiro CLI login inside a container.** To be measured: whether Kiro CLI can log in headless inside a
-   Linux container, and whether that login survives in a mapped volume.
+2. ~~**Kiro CLI login inside a container.** To be measured: whether Kiro CLI can log in headless inside a
+   Linux container, and whether that login survives in a mapped volume.~~ *Settled 2026-12-12 by
+   measurement; see* [Settled after the first draft](#settled-after-the-first-draft).
 3. **The console's technology stack.** *A recommendation from the tech lead, not the owner's decision:*
    a small server in Python's standard library or in Node, talking to the container runtimes (Podman,
    Docker or an equivalent) through their command-line tools rather than a runtime-specific API, so one
@@ -304,6 +310,13 @@ Three more were settled on 2026-11-23 (posted on [#79](https://github.com/tedeux
 | Where the host or container choice lives | The install sets the workstation's default mode; each session can switch | [4.1](#41-one-switch-per-session) |
 | Container runtime | The user's choice: Podman, Docker or an equivalent; none is a prerequisite | [4.1](#41-one-switch-per-session) |
 | Commands that differ between runtimes | A compatibility layer: the shared command subset, plus a small adapter per runtime for the divergences (shape ratified on #79) | [4.1](#41-one-switch-per-session) |
+
+One more was settled on 2026-12-12 by a measurement, not a choice
+([#623](https://github.com/tedeuxx/mhw/issues/623)):
+
+| Point | The result | Where |
+| --- | --- | --- |
+| Kiro CLI login inside a container | Supported: the device-flow login completes with no browser in the container, and a fresh container on the same volume needs no new login (Kiro CLI 3.10.2; measured once, macOS arm64, Podman 5.7.1, Builder ID; Identity Center, Docker, the `KIRO_API_KEY` route and a Linux host not measured) | [4.2](#42-agent-harnesses-in-the-container) |
 
 ## 9. Decision records owed by the build
 

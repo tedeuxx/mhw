@@ -108,7 +108,7 @@ amendment the installed outbound check (below).
 | `mhw-login-claude` | `~/.claude` | `.credentials.json`. Claude Code on macOS keeps its login in the Keychain, which the container cannot read, so it logs in once inside the container | storage *documented*; the Keychain out of reach *assumed* (section 4.3) |
 | `mhw-login-claude` | `~/.claude` | `.claude.json` (account and onboarding state), with `CLAUDE_CONFIG_DIR=/home/node/.claude` | *measured* in the image (Claude Code 2.1.341): without the variable it is written to `~/.claude.json`, outside the volume; with it, inside |
 | `mhw-login-codex` | `~/.codex` | `auth.json` | *documented* |
-| `mhw-login-kiro` | `~/.local/share/kiro-cli` | the `auth_kv` table of `data.sqlite3` | *read from the image*: the table exists in the database Kiro CLI 3.10.2 creates, and the key name `kirocli:odic:token` is in its binary; a login is not measured. Its settings (`~/.kiro/settings/cli.json`) are written outside the volume (*measured*) |
+| `mhw-login-kiro` | `~/.local/share/kiro-cli` | the `auth_kv` table of `data.sqlite3` | *read from the image*: the table exists in the database Kiro CLI 3.10.2 creates, and the key name `kirocli:odic:token` is in its binary; ~~a login is not measured~~ a device-flow login, and its survival in a fresh container on this volume, *measured* once (2026-12-12, [#623](https://github.com/tedeuxx/mhw/issues/623); macOS arm64, Podman 5.7.1, Builder ID). Its settings (`~/.kiro/settings/cli.json`) are written outside the volume (*measured*) |
 | `mhw-login-gh` | `~/.config/gh` | `hosts.yml`, the token in plain text: gh 2.23.0 (the base's Debian package, added to the image) has no keyring there | *documented* |
 
 **A login surviving a fresh container is not measured**: it needs the owner's own accounts. It is the owner check
@@ -176,8 +176,11 @@ covers neither a command's text nor what `gh` sends. The launcher prints this as
 - Good: the record lives in the data directory, not in the package, so an `npm update` of mhw keeps it.
 - Bad: the record is not part of the overlay profile; an overlay copied to another machine does not carry
   the session mode, and that machine's `mhw install` asks again.
-- Bad: Kiro CLI login inside a container is not measured (requirements document, section 8, item 2); only its
-  `--version` is.
+- Bad: ~~Kiro CLI login inside a container is not measured (requirements document, section 8, item 2); only its
+  `--version` is.~~ *(struck 2026-12-12, [#623](https://github.com/tedeuxx/mhw/issues/623): measured once, macOS
+  arm64, Podman 5.7.1, Builder ID, device flow; the login and its survival in a fresh container held, so the
+  launcher records Kiro CLI supported in container mode. Identity Center, Docker, the `KIRO_API_KEY` route and a
+  Linux host are not measured.)*
 - Good *(amendment, #622)*: each agent harness and `gh` keeps its login in a named volume, so a fresh container need
   not ask again; the clone goes with the container, and a commit that is not pushed leaves nothing behind (*measured*,
   Podman 5.7.1, with a local bare remote).

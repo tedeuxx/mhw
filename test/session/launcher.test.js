@@ -119,9 +119,8 @@ test('the default mode is the record\'s; --mode overrides it; with no record it 
   // ...and --mode=container overrides a host default.
   record(b.dir, { session_mode: 'host', container_runtime: 'podman' });
   const c2 = stub({ created: podmanTime(NOW) });
-  // (Kiro CLI starts in a container only once #623 records it supported; the stub state stands in for that.)
-  assert.equal(main(['--mode=container', '--harness=kiro'], b.env, { exec: c2.exec, io: sink().io, platform: 'linux', now: () => NOW, tty: false, origin: () => '',
-    kiroContainer: 'supported' }), 0);
+  // (Kiro CLI starts in a container because #623 recorded it supported; the shipped state, no stub.)
+  assert.equal(main(['--mode=container', '--harness=kiro'], b.env, { exec: c2.exec, io: sink().io, platform: 'linux', now: () => NOW, tty: false, origin: () => '' }), 0);
   assert.deepEqual(c2.calls.at(-1)?.args.slice(-6), [IMAGE, 'sh', '-c', START, 'mhw-start', 'kiro-cli']);
 });
 
@@ -300,9 +299,9 @@ test('the start visits every login volume CLEARED names, and strips the per-proj
 });
 
 // Kiro CLI in container mode (#623): the recorded state decides, with a stub runtime for each branch.
-test('Kiro CLI in container mode ships unmeasured, and only supported lets it start', () => {
+test('Kiro CLI in container mode ships supported (the owner\'s measurement, 2026-12-12), and only supported lets it start', () => {
   assert.deepEqual(KIRO_CONTAINER_STATES, ['unmeasured', 'refused', 'supported']);
-  assert.equal(KIRO_CONTAINER, 'unmeasured', 'the owner\'s measurement sets the value; until then it is unmeasured');
+  assert.equal(KIRO_CONTAINER, 'supported', 'the owner measured the login and its survival once (#623)');
   for (const h of Object.keys(HARNESSES).filter((x) => x !== 'kiro')) assert.equal(containerRefusal(h, 'refused'), '', h);
   assert.equal(containerRefusal('kiro', 'supported'), '');
   for (const s of ['unmeasured', 'refused', 'Supported', '']) assert.match(containerRefusal('kiro', s), /#623/, JSON.stringify(s));
@@ -319,8 +318,8 @@ function kiroStart(argv, state) {
   return { code, calls: st.calls, err: s.err };
 }
 
-for (const state of [undefined, 'unmeasured', 'refused']) {
-  test('Kiro CLI, ' + (state || 'the shipped state') + ': --mode=container is refused naming #623, and nothing runs', { skip: !POSIX && 'POSIX paths' }, () => {
+for (const state of ['unmeasured', 'refused']) {
+  test('Kiro CLI, ' + state + ': --mode=container is refused naming #623, and nothing runs', { skip: !POSIX && 'POSIX paths' }, () => {
     for (const argv of [['--harness=kiro'], ['--harness=kiro', '--mode=container', '--issue=623'], ['--harness=kiro', '--dry-run']]) {
       const r = kiroStart(argv, state);
       assert.equal(r.code, 2, argv.join(' '));
@@ -336,11 +335,13 @@ for (const state of [undefined, 'unmeasured', 'refused']) {
   });
 }
 
-test('Kiro CLI, supported: --mode=container starts kiro-cli in the container', { skip: !POSIX && 'POSIX paths' }, () => {
-  const r = kiroStart(['--harness=kiro', '--issue=623'], 'supported');
-  assert.equal(r.code, 0, r.err);
-  assert.doesNotMatch(r.err, /not supported in container mode/);
-  const run = r.calls.find((c) => c.args[0] === 'run')?.args || [];
-  assert.equal(run[run.length - 1], 'kiro-cli', 'the session command is kiro-cli');
-  assert.ok(run.includes('mhw-login-kiro:' + LOGIN_TARGETS.kiro), 'on its login volume');
-});
+for (const state of [undefined, 'supported']) {
+  test('Kiro CLI, ' + (state || 'the shipped state') + ': --mode=container starts kiro-cli in the container', { skip: !POSIX && 'POSIX paths' }, () => {
+    const r = kiroStart(['--harness=kiro', '--issue=623'], state);
+    assert.equal(r.code, 0, r.err);
+    assert.doesNotMatch(r.err, /not supported in container mode/);
+    const run = r.calls.find((c) => c.args[0] === 'run')?.args || [];
+    assert.equal(run[run.length - 1], 'kiro-cli', 'the session command is kiro-cli');
+    assert.ok(run.includes('mhw-login-kiro:' + LOGIN_TARGETS.kiro), 'on its login volume');
+  });
+}

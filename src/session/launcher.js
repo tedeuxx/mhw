@@ -40,10 +40,10 @@
 // pre-push hook runs the installed fixed-pattern check, mounted read-only; it fails closed. Egress is open: the
 // container uses the runtime's default network and does not guard against exfiltration (section 4.5).
 // NOT IN CONTAINER MODE: the agent harnesses' own hooks (their commands name host paths).
-// Kiro CLI in container mode (#623): whether its login works headless in the image and survives a fresh container
-// is a measurement the owner runs (test/session/kiro-login-probe.js). Until it is recorded as supported, a Kiro CLI
-// session in container mode is refused with exit 2, naming #623; run Kiro CLI with --mode=host. --smoke still runs
-// its --version.
+// Kiro CLI in container mode (#623): supported. Its device-flow login in the image, and that login surviving a fresh
+// container on its volume, were measured once by the owner (test/session/kiro-login-probe.js; Kiro CLI 3.10.2, Podman
+// 5.7.1, macOS arm64, Builder ID, 2026-12-12). Were the recorded state anything else, a Kiro CLI session in container
+// mode would be refused with exit 2, naming #623.
 // Exit codes: the session's own, else 0 ok · 1 a runtime step failed · 2 usage, record or runtime refused.
 // node: modules only; it imports only the two files installed beside it.
 import fs from 'node:fs';
@@ -62,10 +62,11 @@ export const HARNESSES = Object.freeze({ claude: 'claude', codex: 'codex', kiro:
  * Kiro CLI's support in container mode (#623), recorded from the owner's measurement: `unmeasured` until he runs it,
  * then `refused` (the headless login, or its survival in a fresh container, failed) or `supported` (both passed).
  * Only `supported` lets a Kiro CLI session start in a container; any other value, an unknown one included, is
- * refused.
+ * refused. Recorded `supported` on 2026-12-12: measured once, macOS arm64, Podman 5.7.1, Builder ID, device flow
+ * (not measured: Identity Center, Docker, the KIRO_API_KEY route, a Linux host).
  */
 export const KIRO_CONTAINER_STATES = Object.freeze(['unmeasured', 'refused', 'supported']);
-export const KIRO_CONTAINER = 'unmeasured';
+export const KIRO_CONTAINER = 'supported';
 export const KIRO_ISSUE = 'https://github.com/tedeuxx/mhw/issues/623';
 
 /**
