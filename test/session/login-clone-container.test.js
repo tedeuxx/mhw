@@ -90,6 +90,9 @@ function host() {
   assert.equal(git(seed, ['commit', '-q', '-m', 'seed']).code, 0);
   const remote = path.join(dir, 'remote.git');
   assert.equal(git(dir, ['clone', '-q', '--bare', seed, remote]).code, 0);
+  // Objects a push from the container creates must stay removable by the host user at cleanup: on Docker the image's
+  // user (1000) is not the runner's, and a 0755 object directory it creates cannot be emptied by the runner.
+  assert.equal(git(remote, ['config', 'core.sharedRepository', '0777']).code, 0);
   // Docker maps no user: the image's user (1000) must be able to write the remote the host user owns.
   for (const p of [remote, ...fs.readdirSync(remote, { recursive: true }).map((f) => path.join(remote, String(f)))]) {
     fs.chmodSync(p, fs.statSync(p).isDirectory() ? 0o777 : 0o666);
