@@ -37,6 +37,25 @@ pending; a pause for questions publishes nothing.
    briefs, controls, docs, tests, CI) (ADR-0002, 2026-11-23 amendment, ~~awaiting the owner's
    ratification~~ ratified by the owner on 2026-11-23). The
    release-candidate PR carries the largest part among the changes it contains.
+
+   **The local pass** (#442, [ADR-0068](../docs/adr/0068-a-local-pass-marker-at-the-head-is-a-review-precondition.md),
+   proposed): on the station, run `node test/portable/run.js --marker=FILE` at the head you pushed,
+   and post FILE on the PR with `gh pr comment N --body-file FILE`. It runs the whole suite in a
+   digest-pinned Ubuntu container at the Mac's own CPU architecture (CI's Ubuntu and Node, no
+   emulation) and the macOS-specific files of `test/portable/boundary.json` on the Mac with CI's Node,
+   both against a clone of HEAD, and writes the marker only when both pass. `local_pass` in
+   `session-policy.json` declares it, and the review gate requires a marker naming the head it reviews,
+   posted by the account in `local_pass.author` (comments by any other account are ignored: the
+   repository is public). A moved head needs a new run. Any session on the station may run it at the
+   PR's head and post the marker. It needs macOS and Podman (measured, Podman 5.7.1) or Docker (*not
+   measured*); CI stays the authority.
+
+   **A PR built in a cloud session (no Mac) is exempt and relies on CI** (the owner's ruling,
+   *"Isentar a nuvem"*, [#666](https://github.com/tedeuxx/mhw/pull/666#issuecomment-7638375788)): put
+   the line in `local_pass.cloud_exemption` in the PR body, at column 0, exactly. The gate honours it on
+   a PR opened by `local_pass.author`. **That line is the author's claim; nothing verifies where the
+   session ran.** The rule is *written* only: the gate reads its installed brief, so it applies after a
+   release and an install.
 3. After CI and the review gate, the executor merges by the `merge-pull-request` method skill
    (#591, [ADR-0045](../docs/adr/0045-delivery-route-on-github-rulesets-and-a-skill.md)).
    ~~run `./mhw delivery merge --pr NUMBER` from the slice branch checkout~~ *(struck 2026-11-23:
