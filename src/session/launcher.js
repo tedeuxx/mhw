@@ -40,6 +40,10 @@
 // pre-push hook runs the installed fixed-pattern check, mounted read-only; it fails closed. Egress is open: the
 // container uses the runtime's default network and does not guard against exfiltration (section 4.5).
 // NOT IN CONTAINER MODE: the agent harnesses' own hooks (their commands name host paths).
+// Kiro CLI in container mode (#623): supported. Its device-flow login in the image, and that login surviving a fresh
+// container on its volume, were measured once by the owner (test/session/kiro-login-probe.js; Kiro CLI 3.10.2, Podman
+// 5.7.1, macOS arm64, Builder ID, 2026-12-12). Were the recorded state anything else, a Kiro CLI session in container
+// mode would be refused with exit 2, naming #623.
 // Exit codes: the session's own, else 0 ok · 1 a runtime step failed · 2 usage, record or runtime refused.
 // node: modules only; it imports only the two files installed beside it.
 import fs from 'node:fs';
@@ -54,7 +58,30 @@ export const IMAGE = 'localhost/mhw-session:latest';
 export const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 /** @type {Readonly<Record<string, string>>} */
 export const HARNESSES = Object.freeze({ claude: 'claude', codex: 'codex', kiro: 'kiro-cli' });
-export const COPY_COST = 'WARN    the policy copied into ~/.claude and ~/.codex is writable while the container runs: an agent inside '
+/**
+ * Kiro CLI's support in container mode (#623), recorded from the owner's measurement: `unmeasured` until he runs it,
+ * then `refused` (the headless login, or its survival in a fresh container, failed) or `supported` (both passed).
+ * Only `supported` lets a Kiro CLI session start in a container; any other value, an unknown one included, is
+ * refused. Recorded `supported` on 2026-12-12: measured once, macOS arm64, Podman 5.7.1, Builder ID, device flow
+ * (not measured: Identity Center, Docker, the KIRO_API_KEY route, a Linux host).
+ */
+export const KIRO_CONTAINER_STATES = Object.freeze(['unmeasured', 'refused', 'supported']);
+export const KIRO_CONTAINER = 'supported';
+export const KIRO_ISSUE = 'https://github.com/tedeuxx/mhw/issues/623';
+
+/**
+ * Why this agent harness may not start in container mode, or '' when it may. Only Kiro CLI has a recorded state.
+ * @param {string} harness @param {string} [state] the recorded Kiro CLI state (tests pass their own)
+ */
+export function containerRefusal(harness, state = KIRO_CONTAINER) {
+  if (harness !== 'kiro' || state === 'supported') return '';
+  /** @type {Record<string, string>} */
+  const reasons = { refused: 'its headless login inside a container was measured and did not hold',
+    unmeasured: 'its headless login inside a container is not measured yet' };
+  const why = Object.hasOwn(reasons, state) ? reasons[state] : 'its container support state is not one of ' + KIRO_CONTAINER_STATES.join(', ');
+  return 'Kiro CLI is not supported in container mode: ' + why + ' (#623, ' + KIRO_ISSUE + '); run it with --mode=host';
+}
+export const COPY_COST ='WARN    the policy copied into ~/.claude and ~/.codex is writable while the container runs: an agent inside '
   + 'can change it, or add settings, rules, hooks, agents or skills, for that container\'s life. The next start removes '
   + 'those paths from the login volume and copies the host policy again (ADR-0069); the login, the history and Claude '
   + 'Code\'s memory persist, and so does Claude Code\'s .claude.json, less each project\'s grants (#622). The agent harnesses\' hooks do not '
@@ -145,7 +172,7 @@ const realExec = (bin, args, o) => {
 /**
  * @param {string[]} argv @param {Env} env
  * @param {{ exec?: Exec, now?: () => number, platform?: string, io?: Io, here?: string, tty?: boolean,
- *   origin?: (cwd: string) => string }} [d] tests only
+ *   origin?: (cwd: string) => string, kiroContainer?: string }} [d] tests only
  * @returns {number}
  */
 export function main(argv, env, d = {}) {
@@ -183,7 +210,14 @@ export function main(argv, env, d = {}) {
     }
     return exec(bin, a.rest, { capture: false }).code;
   }
-  const name = a.runtime || record.container_runtime;
+  if (!a.smoke && !a.stop) {
+    const refusal = containerRefusal(a.harness, d.kiroContainer ?? KIRO_CONTAINER);
+    if (refusal) {
+      io.err('mhw session: ' + refusal + '\n');
+      return 2;
+    }
+  }
+  const name =a.runtime || record.container_runtime;
   if (name === 'none') {
     io.err('mhw session: no container runtime is recorded; run `mhw install` to choose one, or pass --runtime=NAME\n');
     return 2;
