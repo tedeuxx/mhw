@@ -422,5 +422,28 @@
     "head": "\\b(?:fixed-pattern check|paste filter) (?=\\((?:Claude Code|Codex|Kiro CLI V3)[,)])",
     "replace": "<the prompt hook> ",
     "why": "#606: the hooks line names the fixed-pattern check's prompt hook by that name, no longer `paste filter`, the wrapper that the old name also covered being gone (#590). Only the name before a harness in parentheses is read as <the prompt hook> on both sides (on the head side also the `paste filter (...)` the S17 entry above writes for a Python leftover, so that line keeps comparing as before); every other word of the line is still compared, and test/status/status.test.js holds the new name."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "head": "\\n[^\\n]*<HOME>/\\.local/share/personal-multi-harness-workstation-configuration/session/[^\\n]*",
+    "replace": "",
+    "why": "#620 (ADR-0067, the container session mode): mhw install-user places the session launcher, its two modules, the container definition and their package.json under <data dir>/session, so the verbose view lists five more user-layer targets (MISSING before an install, OK after one). Those lines are dropped on the head side only; test/session/install-session.test.js holds the files themselves."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "(?<=drift: [^\\n]*)other, ",
+    "head": "(?<=drift: [^\\n]*)other, ",
+    "replace": "",
+    "why": "#620 (ADR-0067): the session files are user-layer targets of the category other, and they come before the allow list and MCP targets in the install order, so the summary names the category other earlier in its drift list. The word is dropped from the list on both sides, so the order of the remaining categories is still compared."
   }
 ]
