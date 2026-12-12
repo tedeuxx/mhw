@@ -48,8 +48,9 @@ export const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 /** @type {Readonly<Record<string, string>>} */
 export const HARNESSES = Object.freeze({ claude: 'claude', codex: 'codex', kiro: 'kiro-cli' });
 export const COPY_COST = 'WARN    the policy copied into ~/.claude and ~/.codex is writable while the container runs: an agent inside '
-  + 'can change it for that container\'s life, and the next start copies the host policy again (ADR-0069). The hooks do '
-  + 'not run inside the container, and Kiro CLI logs in again at each start.';
+  + 'can change it, or add settings, rules, hooks, agents or skills, for that container\'s life. The next start removes '
+  + 'those paths from the login volume and copies the host policy again (ADR-0069); the login, the history and Claude '
+  + 'Code\'s memory persist. The hooks do not run inside the container, and Kiro CLI logs in again at each start.';
 
 /** @typedef {Record<string, string | undefined>} Env */
 /** @typedef {{ out: (s: string) => void, err: (s: string) => void }} Io */
@@ -356,12 +357,30 @@ export function mountArgs(fw, stage, volumes = LOGIN_VOLUMES) {
 }
 
 /**
- * The container's command: copy each agent harness's policy from its read-only mount into its login volume, then
- * run the session. A failed copy stops the container before the agent harness starts; cp -f replaces a copy an
- * agent left read-only.
+ * The paths each agent harness reads policy or instructions from in its user directory, which sits in the login
+ * volume and so outlives the container (ADR-0069). The start removes every one of them before it copies the host
+ * policy, so a path an agent added or changed in one session does not reach the next, and a layer removed on the
+ * host does not linger. Nothing else in the volume is touched: the login (Claude Code's .credentials.json, Codex's
+ * auth.json), the session history and transcripts, and Claude Code's memory under projects/ persist. Codex keeps
+ * its login in auth.json, not in config.toml, so config.toml is cleared whole; what an agent recorded there, such as
+ * a project's trust, is asked again at the next start.
  */
-export const START = 'set -eu; for h in claude codex; do if [ -d ' + POLICY_IN + '/$h ]; then mkdir -p ' + C_HOME
-  + '/.$h && cp -Rf ' + POLICY_IN + '/$h/. ' + C_HOME + '/.$h/; fi; done; exec "$@"';
+export const CLEARED = Object.freeze({
+  claude: Object.freeze(['settings.json', 'settings.local.json', 'CLAUDE.md', 'CLAUDE.local.md', 'agents', 'skills', 'commands',
+    'hooks', 'plugins', 'output-styles', 'rules']),
+  codex: Object.freeze(['config.toml', 'managed_config.toml', 'workstation.config.toml', 'AGENTS.md', 'AGENTS.override.md',
+    'hooks.json', 'rules', 'prompts', 'skills']),
+});
+
+/**
+ * The container's command: in each agent harness's login volume, remove the paths CLEARED names, copy its policy
+ * from its read-only mount, then run the session. A failed removal or copy stops the container before the agent
+ * harness starts; cp -f replaces a copy an agent left read-only.
+ */
+export const START = 'set -eu; for h in claude codex; do d=' + C_HOME + '/.$h; mkdir -p "$d"; case $h in '
+  + 'claude) l=\'' + CLEARED.claude.join(' ') + '\';; codex) l=\'' + CLEARED.codex.join(' ') + '\';; esac; '
+  + 'for p in $l; do rm -rf "$d/$p"; done; if [ -d ' + POLICY_IN + '/$h ]; then cp -Rf ' + POLICY_IN + '/$h/. "$d"/; fi; '
+  + 'done; exec "$@"';
 
 /** The session's command behind the copy at start. @param {string[]} command */
 export const startCommand = (command) => ['sh', '-c', START, 'mhw-start', ...command];

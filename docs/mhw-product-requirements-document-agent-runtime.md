@@ -141,9 +141,12 @@ image: a policy change on the host reaches the next container with no image rebu
   mount and a writable login volume would sit on the same path. The owner chose **to copy the host
   policy into the login volume at each container start**.
 - **What the copy costs, stated plainly:** **the copy is writable, so an agent inside the container can
-  alter it for that container's life.** The next container start copies the host policy again, so the
-  change does not outlive the container, but while it runs the policy in that directory is only as
-  strong as the agent's restraint.
+  alter it for that container's life.** The next container start copies the host policy again, ~~so the
+  change does not outlive the container,~~ but while it runs the policy in that directory is only as
+  strong as the agent's restraint. *(Struck 2026-12-12, #621: the login volume outlives the container,
+  so a copy alone left an added file in place. Each start now first removes the paths each harness reads
+  policy from; what is removed and what persists is listed in
+  [ADR-0069](adr/0069-firewall-layers-in-the-container-read-only-mount-and-a-copy-at-each-start.md).)*
 - **This is in tension with the read-only mount above, and the tension is named, not resolved.** The
   mount decision was chosen so a session cannot change its own policy; the copy reopens that for the
   layers that live in the shared directory. Which layers are copied and which stay mounted read-only is

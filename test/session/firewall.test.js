@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  main, firewall, mountArgs, stageDir, stageManaged, unstage, startCommand, START, POLICY_IN, LOGIN_VOLUMES, HOOK_GAP, IMAGE,
+  main, firewall, mountArgs, stageDir, stageManaged, unstage, startCommand, START, CLEARED, POLICY_IN, LOGIN_VOLUMES, HOOK_GAP, IMAGE,
 } from '../../src/session/launcher.js';
 import { recordDir, SESSION_FILE } from '../../src/session/record.js';
 
@@ -167,6 +167,20 @@ test('a container session prints the placement, stages before the run and unstag
 test('the copy at start: a policy directory is copied into the login volume before the session; a failed copy stops it', () => {
   assert.deepEqual(startCommand(['codex', 'exec']), ['sh', '-c', START, 'mhw-start', 'codex', 'exec']);
   assert.match(START, /^set -eu; /);
-  assert.ok(START.includes('cp -Rf /opt/mhw/policy/$h/. /home/node/.$h/'));
+  assert.ok(START.includes('cp -Rf /opt/mhw/policy/$h/. "$d"/'));
   assert.ok(START.endsWith('; done; exec "$@"'));
+});
+
+test('the start clears the policy-bearing paths of each login volume first, and never a login file', () => {
+  assert.deepEqual([...CLEARED.claude], ['settings.json', 'settings.local.json', 'CLAUDE.md', 'CLAUDE.local.md', 'agents', 'skills',
+    'commands', 'hooks', 'plugins', 'output-styles', 'rules']);
+  assert.deepEqual([...CLEARED.codex], ['config.toml', 'managed_config.toml', 'workstation.config.toml', 'AGENTS.md', 'AGENTS.override.md',
+    'hooks.json', 'rules', 'prompts', 'skills']);
+  for (const h of /** @type {const} */ (['claude', 'codex'])) {
+    assert.ok(START.includes(h + ") l='" + CLEARED[h].join(' ') + "';;"), h);
+    for (const login of ['.credentials.json', 'auth.json', 'projects', 'sessions', 'history.jsonl']) assert.ok(!CLEARED[h].includes(login), login);
+  }
+  // The removal runs before the copy, in the same loop pass, and stops the start when it fails (set -e).
+  const clear = START.indexOf('for p in $l; do rm -rf "$d/$p"; done; ');
+  assert.ok(clear > 0 && clear < START.indexOf('cp -Rf'), START);
 });

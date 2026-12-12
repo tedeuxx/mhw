@@ -913,6 +913,13 @@ export function uninstallUser(ctx) {
   for (const d of ['/src/hooks', '/src/lib', '/src', '']) {
     if (rmdir(p.patternDir + d) && d === '') say(ctx, 'REMOVED ' + p.patternDir + ' (empty)');
   }
+  // #621 (ADR-0069): a stage a killed container session left behind holds only copies of the managed layer. The
+  // login volumes (mhw-login-claude, mhw-login-codex) are the container runtime's, not files here: they are left.
+  const stages = p.sessionDir + '/firewall';
+  if (isDir(stages) && !isLink(stages)) {
+    fs.rmSync(stages, { recursive: true, force: true });
+    say(ctx, 'REMOVED ' + stages + ' (container session stages; the login volumes mhw-login-claude and mhw-login-codex are left)');
+  }
   if (rmdir(p.sessionDir)) say(ctx, 'REMOVED ' + p.sessionDir + ' (empty)');
   if (rmdir(ctx.dataDir)) say(ctx, 'REMOVED ' + ctx.dataDir + ' (empty)');
   if (isFile(p.kiroHook + '.pmhwc-backup')) {

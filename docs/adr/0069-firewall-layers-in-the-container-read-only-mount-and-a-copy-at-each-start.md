@@ -45,8 +45,9 @@ Two facts were open, and this record settles both by measurement, on the referen
    there, and removed when the session ends; on Linux they are mounted from `/etc` directly. Claude Code keeps its
    settings and login in `~/.claude`, and Codex keeps its configuration and `auth.json` in `~/.codex` (both
    documented), so their policy is mounted read-only under `/opt/mhw/policy/<harness>` and copied, at each start,
-   into the harness's login volume (`mhw-login-claude`, `mhw-login-codex`) with `cp -Rf` before the session starts;
-   a failed copy stops the container. Kiro CLI keeps its login outside `~/.kiro`, so its user layer is mounted
+   into the harness's login volume (`mhw-login-claude`, `mhw-login-codex`) with `cp -Rf` before the session starts,
+   after the start has removed every path in that volume the harness reads policy or instructions from (listed
+   under *What the copy costs*); a failed removal or copy stops the container. Kiro CLI keeps its login outside `~/.kiro`, so its user layer is mounted
    read-only file by file. Trade-off: the copy is writable while the container runs.
 2. **Read-only file mounts nested inside the login volume**, for Claude Code and Codex too, so no copy is
    writable. Stronger. Rejected: it is not the owner's choice (section 4.4 records the copy), and it is a
@@ -92,8 +93,25 @@ A layer whose host file is absent is printed as a `GAP` line and not mounted.
 ### What the copy costs
 
 **While a container runs, the copy in `~/.claude` and `~/.codex` is writable, so the policy there is only as strong
-as the agent's restraint.** An agent inside can change or delete it for that container's life. The next start
-copies the host policy again, so the change does not outlive the container. The managed layer and Kiro's user
+as the agent's restraint.** An agent inside can change or delete it, and can add files the harness reads, for that
+container's life. The login volumes are named volumes, so they outlive `--rm`: copying alone overwrote the copied
+files and left an added one in place (an agent-written Codex `hooks.json` and `rules/zz-agent.rules` survived to
+the next start, measured on Podman by the review lens on this record's pull request). So the start first removes,
+from each login volume, every path the harness reads policy or instructions from, then copies the host policy:
+
+| Agent harness | Removed at each start, then the host copy written | Persists across starts |
+| --- | --- | --- |
+| Claude Code (`~/.claude`) | `settings.json`, `settings.local.json`, `CLAUDE.md`, `CLAUDE.local.md`, `agents/`, `skills/`, `commands/`, `hooks/`, `plugins/`, `output-styles/`, `rules/` | the login (`.credentials.json`), `projects/` (transcripts and Claude Code's memory), and every other path |
+| Codex (`~/.codex`) | `config.toml`, `managed_config.toml`, `workstation.config.toml`, `AGENTS.md`, `AGENTS.override.md`, `hooks.json`, `rules/`, `prompts/`, `skills/` | the login (`auth.json`), `sessions/`, `history.jsonl`, the logs, and every other path |
+
+The list is the launcher's `CLEARED`, read from each vendor's documented user-directory layout, not measured
+file by file. A policy path a vendor adds later persists until it is listed. Codex keeps its login in
+`auth.json`, not in `config.toml`, so `config.toml` is removed whole: what an agent recorded there, such as a
+project's trust, is asked again at the next start, and a model or profile setting there does not persist. Claude
+Code's memory persists, so an instruction an agent writes there reaches the next session as context; it is not a
+permission setting. So a change does not outlive the container for the listed paths, and does for the rest.
+Kiro CLI's files are read-only mounts and `~/.kiro` is not a volume, so nothing an agent writes there persists.
+The managed layer and Kiro's user
 layer are mounted read-only, and the deny floor is in the managed layer for Claude Code and Codex too, so for those
 two the managed copy of the floor still holds while the user copy is changed. That last point rests on the managed
 layer taking precedence over user settings, which is *documented* for both, not measured in the image.
@@ -106,6 +124,9 @@ On the reference machine (Podman 5.7.1), 2026-12-12, with throwaway host files a
 - a write to each of the twelve mounted paths fails with `Read-only file system`, and every host file is unchanged;
 - the copy at start: an agent changed `settings.json`, left it 0444, deleted `CLAUDE.md` and changed the Codex
   floor; the next start restored all three to the host content;
+- the removal at start: an agent added `~/.codex/rules/zz-agent.rules`, `~/.codex/hooks.json`, `~/.codex/config.toml`,
+  a Claude Code agent and a skill; the next start removed all five, while `~/.codex/auth.json`,
+  `~/.claude/.credentials.json` and `~/.codex/history.jsonl` (throwaway contents) survived;
 - the Codex deny-floor canary: `codex execpolicy check --rules ~/.codex/rules/workstation-deny-floor.rules git push --force origin main`
   printed `"decision":"forbidden"`, and `git status` matched no rule. It evaluates the rules file offline; it is not
   a session refusing a command;
@@ -119,10 +140,15 @@ headless (`claude -p` prints `Not logged in · Please run /login` in the image),
 - Good: a container session carries the managed layer, the deny floor and the global brief of all three agent
   harnesses; a host change reaches the next start with no rebuild.
 - Good: what is not placed is printed before the session starts, never assumed covered.
-- Bad: the copy in the login volumes is writable for the container's life (above).
+- Bad: the copy in the login volumes is writable for the container's life, and a path outside the removed list
+  persists across starts (above).
+- Bad: Codex asks again at each start for what it records in `config.toml`, such as a project's trust.
 - Bad: on macOS the managed layer is mounted from an owner-writable stage, not from the root-owned file, so a
   process running as the owner could change the stage between the copy and the start.
 - Bad: the hooks do not run inside the container.
+- `mhw uninstall` removes `<data dir>/session/firewall/`, so a stage a killed session left goes with the launcher. It
+  leaves the login volumes `mhw-login-claude` and `mhw-login-codex`: they belong to the container runtime and hold the
+  login; the owner removes them with the runtime (`podman volume rm`, `docker volume rm`).
 - Bad: **this route does not carry to the cloud** (requirements document, section 8, item 1): a cloud host has no
   owner's Mac to mount from. How the layers reach a cloud runtime is open for phase 2; for Claude Code cloud
   environments only, the cloud environments document settles it.

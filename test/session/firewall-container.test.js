@@ -5,6 +5,8 @@
 //   1. read-only: inside the container, a write to every mounted layer fails, and the host file is unchanged;
 //   2. the copy at start: an agent can change the copy in its login volume (the cost ADR-0069 states), and the
 //      next start puts the host policy back, even over a copy left read-only;
+//   2b. the start clears what an agent added: an extra rules file, a hooks.json, an agent and a skill planted in
+//      the login volumes are gone at the next start, while a login file and the history survive;
 //   3. the Codex deny-floor canary: the codex binary in the image evaluates the copied floor and forbids a
 //      denied prefix, and leaves an allowed command alone. It evaluates the rules offline; it is not a session.
 // Every container command runs with stdin closed and a timeout, so nothing waits on a terminal.
@@ -104,6 +106,29 @@ test('the copy at start: the copy is writable while the container runs, and the 
   // Without the copy at start, the volume still holds the change: the copy is what restores it.
   const bare = rt([...h.base, 'cat', '/home/node/.claude/settings.json']);
   assert.equal(bare.out, h.files['home/.claude/settings.json']);
+});
+
+test('the start clears what an agent added to the login volume, and keeps the login', { skip: SKIP }, () => {
+  const h = host();
+  const plant = 'set -e; echo added > ~/.codex/rules/zz-agent.rules; echo "{}" > ~/.codex/hooks.json; echo "x=1" > ~/.codex/config.toml;'
+    + ' mkdir -p ~/.claude/agents ~/.claude/skills/s; echo added > ~/.claude/agents/a.md; echo added > ~/.claude/skills/s/SKILL.md;'
+    + ' echo login > ~/.codex/auth.json; echo login > ~/.claude/.credentials.json; echo kept > ~/.codex/history.jsonl; echo planted';
+  const first = rt([...h.base, ...startCommand(['sh', '-c', plant])]);
+  assert.equal(first.code, 0, first.err);
+  assert.equal(first.out, 'planted\n');
+  const look = 'for p in .codex/rules/zz-agent.rules .codex/hooks.json .codex/config.toml .claude/agents .claude/skills'
+    + ' .codex/auth.json .claude/.credentials.json .codex/history.jsonl .codex/rules/workstation-deny-floor.rules; do'
+    + ' if [ -e ~/$p ]; then echo "PRESENT $p"; else echo "ABSENT $p"; fi; done; cat ~/.codex/auth.json ~/.claude/.credentials.json';
+  const restart = rt([...h.base, ...startCommand(['sh', '-c', look])]);
+  assert.equal(restart.code, 0, restart.err);
+  process.stdout.write(restart.out);
+  for (const gone of ['.codex/rules/zz-agent.rules', '.codex/hooks.json', '.codex/config.toml', '.claude/agents', '.claude/skills']) {
+    assert.match(restart.out, new RegExp('^ABSENT ' + gone.replace(/[.]/g, '\\.') + '$', 'm'), gone);
+  }
+  for (const kept of ['.codex/auth.json', '.claude/.credentials.json', '.codex/history.jsonl', '.codex/rules/workstation-deny-floor.rules']) {
+    assert.match(restart.out, new RegExp('^PRESENT ' + kept.replace(/[.]/g, '\\.') + '$', 'm'), kept);
+  }
+  assert.match(restart.out, /^login\nlogin\n$/m);
 });
 
 test('the Codex deny-floor canary: a denied prefix is forbidden, an allowed command is not', { skip: SKIP }, () => {
