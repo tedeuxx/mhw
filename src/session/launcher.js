@@ -276,6 +276,7 @@ export const LOGIN_VOLUMES = Object.freeze({ claude: 'mhw-login-claude', codex: 
  * otherwise (measured in the image). Codex: auth.json (documented). Kiro CLI: the auth_kv table of data.sqlite3
  * (read from the image: the table, and the key name in the binary). gh 2.23: hosts.yml, in plain text, as the
  * container has no keyring (documented).
+ * @type {Readonly<Record<string, string>>}
  */
 export const LOGIN_TARGETS = Object.freeze({ claude: C_HOME + '/.claude', codex: C_HOME + '/.codex', kiro: C_HOME + '/.local/share/kiro-cli',
   gh: C_HOME + '/.config/gh' });
