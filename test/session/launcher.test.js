@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { main, parseArgs, IMAGE, MAX_AGE_MS, NO_FIREWALL } from '../../src/session/launcher.js';
+import { main, parseArgs, IMAGE, MAX_AGE_MS, COPY_COST, START } from '../../src/session/launcher.js';
 import { adapterFor, parseCreated, UnsupportedRuntime, SHARED, ADAPTERS } from '../../src/session/runtime.js';
 import { validRecord, readRecord, recordDir, fromEnv, SESSION_FILE } from '../../src/session/record.js';
 
@@ -24,7 +24,11 @@ function box(bins) {
   fs.mkdirSync(path.join(dir, 'bin'));
   fs.mkdirSync(recordDir({ XDG_DATA_HOME: path.join(dir, 'data') }), { recursive: true });
   for (const b of bins) fs.writeFileSync(path.join(dir, 'bin', b), '', { mode: 0o755 });
-  return { dir, env: { PATH: path.join(dir, 'bin'), XDG_DATA_HOME: path.join(dir, 'data') } };
+  // An empty home and an empty managed root: no firewall layer is on this "host" unless a test writes one.
+  fs.mkdirSync(path.join(dir, 'home'));
+  fs.mkdirSync(path.join(dir, 'root'));
+  return { dir, env: { PATH: path.join(dir, 'bin'), XDG_DATA_HOME: path.join(dir, 'data'), HOME: path.join(dir, 'home'),
+    WORKSTATION_MANAGED_ROOT: path.join(dir, 'root') } };
 }
 
 /** @param {string} dir @param {object} doc */
@@ -100,9 +104,11 @@ test('the default mode is the record\'s; --mode overrides it; with no record it 
   s = sink();
   assert.equal(main(['--issue=620'], b.env, { exec: c.exec, io: s.io, platform: 'linux', now: () => NOW, tty: false }), 0, s.err);
   const run = c.calls.find((x) => x.args[0] === 'run');
-  assert.deepEqual(run?.args, ['run', '--rm', '-i', '--name', 'mhw-session-620', '-e', 'MHW_ISSUE=620', IMAGE, 'claude']);
+  assert.deepEqual(run?.args, ['run', '--rm', '-i', '--name', 'mhw-session-620', '--userns=keep-id:uid=1000,gid=1000', '-e', 'MHW_ISSUE=620',
+    '-v', 'mhw-login-claude:/home/node/.claude', '-v', 'mhw-login-codex:/home/node/.codex', IMAGE, 'sh', '-c', START, 'mhw-start', 'claude']);
   assert.equal(run?.bin, path.join(b.dir, 'bin', 'podman'));
-  assert.ok(s.err.includes(NO_FIREWALL), 'container mode says it carries no firewall layers yet');
+  assert.ok(s.err.includes(COPY_COST), 'container mode states what the copy at start costs');
+  assert.match(s.err, /^GAP {5}claude managed layer: .* is not on this host/m);
   // --mode=host overrides the recorded container default.
   const h2 = stub();
   s = sink();
@@ -112,7 +118,7 @@ test('the default mode is the record\'s; --mode overrides it; with no record it 
   record(b.dir, { session_mode: 'host', container_runtime: 'podman' });
   const c2 = stub({ created: podmanTime(NOW) });
   assert.equal(main(['--mode=container', '--harness=kiro'], b.env, { exec: c2.exec, io: sink().io, platform: 'linux', now: () => NOW, tty: false }), 0);
-  assert.deepEqual(c2.calls.at(-1)?.args.slice(-2), [IMAGE, 'kiro-cli']);
+  assert.deepEqual(c2.calls.at(-1)?.args.slice(-6), [IMAGE, 'sh', '-c', START, 'mhw-start', 'kiro-cli']);
 });
 
 test('an unmapped runtime exits non-zero, names it and calls it unsupported; nothing runs', { skip: !POSIX && 'POSIX paths' }, () => {

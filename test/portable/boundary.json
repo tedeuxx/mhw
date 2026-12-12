@@ -20,7 +20,9 @@
     { "path": "test/status/status-golden.test.js", "reason": "its golden arm compares against transcripts recorded on macOS and runs only there" },
     { "path": "test/status/status.test.js", "reason": "the managed bin directory it asserts branches on darwin" },
     { "path": "test/portable/run.test.js", "reason": "imports test/portable/run.js, which names darwin for its host leg" },
-    { "path": "test/session/launcher.test.js", "reason": "injects the darwin platform to assert the macOS virtual-machine adapter (podman machine, Docker Desktop)" }
+    { "path": "test/session/launcher.test.js", "reason": "injects the darwin platform to assert the macOS virtual-machine adapter (podman machine, Docker Desktop)" },
+    { "path": "test/session/firewall.test.js", "reason": "injects the darwin platform to assert the macOS stage of the managed layer (/Library is not visible to the runtime's virtual machine)" },
+    { "path": "test/session/firewall-container.test.js", "reason": "its throwaway managed root follows the host's platform (the /Library paths on darwin); it runs only when MHW_CONTAINER_TEST names a runtime" }
   ],
   "not_run_locally": [
     {

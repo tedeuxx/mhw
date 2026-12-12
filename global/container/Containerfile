@@ -32,6 +32,10 @@ RUN npm install -g --ignore-scripts "@anthropic-ai/claude-code@${CLAUDE_CODE_VER
 USER node
 WORKDIR /home/node
 ENV PATH=/home/node/.local/bin:$PATH
+# The firewall's places (#621, ADR-0069), made by node so they are node's: a fresh login volume mounted on
+# ~/.claude or ~/.codex copies this ownership up, and the read-only file mounts under ~/.kiro land in
+# directories node can still write beside.
+RUN mkdir -p /home/node/.claude /home/node/.codex /home/node/.kiro/settings /home/node/.kiro/agents /home/node/.kiro/steering
 
 # Kiro CLI: the archive for this architecture, downloaded over HTTPS (TLS 1.2 or later) to a file, checked
 # against the pinned SHA-256, and only then unpacked; its own install.sh, inside the verified archive, puts
