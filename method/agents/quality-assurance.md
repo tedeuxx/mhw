@@ -310,6 +310,44 @@ argument and it is bounded on purpose; re-litigating it from the gate is how a b
 unbounded one at the last possible moment. The parallel to hold is `agents-lead`'s marker on a harness
 diff — you check that the artifact exists and reads against the right head, never that you agree with it.
 
+### Where the repository declares a local pass, its marker must name the head (#442, ADR-0068)
+
+**A repository declares a local pass in its delivery policy: the `local_pass` object of
+`workspace/session-policy.json`, carrying `command`, `envelope`, `author` and `cloud_exemption`.** Read it
+from the pull request's **base** (`git show origin/<baseRefName>:workspace/session-policy.json`), never
+from the head: a diff that deletes the declaration must not lift the requirement it is changing. Where the
+base carries no such object, this section does not apply, and you say nothing about it.
+
+**A pull request built on the station carries a local-pass marker at the head you are reviewing; one
+built in a cloud session is exempt and relies on CI** (the owner's ruling, *"Isentar a nuvem"*,
+[#666](https://github.com/tedeuxx/mhw/pull/666#issuecomment-7638375788)). Decide which, in this order:
+
+1. **The cloud exemption.** The PR is exempt when its body carries a line, at column 0, that is exactly
+   the declared `cloud_exemption`, **and** the PR was opened by the declared `author` login
+   (`gh pr view N --json author,body`). Say in the verdict that the criterion was met by exemption.
+   **That line is the author's claim and nothing verifies it**: no layer can tell where a session ran,
+   so a station-built PR that carries it skips the local pass unseen. CI's required checks stay the
+   evidence either way.
+2. **Otherwise, the marker.** Select the newest comment **by the declared `author` login** whose line 1
+   is exactly the declared `envelope`, at column 0 (`gh pr view N --json comments`, reading each
+   comment's `author.login`). Comments by any other account are ignored, both as markers and as later
+   markers that would withdraw one: the repository is public, and any account can comment. Its line 2
+   must be `head: ` followed by the full forty-character `headRefOid` you read for your verdict. Read
+   only those two lines; the lines after them are the run's evidence, for a human. A marker in a
+   fence, a blockquote or indented is not a marker.
+
+- **Not exempt, and the marker is missing or names another head: the criterion is unmet.** It is a
+  delivery-lens finding, and the verdict is `REQUEST-CHANGES` naming the declared `command`, or, if
+  the PR was in fact built in a cloud session, the exemption line. A marker never carries forward: it
+  attests a test run of one tree, and any change to the tree can break that run.
+- **If you moved the head yourself** (a merge of the base, a fix), the marker is now stale. You may run
+  the declared command at the new head and post its marker before your verdict; otherwise the verdict
+  asks for it.
+- **What it is not.** It is the declared account's attestation that the command passed at that head.
+  Every persona posts through that one account, so it does not say which session ran it, and nothing
+  verifies that the run happened. It does not replace the CI checks the rulesets require, and it is
+  not a hold: it never decides who merges.
+
 ## The production lens — what it obliges, and where `n/a` kills it
 
 **You apply it on EVERY MR, not only on diffs that touch it.** That was the point of the rule when a
