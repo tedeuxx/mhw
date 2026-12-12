@@ -31,8 +31,9 @@ import { harnesses, isRoot, adminSupported } from '../lib/environment.js';
 import { managedRoot } from '../lib/readers/common.js';
 import {
   NODE, FRESH, capture, installArgs, managedArgs, issues, isProblem, show, heading, nextSteps, styled, interactive,
-  confirm, askYes, adminAccess, adminApply, ownerSteps, passThrough, uxFlags,
+  confirm, askYes, askKey, adminAccess, adminApply, ownerSteps, passThrough, uxFlags,
 } from '../lib/lifecycle.js';
+import { readRecord, recordDir, recordPath, recordText, fromEnv, DEFAULT, MODE_ENV, RUNTIME_ENV } from '../session/record.js';
 import { wordsOf } from './status.js';
 import { ROOT, packageVersion, packageName, npxCopy } from '../lib/package.js';
 import { npmBinary } from './update.js';
@@ -116,12 +117,86 @@ export function planLines(plan, names = 'Claude Code, Codex and Kiro', root = fa
   return out;
 }
 
+// ------------------------------------------------------------------------------------- the session mode (#620)
+// mhw install records the workstation's default session mode (host or container) and its container runtime
+// in <data dir>/local-overlay/session.local.json (src/session/record.js, ADR-0067), outside the package.
+// In a terminal it asks both; without
+// one, or with --yes, it keeps a record already there and otherwise records host, today's behaviour. A
+// scripted install answers through MHW_SESSION_MODE and MHW_CONTAINER_RUNTIME, which the npx copy also uses
+// to hand its answers to the installed mhw it runs with --yes.
+
+/** @typedef {import('../session/record.js').SessionRecord} SessionRecord */
+
+/**
+ * What the session-mode step has to do: the record file, the record there (null when absent or unreadable),
+ * the scripted answers (null for none) and the plan line, '' when nothing would change.
+ * @param {Env} env
+ * @returns {{ file: string | null, current: SessionRecord | null, unreadable: string, scripted: SessionRecord | null, line: string }}
+ */
+export function sessionPlan(env) {
+  const file = recordPath(recordDir(env));
+  if (!file) return { file: null, current: null, unreadable: '', scripted: null, line: '' };
+  const read = readRecord(path.dirname(file));
+  const current = 'record' in read ? read.record : null;
+  const scripted = /** @type {SessionRecord | null} */ (fromEnv(env));
+  const differs = scripted && (!current || scripted.session_mode !== current.session_mode || scripted.container_runtime !== current.container_runtime);
+  const line = !current || differs ? 'Session mode: record the default (host or container) and the container runtime in ' + file : '';
+  return { file, current, unreadable: 'error' in read ? read.error : '', scripted, line };
+}
+
+/**
+ * The two questions, one key each: the default mode, then the runtime. Any key but the named ones is the
+ * first choice (host; none). Container with no runtime keeps host, said.
+ * @param {Env} env @param {Io} io @param {typeof askKey} key
+ * @returns {SessionRecord}
+ */
+export function askSession(env, io, key) {
+  const k1 = key('Default session mode: ' + styled('1', 'h', env, io) + ' host (as today) or ' + styled('1', 'c', env, io) + ' container (any other key: host):', io);
+  let mode = k1 === 0x63 || k1 === 0x43 ? 'container' : 'host';
+  io.out(mode + '\n');
+  const k2 = key('Container runtime: ' + styled('1', 'p', env, io) + ' Podman, ' + styled('1', 'd', env, io) + ' Docker, '
+    + styled('1', 'o', env, io) + ' another (recorded; mhw maps Podman and Docker only), ' + styled('1', 'n', env, io) + ' none (any other key: none):', io);
+  /** @type {Record<number, string>} */
+  const pick = { 0x70: 'podman', 0x50: 'podman', 0x64: 'docker', 0x44: 'docker', 0x6f: 'other', 0x4f: 'other' };
+  const runtime = pick[k2] || 'none';
+  io.out(runtime + '\n');
+  if (mode === 'container' && runtime === 'none') {
+    io.out('No container runtime chosen: the default session mode stays host.\n');
+    mode = 'host';
+  }
+  return { session_mode: mode, container_runtime: runtime };
+}
+
+/** Where mhw install-user puts the session launcher (src/commands/install-user.js, sessionFiles). @param {Env} env */
+export function launcherPath(env) {
+  return (env.XDG_DATA_HOME || homeOf(env) + '/.local/share') + '/personal-multi-harness-workstation-configuration/session/launcher.js';
+}
+
+/**
+ * Write the record, journaled (#550). Returns the line that reports it, or the reason it was not written.
+ * @param {string} file @param {SessionRecord} r @param {Env} env
+ * @returns {{ ok: boolean, line: string }}
+ */
+export function writeSession(file, r, env) {
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+    journaled('write', file, () => {
+      const tmp = file + '.new.' + process.pid;
+      fs.writeFileSync(tmp, recordText(r), { mode: 0o600 });
+      fs.renameSync(tmp, file);
+    }, { env });
+  } catch (e) {
+    return { ok: false, line: 'Session mode: not recorded in ' + file + ' (' + (e instanceof Error ? e.message : String(e)) + ')' };
+  }
+  return { ok: true, line: 'Session mode: ' + r.session_mode + ', container runtime: ' + r.container_runtime + ' (recorded in ' + file + ')' };
+}
+
 /**
  * @param {{ adminOnly?: boolean, method?: boolean, verbose?: boolean, yes?: boolean, noAdmin?: boolean, project?: string }} o
  * @param {Env} env the environment the installers get (MHW_CMD, MHW_NODE and the overlay already set)
  * @param {Io} io
  * @param {{ asking?: boolean, access?: typeof adminAccess, confirm?: typeof confirm, ask?: typeof askYes, run?: Runner, root?: string,
- *   npx?: boolean, pass?: typeof passThrough }} [t]
+ *   npx?: boolean, pass?: typeof passThrough, key?: typeof askKey }} [t]
  *   tests only: a terminal or not, the admin-access, RETURN and roll-back answers, the runner, the copy's root,
  *   whether it is npx's copy, and what runs the installed mhw
  * @returns {number}
@@ -135,6 +210,12 @@ export function install(o, env, io, t = {}) {
   const cmd = npx ? 'npx -y ' + npxSpec(env, root) : w.cmd;
   const version = w.npm ? packageVersion(root) : 'this checkout';
   const asking = t.asking ?? interactive();
+  // #620: scripted session-mode answers are refused before anything runs.
+  const scripted = fromEnv(env);
+  if (typeof scripted === 'string') {
+    io.err('mhw: ' + scripted + '\n');
+    return 2;
+  }
   // #551: a run that stopped part-way is offered for a roll-back first, before this run's own plan.
   const stopped = incompleteRun(env);
   let declined = '';
@@ -150,6 +231,10 @@ export function install(o, env, io, t = {}) {
     changes.push('Project ' + project + ': render its own agents and skills (.mhw/method/) into its carriers, '
       + 'and install the working method at user level, as --method does');
   }
+  // #620: the session-mode record, when absent or when scripted answers differ from it. The npx copy names no
+  // file: the installed mhw it runs writes the record in its own overlay.
+  const sp = adminOnly ? null : sessionPlan(env);
+  if (sp && sp.line) changes.push(npx ? 'Session mode: record the default (host or container) and the container runtime' : sp.line);
   if (!changes.length && !method) {
     heading(w.npm ? 'mhw ' + version.replace(/^v+/, '') + ' is already installed and up to date' : 'This workstation already matches this checkout', env, io);
     nextSteps(['Run `' + cmd + ' status` to see what is installed.'], env, io);
@@ -169,8 +254,21 @@ export function install(o, env, io, t = {}) {
       return 1;
     }
   }
+  // #620: the session mode, asked once after the one confirmation; without a terminal or with --yes, host.
+  /** @type {SessionRecord | null} */
+  let session = null;
+  if (sp && sp.line) {
+    session = sp.scripted || (asking && !yes ? askSession(env, io, t.key || askKey) : { ...DEFAULT });
+    if (sp.unreadable && !sp.scripted) io.out('NOTE    ' + sp.unreadable + '; it is recorded again\n');
+  }
   // The installed mhw runs with --yes: told that the owner already declined, it does not repeat the offer (A4, #647).
-  if (npx) return fromNpx(root, version, o, declined ? { ...env, [DECLINED_ENV]: declined } : env, io, run, t.pass);
+  // It gets the session-mode answers the same way (#620), as a scripted install does.
+  if (npx) {
+    /** @type {Env} */
+    const handed = { ...env, ...(declined ? { [DECLINED_ENV]: declined } : {}) };
+    if (session) Object.assign(handed, { [MODE_ENV]: session.session_mode, [RUNTIME_ENV]: session.container_runtime });
+    return fromNpx(root, version, o, handed, io, run, t.pass);
+  }
   // The write journal (#550): opened after the one confirmation, before the first write; every step this run
   // starts gets its file in MHW_JOURNAL. A journal that cannot be opened is said, and the install goes on.
   const opened = openRun(env, 'install');
@@ -179,7 +277,7 @@ export function install(o, env, io, t = {}) {
   const jenv = { ...env };
   if (opened.file === null) delete jenv[JOURNAL_ENV];
   else jenv[JOURNAL_ENV] = opened.file;
-  const code = installSteps(o, plan, cmd, asking, jenv, io, run, t.access);
+  const code = installSteps(o, plan, cmd, asking, jenv, io, run, t.access, session && sp?.file ? { file: sp.file, record: session } : null);
   if (opened.file !== null) closeRun(opened.file, code, code === 0 ? 'complete' : (code === PARTLY ? 'partly' : 'incomplete'));
   return code === PARTLY ? 1 : code;
 }
@@ -291,9 +389,10 @@ export function adminPaths(env) {
  * The install proper, after the one confirmation: the admin layer, the user layer, the check and the result.
  * @param {Parameters<typeof install>[0]} o @param {Plan} plan @param {string} cmd @param {boolean} asking
  * @param {Env} env @param {Io} io @param {Runner} run @param {typeof adminAccess} [access]
+ * @param {{ file: string, record: SessionRecord } | null} [session] the session-mode record to write (#620)
  * @returns {number} the exit code, or PARTLY
  */
-function installSteps(o, plan, cmd, asking, env, io, run, access) {
+function installSteps(o, plan, cmd, asking, env, io, run, access, session = null) {
   const { adminOnly = false, method = false, verbose = false, noAdmin = false, project = '' } = o;
   // The project target (#576) rides on the user layer's method step, in the install and in its check.
   const projectArgs = project ? ['--project=' + project] : [];
@@ -322,6 +421,11 @@ function installSteps(o, plan, cmd, asking, env, io, run, access) {
     show(lines, verbose, io);
     if (code !== 0) failed.push('Your settings (exit ' + code + '; `' + cmd + ' install --verbose` shows why)');
     owner = ownerSteps(lines);
+    if (session) {
+      const w = writeSession(session.file, session.record, env);
+      io.out(w.line + '\n');
+      if (!w.ok) failed.push('The session mode record (' + session.file + ')');
+    }
   }
   heading('Checking', env, io);
   const [ccode, clines] = run(NODE, installArgs(['--check', '--hooks=' + hooksMode(env), ...projectArgs], env), env);
@@ -347,6 +451,7 @@ function installSteps(o, plan, cmd, asking, env, io, run, access) {
     io.out(styled('32;1', 'Installation successful!', env, io) + '\n');
   }
   steps.push(FRESH.replace('Claude Code, Codex and Kiro', harnessWords(env)), ...owner, 'Run `' + cmd + ' status` to see what is installed.');
+  if (!o.adminOnly) steps.push('Start a session on the host or in a container with `node ' + launcherPath(env) + '` (--help).');
   nextSteps(steps, env, io);
   if (failed.length) return 1;
   return pending ? PARTLY : 0;

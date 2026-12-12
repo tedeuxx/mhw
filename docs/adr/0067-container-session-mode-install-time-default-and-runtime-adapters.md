@@ -1,0 +1,120 @@
+# ADR-0067: Container session mode, an install-time default, one runtime-neutral definition and per-runtime adapters
+
+- **Status:** proposed
+- **Deciders:** the owner, through the runtime requirements document he agreed on 2026-11-01 and amended on
+  2026-11-23 (on [#79](https://github.com/tedeuxx/mhw/issues/79): the install sets the default mode and each
+  session can switch; the runtime is the user's choice; a compatibility layer of the shared command subset plus
+  a small adapter per runtime, ratified with *"yes"*); written by `agents-lead` for
+  [#620](https://github.com/tedeuxx/mhw/issues/620)
+- **Date:** 2026-12-11
+
+## Context and problem
+
+Every agent session on this workstation runs on the host. The
+[runtime requirements document](../mhw-product-requirements-document-agent-runtime.md) (section 4.1, section
+4.2) asks for a second mode, a session in a local container, with Podman, Docker or an equivalent as the
+user's choice, Claude Code, Codex and Kiro CLI in the image, and a base image that is an official Linux image
+pinned by digest and rebuilt weekly. Its section 9 owes a record for the container mode as a supported
+session mode, the install-time default and the runtime-neutral definition with its per-runtime adapters.
+It passes the significance gate: it adds a tool class (a container runtime), changes how a harness is run,
+and sets a pattern the console (Runtime 5/5) builds on.
+
+## Decision drivers
+
+- One switch per session: host stays today's behaviour, and the workstation's default is the owner's choice,
+  recorded once by `mhw install`.
+- No single runtime is a prerequisite; a runtime mhw has not mapped is refused, never guessed.
+- The CLI only distributes (the CLI native baseline document, principles 3 and 4): no new `mhw` subcommand.
+- One runtime, Node (ADR-0050): no shell or Python file.
+- Reproducible builds, with the agent harnesses still kept current.
+
+## Considered options
+
+1. **The chosen option: a record in the local overlay, an installed launcher, one Containerfile, adapters only for
+   the divergences.** `mhw install` asks host or container and Podman, Docker or another runtime, and writes
+   both to `<data dir>/local-overlay/session.local.json`, the per-machine overlay outside the package; without a terminal or with
+   `--yes` it records `host`, and `MHW_SESSION_MODE` and `MHW_CONTAINER_RUNTIME` answer a scripted install.
+   `mhw uninstall` removes the file. `mhw install-user` places the launcher (`src/session/launcher.js`, with
+   `record.js`, `runtime.js` and the definition) under `<data dir>/session/`, stamped like every managed
+   file; it is run with `node`, takes `--mode=host|container`, and defaults to the record. The definition is
+   `global/container/Containerfile`, passed to either runtime with `-f`; its base is
+   `docker.io/library/node:24-bookworm-slim` pinned by the digest of its multi-architecture index. The agent
+   harnesses are pinned too: Claude Code and Codex by exact npm version, installed with `--ignore-scripts`
+   (Claude Code's own install script is then run by name, to place its platform binary), and Kiro CLI by
+   version and by the SHA-256 of its archive, copied from the vendor's version index and checked before the
+   archive is unpacked; no download is piped into a shell. The
+   launcher drives only the shared subset (`build`, `run`, `ps`, `stop`, `rm`, `image inspect`) and rebuilds
+   the image with `--no-cache` when it is more than seven days old. Trade-off: one more file the owner runs
+   by path, and a record kept apart from the overlay profile, so `--overlay` does not move it.
+2. **An `mhw session` subcommand.** One command to remember. Rejected: it contradicts the CLI baseline's
+   rule that the CLI only distributes, and it would put the session's lifetime inside the CLI's process.
+3. **A runtime-specific API client (the Docker Engine API, the Podman libpod API).** Structured answers.
+   Rejected: two code paths and a socket per runtime, where the shared command line serves both
+   (requirements document, section 8, item 3, gives the same reason for the console).
+4. **A tag-only base, rebuilt weekly with `--pull`.** Operating-system updates arrive by themselves.
+   Rejected: a build is no longer reproducible, and the base moves without review.
+
+## Decision outcome
+
+Option 1. The weekly rebuild, and the digest moving only through a reviewed pull request, are this slice's
+choices, open to the owner's override (Issue #620, Readiness).
+
+*Amended on the pull request (SonarCloud security findings S8482, S8543, S6505 and S6506 on the definition):* the
+agent harness versions are pinned in the definition and move, like the digest, only through a reviewed pull
+request. The weekly rebuild therefore no longer moves the harnesses forward; it re-runs `apt-get` against the
+pinned base. This departs from the requirements document's reason for the weekly rebuild (section 4.1: it
+*"picks up agent harness updates"*), and that trade is the owner's to confirm.
+
+### The divergences, each with its evidence level
+
+| Divergence | Podman | Docker | Evidence | Used by this launcher |
+| --- | --- | --- | --- | --- |
+| `image inspect --format {{.Created}}` | `2026-12-11 22:04:21.49751598 +0000 UTC` | RFC 3339, `2026-12-11T22:04:21.497Z` | Podman *measured* (5.7.1, macOS arm64, 2026-12-11); Docker *measured (CI, ubuntu-latest, once)*, run 48983202856 | yes: the weekly rebuild parses both |
+| The macOS virtual machine | `podman machine inspect --format {{.State}}` prints `running` | Docker Desktop must run; `docker info` fails otherwise | Podman *measured* (5.7.1); Docker *documented* | yes: checked before a container starts, on macOS only |
+| The API socket path | macOS: `podman machine inspect --format {{.ConnectionInfo.PodmanSocket.Path}}`; Linux: `$XDG_RUNTIME_DIR/podman/podman.sock` | `/var/run/docker.sock` | Podman macOS *measured* (5.7.1); the rest *documented* | no: recorded in `runtime.js` for the console |
+| Rootless user mapping | `--userns=keep-id` | `--user <uid>:<gid>` | *documented* | no: nothing is mounted yet (Runtime 2/5) |
+| Compose | `podman compose` hands off to an external provider | `docker compose` (plugin) | *documented* | no |
+| The base entrypoint | the base image's `docker-entrypoint.sh` hands an unknown first word to `node` | the same | *measured* on Podman 5.7.1; the definition sets `ENTRYPOINT []` | yes |
+
+A runtime name without an adapter (anything but `podman` and `docker`) exits 2 with `container runtime
+"NAME" is unsupported`.
+
+### What the build measured
+
+On the reference machine (Podman 5.7.1, `podman-machine-default`, libkrun, macOS arm64), on 2026-12-11: the
+definition built from scratch, and `launcher.js --smoke --runtime=podman` printed `claude --version` →
+`2.1.341 (Claude Code)`, `codex --version` → `codex-cli 0.177.1`, `kiro-cli --version` → `kiro-cli 3.10.2`, each
+exit 0; a second run reused the image (`built 2026-12-11T22:04:21.497Z, less than seven days ago`). On 2026-12-12
+the pinned definition was built again with Podman 5.7.1 (`--no-cache`): the Kiro CLI archive passed its SHA-256
+check, a wrong SHA-256 failed the build, and the three harnesses printed `2.1.341`, `codex-cli 0.177.1` and
+`kiro-cli 3.10.2`, each exit 0. Docker is *measured (CI, ubuntu-latest, once)*: `container-image` run
+[48983202856](https://github.com/tedeuxx/mhw/actions/runs/48983202856), Docker 29.4.2, printed
+`2.1.346 (Claude Code)`, `codex-cli 0.177.3` and `kiro-cli 3.10.2`, each exit 0. That run built the definition
+before its versions were pinned, so it measured the Docker adapter and the build, not these pins.
+
+## Consequences
+
+- Good: a session can run in a container on either runtime, and the default is the owner's, recorded once.
+- Good: an unmapped runtime is named and refused; the shared subset keeps one code path.
+- Good: the base and the agent harness versions are reproducible, and every download is verified or pinned.
+- Bad: **a container session carries no firewall layer yet.** No deny floor, no global brief and no managed
+  settings run inside the container, and each agent harness logs in again (no login volume). That is
+  section 4.3 and 4.4 of the requirements document, the following slices of #79. The launcher prints a
+  `WARN` line saying so before it starts a container; until then container mode is for trying the image,
+  not for real work.
+- Bad: base operating-system updates arrive only when someone moves the pinned digest.
+- Bad: the agent harnesses move forward only when someone moves their pins in a pull request, so a session can
+  run an outdated harness; the weekly rebuild no longer updates them.
+- Good: the record lives in the data directory, not in the package, so an `npm update` of mhw keeps it.
+- Bad: the record is not part of the overlay profile; an overlay copied to another machine does not carry
+  the session mode, and that machine's `mhw install` asks again.
+- Bad: Kiro CLI login inside a container is not measured (requirements document, section 8, item 2); only its
+  `--version` is.
+
+## Links
+
+- [#620](https://github.com/tedeuxx/mhw/issues/620), part of [#79](https://github.com/tedeuxx/mhw/issues/79);
+  [#78](https://github.com/tedeuxx/mhw/issues/78).
+- [The runtime requirements document](../mhw-product-requirements-document-agent-runtime.md), sections 4.1,
+  4.2, 8 and 9.
+- ADR-0050 (one runtime, Node); ADR-0057 (the CLI's six public commands).

@@ -40,6 +40,8 @@ import { getSync } from './http-get.js';
 import { loads, isDict, pyStr, pyRepr, pyStrip, cmpStr, JsonDecodeError, PyFloat } from './py.js';
 import { py, readTextPy, PyError, osErrorClass, digitValue } from './clean.js';
 import { pathlibJoin, systemName } from '../render/chrome-debugging.js';
+import { readRecord, recordDir } from '../session/record.js';
+import { ADAPTERS } from '../session/runtime.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const DECLARATION = path.join(ROOT, 'global', 'prerequisites.json');
@@ -73,7 +75,7 @@ export const COMMANDS = Object.freeze({
 export const PROBE_ENV = Object.freeze({ TFENV_AUTO_INSTALL: 'false', CHECKPOINT_DISABLE: '1', GH_NO_UPDATE_NOTIFIER: '1', HOMEBREW_NO_AUTO_UPDATE: '1' });
 const PRESENCE_KINDS = new Set(['manual', 'account']);
 const AUTH_KINDS = new Set(['none', 'gh-auth-status', 'sonarcloud-token', 'tfc-token']);
-const PREFERRED_KINDS = new Set(['github-repo-settings', 'sonarcloud-project']);
+const PREFERRED_KINDS = new Set(['github-repo-settings', 'sonarcloud-project', 'session-runtime']);
 const REQUIREMENT = new Set(['required', 'optional']);
 const REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const SONAR_KEY = /^[A-Za-z0-9_.:-]+$/;
@@ -506,6 +508,7 @@ export function checkPreferred(item, authState, overlay, gh, env, probeEnv = env
     if (!repos.length) return [['unchecked', 'merge settings not checked (no GitHub origin and none in the overlay)']];
     return repos.map((repo) => repoSettings(gh, repo, standard, probeEnv));
   }
+  if (preferred.kind === 'session-runtime') return [sessionRuntime(env, probeEnv)];
   const keys = overlay.sonar_projects;
   if (!keys.length) return [['unchecked', 'project not checked (no project key in the overlay)']];
   const authEnv = isDict(item.auth) ? item.auth.env : undefined;
@@ -520,6 +523,25 @@ export function checkPreferred(item, authState, overlay, gh, env, probeEnv = env
     else out.push(['drift', 'project ' + key + ' not reachable (HTTP ' + status + ')']);
   }
   return out;
+}
+
+/**
+ * [state, text] for the session-runtime preference (#620): the default session mode and the container runtime
+ * mhw install recorded in the local overlay's session.local.json, and whether that runtime is mapped and on PATH. A
+ * runtime mhw has not mapped is drift, named, never guessed. Reads one file; runs nothing.
+ * @param {Env} env @param {Env} probeEnv
+ * @returns {[string, string]}
+ */
+export function sessionRuntime(env, probeEnv) {
+  const read = readRecord(recordDir(env));
+  if ('absent' in read) return ['unchecked', 'session mode not recorded (`mhw install` records it)'];
+  if ('error' in read) return ['drift', 'session mode not read (' + read.error + ')'];
+  const r = read.record;
+  const head = 'session mode ' + r.session_mode + ', chosen runtime ' + r.container_runtime;
+  if (r.container_runtime === 'none') return ['ok', head];
+  if (!Object.hasOwn(ADAPTERS, r.container_runtime)) return ['drift', head + ' (unsupported: mhw maps ' + Object.keys(ADAPTERS).join(' and ') + ')'];
+  if (!onPath(r.container_runtime, probeEnv)) return ['drift', head + ' (not on PATH)'];
+  return ['ok', head];
 }
 
 /**

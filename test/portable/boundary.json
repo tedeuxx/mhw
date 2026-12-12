@@ -19,7 +19,8 @@
     { "path": "test/scan/scan-node.test.js", "reason": "injects platform darwin into the scan; its result does not depend on the host, and the rule lists it anyway" },
     { "path": "test/status/status-golden.test.js", "reason": "its golden arm compares against transcripts recorded on macOS and runs only there" },
     { "path": "test/status/status.test.js", "reason": "the managed bin directory it asserts branches on darwin" },
-    { "path": "test/portable/run.test.js", "reason": "imports test/portable/run.js, which names darwin for its host leg" }
+    { "path": "test/portable/run.test.js", "reason": "imports test/portable/run.js, which names darwin for its host leg" },
+    { "path": "test/session/launcher.test.js", "reason": "injects the darwin platform to assert the macOS virtual-machine adapter (podman machine, Docker Desktop)" }
   ],
   "not_run_locally": [
     {

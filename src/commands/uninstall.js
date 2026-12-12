@@ -9,6 +9,9 @@ import {
   NODE, FRESH, ADMIN, capture, installArgs, show, heading, nextSteps, styled, interactive, confirm, adminAccess, asRoot,
 } from '../lib/lifecycle.js';
 import { adminSupported } from './install.js';
+import { recordDir, recordPath } from '../session/record.js';
+import fs from 'node:fs';
+import path from 'node:path';
 import { wordsOf } from './status.js';
 import { ROOT, packageName } from '../lib/package.js';
 import { supersede } from '../lib/journal.js';
@@ -34,8 +37,12 @@ export function uninstall(o, env, io, t = {}) {
   const npm = t.npm ?? w.npm;
   const asking = t.asking ?? interactive();
   const admin = adminPresent(env) && adminSupported();
+  // #620: the session-mode record mhw install wrote in the local overlay (its two keys are all it holds).
+  const record = recordPath(recordDir(env));
+  const hasRecord = record !== null && fs.existsSync(record);
   heading('mhw will remove from this workstation:', env, io);
   io.out('  - Your settings in Claude Code, Codex and Kiro that mhw wrote (your own entries stay)\n');
+  if (hasRecord) io.out('  - The session mode record (' + record + ')\n');
   if (admin) io.out('  - The system-wide protections (needs your administrator password, once)\n');
   if (!asking && !yes) {
     io.out('\nNothing was changed: no terminal to confirm in.\n');
@@ -65,6 +72,20 @@ export function uninstall(o, env, io, t = {}) {
     }
   }
   heading('Removing your settings', env, io);
+  // Before the user layer, so the local overlay and the data directory can go once they are empty.
+  if (hasRecord && record) {
+    try {
+      fs.rmSync(record, { force: true });
+      try {
+        fs.rmdirSync(path.dirname(record));
+      } catch {
+        // not empty: something else of the local overlay stays
+      }
+      io.out('Removed the session mode record (' + record + ')\n');
+    } catch (e) {
+      failed.push('The session mode record (' + record + ': ' + (e instanceof Error ? e.message : String(e)) + ')');
+    }
+  }
   const [code, lines] = run(NODE, installArgs(['--uninstall'], env), env);
   show(lines, verbose, io);
   if (code !== 0) failed.push('Your settings (exit ' + code + '; `' + cmd + ' uninstall --verbose` shows why)');

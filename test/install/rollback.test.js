@@ -131,6 +131,19 @@ test('a backup no longer holding the earlier content is not restored from', () =
   assert.match(String(t?.why), /no backup of its earlier content/);
 });
 
+test('an overwritten session-mode record with no backup is left, and the reason says how to answer again (#620)', () => {
+  const b = box('rb-session');
+  const file = run(b);
+  const rec = path.join(b.home, '.local', 'share', 'personal-multi-harness-workstation-configuration', 'local-overlay', 'session.local.json');
+  fs.mkdirSync(path.dirname(rec), { recursive: true });
+  fs.writeFileSync(rec, '{"session_mode": "host", "container_runtime": "none"}\n');
+  wrote(file, rec, '{"session_mode": "container", "container_runtime": "podman"}\n');
+  const t = planRollback(file, b.env).targets.find((x) => x.path === rec);
+  assert.equal(t?.action, 'left');
+  assert.match(String(t?.why), /earlier session-mode record; `install` in a terminal asks the questions again/);
+  assert.doesNotMatch(String(t?.why), /rewrites it/);
+});
+
 test('system-wide files root wrote (op apply) are left, and make the roll-back partial', () => {
   const b = box('rb-admin');
   const file = run(b);
@@ -251,7 +264,7 @@ test('mhw install, killed part-way in a throwaway HOME, is rolled back by the ne
   // The next install, in a terminal: one question, y, and the roll-back. It stops there.
   const s = sink();
   let asked = 0;
-  const code = install({ noAdmin: true }, b.env, s.io, { asking: true, ask: () => { asked++; return true; },
+  const code = install({ noAdmin: true }, b.env, s.io, { asking: true, key: () => 0x6e, ask: () => { asked++; return true; },
     run: () => { throw new Error('the install went on after the roll-back'); } });
   assert.equal(asked, 1);
   assert.equal(code, 0, s.text);
@@ -432,7 +445,7 @@ test('A4: the npx copy hands the declined run to the installed mhw it runs', { s
     return [0, []];
   });
   const code = install({ noAdmin: true }, { ...b.env, npm_config_global_prefix: prefix }, sink().io, {
-    asking: true, npx: true, root, ask: () => false, confirm: () => true, run: runner,
+    asking: true, key: () => 0x6e, npx: true, root, ask: () => false, confirm: () => true, run: runner,
     pass: (_exe, _args, env) => { passed = env; return 0; },
   });
   assert.equal(code, 0);

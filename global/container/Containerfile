@@ -1,0 +1,56 @@
+# The one container definition for an mhw agent session (#620, ADR-0067). Runtime-neutral: Podman and Docker
+# both build it with `-f`, and nothing in it names either runtime.
+# The base is an official Linux image pinned by the digest of its multi-architecture index (amd64 and
+# arm64), so a build is reproducible; the pin moves only through a reviewed pull request. The tag beside the
+# digest is for the reader; the digest is what is pulled. test/session/containerfile.test.js fails on a
+# FROM without a digest.
+FROM docker.io/library/node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+
+# The agent harness versions, each pinned; like the base digest, they move only through a reviewed pull request.
+ARG CLAUDE_CODE_VERSION=2.1.341
+ARG CODEX_VERSION=0.177.1
+ARG KIRO_CLI_VERSION=3.10.2
+# The SHA-256 of each Kiro CLI archive, copied from the vendor's version index
+# (https://prod.download.cli.kiro.dev/stable/index.json) for KIRO_CLI_VERSION. arm64 takes the musl build: its
+# glibc build needs glibc 2.39, and this base has 2.36 (the vendor installer makes the same choice).
+ARG KIRO_CLI_SHA256_AMD64=5247f4bbef326c63afdb97f333f46477f49cb3e746df85cf331c1aae741a5d59
+ARG KIRO_CLI_SHA256_ARM64=1d6f51c73d53923ba79244f9deade5331fddcd481de794c04b9d4505c0365b33
+
+# What the agent harnesses and a session need: TLS roots, curl and unzip for the Kiro CLI archive, git.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl git unzip \
+ && rm -rf /var/lib/apt/lists/*
+
+# Claude Code and Codex at their pinned versions, with no package's install script run. Claude Code's own
+# install script is then run by name: it copies the platform binary over its placeholder, and nothing else
+# in the dependency tree gets to run a script.
+RUN npm install -g --ignore-scripts "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" "@openai/codex@${CODEX_VERSION}" \
+ && node "$(npm root -g)/@anthropic-ai/claude-code/install.cjs" \
+ && npm cache clean --force
+
+# The session runs as the image's unprivileged user, never root.
+USER node
+WORKDIR /home/node
+ENV PATH=/home/node/.local/bin:$PATH
+
+# Kiro CLI: the archive for this architecture, downloaded over HTTPS (TLS 1.2 or later) to a file, checked
+# against the pinned SHA-256, and only then unpacked; its own install.sh, inside the verified archive, puts
+# kiro-cli in ~/.local/bin of this user.
+RUN set -eu; \
+    case "$(dpkg --print-architecture)" in \
+      amd64) file="kirocli-x86_64-linux.zip"; sum="${KIRO_CLI_SHA256_AMD64}" ;; \
+      arm64) file="kirocli-aarch64-linux-musl.zip"; sum="${KIRO_CLI_SHA256_ARM64}" ;; \
+      *) echo "no pinned Kiro CLI archive for $(dpkg --print-architecture)" >&2; exit 1 ;; \
+    esac; \
+    dir="$(mktemp -d)"; \
+    curl --proto '=https' --tlsv1.2 -fsSL -o "${dir}/${file}" "https://prod.download.cli.kiro.dev/stable/${KIRO_CLI_VERSION}/${file}"; \
+    echo "${sum}  ${dir}/${file}" | sha256sum -c -; \
+    unzip -q "${dir}/${file}" -d "${dir}/x"; \
+    KIRO_CLI_SKIP_SETUP=1 KIRO_CLI_NO_MODIFY_PATH=1 bash "${dir}/x/kirocli/install.sh"; \
+    rm -rf "${dir}"
+
+LABEL org.opencontainers.image.title="mhw-session" \
+      org.opencontainers.image.source="https://github.com/tedeuxx/mhw"
+# The base image's entrypoint script hands an unknown first word to node; a session runs its command as given.
+ENTRYPOINT []
+CMD ["bash"]

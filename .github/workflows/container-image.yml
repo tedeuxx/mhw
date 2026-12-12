@@ -1,0 +1,36 @@
+# Build the agent session's container definition with Docker on a GitHub-hosted Linux runner and run its smoke
+# test (#620, ADR-0067): each agent harness's --version in the image, through the launcher itself, so the
+# definition, the shared command subset and the Docker adapter are exercised together. Docker is preinstalled
+# on the runner; nothing is fetched but the pinned base image and the agent harnesses the definition installs.
+# Not a required check: it runs only when the definition, the launcher or this file changes.
+name: container-image
+
+on:
+  pull_request:
+    branches: [main, rc/next]
+    paths:
+      - 'global/container/**'
+      - 'src/session/**'
+      - '.github/workflows/container-image.yml'
+
+permissions: {}
+
+jobs:
+  docker-smoke:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      # actions/checkout v6.1.0 (same pin as tests.yml)
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26.13.1
+      - name: docker version
+        run: docker --version
+      - name: build the image and run the smoke test through the launcher (Docker adapter)
+        env:
+          WORKSTATION_OVERLAY: none
+        run: node src/session/launcher.js --smoke --runtime=docker
