@@ -19,8 +19,8 @@
 //
 // Host mode runs the agent harness found on PATH, in this directory, as a session started by hand does today.
 // Container mode builds the image from the container definition when it is missing, rebuilds it with --no-cache
-// when it is more than seven days old (that reinstalls the agent harnesses at their latest release; the base
-// image moves only when its pinned digest does, through a reviewed pull request), then runs the session in a
+// when it is more than seven days old (the base digest and the agent harness versions are pinned in the definition
+// and move only through a reviewed pull request; the rebuild re-runs apt-get against them), then runs the session in a
 // fresh container that is removed when it ends.
 // NOT YET IN CONTAINER MODE (later slices of #79): the firewall layers inside the container (section 4.4 of the
 // runtime requirements document), the login volumes and the fresh clone (4.3). A container session today runs
@@ -217,7 +217,7 @@ export function ensureImage(rt, here, now, io) {
       return 0;
     }
     io.out('REBUILD ' + IMAGE + ': ' + (created === null ? 'its creation time was not read' : 'more than seven days old (built '
-      + new Date(created).toISOString() + ')') + '; --no-cache reinstalls the agent harnesses at their latest release\n');
+      + new Date(created).toISOString() + ')') + '; --no-cache re-runs every step against the pinned base and harness versions\n');
     extra = ['--no-cache'];
   }
   const file = containerfileOf(here);

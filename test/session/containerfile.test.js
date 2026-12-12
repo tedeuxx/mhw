@@ -42,5 +42,44 @@ test('the definition names no runtime: one file for Podman and Docker alike', ()
   const text = fs.readFileSync(FILE, 'utf8').split('\n').filter((l) => !l.trimStart().startsWith('#')).join('\n');
   assert.doesNotMatch(text, /podman|docker(?!\.io\/library\/)/i);
   // The three agent harnesses, installed for an unprivileged user.
-  for (const needle of ['@anthropic-ai/claude-code', '@openai/codex', 'cli.kiro.dev/install', 'USER node']) assert.ok(text.includes(needle), needle);
+  for (const needle of ['@anthropic-ai/claude-code@', '@openai/codex@', 'prod.download.cli.kiro.dev/stable/', 'USER node']) assert.ok(text.includes(needle), needle);
+});
+
+/**
+ * The supply-chain findings a Containerfile must not carry: a download piped into a shell, an npm install that
+ * runs every package's scripts, an npm package without an exact version, a curl not held to HTTPS and TLS 1.2.
+ * @param {string} text the file without its comment lines
+ * @returns {string[]}
+ */
+export function supplyFindings(text) {
+  const out = [];
+  const runs = text.replace(/\\\n/g, ' ');
+  if (/\b(?:curl|wget)\b[^\n;&]*\|\s*(?:ba|z)?sh\b/.test(runs)) out.push('a download piped into a shell');
+  for (const m of runs.matchAll(/\bnpm\s+(?:install|i|ci)\b([^\n;&]*)/g)) {
+    if (!/--ignore-scripts\b/.test(m[1])) out.push('npm install without --ignore-scripts');
+    for (const p of m[1].split(/\s+/).filter((w) => /^"?@?[a-z]/.test(w) && !w.startsWith('-'))) {
+      if (!/@(?:\d+\.\d+\.\d+|\$\{[A-Z_]+\})"?$/.test(p.replace(/^"?@/, ''))) out.push('npm package without an exact version: ' + p);
+    }
+  }
+  // curl in command position (after RUN or a separator), not as an apt package name.
+  for (const m of runs.matchAll(/(?:\bRUN\s+|[;&|]\s*)curl\b([^\n;&|]*)/g)) {
+    if (!m[1].includes("--proto '=https'") || !/--tlsv1\.[23]\b/.test(m[1])) out.push('curl not held to HTTPS and TLS 1.2');
+  }
+  if (/\bcurl\b/.test(runs) && !/sha256sum -c/.test(runs)) out.push('a download with no checksum check');
+  return out;
+}
+
+const code = (/** @type {string} */ t) => t.split('\n').filter((l) => !l.trimStart().startsWith('#')).join('\n');
+
+test('the definition carries no supply-chain finding, and each finding is caught when planted', () => {
+  const text = code(fs.readFileSync(FILE, 'utf8'));
+  assert.deepEqual(supplyFindings(text), []);
+  const planted = [
+    ['RUN curl -fsSL https://x.example/install | bash', 'piped'],
+    ['RUN npm install -g --ignore-scripts @openai/codex', 'exact version'],
+    ['RUN npm install -g @openai/codex@1.2.3', '--ignore-scripts'],
+    ["RUN curl -fsSL -o f https://x.example/f && echo \"0  f\" | sha256sum -c -", 'HTTPS'],
+    ["RUN curl --proto '=https' --tlsv1.2 -fsSL -o f https://x.example/f", 'checksum'],
+  ];
+  for (const [line, what] of planted) assert.ok(supplyFindings(line).some((x) => x.includes(what)), line);
 });

@@ -189,6 +189,10 @@ function planOne(p, before, seen, holders, roots) {
       // gone or unreadable: the next holder
     }
   }
+  // The session-mode record (#620) is the owner's answer, not a rendered file: an install keeps it, so say how to change it.
+  if (path.basename(p) === 'session.local.json') {
+    return { path: p, before, action: 'left', why: 'no backup of the earlier session-mode record; `install` in a terminal asks the questions again' };
+  }
   return { path: p, before, action: 'left', why: 'no backup of its earlier content; `install` rewrites it' };
 }
 

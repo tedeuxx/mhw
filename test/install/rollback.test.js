@@ -131,6 +131,19 @@ test('a backup no longer holding the earlier content is not restored from', () =
   assert.match(String(t?.why), /no backup of its earlier content/);
 });
 
+test('an overwritten session-mode record with no backup is left, and the reason says how to answer again (#620)', () => {
+  const b = box('rb-session');
+  const file = run(b);
+  const rec = path.join(b.home, '.local', 'share', 'personal-multi-harness-workstation-configuration', 'local-overlay', 'session.local.json');
+  fs.mkdirSync(path.dirname(rec), { recursive: true });
+  fs.writeFileSync(rec, '{"session_mode": "host", "container_runtime": "none"}\n');
+  wrote(file, rec, '{"session_mode": "container", "container_runtime": "podman"}\n');
+  const t = planRollback(file, b.env).targets.find((x) => x.path === rec);
+  assert.equal(t?.action, 'left');
+  assert.match(String(t?.why), /earlier session-mode record; `install` in a terminal asks the questions again/);
+  assert.doesNotMatch(String(t?.why), /rewrites it/);
+});
+
 test('system-wide files root wrote (op apply) are left, and make the roll-back partial', () => {
   const b = box('rb-admin');
   const file = run(b);
