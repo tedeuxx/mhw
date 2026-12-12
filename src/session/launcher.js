@@ -306,7 +306,8 @@ export function stageDir(env, container) {
 
 /**
  * Copy the managed layer's installed files to the stage (macOS: the runtime's virtual machine does not see
- * /Library). The stage is made afresh, so a layer removed on the host does not linger. '' when done, else why not.
+ * /Library). The stage is made afresh, so a layer removed on the host does not linger. Each copy is 0600: only the
+ * owner reads it, and the Podman user mapping makes the image's user that owner. '' when done, else why not.
  * @param {{ layers: Layer[] }} fw @param {string} stage
  */
 export function stageManaged(fw, stage) {
@@ -318,7 +319,7 @@ export function stageManaged(fw, stage) {
       const to = path.join(stage, /** @type {string} */ (l.stage));
       fs.mkdirSync(path.dirname(to), { recursive: true, mode: 0o755 });
       fs.copyFileSync(l.host, to);
-      fs.chmodSync(to, 0o644);
+      fs.chmodSync(to, 0o600);
     }
     return '';
   } catch (e) {

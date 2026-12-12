@@ -119,7 +119,7 @@ test('macOS: the managed layer is copied from /Library to a stage under the home
   assert.ok(!fs.existsSync(path.join(stage, 'old')), 'the stage is made afresh');
   assert.equal(fs.readFileSync(path.join(stage, 'kiro/managed-settings.json'), 'utf8'),
     'content of root/Library/Application Support/Kiro/managed-settings.json\n');
-  assert.equal(fs.statSync(path.join(stage, 'codex/requirements.toml')).mode & 0o777, 0o644);
+  assert.equal(fs.statSync(path.join(stage, 'codex/requirements.toml')).mode & 0o777, 0o600);
   const binds = mountArgs(fw, stage).filter((v) => v.startsWith(stage));
   assert.deepEqual(binds, [path.join(stage, 'claude', DROPIN) + ':/etc/claude-code/managed-settings.d/' + DROPIN + ':ro',
     path.join(stage, 'codex/requirements.toml') + ':/etc/codex/requirements.toml:ro', path.join(stage, 'kiro/managed-settings.json') + ':/etc/kiro/managed-settings.json:ro']);
