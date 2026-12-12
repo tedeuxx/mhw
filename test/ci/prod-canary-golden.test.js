@@ -21,6 +21,7 @@ import { ROOT, transcript, nodeRunner, pythonRunner, differences } from '../help
 import { readGolden, writeGolden, UPDATE } from '../helpers/golden.js';
 import { which } from '../helpers/home.js';
 import { extractRevision } from '../helpers/parity.js';
+import { parityBase } from '../helpers/parity-base.js';
 
 const SLICE = 'S31';
 const POSIX = process.platform !== 'win32';
@@ -78,10 +79,7 @@ function pythonBase() {
   const py = which('python3');
   const git = which('git');
   if (!py || !git) return 'needs python3 and git on PATH';
-  const base = process.env.MHW_PARITY_BASE || (() => {
-    const p = spawnSync(git, ['-C', ROOT, 'merge-base', 'HEAD', 'origin/' + (process.env.GITHUB_BASE_REF || 'rc/next')], { encoding: 'utf8' });
-    return p.status === 0 ? p.stdout.trim() : '';
-  })();
+  const base = parityBase(git, ROOT);
   if (!base) return 'no base revision (MHW_PARITY_BASE unset, no merge-base with origin/rc/next)';
   const dest = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 's31-base-')));
   cleanups.push(() => fs.rmSync(dest, { recursive: true, force: true }));

@@ -19,6 +19,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { readGolden, writeGolden, UPDATE } from '../helpers/golden.js';
 import { throwawayHome, which } from '../helpers/home.js';
 import { extractRevision } from '../helpers/parity.js';
+import { parityBase } from '../helpers/parity-base.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SLICE = 'S12';
@@ -292,10 +293,7 @@ test('golden: the renderer renders what it rendered before, but for the launcher
 function baseTree() {
   if (!POSIX) return 'POSIX only';
   if (!GIT) return 'needs git on PATH';
-  const base = process.env.MHW_PARITY_BASE || (() => {
-    const p = spawnSync(GIT, ['-C', ROOT, 'merge-base', 'HEAD', 'origin/' + (process.env.GITHUB_BASE_REF || 'rc/next')], { encoding: 'utf8' });
-    return p.status === 0 ? p.stdout.trim() : '';
-  })();
+  const base = parityBase(GIT, ROOT);
   if (!base) return 'no base revision (MHW_PARITY_BASE unset, no merge-base with origin/rc/next)';
   const dest = path.join(fs.mkdtempSync(path.join(h.dir, 'base-')), 'tree');
   if (!extractRevision(ROOT, base, dest)) return 'base revision ' + base + ' is not readable here';
