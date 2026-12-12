@@ -26,6 +26,7 @@ import { readGolden, writeGolden, UPDATE } from '../helpers/golden.js';
 import { which } from '../helpers/home.js';
 import { extractRevision } from '../helpers/parity.js';
 import { READER, SCALARS, FLOORS, SCENARIOS, STAMP, FLOOR } from './kiro-cases.js';
+import { parityBase } from '../helpers/parity-base.js';
 
 const SLICE = 'S11';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -315,10 +316,7 @@ test('golden: every command-line scenario of the Node renderer matches the origi
 function pythonBase() {
   if (!POSIX) return 'POSIX only, as the earlier slices\' live arms';
   if (!PY || !GIT) return 'needs python3 and git on PATH';
-  const base = process.env.MHW_PARITY_BASE || (() => {
-    const p = spawnSync(GIT, ['-C', ROOT, 'merge-base', 'HEAD', 'origin/' + (process.env.GITHUB_BASE_REF || 'rc/next')], { encoding: 'utf8' });
-    return p.status === 0 ? p.stdout.trim() : '';
-  })();
+  const base = parityBase(GIT, ROOT);
   if (!base) return 'no base revision (MHW_PARITY_BASE unset, no merge-base with origin/rc/next)';
   const dest = path.join(freshDir('base'), 'tree');
   if (!extractRevision(ROOT, base, dest)) return 'base revision ' + base + ' is not readable here';

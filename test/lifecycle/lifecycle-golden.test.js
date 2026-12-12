@@ -71,7 +71,33 @@ function copyTree(from, dest) {
   fs.rmSync(path.join(dest, 'method'), { recursive: true, force: true });
   fs.cpSync(METHOD, path.join(dest, 'method'), { recursive: true });
   fs.rmSync(path.join(dest, '.git'), { recursive: true, force: true });
+  if (from === ROOT) pinVersion(dest);
   archive(dest);
+}
+
+/**
+ * The release the goldens hold. The lifecycle commands print the tree's own release ("==> mhw <release> will
+ * change this workstation"), so the checkout's release is a frozen input like method/ above: a version bump
+ * would otherwise move the golden, which can no longer be re-recorded. It did on the release candidate
+ * (PR #672): its merge ref carries main's bump commit, 10.1.1, and the golden arm failed on macOS.
+ */
+const RECORDED_RELEASE = '10.1.0';
+
+/** The head's copy, its release rewritten to RECORDED_RELEASE in package.json and .bumpversion.toml. @param {string} dest */
+function pinVersion(dest) {
+  const bump = path.join(dest, '.bumpversion.toml');
+  const now = (/^current_version = "([0-9]+\.[0-9]+\.[0-9]+)"$/m.exec(fs.readFileSync(bump, 'utf8')) || [])[1];
+  assert.ok(now, 'no current_version in .bumpversion.toml');
+  if (now === RECORDED_RELEASE) return;
+  for (const [file, from, to] of /** @type {Array<[string, string, string]>} */ ([
+    ['.bumpversion.toml', 'current_version = "' + now + '"', 'current_version = "' + RECORDED_RELEASE + '"'],
+    ['package.json', '"version": "' + now + '"', '"version": "' + RECORDED_RELEASE + '"'],
+  ])) {
+    const f = path.join(dest, file);
+    const text = fs.readFileSync(f, 'utf8');
+    assert.ok(text.includes(from), file + ' does not carry ' + from);
+    fs.writeFileSync(f, text.replace(from, to));
+  }
 }
 
 /** @param {string} text @param {Array<[string, string]>} subs */

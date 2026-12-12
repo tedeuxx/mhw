@@ -17,6 +17,7 @@ import { spawnSync } from 'node:child_process';
 import { readGolden, writeGolden, UPDATE } from './golden.js';
 import { which } from './home.js';
 import { extractRevision } from './parity.js';
+import { parityBase } from './parity-base.js';
 
 export const POSIX = process.platform !== 'win32';
 /** Code-unit order, explicit. @param {string} a @param {string} b */
@@ -194,10 +195,7 @@ export function harness(o) {
     if (!POSIX) return { why: 'POSIX only' };
     const git = which('git');
     if (!git) return { why: 'needs git on PATH', fail: liveRequired };
-    const base = process.env.MHW_PARITY_BASE || (() => {
-      const p = spawnSync(git, ['-C', root, 'merge-base', 'HEAD', 'origin/' + (process.env.GITHUB_BASE_REF || 'rc/next')], { encoding: 'utf8' });
-      return p.status === 0 ? p.stdout.trim() : '';
-    })();
+    const base = parityBase(git, root);
     if (!base) return { why: 'no base revision (MHW_PARITY_BASE unset, no merge-base with origin/rc/next)', fail: liveRequired };
     const tree = path.join(freshDir('base'), 'tree');
     if (!extractRevision(root, base, tree)) return { why: 'base revision ' + base + ' is not readable here', fail: liveRequired };

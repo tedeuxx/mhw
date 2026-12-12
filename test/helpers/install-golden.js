@@ -4,9 +4,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { goldenPath } from './golden.js';
 import { which } from './home.js';
+import { parityBase } from './parity-base.js';
 
 const NAME = 'personal-multi-harness-workstation-configuration';
 const MARKER = 'managed-by: ' + NAME;
@@ -131,8 +131,7 @@ export function baseRevision(root) {
   if (process.env.MHW_PARITY_BASE) return process.env.MHW_PARITY_BASE;
   const git = which('git');
   if (!git) return null;
-  const p = spawnSync(git, ['-C', root, 'merge-base', 'HEAD', 'origin/' + (process.env.GITHUB_BASE_REF || 'rc/next')], { encoding: 'utf8' });
-  return p.status === 0 ? p.stdout.trim() : null;
+  return parityBase(git, root) || null;
 }
 
 /**

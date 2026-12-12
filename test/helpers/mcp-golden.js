@@ -9,6 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { readGolden } from './golden.js';
 import { which } from './home.js';
 import { extractRevision, pinRecordedPolicy } from './parity.js';
+import { parityBase } from './parity-base.js';
 
 /** @typedef {{ case: string[], stream: string[], base?: string, head: string, replace: string, why: string }} Expected */
 
@@ -102,10 +103,7 @@ export function baseTree({ root, dir, holds }) {
   const git = which('git');
   if (!git) return 'needs git on PATH';
   if (!python311()) return 'needs python3 3.11+';
-  const base = process.env.MHW_PARITY_BASE || (() => {
-    const p = spawnSync(git, ['-C', root, 'merge-base', 'HEAD', 'origin/' + (process.env.GITHUB_BASE_REF || 'rc/next')], { encoding: 'utf8' });
-    return p.status === 0 ? p.stdout.trim() : '';
-  })();
+  const base = parityBase(git, root);
   if (!base) return 'no base revision (MHW_PARITY_BASE unset, no merge-base with origin/rc/next)';
   const dest = path.join(fs.mkdtempSync(path.join(dir, 'base-')), 'tree');
   if (!extractRevision(root, base, dest)) return 'base revision ' + base + ' is not readable here';

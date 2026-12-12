@@ -26,6 +26,7 @@ import { readGolden, writeGolden, UPDATE } from '../helpers/golden.js';
 import { which } from '../helpers/home.js';
 import { extractRevision } from '../helpers/parity.js';
 import { CASES, ROOT, POSIX, matrix, SYNTHETIC } from './cases.js';
+import { parityBase } from '../helpers/parity-base.js';
 
 const SLICE = 'S08';
 const PY = which('python3');
@@ -297,10 +298,7 @@ test('golden: the compile matrix (160 profiles, every choice) matches the origin
 function pythonBase() {
   if (!POSIX) return 'POSIX only, as the S04 live arm';
   if (!PY || !GIT) return 'needs python3 and git on PATH';
-  const base = process.env.MHW_PARITY_BASE || (() => {
-    const p = spawnSync(GIT, ['-C', ROOT, 'merge-base', 'HEAD', 'origin/' + (process.env.GITHUB_BASE_REF || 'rc/next')], { encoding: 'utf8' });
-    return p.status === 0 ? p.stdout.trim() : '';
-  })();
+  const base = parityBase(GIT, ROOT);
   if (!base) return 'no base revision (MHW_PARITY_BASE unset, no merge-base with origin/rc/next)';
   const dest = path.join(freshBase(), 'tree');
   if (!extractRevision(ROOT, base, dest)) return 'base revision ' + base + ' is not readable here';

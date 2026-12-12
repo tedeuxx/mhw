@@ -24,6 +24,7 @@ import { readGolden, writeGolden, UPDATE } from '../helpers/golden.js';
 import { which } from '../helpers/home.js';
 import { extractRevision } from '../helpers/parity.js';
 import { CASES, FIXTURE, STAMP } from '../helpers/s18-cases.js';
+import { parityBase } from '../helpers/parity-base.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SLICE = 'S18';
@@ -326,10 +327,7 @@ const LIVE_REQUIRED = process.env.MHW_S18_LIVE_REQUIRED === '1';
 function pythonBase() {
   if (!POSIX) return { why: 'POSIX only' };
   if (!GIT) return { why: 'needs git on PATH', fail: LIVE_REQUIRED };
-  const base = process.env.MHW_PARITY_BASE || (() => {
-    const p = spawnSync(GIT, ['-C', ROOT, 'merge-base', 'HEAD', 'origin/' + (process.env.GITHUB_BASE_REF || 'rc/next')], { encoding: 'utf8' });
-    return p.status === 0 ? p.stdout.trim() : '';
-  })();
+  const base = parityBase(GIT, ROOT);
   if (!base) return { why: 'no base revision (MHW_PARITY_BASE unset, no merge-base with origin/rc/next)', fail: LIVE_REQUIRED };
   const dest = path.join(freshDir('base'), 'tree');
   if (!extractRevision(ROOT, base, dest)) return { why: 'base revision ' + base + ' is not readable here', fail: LIVE_REQUIRED };
