@@ -127,9 +127,11 @@ export function cloneUrl(text) {
   return t.replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/?#]*@/i, '$1');
 }
 
-/** The origin of the repository in this directory, or ''. @param {string} cwd */
+/** The origin of the repository in this directory, or '': git is run by its absolute path on PATH, never by name. @param {string} cwd */
 const realOrigin = (cwd) => {
-  const r = spawnSync('git', ['-C', cwd, 'remote', 'get-url', 'origin'], { stdio: ['ignore', 'pipe', 'ignore'], encoding: 'utf8', timeout: 10000 });
+  const git = onPath('git', process.env);
+  if (!git) return '';
+  const r = spawnSync(git, ['-C', cwd, 'remote', 'get-url', 'origin'], { stdio: ['ignore', 'pipe', 'ignore'], encoding: 'utf8', timeout: 10000 });
   return r.status === 0 ? String(r.stdout || '').trim() : '';
 };
 
