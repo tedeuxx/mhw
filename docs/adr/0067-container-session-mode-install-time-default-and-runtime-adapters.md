@@ -72,7 +72,7 @@ pinned base. This departs from the requirements document's reason for the weekly
 | `image inspect --format {{.Created}}` | `2026-12-11 22:04:21.49751598 +0000 UTC` | RFC 3339, `2026-12-11T22:04:21.497Z` | Podman *measured* (5.7.1, macOS arm64, 2026-12-11); Docker *measured (CI, ubuntu-latest, once)*, run 48983202856 | yes: the weekly rebuild parses both |
 | The macOS virtual machine | `podman machine inspect --format {{.State}}` prints `running` | Docker Desktop must run; `docker info` fails otherwise | Podman *measured* (5.7.1); Docker *documented* | yes: checked before a container starts, on macOS only |
 | The API socket path | macOS: `podman machine inspect --format {{.ConnectionInfo.PodmanSocket.Path}}`; Linux: `$XDG_RUNTIME_DIR/podman/podman.sock` | `/var/run/docker.sock` | Podman macOS *measured* (5.7.1); the rest *documented* | no: recorded in `runtime.js` for the console |
-| Rootless user mapping | `--userns=keep-id` | `--user <uid>:<gid>` | *documented* | no: nothing is mounted yet (Runtime 2/5) |
+| Rootless user mapping | `--userns=keep-id` | `--user <uid>:<gid>` | *documented* | ~~no: nothing is mounted yet (Runtime 2/5)~~ *(Amended by [ADR-0069](0069-firewall-layers-in-the-container-read-only-mount-and-a-copy-at-each-start.md), #621:)* yes for Podman, as `--userns=keep-id:uid=1000,gid=1000` (*measured*, 5.7.1); none for Docker |
 | Compose | `podman compose` hands off to an external provider | `docker compose` (plugin) | *documented* | no |
 | The base entrypoint | the base image's `docker-entrypoint.sh` hands an unknown first word to `node` | the same | *measured* on Podman 5.7.1; the definition sets `ENTRYPOINT []` | yes |
 
@@ -97,11 +97,13 @@ before its versions were pinned, so it measured the Docker adapter and the build
 - Good: a session can run in a container on either runtime, and the default is the owner's, recorded once.
 - Good: an unmapped runtime is named and refused; the shared subset keeps one code path.
 - Good: the base and the agent harness versions are reproducible, and every download is verified or pinned.
-- Bad: **a container session carries no firewall layer yet.** No deny floor, no global brief and no managed
+- Bad: ~~**a container session carries no firewall layer yet.** No deny floor, no global brief and no managed
   settings run inside the container, and each agent harness logs in again (no login volume). That is
   section 4.3 and 4.4 of the requirements document, the following slices of #79. The launcher prints a
   `WARN` line saying so before it starts a container; until then container mode is for trying the image,
-  not for real work.
+  not for real work.~~ *(Amended by [ADR-0069](0069-firewall-layers-in-the-container-read-only-mount-and-a-copy-at-each-start.md),
+  #621:)* the firewall layers now reach the container, read-only or copied at each start; the hooks do not run
+  inside it, and Kiro CLI logs in again at each start (its login volume is Runtime 3/5).
 - Bad: base operating-system updates arrive only when someone moves the pinned digest.
 - Bad: the agent harnesses move forward only when someone moves their pins in a pull request, so a session can
   run an outdated harness; the weekly rebuild no longer updates them.

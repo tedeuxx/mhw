@@ -147,7 +147,9 @@ image: a policy change on the host reaches the next container with no image rebu
 - **This is in tension with the read-only mount above, and the tension is named, not resolved.** The
   mount decision was chosen so a session cannot change its own policy; the copy reopens that for the
   layers that live in the shared directory. Which layers are copied and which stay mounted read-only is
-  stated per agent harness when it is built.
+  stated per agent harness when it is built. Built in [#621](https://github.com/tedeuxx/mhw/issues/621): the
+  placement table is in [ADR-0069](adr/0069-firewall-layers-in-the-container-read-only-mount-and-a-copy-at-each-start.md)
+  (Claude Code and Codex copy their user layer and brief; the managed layer and Kiro CLI's files stay read-only).
 - **What the host mount costs, stated plainly:** the container is coupled to the host it runs on. **This choice
   does not carry to the cloud**: a cloud host has no owner's Mac to mount from. How the firewall layers
   reach a cloud runtime is an open decision for phase 2.
