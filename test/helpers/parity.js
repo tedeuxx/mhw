@@ -184,10 +184,46 @@ export function pinRecordedPolicy(dest) {
   fs.writeFileSync(file, JSON.stringify(doc, null, 2) + '\n');
 }
 
+/** The release a tree carries: current_version in its .bumpversion.toml, or null. @param {string} dir */
+export function releaseOf(dir) {
+  const file = path.join(dir, '.bumpversion.toml');
+  if (!fs.existsSync(file)) return null;
+  const m = /^current_version = "([0-9]+\.[0-9]+\.[0-9]+)"$/m.exec(fs.readFileSync(file, 'utf8'));
+  return m ? m[1] : null;
+}
+
+/**
+ * Rewrite the release a tree carries to release, in .bumpversion.toml and package.json, the two files a
+ * bump commit changes. Returns false, changing nothing, when the tree does not carry a release in both.
+ * @param {string} dir @param {string} release
+ */
+export function setRelease(dir, release) {
+  const now = releaseOf(dir);
+  if (!now) return false;
+  if (now === release) return true;
+  const edits = /** @type {Array<[string, string, string]>} */ ([
+    ['.bumpversion.toml', 'current_version = "' + now + '"', 'current_version = "' + release + '"'],
+    ['package.json', '"version": "' + now + '"', '"version": "' + release + '"'],
+  ]);
+  const texts = edits.map(([file]) => {
+    const f = path.join(dir, file);
+    return fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
+  });
+  if (edits.some(([, from], i) => !texts[i].includes(from))) return false;
+  edits.forEach(([file, from, to], i) => fs.writeFileSync(path.join(dir, file), texts[i].replace(from, to)));
+  return true;
+}
+
 /**
  * Extract revision rev of the repository at repo into dest, the way GitHub serves a tag (git archive),
  * with git and tar by absolute path. Returns false when either is missing or rev is not readable here
  * (a shallow clone), so a caller can skip with that reason.
+ *
+ * The extracted tree carries the release of repo's working tree, not its own: the release is an input every
+ * install prints ("==> mhw <release> will change this workstation"), and a parity arm compares behaviour, not
+ * which release each side was cut at. On the release candidate (PR #672) the head is the merge ref, which
+ * carries main's bump commit, while the base is rc/next's tip, so the two releases differ there and nowhere
+ * else; without this the live arms failed on that string alone.
  * @param {string} repo
  * @param {string} rev
  * @param {string} dest
@@ -202,5 +238,7 @@ export function extractRevision(repo, rev, dest) {
   if (spawnSync(git, ['-C', repo, 'archive', '--format=tar', '-o', archive, rev]).status !== 0) return false;
   const ok = spawnSync(tar, ['-xf', archive, '-C', dest]).status === 0;
   fs.rmSync(archive, { force: true });
+  const head = releaseOf(repo);
+  if (ok && head) setRelease(dest, head);
   return ok;
 }
