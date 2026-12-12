@@ -17,7 +17,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { firewall, mountArgs, stageDir, stageManaged, unstage, startCommand, IMAGE, POLICY_IN } from '../../src/session/launcher.js';
+import { firewall, mountArgs, stageDir, stageManaged, unstage, startCommand, IMAGE, POLICY_IN, OUTBOUND_IN } from '../../src/session/launcher.js';
 import { adapterFor } from '../../src/session/runtime.js';
 
 const RUNTIME = process.env.MHW_CONTAINER_TEST || '';
@@ -60,6 +60,10 @@ function host() {
     'home/.kiro/settings/permissions.yaml': 'deny: []\n',
     'home/.kiro/agents/workstation.json': '{}\n',
     'home/.kiro/steering/workstation-global-brief.md': '# brief\n',
+    // The outbound check (#622): as mhw install places it, and the adapter beside the launcher.
+    'data/personal-multi-harness-workstation-configuration/pattern-check/package.json': '{"type": "module"}\n',
+    'data/personal-multi-harness-workstation-configuration/clipboard.conf': '# settings\n',
+    'session/pre-push.js': '// adapter\n',
   };
   for (const [f, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
@@ -67,12 +71,12 @@ function host() {
     fs.chmodSync(path.join(dir, f), 0o666);
   }
   const env = { HOME: path.join(dir, 'home'), WORKSTATION_MANAGED_ROOT: path.join(dir, 'root'), XDG_DATA_HOME: path.join(dir, 'data') };
-  const fw = firewall(env, process.platform);
+  const fw = firewall(env, process.platform, path.join(dir, 'session'));
   const stage = stageDir(env, 'mhw-fwc-' + process.pid);
   assert.equal(stageManaged(fw, stage), '');
   cleanups.push(() => unstage(stage));
   const tag = 'mhw-fwc-' + process.pid + '-' + path.basename(dir).slice(-6).toLowerCase();
-  const volumes = { claude: tag + '-claude', codex: tag + '-codex' };
+  const volumes = { claude: tag + '-claude', codex: tag + '-codex', kiro: tag + '-kiro', gh: tag + '-gh' };
   cleanups.push(() => Object.values(volumes).forEach((v) => rt(['volume', 'rm', '-f', v])));
   const base = ['run', '--rm', ...adapterFor(RUNTIME).mountUserArgs, ...mountArgs(fw, stage, volumes), IMAGE];
   return { dir, fw, files, base };
@@ -80,8 +84,10 @@ function host() {
 
 test('read-only: a write to every mounted layer fails inside the container; the host file is unchanged', { skip: SKIP }, () => {
   const h = host();
-  assert.equal(h.fw.layers.length, 12, h.fw.gaps.join('\n'));
-  const targets = h.fw.layers.map((l) => (l.how === 'copy' ? POLICY_IN + '/' + l.harness + l.target.slice(('/home/node/.' + l.harness).length) : l.target));
+  assert.equal(h.fw.layers.length, 15, h.fw.gaps.join('\n'));
+  // The installed check is mounted as a directory: a write into it must fail as well.
+  const targets = h.fw.layers.map((l) => (l.how === 'copy' ? POLICY_IN + '/' + l.harness + l.target.slice(('/home/node/.' + l.harness).length)
+    : l.target === OUTBOUND_IN.check ? l.target + '/package.json' : l.target));
   const probe = 'for p; do if (echo tampered >> "$p") 2>/tmp/e; then echo "WROTE $p"; else echo "REFUSED $p: $(cat /tmp/e)"; fi; done';
   const r = rt([...h.base, 'sh', '-c', probe, 'probe', ...targets]);
   assert.equal(r.code, 0, r.err);

@@ -705,5 +705,16 @@
     "head": "^dir [0-7]{3}$",
     "replace": "<absent>",
     "why": "#620 (ADR-0067): these two cases run stand-in installers that write nothing in HOME, so the base left no ~/.local; the head's mhw install itself records the session mode in <data dir>/local-overlay/session.local.json, which creates the data directory's parents. Read as absent on the head side in these two cases only; the record itself is the #620 entry above."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "file home/.local/share/personal-multi-harness-workstation-configuration/session/pre-push.js"
+    ],
+    "head": "^(file|dir) [0-7]{3}$",
+    "replace": "<absent>",
+    "why": "#622 (ADR-0067, 2026-12-12 amendment): mhw install-user places the pre-push adapter beside the session launcher, which the transcripts' installer did not write: read as absent on the head side. Its content is held by test/session/install-session.test.js and its behaviour by test/session/pre-push.test.js."
   }
 ]

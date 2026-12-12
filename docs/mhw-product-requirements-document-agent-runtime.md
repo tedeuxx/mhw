@@ -124,6 +124,9 @@ the rest must be ephemeral inside the container; that is one of the advantages."
   storage is *documented* by the vendor; that the container cannot read it is *assumed* from how the
   two operating systems work; neither is *measured* here. The consequence is that Claude Code logs in
   once inside the container, and that login lives in its mapped volume.
+- Built in [#622](https://github.com/tedeuxx/mhw/issues/622): the volumes, each credential store and its
+  evidence level, the clone and the push route are in the 2026-12-12 amendment of
+  [ADR-0067](adr/0067-container-session-mode-install-time-default-and-runtime-adapters.md).
 
 ### 4.4 The firewall inside the container
 
@@ -165,8 +168,11 @@ The owner chose **open egress, as on the host today**.
   inside it can send anything it can read to any address, exactly as a host session can. The container
   isolates the host's files from the session; it does not isolate the internet from the session's
   content.
-- The content controls stay what they are on the host: the paste cleaning (where it applies) and the
-  outbound scan (`mhw scan`) before every push and pull request.
+- The content controls stay what they are on the host: ~~the paste cleaning (where it applies) and the
+  outbound scan (`mhw scan`) before every push and pull request.~~ *(Amended 2026-12-12,
+  [#622](https://github.com/tedeuxx/mhw/issues/622): the paste wrapper and `mhw scan` left the workstation in
+  #590 and #600.)* the ones the installed baseline carries: the firewall layers Runtime 2/5 places, and the
+  installed fixed-pattern check, which runs before `git push` inside the container as git's pre-push hook.
 
 ### 4.6 Layer view
 
