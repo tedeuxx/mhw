@@ -383,5 +383,26 @@
     "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/session/(launcher\\.js|runtime\\.js|Containerfile)$",
     "whenBaseLacks": "docs/adr/0069-firewall-layers-in-the-container-read-only-mount-and-a-copy-at-each-start.md",
     "why": "#621 (ADR-0069): the session launcher places the firewall layers in a container session, the Podman adapter maps the host user, and the container definition makes the firewall's places node's, so the three installed files differ in content; compared by kind and mode only until the base holds the record. test/session/firewall.test.js holds the placement."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "stdout",
+    "pattern": "file\\(s\\) to write \\(no password needed\\)$",
+    "whenBaseLacks": "src/session/pre-push.js",
+    "why": "#622 (ADR-0067, 2026-12-12 amendment): the install plan counts the files it writes, which grows by one, the pre-push adapter installed beside the session launcher; the line is left out on both sides while the base lacks it, and every other line is compared."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree-drop",
+    "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/session/pre-push\\.js$",
+    "whenBaseLacks": "src/session/pre-push.js",
+    "why": "#622 (ADR-0067, 2026-12-12 amendment): the head installs the pre-push adapter beside the session launcher, which a base without src/session/pre-push.js does not write. Left out on both sides until the base holds it; test/session/install-session.test.js holds the installed file and test/session/pre-push.test.js its behaviour."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/session/(launcher\\.js|Containerfile)$",
+    "whenBaseLacks": "src/session/pre-push.js",
+    "why": "#622 (ADR-0067, 2026-12-12 amendment): the session launcher mounts the login volumes, clones the repository and places the outbound check, and the container definition adds gh, so the two installed files differ in content; compared by kind and mode only until the base holds the adapter. test/session/launcher.test.js and test/session/login-clone-container.test.js hold the behaviour."
   }
 ]

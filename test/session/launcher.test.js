@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { main, parseArgs, IMAGE, MAX_AGE_MS, COPY_COST, START } from '../../src/session/launcher.js';
+import { main, parseArgs, cloneUrl, IMAGE, MAX_AGE_MS, COPY_COST, START, EGRESS, LOGIN_VOLUMES, LOGIN_TARGETS, OUTBOUND_IN, CLEARED, CLAUDE_JSON,
+  PROJECT_KEYS } from '../../src/session/launcher.js';
 import { adapterFor, parseCreated, UnsupportedRuntime, SHARED, ADAPTERS } from '../../src/session/runtime.js';
 import { validRecord, readRecord, recordDir, fromEnv, SESSION_FILE } from '../../src/session/record.js';
 
@@ -102,10 +103,11 @@ test('the default mode is the record\'s; --mode overrides it; with no record it 
   record(b.dir, { session_mode: 'container', container_runtime: 'podman' });
   const c = stub({ created: podmanTime(NOW - DAY) });
   s = sink();
-  assert.equal(main(['--issue=620'], b.env, { exec: c.exec, io: s.io, platform: 'linux', now: () => NOW, tty: false }), 0, s.err);
+  assert.equal(main(['--issue=620'], b.env, { exec: c.exec, io: s.io, platform: 'linux', now: () => NOW, tty: false, here: b.dir, origin: () => '' }), 0, s.err);
   const run = c.calls.find((x) => x.args[0] === 'run');
   assert.deepEqual(run?.args, ['run', '--rm', '-i', '--name', 'mhw-session-620', '--userns=keep-id:uid=1000,gid=1000', '-e', 'MHW_ISSUE=620',
-    '-v', 'mhw-login-claude:/home/node/.claude', '-v', 'mhw-login-codex:/home/node/.codex', IMAGE, 'sh', '-c', START, 'mhw-start', 'claude']);
+    '-e', 'CLAUDE_CONFIG_DIR=/home/node/.claude', '-v', 'mhw-login-claude:/home/node/.claude', '-v', 'mhw-login-codex:/home/node/.codex',
+    '-v', 'mhw-login-kiro:/home/node/.local/share/kiro-cli', '-v', 'mhw-login-gh:/home/node/.config/gh', IMAGE, 'sh', '-c', START, 'mhw-start', 'claude']);
   assert.equal(run?.bin, path.join(b.dir, 'bin', 'podman'));
   assert.ok(s.err.includes(COPY_COST), 'container mode states what the copy at start costs');
   assert.match(s.err, /^GAP {5}claude managed layer: .* is not on this host/m);
@@ -117,7 +119,7 @@ test('the default mode is the record\'s; --mode overrides it; with no record it 
   // ...and --mode=container overrides a host default.
   record(b.dir, { session_mode: 'host', container_runtime: 'podman' });
   const c2 = stub({ created: podmanTime(NOW) });
-  assert.equal(main(['--mode=container', '--harness=kiro'], b.env, { exec: c2.exec, io: sink().io, platform: 'linux', now: () => NOW, tty: false }), 0);
+  assert.equal(main(['--mode=container', '--harness=kiro'], b.env, { exec: c2.exec, io: sink().io, platform: 'linux', now: () => NOW, tty: false, origin: () => '' }), 0);
   assert.deepEqual(c2.calls.at(-1)?.args.slice(-6), [IMAGE, 'sh', '-c', START, 'mhw-start', 'kiro-cli']);
 });
 
@@ -209,4 +211,88 @@ test('--stop --issue=N stops that issue\'s container and builds nothing', { skip
   const st = stub({ created: null });
   assert.equal(main(['--stop', '--issue=7', '--runtime=podman'], b.env, { exec: st.exec, io: sink().io, platform: 'linux' }), 0);
   assert.deepEqual(st.calls.map((x) => x.args), [['stop', 'mhw-session-7']]);
+});
+
+test('the login volumes: one per agent harness and one for gh, each on its Linux login directory, and nothing else of the home', { skip: !POSIX && 'POSIX paths' }, () => {
+  assert.deepEqual(LOGIN_VOLUMES, { claude: 'mhw-login-claude', codex: 'mhw-login-codex', kiro: 'mhw-login-kiro', gh: 'mhw-login-gh' });
+  assert.deepEqual(Object.keys(LOGIN_TARGETS), Object.keys(LOGIN_VOLUMES));
+  const b = box(['podman']);
+  record(b.dir, { session_mode: 'container', container_runtime: 'podman' });
+  const st = stub({ created: podmanTime(NOW) });
+  const s = sink();
+  assert.equal(main(['--issue=622'], b.env, { exec: st.exec, io: s.io, platform: 'linux', now: () => NOW, tty: false, here: b.dir, origin: () => '' }), 0, s.err);
+  const args = st.calls.find((x) => x.args[0] === 'run')?.args || [];
+  const mounts = args.flatMap((a, i) => (args[i - 1] === '-v' ? [a] : []));
+  // An empty host: no firewall layer, so the mounts are the four login volumes, each a name, never a host path.
+  assert.deepEqual(mounts, Object.entries(LOGIN_VOLUMES).map(([h, v]) => v + ':' + LOGIN_TARGETS[h]));
+  assert.ok(!args.some((a) => /^--network|^--net=/.test(a)), 'no network argument: the runtime default, open egress');
+  for (const [h, v] of Object.entries(LOGIN_VOLUMES)) assert.ok(s.err.includes('LOGIN   ' + h + ': volume ' + v + ' at ' + LOGIN_TARGETS[h]), h);
+  assert.ok(s.err.includes(EGRESS) && /does not guard against exfiltration/.test(EGRESS), 'open egress is stated before the session starts');
+  assert.match(s.err, /^GAP {5}no repository to clone/m);
+  assert.match(s.err, /^GAP {5}outbound fixed-pattern check: .* a git push from the container is refused$/m);
+});
+
+test('the clone: --repo, else the origin here, goes in as MHW_REPO; a GitHub SSH address is cloned over HTTPS', { skip: !POSIX && 'POSIX paths' }, () => {
+  assert.equal(cloneUrl('git@github.com:tedeuxx/mhw.git'), 'https://github.com/tedeuxx/mhw.git');
+  assert.equal(cloneUrl('ssh://git@github.com/tedeuxx/mhw.git'), 'https://github.com/tedeuxx/mhw.git');
+  assert.equal(cloneUrl('https://github.com/tedeuxx/mhw.git'), 'https://github.com/tedeuxx/mhw.git');
+  for (const bad of ['', '--upload-pack=x', 'a b', 'x\ny']) assert.equal(cloneUrl(bad), '', JSON.stringify(bad));
+  assert.ok('err' in parseArgs(['--repo=--upload-pack=touch']));
+  // A3: the userinfo of a URL (a synthetic user and password) is dropped before it is printed or passed in.
+  const secret = 'pw' + 'Q'.repeat(12);
+  assert.equal(cloneUrl('https://someone:' + secret + '@example.invalid/o/r.git'), 'https://example.invalid/o/r.git');
+  assert.equal(cloneUrl('https://' + secret + '@github.com/o/r.git'), 'https://github.com/o/r.git');
+  const atInPath = 'https://example.invalid/o/r' + String.fromCharCode(64) + 'v1.git'; // built at run time: no address-shaped literal
+  assert.equal(cloneUrl(atInPath), atInPath, 'an @ in the path is kept');
+  const b = box(['podman']);
+  record(b.dir, { session_mode: 'container', container_runtime: 'podman' });
+  const run = (/** @type {string[]} */ argv, /** @type {string} */ origin) => {
+    const st = stub({ created: podmanTime(NOW) });
+    const s = sink();
+    assert.equal(main(argv, b.env, { exec: st.exec, io: s.io, platform: 'linux', now: () => NOW, tty: false, here: b.dir, origin: () => origin }), 0, s.err);
+    return { args: st.calls.find((x) => x.args[0] === 'run')?.args || [], err: s.err };
+  };
+  const given = run(['--repo=https://example.invalid/r.git'], 'git@github.com:o/other.git');
+  assert.ok(given.args.includes('MHW_REPO=https://example.invalid/r.git'));
+  assert.match(given.err, /^CLONE {3}https:\/\/example\.invalid\/r\.git fresh into \/home\/node\/work inside the container/m);
+  const origin = run([], 'git@github.com:o/r.git');
+  assert.ok(origin.args.includes('MHW_REPO=https://github.com/o/r.git'));
+  const withUser = run([], 'https://someone:' + secret + '@example.invalid/o/r.git');
+  assert.ok(withUser.args.includes('MHW_REPO=https://example.invalid/o/r.git'));
+  assert.ok(!(withUser.args.join(' ') + withUser.err).includes(secret), 'the password is neither printed nor passed in');
+  // The clone is in the container's own layer: no mount lands on the work directory or above it.
+  assert.ok(!origin.args.some((a, i) => origin.args[i - 1] === '-v' && /:\/home\/node(?:\/work)?(?::|$)/.test(a)));
+});
+
+test('the outbound check: placed read-only when mhw install placed it, and the start points git at it before any push', { skip: !POSIX && 'POSIX paths' }, () => {
+  const b = box(['podman']);
+  record(b.dir, { session_mode: 'container', container_runtime: 'podman' });
+  const data = path.join(b.dir, 'data', 'personal-multi-harness-workstation-configuration');
+  fs.mkdirSync(path.join(data, 'pattern-check'), { recursive: true });
+  fs.writeFileSync(path.join(data, 'clipboard.conf'), '');
+  fs.writeFileSync(path.join(b.dir, 'pre-push.js'), '');
+  const st = stub({ created: podmanTime(NOW) });
+  const s = sink();
+  assert.equal(main(['--repo=https://example.invalid/r.git'], b.env, { exec: st.exec, io: s.io, platform: 'linux', now: () => NOW, tty: false, here: b.dir }), 0, s.err);
+  const args = st.calls.find((x) => x.args[0] === 'run')?.args || [];
+  for (const [host, target] of [[path.join(data, 'pattern-check'), OUTBOUND_IN.check], [path.join(data, 'clipboard.conf'), OUTBOUND_IN.conf],
+    [path.join(b.dir, 'pre-push.js'), OUTBOUND_IN.prePush]]) assert.ok(args.includes(host + ':' + target + ':ro'), target);
+  assert.doesNotMatch(s.err, /^GAP {5}outbound/m);
+  // The start: git's hooks path is the pre-push hook running the adapter, written before the clone and the session.
+  const hook = START.indexOf('core.hooksPath /home/node/.mhw/git-hooks');
+  assert.ok(hook > 0 && START.includes('node ' + OUTBOUND_IN.prePush + ' "$@"'), 'the pre-push hook runs the adapter');
+  assert.ok(hook < START.indexOf('git clone') && START.indexOf('git clone') < START.indexOf('exec "$@"'));
+  assert.ok(START.includes("credential.https://github.com.helper '!gh auth git-credential'"));
+});
+
+test('the start visits every login volume CLEARED names, and strips the per-project grants from Claude Code\'s .claude.json', () => {
+  // A1: the loop over the volumes names every harness CLEARED lists, gh included.
+  const loop = /for h in ([a-z ]+); do case/.exec(START);
+  assert.ok(loop, 'the start loops over the login volumes');
+  assert.deepEqual(loop[1].trim().split(/\s+/).sort(), Object.keys(CLEARED).sort());
+  // A2: the strip runs on the volume's .claude.json, after the copy and before the clone and the session.
+  const strip = START.indexOf(CLAUDE_JSON + ';');
+  assert.ok(strip > START.indexOf('cp -Rf') && strip < START.indexOf('git clone'), 'the strip sits between the copy and the clone');
+  for (const k of PROJECT_KEYS) assert.ok(START.includes('"' + k + '"'), k);
+  assert.deepEqual([...PROJECT_KEYS], ['mcpServers', 'allowedTools', 'hasTrustDialogAccepted']);
 });

@@ -49,7 +49,7 @@ export const PATTERN_FILES = Object.freeze(['src/hooks/pattern-check.js', 'src/l
  */
 export const SESSION_FILES = Object.freeze([
   ['src/session/launcher.js', 'launcher.js'], ['src/session/record.js', 'record.js'], ['src/session/runtime.js', 'runtime.js'],
-  ['global/container/Containerfile', 'Containerfile'],
+  ['src/session/pre-push.js', 'pre-push.js'], ['global/container/Containerfile', 'Containerfile'],
 ]);
 
 export const USAGE = `Render the global brief to each harness, install the user-level deny floor (Kiro's too, ADR-0036), and
@@ -914,11 +914,11 @@ export function uninstallUser(ctx) {
     if (rmdir(p.patternDir + d) && d === '') say(ctx, 'REMOVED ' + p.patternDir + ' (empty)');
   }
   // #621 (ADR-0069): a stage a killed container session left behind holds only copies of the managed layer. The
-  // login volumes (mhw-login-claude, mhw-login-codex) are the container runtime's, not files here: they are left.
+  // login volumes (mhw-login-claude, -codex, -kiro and -gh, #622) are the container runtime's, not files here: they are left.
   const stages = p.sessionDir + '/firewall';
   if (isDir(stages) && !isLink(stages)) {
     fs.rmSync(stages, { recursive: true, force: true });
-    say(ctx, 'REMOVED ' + stages + ' (container session stages; the login volumes mhw-login-claude and mhw-login-codex are left)');
+    say(ctx, 'REMOVED ' + stages + ' (container session stages; the login volumes mhw-login-claude, mhw-login-codex, mhw-login-kiro and mhw-login-gh are left)');
   }
   if (rmdir(p.sessionDir)) say(ctx, 'REMOVED ' + p.sessionDir + ' (empty)');
   if (rmdir(ctx.dataDir)) say(ctx, 'REMOVED ' + ctx.dataDir + ' (empty)');

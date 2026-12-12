@@ -12,6 +12,8 @@
 //   --harness=claude|codex|kiro   the agent harness to start (default claude); ARGS after -- go to it
 //   --issue=N               the issue this session works on: the container is named mhw-session-N, and a second
 //                           session on the same issue is refused while the first runs; MHW_ISSUE=N inside
+//   --repo=URL              the repository cloned fresh inside the container (container mode); default: the origin of
+//                           the repository in this directory. A GitHub SSH address is cloned over HTTPS, with gh
 //   --stop --issue=N        stop the container of that issue's session (container mode)
 //   --smoke                 build the image when it is missing or stale, then run each agent harness's --version
 //                           in it; exit 1 when one fails
@@ -31,8 +33,13 @@
 // read-only at /opt/mhw/policy and copied into the login volume at each start; that copy is writable while the
 // container runs. Kiro's user layer is mounted read-only file by file. A layer that is not placed is printed as
 // a GAP line; the launcher prints the placement before it starts a session.
-// NOT YET IN CONTAINER MODE (later slices of #79): the hooks (their commands name host paths), Kiro's login
-// volume and the fresh clone (4.3).
+// The login volumes and the clone (#622; section 4.3): one named volume per agent harness and one for gh
+// (LOGIN_VOLUMES), each on the directory that agent harness keeps its login in on Linux; nothing else from the
+// owner's home is mounted but the firewall's read-only layers. The repository is cloned fresh into /home/node/work
+// inside the container, so it goes with the container, and work leaves only by git push. Before a push, git's own
+// pre-push hook runs the installed fixed-pattern check, mounted read-only; it fails closed. Egress is open: the
+// container uses the runtime's default network and does not guard against exfiltration (section 4.5).
+// NOT IN CONTAINER MODE: the agent harnesses' own hooks (their commands name host paths).
 // Exit codes: the session's own, else 0 ok · 1 a runtime step failed · 2 usage, record or runtime refused.
 // node: modules only; it imports only the two files installed beside it.
 import fs from 'node:fs';
@@ -50,13 +57,14 @@ export const HARNESSES = Object.freeze({ claude: 'claude', codex: 'codex', kiro:
 export const COPY_COST = 'WARN    the policy copied into ~/.claude and ~/.codex is writable while the container runs: an agent inside '
   + 'can change it, or add settings, rules, hooks, agents or skills, for that container\'s life. The next start removes '
   + 'those paths from the login volume and copies the host policy again (ADR-0069); the login, the history and Claude '
-  + 'Code\'s memory persist. The hooks do not run inside the container, and Kiro CLI logs in again at each start.';
+  + 'Code\'s memory persist, and so does Claude Code\'s .claude.json, less each project\'s grants (#622). The agent harnesses\' hooks do not '
+  + 'run inside the container: only a git push is checked there, not what gh sends.';
 
 /** @typedef {Record<string, string | undefined>} Env */
 /** @typedef {{ out: (s: string) => void, err: (s: string) => void }} Io */
 /** @typedef {(bin: string, args: string[], o: { capture: boolean }) => { code: number, out: string }} Exec */
 /**
- * @typedef {{ mode?: string, runtime?: string, harness: string, issue?: string, stop: boolean, smoke: boolean,
+ * @typedef {{ mode?: string, runtime?: string, harness: string, issue?: string, repo?: string, stop: boolean, smoke: boolean,
  *   dryRun: boolean, help: boolean, rest: string[] }} Args
  */
 
@@ -84,6 +92,10 @@ export function parseArgs(argv) {
     } else if (key === '--issue' && value !== undefined) {
       if (!/^[1-9][0-9]{0,8}$/.test(value)) return { err: '--issue takes an issue number' };
       a.issue = value;
+    } else if (key === '--repo' && value !== undefined) {
+      const url = cloneUrl(value);
+      if (!url) return { err: '--repo takes a repository URL' };
+      a.repo = url;
     } else if (arg === '--stop') a.stop = true;
     else if (arg === '--smoke') a.smoke = true;
     else if (arg === '--dry-run') a.dryRun = true;
@@ -100,6 +112,29 @@ export function containerfileOf(here) {
   return fs.existsSync(beside) ? beside : path.resolve(here, '..', '..', 'global', 'container', 'Containerfile');
 }
 
+/**
+ * The URL a clone inside the container uses, or '' when the text is not one: no control character, no leading
+ * dash. A GitHub SSH address becomes its HTTPS form, because no SSH key is in the container and gh is git's
+ * credential helper there. Any userinfo of a URL (user:password@) is dropped, so a credential an origin carries is
+ * neither printed nor passed into the container (#622, A3).
+ * @param {string} text
+ */
+export function cloneUrl(text) {
+  const t = text.trim();
+  if (!t || t.startsWith('-') || /[\u0000-\u001f\u007f\s]/.test(t)) return '';
+  const ssh = /^(?:ssh:\/\/)?git@github\.com[:/](.+)$/.exec(t);
+  if (ssh) return 'https://github.com/' + ssh[1];
+  return t.replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/?#]*@/i, '$1');
+}
+
+/** The origin of the repository in this directory, or '': git is run by its absolute path on PATH, never by name. @param {string} cwd */
+const realOrigin = (cwd) => {
+  const git = onPath('git', process.env);
+  if (!git) return '';
+  const r = spawnSync(git, ['-C', cwd, 'remote', 'get-url', 'origin'], { stdio: ['ignore', 'pipe', 'ignore'], encoding: 'utf8', timeout: 10000 });
+  return r.status === 0 ? String(r.stdout || '').trim() : '';
+};
+
 /** @type {Exec} */
 const realExec = (bin, args, o) => {
   const r = spawnSync(bin, args, { stdio: o.capture ? ['ignore', 'pipe', 'pipe'] : 'inherit', encoding: 'utf8' });
@@ -109,7 +144,8 @@ const realExec = (bin, args, o) => {
 
 /**
  * @param {string[]} argv @param {Env} env
- * @param {{ exec?: Exec, now?: () => number, platform?: string, io?: Io, here?: string, tty?: boolean }} [d] tests only
+ * @param {{ exec?: Exec, now?: () => number, platform?: string, io?: Io, here?: string, tty?: boolean,
+ *   origin?: (cwd: string) => string }} [d] tests only
  * @returns {number}
  */
 export function main(argv, env, d = {}) {
@@ -200,11 +236,16 @@ export function main(argv, env, d = {}) {
       return 1;
     }
   }
-  const fw = firewall(env, d.platform || process.platform);
+  const fw = firewall(env, d.platform || process.platform, here);
   for (const l of fw.layers) io.err('FIREWALL ' + l.harness + ' ' + l.layer + ': ' + (l.how === 'ro' ? 'read-only at ' : 'copied at start to ')
     + l.target + ' (' + l.evidence + ')\n');
   for (const g of fw.gaps) io.err('GAP     ' + g + '\n');
   io.err(COPY_COST + '\n');
+  for (const [harness, volume] of Object.entries(LOGIN_VOLUMES)) io.err('LOGIN   ' + harness + ': volume ' + volume + ' at ' + LOGIN_TARGETS[harness] + '\n');
+  const repo = a.repo || cloneUrl((d.origin || realOrigin)(process.cwd()));
+  if (repo) io.err('CLONE   ' + repo + ' fresh into ' + WORK + ' inside the container: it goes with the container, and work leaves only by git push\n');
+  else io.err('GAP     no repository to clone (pass --repo=URL, or start from a clone whose origin is set): the session starts in an empty ' + WORK + '\n');
+  io.err(EGRESS + '\n');
   const stage = stageDir(env, container);
   if (!a.dryRun) {
     const staged = stageManaged(fw, stage);
@@ -215,8 +256,7 @@ export function main(argv, env, d = {}) {
     }
   }
   const tty = d.tty ?? Boolean(process.stdin.isTTY && process.stdout.isTTY);
-  const args = ['run', '--rm', '-i', ...(tty ? ['-t'] : []), '--name', container, ...adapter.mountUserArgs,
-    ...(a.issue ? ['-e', 'MHW_ISSUE=' + a.issue] : []), ...mountArgs(fw, stage), IMAGE, ...startCommand([command, ...a.rest])];
+  const args = sessionArgs({ container, adapter, issue: a.issue, repo, fw, stage, tty, command: [command, ...a.rest] });
   try {
     return rt(args, false).code;
   } finally {
@@ -230,12 +270,34 @@ export function main(argv, env, d = {}) {
 export const C_HOME = '/home/node';
 /** The read-only mount of the policy that is copied at start, one directory per agent harness. */
 export const POLICY_IN = '/opt/mhw/policy';
-/** The login volume of each agent harness whose policy and login share a directory (Runtime 3/5 builds on it). */
-export const LOGIN_VOLUMES = Object.freeze({ claude: 'mhw-login-claude', codex: 'mhw-login-codex' });
+/**
+ * The login volumes (#622; section 4.3): one named volume per agent harness and one for gh, so a fresh container
+ * does not ask for a new login. Claude Code's and Codex's are the ones Runtime 2/5 copies the policy into.
+ */
+export const LOGIN_VOLUMES = Object.freeze({ claude: 'mhw-login-claude', codex: 'mhw-login-codex', kiro: 'mhw-login-kiro', gh: 'mhw-login-gh' });
+/**
+ * Where each login volume is mounted: the directory that agent harness keeps its login in on Linux. Claude Code:
+ * .credentials.json (documented), and with CLAUDE_CONFIG_DIR set to it, .claude.json, which it writes in the home
+ * otherwise (measured in the image). Codex: auth.json (documented). Kiro CLI: the auth_kv table of data.sqlite3
+ * (read from the image: the table, and the key name in the binary). gh 2.23: hosts.yml, in plain text, as the
+ * container has no keyring (documented).
+ * @type {Readonly<Record<string, string>>}
+ */
+export const LOGIN_TARGETS = Object.freeze({ claude: C_HOME + '/.claude', codex: C_HOME + '/.codex', kiro: C_HOME + '/.local/share/kiro-cli',
+  gh: C_HOME + '/.config/gh' });
+/** Where the repository is cloned inside the container: in its own writable layer, never a mount. */
+export const WORK = C_HOME + '/work';
+/** git's hooks directory inside the container, written at each start (core.hooksPath). */
+export const GIT_HOOKS = C_HOME + '/.mhw/git-hooks';
+/** The outbound check's places inside the container: the installed fixed-pattern check, its settings, the adapter. */
+export const OUTBOUND_IN = Object.freeze({ check: '/opt/mhw/pattern-check', conf: '/opt/mhw/pattern-check.conf', prePush: '/opt/mhw/pre-push.js' });
+export const EGRESS = 'EGRESS  open: the container uses the runtime\'s default network, as a host session does; it does not guard against '
+  + 'exfiltration. The content controls are the installed ones: the firewall layers above, and the outbound check before a git push';
 const DROPIN = '50-personal-multi-harness-workstation-configuration.json';
-/** The hooks are not placed: their commands name host paths and a host interpreter. */
-export const HOOK_GAP = 'the hooks (the prompt hook and the fixed-pattern check): their commands name host paths, so they do not run '
-  + 'inside the container';
+/** The agent harnesses' hooks are not placed: their commands name host paths and a host interpreter. */
+export const HOOK_GAP = 'the agent harnesses\' hooks (the prompt hook and the fixed-pattern check): their commands name host paths, so they '
+  + 'do not run inside the container. Only a git push is checked there, by git\'s pre-push hook when it is placed; a command\'s text, and '
+  + 'what gh sends (gh pr create or gh issue create, a title, a body or --body-file), are not checked, and gh is logged in there';
 
 /**
  * @typedef {{ harness: string, layer: string, host: string, target: string, how: 'ro' | 'copy', evidence: string,
@@ -246,15 +308,20 @@ export const HOOK_GAP = 'the hooks (the prompt hook and the fixed-pattern check)
  * The placement table (ADR-0069): each layer mhw renders on the host, where it lands in the container and how. A
  * layer whose host file is absent, or whose path a mount cannot carry, is a gap. It reads whether a file exists,
  * never its content. WORKSTATION_MANAGED_ROOT prefixes the managed paths, as it does for mhw status (tests).
- * @param {Env} env @param {string} platform
+ * The outbound check (#622) is the fixed-pattern check mhw install placed under the data directory, its
+ * settings, and the pre-push adapter installed beside this file; without the check or the adapter, a push from
+ * the container is refused (the adapter fails closed), and the gap says so.
+ * @param {Env} env @param {string} platform @param {string} [here] the launcher's directory
  * @returns {{ layers: Layer[], gaps: string[] }}
  */
-export function firewall(env, platform) {
+export function firewall(env, platform, here = HERE) {
   const root = env.WORKSTATION_MANAGED_ROOT || '';
   const home = env.HOME || '';
   const codexHome = env.CODEX_HOME || path.join(home, '.codex');
   const darwin = platform === 'darwin';
   const lib = root + '/Library/Application Support';
+  const rec = recordDir(env);
+  const data = rec ? path.dirname(rec) : '';
   /** @type {Array<[string, string, string, string, 'ro' | 'copy', string]>} harness, layer, host, target, how, evidence */
   const want = [
     ['claude', 'managed layer', darwin ? lib + '/ClaudeCode/managed-settings.d/' + DROPIN : root + '/etc/claude-code/managed-settings.d/' + DROPIN,
@@ -275,6 +342,9 @@ export function firewall(env, platform) {
     ['kiro', 'allow agent', path.join(home, '.kiro', 'agents', 'workstation.json'), C_HOME + '/.kiro/agents/workstation.json', 'ro', 'documented'],
     ['kiro', 'global brief', path.join(home, '.kiro', 'steering', 'workstation-global-brief.md'),
       C_HOME + '/.kiro/steering/workstation-global-brief.md', 'ro', 'documented'],
+    ['outbound', 'fixed-pattern check', data && path.join(data, 'pattern-check'), OUTBOUND_IN.check, 'ro', 'written and tested; run by git\'s pre-push hook'],
+    ['outbound', 'check settings', data && path.join(data, 'clipboard.conf'), OUTBOUND_IN.conf, 'ro', 'written and tested'],
+    ['outbound', 'pre-push adapter', path.join(here, 'pre-push.js'), OUTBOUND_IN.prePush, 'ro', 'written and tested'],
   ];
   /** @type {Layer[]} */
   const layers = [];
@@ -282,13 +352,24 @@ export function firewall(env, platform) {
   const gaps = [];
   for (const [harness, layer, host, target, how, evidence] of want) {
     const managed = layer === 'managed layer';
-    if (!managed && !home) gaps.push(harness + ' ' + layer + ': HOME is not set, so ' + target + ' is not placed');
-    else if (!isFile(host)) gaps.push(harness + ' ' + layer + ': ' + host + ' is not on this host, so ' + target + ' is not placed');
+    const dir = target === OUTBOUND_IN.check;
+    const refused = harness === 'outbound' && layer !== 'check settings' ? ', and a git push from the container is refused' : '';
+    if (!managed && !home) gaps.push(harness + ' ' + layer + ': HOME is not set, so ' + target + ' is not placed' + refused);
+    else if (!host || !(dir ? isDir(host) : isFile(host))) gaps.push(harness + ' ' + layer + ': ' + (host || 'the data directory') + ' is not on this host, so ' + target + ' is not placed' + refused);
     else if (/[:,]/.test(host)) gaps.push(harness + ' ' + layer + ': ' + host + ' holds a colon or a comma, which a mount cannot carry');
     else layers.push({ harness, layer, host, target, how, evidence, ...(darwin && managed ? { stage: path.join(harness, path.basename(host)) } : {}) });
   }
   gaps.push(HOOK_GAP);
   return { layers, gaps };
+}
+
+/** @param {string} p */
+function isDir(p) {
+  try {
+    return fs.statSync(p).isDirectory();
+  } catch {
+    return false;
+  }
 }
 
 /** @param {string} p */
@@ -340,7 +421,7 @@ export function unstage(stage) {
 
 /**
  * The runtime's -v arguments: every layer read-only (a staged one from its stage, a copied one under
- * /opt/mhw/policy), then the login volume of each agent harness whose policy is copied.
+ * /opt/mhw/policy), then each login volume on its LOGIN_TARGETS directory.
  * @param {{ layers: Layer[] }} fw @param {string} stage
  * @param {Readonly<Record<string, string>>} [volumes] the login volumes (a test passes its own, never the real ones)
  */
@@ -352,8 +433,21 @@ export function mountArgs(fw, stage, volumes = LOGIN_VOLUMES) {
     const target = l.how === 'copy' ? POLICY_IN + '/' + l.harness + l.target.slice((C_HOME + '/.' + l.harness).length) : l.target;
     args.push('-v', source + ':' + target + ':ro');
   }
-  for (const [harness, volume] of Object.entries(volumes)) args.push('-v', volume + ':' + C_HOME + '/.' + harness);
+  for (const [harness, volume] of Object.entries(volumes)) args.push('-v', volume + ':' + LOGIN_TARGETS[harness]);
   return args;
+}
+
+/**
+ * The session's `run` arguments: removed when it ends, the runtime's user mapping, the issue, the repository to
+ * clone, Claude Code's configuration directory in its login volume, every mount, then the start command. No
+ * --network: the runtime's default, open egress (section 4.5).
+ * @param {{ container: string, adapter: { mountUserArgs: string[] }, issue?: string, repo?: string, fw: { layers: Layer[] },
+ *   stage: string, tty: boolean, command: string[], volumes?: Readonly<Record<string, string>> }} o
+ */
+export function sessionArgs(o) {
+  return ['run', '--rm', '-i', ...(o.tty ? ['-t'] : []), '--name', o.container, ...o.adapter.mountUserArgs,
+    ...(o.issue ? ['-e', 'MHW_ISSUE=' + o.issue] : []), ...(o.repo ? ['-e', 'MHW_REPO=' + o.repo] : []),
+    '-e', 'CLAUDE_CONFIG_DIR=' + LOGIN_TARGETS.claude, ...mountArgs(o.fw, o.stage, o.volumes), IMAGE, ...startCommand(o.command)];
 }
 
 /**
@@ -370,17 +464,49 @@ export const CLEARED = Object.freeze({
     'hooks', 'plugins', 'output-styles', 'rules']),
   codex: Object.freeze(['config.toml', 'managed_config.toml', 'workstation.config.toml', 'AGENTS.md', 'AGENTS.override.md',
     'hooks.json', 'rules', 'prompts', 'skills']),
+  // gh (#622): its configuration, which holds aliases (an alias can run a shell command); the login is hosts.yml.
+  gh: Object.freeze(['config.yml']),
 });
 
 /**
- * The container's command: in each agent harness's login volume, remove the paths CLEARED names, copy its policy
- * from its read-only mount, then run the session. A failed removal or copy stops the container before the agent
- * harness starts; cp -f replaces a copy an agent left read-only.
+ * At each start, remove from Claude Code's .claude.json (kept in its volume through CLAUDE_CONFIG_DIR) each project's
+ * mcpServers, allowedTools and hasTrustDialogAccepted, so what an agent granted under the one clone path does not
+ * reach the next repository; the login and everything else are kept (#622, A2). The file is never printed: a file
+ * that cannot be read as JSON stops the container with a fixed message (fail closed). Absent, nothing is done.
  */
-export const START = 'set -eu; for h in claude codex; do d=' + C_HOME + '/.$h; mkdir -p "$d"; case $h in '
-  + 'claude) l=\'' + CLEARED.claude.join(' ') + '\';; codex) l=\'' + CLEARED.codex.join(' ') + '\';; esac; '
-  + 'for p in $l; do rm -rf "$d/$p"; done; if [ -d ' + POLICY_IN + '/$h ]; then cp -Rf ' + POLICY_IN + '/$h/. "$d"/; fi; '
-  + 'done; exec "$@"';
+export const CLAUDE_JSON = LOGIN_TARGETS.claude + '/.claude.json';
+export const PROJECT_KEYS = Object.freeze(['mcpServers', 'allowedTools', 'hasTrustDialogAccepted']);
+const STRIP_JS = 'const fs=require("fs"),f=process.argv[1];if(!fs.existsSync(f))process.exit(0);let j;'
+  + 'try{j=JSON.parse(fs.readFileSync(f,"utf8"))}catch{console.error("mhw-start: "+f+" is not readable JSON; the session does not start");process.exit(1)}'
+  + 'const p=j&&typeof j==="object"&&j.projects;let n=0;if(p&&typeof p==="object")for(const e of Object.values(p))'
+  + 'if(e&&typeof e==="object")for(const k of ' + JSON.stringify(PROJECT_KEYS) + ')if(k in e){delete e[k];n++}'
+  + 'if(n){const t=f+".mhw-tmp";fs.writeFileSync(t,JSON.stringify(j,null,2),{mode:0o600});fs.renameSync(t,f)}';
+const NODE_CLEAN = '/usr/bin/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE node';
+
+/** The hook git runs before a push inside the container: the adapter, with node's injection variables cleared. */
+const PRE_PUSH = '#!/bin/sh\nexec ' + NODE_CLEAN + ' ' + OUTBOUND_IN.prePush
+  + ' "$@"\n';
+
+/**
+ * The container's command. In each login volume, remove the paths CLEARED names; for Claude Code and Codex, copy
+ * the policy from its read-only mount; remove the per-project grants from Claude Code's .claude.json (STRIP_JS). Then
+ * point git at the pre-push hook (the outbound check) and at gh as its
+ * GitHub credential helper, in the container's own ~/.gitconfig; clone MHW_REPO fresh into WORK, never asking on a
+ * terminal (a failed clone is said and the session still starts, so gh auth login can run); run the session in
+ * WORK. A failed removal or copy stops the container before the agent harness starts; cp -f replaces a copy an
+ * agent left read-only.
+ */
+export const START = 'set -eu; for h in claude codex gh; do case $h in '
+  + 'claude) d=' + LOGIN_TARGETS.claude + '; l=\'' + CLEARED.claude.join(' ') + '\';; codex) d=' + LOGIN_TARGETS.codex + '; l=\''
+  + CLEARED.codex.join(' ') + '\';; gh) d=' + LOGIN_TARGETS.gh + '; l=\'' + CLEARED.gh.join(' ') + '\';; esac; mkdir -p "$d"; '
+  + 'for p in $l; do rm -rf "$d/$p"; done; if [ -d ' + POLICY_IN + '/$h ]; then cp -Rf ' + POLICY_IN + '/$h/. "$d"/; fi; done; '
+  + NODE_CLEAN + ' -e \'' + STRIP_JS + '\' ' + CLAUDE_JSON + '; '
+  + 'mkdir -p ' + GIT_HOOKS + '; printf \'' + PRE_PUSH.replaceAll('%', '%%') + '\' > ' + GIT_HOOKS + '/pre-push; chmod 0555 ' + GIT_HOOKS + '/pre-push; '
+  + 'git config --global core.hooksPath ' + GIT_HOOKS + '; git config --global credential.https://github.com.helper \'\'; '
+  + 'git config --global --add credential.https://github.com.helper \'!gh auth git-credential\'; '
+  + 'if [ -n "${MHW_REPO:-}" ]; then GIT_TERMINAL_PROMPT=0 git clone -q -- "$MHW_REPO" ' + WORK + ' </dev/null '
+  + '|| echo "mhw-start: the clone of $MHW_REPO failed; log in with gh auth login, then clone it into ' + WORK + '" >&2; fi; '
+  + 'mkdir -p ' + WORK + '; cd ' + WORK + '; exec "$@"';
 
 /** The session's command behind the copy at start. @param {string[]} command */
 export const startCommand = (command) => ['sh', '-c', START, 'mhw-start', ...command];

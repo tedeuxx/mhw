@@ -92,6 +92,71 @@ check, a wrong SHA-256 failed the build, and the three harnesses printed `2.1.34
 `2.1.346 (Claude Code)`, `codex-cli 0.177.3` and `kiro-cli 3.10.2`, each exit 0. That run built the definition
 before its versions were pinned, so it measured the Docker adapter and the build, not these pins.
 
+### Amendment, 2026-12-12: which credentials enter the container, and how ([#622](https://github.com/tedeuxx/mhw/issues/622), Runtime 3/5)
+
+Defining the container mode includes what crosses into it from the owner's home. Section 4.3 of the requirements
+document settles it; this amendment records how the launcher carries it. Section 9 owes no separate record.
+
+**Credentials enter only as named volumes, one per agent harness and one for `gh`.** No host credential file and
+no keychain is mounted: a login is made once *inside* a container and kept in its volume, so a fresh container
+does not ask again. Nothing else from the owner's home is mounted but the firewall's read-only layers
+([ADR-0069](0069-firewall-layers-in-the-container-read-only-mount-and-a-copy-at-each-start.md)), and since this
+amendment the installed outbound check (below).
+
+| Volume | Mounted at | The credential store inside it, as each Linux build keeps it | Evidence |
+| --- | --- | --- | --- |
+| `mhw-login-claude` | `~/.claude` | `.credentials.json`. Claude Code on macOS keeps its login in the Keychain, which the container cannot read, so it logs in once inside the container | storage *documented*; the Keychain out of reach *assumed* (section 4.3) |
+| `mhw-login-claude` | `~/.claude` | `.claude.json` (account and onboarding state), with `CLAUDE_CONFIG_DIR=/home/node/.claude` | *measured* in the image (Claude Code 2.1.341): without the variable it is written to `~/.claude.json`, outside the volume; with it, inside |
+| `mhw-login-codex` | `~/.codex` | `auth.json` | *documented* |
+| `mhw-login-kiro` | `~/.local/share/kiro-cli` | the `auth_kv` table of `data.sqlite3` | *read from the image*: the table exists in the database Kiro CLI 3.10.2 creates, and the key name `kirocli:odic:token` is in its binary; a login is not measured. Its settings (`~/.kiro/settings/cli.json`) are written outside the volume (*measured*) |
+| `mhw-login-gh` | `~/.config/gh` | `hosts.yml`, the token in plain text: gh 2.23.0 (the base's Debian package, added to the image) has no keyring there | *documented* |
+
+**A login surviving a fresh container is not measured**: it needs the owner's own accounts. It is the owner check
+named on #622: log in once per agent harness and once for `gh`, start a second container, and confirm no login is
+asked.
+
+**ADR-0017 does not cover these files, and this record does not claim it.** ADR-0017 keeps credentials out of the
+plain-text configuration *mhw* writes. A credential file an agent harness or `gh` writes into its own volume is
+not mhw's configuration: mhw neither writes nor reads it, and the `gh` token in `hosts.yml` is in plain text.
+
+**What persists in a volume, beyond the login.** The start command clears the paths each harness reads policy
+from, as ADR-0069 lists, and for `gh` its `config.yml` (aliases, which can run a shell command). In Claude Code's
+`.claude.json` it removes each project's `mcpServers`, `allowedTools` and `hasTrustDialogAccepted`: every repository is
+cloned to the same path, so a grant an agent made for one would otherwise apply to the next. The rest of the file,
+the login included, is kept; a file that is not readable JSON stops the container before the agent harness starts,
+and the file is never printed (*measured*, Podman 5.7.1). The rest persists: session history, Claude Code's memory,
+Kiro CLI's conversations, and the user-scope MCP servers an agent may add to `.claude.json`. Those reach the next
+container; the user layer's `deniedMcpServers`, copied at each start, still applies to them. The Kiro volume has no
+cleared list: no Kiro CLI policy file was found in it.
+
+**The repository is cloned fresh, and work leaves only by `git push`.** The launcher passes the repository
+(`--repo=URL`, else the `origin` of the directory it runs in; a GitHub SSH address becomes HTTPS, because no SSH
+key is in the container; any `user:password@` of a URL is dropped before it is printed or passed) as `MHW_REPO`, and the start command clones it into `/home/node/work`, the container's own
+writable layer, never a mount. `--rm` and the launcher's `--stop` remove the container and the clone with it. `gh`
+is git's credential helper for `https://github.com`. A failed clone is printed and the session still starts, so
+`gh auth login` can run first; git never asks on a terminal during the clone.
+
+**Inside the container only a `git push` is checked.** The agent harnesses' own hooks do not run there (their
+commands name host paths, ADR-0069), so nothing checks a command's text, and nothing checks what `gh` sends: the
+title and body of `gh pr create` or `gh issue create`, a `--body-file`, a comment. On the host the fixed-pattern
+check covers those; in the container it does not, and this amendment puts a logged-in `gh` there. **That is a gap,
+not a control.** The one trigger left is git's native pre-push hook (`core.hooksPath`, written at each start). It runs a small adapter, `pre-push.js`, installed beside the
+launcher, which hands the commits the push sends to the fixed-pattern check `mhw install` placed
+(`<data dir>/pattern-check`, mounted read-only with its settings). It adds no check of its own, and it fails
+closed: a finding, a malformed ref line, or a check that is not placed or does not finish refuses the push.
+**It is a check placed, not a wall.** An agent inside the container can skip it: `git push --no-verify`; another
+`core.hooksPath`, global or in the clone's own configuration; rewriting the hook file, which lives in the
+container's writable home; or a `node` placed earlier on `PATH`, which the hook calls by name. The owner can also
+push from his own terminal on the host. The user deny floor, copied into Claude Code's and Codex's volumes at each
+start, refuses `git push --no-verify` and its listed spellings by prefix (ADR-0016); it reaches none of the other
+routes.
+
+**Open egress, stated.** The launcher passes no network argument: the container uses the runtime's default network,
+as a host session uses the host's (section 4.5). **The container does not guard against exfiltration.** A session
+can send anything it can read to any address. The content controls are the ones the installed baseline carries,
+placed by Runtime 2/5 and this amendment: the firewall layers, and the outbound check before `git push`, which
+covers neither a command's text nor what `gh` sends. The launcher prints this as an `EGRESS` line before every container session.
+
 ## Consequences
 
 - Good: a session can run in a container on either runtime, and the default is the owner's, recorded once.
@@ -103,7 +168,8 @@ before its versions were pinned, so it measured the Docker adapter and the build
   `WARN` line saying so before it starts a container; until then container mode is for trying the image,
   not for real work.~~ *(Amended by [ADR-0069](0069-firewall-layers-in-the-container-read-only-mount-and-a-copy-at-each-start.md),
   #621:)* the firewall layers now reach the container, read-only or copied at each start; the hooks do not run
-  inside it, and Kiro CLI logs in again at each start (its login volume is Runtime 3/5).
+  inside it, ~~and Kiro CLI logs in again at each start (its login volume is Runtime 3/5).~~ *(struck 2026-12-12,
+  #622: Kiro CLI's login has a volume; see the amendment above)*
 - Bad: base operating-system updates arrive only when someone moves the pinned digest.
 - Bad: the agent harnesses move forward only when someone moves their pins in a pull request, so a session can
   run an outdated harness; the weekly rebuild no longer updates them.
@@ -112,11 +178,20 @@ before its versions were pinned, so it measured the Docker adapter and the build
   the session mode, and that machine's `mhw install` asks again.
 - Bad: Kiro CLI login inside a container is not measured (requirements document, section 8, item 2); only its
   `--version` is.
+- Good *(amendment, #622)*: each agent harness and `gh` keeps its login in a named volume, so a fresh container need
+  not ask again; the clone goes with the container, and a commit that is not pushed leaves nothing behind (*measured*,
+  Podman 5.7.1, with a local bare remote).
+- Bad *(amendment, #622)*: the container does not guard against exfiltration (open egress); the `gh` token sits in
+  plain text in its volume; only `git push` is checked inside (not a command's text, not what an authenticated `gh`
+  sends), and that check can be skipped from inside; the user-scope MCP servers in `.claude.json` and the other
+  non-policy paths of a volume persist across containers; whether a login survives is the owner's check, not measured.
 
 ## Links
 
-- [#620](https://github.com/tedeuxx/mhw/issues/620), part of [#79](https://github.com/tedeuxx/mhw/issues/79);
+- [#620](https://github.com/tedeuxx/mhw/issues/620) and, for the 2026-12-12 amendment,
+  [#622](https://github.com/tedeuxx/mhw/issues/622), part of [#79](https://github.com/tedeuxx/mhw/issues/79);
   [#78](https://github.com/tedeuxx/mhw/issues/78).
 - [The runtime requirements document](../mhw-product-requirements-document-agent-runtime.md), sections 4.1,
   4.2, 8 and 9.
-- ADR-0050 (one runtime, Node); ADR-0057 (the CLI's six public commands).
+- ADR-0050 (one runtime, Node); ADR-0057 (the CLI's six public commands); ADR-0017 (MCP credentials kept out of
+  plain-text configuration by indirection, which the amendment does not extend to a harness's own volume).
