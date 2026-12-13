@@ -416,7 +416,7 @@
     "case": "install-user-layer",
     "stream": "tree",
     "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/session/(launcher\\.js|pre-push\\.js)$",
-    "whenBaseLacks": "test/session/hooks-container.test.js",
-    "why": "#621: the session launcher rewrites the managed layer's hook commands to the image's node and /opt/mhw/hook-bin and mounts the hook scripts there, and the pre-push adapter's comment says so, so the two installed files differ in content; compared by kind and mode only until the base holds test/session/hooks-container.test.js. test/session/firewall.test.js and test/session/hooks-container.test.js hold the behaviour."
+    "whenBaseLacks": "test/session/helpers/container-runtime.js",
+    "why": "#621: the session launcher rewrites the managed layer's hook commands to the image's node and /opt/mhw/hook-bin and mounts the hook scripts there, and the pre-push adapter's comment says so, so the two installed files differ in content; compared by kind and mode only until the base holds test/session/helpers/container-runtime.js. test/session/firewall.test.js and test/session/helpers/container-runtime.js hold the behaviour."
   }
 ]
