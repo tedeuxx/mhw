@@ -429,8 +429,12 @@ export function firewall(env, platform, here = HERE) {
     else {
       // The managed layer's hook commands name the host's node and bin directory (#621): the layer is staged on
       // every platform with both rewritten, and the bin directory is staged and mounted read-only beside it.
-      const rewrite = managed && harness !== 'kiro' ? hookPaths(readText(host)) : null;
+      const text = managed && harness !== 'kiro' ? readText(host) : '';
+      const rewrite = text ? hookPaths(text) : null;
       if (rewrite) hookBin = hookBin || rewrite.bin;
+      // A hook command in a form the rewrite does not know: it is copied as it is, and says so (#621).
+      else if (text.includes('pattern-check.js')) gaps.push(harness + ' managed hooks: the hook command is not in the form the launcher '
+        + 'rewrites, so it names host paths, fails to start, and every Bash command is refused before it runs');
       layers.push({ harness, layer, host, target, how, evidence, ...((darwin && managed) || rewrite ? { stage: path.join(harness, path.basename(host)) } : {}),
         ...(rewrite ? { rewrite, evidence: evidence + '; its hook commands rewritten to ' + C_NODE + ' and ' + HOOK_BIN_IN } : {}) });
     }

@@ -417,6 +417,6 @@
     "stream": "tree",
     "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/session/(launcher\\.js|pre-push\\.js)$",
     "whenBaseLacks": "test/session/helpers/container-runtime.js",
-    "why": "#621: the session launcher rewrites the managed layer's hook commands to the image's node and /opt/mhw/hook-bin and mounts the hook scripts there, and the pre-push adapter's comment says so, so the two installed files differ in content; compared by kind and mode only until the base holds test/session/helpers/container-runtime.js. test/session/firewall.test.js and test/session/helpers/container-runtime.js hold the behaviour."
+    "why": "#621: the session launcher rewrites the managed layer's hook commands to the image's node and /opt/mhw/hook-bin and mounts the hook scripts there, and the pre-push adapter's comment says so, so the two installed files differ in content; compared by kind and mode only until the base holds test/session/helpers/container-runtime.js. test/session/firewall.test.js and test/session/firewall-container.test.js hold the behaviour; the helper is only the key that lifts this entry."
   }
 ]

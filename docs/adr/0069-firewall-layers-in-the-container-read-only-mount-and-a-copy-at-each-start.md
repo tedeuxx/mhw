@@ -173,7 +173,8 @@ headless (`claude -p` prints `Not logged in · Please run /login` in the image),
 - Bad: the hook scripts are mounted from an owner-writable stage, and since #621 so are the Claude Code and Codex
   managed layers that carry a hook on Linux too, not only on macOS: the same window between the copy and the start.
 - Bad: the rewrite depends on the hook command's rendered form (`install-admin`); a change to that form that the
-  launcher does not follow leaves the layer copied unchanged, and its hooks fail to start again.
+  launcher does not follow leaves the layer copied unchanged, and its hooks fail to start again; the launcher
+  prints that as a `GAP` line.
 - `mhw uninstall` removes `<data dir>/session/firewall/`, so a stage a killed session left goes with the launcher. It
   leaves the login volumes `mhw-login-claude` and `mhw-login-codex` (and, since #622, `mhw-login-kiro` and `mhw-login-gh`): they belong to the container runtime and hold the
   login; the owner removes them with the runtime (`podman volume rm`, `docker volume rm`).

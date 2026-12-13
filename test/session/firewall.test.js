@@ -251,5 +251,10 @@ for (const platform of ['linux', 'darwin']) {
     const gone = firewall(h.env, platform, h.dir);
     assert.ok(gone.gaps.some((g) => g.startsWith('managed hook scripts: ' + bin + ' is not on this host') && /every Bash command is refused/.test(g)));
     assert.ok(!gone.layers.some((l) => l.target === HOOK_BIN_IN));
+    // A hook command in a form the rewrite does not know: copied unchanged, and a gap says what follows.
+    fs.writeFileSync(path.join(h.dir, claude), JSON.stringify({ hooks: { PreToolUse: [{ hooks: [{ command: 'node /x/pattern-check.js' }] }] } }));
+    const odd = firewall(h.env, platform, h.dir);
+    assert.ok(odd.gaps.some((g) => g.startsWith('claude managed hooks: the hook command is not in the form')));
+    assert.ok(!odd.layers.find((l) => l.harness === 'claude' && l.layer === 'managed layer')?.rewrite);
   });
 }
