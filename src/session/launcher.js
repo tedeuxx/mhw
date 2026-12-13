@@ -39,7 +39,10 @@
 // inside the container, so it goes with the container, and work leaves only by git push. Before a push, git's own
 // pre-push hook runs the installed fixed-pattern check, mounted read-only; it fails closed. Egress is open: the
 // container uses the runtime's default network and does not guard against exfiltration (section 4.5).
-// NOT IN CONTAINER MODE: the agent harnesses' own hooks (their commands name host paths).
+// The managed layer's hooks (#621, the owner's ruling "Hooks rodando", 2026-12-13): their commands name the host's
+// node and the installed bin directory, so the launcher stages the Claude Code and Codex managed layers with both
+// rewritten (the image's node, /opt/mhw/hook-bin) and mounts a staged copy of that bin directory read-only there.
+// NOT IN CONTAINER MODE: a user-layer hook whose command names a host path (it fails to start, and is a GAP line).
 // Kiro CLI in container mode (#623): supported. Its device-flow login in the image, and that login surviving a fresh
 // container on its volume, were measured once by the owner (test/session/kiro-login-probe.js; Kiro CLI 3.10.2, Podman
 // 5.7.1, macOS arm64, Builder ID, 2026-12-12). Were the recorded state anything else, a Kiro CLI session in container
@@ -84,8 +87,8 @@ export function containerRefusal(harness, state = KIRO_CONTAINER) {
 export const COPY_COST ='WARN    the policy copied into ~/.claude and ~/.codex is writable while the container runs: an agent inside '
   + 'can change it, or add settings, rules, hooks, agents or skills, for that container\'s life. The next start removes '
   + 'those paths from the login volume and copies the host policy again (ADR-0069); the login, the history and Claude '
-  + 'Code\'s memory persist, and so does Claude Code\'s .claude.json, less each project\'s grants (#622). The agent harnesses\' hooks do not '
-  + 'run inside the container: only a git push is checked there, not what gh sends.';
+  + 'Code\'s memory persist, and so does Claude Code\'s .claude.json, less each project\'s grants (#622). The managed layer is read-only, so its hooks and its deny floor '
+  + 'stay as installed (#621).';
 
 /** @typedef {Record<string, string | undefined>} Env */
 /** @typedef {{ out: (s: string) => void, err: (s: string) => void }} Io */
@@ -328,14 +331,44 @@ export const OUTBOUND_IN = Object.freeze({ check: '/opt/mhw/pattern-check', conf
 export const EGRESS = 'EGRESS  open: the container uses the runtime\'s default network, as a host session does; it does not guard against '
   + 'exfiltration. The content controls are the installed ones: the firewall layers above, and the outbound check before a git push';
 const DROPIN = '50-personal-multi-harness-workstation-configuration.json';
-/** The agent harnesses' hooks are not placed: their commands name host paths and a host interpreter. */
-export const HOOK_GAP = 'the agent harnesses\' hooks (the prompt hook and the fixed-pattern check): their commands name host paths, so they '
-  + 'do not run inside the container. Only a git push is checked there, by git\'s pre-push hook when it is placed; a command\'s text, and '
-  + 'what gh sends (gh pr create or gh issue create, a title, a body or --body-file), are not checked, and gh is logged in there';
+/** Where the managed layer's hook scripts are mounted, read-only: the installed bin directory, staged (#621). */
+export const HOOK_BIN_IN = '/opt/mhw/hook-bin';
+/** The image's node (node:*-bookworm-slim), which the managed hook commands name in place of the host's. */
+export const C_NODE = '/usr/local/bin/node';
+/**
+ * What the hooks still do not reach inside the container (#621, the owner's ruling of 2026-12-13): the managed
+ * layer's hooks run there, rewritten; a user-layer hook whose command names a host path does not.
+ */
+export const HOOK_GAP = 'a user-layer hook whose command names a host path (such as a terminal status hook) fails to start inside the '
+  + 'container, and the agent harness reports it and goes on. The managed layer\'s hooks run there, rewritten to the image\'s node and '
+  + HOOK_BIN_IN + ': the prompt check, and before a tool call the fixed-pattern check of a git push or a gh pr create. What gh issue create '
+  + 'or gh issue comment sends is not checked, and gh is logged in there';
+/** The hook command of the managed layer: the node it names and the installed bin directory of the hook scripts. */
+const HOOK_CMD = /NODE_COMPILE_CACHE (\\?)"(\/[^"\\]+)\1" \1"(\/[^"\\]+)\/hook\/src\/hooks\/pattern-check\.js\1"/;
+
+/**
+ * The host node and the bin directory a managed layer's hook command names, or null when it names none (#621).
+ * @param {string} text the layer as installed (JSON for Claude Code, TOML for Codex, whose quotes are escaped)
+ * @returns {{ node: string, bin: string } | null}
+ */
+export function hookPaths(text) {
+  const m = HOOK_CMD.exec(text);
+  return m ? { node: m[2], bin: m[3] } : null;
+}
+
+/**
+ * The layer as the container reads it: every mention of the host bin directory names HOOK_BIN_IN, and the host
+ * node, where it stands quoted, names C_NODE. Nothing else changes (#621).
+ * @param {string} text @param {{ node: string, bin: string }} p
+ */
+export function rewriteHooks(text, p) {
+  const quoted = new RegExp('(?<=")' + p.node.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=\\\\?")', 'g');
+  return text.split(p.bin).join(HOOK_BIN_IN).replace(quoted, C_NODE);
+}
 
 /**
  * @typedef {{ harness: string, layer: string, host: string, target: string, how: 'ro' | 'copy', evidence: string,
- *   stage?: string }} Layer
+ *   stage?: string, rewrite?: { node: string, bin: string } }} Layer
  */
 
 /**
@@ -384,6 +417,8 @@ export function firewall(env, platform, here = HERE) {
   const layers = [];
   /** @type {string[]} */
   const gaps = [];
+  /** @type {string} */
+  let hookBin = '';
   for (const [harness, layer, host, target, how, evidence] of want) {
     const managed = layer === 'managed layer';
     const dir = target === OUTBOUND_IN.check;
@@ -391,10 +426,33 @@ export function firewall(env, platform, here = HERE) {
     if (!managed && !home) gaps.push(harness + ' ' + layer + ': HOME is not set, so ' + target + ' is not placed' + refused);
     else if (!host || !(dir ? isDir(host) : isFile(host))) gaps.push(harness + ' ' + layer + ': ' + (host || 'the data directory') + ' is not on this host, so ' + target + ' is not placed' + refused);
     else if (/[:,]/.test(host)) gaps.push(harness + ' ' + layer + ': ' + host + ' holds a colon or a comma, which a mount cannot carry');
-    else layers.push({ harness, layer, host, target, how, evidence, ...(darwin && managed ? { stage: path.join(harness, path.basename(host)) } : {}) });
+    else {
+      // The managed layer's hook commands name the host's node and bin directory (#621): the layer is staged on
+      // every platform with both rewritten, and the bin directory is staged and mounted read-only beside it.
+      const rewrite = managed && harness !== 'kiro' ? hookPaths(readText(host)) : null;
+      if (rewrite) hookBin = hookBin || rewrite.bin;
+      layers.push({ harness, layer, host, target, how, evidence, ...((darwin && managed) || rewrite ? { stage: path.join(harness, path.basename(host)) } : {}),
+        ...(rewrite ? { rewrite, evidence: evidence + '; its hook commands rewritten to ' + C_NODE + ' and ' + HOOK_BIN_IN } : {}) });
+    }
+  }
+  if (hookBin) {
+    const why = ', so the managed hooks fail to start and every Bash command is refused before it runs';
+    if (!isDir(hookBin)) gaps.push('managed hook scripts: ' + hookBin + ' is not on this host, so ' + HOOK_BIN_IN + ' is not placed' + why);
+    else if (/[:,]/.test(hookBin)) gaps.push('managed hook scripts: ' + hookBin + ' holds a colon or a comma, which a mount cannot carry' + why);
+    else layers.push({ harness: 'hooks', layer: 'managed hook scripts', host: hookBin, target: HOOK_BIN_IN, how: 'ro',
+      evidence: 'written and tested; the installed bin directory, staged', stage: 'hook-bin' });
   }
   gaps.push(HOOK_GAP);
   return { layers, gaps };
+}
+
+/** A file's text, or '' when it cannot be read. @param {string} p */
+function readText(p) {
+  try {
+    return fs.readFileSync(p, 'utf8');
+  } catch {
+    return '';
+  }
 }
 
 /** @param {string} p */
@@ -434,7 +492,12 @@ export function stageManaged(fw, stage) {
     for (const l of staged) {
       const to = path.join(stage, /** @type {string} */ (l.stage));
       fs.mkdirSync(path.dirname(to), { recursive: true, mode: 0o755 });
-      fs.copyFileSync(l.host, to);
+      if (l.target === HOOK_BIN_IN) {
+        fs.cpSync(l.host, to, { recursive: true, dereference: true });
+        continue;
+      }
+      if (l.rewrite) fs.writeFileSync(to, rewriteHooks(fs.readFileSync(l.host, 'utf8'), l.rewrite));
+      else fs.copyFileSync(l.host, to);
       fs.chmodSync(to, 0o600);
     }
     return '';

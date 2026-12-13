@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   main, firewall, mountArgs, stageDir, stageManaged, unstage, startCommand, START, CLEARED, POLICY_IN, LOGIN_VOLUMES, LOGIN_TARGETS, HOOK_GAP, IMAGE,
-  OUTBOUND_IN, WORK,
+  OUTBOUND_IN, WORK, hookPaths, rewriteHooks, HOOK_BIN_IN, C_NODE,
 } from '../../src/session/launcher.js';
 import { recordDir, SESSION_FILE } from '../../src/session/record.js';
 
@@ -165,7 +165,7 @@ test('a container session prints the placement, stages before the run and unstag
   assert.equal((err.match(/^FIREWALL /gm) || []).length, 15);
   assert.match(err, /^FIREWALL claude user layer: copied at start to \/home\/node\/\.claude\/settings\.json \(documented\)$/m);
   assert.match(err, /^FIREWALL kiro managed layer: read-only at \/etc\/kiro\/managed-settings\.json \(documented\)$/m);
-  assert.match(err, /^GAP {5}the agent harnesses' hooks/m);
+  assert.match(err, /^GAP {5}a user-layer hook whose command names a host path/m);
   // A dry run prints the same run and stages nothing.
   let out = '';
   const dry = { out: (/** @type {string} */ t) => { out += t; }, err: () => {} };
@@ -195,3 +195,61 @@ test('the start clears the policy-bearing paths of each login volume first, and 
   const clear = START.indexOf('for p in $l; do rm -rf "$d/$p"; done; ');
   assert.ok(clear > 0 && clear < START.indexOf('cp -Rf'), START);
 });
+
+// #621, the owner's ruling "Hooks rodando" (2026-12-13): the managed layer's hook commands name the host's node and
+// bin directory, so the launcher rewrites both and mounts the bin directory read-only.
+const HOST_NODE = '/opt/homebrew/bin/node';
+/** A managed hook command as install-admin renders it. @param {string} bin @param {string} h */
+const hookCmd = (bin, h) => '/bin/sh -c \'/usr/bin/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE "' + HOST_NODE + '" "'
+  + bin + '/hook/src/hooks/pattern-check.js" pre-tool --harness ' + h + ' --config "' + bin + '/clipboard.conf" || exit 2\'';
+/** @param {string} bin */
+const claudeManaged = (bin) => JSON.stringify({ hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: hookCmd(bin, 'claude') }] }] },
+  permissions: { deny: ['Bash(git push --force:*)'] } }, null, 2) + '\n';
+/** @param {string} bin */
+const codexManaged = (bin) => '[hooks]\nmanaged_dir = ' + JSON.stringify(bin) + '\n\n[[hooks.PreToolUse.hooks]]\ntype = "command"\ncommand = '
+  + JSON.stringify(hookCmd(bin, 'codex')) + '\n';
+
+test('the managed hook commands: their host node and bin directory are found and rewritten, JSON and TOML alike', () => {
+  const bin = '/Library/Application Support/x/bin';
+  for (const text of [JSON.stringify(JSON.parse(claudeManaged(bin))), codexManaged(bin)]) {
+    assert.deepEqual(hookPaths(text), { node: HOST_NODE, bin });
+    const out = rewriteHooks(text, { node: HOST_NODE, bin });
+    assert.ok(!out.includes(HOST_NODE) && !out.includes(bin), out);
+    assert.ok(out.includes(C_NODE) && out.includes(HOOK_BIN_IN + '/hook/src/hooks/pattern-check.js') && out.includes(HOOK_BIN_IN + '/clipboard.conf'));
+  }
+  assert.equal(JSON.parse(rewriteHooks(claudeManaged(bin), { node: HOST_NODE, bin })).permissions.deny[0], 'Bash(git push --force:*)');
+  assert.match(rewriteHooks(codexManaged(bin), { node: HOST_NODE, bin }), /^managed_dir = "\/opt\/mhw\/hook-bin"$/m);
+  assert.equal(hookPaths('{"permissions":{}}'), null, 'a layer with no hook is copied as it is');
+});
+
+for (const platform of ['linux', 'darwin']) {
+  test('on ' + platform + ' the managed hooks are staged rewritten, and their scripts mounted read-only at ' + HOOK_BIN_IN, { skip: !POSIX && 'POSIX paths' }, () => {
+    const h = host(hostFiles(platform));
+    const bin = path.join(h.dir, 'adminbin');
+    fs.mkdirSync(path.join(bin, 'hook/src/hooks'), { recursive: true });
+    fs.writeFileSync(path.join(bin, 'hook/src/hooks/pattern-check.js'), 'check\n');
+    fs.writeFileSync(path.join(bin, 'clipboard.conf'), 'conf\n');
+    const [claude, codex] = hostFiles(platform);
+    fs.writeFileSync(path.join(h.dir, claude), claudeManaged(bin));
+    fs.writeFileSync(path.join(h.dir, codex), codexManaged(bin));
+    const fw = firewall(h.env, platform, h.dir);
+    assert.deepEqual(fw.gaps, [HOOK_GAP]);
+    assert.deepEqual(fw.layers.filter((l) => l.rewrite).map((l) => l.harness), ['claude', 'codex']);
+    const stage = stageDir(h.env, 'mhw-session-621');
+    assert.equal(stageManaged(fw, stage), '');
+    const staged = fs.readFileSync(path.join(stage, 'claude', DROPIN), 'utf8');
+    assert.ok(!staged.includes(bin) && !staged.includes(HOST_NODE) && staged.includes(C_NODE));
+    assert.ok(fs.readFileSync(path.join(stage, 'codex/requirements.toml'), 'utf8').includes('managed_dir = "' + HOOK_BIN_IN + '"'));
+    assert.equal(fs.readFileSync(path.join(stage, 'hook-bin/hook/src/hooks/pattern-check.js'), 'utf8'), 'check\n');
+    const binds = mountArgs(fw, stage, {}).filter((v) => v.startsWith('/'));
+    assert.ok(binds.includes(path.join(stage, 'hook-bin') + ':' + HOOK_BIN_IN + ':ro'));
+    assert.ok(binds.includes(path.join(stage, 'claude', DROPIN) + ':/etc/claude-code/managed-settings.d/' + DROPIN + ':ro'));
+    assert.ok(!binds.some((v) => v.startsWith(bin)), 'the host bin directory is never mounted itself');
+    unstage(stage);
+    // The scripts absent: a gap that says what follows, and nothing mounted at HOOK_BIN_IN.
+    fs.rmSync(bin, { recursive: true });
+    const gone = firewall(h.env, platform, h.dir);
+    assert.ok(gone.gaps.some((g) => g.startsWith('managed hook scripts: ' + bin + ' is not on this host') && /every Bash command is refused/.test(g)));
+    assert.ok(!gone.layers.some((l) => l.target === HOOK_BIN_IN));
+  });
+}

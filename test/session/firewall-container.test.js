@@ -156,3 +156,35 @@ test('Podman: a 0600 host file (Kiro\'s deny floor is one on the reference machi
   assert.equal(r.code, 0, r.err);
   assert.equal(r.out, h.files['home/.kiro/settings/permissions.yaml']);
 });
+
+test('the managed hooks run inside the container: the staged layer names the image\'s node and the mounted scripts (#621)', { skip: SKIP }, () => {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-fwh-')));
+  cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
+  // The admin bin directory as mhw install-admin places it: the check and its two libraries, and its settings.
+  const bin = path.join(dir, 'root/adminbin');
+  for (const f of ['src/hooks/pattern-check.js', 'src/lib/clean.js', 'src/lib/clean-unicode.js']) {
+    fs.mkdirSync(path.dirname(path.join(bin, 'hook', f)), { recursive: true });
+    fs.copyFileSync(path.join(ROOT, f), path.join(bin, 'hook', f));
+  }
+  fs.writeFileSync(path.join(bin, 'hook/package.json'), '{"type": "module"}\n');
+  fs.copyFileSync(path.join(ROOT, 'global/clipboard.conf'), path.join(bin, 'clipboard.conf'));
+  // The host's node, as install-admin names it: an absolute path the image does not have.
+  const cmd = '/bin/sh -c \'/usr/bin/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE "' + process.execPath + '" "' + bin
+    + '/hook/src/hooks/pattern-check.js" pre-tool --harness claude --config "' + bin + '/clipboard.conf" || { [ $? -eq 2 ] && exit 2; echo HookStartError >&2; exit 2; }\'';
+  const lib = 'root/Library/Application Support';
+  const managed = path.join(dir, process.platform === 'darwin' ? lib + '/ClaudeCode/managed-settings.d/' + DROPIN : 'root/etc/claude-code/managed-settings.d/' + DROPIN);
+  fs.mkdirSync(path.dirname(managed), { recursive: true });
+  fs.writeFileSync(managed, JSON.stringify({ hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: cmd }] }] } }) + '\n');
+  const env = { HOME: path.join(dir, 'home'), WORKSTATION_MANAGED_ROOT: path.join(dir, 'root'), XDG_DATA_HOME: path.join(dir, 'data') };
+  const fw = firewall(env, process.platform, path.join(dir, 'session'));
+  const stage = stageDir(env, 'mhw-fwh-' + process.pid);
+  assert.equal(stageManaged(fw, stage), '');
+  cleanups.push(() => unstage(stage));
+  // Inside: read the hook command from the mounted managed layer and run it, as Claude Code would, on a tool call.
+  const run = 'c=$(node -e \'process.stdout.write(require(process.argv[1]).hooks.PreToolUse[0].hooks[0].command)\' /etc/claude-code/managed-settings.d/' + DROPIN
+    + '); printf \'%s\' \'{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git status"},"cwd":"/home/node"}\' | sh -c "$c"; echo "exit=$?"';
+  const r = rt(['run', '--rm', ...adapterFor(RUNTIME).mountUserArgs, ...mountArgs(fw, stage, {}), IMAGE, 'sh', '-c', run]);
+  assert.equal(r.code, 0, r.err);
+  assert.equal(r.out, 'exit=0\n', 'the hook ran in the image and let git status through: ' + r.err);
+  assert.doesNotMatch(r.err, /HookStartError|No such file/);
+});

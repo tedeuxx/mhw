@@ -140,7 +140,10 @@ is git's credential helper for `https://github.com`. A failed clone is printed a
 commands name host paths, ADR-0069), so nothing checks a command's text, and nothing checks what `gh` sends: the
 title and body of `gh pr create` or `gh issue create`, a `--body-file`, a comment. On the host the fixed-pattern
 check covers those; in the container it does not, and this amendment puts a logged-in `gh` there. **That is a gap,
-not a control.** The one trigger left is git's native pre-push hook (`core.hooksPath`, written at each start). It runs a small adapter, `pre-push.js`, installed beside the
+not a control.** *(Amended 2026-12-13, [#621](https://github.com/tedeuxx/mhw/issues/621), the owner's ruling "Hooks
+rodando": the managed layer's hooks now run inside the container, their host paths rewritten by the launcher
+(ADR-0069), so a command's text before a `git push` or a `gh pr create` is checked there as on the host. What
+`gh issue create` or a comment sends is still not checked.)* The one trigger left is git's native pre-push hook (`core.hooksPath`, written at each start). It runs a small adapter, `pre-push.js`, installed beside the
 launcher, which hands the commits the push sends to the fixed-pattern check `mhw install` placed
 (`<data dir>/pattern-check`, mounted read-only with its settings). It adds no check of its own, and it fails
 closed: a finding, a malformed ref line, or a check that is not placed or does not finish refuses the push.
