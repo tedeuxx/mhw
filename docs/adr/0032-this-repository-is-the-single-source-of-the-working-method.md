@@ -1,6 +1,6 @@
 # ADR-0032: This repository is the single source of the working method, rendered into each agent harness's native user-level carriers
 
-- **Status:** proposed
+- **Status:** ~~proposed~~ accepted (2026-11-17, the owner's ratification recorded on [Issue #24](https://github.com/tedeuxx/mhw/issues/24#issuecomment-6961990569); see the amendment "2026-11-17: accepted" below)
 - **Date:** 2026-10-05
 - **Deciders:** the owner (written by agents-lead)
 - **Builds on:** [ADR-0014](0014-purpose-boundary-firewall-vs-plugin.md),
@@ -43,7 +43,8 @@ The owner's rulings on #61 that bound this record:
 ## Considered options
 
 1. **Copy the method into `method/` here and render it with a dedicated step (chosen).** `method/` is
-   the source; `global/method/method_render.py` writes each agent harness's user-level carrier;
+   the source; ~~`global/method/method_render.py`~~ `src/render/method.js` (since #489, see its
+   amendment) writes each agent harness's user-level carrier;
    `install.sh` calls it with its own mode and stamp. *Trade-off:* the method's text is carried as it
    stood in the plugin, so passages that describe the plugin's own files and hooks are now stale
    descriptions (see Consequences); and the plugin stays a second copy until ~~#62~~ *(struck 2026-10-12,
@@ -137,8 +138,11 @@ rendered file whose source was deleted is `STALE` and removed on install.
   the agents for the first time.
 - Good: least privilege per agent is native in Claude Code (measured) and Kiro (documented) as a tool
   list. In Kiro nothing is auto-approved, so every call within the list prompts.
-- Bad: **Codex agents carry no tool list.** The limit is an instruction, plus a read-only sandbox for
-  `scrum-master`, the only agent granted no writing tool. Codex documents a per-agent `mcp_servers`
+- Bad: **Codex agents carry no tool list.** The limit is an instruction, ~~plus a read-only sandbox for
+  `scrum-master`, the only agent granted no writing tool~~ *(struck 2026-12-05,
+  [ADR-0052](0052-scrum-master-reads-the-tracker-read-only.md): `scrum-master` holds `Bash` to read the
+  tracker, narrowed by a `shell-allowlist`, which the renderer counts as no writing tool, so it keeps
+  the read-only sandbox on Codex and does not query there)*. Codex documents a per-agent `mcp_servers`
   narrowing; this step does not render it, because the server names live in the owner's untracked MCP
   overlay (ADR-0017) and are not known here. So every Codex agent inherits the parent session's MCP
   servers, held back by an instruction only. Codex agents also have no preload field:
@@ -185,7 +189,7 @@ Measured 2026-10-05 on the reference machine, in throwaway homes under the sessi
   at "You are not logged in". Every Kiro cell is **documented**
   ([Agent configuration reference](https://kiro.dev/docs/custom-agents/configuration-reference.md),
   [Skills](https://kiro.dev/docs/skills.md)).
-- **Tests:** `global/method/method_render_test.py` asserts, per rendered file, the stamp and, per agent
+- **Tests:** ~~`global/method/method_render_test.py`~~ `test/render/method.test.js` (since #489) asserts, per rendered file, the stamp and, per agent
   and agent harness, the tool list. It was mutation-checked by breaking the renderer in a copy of the
   tree: 19 mutations (each agent harness losing an agent's tool list, its exclusions or the stamp, an
   explicit `[]` becoming absent, the read-only sandbox dropped, `--home` ignored, a source agent
@@ -250,11 +254,16 @@ Issues/backlog"*. He agreed ("de acordo") to the mechanism below the same day.
 **New third-party action.** `anthropics/claude-code-action`, pinned by commit (v1.0.248, the commit `v1`
 points at, verified with `git ls-remote` on 2026-10-12), joins `actions/create-github-app-token`
 (v3.2.0, likewise pinned). It is the first model-running dependency in this repository's CI. Its blast
-radius is bounded outside the model: the agent's only shell is `.github/scripts/method_issue_sync.py`,
-which writes only to the twin, meaning the App-authored Issue carrying the marker (-skills is public, so
+radius is bounded outside the model: the agent's only shell is ~~`.github/scripts/method_issue_sync.py`~~
+~~`.github/scripts/method-issue-sync.js` (the 2026-11-21 amendment on #500)~~ the executable
+`.github/scripts/method-issue-sync` *(corrected 2026-11-21, PR #541: the agent runs the executable by
+path, which runs the `.js` module; the `node <script>.js` form was denied by the matcher on Claude Code
+2.1.296 and 2.1.330, measured on macOS by the `agents-lead` lens; see the 2026-11-21 amendment)*, which writes only to the twin, meaning the App-authored Issue carrying the marker (-skills is public, so
 a marked Issue opened by anyone else is ignored and named in a warning, never edited), only from files
 in the run's scratch directory, and refuses credential-shaped text and any 12-character run of a token
-the run holds; it has no file-reading tools, and project settings are not loaded (read from the action's
+the run holds; ~~it has no file-reading tools~~ it has no Read, Glob or Grep tool *(corrected 2026-11-21,
+PR #541: Claude Code's built-in read-only commands, `cat` and `head`, still read the checkout; see the
+"Consequence." paragraph of the 2026-11-21 amendment)*, and project settings are not loaded (read from the action's
 source, `--setting-sources user`; not measured on a runner). The mhw
 Issue's text is declared data, not instructions, in the prompt; that clause is an instruction to a model,
 not a control.
@@ -269,7 +278,8 @@ two repositories; each run spends it. A PAT and archiving -skills without a mirr
 **Rejected:** the CI file mirror (PR #158). It kept the files byte-identical but skipped the adaptation
 the owner wants, and gave the CI write access to the plugin's contents.
 
-**Evidence, 2026-10-12.** Written and tested: `.github/scripts/method_issue_sync_test.py` checks the
+**Evidence, 2026-10-12.** Written and tested: ~~`.github/scripts/method_issue_sync_test.py`~~
+`test/ci/method-issue-sync.test.js` (since #500) checks the
 workflow's structure (parsed with the runner's ruby) and drives the script against a stub `gh`. After the
 agent, a deterministic `verify` step fails the run unless the twin exists in the mhw Issue's state.
 ~~**Not run:**~~
@@ -407,7 +417,8 @@ tadeumendonca-io#715 on 2026-10-13: *"Mover pro mhw"*.
   its mode record in `docs/loop-mode.md`; the contract wins over a record that disagrees with it.
 - **Every pointer is repointed** to it: `autonomy`, `funnel-review`, `sprint-planning`, `new-issue`,
   `scrum-master` and `agents-configuration`.
-- **Preloads:** `scrum-master` (it holds no tool, so it cannot open a skill on demand) and
+- **Preloads:** `scrum-master` (it ~~holds no tool, so it cannot open a skill on demand~~ held no tool
+  then; since ADR-0052 it can `Read`, and the preload stays) and
   `agents-lead` (the `loop` row is its own lens). The method's skill count is 15.
 
 **Why a separate skill and not a section of `agents-configuration`.** The rules are applied by the main
@@ -564,7 +575,8 @@ per agent harness and was not measured, so the alias could run nothing.
 
 - Good: `/new-idea`, `$new-idea` and their Kiro form keep running the same steps for one release, and
   the agent tells the owner the new name.
-- Good: the next rename uses the same field, with no renderer change.
+- ~~Good: the next rename uses the same field, with no renderer change.~~ *(Struck 2026-11-20, #524: the
+  field and its renderer code were removed with the two aliases; see the note below.)*
 - Bad: for one release each old name is a second full copy in every carrier, so a harness command list
   shows both names, distinguished only by the description.
 - Bad: removing an alias is a breaking change (major), and nothing schedules it: the next release that
@@ -580,6 +592,36 @@ no deprecation note, the body dropped, the collision check off, the description 
 undeclared, the alias misspelled) each turned at least one suite red, and both recovered on restore.
 Not run on Windows. Nothing is installed on the reference machine, and no agent harness was observed
 listing or running an alias.
+
+**Note 2026-11-20: the grace period is served and the aliases are removed (#524).** The owner, on
+2026-11-20: *"outro ponto que erradamente ainda temos /new-idea . isso nao deveria existir depois do
+/new-prd"* (`/new-idea` should not exist now that `/new-prd` replaces it). Releases v10.0.0, v10.1.0 and
+v10.1.1 shipped after this amendment, so its "one release" is past.
+
+- **Removed:** `deprecated-aliases` from `method/commands/new-prd.md` and
+  `method/commands/prd-to-issues.md`, so `/new-idea`, `$new-idea`, `/idea-to-issues`, `$idea-to-issues`
+  and their Kiro forms no longer render. The field itself is gone from `global/method/method_render.py`
+  too (its parsing, its collision check, `alias_command` and the count in the `METHOD` line), because
+  nothing else used it.
+- **Added in its place:** each source kind (skill, command, agent) accepts only the front-matter fields
+  the renderer reads, and any other field stops the render with nothing written. Before this, an
+  unknown field was ignored without a word, so a restored `deprecated-aliases` line would have rendered
+  nothing and said nothing.
+- **What an earlier install left:** the eight stamped alias files (four per alias) are reported `STALE`
+  by `--mode=check` and removed by the next install, through the existing stale path; their skill
+  directories are pruned. A copy whose managed-by line was edited away is the owner's file: it is never
+  removed and never reported. A stamped copy the owner edited keeps its marker, so it is removed like
+  any stale rendered file.
+- **Cut:** major, as the "Bad" consequence above said: a name the owner could type stops working.
+- **Evidence, 2026-11-20.** *Written and tested.* `global/method/method_render_test.py`:
+  `test_no_old_command_name_is_left`, `test_the_retired_aliases_an_earlier_install_left_are_removed`,
+  `test_an_unstamped_copy_of_a_retired_alias_is_left_alone` and
+  `test_an_unknown_front_matter_field_stops_the_render`; `global/method/method_commands_test.py`:
+  `test_retired_names_are_not_rendered`. Restoring the field in `method/commands/new-prd.md` turned 27
+  tests of the renderer suite red, the regression test among them; dropping the command field check
+  from the renderer turned exactly the unknown-field test red; both recovered on restore. Not run on
+  Windows. Not installed on the reference machine: the owner's install of the release and his check that
+  the aliases are gone from all three agent harnesses are what remains.
 
 ## Amendment 2026-10-26: the sprint rites are skills, not commands
 
@@ -906,6 +948,210 @@ can only happen after the gate is already running.
 method sources and in the rendered skill of all three agent harness carriers, each pin mutated on the
 source, red, restored, green. Not *enforced*: no layer reads the artifact before a dispatch or a merge.
 Not installed on the reference machine.
+
+## Amendment 2026-11-17: accepted ([Issue #24](https://github.com/tedeuxx/mhw/issues/24#issuecomment-6961990569))
+
+The owner ratified this record on 2026-11-17, answering a picker in session with *"Ratificar"*; the ruling is recorded on
+[Issue #24](https://github.com/tedeuxx/mhw/issues/24#issuecomment-6961990569). The status moves from proposed to
+accepted. Parts already struck or superseded stay so. Earlier sentences here saying the status stays
+proposed, or that a part awaits ratification, are dated readings that this amendment supersedes.
+Ratification changes no evidence level stated above: it installs, loads or enforces nothing.
+
+## Amendment 2026-11-21: the renderer is Node and installs no script ([Issue #489](https://github.com/tedeuxx/mhw/issues/489), S18 of #470)
+
+The rendering step of option 1 is ~~`global/method/method_render.py`~~ `src/render/method.js`, run
+by `install.sh` and `install.ps1` on the node that runs mhw (`MHW_NODE`, else the first node on
+`PATH`); the Python renderer and its two suites (`method_render_test.py`, `method_commands_test.py`)
+are deleted, and the suites run as `node:test` (`test/render/method.test.js`,
+`test/render/method-commands.test.js`). Every file, line and exit code is the original's, held by
+golden transcripts recorded from it (`test/golden/S18/`), with one intended difference (D9 of #470):
+**no method script is installed.** The rites run `mhw` commands since #475 to #478, so the renderer
+reads no `method/scripts/*.py` or `*.sh`; a `{{method-scripts}}/<name>` must name a document one
+directory down (the #181 amendment), or the render stops. The scripts directory is still read for
+`STALE`: a script an earlier version installed carries the managed-by line with `source: method/`, so
+`check` reports it and the next install removes it, in all three agent harnesses' carriers alike. The
+METHOD summary line ends with the directory the documents go to instead of a script count.
+
+**Consequence.** A consuming project pinned to an older release that still names an installed script
+path learns of the removal only from that `STALE` line and the release note; nothing else tells it.
+
+**Evidence level.** *Written and tested* in throwaway homes, on all three operating systems for the
+golden arm, and side by side with the Python original on CPython 3.14.6 while the base revision held
+it. Not installed on the reference machine.
+
+## Amendment 2026-11-21: the sync script is Node ([Issue #500](https://github.com/tedeuxx/mhw/issues/500), S30 of #470)
+
+The agent's only shell in `.github/workflows/method-issue-sync.yml` is ~~`.github/scripts/method_issue_sync.py`~~
+`.github/scripts/method-issue-sync`, an executable file (mode 100755, `#!/usr/bin/env node`) that runs
+`.github/scripts/method-issue-sync.js`, with the same commands (`stash-inputs`, `final-line`, `verify`,
+`backlink` and the eight `mhw-view` to `skills-reopen` the agent may call), the same refusals and exit codes, and the same bytes on stdout and
+stderr; the Python script and its suite are deleted, and the suite runs as `node:test`
+(`test/ci/method-issue-sync.test.js`). The agent's allow list is now exactly
+`Bash(.github/scripts/method-issue-sync:*),Edit(/${{ runner.temp }}/method-sync/*.md)`, and the test
+asserts that string, that no other `Bash(...)` rule exists, that no rule and no step names `node`, and
+that no `NODE_*` variable is set at the workflow, a job or a step. The rule names the executable, so no
+node flag (`-e`, `--require`) can be given. ~~A prefix on the script's path does not match `node -e ...`
+or `node --require ... <script>`, because node's own flags come before the script.~~ *(Struck the same
+day, QA B4 on PR #541: that rule was `Bash(node .github/scripts/method-issue-sync.js:*)`. Node itself
+follows `node <script>.js/../<file>` as text and runs `<file>`, any `.js` already on the runner included,
+the toolcache's `npx-cli.js` among them, where Python refused the same path with ENOTDIR; that was
+measured by running node directly, outside the matcher. Under the matcher the route was denied on Claude
+Code 2.1.296 and 2.1.330, measured on macOS by the `agents-lead` lens; not measured on the runner. So the
+matcher was the one barrier left, and the executable restores the kernel's.)* The rule's token boundary rests on the `scm` skill's measurement
+(deny rules, Claude Code 2.1.261); this allow rule was *not measured* on the runner. Both jobs check out `.github/scripts` and `src/lib` (the two
+files the script imports, which import only `node:` modules; a test walks that graph) and run the
+script on a pinned node (`actions/setup-node`, the pin and version `tests.yml` uses), so the runner
+image's node never decides it; a step after setup-node fails the job unless `node` on `PATH`, the one
+the shebang's `env` finds, is that version.
+
+**The barrier Python had, in the kernel (QA B4).** The executable is a regular file, so a path that names it
+and then leaves it (`.github/scripts/method-issue-sync/../<file>`) fails with ENOTDIR before any program
+starts, as `<script>.py/../<file>` did. `test/ci/method-issue-sync.test.js` asserts that refusal on a `.js`
+file already on disk, calibrated by `node <script>.js/../<file>` running the same file, and pins the
+file's mode in git and on disk and its shebang.
+
+**The second barrier.** Node resolves its script path textually, so
+`node .github/scripts/method-issue-sync.js/../../../../<dir>/<file>` runs `<file>`; Python stopped the
+same path with ENOTDIR. Before the executable above, only the matcher refused that path (it did on Claude Code 2.1.296 and 2.1.330,
+measured by the `agents-lead` lens on PR #541). So the Edit rule is narrowed from
+`method-sync/**` to `method-sync/*.md`, and the sync job writes `{"type":"module"}` to
+`method-sync/package.json` before the agent runs. In that ES module scope node refuses a `.md` entry
+(`ERR_UNKNOWN_FILE_EXTENSION`). Without it, node runs a `.md` file, or a file with no extension, as
+CommonJS. The agent cannot write that `package.json`, nor any `.js`, `.mjs`, `.cjs`, `.json` or
+extensionless file. `test/ci/method-issue-sync.test.js` pins the rule and the step, and measures both
+node behaviours on the node of every PR, with a calibration that runs the file when the scope is
+absent. ~~*Not measured:* how the `*.md` form matches on any Claude Code build.~~ The `agents-lead` lens measured
+the `*.md` form on Claude Code 2.1.296 and 2.1.330 (PR #541); it is not measured on the runner. If it
+matches nothing there, the body write is denied and `verify` fails red. With the executable this barrier
+is a second one, for the files the agent writes.
+
+**Consequence.** `src/lib` is now on disk in the agent's job. The agent has no Read, Glob or Grep tool, but
+Claude Code's built-in read-only commands (`cat`, `head`) still read files under the working directory,
+which is the public checkout, `src/lib` included (measured by the `agents-lead` lens on PR #541: Claude Code
+2.1.296 and 2.1.330, macOS). That costs nothing while the repository is public. The input files, `env`,
+`printenv` and paths outside the working directory were refused. Its one write rule reaches only `*.md`
+files in `${{ runner.temp }}/method-sync`, and its one shell route is the executable, so it can neither
+change nor execute those files; a change to `src/lib/py.js` or `src/lib/onpath.js` is a change to this boundary and is reviewed
+as one.
+
+**Evidence level.** *Written and tested*: golden transcripts recorded from the Python original with its
+own Python stub `gh` (`test/golden/S30/`, one declared difference, the usage line's script name),
+replayed against the Node script, and side by side with the original on CPython 3.14.6 while the base
+revision held it. The workflow change runs only from `main`; no canary has run it.
+
+## Amendment 2026-11-23: a project target beside the user level ([Issue #576](https://github.com/tedeuxx/mhw/issues/576))
+
+**Context.** A consuming project needs agents and skills that serve only it, on all three agent harnesses.
+The owner, 2026-11-23: *"temos que ter compatibilidade no nivel de projeto com codex e kiro tbm"* (we must
+have project-level compatibility with Codex and Kiro too). He ruled out carriers hand-written for Claude
+Code only. The renderer wrote the user level only. When an agent leaves `method/`, the installer removes its
+user copy, so a project copy written later leaves the agent undispatchable by name in between.
+
+**Decision.** `src/render/method.js --project=DIR` also renders the project's own source,
+`DIR/.mhw/method/{agents,skills}`. It is in the same format as `method/` and rendered by the same writers,
+into the project carriers the [native enforcement matrix](../native-enforcement-matrix.md) measured:
+`.claude/{agents,skills}`, `.codex/agents` and `.agents/skills`, `.kiro/{agents,skills}`.
+
+- **Order.** In one run, the project files are written and the project's stale files removed before any
+  user-level file is written or removed. If a project file is refused (an unmanaged file in the way),
+  every user-level removal in that run is held (`HELD`). While Codex does not trust the project, the
+  user-level Codex copy of every agent the project defines is held too, because Codex would not read the
+  project copy. The project run records each hold in `project-holds.json`, beside the documents directory,
+  so a later run without `--project` keeps the copy as well, and `check` reports it `HELD`, not `STALE`. An
+  entry is dropped once its project is trusted or its project copy is gone, and the next run then removes
+  the user copy. A home that never ran a project install has no record, so its output is unchanged. A
+  moved agent therefore keeps a copy each harness reads, at every step.
+- **Kiro references.** A project Kiro agent names a preloaded skill by a `skill://` path, never by the
+  absolute user-level `file://` URI the user carrier uses: a project skill as `skill://.kiro/skills/<n>/SKILL.md`,
+  a method skill as `skill://~/.kiro/skills/<n>/SKILL.md`. No home path lands in a tracked project file.
+- **Codex trust.** Codex reads a project's agents only in a trusted project (measured), so every run with a
+  project agent prints the project's trust: `CODEX` when `${CODEX_HOME:-~/.codex}/config.toml` trusts it,
+  `UNTRUSTED` otherwise, with the owner's act. The key is matched for the path as given and its real path,
+  each with and without a trailing separator; how Codex itself writes the key is not measured. The renderer
+  reads that file and never writes it, and the line does not change the exit code: the trust is the
+  machine's state, not the project's.
+- **Bounds.** Commands stay user level; a project source holding `commands/` or `{{method-scripts}}` stops
+  the render. A project file's managed-by line says `source: .mhw/method/...`, so the user-level `STALE`
+  and uninstall passes never take it as theirs.
+- **Containment, by real path.** `--project` is refused when its real path is the home or contains it, when
+  a project carrier resolves to a user-level carrier (a `CODEX_HOME` inside the project, say), and when any
+  carrier directory or rendered file resolves outside the project's real path (a symbolic link out). Text
+  comparison was not enough: `HOME/sub/..`, a link to the home, and a `.claude` linked to the user's
+  `.claude` all wrote project files into the user carriers (lens on PR #602).
+
+**Considered options.** Hand-written project carriers in each consumer: ruled out by the owner, and
+three formats would drift. A project target that copies the user-level Kiro `file://` URIs: it would put
+the owner's home path into a public project file, and it breaks on any other machine.
+
+**Consequences.** Good: one source in the project, three native carriers, and a move whose order the
+renderer keeps. Bad: the project files carry the release stamp, so a consumer commits a stamp-only diff on
+every release. ~~`mhw install` does not pass `--project` yet, so the combined order holds only when the
+renderer runs with it; until then a move does it in two steps, project copy first.~~ *(Struck 2026-12-09:
+`mhw install --project=DIR` carries it; see the 2026-12-09 amendment.)* Kiro's resolution of
+either `skill://` form, Codex's same-name precedence, and dispatch as a subagent on all three are **not
+measured**. A trusted parent directory is not counted as trusting the project; whether Codex counts it is
+not measured.
+
+**Evidence level.** *Written and tested*: `test/render/method-project.test.js`. Each guarded behaviour goes
+red when its source line is mutated and green when restored: no project target, user removal first,
+absolute Kiro paths, no hold on a refusal, trust always true, the home guard, the shared-carrier guard, the
+outside-the-project guard (on the carrier directories before loading, which also covers uninstall, and on the
+rendered files after loading), no Codex hold while untrusted, the hold record not read, not written, or never
+pruned on trust, `check` reporting a held copy as stale, the trust read without the real path, the trust
+read without the trailing separator, and the project stale removal. The link cases run on POSIX only. Not
+installed, and no canary has run.
+
+## Amendment 2026-12-09: `mhw install` carries the project target ([Issue #576](https://github.com/tedeuxx/mhw/issues/576))
+
+**Context.** The 2026-11-23 amendment left one residual: `mhw install` did not pass `--project`, so the
+order a moved agent needs held only when the owner ran the renderer by hand. #577 moves the `content`
+lane into its one consumer, which is the first real move, and the owner runs `mhw install`, not the
+renderer.
+
+**Decision.** `mhw install --project=DIR` and `mhw install-user --project=DIR` hand the directory to the
+method step's renderer, in the install and in the check that follows it. It is made absolute against the
+working directory and must be an existing directory; `mhw install` refuses it with `--admin`, which runs
+no user layer. Naming a project opts in to the working method, as `--method` does: without the opt-in the
+renderer writes neither level, so the project copy would silently not be written. Project carriers are
+never skipped for an absent harness, because they are tracked files that serve every machine. `mhw update`
+and `mhw uninstall` do not take it, and `mhw install-user` refuses it with `--uninstall`, so no `mhw`
+uninstall touches a project's carriers; the renderer run by hand with `--mode=uninstall --project=DIR`
+still removes them.
+
+**The order of a move, as the owner runs it.** (1) The consumer adds the agent to its `.mhw/method/` and
+renders it with `mhw install --project=<consumer>` while the method still ships it: both copies exist,
+and an untrusted project's Codex hold is recorded. (2) The method release that drops the agent is
+installed, with or without `--project`: the Claude Code and Kiro user copies go, the project copies
+serve, and the Codex user copy stays `HELD` while Codex does not trust the project. (3) The owner trusts
+the project in Codex; the next install removes the last user copy. A test walks these steps and asserts a
+readable copy on each harness after each one.
+
+**Consequences.** Good: the order holds through the command the owner runs. Bad: it holds only if step 1
+precedes step 2. ~~A plain install of a release that dropped an agent no project ever rendered removes the
+user copy, and nothing can tell a retired agent from a moved one there; that order is an instruction.~~
+*(Struck 2026-12-11, #577: the renderer now tells them apart for a declared move; see the 2026-12-11
+amendment.)*
+
+**Evidence level.** *Written and tested*: `test/install/project-install.test.js` (end to end through
+`./mhw install-user` in a throwaway home and project, the argument handling, and the arguments
+`mhw install` hands the user layer and its check) and the step test in
+`test/render/method-project.test.js`. Each new guarded line goes red when mutated in the source and green
+when restored. The renderer's own output was loaded on 2026-12-09 in a throwaway home
+and project: listed by Claude Code `2.1.337`, parsed as an agent role and model-visible as a skill by
+Codex `0.163.0` (the agent only in a trusted project); Kiro CLI `3.5.0` needs a login for both commands tried
+(`agent list`, `agent validate`), so its rows stay as the [native enforcement matrix](../native-enforcement-matrix.md) records
+them. Not installed, and no fresh-session canary has run.
+
+## Amendment 2026-12-11: a declared move holds its user copy until a project copy is in place ([Issue #577](https://github.com/tedeuxx/mhw/issues/577))
+
+The content lane is the first real move ([ADR-0066](0066-the-content-lane-is-project-level-in-its-one-consumer.md)).
+`MOVED_TO_PROJECT` in `src/render/method.js` declares the moved names. A user-level copy of one is removed
+only when this run's `--project`, or a project recorded in `project-moves.json`, carries the counterpart
+file in the same carrier; otherwise it is `HELD`. So step 2 before step 1 no longer loses a copy: the
+release is installed, the lane's user copies stay, and the project install removes them once its copies
+are written. A user-level uninstall removes held copies and the record. A retired name that is not
+declared is still removed as before. *Written and tested* (`test/render/method-content-lane.test.js`);
+not installed.
 
 ## Links
 

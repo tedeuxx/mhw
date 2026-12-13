@@ -4,8 +4,10 @@ description: "Sweep the running product at iteration close — the live surface,
 purpose: "give the closing of an iteration a look at the running product, because every gate in this loop reads a diff and none of them can see a page that renders wrong"
 ---
 
-> **Read this first: hooks named below are the retired plugin's, not controls you have (#61).** This
-> text moved from the `tadeumendonca-skills` plugin (this rite at #130, from its `main` at `4882b911`). Where
+> **Read this first: hooks named below are the plugin mirror's, not controls you have (#61).** The
+> source of this text is the `method/` directory of `tedeuxx/mhw`; `tedeuxx/tadeumendonca-skills` is
+> its plugin-form mirror, a harness plugin that carries as much of what mhw maintains as it can
+> (the workstation repository's ADR-0061). This rite came from the mirror's `main` at `4882b911` (#130). Where
 > it names a plugin hook, guard rule or test (`hooks/…`, `permission-guard.sh` and its numbered rules,
 > `mcp-guard.sh`, `inventory-counts.test.sh` and the like), it describes that plugin; **none of those runs
 > in this method**. Read any rule they held as an **instruction you follow**. What is still mechanical,
@@ -14,9 +16,11 @@ purpose: "give the closing of an iteration a look at the running product, becaus
 > session checks that replaced the plugin's reporting hooks are in `agents-configuration`, *Session-start
 > and end-of-turn checks*.
 >
-> **The scripts this rite runs ship with the method (#170).** `{{method-scripts}}` in this text is the
+> ~~**The scripts this rite runs ship with the method (#170).** `{{method-scripts}}` in this text is the
 > directory the method installs them to, the same for every agent harness, so the rite runs them from
-> any repository.
+> any repository.~~ *(Struck 2026-11-21, #489: the method installs no script; the rite runs `mhw`
+> commands.)* Where `{{method-scripts}}` appears in this text, it is the directory the method installs
+> the documents a rite reads to, the same for every agent harness.
 
 > **A skill, not a command, since 2026-10-26** (the owner: *"para mim sao skills"*). Invoke it by name:
 > Claude Code `/sprint-review`, Codex `$sprint-review`, Kiro `/sprint-review`. Any agent harness may also load it
@@ -120,17 +124,21 @@ the `npm exec chrome-devtools-mcp@…` launcher does), and read a word that only
 name, such as `--allowedUrlPatternX`, as unbounded. Run against the live process table on 2026-10-29,
 with no server running, it printed nothing.
 
-**Where a `BOUND` line comes from depends on the agent harness.** On Claude Code the workstation
+~~**Where a `BOUND` line comes from depends on the agent harness.** On Claude Code the workstation
 renders the server from its tracked policy, so a `BOUND` line there is an install older than D8. On
 Codex and Kiro the policy is not rendered: those agent harnesses get `chrome-devtools` from the owner's
 local MCP definition, and that copy keeps whatever arguments it was written with. A `BOUND` line there,
 or no line at all because that copy does not pass `--autoConnect`, means the local copy does not match
-the policy server. D8 takes effect on those agent harnesses only once it does.
+the policy server. D8 takes effect on those agent harnesses only once it does.~~ *(Struck 2026-12-08,
+mhw#626.)* **Since mhw ADR-0058 the workstation renders the server from its tracked policy on Claude
+Code, Codex and Kiro alike**, so a `BOUND` line on any of them is an install older than D8, or an older
+copy the owner's local MCP definition still puts there (the policy install refuses Codex while the
+local definition's block holds it, and says so).
 
 | the probe prints | meaning | outcome |
 |---|---|---|
 | nothing | no attached browser server runs on this host, or this host's shell cannot see the process table | **`SWEEP-BROWSER-UNREADY`** |
-| only `BOUND` lines | the server still carries the retired bound, from an install older than D8 (Claude Code) or from the owner's local MCP definition copy (Codex, Kiro): pages outside it would be refused | **`SWEEP-BROWSER-UNREADY`** |
+| only `BOUND` lines | the server still carries the retired bound, from an install older than D8, or from an older copy the owner's local MCP definition still puts there: pages outside it would be refused | **`SWEEP-BROWSER-UNREADY`** |
 | at least one `unbounded` line | the precondition holds | **proceed**, and put the pids in the driver's dispatch |
 
 **Which site the sweep visits is not step 0's to supply any more.** The bound used to carry the
@@ -146,11 +154,15 @@ restarts a session. The owner's local MCP definition is his to edit, never the l
 line, carrying the act and where to act:
 
 ```
-SWEEP-BROWSER-UNREADY — make the chrome-devtools copy in your local MCP definition match the policy server's command and args (global/mcp/policy-servers.json), run mhw install, start a fresh session, rerun /sprint-review: https://github.com/tedeuxx/mhw/issues/224
+SWEEP-BROWSER-UNREADY — make the chrome-devtools copy in your local MCP definition match the policy server's command and args (global/mcp/policy-servers.json), run mhw mcp render, run mhw install, start a fresh session, rerun /sprint-review: https://github.com/tedeuxx/mhw/issues/224
 ```
 
-On Claude Code, where the policy renders the server, the first act is a no-op when the local
-definition does not list `claude-code`, and `mhw install` alone is the fix.
+~~On Claude Code, where the policy renders the server, the first act is a no-op when the local
+definition does not list `claude-code`, and `mhw install` alone is the fix.~~ *(Struck 2026-12-08,
+mhw#626: the policy renders the server on the three agent harnesses since mhw ADR-0058.)* The first act
+is a no-op when the local definition does not name `chrome-devtools`, and `mhw install` alone is the
+fix; where it does, its copy must match the policy server's, or leave `claude-code`, `codex` and `kiro`
+out of its `surfaces`.
 
 **Nothing is written for this outcome.** No persona is dispatched, so no sweep report exists for the
 iteration. Pay attention to that cost: the retrospective that follows finds no
@@ -223,7 +235,8 @@ are the failure this rite's own shape refuses.
 ### What the choice COSTS, because two reasons for it and no price is not how this file argues
 
 **The driver's competence is split, and only half of it is native.** The judgement half is squarely
-its own — layout that reads wrong, wording against `published-voice`, cross-surface staleness. **The
+its own — layout that reads wrong, wording against `published-voice` (where the project carries a content
+lane), cross-surface staleness. **The
 mechanical half is not a product judgement**, and `agents/product-lead.md` states the risk in its own
 words: *"the risk is that you under-read console noise a builder would recognise."*
 
@@ -247,7 +260,9 @@ than argued away. **Two are derived. The third is not enumerable at all, and the
 
 **Run the consuming repo's own route generator.** Do not type a route list, and do not read one out of
 this file — this rite ships no list, deliberately. The concrete command belongs to the consumer and is
-named in `agents/product-lead.md`, which is entitled to name it; the property is what matters here:
+named in the consuming project's own root brief, which is entitled to name it (since mhw#578; it was
+named in `agents/product-lead.md` until then, and the method now names no consumer). If the brief names
+none, the sweep fails and says why. The property is what matters here:
 
 > **The generator that emits the sweep's targets is the same function the sitemap and the prerender
 > consume.** A route that exists in the product is in that list *by construction*, and a route that is
@@ -354,6 +369,51 @@ what a broken sweep produces if it is allowed to. The conditions are in `agents/
 rule here is that **the two counts lead the report**, because a reader who sees no counts at all knows
 nothing and will assume the best.
 
+## Record the run in the iteration's milestone (mhw#598)
+
+**When the rite has finished, once `product-lead`'s report is committed and pushed, record the run in the iteration under review's milestone description.**
+This line is what proves the rite ran (owner, 2026-11-23: «Seção no milestone»), and session check 3 of
+`agents-configuration` reads it. The section is `## Rites ran`, one line per rite,
+`- sprint-review <YYYY-MM-DD> <report link>`; a second run for the same iteration replaces this rite's line.
+Write it for a FAILED sweep too: the rite ran, and its report says why it found nothing.
+Use today's UTC date and a link to the report at its commit
+(`https://github.com/<owner>/<repo>/blob/<commit>/<path>`), so the link survives the branch. Compose
+the new description from the current one:
+
+```
+# rite-record: sprint-review
+gh api repos/<owner>/<repo>/milestones/<number> | jq -rs --arg rite sprint-review --arg date <date> --arg link <report-link> '
+def lines: (.description // "") | gsub("\r"; "") | sub("\n+$"; "") | split("\n");
+def section_end: (map(test("^## ")) | index(true)) // length;
+if length != 1 or (.[0] | type != "object" or (has("number") | not))
+then error("rite record: the milestone read failed") else .[0] end
+| if ($rite | test("^(sprint-review|funnel-review|sprint-retrospective|sprint-planning)$") | not)
+  or ($date | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$") | not)
+  or ($link | test("^https://[^[:space:]]+$") | not)
+then error("rite record: a bad rite name, date or report link") else . end
+| lines as $ls
+| ("- " + $rite + " " + $date + " " + $link) as $row
+| ($ls | index("## Rites ran")) as $h
+| if $h == null then
+    (if ($ls | length) == 0 then [] else $ls + [""] end) + ["## Rites ran", $row]
+  else
+    ($ls[$h + 1:] | section_end) as $n
+    | $ls[:$h + 1]
+      + [$ls[$h + 1:$h + 1 + $n][] | select(. != "" and (startswith("- " + $rite + " ") | not))]
+      + [$row]
+      + (if $n < ($ls | length) - $h - 1 then [""] + $ls[$h + 1 + $n:] else [] end)
+  end
+| join("\n")'
+```
+
+It keeps the rest of the description and prints the new text; a failed read, a bad date or a bad link
+exits non-zero and prints nothing. `Write` that text to a scratchpad file, then update under the expect-before-update
+guard of `/sprint-planning` step 4a: keep the description the compose read, read it again
+(`gh api repos/<owner>/<repo>/milestones/<number> --jq .description`), and only if it is unchanged run
+`gh api repos/<owner>/<repo>/milestones/<number> -X PATCH -F description=@<path>`. If it changed,
+compose again. **If the update fails, say so in the rite's report to the owner**: until the line is
+written, session check 3 reads this rite as not having run. Nothing writes the line but this step.
+
 ## The output is a PROPOSAL, and the owner opens whatever becomes work
 
 **Nothing here files an Issue and nothing here changes anything.** The judgement findings are candidates
@@ -397,22 +457,34 @@ the one door its driver holds. **This is an instruction and nothing enforces it.
   repositories. A notice is a report; a report is not a trigger and cannot dispatch.
 - **Nothing observes that it ran, or that it ran over the right iteration.** A skipped sweep, a sweep
   run over the wrong iteration and a sweep that visited four routes of eighteen are indistinguishable
-  from the tracker.
+  from the tracker. *(Amended 2026-12-05, mhw#598: a run now writes a dated line into the iteration's
+  milestone, so a sweep whose line was written is visible there; a skipped sweep and a sweep that did
+  run but whose line was not written look the same, and the line says nothing about which iteration or
+  how many routes it covered.)*
 - **Nothing bounds what it reports.** There is no cap, deliberately: the mechanical half's size is a
   property of the site rather than of the reporter, and capping it would hide failures. The judgement
   half is bounded by the same instruction the retrospective uses and by nothing else.
 - **Nothing scopes the driver's `Write`.** It is instructed to write one report file; nothing stops it
-  writing elsewhere. `content-reviewer` carries the identical unenforced shape.
+  writing elsewhere. `content-reviewer`, where the project carries a content lane, carries the identical
+  unenforced shape.
 - **`hooks/scripts/inventory-counts.test.sh` asserts this file's rules are WRITTEN.** It cannot assert
   that a session obeyed any of them, and no arm anywhere claims otherwise.
 
 ## What this rite cannot see
 
+**The content lane is project-level (mhw#577).** `content-writer`, `content-reviewer`, `published-voice`,
+`content-publishing`, `positioning-sync` and `funnel-review` are not shipped by the method. A project that
+carries the lane renders them from its own `.mhw/method/` with `mhw install --project=<dir>`. **A project
+carries the content lane when its own `.mhw/method/` carries these files**; a user-level copy still `HELD`
+from an older install does not count. Where the project carries no content lane, none of them exists: do
+not dispatch or load one, and say so.
+
 - **Anything outside the three axes above.** See *And the sweep is INCOMPLETE*.
 - **Anything only a logged-in reader meets.** No agent authenticates, and that rule is not suspended
   because a tool made it easy.
 - **Whether a finding is worth acting on.** It has no ruler for layout and only one for wording
-  (`published-voice`, quoted by clause or it is a preference, not a finding). That asymmetry is
+  (`published-voice`, where the project carries a content lane, quoted by clause or it is a preference,
+  not a finding; with no content lane it has none). That asymmetry is
   deliberate and is not repaired by inventing a design standard at the moment one is needed.
 - **Every defect in the method.** Those are `/sprint-retrospective`'s class. **This rite finds none of
   them, and that rite finds none of these** — which is why there are two, and why the plural in

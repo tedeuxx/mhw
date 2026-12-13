@@ -5,8 +5,8 @@
   wants.~~ **accepted** (the owner's ratification, 2026-10-01). See the amendment "2026-10-01:
   ratified by the owner and installed on the reference workstation" below. The amendment
   "2026-10-05: the floor absorbs the plugin's irreversible-action rules and moves to the admin layer"
-  is **proposed**. The amendment "2026-10-24: a secret may be created or renewed by the agent in the
-  owner's browser while he watches" is **proposed** (ADR-0040).
+  is ~~**proposed**~~ **accepted**. The amendment "2026-10-24: a secret may be created or renewed by the agent in the
+  owner's browser while he watches" is ~~**proposed**~~ **accepted** (ADR-0040). Both accepted (2026-11-17, the owner's ratification recorded on [Issue #24](https://github.com/tedeuxx/mhw/issues/24#issuecomment-6962031588); see the amendment "2026-11-17: accepted" below).
 - **Date:** 2026-10-01
 - **Deciders:** the owner
 
@@ -99,8 +99,9 @@ invalid one stops the run with exit 2, so an entry the parser would drop never b
 
 ### Rendering and installing
 
-- **Claude Code:** `install.sh` merges the floor into `~/.claude/settings.json` in the same `jq` pass
-  as ADR-0013's hook entry. It is a **union**: a missing floor rule is appended, and every existing deny
+- **Claude Code:** `install.sh` merges the floor into `~/.claude/settings.json` ~~in the same `jq` pass
+  as ADR-0013's hook entry~~ in one pass with the paste filter's hook entry (Node since #491; see the
+  2026-11-21 amendment). It is a **union**: a missing floor rule is appended, and every existing deny
   entry is kept in place. Nothing is ever removed. There is one backup (`settings.json.pmhwc-backup`).
   `--dry-run` prints the semantic diff. `--check` reports how many floor rules are missing. A
   `permissions` or `permissions.deny` of the wrong type is refused (exit 3), and the file is left
@@ -110,8 +111,9 @@ invalid one stops the run with exit 2, so an entry the parser would drop never b
   writes his approvals, is never touched.
 - **Kiro:** ~~nothing is rendered (below).~~ *(Amended 2026-10-11, below: the same floor is merged into
   the user-level `~/.kiro/settings/permissions.yaml`, [ADR-0036](0036-kiro-shared-deny-floor-permissions-yaml.md).)*
-- **Windows:** `install.ps1` renders the Codex file and merges the deny floor into the Claude Code
-  settings with the same grammar and validation. ~~**Untested**: no PowerShell runtime was available, and
+- **Windows:** ~~`install.ps1` renders the Codex file and merges the deny floor into the Claude Code
+  settings with the same grammar and validation.~~ *(Amended 2026-12-06, below: the same installer as on
+  macOS and Linux, under WSL or Git Bash.)* ~~**Untested**: no PowerShell runtime was available, and
   it has never run.~~ Tested on a Windows CI runner since ADR-0010's 2026-10-01 amendment on Windows,
   Linux and Kiro CLI.
 
@@ -156,7 +158,7 @@ contradict or weaken*. The floor never allows anything the guard denies, and it 
 | Codex app / IDE extension | same file | not measured |
 | **Kiro IDE** 1.0.437 | **nothing** | The shipped bundle reads `.kiro/settings/permissions.yaml` or `permissions.json` at user and workspace scope, with rules of the shape `{capability: "shell", match: […], effect: "deny"}`, and migrates a legacy `kiroAgent.commandDenylist` setting into it (*read from the bundle's `extension.js`*, not documented and not exercised). Its matching semantics, its precedence between user and workspace, and whether a deny can be overridden are not established. Nothing can be exercised without a subscription (ADR-0003). So nothing is rendered, and the floor does not exist in Kiro. |
 | Kiro CLI, Claude desktop / Cowork, ChatGPT desktop | nothing | no user-level command-rule layer is known (ADR-0010, ADR-0013) |
-| Windows | `install.ps1` | ~~written, **untested**~~ **tested on a Windows CI runner** under Windows PowerShell 5.1 and PowerShell 7, throwaway profiles only (ADR-0010's 2026-10-01 amendment on Windows, Linux and Kiro CLI): the settings union merge and the Codex rules file are written correctly. **Not enforced-measured**: no Claude Code or Codex ran against the result on Windows |
+| Windows | ~~`install.ps1`~~ | ~~written, **untested**~~ ~~**tested on a Windows CI runner** under Windows PowerShell 5.1 and PowerShell 7, throwaway profiles only (ADR-0010's 2026-10-01 amendment on Windows, Linux and Kiro CLI): the settings union merge and the Codex rules file are written correctly. **Not enforced-measured**: no Claude Code or Codex ran against the result on Windows~~ *Struck 2026-12-06 (#606, [ADR-0055](0055-windows-through-wsl-or-git-bash.md)): the native installer is removed; see the amendment of that date below.* |
 
 ### Precedence, with sources
 
@@ -242,9 +244,10 @@ the Codex probe uses `npm publish`.
 - Bad: on the reference machine the floor narrows four user-level allows (`Edit`, `Write`, `git
   push:*`, `npm:*`). At project level it also narrows `rm:*` and `gh repo *`, as listed in the table
   above. Every other entry turns today's prompt into a denial. Each is the owner's to ratify.
-- Bad: Kiro carries no floor~~, and the Windows installer is untested~~. The Windows installer is
-  tested in CI since ADR-0010's 2026-10-01 amendment on Windows, Linux and Kiro CLI; whether the floor
-  is enforced on Windows is not measured.
+- Bad: Kiro carries no floor~~, and the Windows installer is untested~~. ~~The Windows installer is
+  tested in CI since ADR-0010's 2026-10-01 amendment on Windows, Linux and Kiro CLI;~~ *(Struck 2026-12-06,
+  #606: the native installer is removed; see [ADR-0055](0055-windows-through-wsl-or-git-bash.md) and the
+  amendment of that date below.)* Whether the floor is enforced on Windows is not measured.
 - Version cut (ADR-0002): **minor**. It is a new protection, and nothing an adopter had is weakened.
 
 ## Amendment 2026-10-01: ratified by the owner and installed on the reference workstation
@@ -600,9 +603,59 @@ to deny `git -C <checkout> push origin main` for his real checkouts, with the pa
   never removes a rule it did not add. Deleting them is his edit. Version cut: **patch** (an
   incremental change to an existing control).
 
+## Amendment 2026-11-17: accepted ([Issue #24](https://github.com/tedeuxx/mhw/issues/24#issuecomment-6962031588))
+
+The owner ratified this record on 2026-11-17, answering a picker in session with *"Todas de uma vez"*, which ratified the sixteen records listed
+in the [agent's reading on Issue #24](https://github.com/tedeuxx/mhw/issues/24#issuecomment-6962024135) as they stood at `rc/next`, every part still
+marked proposed; the ruling is recorded on [Issue #24](https://github.com/tedeuxx/mhw/issues/24#issuecomment-6962031588). The status moves from proposed to
+accepted. Parts already struck or superseded stay so. Earlier sentences here saying the status stays
+proposed, or that a part awaits ratification, are dated readings that this amendment supersedes.
+Ratification changes no evidence level stated above: it installs, loads or enforces nothing.
+
+Ratifying [ADR-0040](0040-presence-conditioned-secret-renewal-through-the-browser.md) and the 2026-10-24 amendment does not discharge the real-page canary rerun that ADR-0040 says is owed before the first real secret ([Issue #220](https://github.com/tedeuxx/mhw/issues/220)).
+
+## Amendment 2026-11-21: the settings merge and the floor report are Node (#491)
+
+The merge into `~/.claude/settings.json`, its uninstall half and the `FLOOR` report were jq programs in
+`install.sh`. They are now `src/render/settings-merge.js` and `src/render/floor-report.js` (S20 of #470),
+read and written the way jq 1.7.1 did (`src/lib/jq-json.js`). In every recorded scenario the file they write
+is byte for byte the jq program's: the union, the kept order, the ownership record and the stamp key are
+unchanged (`test/golden/S20`). Four behaviours are narrower than before, and none removes a floor rule:
+
+- a file jq reads and strict JSON does not, and nesting past 256 levels, is refused (exit 3) instead of
+  rewritten;
+- uninstall refuses a `hooks` or `permissions` of another shape instead of emptying the file;
+- where the merge refuses (or its step fails in any way), `install.sh` writes no allow list either
+  (ADR-0031), so allow rules never land in a file the floor did not reach; likewise no Codex or Kiro allow
+  list is written beside a Codex or Kiro floor that was refused;
+- the `FLOOR` report reads `settings.json` as the merge does, so it never credits a floor from a file the
+  merge refused.
+
+jq is no longer needed for the user layer. `install-managed.sh` still needs it for the admin layer until
+#496. Evidence level: *written and tested*; not installed on the reference machine. Version cut: **patch**.
+
+
+## Amendment 2026-11-24: the `gh api` write entries leave the floor (Issue #593, proposed)
+
+By the owner's decision of 2026-11-23 (*«Abrir o deny»*,
+[comment](https://github.com/tedeuxx/mhw/issues/593#issuecomment-7108759116)), the eight entries of
+row 5f, `gh api -X|--method POST|PUT|PATCH|DELETE`, leave `global/deny-floor.conf`, and with it every
+layer the floor renders to, the admin layer included. A deny beats an allow, and the milestones endpoint
+is now allowed. The baseline's own `gh api` rule set (`global/gh-api.conf`), rendered at user level by the allow-list step,
+denies the method-first write spellings instead (16 of them, the attached forms added). It is not in the
+admin layer. The decision, the rule set and its residuals are
+[ADR-0048](0048-the-baseline-renders-the-gh-api-rules.md). Evidence level: *written and tested*; not
+installed on the reference machine.
+
 ## Links
 
 - Issue #4. ADR-0002 (cut policy), ADR-0003 (Kiro access), ADR-0010 (rendering, managed-file marker),
   ADR-0013 (the settings merge this extends), ADR-0014 (purpose boundary, precedence, managed-layer
   hardening).
 - `global/deny-floor.conf`, `global/install.sh`, `global/install.ps1`, `global/install.test.sh`.
+
+## Amendment 2026-12-06: Windows through WSL or Git Bash (#606)
+
+[ADR-0055](0055-windows-through-wsl-or-git-bash.md) removes the native Windows installer (`install.ps1`,
+then `mhw install-windows`). Windows runs the same `mhw install-user` as macOS and Linux, under WSL or Git
+Bash. Under Git Bash the Claude Code, Codex and Kiro user floors are merged by that installer and checked by `mhw check` in CI (throwaway HOME, no harness running; the windows job's log counts 177/177 rules for Claude Code and for Kiro, and prints no count for Codex); enforcement on Windows is still not measured. The sentences struck above describe the native path until #606.

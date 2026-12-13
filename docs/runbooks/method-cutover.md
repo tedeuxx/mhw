@@ -14,8 +14,8 @@ is unchanged.*
 
 **Evidence level:** ~~written and tested in throwaway homes (`global/method/plugin_retire_test.py`, the
 installer test in `global/method/method_render_test.py`, and `global/install.test.ps1` on Windows). Not
-run on the reference machine.~~ the removal of the step is tested in `global/method/method_render_test.py`
-and `global/install.test.ps1`. On the reference machine the plugin is not enabled (the owner's read-only
+run on the reference machine.~~ the removal of the step is tested in ~~`global/method/method_render_test.py`~~ `test/render/method.test.js` (#489)
+and ~~`global/install.test.ps1`~~ `test/install/windows.test.js` (#497). On the reference machine the plugin is not enabled (the owner's read-only
 check on #206).
 
 ## Before
@@ -36,6 +36,11 @@ check on #206).
    absent` (and the Codex tables), each with its `.pmhwc-plugin-backup`. A `NOTE … project-scope install(s)`
    line names the repositories that still enable the plugin themselves; each changes its own settings in
    its own pull request (tadeumendonca-io: its follow-up to #724).
+
+   Since [#580](https://github.com/tedeuxx/mhw/issues/580) the method is rendered only into the agent
+   harnesses this machine carries: a Codex or Kiro that `mhw install` does not find (no program on PATH and
+   no home directory) gets none of its carriers (`~/.codex/agents`, `~/.agents/skills`, `~/.kiro`), and
+   `--check` asks nothing of them. Install that harness, then run `mhw install --method` again.
 2. **Verify, in a fresh Claude Code, Codex and Kiro session:**
    - the agents are listed once, under their bare names (Claude Code `/agents`), not twice;
    - `mhw status` shows the method line with **no DUPLICATE**.

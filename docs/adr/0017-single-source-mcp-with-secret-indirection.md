@@ -1,6 +1,6 @@
 # 0017 — One MCP definition, rendered per surface, with credentials read from the OS secret store at launch
 
-- **Status:** proposed. The owner asked for the mechanism (Issue #8). Installing it into his real
+- **Status:** ~~proposed~~ accepted (2026-11-17, the owner's ratification recorded on [Issue #24](https://github.com/tedeuxx/mhw/issues/24#issuecomment-6956096209); see the amendment "2026-11-17: accepted" below). The owner asked for the mechanism (Issue #8). Installing it into his real
   configuration files is his act, from his own terminal, and has not happened.
 - **Date:** 2026-10-01
 - **Deciders:** the owner
@@ -73,7 +73,8 @@ tree that does not ignore it**, and `.gitignore` here ignores `mcp-servers.json`
 copy dropped into this repository is not committable by accident. The repository ships:
 
 - `global/mcp/mcp_render.py`, the renderer (standard library only);
-- `global/mcp/mcp-launch.sh`, the launcher (POSIX `sh`);
+- ~~`global/mcp/mcp-launch.sh`, the launcher (POSIX `sh`);~~ the launcher, `mhw mcp launch`
+  (`src/commands/mcp-launch.js`, Node, since #483; see the 2026-11-19 amendment);
 - `global/mcp/mcp-servers.schema.json`, the schema (the renderer enforces the same rules itself, and a
   test keeps the two vocabularies equal);
 - `global/mcp/mcp-servers.example.json`, three synthetic servers named `example-*`.
@@ -278,6 +279,116 @@ A definition that carries an `active_set` key makes its servers the MCP active s
 --active`, run on every `mhw install`, turns off every other MCP server through each agent harness's own switch, and
 uninstall turns them back on. Under a declared set a server's `surfaces` must include Codex, Claude Code and Kiro
 (parity). Without the key, rendering is unchanged and nothing is turned off.
+
+## Amendment 2026-11-17: accepted ([Issue #24](https://github.com/tedeuxx/mhw/issues/24#issuecomment-6956096209))
+
+The owner ratified this record on 2026-11-17, answering a picker in session with *"Ratificar"*; the ruling is recorded on
+[Issue #24](https://github.com/tedeuxx/mhw/issues/24#issuecomment-6956096209). The status moves from proposed to
+accepted. Parts already struck or superseded stay so. Earlier sentences here saying the status stays
+proposed, or that a part awaits ratification, are dated readings that this amendment supersedes.
+Ratification changes no evidence level stated above: it installs, loads or enforces nothing.
+
+## Amendment 2026-11-19: the launcher is Node, `mhw mcp launch` ([#483](https://github.com/tedeuxx/mhw/issues/483), S12 of #470)
+
+`global/mcp/mcp-launch.sh` is deleted. The launcher is `src/commands/mcp-launch.js`. It runs as `mhw
+mcp launch` and, in use, as the copy the renderer installs beside its other managed files
+(`<data dir>/mcp-launch.mjs`, 0700, with the marker line; the unmanaged-file refusal is unchanged). A
+server with secrets is now rendered as `<node> <that copy> --secret NAME=SOURCE ... -- <command>
+<args>`. Node is named by absolute path, so a harness whose `PATH` has no node still starts it: the
+node that runs mhw (`MHW_NODE`), rendered as node on `PATH` when that is the same file, else node on
+`PATH`. With no node, or an absolute `MHW_NODE` that is not an executable file (the lookup `install.sh`
+uses since #481), the render is refused (exit 2) before anything is written. The active set
+(`--active`) only compares entries, so it never refuses on a node condition.
+
+**The node path is baked into every secret-bearing entry.** If that file moves or goes away (a
+Homebrew upgrade that removes a versioned Cellar path, an nvm version that is uninstalled), those
+servers fail to start until the owner re-renders. It shows in the agent harness's own MCP status, and
+`mcp_render.py --check` reports DRIFT, because the desired entry resolves node again. Rendering the
+stable `PATH` name rather than `process.execPath`, which `bin/mhw.js` passes and which is the resolved
+Cellar path, keeps a Homebrew upgrade from causing this. An nvm path is versioned either way.
+
+An earlier release's `mcp-launch.sh` in the data directory is removed on install, after every surface
+is rendered, only when it carries the marker, the run refused nothing and no surface config still
+names its path. A refused surface keeps its entries, and a refused server keeps its earlier copy;
+either may still start the shell launcher, so the file is then reported `KEPT`. `--check` names it
+`STALE` while it exists.
+
+Every argument and source rule, and every message naming `NAME` and its source, is the shell
+launcher's, and so is every exit code except those listed in `test/golden/S12/expected-differences.json`
+(a command that cannot start exits 127, and the `NODE_DEBUG` refusal exits 2). The golden transcripts
+in `test/golden/S12/` hold that, with each intended difference and its reason. A `NAME` or `VAR` that
+`Object.prototype` owns (`constructor`, `__proto__` and ten more) is an ordinary variable, as it was to
+the shell. Two more differences, both on the server's side, are declared there:
+
+- The shell added `PWD` (and, as bash, `SHLVL`) to the server's environment. It also let its own
+  variables leak: it emptied an inherited `keychain`, overwrote `name` and removed `value`. The Node
+  launcher passes the environment as it got it, plus the secrets.
+- Only the signals listed below are forwarded; job-control signals stop or continue the launcher, not
+  the server.
+
+**What changed because Node cannot `exec` in place:** the launcher stays as the server's parent.
+
+- **Stdio:** the server inherits stdin, stdout and stderr themselves, so it is still the process the
+  harness talks to, byte for byte.
+- **Signals:** SIGINT, SIGTERM, SIGHUP, SIGQUIT, SIGUSR1, SIGUSR2, SIGWINCH, SIGALRM and SIGPIPE are
+  forwarded to the server (SIGINT, SIGTERM and SIGHUP on Windows), and its exit code is the launcher's. A server killed by a signal makes the launcher die of the same signal, except for
+  SIGUSR1 and SIGPIPE: then the launcher exits 128+n. Node opens its inspector on SIGUSR1 and ignores
+  SIGPIPE. The launcher always listens for SIGUSR1, so the inspector never opens in the process that
+  read the secrets (an unhandled SIGUSR1 opened `127.0.0.1:9229`, measured on node 25.9).
+- **No orphan:** a watcher process holds only a pipe from the launcher and the server's pid. When the
+  launcher is killed in a way no handler sees, the watcher stops the server: SIGTERM, then SIGKILL two
+  seconds later. It skips the SIGKILL when the server has already gone, so a reused pid is not signalled.
+- **`set +x` in Node:** `NODE_DEBUG=child_process` makes node print every spawn's environment, secrets
+  included (measured on node 25.9). Node reads it at startup, so the launcher refuses a launch that
+  carries a secret while `NODE_DEBUG` is set.
+- **`security`'s environment:** it now gets the launcher's own environment, without the values read so
+  far. The shell passed them on as exported variables.
+
+Secrets stay refused on Windows, as before; the message now says the launcher is not rendered there.
+
+*Written and tested* (`test/mcp/launch.test.js` on the Node security stub, the Python suite on its
+stub and, on the macOS CI runner, on a throwaway keychain). Not installed on the reference machine.
+
+## Amendment 2026-11-19: the renderer is Node, `mhw mcp render` ([#484](https://github.com/tedeuxx/mhw/issues/484), S13 of #470)
+
+`global/mcp/mcp_render.py` and its suite are deleted. The renderer is `src/render/mcp.js`, run as
+`mhw mcp render` (or `node src/render/mcp.js`, which `global/install.sh` runs for `--policy` and
+`--active`). The arguments, output lines, exit codes and files it writes are the original's, recorded as
+golden transcripts in `test/golden/S13/` from the Python original on throwaway HOMEs and compared on
+every run (`test/render/mcp-golden.test.js`). This record's decisions do not change:
+
+- **Secret indirection is unchanged.** The definition names a secret and its source; the renderer renders
+  the launcher with names only and never reads a value. `test/render/mcp.test.js` plays every parity case
+  with a synthetic value in every `env:` source the cases name and finds none in any file under the
+  throwaway HOME; a calibration case shows the same search finds a value that is written.
+- **The Codex TOML is still edited as one marked block and proved before it is written**, now with the
+  vendored smol-toml and the TOML 1.0 guard of S10 (`src/render/toml-guard.js`) where it used tomllib.
+- **What differs, declared in `test/golden/S13/expected-differences.json`:** the block's opening line
+  says `re-run mhw mcp render` (an existing block is reported DRIFT, no server change, by
+  `mhw mcp render --check` until the owner runs it once; install does not run that mode); a TOML parse
+  refusal quotes smol-toml's message instead of tomllib's; the usage lines and the POLICY line name
+  `mhw mcp render`; two active-set report lines name it instead of the deleted file.
+- ~~**The active set and its connection check stay Python until S14 (#485)**: `mhw mcp render --active`
+  runs `global/mcp/mcp_active.py` with the python3 on PATH (SKIP, exit 2, without one; the Codex surface
+  still needs 3.11+ for tomllib, as before), and that file reaches
+  the renderer only through the CLI, `src/render/mcp.js --lib=<op>` (JSON in, JSON out), never by import.~~
+  *Struck 2026-11-20 (#485, S14):* both are Node (`src/commands/mcp-active.js`, `mcp-connect.js`), call
+  the renderer in-process, and need no python3; the `--lib` bridge is removed (ADR-0041, 2026-11-20
+  amendment).
+- **`global/private_copy.py` is deleted** with its last Python user; backups are written by
+  `src/lib/private-copy.js`, held equal to `install.sh`'s shell form by `test/lib/private-copy.test.js`.
+- The evidence against the real `security` binary is unchanged in level (the 2026-10-05 amendment): with
+  `PMHWC_REAL_KEYCHAIN_TESTS=1`, set only on the ephemeral macOS GitHub Actions runner, a node:test arm of
+  `test/render/mcp.test.js` runs the production launcher the renderer installs against `/usr/bin/security`
+  in a throwaway keychain it creates and deletes, with a throwaway HOME. It checks that the value reaches
+  only the server, that a deleted item exits 3, and that a non-printable value is refused. Every other run,
+  local runs included, uses the Node security stub and never the real binary or a real Keychain.
+- The credential-value and credential-name detectors use Python's whitespace set, word boundary and
+  `re.I` letter sets (the tables of `src/lib/clean.js`, S15), and are held to the original patterns'
+  answers recorded from CPython 3.14.6, non-ASCII input included (`test/golden/S13/credential-oracle.json`).
+
+*Written and tested* in throwaway HOMEs (macOS locally; Linux and Windows in CI). Not installed on the
+reference machine.
 
 ## Links
 

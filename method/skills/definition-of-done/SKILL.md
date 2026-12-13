@@ -4,15 +4,17 @@ description: "Design or evaluate a Definition of Done, and apply THIS loop's own
 purpose: "teach what makes a Definition of Done a ruler rather than a phrase, independently of any one project's gates"
 ---
 
-> **Read this first: hooks named below are the retired plugin's, not controls you have (#61).** This
-> text moved from the `tadeumendonca-skills` plugin. Where it names a plugin hook, guard rule or test
+> **Read this first: hooks named below are the plugin mirror's, not controls you have (#61).** The
+> source of this text is the `method/` directory of `tedeuxx/mhw`; `tedeuxx/tadeumendonca-skills` is
+> its plugin-form mirror, a harness plugin that carries as much of what mhw maintains as it can
+> (the workstation repository's ADR-0061). Where it names a plugin hook, guard rule or test
 > (`hooks/…`, `permission-guard.sh` and its numbered rules, `mcp-guard.sh`, `inventory-counts.test.sh`
 > and the like), it describes that plugin; **none of those runs in this method**. (If the plugin is
 > still enabled beside this method, its hooks do run, and they refuse these bare-named agents' posting,
-> merging and filing; that is why installing this method is opt-in until the cutover, #63.) Read any rule they
+> merging and filing; that is why installing this method was opt-in until the cutover, which went through #130.) Read any rule they
 > held as an **instruction you follow**. What is still mechanical, where the workstation installed it:
 > the **deny floor** (native deny rules by command prefix — force-push, `git reset --hard`, recursive `rm`, `git clean -f`,
-> the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods, `gh repo delete`/`archive`/`rename`, releases and
+> the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods spelled before the endpoint (since mhw#593 a user-level rule set, not the floor), `gh repo delete`/`archive`/`rename`, releases and
 > package publishing, `terraform apply`/`destroy`, `sudo`), and **each agent's own tool list**, which is
 > native in Claude Code and Kiro and an instruction in Codex. The session checks that replaced the
 > plugin's reporting hooks are in `agents-configuration`, *Session-start and end-of-turn checks*.
@@ -173,7 +175,7 @@ gate tables, the thresholds and the enforcement wiring, which are CI/CD metrics 
 | 3 | Lint + typecheck clean | **yes** — CI |
 | 4 | **Observability instrumented for the new behaviour**, in whatever form this repo's runtime supports | **no** — a reviewer's judgement |
 | 5 | Security/resilience posture applied (least-privilege, idempotency, fail-fast/open, retries) | **partly** — SAST and dependency scanning catch a subset; the posture is not enumerable |
-| 6 | **Docs/Mermaid updated**; debt named in the review | **no** |
+| 6 | **Docs/Mermaid updated**; debt named in the review | ~~**no**~~ **partly** (#523) — where the repository declares `docs/documentation-baseline.json`, the `docs-baseline` check proves a touched capability changed one of its documents by more than whitespace, or that the body declares why not; whether the change is the right one stays the reviewer's |
 | 7 | **Conventional-commit** subject (the commit log is the changelog) | **no** — a convention this repo keeps and does not enforce; the derived commit↔issue coverage check that would is deliberately deferred, per `/agents-configuration` |
 | 8 | **Validated locally**, with real command output rather than a claim | **no** — the report is the only artifact |
 | 9 | **Where the slice's consumer is an artifact somebody has to AUTHOR, that artifact is named and its existence stated** (#362) | **no, and it cannot be** — see below; the row is admitted knowing that |
@@ -201,7 +203,8 @@ consumer**, and the owner found it by opening the page himself.
 
 **It is not a blanket *"prove it is used."*** That would block every mechanism built ahead of its
 consumer, which this repo does deliberately and correctly — `published-voice` was extracted ahead of its
-second consumer and that is recorded as an accepted exception, not a defect. The scope is the narrow
+second consumer and that is recorded as an accepted exception, not a defect (it left the method with the
+content lane at mhw#577 and lives at project level where a project carries the lane). The scope is the narrow
 one: **a slice whose consumer is an authored artifact.** Where the consumer is code, a caller, a hook or
 a reader following a link, rows 1–8 already cover it and row 9 has no subject.
 
@@ -212,7 +215,7 @@ this repository names as its worst. Row 9 is admitted to the list **with its rig
 that is honest about having no gate is worth more than one that implies it has one.
 
 **It is not the existing `invocable:` field under another name, and the difference is the predicate.**
-The plugin's retired `closure-artifact-guard.sh` read a declared `invocable:` line and checked that the
+The plugin mirror's `closure-artifact-guard.sh`, which does not run in this method, read a declared `invocable:` line and checked that the
 named artifact exists; in this method that check is an instruction (`agents-configuration`, end-of-turn
 check 8). **Its predicate is EXISTENCE; row 9's is REACH.** In the measured
 instance an honest `invocable:` declaration would have named a component path that resolves perfectly —
@@ -259,12 +262,14 @@ Read the right-hand column above as the whole of the claim, and **read the membe
 repository's own gate exists because it rots:
 
 - **fully proved by a gate:** rows 1 and 3;
-- **proved in part, with the uncovered part named in the row:** rows 2 and 5;
-- **not proved by anything mechanical:** rows 4, 6, 7, 8 and 9 — and row 9 is the one that **cannot**
-  be, by construction rather than for want of someone building it.
+- **proved in part, with the uncovered part named in the row:** rows 2 and 5, and since #523 row 6
+  where the repository declares a documentation baseline;
+- **not proved by anything mechanical:** rows 4, ~~6,~~ 7, 8 and 9 (and row 6 where no baseline is
+  declared) — and row 9 is the one that **cannot** be, by construction rather than for want of someone
+  building it.
 
-A pipeline that is entirely green has established rows 1 and 3, part of 2 and part of 5, **and nothing
-else**.
+A pipeline that is entirely green has established rows 1 and 3, part of 2, part of 5 and, with a
+declared baseline, part of 6, **and nothing else**.
 
 The consequence runs in both directions, and the second one is the one that gets missed:
 
@@ -287,14 +292,23 @@ then the social pair on both networks — and **nothing carries that remainder**
 no hook, ~~and no artifact that says it happened~~. *(Struck 2026-11-02, mhw#238: the lane now asks
 for one artifact, the Issue's closing comment carrying both post URLs. It is written by instruction
 and no gate reads it.)* So on that lane the DoD's exit gate is the **merge**, and the merge is not the
-audience. A met DoD there is a *release*, never a publication: `/content-publishing` step 10 defines
-*published*.
+audience. A met DoD there is a *release*, never a publication: `/content-publishing` step 10, where the
+project carries a content lane, defines *published*.
+
+**The content lane is project-level (mhw#577).** `content-writer`, `content-reviewer`, `published-voice`,
+`content-publishing`, `positioning-sync` and `funnel-review` are not shipped by the method. A project that
+carries the lane renders them from its own `.mhw/method/` with `mhw install --project=<dir>`. **A project
+carries the content lane when its own `.mhw/method/` carries these files**; a user-level copy still `HELD`
+from an older install does not count. Where the project carries no content lane, none of them exists: do
+not dispatch or load one, and say so.
+
 
 **Do not close this by adding a posting criterion.** It would put an obligation on the gatekeeper that
 it cannot check, on **every** lane, to cover one — and a criterion with no ruler behind it is the exact
 shape this file spends its length arguing against. Row 9 (*Reach*) already carries the nearest
 obligation the DoD can honestly hold, and its column already reads `no, and it cannot be`. **The
-remainder belongs to the lane's own document** (`/content-publishing`, its steps 9 and 10), which
+remainder belongs to the lane's own document** (`/content-publishing`, its steps 9 and 10, where the
+project carries a content lane), which
 names it step by step and states there, in its own table, that nothing enforces any of it.
 
 **Why it is written here anyway:** a reader who meets the nine rows and the seam table above, and

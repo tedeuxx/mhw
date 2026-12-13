@@ -102,8 +102,9 @@ tadeumendonca-skills#525: the bound must come from the project's tracked configu
 Option 1.
 
 - **Definition.** `global/mcp/policy-servers.json`, tracked, in the ADR-0017 schema. The renderer
-  refuses a policy server that names a secret, one without an explicit `surfaces` list, and one for
-  Codex. One server: `chrome-devtools`, surface `claude-code`.
+  refuses a policy server that names a secret, one without an explicit `surfaces` list, ~~and one for
+  Codex~~. One server: `chrome-devtools`, ~~surface `claude-code`~~ surfaces `claude-code`, `codex` and
+  `kiro` since 2026-12-08 (ADR-0058; see the amendment of that date).
 - **Package and posture.** `chrome-devtools-mcp@1.8.0`, pinned to that exact version (the version the
   plugin ran and `product-lead`'s excluded-tool list was written against; the registry's latest on
   2026-10-13 is 1.10.1). It is fetched by `npx --ignore-scripts -y`: install scripts do not run, and
@@ -131,8 +132,8 @@ Option 1.
   | Agent harness | macOS | Linux | Windows |
   | --- | --- | --- | --- |
   | Claude Code CLI | written and tested | written and tested (the same code; not run on Linux here) | not rendered: `install.ps1` does not call it, and the launch needs `/bin/sh` |
-  | Codex | not rendered (a declared gap) | not rendered | not rendered |
-  | Kiro CLI, Kiro IDE | not rendered (a declared gap) | not rendered | not rendered |
+  | Codex | ~~not rendered (a declared gap)~~ written and tested since ADR-0058 | ~~not rendered~~ the same code | not rendered |
+  | Kiro CLI, Kiro IDE | ~~not rendered (a declared gap)~~ written and tested since ADR-0058 | ~~not rendered~~ the same code | not rendered |
   | Claude desktop, ChatGPT desktop | not rendered | not rendered | not rendered |
 
 ## Consequences
@@ -336,7 +337,11 @@ be on by default: *"eu nao quero ter que lembrar de ativar o cdp"*.
   on the default user data directory since Chrome 136, and the `RemoteDebuggingAllowed` policy can only
   forbid remote debugging. ~~`mhw install` does not write it~~ *(owner's decision on
   [#224](https://github.com/tedeuxx/mhw/issues/224), the same day: "mhw edita o Local State")*
-  `mhw install` sets it, through `global/chrome_debugging.py`:
+  `mhw install` sets it, through ~~`global/chrome_debugging.py`~~ ~~`mhw chrome-debugging`~~
+  `src/render/chrome-debugging.js` (moved to Node by #480, same output and written file; *amended
+  2026-12-08, [#596](https://github.com/tedeuxx/mhw/issues/596),
+  [ADR-0057](0057-the-cli-only-distributes-six-public-commands.md): `mhw chrome-debugging` left the CLI,
+  and `mhw install-user` runs the module in process, with the same lines and written file*):
   - only while Chrome is not running; if it runs, the step prints one SKIP line and writes nothing;
   - only that key: a JSON round-trip that keeps every other field and the file's mode, written to a
     temporary file in Chrome's own directory and renamed over the original;
@@ -396,7 +401,7 @@ Consequences, bad:
   asks for it when the reader's view is the point.
 
 Evidence level: **written and tested** (`global/mcp/mcp_render_test.py`, `global/workstation_test.py`,
-`global/chrome_debugging_test.py`, on a fixture Local State). **Measured** for the package itself, by the
+~~`global/chrome_debugging_test.py`~~ `test/render/chrome-debugging.test.js` since #480, on a fixture Local State). **Measured** for the package itself, by the
 [live probe of 2026-10-26](https://github.com/tedeuxx/mhw/issues/224#issuecomment-6427884355), which launched `chrome-devtools-mcp@1.8.0 --autoConnect --channel stable
 --allowedUrlPattern 'https://example.com/*'` on its own, with the owner watching: the attach, the
 approval prompt, the allowed origin opening and the disallowed origin refused. The rendered
@@ -538,7 +543,8 @@ built them stay above, struck where they made a claim about the current launch.
 - **Unchanged:** the pinned version and `--ignore-scripts`; `--autoConnect` always, `--isolated` never
   (the 2026-10-24 amendment); POSIX `/bin/sh` as the command, kept so the rendered entry's shape does
   not change for the renderer's ownership and conflict checks; Chrome's approval prompt on a connection;
-  the `Local State` step, which now counts the attach form alone (`global/chrome_debugging.py`).
+  the `Local State` step, which now counts the attach form alone (~~`global/chrome_debugging.py`~~
+  `src/render/chrome-debugging.js` since #480).
 
 **The risk the owner accepted, stated to him before he chose.** The agent browses with his logged-in
 accounts. A malicious page can try to instruct the agent (prompt injection) while it has that access.
@@ -562,18 +568,45 @@ Claude Code; the judgement is an instruction.
 **Evidence level.** Written and tested: `global/mcp/mcp_render_test.py` (class `Policy`: the policy file
 carries no `--allowedUrlPattern`, no `HARNESS_SWEEP_ORIGIN` and no `$`; the launch script, run with a
 fake `npx`, passes the same argv whatever the environment holds, with `--autoConnect` once and no
-`--allowedUrlPattern`), `global/install.test.sh` section 19b, `global/chrome_debugging_test.py` and
+`--allowedUrlPattern`), `global/install.test.sh` section 19b, ~~`global/chrome_debugging_test.py`~~
+`test/render/chrome-debugging.test.js` (since #480) and
 `global/method/method_commands_test.py`. Mutation-checked: re-adding `--allowedUrlPattern` to the
 source script turns the render tests red. **Not installed and not loaded** on the reference machine:
 that needs `mhw install` and a fresh session (ADR-0022), then a canary in which a page outside any
 former origin opens. The canary of 2026-10-15 and the live probe of 2026-10-26 measured the bound; they
 say nothing about the launch without it.
 
-**Codex, Kiro and the Claude desktop app (added 2026-10-29, `agents-lead` lens on PR #237).** The policy
+**Codex, Kiro and the Claude desktop app (added 2026-10-29, `agents-lead` lens on PR #237).** ~~The policy
 renders only to `claude-code`. Those other surfaces get `chrome-devtools` from the owner's local MCP
 definition (the 2026-10-26 amendment), and that copy keeps its own arguments. D8 takes effect there only
 once the local definition's copy matches the policy server's command and args; until then it still
-passes whatever bound it was written with. mhw does not edit the owner's overlay.
+passes whatever bound it was written with.~~ *(Struck 2026-12-08: since ADR-0058 the policy renders it
+to Codex and Kiro too; only the Claude desktop app still gets it from the local definition.)* mhw does
+not edit the owner's overlay.
+
+## Amendment 2026-12-08: the one browser tool, in three agent harnesses ([Issue #626](https://github.com/tedeuxx/mhw/issues/626), ADR-0058)
+
+The owner made `chrome-devtools` the one browser tool on 2026-12-05 ([#626](https://github.com/tedeuxx/mhw/issues/626#issuecomment-7436161827)).
+[ADR-0058](0058-chrome-devtools-is-the-one-browser-tool.md) holds the decision; what it changes here:
+
+- **Surfaces.** `global/mcp/policy-servers.json` names `claude-code`, `codex` and `kiro`. The renderer no
+  longer refuses a policy server for Codex.
+- **Codex.** The policy servers get a managed block of their own in `config.toml`
+  (`# >>> managed-by: … (policy mcp servers)`), edited in place and put above the local definition's
+  block, so neither render moves the other's lines. A policy server the local block still holds, a hand
+  table of the same name and damaged markers are refused, exit 3, and the file is left untouched; the
+  first names its fix (match the local copy, or leave `codex` and `kiro` out of its `surfaces`, then
+  `mhw mcp render`, then `mhw install`).
+- **Kiro.** The JSON route of `~/.claude.json`. A copy the local definition's render wrote there earlier
+  (recorded in the manifest) is replaced by the policy's: on a surface the policy names, the name is the
+  policy's (the 2026-10-26 amendment). A copy nobody recorded is still refused.
+- **The owner's overlay.** The local copy that this record's 2026-10-24 amendment left on Codex and Kiro
+  (his `--isolated` launch) now conflicts with the policy there. Before `mhw install` he drops `codex`
+  and `kiro` from that entry's `surfaces` (or deletes the entry) and runs `mhw mcp render`; mhw does not
+  edit his overlay. Read from the code and the tests in throwaway homes, not run on his machine.
+- **Evidence.** Written and tested in throwaway homes (`test/render/mcp.test.js`); on Codex, probed with
+  `codex mcp list --json` (0.163.0) reading both blocks. Not installed on the reference machine and not
+  loaded in any agent harness: that needs `mhw install`, a fresh session and the canary of ADR-0058.
 
 ## Links
 

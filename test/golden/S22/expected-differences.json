@@ -1,0 +1,449 @@
+[
+  {
+    "case": [
+      "unreadable-files"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "Claude Code: default(?= · Codex: default)",
+    "head": "Claude Code: not read \\(<HOME>/\\.claude/settings\\.json is not readable UTF-8 JSON\\)(?= · Codex: default)",
+    "replace": "Claude Code: <the model, effort or mode of a settings.json that is not readable>",
+    "why": "A file that is there and cannot be read is said as not read, with the path and why, never as absent, 0 or a default (the PR #535 lens; the owner's rule for this view: never a false 0 or a stronger claim than it has). In this case the user's ~/.claude/settings.json is not JSON and the admin drop-in is not JSON. workstation.py, which did not stop on these, printed `Claude Code: default` on the models, `model, effort` and `permission mode` lines: a default claimed for a file nobody read. The Node view prints `Claude Code: not read (<path> is not readable UTF-8 JSON)`. Codex and Kiro, whose files are absent here, still read `default`, and are compared."
+  },
+  {
+    "case": [
+      "unreadable-files"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "plugin: none( enabled in Claude Code)?(?=\\n)",
+    "head": "plugin: not read \\(<HOME>/\\.claude/settings\\.json is not readable UTF-8 JSON\\)(?=\\n)",
+    "replace": "plugin: <the plugins of a settings.json that is not readable>",
+    "why": "A file that is there and cannot be read is said as not read, with the path and why, never as absent, 0 or a default (the PR #535 lens; the owner's rule for this view: never a false 0 or a stronger claim than it has). In this case the user's ~/.claude/settings.json is not JSON and the admin drop-in is not JSON. workstation.py, which did not stop on these, printed `plugin: none enabled in Claude Code` (and `plugin: none` in the summary) for the settings file the enabled plugins are read from. The Node view says it is not read, and why."
+  },
+  {
+    "case": [
+      "unreadable-files"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "Claude Code: default \\(none set\\), 0 allow rules",
+    "head": "Claude Code: mode not read \\(<ADMIN>/[^()]*50-personal-multi-harness-workstation-configuration\\.json is not readable UTF-8 JSON\\), allow rules not read \\(<HOME>/\\.claude/settings\\.json is not readable UTF-8 JSON\\)",
+    "replace": "Claude Code: <a mode and an allow list from files that are not readable>",
+    "why": "A file that is there and cannot be read is said as not read, with the path and why, never as absent, 0 or a default (the PR #535 lens; the owner's rule for this view: never a false 0 or a stronger claim than it has). In this case the user's ~/.claude/settings.json is not JSON and the admin drop-in is not JSON. workstation.py, which did not stop on these, printed `Claude Code: default (none set), 0 allow rules` on the permissions line. The mode is read in precedence order, admin first: an admin drop-in that is not readable may set the mode in effect, so the mode is not read (naming that file); the allow rules come from the user settings.json, which is not readable. The Codex and Kiro halves of the line (their files absent: `no workstation profile, 0 allow rules`, `0 trusted commands`) are compared as they are."
+  },
+  {
+    "case": [],
+    "stream": [],
+    "head": "(?!)",
+    "replace": "",
+    "why": "The same rule on the inputs on which workstation.py stopped with a UnicodeDecodeError (PR #535 lens, finding 1), pinned in test/status/status.test.js: a Codex rules/workstation-allow-list.rules that is not UTF-8 reads `allow rules not read (<path> is not readable UTF-8)`, not `0 allow rules`; a workstation.config.toml that is not UTF-8 reads `workstation profile not read (...)`, not `no workstation profile`; a Kiro agents/workstation.json that is not readable reads `trusted commands not read (...)`; a Codex config.toml or Kiro cli.json that is not readable reads `not read (...)` on the models and permission-mode lines, in the overrides line when it is a workspace file, and on the method line as `whether the plugin is also enabled in Codex is not read (...)`; and a requirements.toml under the admin root that is not UTF-8 counts as present, so the admin --check runs and names it, where Node had read it as absent (`managed: absent`). A directory where a file belongs reads the same way (Python read it as absent)."
+  },
+  {
+    "case": [],
+    "stream": [],
+    "head": "(?!)",
+    "replace": "",
+    "why": "An admin drop-in that is JSON but not an object (a list, a string, a number, null) is `present, not read`, never installed (PR #535 lens, finding 2): Claude Code applies no settings from it. workstation.py called such a drop-in `installed (legacy, pre-#66; reinstall to update)` when it did not name the project, and stopped with a TypeError when it was a list naming it; the Node view had then read `managed: installed`. The admin --check still runs and names its drift. Pinned in test/status/status.test.js."
+  },
+  {
+    "case": [],
+    "stream": [],
+    "head": "(?!)",
+    "replace": "",
+    "why": "./mhw status runs the Node command now: the mhw shell script sends status to node bin/mhw.js, as it already did for scan, so `./mhw status` prints the NODE and PASTE lines first, which only `node bin/mhw.js status` (and the npm command) printed before, and it needs node (26 or later) on PATH instead of python3. Every case runs through bin/mhw.js, where both sides print those two lines, so no transcript shows it. A direct `python3 global/workstation.py status` now says it is the Node command and exits 2, as `workstation.py scan` has since #486."
+  },
+  {
+    "case": [],
+    "stream": [],
+    "head": "(?!)",
+    "replace": "",
+    "why": "The installers' --check runs under /bin/sh by absolute path; workstation.py ran `sh` looked up on PATH (subprocess with a bare name). The S01 convention is that an interpreter goes by absolute path, never looked up on PATH. git, gh and each agent harness CLI are still the first on PATH, as they were, found through src/lib/onpath.js (absolute PATH entries only: a relative entry, which Python's lookup used, is skipped) and run by absolute path, never through a shell."
+  },
+  {
+    "case": [],
+    "stream": [],
+    "head": "(?!)",
+    "replace": "",
+    "why": "Inputs on which workstation.py stopped with a Python traceback and printed no status at all, where the Node view prints its lines: a drop-in whose stamp key is not a string (TypeError: no stamp); a Kiro hook file that is JSON but not an object (AttributeError: read as modified); a hooks value that is truthy but not an object (AttributeError: no hook counted); a .workstation-version that is not UTF-8 (UnicodeDecodeError: its bad bytes read as U+FFFD); a settings file nested past Python's recursion limit (RecursionError: not read); no git on PATH with no --project (FileNotFoundError: not in a git repository); an agent harness whose --version prints bytes that are not UTF-8 (UnicodeDecodeError: its first line with U+FFFD). The files that are there and cannot be read (a Codex config.toml, rules file or profile, a requirements.toml, a drop-in that is not an object) are the two entries above. Pinned in test/status/status.test.js where a case can build the input; status never crashes on what it reads."
+  },
+  {
+    "case": [],
+    "stream": [],
+    "head": "(?!)",
+    "replace": "",
+    "why": "The forms that said Node could not be found or failed are gone, because the reader is no longer a separate node process: `chrome debugging not read (node 26 or later is required to read it)`, `not read (mhw chrome-debugging could not run)` and `not read (mhw chrome-debugging --mode=status exited N)` (workstation.py spawned `mhw chrome-debugging --mode=status`; the Node view calls its statusText in process, the same function and the same lines), and `mcp connect      not run (node 26 or later is required)` (the connection check is spawned with the node running status). The `not read (...)` forms the reader itself prints (no profile path for the system, Local State not readable JSON) are unchanged and are in the goldens or in test/render/chrome-debugging.test.js."
+  },
+  {
+    "case": [],
+    "stream": [],
+    "head": "(?!)",
+    "replace": "",
+    "why": "Two path details: --overlay=~user/x is not expanded (only ~ and ~/ are, from HOME; Python's expanduser also looked other users up), so it is refused as not a directory unless such a relative path exists; and --project=DIR resolves a link followed by .. lexically first (path.resolve, then the links of what exists), where pathlib resolved each link before its .. . Neither changes what an ordinary path names. On Windows `mhw status` is unchanged: it stays install.ps1 -Check after the NODE and PASTE lines (src/cli.js, test/cli.test.js)."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "head": "  hook node        [^\\n]*\\n",
+    "replace": "",
+    "why": "S17 (#488): mhw status prints a hook node line in the full view: the node the prompt hook runs, whether a process running as the owner can replace it or its libraries, FAIL when it is missing (D6 of #470; the owner accepted an owner-writable node until S32, PR #536). workstation.py printed none: an added line, removed from the head before the comparison."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "head": "  term lists       [^\\n]*\\n",
+    "replace": "",
+    "why": "S17 (#488): mhw status prints a term lists line in the full view: a hashed list the 0600 salt file does not cover, or a list moved aside as .old-salt, is named (PR #536 lens O2). workstation.py printed none, because the salt was in the Keychain: an added line."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "drift: [0-9]+ target\\(s\\)",
+    "head": "drift: [0-9]+ target\\(s\\)",
+    "replace": "drift: <N> target(s)",
+    "why": "S17 (#488): install writes one target fewer (the Python prompt-hook core is no longer copied into the data directory), and the admin layer copies the Node hook files in its place, so the installers' --check counts differ by those files. The categories named after the count are compared."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "[^\\n]*clipboard_guard\\.py[^\\n]*\\n",
+    "replace": "",
+    "why": "S17 (#488): lines of the installers' --check that name the Python core (MISSING, OK or DRIFT for <data>/clipboard_guard.py or the admin bin copy) are gone from the head, which installs mhw hook prompt instead."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "head": "[^\\n]*bin/hook/(?:package\\.json|src/[^\\n ]*)[^\\n]*\\n",
+    "replace": "",
+    "why": "S17 (#488): lines of install-managed.sh --check that name the admin layer's Node hook files (bin/hook/package.json and bin/hook/src/...) are new: the admin layer copies a root-owned copy of the hook's JavaScript in place of clipboard_guard.py."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "[0-9]+ target\\(s\\) differ",
+    "head": "[0-9]+ target\\(s\\) differ",
+    "replace": "<N> target(s) differ",
+    "why": "S17 (#488): the installers' --check counts change by the files S17 adds and removes (the Python core out, the admin layer's Node hook files in); the categories named are compared."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "\\(admin layer: [0-9]+\\)",
+    "head": "\\(admin layer: [0-9]+\\)",
+    "replace": "(admin layer: <N>)",
+    "why": "S17 (#488): the admin layer's target count changes by the Node hook files that replace clipboard_guard.py."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "differs from this checkout: [0-9]+ target\\(s\\)",
+    "head": "differs from this checkout: [0-9]+ target\\(s\\)",
+    "replace": "differs from this checkout: <N> target(s)",
+    "why": "S17 (#488): the admin layer's target count changes by the Node hook files that replace clipboard_guard.py."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "stamp: [0-9]+ target\\(s\\)",
+    "head": "stamp: [0-9]+ target\\(s\\)",
+    "replace": "stamp: <N> target(s)",
+    "why": "S17 (#488): the stamped target count changes by the one file install no longer writes (the Python core)."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "  admin layer      (?:MISSING|DRIFT) [^\\n]*\\n",
+    "head": "  admin layer      (?:MISSING|DRIFT) [^\\n]*\\n",
+    "replace": "",
+    "why": "S17 (#488): the admin layer's MISSING and DRIFT lists name the Node hook files (package.json, hook-entry.js, hook-prompt.js, clean.js, clean-unicode.js) where they named clipboard_guard.py; install-managed.test.sh asserts the installed set. Left out on both sides."
+  },
+  {
+    "case": [
+      "stale-admin-layer",
+      "stale-hooks-and-legacy-dropin"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "head": "hitl\\.conf, clipboard_guard\\.py, breaking-glass",
+    "replace": "hitl.conf, breaking-glass",
+    "why": "S17 (#488): install-managed.sh lists clipboard_guard.py among the removed hooks' files (LEGACY), so --check names an earlier release's copy as STALE beside the other leftovers."
+  },
+  {
+    "case": [
+      "stale-admin-layer",
+      "stale-hooks-and-legacy-dropin"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "head": "removed Python paste filter still registered \\((Claude Code|Codex)\\)",
+    "replace": "paste filter ($1)",
+    "why": "S17 (#488): an earlier release's Python hook entry still registered is named as a leftover to remove, not as the paste filter: the Python core no longer runs. workstation.py counted it as the paste filter when clipboard_guard.py was present."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": ", or install\\.sh --method;",
+    "replace": ";",
+    "why": "#503 (S25 of #470) deleted global/install.sh: the METHOD line the working-method step prints when the method is not installed named it as the second way to opt in ('./mhw install --method, or install.sh --method'), a pointer to a file that no longer exists. It now names `install --method` only. The rest of the line, and every other line, is compared unchanged."
+  },
+  {
+    "case": [
+      "usage-errors"
+    ],
+    "stream": [
+      "stderr"
+    ],
+    "head": " \\(the MCP connection test is now mhw mcp check \\[--timeout=SECONDS\\]\\)(?=\\n)",
+    "replace": "",
+    "why": "A break of the public interface (#595, v11, section 4 of the CLI native baseline PRD): `mhw status --mcp-connect[=SECONDS]` is removed, because the connection test starts processes and status never does; it is `mhw mcp check [--timeout=SECONDS]` now. workstation.py refused only a malformed value (0, 99999, x), with exit 2 and `mhw: unknown argument for status: <arg>`; the Node view refuses every --mcp-connect form the same way, exit 2 and the same words, and appends where the test went. The exit code and stdout are compared unchanged. The two connection steps of the mcp-active-set case, which ran the test, are gone with the option; test/mcp/check.test.js holds the moved behaviour."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "head": ", pattern-check\\.js(?=[,\\n])",
+    "replace": "",
+    "why": "#588: the admin layer's summary lines (ADMIN MISSING, DRIFT or STAMP <names>) name the fixed-pattern check's file among the others; that one name is taken out of the head side, so the line and its other names are still compared. Applied before the entry that drops whole lines naming the check's files."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "the admin layer differs from this checkout: \\d+ target\\(s\\)",
+    "head": "the admin layer differs from this checkout: \\d+ target\\(s\\)",
+    "replace": "the admin layer differs from this checkout: <N> target(s)",
+    "why": "#588: the admin layer's count of differing targets grows by the fixed-pattern check's file (bin/hook/src/hooks/pattern-check.js), so it is read as <N> on both sides; the names of the differing targets are still compared on the ADMIN lines that follow."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "head": "[^\\n]*pattern-check[^\\n]*\\n",
+    "replace": "",
+    "why": "#588 (the fixed-pattern check; ADR-0033 and ADR-0035 decision 7 amendments of 2026-11-23): mhw install also installs the check's script and core under <data dir>/pattern-check, its own Kiro hook file and, in the admin layer, bin/hook/src/hooks/pattern-check.js. Each line the head prints that names one of those files (an OK, MISSING, WROTE, REMOVED, SKIP or STAMP line of --check, install or uninstall) is taken out of the head side; nothing else in the line set changes, and every other line is still compared. test/hooks/pattern-check-install.test.js and test/install/admin.test.js hold those files and lines."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "[^\\n]*personal-multi-harness-workstation-configuration-paste-filter\\.json[^\\n]*\\n",
+    "head": "(?!)",
+    "replace": "",
+    "why": "#600 (the CLI native baseline PRD, slice 2b; ADR-0033 and ADR-0035 decision 7, 2026-11-23 amendments): `mhw hook prompt` left the CLI, and with it the Kiro CLI V3 hook file that ran it, ~/.kiro/hooks/personal-multi-harness-workstation-configuration-paste-filter.json. Install no longer writes or checks it (it retires one an earlier release left), so every line naming it in the original's transcript (MISSING, OK, DRIFT, WOULD WRITE, REMOVED) is taken out of the base side here; the fixed-pattern check's own Kiro file carries the prompt half (its lines are taken out of the head by the #588 entry). Every other line is still compared."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": ", hook-(?:entry|prompt)\\.js(?=[,\\n])",
+    "head": "(?!)",
+    "replace": "",
+    "why": "#600: the admin layer no longer stages `mhw hook prompt`'s entry and module (bin/hook/src/commands/hook-entry.js and hook-prompt.js; an --apply deletes them as legacy files), so the original's lines naming either file, and the two names in its summary lines, are taken out of the base side. The count of differing targets is already normalised."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "[^\\n]*hook/src/commands/hook-(?:entry|prompt)\\.js[^\\n]*\\n",
+    "head": "(?!)",
+    "replace": "",
+    "why": "#600: the admin layer no longer stages `mhw hook prompt`'s entry and module (bin/hook/src/commands/hook-entry.js and hook-prompt.js; an --apply deletes them as legacy files), so the original's lines naming either file, and the two names in its summary lines, are taken out of the base side. The count of differing targets is already normalised."
+  },
+  {
+    "case": [
+      "unreadable-files"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "user: paste filter \\(Kiro CLI V3, modified: not JSON\\), a file not read",
+    "head": "(?!)",
+    "replace": "user: not read",
+    "why": "#600: status reads the Kiro CLI V3 prompt hook from the fixed-pattern check's own file now; the case's unreadable Kiro hook file sits at the retired name, which status names only as a leftover when it reads as ours. So the head reports the layer as not read (another of the case's files is unreadable) where the original named the unreadable file as a modified paste filter. Only that item of the hooks line is taken out; every other part of both views is still compared."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "PASTE {3}[^\\n]*the paste wrapper[^\\n]*\\n",
+    "head": "(?!)",
+    "replace": "",
+    "why": "#590 (the CLI native baseline PRD, slice 4): the paste wrapper is removed, with its pty library, so `mhw status` no longer prints the PASTE line S16 (#487) added after the NODE line (whether the wrapper's pty library loads). A pasted credential is caught by the fixed-pattern check on submit, which blocks and shows a redacted copy. Every PASTE line of the transcripts is taken out of the original's side; the head prints none."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "[^\\n]*(?:personal-multi-harness-workstation-configuration/paste-filter\\.sh|paste-wrapper start-up block|activates the paste wrapper)[^\\n]*\\n",
+    "head": "(?!)",
+    "replace": "",
+    "why": "#590: install no longer writes the paste wrapper's shell snippet (paste-filter.sh) or its start-up block in ~/.zshrc, so `mhw status --verbose` no longer lists either as OK or MISSING among the check's lines; one an earlier install left is named STALE and removed by install (test/install/install-user.test.js, test/render/shell-rc.test.js). Every line naming them is taken out of the original's side."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "paste wrapper, ",
+    "head": "(?!)",
+    "replace": "",
+    "why": "#590: with the snippet and the start-up block no longer install targets, a HOME without them has no drift in the 'paste wrapper' category, so the summary's drift list no longer names it. The category stays in src/commands/status.js for a leftover an earlier install left, which install removes."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "\\b185(?= deny-floor)|\\b185(?=/185 )|(?<=/)185\\b",
+    "head": "\\b177(?= deny-floor)|\\b177(?=/177 )|(?<=/)177\\b",
+    "replace": "<N>",
+    "why": "#593 (the CLI native baseline PRD, slice 7a; ADR-0048, the owner's decision «Abrir o deny»): the eight `gh api -X|--method POST|PUT|PATCH|DELETE` entries left global/deny-floor.conf, so every count of the floor's rules this view prints moved by eight, the Claude Code and Kiro counts from 185 to 177 and the Codex prefix rules from 161 to 153. Only those counts, in the positions the floor lines print them, are read as <N> on both sides; every other word of each line is still compared, and test/render/gh-api.test.js holds that the floor lists no gh api write."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "\\b161(?=/161 )|(?<=/)161(?= prefix rules)",
+    "head": "\\b153(?=/153 )|(?<=/)153(?= prefix rules)",
+    "replace": "<N>",
+    "why": "#593 (the CLI native baseline PRD, slice 7a; ADR-0048, the owner's decision «Abrir o deny»): the eight `gh api -X|--method POST|PUT|PATCH|DELETE` entries left global/deny-floor.conf, so every count of the floor's rules this view prints moved by eight, the Claude Code and Kiro counts from 185 to 177 and the Codex prefix rules from 161 to 153. Only those counts, in the positions the floor lines print them, are read as <N> on both sides; every other word of each line is still compared, and test/render/gh-api.test.js holds that the floor lists no gh api write."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "head": "[^\\n]*no hand-kept Bash\\(gh api:\\*\\) deny[^\\n]*\\n",
+    "replace": "",
+    "why": "#593 (ADR-0048): install now reports the retirement of the owner's hand-kept `Bash(gh api:*)` deny, and on a settings file without one it prints `OK ... no hand-kept Bash(gh api:*) deny`. That one line is taken out of the head side; every other line is still compared, and test/render/gh-api.test.js holds the retirement, its backup and its restore."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "(?<=wide tier, )23(?= allow rules)|(?<=acceptEdits \\(user\\), )23(?= allow rules)",
+    "head": "(?<=wide tier, )22(?= allow rules)|(?<=acceptEdits \\(user\\), )22(?= allow rules)",
+    "replace": "<N>",
+    "why": "#593 (ADR-0048) and PR #618 finding P1: the wide-tier Claude Code allow list lost the `mhw milestone read` route (`mhw milestone` left the CLI), and the baseline's milestones allow is pinned to the repositories overlay/gh-api.conf names (the owner's route 2), so a run with --overlay=none renders no milestones allow and the wide count is one lower. The narrow-tier and Kiro counts are unchanged under --overlay=none for the same reason. Only the wide-tier Claude Code count is read as <N> on both sides; test/render/gh-api.test.js and test/render/allow-list.test.js hold the rules themselves."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "\\bpaste filter (?=\\((?:Claude Code|Codex|Kiro CLI V3)[,)])",
+    "head": "\\b(?:fixed-pattern check|paste filter) (?=\\((?:Claude Code|Codex|Kiro CLI V3)[,)])",
+    "replace": "<the prompt hook> ",
+    "why": "#606: the hooks line names the fixed-pattern check's prompt hook by that name, no longer `paste filter`, the wrapper that the old name also covered being gone (#590). Only the name before a harness in parentheses is read as <the prompt hook> on both sides (on the head side also the `paste filter (...)` the S17 entry above writes for a Python leftover, so that line keeps comparing as before); every other word of the line is still compared, and test/status/status.test.js holds the new name."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "head": "\\n[^\\n]*<HOME>/\\.local/share/personal-multi-harness-workstation-configuration/session/[^\\n]*",
+    "replace": "",
+    "why": "#620 (ADR-0067, the container session mode): mhw install-user places the session launcher, its two modules, the container definition and their package.json under <data dir>/session, so the verbose view lists five more user-layer targets (MISSING before an install, OK after one). Those lines are dropped on the head side only; test/session/install-session.test.js holds the files themselves."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "(?<=drift: [^\\n]*)other, ",
+    "head": "(?<=drift: [^\\n]*)other, ",
+    "replace": "",
+    "why": "#620 (ADR-0067): the session files are user-layer targets of the category other, and they come before the allow list and MCP targets in the install order, so the summary names the category other earlier in its drift list. The word is dropped from the list on both sides, so the order of the remaining categories is still compared."
+  }
+]

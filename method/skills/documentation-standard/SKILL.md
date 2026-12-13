@@ -4,15 +4,17 @@ description: "Write or review documentation for any <project> repo — general d
 purpose: "keep documentation diffable and decisions durable, so a fresh context can load what was already decided instead of re-deciding it"
 ---
 
-> **Read this first: hooks named below are the retired plugin's, not controls you have (#61).** This
-> text moved from the `tadeumendonca-skills` plugin. Where it names a plugin hook, guard rule or test
+> **Read this first: hooks named below are the plugin mirror's, not controls you have (#61).** The
+> source of this text is the `method/` directory of `tedeuxx/mhw`; `tedeuxx/tadeumendonca-skills` is
+> its plugin-form mirror, a harness plugin that carries as much of what mhw maintains as it can
+> (the workstation repository's ADR-0061). Where it names a plugin hook, guard rule or test
 > (`hooks/…`, `permission-guard.sh` and its numbered rules, `mcp-guard.sh`, `inventory-counts.test.sh`
 > and the like), it describes that plugin; **none of those runs in this method**. (If the plugin is
 > still enabled beside this method, its hooks do run, and they refuse these bare-named agents' posting,
-> merging and filing; that is why installing this method is opt-in until the cutover, #63.) Read any rule they
+> merging and filing; that is why installing this method was opt-in until the cutover, which went through #130.) Read any rule they
 > held as an **instruction you follow**. What is still mechanical, where the workstation installed it:
 > the **deny floor** (native deny rules by command prefix — force-push, `git reset --hard`, recursive `rm`, `git clean -f`,
-> the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods, `gh repo delete`/`archive`/`rename`, releases and
+> the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods spelled before the endpoint (since mhw#593 a user-level rule set, not the floor), `gh repo delete`/`archive`/`rename`, releases and
 > package publishing, `terraform apply`/`destroy`, `sudo`), and **each agent's own tool list**, which is
 > native in Claude Code and Kiro and an instruction in Codex. The session checks that replaced the
 > plugin's reporting hooks are in `agents-configuration`, *Session-start and end-of-turn checks*.
@@ -199,6 +201,91 @@ is done, a verbatim quote that also carries its translation is the form to prefe
   `reader-facing`, and there is no `v1.0.0` GA milestone in the live loop. See `github-actions`'s own
   labels table for the same retirement, carried there with the "kept, not corrected" flag this line
   lacked.
+
+### The documentation baseline — declared once, kept current by every merge request (#523)
+
+The owner's rule: no merge request may leave a repository's documentation of the features it
+maintains out of date, and onboarding a project validates or puts in place a default documentation
+baseline. The baseline is what this Part I already asks for; what is new is that a repository
+**declares** it, so a check can read it.
+
+**The default proposal, five items:**
+
+| Item | Default path | What it must be |
+|---|---|---|
+| README | `README.md` | It mirrors the requirements document |
+| Requirements document | `docs/<repo>-product-requirements-document-project.md` | Named per *Documents* above |
+| ADR library | `docs/adr/` | Its `README.md` index and the MADR `template.md`; **never a placeholder record** (Part II: a record earns its place by explaining the current code) |
+| Architecture | `docs/architecture.md` | A layer diagram, a `mermaid` block |
+| Sequences | `docs/sequences.md` | A sequential diagram, a `mermaid` block |
+
+**The manifest is `docs/documentation-baseline.json`.** It names the five items, each a path or
+`{"not_applicable": "<reason>"}` (architecture and sequences only: a repository always has a README,
+a requirements document and an ADR library), and it maps each **capability** to the `code` globs it
+owns and the `docs` that describe it:
+
+```json
+{
+  "schema_version": 1,
+  "baseline": { "readme": "README.md", "prd": "docs/<repo>-product-requirements-document-project.md",
+                "adr_library": "docs/adr", "architecture": "docs/architecture.md",
+                "sequences": { "not_applicable": "<why this shape has no flow to draw>" } },
+  "capabilities": [
+    { "id": "<capability>", "code": ["src/<capability>/**"], "docs": ["docs/<capability>.md"] },
+    { "id": "everything-else", "code": ["**"], "docs": ["README.md", "docs/**"] }
+  ]
+}
+```
+
+- **The baseline is conditional on the project's shape.** An item the shape does not have is declared
+  not applicable with its reason, in the manifest, where a reviewer can disagree. A missing file is a
+  gap; a declared absence is not.
+- **Globs:** `**` is zero or more whole segments; `*` and `?` stay inside one segment. Nothing else
+  (no braces, classes or negation).
+- **A changed path belongs to the first capability, in manifest order, whose `code` matches it.**
+  Order from specific to general, and end with a catch-all if the repository has one.
+
+**The check: the `docs-baseline` gate of the delivery gates Action**, `uses:
+tedeuxx/mhw/actions/delivery-gates@<ref>` with `gate: docs-baseline`, `base: <ref>` and `body-file: <the
+pull-request body>` (it was `mhw docs-baseline check` until mhw#592), run by CI on every pull request. Every capability a change touches must change one of its `docs` by **more than
+whitespace** (`git diff -w --ignore-blank-lines`). Otherwise the pull-request body carries, at column
+0 and outside a code fence, one of:
+
+```
+docs-baseline: none — <reason>
+docs-baseline: in #<N>
+```
+
+`none` says no document needed to change, and why. `in #N` says a sibling task carries the update.
+A line inside a code fence (CommonMark rules: the closing fence is the same character, at least as
+long) or inside an HTML comment declares nothing: a quoted line is not a declaration, and a hidden one
+is not visible to a reader of the pull request.
+**A changed path outside every capability fails, and no escape waives it**: the manifest is amended in
+the same change.
+
+**A change cannot pass by loosening its own manifest.** Where the merge base holds a manifest, the
+change is judged by it too, and a head manifest that drops a capability, a code glob or a document the
+base had fails unless the body carries, under the same rules, `docs-baseline: manifest — <reason>`.
+A new capability for new code needs no escape: coverage is judged by the head manifest alone.
+
+The check is mechanical and narrow: a one-word doc edit passes it, and so does a dishonest `none`.
+Whether the right document changed in the right way stays the gate's judgement. A manifest whose
+catch-all owns most of the tree makes almost any document edit satisfy almost any change; the
+`onboard` skill reports how many tracked files each capability owns, so the proportion is visible.
+
+**Onboarding: the `onboard` skill** (~~`mhw onboard [--project=DIR]` and `--scaffold`~~, struck
+2026-11-24, mhw#599: the command left the CLI and its procedure is the skill). It validates read-only
+and reports each gap: the manifest, the five items, that every tracked file belongs to a capability,
+and any `additional_docs` a `project-policy.json` declares. Asked to scaffold, it first writes the
+missing files of the default proposal: never one that exists, never through a directory that resolves
+outside the project (decided for every file before anything is created), and never an ADR record;
+anything at or under the ADR library, compared case-folded on the resolved path, other than its index
+and template is refused. Run it on an existing repository to see its gaps, and with scaffolding on a
+new one. **The authority on the manifest is the delivery gates Action**: its `docs-baseline` gate
+validates the manifest on every pull request and its `contract` gate validates `project-policy.json`;
+the skill names both and decides neither. A project adds documents or Definition-of-Done
+criteria on top of this baseline through the optional `baseline_override` section of its
+`project-policy.json`, which may only add (the contract validator refuses anything else).
 
 ### Licensing — the `LICENSE` file and the manifest field
 

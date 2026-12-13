@@ -24,7 +24,8 @@ kiro-cli --version
 ls ~/Library/Application\ Support/kiro-cli/kas/
 ```
 
-Expected: the `protections` line names `paste filter (Kiro CLI V3)`, and the directory holds
+Expected: the `protections` line names ~~`paste filter (Kiro CLI V3)`~~ `fixed-pattern check (Kiro CLI V3)`
+(the label since #606), and the directory holds
 `personal-multi-harness-workstation-configuration-paste-filter.json`. Note the two versions.
 
 Then feed the installed hook command a synthetic payload, exactly as Kiro would:

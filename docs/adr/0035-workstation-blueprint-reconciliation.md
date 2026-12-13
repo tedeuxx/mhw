@@ -169,13 +169,16 @@ should only be used to mitigate existential risks).
 
 ### 7. Outbound scan
 
-A new `mhw scan` command. The agent runs it by rule before every push and PR, and a CI check runs it
-on every PR.
+~~A new `mhw scan` command. The agent runs it by rule before every push and PR, and a CI check runs it
+on every PR.~~ *(Amended 2026-11-23, [#600](https://github.com/tedeuxx/mhw/issues/600): `mhw scan` and the
+rule that ran it, brief rule 8, are removed; the native hook of #588 runs before a push or pull request in
+an agent harness, and the CI check runs the engine from `.github/scripts/outbound-scan.js`. See that
+amendment below.)*
 
 - Design proposed by the agent, not the owner's words: it reuses the paste filter's detection engine,
   and it reports `file:line`, the rule and the match length. It never prints the matched text
   ([ADR-0005](0005-detection-response-hitl-without-log.md)).
-- **It informs. It never blocks.**
+- ~~**It informs. It never blocks.**~~ *(Amended 2026-11-23, [#588](https://github.com/tedeuxx/mhw/issues/588): `mhw scan` still informs and never blocks; the native hook before a push or pull request blocks. See that amendment below.)*
 
 ### 8. Model IDs, not aliases
 
@@ -253,7 +256,8 @@ same pull request. One line per slice, with the files it touches:
    first finds where the rendered entries come from.
 3. **Model and effort, pinned by ID** (decisions 5 and 8): ~~the overlay profile (`overlay/profile.json`,
    `overlay/profile-plan.json`) and its renderer under `global/profile/`.~~ *Struck 2026-10-10 (slice
-   B):* `overlay/model-defaults.json` and its renderer `global/models/model_defaults.py`; see the slice
+   B):* `overlay/model-defaults.json` and its renderer ~~`global/models/model_defaults.py`~~
+   `src/render/model-defaults.js` (struck 2026-11-19, #481: see the amendment of that date); see the slice
    B amendment below for why the carrier changed.
 4. **Codex MCP removal** (decision 2): the `aws-api` entry in the Codex user configuration, and in the
    untracked local MCP overlay ([ADR-0017](0017-single-source-mcp-with-secret-indirection.md)) if it
@@ -308,7 +312,8 @@ ships its own carrier, run as one step of `global/install.sh`:
 
 - **Policy:** `overlay/model-defaults.json`, owner-specific because the IDs depend on his
   subscriptions. The generic layer pins nothing: with no overlay file the policy is empty.
-- **Renderer:** `global/models/model_defaults.py`, standard library only, Python 3.9 or later. It
+- **Renderer:** ~~`global/models/model_defaults.py`, standard library only, Python 3.9 or later~~
+  `src/render/model-defaults.js`, Node 26 or later (struck 2026-11-19, #481: see the amendment of that date). It
   writes only `model` and `effortLevel` (Claude Code, `~/.claude/settings.json`), `model` and
   `model_reasoning_effort` (Codex, top-level keys of `${CODEX_HOME:-~/.codex}/config.toml`) and
   `chat.defaultModel` (Kiro CLI, `~/.kiro/settings/cli.json`). The policy loader refuses any other
@@ -349,8 +354,8 @@ recorded writing.~~
 - **Kiro has no effort setting here.** Its effort is a per-model entry, and whether the pinned model
   accepts one was not verified, so the policy refuses a Kiro effort.
 - ~~**Windows:** `install.ps1` does not render these values. The control is macOS and Linux only.~~
-  *Struck 2026-10-11: `install.ps1` runs the same script since the #145 follow-up; see the amendment
-  "Windows parity and the bash login file".*
+  ~~*Struck 2026-10-11: `install.ps1` runs the same script since the #145 follow-up; see the amendment
+  "Windows parity and the bash login file".*~~ *(struck 2026-12-06, #606: the native Windows installer is removed; see [ADR-0055](0055-windows-through-wsl-or-git-bash.md) and the amendment of that date below)*
 - **A vendor-retired pinned ID passes `--check` and breaks the session, with no fallback.** `--check`
   compares strings only. Measured on Claude Code by the agents-lead review of #119: a retired ID makes
   the session exit with a model error rather than fall back to a default. For Codex and Kiro the
@@ -417,9 +422,11 @@ it, the close line would read as the only way to end a session.
 
 ## Amendment 2026-10-10: implementing decision 7 (slice F)
 
-**1. Where it lives.** `mhw scan` is dispatched by `main` in `global/workstation.py`. The logic is in
+**1. Where it lives.** ~~`mhw scan` is dispatched by `main` in `global/workstation.py`. The logic is in
 `global/scan.py`, imported on demand as `mhw check` imports `global/prerequisites.py`. It calls the paste
-filter's `find_spans` from `global/clipboard/clipboard_guard.py` as it is. There is no second detector.
+filter's `find_spans` from `global/clipboard/clipboard_guard.py` as it is.~~ *(Struck 2026-11-19, #486:
+`mhw scan` is `src/commands/scan.js` on `src/lib/clean.js`; see the 2026-11-19 amendment below.)* There
+is no second detector.
 
 **2. What it scans.** By default, the files this branch changed since it left its upstream: the merge
 base of `HEAD` and `@{upstream}`, compared with the working tree (*and, appended 2026-10-10, every
@@ -465,8 +472,10 @@ never block a push or a merge, but a scan that cannot run holds the checked merg
 says that it is an instruction, that no hook runs it, and that it is macOS and Linux only. It also tells
 the agent to fix a finding in an unpushed commit by rewriting that commit, not with a follow-up commit.*
 
-**7. Declared gaps.** On Windows, `bin/mhw.js` does not route `scan`, so the command exists on macOS and
-Linux only. ~~The scan reads the working tree, not the commits, so with uncommitted edits it does not
+**7. Declared gaps.** ~~On Windows, `bin/mhw.js` does not route `scan`, so the command exists on macOS and
+Linux only.~~ *(Struck 2026-12-06, #606: `bin/mhw.js` maps nothing per OS any more
+([ADR-0055](0055-windows-through-wsl-or-git-bash.md)), and `mhw scan` itself left the command line at #600;
+CI runs the scan from `.github/scripts/outbound-scan.js`.)* ~~The scan reads the working tree, not the commits, so with uncommitted edits it does not
 scan exactly what a push sends.~~ *Corrected 2026-10-10 (#120 review, lens finding 1): that sentence
 understated the gap. Scanning only the final tree missed content added in one unpushed commit and
 removed in a later one, and it missed commit messages. The default mode now also scans the added lines
@@ -529,7 +538,8 @@ name. `gh label list --search` was not used: right after creation it did not fin
 - `mhw status` now makes one or two network calls, so it can wait up to 10 seconds when GitHub is slow
   to answer. A machine with no gh, or with gh not logged in, answers at once.
 - Pull requests carrying the label are not counted: `gh issue list` lists Issues only.
-- On Windows, `mhw status` runs `install.ps1`'s check, which does not show the count.
+- ~~On Windows, `mhw status` runs `install.ps1`'s check, which does not show the count.~~ *(Amended
+  2026-12-06, below: the same status view under WSL or Git Bash.)*
 
 ## Amendment 2026-10-10: implementing decision 1 in mhw (sphere line)
 
@@ -561,7 +571,8 @@ owner actions into installer work: #123 (the model pins), #124 (the Codex MCP se
 share three properties: a backup of the previous file, an output line naming old -> new (`CHANGED`, which
 `mhw install` always shows, without `--verbose`), and a way back.
 
-**2. Model and effort (decisions 5 and 8).** `global/models/model_defaults.py` writes the pinned value
+**2. Model and effort (decisions 5 and 8).** ~~`global/models/model_defaults.py`~~
+`src/render/model-defaults.js` (struck 2026-11-19, #481: see the amendment of that date) writes the pinned value
 whatever the key holds. The owner's latest value is recorded beside the key, under `"replaced"` in the
 ownership record, and uninstall restores it: a value he sets after an install replaces the one recorded
 earlier (review of #146), and a key he deleted records nothing. A key that had no value is removed. `--check` reports a
@@ -605,7 +616,8 @@ under a throwaway HOME had written the block into an exported `ZDOTDIR`; each su
 shell gets the line printed as an owner step, the one residual.
 
 **6. Evidence level.** *Written and tested* in throwaway homes (`global/install.test.sh` sections 2,
-2c'', 17 to 20, `global/models/model_defaults_test.py`, `global/mcp/mcp_retire_test.py`,
+2c'', 17 to 20, ~~`global/models/model_defaults_test.py`~~ `test/render/model-defaults.test.js` (struck 2026-11-19, #481: see the amendment of that date),
+`global/mcp/mcp_retire_test.py`,
 `global/workstation_test.py`); **not installed** on the reference machine.
 
 **7. Declared gaps.**
@@ -629,18 +641,20 @@ shell gets the line printed as an owner step, the one residual.
 The two gaps named in item 7 above, and stated on the release candidate PR #148, are closed as far as each
 platform allows. Refs #145.
 
-**1. Windows.** `global/install.ps1` now runs three of the four items, through the same Python scripts
+**1. Windows.** ~~`global/install.ps1` now runs three of the four items, through the same Python scripts
 `install.sh` runs, in the same order (the MCP step before the model step, so the model backup never holds
-the retired server):
+the retired server):~~ *Struck 2026-12-06 (#606): item 1, its table and the paragraph after it describe the
+native Windows installer, which [ADR-0055](0055-windows-through-wsl-or-git-bash.md) removes; Windows runs
+`mhw install-user` under WSL or Git Bash (see the amendment of that date below).*
 
-| #145 item | `install.ps1` |
+| #145 item | ~~`install.ps1`~~ |
 | --- | --- |
-| Codex MCP: `aws-api` leaves `config.toml` | ~~`global/mcp/mcp_retire.py`, unchanged~~ removed 2026-10-18 (#206) |
-| Model and effort pins (Claude Code, Codex, Kiro CLI) | `global/models/model_defaults.py --home=%USERPROFILE%`, with the overlay's `model-defaults.json` |
-| Retired `find` and `awk` allows | in PowerShell, from `global/allow-retired.conf`: exactly the listed rules leave `permissions.allow`, backup `settings.json.pmhwc-allow-backup`, the same `CHANGED`, `DRIFT` and `WOULD CHANGE` lines |
-| Paste wrapper start-up block | **cannot apply**: the wrapper needs a POSIX pty and `/usr/bin/python3` (ADR-0011, ADR-0033). One `NOTE` line says so |
+| Codex MCP: `aws-api` leaves `config.toml` | ~~`global/mcp/mcp_retire.py`, unchanged~~ ~~removed 2026-10-18 (#206)~~ |
+| Model and effort pins (Claude Code, Codex, Kiro CLI) | ~~`global/models/model_defaults.py --home=%USERPROFILE%`~~ ~~`node src\render\model-defaults.js --home=%USERPROFILE%` (struck 2026-11-19, #481: see the amendment of that date), with the overlay's `model-defaults.json`~~ |
+| Retired `find` and `awk` allows | ~~in PowerShell, from `global/allow-retired.conf`: exactly the listed rules leave `permissions.allow`, backup `settings.json.pmhwc-allow-backup`, the same `CHANGED`, `DRIFT` and `WOULD CHANGE` lines~~ |
+| Paste wrapper start-up block | ~~**cannot apply**: the wrapper needs a POSIX pty and `/usr/bin/python3` (ADR-0011, ADR-0033). One `NOTE` line says so~~ |
 
-Each Python step needs Python 3.9 or later; without it the step prints `SKIP` and the run exits 2, as the
+~~Each Python step needs Python 3.9 or later; without it the step prints `SKIP` and the run exits 2, as the
 working-method step already did. Declared limits on Windows: there is no `mhw uninstall` (it is refused
 there), so the backup beside each file is the way back. Every backup is owner-only on Windows too (a
 security finding is fixed, never accepted): 0600 is a POSIX mode, so the empty backup is first given an
@@ -649,7 +663,7 @@ access list that grants the current user alone, with inheritance disabled, and o
 for the Python steps). A failure to set it writes no backup. *Written and tested*: CI runs
 `global/install.test.ps1` section 14 under Windows PowerShell 5.1 and PowerShell 7, and asserts the
 access list of all six backups there and of the deny-floor backup in section 6. **Not installed** on any
-Windows machine.
+Windows machine.~~ *(Struck 2026-12-06, #606: see above.)*
 
 **2. The bash login file on macOS.** A bash login shell, which Terminal.app opens, reads the first of
 `~/.bash_profile`, `~/.bash_login` and `~/.profile` that exists, and never `~/.bashrc`. On macOS with
@@ -676,8 +690,9 @@ the wrapper functions on macOS); **not installed**.
 
 **3. One backup helper.** The four Python copies of `private_copy` (they had drifted: only the Kiro one used
 `O_NOFOLLOW`) are now one, `global/private_copy.py`. Each step puts `global/` first on `sys.path`, so no module
-of that name on `PYTHONPATH` or in site-packages can stand in for it (tested). On Windows the exclusive handle
-stays open while the access list is set, and the bytes go through that handle. The shell form in `install.sh` stays, because
+of that name on `PYTHONPATH` or in site-packages can stand in for it (tested). ~~On Windows the exclusive handle
+stays open while the access list is set, and the bytes go through that handle.~~ *(Struck 2026-12-06, #606:
+no native Windows install path remains; see [ADR-0055](0055-windows-through-wsl-or-git-bash.md).)* The shell form in `install.sh` stays, because
 `install.sh` must run without `python3`. It never opens the destination: it refuses anything still there
 after the unlink, writes the bytes into a fresh `mktemp` file beside it (exclusive, 0600) and hard-links that
 to the destination. `link(2)` is exclusive and does not follow a link already there, so nothing planted
@@ -859,13 +874,165 @@ category in both lists blocks, with no report-only notice. Each contract cue wor
 and there are near-misses for a phone number over 15 digits and a one-digit health code. Each new test
 was turned red by mutating the source, then restored. *Written and tested*; not installed.
 
+## Amendment 2026-11-19: the model defaults renderer is Node ([#481](https://github.com/tedeuxx/mhw/issues/481), S10 of [#470](https://github.com/tedeuxx/mhw/issues/470))
+
+The renderer of slice B moved from `global/models/model_defaults.py` (Python 3.9 or later) to
+`src/render/model-defaults.js` (Node 26 or later); the Python file and its suite are deleted. Nothing
+the slice B and #145 amendments decided changes: the same policy file, the same native keys per agent
+harness, the pinned value written whatever the key holds, the owner's latest value recorded under
+`"replaced"` and restored on uninstall, the 0600 backup, and Codex's `config.toml` edited line by
+line at top level, never re-serialised.
+
+- **Who runs it.** `install.sh` ~~and `install.ps1`~~ run `node src/render/model-defaults.js`, with the
+  node `bin/mhw.js` runs on (`MHW_NODE`, an absolute path), else the first `node` on `PATH`. A
+  missing node is `SKIP` and exit 2, as a missing Python was. An absolute `MHW_NODE` that is not an
+  executable file is `REFUSE` and exit 2, never replaced by another node. The version is not checked.
+  *(`install.ps1` struck 2026-12-06, #606: see [ADR-0055](0055-windows-through-wsl-or-git-bash.md).)*
+- **What is the same.** The files written, the exit codes and every output line, except as declared in
+  `test/golden/S10/expected-differences.json`: the reason text of the parse-guard refusal comes from
+  the vendored TOML parser instead of tomllib, and four residuals are named (the guard always runs,
+  where Python 3.9 and 3.10 skipped it; integer-like JSON keys are written first; Windows stdout lines
+  end in `\n`; a crash prints a Node stack).
+- **Evidence level.** *Written and tested*: `test/render/model-defaults.test.js` against golden
+  transcripts recorded from the Python original (CPython 3.14.6, macOS), on macOS, Linux and Windows CI;
+  `test/render/model-defaults-install.test.js` for the node lookup in `install.sh`;
+  `global/install.test.sh` section 17; `global/install.test.ps1` sections 14 and 15. **Not installed**
+  on the reference machine.
+
+## Amendment 2026-11-19: mhw scan and the cleaning core are Node ([#486](https://github.com/tedeuxx/mhw/issues/486), S15 of [#470](https://github.com/tedeuxx/mhw/issues/470))
+
+Decision 7's command moved from `global/scan.py` to `src/commands/scan.js`, and the detection and
+redaction engine it calls from `global/clipboard/clipboard_guard.py` to `src/lib/clean.js`; `scan.py` and
+its suite are deleted. It calls `clean.js`'s `findSpans`, proven equal to
+`clipboard_guard.py`'s. `clipboard_guard.py` stays: the prompt hook and the paste wrapper still run it,
+until their slices move. There is still one detector per runtime and one answer.
+
+- **What is the same.** The modes, the report lines, the NOTE lines, the exit codes and the categories,
+  except as declared in `test/golden/S15/expected-differences.json`: git missing from `PATH` exits 2 with a
+  line where Python crashed; a term list or salt file that is not ASCII reads as unreadable, with its
+  NOTE, where Python crashed; the Keychain salt is read by a `python3` child running
+  `clipboard_guard.py`'s own non-interactive `SaltStore`, because Node has no equivalent of its
+  Security.framework lock probe. That child is isolated (`python3 -I`, run from `clipboard_guard.py`'s
+  own directory), so no module of the scanned repository or of `PYTHONPATH` runs; without `python3` a
+  NOTE names the missing interpreter. It ends when the prompt hook moves to Node and carries the probe.
+  *Amended 2026-11-21 (#488):* ~~the Keychain salt is read by a `python3` child~~. The salt is a `0600`
+  file since the owner's ruling (https://github.com/tedeuxx/mhw/issues/488#issuecomment-7062064253), so `mhw scan` reads it in process, starts no
+  process for it, and prints a NOTE when it is missing or unreadable. ADR-0033's amendment of that date
+  records why and what it costs.
+- **Fail-open, the main risk.** Python's `re` and JavaScript's `RegExp` disagree on `\w`, `\d`, `\s`,
+  `\b`, case-insensitive matching, and on offsets (code points against UTF-16 units). `clean.js` uses
+  none of JavaScript's own: every class, the ignore-case sets and `str.casefold()` are pinned to
+  CPython 3.14.6 in `src/lib/clean-unicode.js`, and NFKD is held equal to CPython's. A corpus of 208
+  cases from both deleted suites plus those edges gives identical category, offset and length in both,
+  and one source mutation per category (and per pinned semantic) turns it red.
+- **Throughput, beside ADR-0011's 3.2 s.** On 1,000,000 bytes of synthetic text, Apple M4, best of
+  three, `findSpans` with a one-term list: Node 25.9.0 0.30 s; CPython 3.14.6 2.62 s; the Command Line
+  Tools 3.9.6 3.65 s (patterns only: 0.03 s, 0.27 s, 0.36 s). Command, recorded in ADR-0011 beside its
+  figure: `node test/helpers/s15-throughput.mjs /opt/homebrew/bin/python3 /usr/bin/python3`.
+- **CI.** `outbound-scan.yml` runs `node bin/mhw.js scan` on Node 26.13.1; it still never blocks on a
+  finding.
+- **Evidence level.** *Written and tested*: `test/clean/` and `test/scan/` against goldens recorded
+  from the Python original (CPython 3.14.6, macOS), on macOS, Linux and Windows CI, with live arms
+  against that CPython in CI. **Not installed** on the reference machine.
+
+## Amendment 2026-11-23: decision 7 gets a native carrier that blocks ([#588](https://github.com/tedeuxx/mhw/issues/588), proposed)
+
+Status of the record unchanged (accepted). Decision 7 above reads *"It informs. It never blocks."* That
+stays true of `mhw scan` until slice 2b ([#600](https://github.com/tedeuxx/mhw/issues/600)) removes it, and
+is no longer the whole of decision 7: the owner chose a native hook before every outbound act (CLI native
+baseline PRD, section 5: *"You should not depend on calling the CLI to implement this mechanism."*), and on
+#588 he chose what it reads: *"comando e commits"* (the command and the commits, 2026-11-23). The mechanism
+details below are the agents' and await his ratification at the release candidate.
+
+- **The carrier** is the fixed-pattern check, `src/hooks/pattern-check.js`, installed as a file (ADR-0033's
+  amendment of the same date names where). A `PreToolUse` command hook on Claude Code, Codex and Kiro CLI
+  V3 runs it before a tool call.
+- **What triggers it.** A shell command that runs `git push` (any `-C DIR`, `-c`, `--git-dir` and a
+  leading `VAR=value`, `env` or `command` read the way sh reads the words) or `gh pr create`. A command
+  the word reading cannot see into (`$(...)`, backticks, `eval`, `sh -c`) still triggers on its text and
+  is checked in the hook's working directory. Every other call passes at once.
+- **What it reads** (the owner's *"comando e commits"*). The command text, a pull request's title and body
+  included; the file a `--body-file` or `-F` names; and every commit the push would send, which is every
+  commit reachable from the refspecs' sources (HEAD when none is named; `--all`, `--mirror` and `--tags`
+  as git reads them) and from no remote-tracking ref: its message and the lines it adds, as `mhw scan`
+  reads them, with the vendor no-reply address of the attribution trailer excepted. `gh pr create` checks
+  the commits HEAD would send too, since it can push the branch. Only the fixed-format categories.
+- **It blocks.** A finding stops the call on every harness: exit 2, the findings on stderr as
+  `<where>: <category>, <N> chars`, never the matched text (ADR-0005). The fix it names is ~~brief rule 8's~~ the one brief rule 8 named (the rule itself is removed by #600):
+  rewrite the unpushed commit that introduced it, not a follow-up commit.
+- **It fails closed.** A check that cannot run blocks the call and says why: no git, a payload it cannot
+  read, more to read than the size limit allows (`max_bytes` for one file's added lines, four times it for
+  the whole push), a `--body-file` that is not a regular file or is over `max_bytes` (refused before a byte
+  is read), or a hook that does not start. The outbound act is the boundary, and the owner can still run
+  the command from his own terminal. This is the opposite of the prompt half, which passes visibly on an
+  error, as the prompt hook does.
+- **The 20 s deadline, stated exactly.** It is not one interrupt over the whole check: the work is
+  synchronous, and an asynchronous timer cannot stop it (QA on PR #605 measured a slow git running past
+  it and the call passing). What holds it: each git call gets the time left as its timeout and is killed
+  (SIGKILL) at it, which blocks the call; the text-level trigger is a linear word scan, not a backtracking
+  regular expression; and a pass that arrives after the deadline is turned into a block. What does not:
+  the core's own pattern work on the command text and the commits runs to its end, bounded by `max_bytes`
+  rather than by the clock. Tested with a git that sleeps 10 s, a FIFO, a device and an oversized body
+  file, and a 24 KB command text.
+- **What it does not reach.** A push or pull request made outside an agent harness, or through a tool
+  that is not a shell command (the GitHub MCP, a browser); a commit whose added text is binary; the files
+  of the working tree that no commit carries (they are not sent). Employer and client terms (#589).
+- **Windows: not carried by this slice.** ~~`mhw install-windows` installs no hook of any kind today~~
+  *(Amended 2026-12-06, below: under Git Bash install registers none of these hooks either, and says so.)* (the
+  paste filter was never measured there, D7 of #470), and how Claude Code, Codex and Kiro run a command
+  hook on Windows is not measured. Rendering these entries there is left for a later slice of #588's
+  scope, named in its pull request, rather than written unmeasured.
+- **Evidence level.** Written and tested (per harness payload shape, block and pass, `git -C <dir> push`
+  included, each new assertion mutation-checked; the installed commands from a throwaway home). Not
+  installed on the reference machine and not measured in a live session of any harness. The script reads
+  the payload's `tool_input.command` and `cwd`: the documented shape on Claude Code and Codex; on Kiro the
+  field names are read from the 3.1.0 bundle, not observed. Codex asks to trust the changed hooks again,
+  which is the owner's act.
+
+## Amendment 2026-11-23: `mhw scan` leaves the CLI; CI calls the engine; brief rule 8 is removed ([#600](https://github.com/tedeuxx/mhw/issues/600), proposed)
+
+Status of the record unchanged (accepted). Slice 2b of the
+[CLI native baseline PRD](../mhw-product-requirements-document-cli-native-baseline.md) (section 5:
+*"the detectors stay an internal engine; CI calls the engine directly; brief rule 8 is removed"*; the
+owner: *"You should not depend on calling the CLI to implement this mechanism."*). The removal is the
+owner's decision; the details below are the agents' and await his ratification at the release candidate.
+
+- **`mhw scan` is an unknown command.** ~~Decision 7 above: the new `mhw scan` subcommand.~~ The scan's
+  code moved, unchanged in what it detects and prints, to `.github/scripts/outbound-scan.js`, a script of
+  this repository's CI. It imports the engine (`src/lib/clean.js`, `src/lib/base-url.js`) and the -U0 patch
+  reader and attribution-trailer rule of the fixed-pattern check (`src/hooks/pattern-check.js`, #588), so
+  the CI check and the push hook read a commit the same way. It is not in the npm package (`.github/` is
+  not in `files`), so no installed command carries it. Its summary line now names it (`outbound-scan:`)
+  instead of `mhw scan:`.
+- **The `outbound-scan` CI check** runs `node .github/scripts/outbound-scan.js --base=origin/<base>` on
+  every pull request. Unchanged otherwise: it informs, exits 0 with findings, goes red only when it cannot
+  run, and the delivery rulesets still require its job, `scan`, by name. No term list on the runner.
+- **Brief rule 8 is removed** from the global brief (`global/AGENTS.md`), the owner overlay's rendering of it
+  (`overlay/desktop-instructions.md`), and so from every brief `mhw install` renders. ~~*"Before every push
+  and pull request, run `mhw scan`"*.~~ What carries the act now is the fixed-pattern check's `PreToolUse`
+  hook (the amendment above, #588), which blocks before `git push` and `gh pr create` in an agent harness;
+  its fix notice keeps the rule's one instruction that still applies (rewrite the unpushed commit, not a
+  follow-up commit). The vendor no-reply address of the attribution trailer stays exempt there.
+- **What is lost, said plainly.** (1) A push from the owner's own terminal is checked by nothing on the
+  workstation; the CI check still reports on the pull request. (2) `mhw scan --file`, which
+  `content-publishing` step 10 ran on each social post before posting (#34), has no installed carrier: the
+  step now tells the agent to read the post for the fixed-format categories itself and names the gap; a
+  publication hook is the PRD's open item. (3) Employer and client terms in outbound text are the model's
+  judgement only (#589). From a checkout, `node .github/scripts/outbound-scan.js` still runs every mode the
+  command had (`--base=REF`, paths, `--file=PATH`, and the owner's term lists where readable); that is a
+  script in a checkout, not an installed control.
+- **Evidence level.** Written and tested: the S15 transcripts now run against the script, and a synthetic
+  fixture finding is reported by the script and by the workflow's own command line. Not installed anywhere;
+  the CI check runs on this pull request.
+
 ## Links
 
 - Issues: none (owner request in session, 2026-10-10);
   [#145](https://github.com/tedeuxx/mhw/issues/145) (install applies every setting itself, 2026-10-11);
   [#34](https://github.com/tedeuxx/mhw/issues/34) (decision 7 reaches a post before it is published,
   2026-11-01); [#36](https://github.com/tedeuxx/mhw/issues/36) (five more detection categories,
-  2026-11-01)
+  2026-11-01); [#588](https://github.com/tedeuxx/mhw/issues/588) (a native carrier that blocks, 2026-11-23);
+  [#600](https://github.com/tedeuxx/mhw/issues/600) (`mhw scan` and brief rule 8 removed, 2026-11-23)
 - Pull requests: #118 (slice A), #119 (slice B), #120 (slice F), #121 (decision 9, owner-action queue),
   #126 (decisions 6 and 10), #132 (decision 1, mhw sphere line)
 - Amends: [ADR-0007](0007-session-start-model-and-effort-defaults.md),
@@ -877,3 +1044,9 @@ was turned red by mutating the source, then restored. *Written and tested*; not 
 - Related: [ADR-0005](0005-detection-response-hitl-without-log.md),
   [ADR-0017](0017-single-source-mcp-with-secret-indirection.md),
   [ADR-0019](0019-paced-conversation-and-three-path-decisions.md)
+
+## Amendment 2026-12-06: Windows through WSL or Git Bash (#606)
+
+[ADR-0055](0055-windows-through-wsl-or-git-bash.md) removes the native Windows installer (`install.ps1`,
+then `mhw install-windows`). Windows runs the same `mhw install-user` as macOS and Linux, under WSL or Git
+Bash. What the 2026-10-11 Windows parity amendment gave Windows (the model pins and the retired-allow removal) now comes from that one installer, and that amendment's item 1 is struck; under Git Bash the installer registers no fixed-pattern hook (one `NOTE` line says so), and the model pins your overlay sets are written but not measured there. The sentences struck above describe the native path until #606.

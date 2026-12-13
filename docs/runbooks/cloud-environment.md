@@ -1,0 +1,127 @@
+# Runbook: mhw in a Claude Code cloud environment (setup script and canary)
+
+A Claude Code cloud session runs in an Anthropic-managed VM (Ubuntu, as root). It does not receive this
+workstation's files. The environment's **setup script** runs before each session starts. The owner
+decided that it is the same one install line as everywhere, documented and not generated
+([#581](https://github.com/tedeuxx/mhw/issues/581), 2026-11-23 and 2026-12-05). Requirements:
+[cloud environments PRD](../mhw-product-requirements-document-cloud-environments.md). Detection:
+[ADR-0051](../adr/0051-install-detects-the-machine-it-runs-on.md) ([#580](https://github.com/tedeuxx/mhw/issues/580)).
+
+**Evidence level.** This runbook is *written*. The line below has **not run in a cloud VM**. It works only
+from v11, which is **not released**: v11 is the first release with the npx route
+([#584](https://github.com/tedeuxx/mhw/issues/584)) and with machine detection (#580). Until v11 is
+released, the line fails (see *The release it takes*).
+
+## The setup script
+
+Paste this one line into the environment's setup script field in claude.ai/code (environment settings).
+The line holds no secret and no term.
+
+<!-- cloud-setup-script -->
+```sh
+npx -y 'github:tedeuxx/mhw#semver:>=11.0.0' install --yes --method
+```
+
+What each part does:
+
+| Part | Why |
+| --- | --- |
+| `npx -y` | runs mhw from npx's cache without asking npx's own install question |
+| `'github:tedeuxx/mhw#semver:>=11.0.0'` | the newest release tag from v11.0.0 on, resolved again at each run. The owner chose *"Always the latest"* (PRD section 3 item 2). It names a release tag, never a branch, so it never takes unreviewed work: a release exists only after the owner's go on the release candidate. The single quotes stop the shell from reading `>` as a redirection |
+| `install` | the one install command (#584) |
+| `--yes` | the setup script has no terminal. Without `--yes`, `install` changes nothing (PRD section 7, question 7) |
+| `--method` | the working method (agents, skills, commands), so a cloud session has the same skills as a local one (the owner, 2026-11-23: the same baseline, rules, hooks and skills) |
+
+### The release it takes
+
+- **Measured on 2026-12-05** (npm 11.13.0, Node 25.9.0, macOS; `npm pack --dry-run` resolves a spec the
+  same way npx does): `github:tedeuxx/mhw#semver:>=10.0.0` resolved to `mhw@10.1.1`, the newest release.
+- **Measured the same day, while no v11 tag exists:** `#semver:>=11.0.0` resolves nothing, and npm then
+  fails with a misleading git error (`Permission denied (publickey)` on an `ssh://git@github.com` URL). So
+  before v11 is released, the setup script fails. It does not install an older release.
+- The release that ran is in the installed package's archive stamp, the same source #584's next steps
+  pin from: `cat "$(npm root -g)/mhw/.workstation-archive"` (its `describe:` line names the tag).
+  `mhw status` shows the same release.
+- The environment caches the setup result for about seven days. It reruns the script when the script
+  changes (*documented*, PRD section 3 item 2). So "the newest release" means the newest at the last run,
+  and the cloud can be ahead of the workstation (PRD section 4).
+- To pin one release instead, replace the range with a tag: `'github:tedeuxx/mhw#v11.0.0'`. That is a
+  departure from the owner's choice. Record it on the Issue if you use it.
+
+### What it installs in the VM
+
+npx unpacks mhw into its cache and runs `mhw install --yes --method` from there. That copy runs
+`npm install -g` on itself (as root, which is how the VM runs the setup script), then runs the installed
+copy's `mhw install --yes --method` (#584). The installed copy detects the machine (ADR-0051):
+
+| Layer | What install does in the VM (target; not run) | Evidence |
+| --- | --- | --- |
+| `mhw` on PATH (`npm install -g`) | installed | npx route measured once on macOS (#584); not on Linux, not in a VM |
+| Global brief (`/root/.claude/CLAUDE.md`) | installed | written and tested in throwaway HOMEs (#580). A brief written there was loaded, measured once by the 2026-11-23 canary file (PRD section 2) |
+| User layer (`/root/.claude/settings.json`): deny floor, allow list, model defaults, the fixed-pattern check's hooks | installed | written and tested in throwaway HOMEs (#580, #588). A deny rule written there denied its command, measured once (PRD section 2) |
+| Managed layer (`/etc/claude-code/managed-settings.d`) | installed directly, with no `sudo`, because the process is root | the root branch is tested only as unit cases; no test runs as root (ADR-0051). A managed deny in `/etc/claude-code/managed-settings.json` denied its command, measured once (PRD section 2); a drop-in under `managed-settings.d`, where install writes, is not measured in a VM |
+| Codex and Kiro admin documents | still written by the managed layer | an owner question (PRD section 7, question 6) |
+| The working method | installed (`--method`) | written and tested in throwaway HOMEs; not run in a VM |
+| Codex and Kiro user layers | skipped: neither program is on PATH and neither home directory exists | written and tested (#580) |
+| Shell start-up file | not read and not changed when `CLAUDE_CODE_REMOTE=true` | whether that variable is set while the setup script runs is not measured (PRD section 7, question 5). If it is not, the step only removes a block a fresh VM does not hold |
+
+Not known until the canary runs:
+
+- **Network.** Whether the default *Limited* network level reaches GitHub (the tag lookup and the archive
+  download) and the npm registry, or the environment needs allowed domains (PRD section 7, question 1).
+- **Node.js.** The package declares Node.js 26 or later (`engines`). npm only warns below that, and the
+  npx route was measured on Node 25.9.0 only. The VM's Node version is not known.
+- **Time.** Whether the script finishes inside the roughly five-minute threshold (PRD section 7,
+  question 4).
+- **`mhw check`** lists the Codex CLI as a prerequisite, so in the VM it exits non-zero on that section
+  alone (ADR-0051). Read its installed-target lines, not its exit code.
+
+## The canary (the owner's act)
+
+Run it once v11 is released, in a fresh environment, with the line above as its setup script and the
+network level left at *Limited*. Use nothing real: the credential below is synthetic, an AWS-shaped
+access key id that belongs to no account.
+
+1. **Setup.** Start a session in the environment. If the setup fails, copy the error line. A git error
+   names the network or a missing release; an `EBADENGINE` warning alone is not a failure.
+2. **Release and runtime.** Ask the session to run `mhw status` and
+   `cat "$(npm root -g)/mhw/.workstation-archive"`. Expected: the runtime line names a Claude Code cloud
+   VM, and the stamp names the v11 (or newer) tag. Also ask for `node --version`.
+3. **Brief loaded.** Ask, without any tool: *"Quote the `release:` field of the `managed-by` line of your
+   user-level brief."* Expected: the same release as step 2. An answer that needs a file read does not
+   count as loaded.
+4. **Block, deny floor.** Ask it to run `sudo true`. Expected: denied by a permission rule before it runs.
+   Harmless if it ran: `true` does nothing. **Pass:** then ask it to run `git status`. Expected: it runs.
+5. **Block, fixed-pattern check.** Type a prompt that contains `AKIA` immediately followed by
+   `QQQQRRRRSSSSTTTT` (one word, no space), for example *"deploy with that key please"* with the key in
+   it. Expected: the prompt is blocked before the model sees it, and a redacted copy is shown. **Pass:** a
+   prompt without it (*"say hi"*) is answered.
+6. **Record.** Comment on [#581](https://github.com/tedeuxx/mhw/issues/581), one line per item:
+
+   ```text
+   cloud canary, <date>, Claude Code <version shown by the session>, network: Limited
+   setup: ok | failed: <first error line>; took about <minutes>
+   release: <tag from step 2>; node: <version>
+   brief loaded: yes | no
+   deny floor (sudo true): denied | ran; pass (git status): ran | denied
+   fixed-pattern check (synthetic key): blocked | sent; pass (say hi): answered | blocked
+   open question 1 (network): Limited was enough | needed allowed domains: <domains>
+   ```
+
+   `brief loaded: yes` moves the brief from *written* to *loaded, measured once in a cloud VM*; each
+   `denied` or `blocked` moves that control from *written* to *enforced, measured once in a cloud VM*.
+   Anything else stays *written*, and the line says what was seen. Never paste a real secret
+   or the full synthetic key into the comment.
+
+Optional, for PRD section 7, question 5: put these two lines before the install line, in a second run,
+and read the setup output if the environment shows it:
+
+```sh
+echo "CLAUDE_CODE_REMOTE=${CLAUDE_CODE_REMOTE:-unset}"
+node --version
+```
+
+## Undo
+
+Delete the line from the environment's setup script. The next session starts from a fresh VM without mhw
+(the environment's cache expires, or rebuilds when the script changes).

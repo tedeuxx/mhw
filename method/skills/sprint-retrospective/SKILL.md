@@ -4,8 +4,10 @@ description: "Run the iteration retrospective as a rite — consult each persona
 purpose: "give the closing of an iteration an object, so improvement stops being invented by the one role that saw the whole iteration and is therefore the least able to see its own bias in the list it produces"
 ---
 
-> **Read this first: hooks named below are the retired plugin's, not controls you have (#61).** This
-> text moved from the `tadeumendonca-skills` plugin (this rite at #130, from its `main` at `4882b911`). Where
+> **Read this first: hooks named below are the plugin mirror's, not controls you have (#61).** The
+> source of this text is the `method/` directory of `tedeuxx/mhw`; `tedeuxx/tadeumendonca-skills` is
+> its plugin-form mirror, a harness plugin that carries as much of what mhw maintains as it can
+> (the workstation repository's ADR-0061). This rite came from the mirror's `main` at `4882b911` (#130). Where
 > it names a plugin hook, guard rule or test (`hooks/…`, `permission-guard.sh` and its numbered rules,
 > `mcp-guard.sh`, `inventory-counts.test.sh` and the like), it describes that plugin; **none of those runs
 > in this method**. Read any rule they held as an **instruction you follow**. What is still mechanical,
@@ -14,9 +16,11 @@ purpose: "give the closing of an iteration an object, so improvement stops being
 > session checks that replaced the plugin's reporting hooks are in `agents-configuration`, *Session-start
 > and end-of-turn checks*.
 >
-> **The scripts this rite runs ship with the method (#170).** `{{method-scripts}}` in this text is the
+> ~~**The scripts this rite runs ship with the method (#170).** `{{method-scripts}}` in this text is the
 > directory the method installs them to, the same for every agent harness, so the rite runs them from
-> any repository.
+> any repository.~~ *(Struck 2026-11-21, #489: the method installs no script; the rite runs `mhw`
+> commands.)* Where `{{method-scripts}}` appears in this text, it is the directory the method installs
+> the documents a rite reads to, the same for every agent harness.
 
 > **A skill, not a command, since 2026-10-26** (the owner: *"para mim sao skills"*). Invoke it by name:
 > Claude Code `/sprint-retrospective`, Codex `$sprint-retrospective`, Kiro `/sprint-retrospective`. Any agent harness may also load it
@@ -65,7 +69,10 @@ iteration question being load-bearing:**
 
 **Why not "the sprint ended".** ~~No command available to this loop can read whether a milestone is
 open or closed; the iteration's close is a click in a browser.~~ **Struck 2026-09-29 (#537):
-`python3 {{method-scripts}}/milestone-read.py` reads state and `python3 {{method-scripts}}/milestone-close.py` closes it.**
+~~`mhw milestone read` reads state and `mhw milestone close` closes it~~ `gh api
+repos/<owner>/<repo>/milestones/<number>` reads its state, and the same endpoint with `-X PATCH -f
+state=closed` closes it, once that read says `open`** (the Python scripts of `method/scripts/` until
+mhw#475, `mhw milestone` until mhw#593; the procedure is `/sprint-planning`'s).
 The close is still not the trigger: snapshot exhaustion fires the rites first, and closing the
 milestone is an output after those rites have run.
 
@@ -114,6 +121,16 @@ finds them and appends nothing.
 
 ## `/funnel-review` runs at THIS moment — the owner anchored it here (#401)
 
+**The content lane is project-level (mhw#577).** `content-writer`, `content-reviewer`, `published-voice`,
+`content-publishing`, `positioning-sync` and `funnel-review` are not shipped by the method. A project that
+carries the lane renders them from its own `.mhw/method/` with `mhw install --project=<dir>`. **A project
+carries the content lane when its own `.mhw/method/` carries these files**; a user-level copy still `HELD`
+from an older install does not count. Where the project carries no content lane, none of them exists: do
+not dispatch or load one, and say so.
+
+**So this section applies only where the project carries a content lane.** Elsewhere there is no
+`/funnel-review` to run: skip it, say so in the report, and start step 1.
+
 **Owner ruling, 2026-09-11, verbatim:** *«a avaliacao de metricas considerando que deveriamos estar
 trabalhando em sprints de 1 semana deveria ser feita no momento da sprint retrospective acho.»*
 
@@ -125,8 +142,8 @@ artifacts, and the funnel is nobody's artifact.
 
 **Run it BEFORE the consultation**, for the reason `/sprint-review` already runs before it: its report
 is evidence step 3 can feed back, and a report produced after the consultation is evidence the
-consultation could not read. The full order is `/sprint-review` → `/funnel-review` →
-`/sprint-retrospective` → `/sprint-planning`.
+consultation could not read. The full order is `/sprint-review` → `/funnel-review` (where the project
+carries a content lane) → `/sprint-retrospective` → `/sprint-planning`.
 
 **Nothing fires it either, and its collection step can fail in a way this rite's cannot.** It reads
 through the owner's own already-authenticated browser (owner ruling, 2026-09-10) — no credential is
@@ -135,7 +152,8 @@ literal. **A funnel report reading `FUNNEL-REVIEW-NOT-COLLECTED` is not a findin
 must not be fed to step 3 as one.**
 
 **The audience analysis is part of every retrospective, and an unreachable browser is a blocker for
-the owner, not a reason to proceed without it (#131).** `/funnel-review`'s step 0 asks him before
+the owner, not a reason to proceed without it (#131), where the project carries a content lane.**
+`/funnel-review`'s step 0 asks him before
 anything is written; a not-collected report is legitimate only after his Skip or his confirmation
 that the route cannot be made reachable. Do not start step 1 of this rite while that question is
 unanswered. *Evidence level: an instruction; nothing checks the order.*
@@ -176,8 +194,9 @@ The scope record carries, each with the command that produced it:
 onto every Issue the dispatch resolved**, under the marker
 `<!-- dispatch-metrics: <plugin>:<agent_type> #<issue> -->`. Per Issue in the iteration:~~
 
-**Struck 2026-11-01 (#138): nothing writes `dispatch-metrics` comments any more.** Their producer was
-a plugin hook, retired with the plugin (#61), and no harness this method installs to registers it.
+**Struck 2026-11-01 (#138): in this method nothing writes `dispatch-metrics` comments any more.** Their
+producer was a plugin hook, which does not run in this method (#61; the plugin mirror still registers
+`dispatch-metrics-stop.sh`), and no harness this method installs to registers it.
 **The live source is the PR verdict markers**, in the next subsection; derive the set from them and
 read the round command below for review cost. The query and the six limits that follow are kept as
 history: they explain the comments an iteration before the retirement carries, and they say how far
@@ -352,6 +371,27 @@ indented, blockquoted, mid-line and posted by an account with association `NONE`
 each. With the fence limb removed from the filter, the same fixture returns two gate rounds, so the limb
 is what keeps the quote out.
 
+**The same reader, in Node, behind the effectiveness report (mhw#552).** In the workstation repository,
+`method/scripts/effectiveness-report.js` ports this filter and extends it into a read-only, per-PR JSON
+report over a window: rounds, each round's verdict literal (from lines 1 to 3 of the strict verdict header only, so
+`REQUEST-CHANGES` in prose is never a reversal), merge reverts from git, owner authorization URLs and the
+summed worklog `usage`, each metric naming its provenance. Reopened Issues are reported as unknown: the
+script does not call `gh api`, and no other read exposes a reopen. Its test runs this command's jq, read
+out of this file, on a fixture built from the calibration described above, and compares the port's four
+figures with the jq's. The fixture adds a `CONTRIBUTOR` author, a tilde fence and an indented fence, so a
+widened trusted set or a narrowed fence pattern, on either side, changes a figure and goes red. That holds
+where `jq` is installed; without it the comparison is skipped locally and fails in CI. Evidence level:
+*written and tested* against synthetic data. It is a script, not an `mhw` subcommand: the CLI only
+distributes.
+
+**Its aggregate, in a versioned file (mhw#555).** `method/scripts/effectiveness-aggregate.js` reduces that
+report to one file, `docs/effectiveness/<since>_<until>.json` in the workstation repository: counts, sums,
+medians, closed enums, dates and PR numbers, with no URL and no comment text, and a provenance legend
+keyed per group of figures, with one group added for Issues. It runs the report in process or reads a saved one, writes nothing to the tracker, and writes the
+same bytes on a re-run over the same report. When a retrospective wants the window's review cost in one
+place, generate the file for the iteration's dates and read it; the raw figures stay on the tracker.
+Evidence level: *written and tested* against synthetic data.
+
 **Read the ceiling as work plus waiting, never as effort.** A gap holds the build, the review, the
 author's next push and any time nobody was working. It bounds review time from above; it does not
 measure it.
@@ -396,7 +436,8 @@ persona by hand when the owner knows it ran.
 name.** The rite's artifact is a file the consulted persona writes itself (step 4), so a profile whose
 `tools:` grant contains no `Write` cannot produce one — and the derivation above has no filter, so it
 will hand you such a profile the moment one has run. At head that is `scrum-master`
-(`agents/scrum-master.md`, `tools: []`); the clause is written as a **property** rather than a name so
+(`agents/scrum-master.md`, ~~`tools: []`~~ no `Write`, and a `Bash` limited to reads since
+#437 — a shell redirect is not a grant to write the artifact); the clause is written as a **property** rather than a name so
 the next tool-less profile is covered without an edit here. It applies to a hand-added persona exactly
 as it applies to a derived one.
 
@@ -459,19 +500,21 @@ of the artifact instead of by an instruction.
 
 ~~**There is no index and no summary, deliberately.**~~ **There is no index in this directory,
 deliberately.** The directory is the artifact; `ls
-docs/retrospective/<iteration>/` answers *"did the rite run"*. ~~Anyone composing the sections into one
+docs/retrospective/<iteration>/` answers *"did the rite run"* (and since mhw#598 step 4a's line in the
+iteration's milestone is what session check 3 reads as the run). ~~Anyone composing the sections into one
 narrative would be performing the aggregation the isolation exists to prevent, which is why no step here
 asks for one.~~ *(Struck 2026-11-01, #131: Step 6 now asks for one composition.)* **Step 6 is the only
 composition: it runs after every per-persona file has landed, so no consulted persona reads it, and it
 adds no findings of its own.**
 
-**A comment was NOT chosen, and four of the eight personas are why.** `permission-guard.sh` rule 5e
+**A comment was NOT chosen, and ~~four of the eight~~ two of the six method personas are why** (four of
+the eight until mhw#577 moved `content-writer` and `content-reviewer` to project level). `permission-guard.sh` rule 5e
 allowlists `gh pr comment` / `gh issue comment` / `gh issue create` to the orchestrator, `developer`,
-`tech-lead`, `agents-lead` and `quality-assurance`, and **denies `product-lead`, `content-writer` and
-`content-reviewer` by name — and `scrum-master` by name too (#375), for its own reason: it holds
-no `Bash` at all.** The
-criterion is *every persona not on rule 5e's allowlist*, and the count follows from it: **four of the
-eight cannot post their own answer at all**, and relaying them through the orchestrator reintroduces
+`tech-lead`, `agents-lead` and `quality-assurance`, and **denies `product-lead`, and where the project
+carries a content lane its `content-writer` and `content-reviewer`, by name — and `scrum-master` by name too (#375), for its own reason: it ~~holds
+no `Bash` at all~~ holds a `Bash` it may use only to read (#437), so posting is outside its brief.** The
+criterion is *every persona not on rule 5e's allowlist*, and the count follows from it: **~~four of the
+eight~~ two of the six (four of eight where the project carries a content lane) cannot post their own answer at all**, and relaying them through the orchestrator reintroduces
 exactly the aggregation this rite exists to avoid. A file lands in a diff he already reads, goes through the gate
 like any other change, and is the route rule 5e's own deny text points the denied personas at.
 
@@ -509,6 +552,52 @@ scratchpad — and that *a Write to any repo path is a defect in the review*. Th
 **review** dispatch, and `agents/quality-assurance.md` now says so. The cost is real and is named where
 it lands: an absolute rule became a conditional one, and conditionality is what erodes rules.
 
+### Step 4a — record the run in the iteration's milestone (mhw#598)
+
+**When the rite has finished, once every per-persona file is committed and pushed, record the run in the iteration being closed's milestone description.**
+This line is what proves the rite ran (owner, 2026-11-23: «Seção no milestone»), and session check 3 of
+`agents-configuration` reads it. The section is `## Rites ran`, one line per rite,
+`- sprint-retrospective <YYYY-MM-DD> <report link>`; a second run for the same iteration replaces this rite's line.
+Link the directory rather than one persona's file.
+Use today's UTC date and a link to the directory at its commit
+(`https://github.com/<owner>/<repo>/tree/<commit>/docs/retrospective/<iteration>`), so the link
+survives the branch. Compose
+the new description from the current one:
+
+```
+# rite-record: sprint-retrospective
+gh api repos/<owner>/<repo>/milestones/<number> | jq -rs --arg rite sprint-retrospective --arg date <date> --arg link <report-link> '
+def lines: (.description // "") | gsub("\r"; "") | sub("\n+$"; "") | split("\n");
+def section_end: (map(test("^## ")) | index(true)) // length;
+if length != 1 or (.[0] | type != "object" or (has("number") | not))
+then error("rite record: the milestone read failed") else .[0] end
+| if ($rite | test("^(sprint-review|funnel-review|sprint-retrospective|sprint-planning)$") | not)
+  or ($date | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$") | not)
+  or ($link | test("^https://[^[:space:]]+$") | not)
+then error("rite record: a bad rite name, date or report link") else . end
+| lines as $ls
+| ("- " + $rite + " " + $date + " " + $link) as $row
+| ($ls | index("## Rites ran")) as $h
+| if $h == null then
+    (if ($ls | length) == 0 then [] else $ls + [""] end) + ["## Rites ran", $row]
+  else
+    ($ls[$h + 1:] | section_end) as $n
+    | $ls[:$h + 1]
+      + [$ls[$h + 1:$h + 1 + $n][] | select(. != "" and (startswith("- " + $rite + " ") | not))]
+      + [$row]
+      + (if $n < ($ls | length) - $h - 1 then [""] + $ls[$h + 1 + $n:] else [] end)
+  end
+| join("\n")'
+```
+
+It keeps the rest of the description and prints the new text; a failed read, a bad date or a bad link
+exits non-zero and prints nothing. `Write` that text to a scratchpad file, then update under the expect-before-update
+guard of `/sprint-planning` step 4a: keep the description the compose read, read it again
+(`gh api repos/<owner>/<repo>/milestones/<number> --jq .description`), and only if it is unchanged run
+`gh api repos/<owner>/<repo>/milestones/<number> -X PATCH -F description=@<path>`. If it changed,
+compose again. **If the update fails, say so in the rite's report to the owner**: until the line is
+written, session check 3 reads this rite as not having run. Nothing writes the line but this step.
+
 ## Step 5 — the output is a PROPOSAL, and the owner rules on it
 
 **Nothing here files an Issue, and nothing here changes anything.** The sections are proposals; the owner
@@ -527,7 +616,8 @@ final do sprint precisa ser em portugues»* · *«o relatorio de final de sprint
 pelos rosters/perfis de lideranca dentro do time»*. On the sprint-05 close the first consolidated
 report went out in English and without lead review, and he corrected both in the same session.
 
-**This rite is the consolidation point** because it runs after `/sprint-review` and `/funnel-review`,
+**This rite is the consolidation point** because it runs after `/sprint-review` and, where the project
+carries a content lane, `/funnel-review`,
 so all three closing rites' outputs exist when it ends. `/sprint-planning` is not part of the report:
 it is where he rules on it.
 
@@ -539,8 +629,9 @@ it is where he rules on it.
    carry does not go in. This is the one step of this rite the orchestrator authors, and the next item
    is what checks it.
 2. **`tech-lead`, `product-lead` and `agents-lead` each review the draft, in isolated dispatches**,
-   against the same source artifacts, each from its own angle: the system and its cost, the reader and
-   the market, the machinery of the loop. Each returns corrections, not a rewrite. **Apply their
+   against the same source artifacts, each from its own angle: the system and its cost, the reader
+   (and the market, where the project's root brief gives `product-lead` that side, mhw#578), the
+   machinery of the loop. Each returns corrections, not a rewrite. **Apply their
    corrections before he sees anything.** Where two leads disagree, the disagreement goes in the report
    as a decision for him, not resolved underneath.
 3. **The report names which leads reviewed it.** If a lead could not be dispatched or returned
@@ -570,7 +661,8 @@ indistinguishable, from the repository, from one delivered correctly.
 1. ~~A `loop` Issue joins the **active** iteration at filing (#338).~~ **Struck 2026-08-30 (#365): a
    ratified finding is filed with NO milestone and reaches the NEXT iteration's planning**, which is the
    owner's own rule for exactly this source of items — *«review e retrospective geram issues somente ao
-   final do sprint e submetidos a priorizacao do backlog do proximo»*.
+   final do sprint e submetidos a priorizacao do backlog do proximo»*. Since #532 the filing writes a
+   column-0 `rite-output:` line into the body, so the sprint admission picker never offers it.
 2. Every eligible `loop` item is composed **ahead of every `product` item** at planning (#339).
 
 **The displacement is UNCHANGED and only its timing moved — which is the part worth reading twice.**

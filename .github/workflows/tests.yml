@@ -1,4 +1,4 @@
-# Run the installer and hook suites, and shellcheck, on every PR into main or into the rc/next
+# Run the installer and hook suites, and the one-runtime guard, on every PR into main or into the rc/next
 # integration branch that slice PRs target (ADR-0013).
 # Every test writes only under $RUNNER_TEMP: throwaway HOMEs, never a real one.
 name: tests
@@ -13,7 +13,7 @@ jobs:
   # Stable mechanical gate for the workspace's checked merge command.
   delivery-ci:
     if: always()
-    needs: [shellcheck, profiles, suites, windows, isolation-smoke, prod-canary-installed-not-enforced]
+    needs: [shellcheck, runtime-guard, skills-structural-check, profiles, suites, node, git-route, windows, isolation-smoke, prod-canary-installed-not-enforced]
     runs-on: ubuntu-latest
     steps:
       - name: Require every suite to pass
@@ -22,6 +22,11 @@ jobs:
         run: |
           jq -e 'all(.[]; .result == "success")' <<< "$RESULTS"
 
+  # The job keeps its name, which delivery-ci's needs and the branch's history carry (the delivery route that
+  # read the job list, src/commands/delivery.js, left the CLI at #591; the rulesets require delivery-ci); it no
+  # longer runs shellcheck. #502 (S32 of #470, ADR-0050) removed that step
+  # and the Python compile check: runtime-guard below fails on any tracked shell, PowerShell or Python file,
+  # so there is nothing left for either to check.
   shellcheck:
     runs-on: ubuntu-latest
     permissions:
@@ -31,12 +36,6 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: shellcheck (preinstalled on the runner image)
-        run: |
-          shellcheck --version
-          shellcheck -s sh mhw global/install.sh global/install.test.sh \
-            global/allow-list.sh global/allow-list.test.sh global/mcp/mcp-launch.sh \
-            .github/scripts/prod-canary-container.sh
       # A workflow that is not valid YAML never loads: GitHub reports a "workflow file issue" on push
       # and no job runs, so nothing else in this file would notice (PR #141). Ruby and its bundled
       # YAML parser (Psych) are preinstalled on the runner image; nothing is fetched.
@@ -56,45 +55,159 @@ jobs:
             end
           end
           exit(bad.zero? ? 0 : 1)'
-      - name: python compile check, warnings as errors (the runner's python3; no third-party linter)
-        run: |
-          python3 --version
-          python3 -W error -c 'import sys
-          for f in sys.argv[1:]:
-              with open(f, encoding="utf-8") as fh:
-                  compile(fh.read(), f, "exec")' \
-            global/clipboard/clipboard_guard.py global/clipboard/clipboard_guard_test.py \
-            global/clipboard/paste_wrapper.py global/clipboard/paste_wrapper_test.py \
-            global/mcp/mcp_render.py global/mcp/mcp_active.py global/mcp/mcp_connect.py global/mcp/mcp_render_test.py global/keychain_test_guard.py \
-            global/kiro/kiro_permissions.py global/kiro/kiro_permissions_test.py \
-            global/profile/profile.py global/profile/profile_test.py \
-            global/project-policy/project_policy.py global/project-policy/project_policy_test.py \
-            global/project-policy/project_policy_check_test.py \
-            global/project-policy/delivery_gate.py global/project-policy/delivery_gate_test.py \
-            global/project-policy/recovery_test.py \
-            global/project-policy/reference/fixture/container_tests.py global/project-policy/reference/fixture/stg_stand_in_tests.py \
-            global/project-policy/reference/fixture/fixture_app.py \
-            global/workstation.py global/workstation_test.py \
-            .github/scripts/prod_canary.py \
-            global/scan.py global/scan_test.py \
-            global/merge_authority.py global/merge_authority_test.py \
-            global/method/method_render.py global/method/method_render_test.py \
-            global/method/method_commands_test.py \
-            global/models/model_defaults.py global/models/model_defaults_test.py \
-            global/prerequisites.py global/prerequisites_test.py \
-            global/npm_package_test.py \
-            global/private_copy.py global/private_copy_test.py \
-            .github/scripts/method_issue_sync.py .github/scripts/method_issue_sync_test.py \
-            method/scripts/milestone_common.py method/scripts/milestone-create.py method/scripts/milestone-read.py \
-            method/scripts/milestone-update.py method/scripts/milestone-close.py method/scripts/milestone.test.py \
-            method/scripts/worklog.py method/scripts/worklog.test.py method/scripts/confine.py \
-            method/scripts/rite-cadence.py method/scripts/rite-cadence.test.py \
-            method/scripts/launch-line.py
-      - name: node syntax check of the npm launcher and postinstall (Issue #68)
+      # #495 (S24 of #470): the checkout's ./mhw is a Node file too (an ES module with no extension, under
+      # package.json's "type": "module"), so it is checked here rather than by shellcheck.
+      - name: node syntax check of the npm launcher and the checkout launcher (Issue #68; no postinstall since #584)
         run: |
           node --version
           node --check bin/mhw.js
-          node --check bin/postinstall.js
+          node --check mhw
+          node --check .github/scripts/prod-canary.js
+
+  # #502 (S32 of #470, ADR-0050): mhw runs one runtime, Node. runtime-guard fails on any tracked *.py, *.sh or
+  # *.ps1 (and *.bash, *.zsh, *.psm1, *.psd1), on any tracked file whose #! line names sh, bash, dash, zsh,
+  # ksh, python, pwsh or powershell (directly or through env), and on any workflow line that names python,
+  # pip, pwsh, powershell or bump-my-version or uses setup-python, outside the explicit list
+  # .github/runtime-guard-allowance.json; a stale entry there is red too. A `shell:` key of bash, sh, pwsh or powershell is the runner's own
+  # shell and is not flagged. Its suite plants a file and a workflow line of each kind in throwaway git
+  # repositories and requires each to turn the check red. Node 26, the engines.node floor (#472).
+  runtime-guard:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26.13.1
+      - name: no tracked program or workflow step of another runtime (outside the declared allowance)
+        run: |
+          node --version
+          node .github/scripts/runtime-guard.js
+      - name: the guard's suite (planted files of each kind turn it red; a stale allowance entry is red)
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: node --test test/ci/runtime-guard.test.js
+
+  # #553 (slice (b) of #531; owner ruling D1, https://github.com/tedeuxx/mhw/issues/531#issuecomment-7050884946):
+  # the structural, deterministic skills eval, blocking through delivery-ci. Named for what it proves: over the
+  # rendered method sources, front matter loads through the renderer's parser, relative links and backticked
+  # /names resolve (or are declared in .github/skills-structural-allowance.json, stale entries red), and the
+  # in-memory render carries every source into each carrier unchanged, with the merge-authority projections
+  # equal to the contract. It calls no model, reads no secret and opens no network connection beyond the
+  # checkout; it does not prove that a skill triggers, helps or is followed (that eval is model-graded, run
+  # locally before the release candidate and informative, D1). Its suite turns each arm red by a mutation.
+  skills-structural-check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26.13.1
+      - name: the method's skills, commands and agents are structurally sound (front matter, references, renders)
+        run: |
+          node --version
+          node .github/scripts/skills-structural-check.js
+      - name: the check's suite (each arm turned red by a mutation; a clean copy stays green)
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: node --test test/ci/skills-structural-check.test.js
+
+  # Issue #472 (S01 of #470): the Node CLI base. On the Active LTS line engines.node names (D11; 26 since
+  # 2026-10-28, read from nodejs.org's release index on 2026-11-17), on all three operating systems:
+  # npm ci (fails on a missing lockfile, or one out of step with package.json), npm audit at high, the
+  # JSDoc type check (tsc --noEmit, strict) and node:test. Full history so the parity test's live arm can
+  # extract the base revision it compares against; without it that arm skips and says why.
+  node:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      # actions/setup-node v7.1.0 (verified with git ls-remote 2026-11-17: refs/tags/v7.1.0). No cache:
+      # npm ci installs from the registry into the runner's own npm cache.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26.13.1
+      # --ignore-scripts: no dependency's install script runs (Sonar githubactions:S6505). None of the
+      # devDependencies needs one, and mhw has no lifecycle script since #584.
+      - name: npm ci (lockfile npm-shrinkwrap.json; refuses a missing or stale one)
+        shell: bash
+        run: |
+          node --version; npm --version
+          npm ci --no-fund --ignore-scripts
+      - name: npm audit (high and above fails)
+        shell: bash
+        run: npm audit --audit-level=high
+      - name: type check (tsc --noEmit over JSDoc, checkJs, strict)
+        shell: bash
+        run: npm run typecheck
+      - name: node:test
+        shell: bash
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: npm test
+      # ADR-0017, 2026-10-05 amendment (restored by #484 after the agents-lead lens on PR #520): the one test
+      # that runs the production MCP launcher against the real /usr/bin/security, on this ephemeral macOS
+      # runner only, in a throwaway keychain the test creates and deletes under RUNNER_TEMP with a throwaway
+      # HOME. PMHWC_REAL_KEYCHAIN_TESTS=1 is set here and nowhere else. The step fails if the arm skipped.
+      - name: MCP launcher against the real security binary (macOS runner only)
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          TMPDIR: ${{ runner.temp }}
+          PMHWC_REAL_KEYCHAIN_TESTS: "1"
+        run: |
+          out=$(node --test --test-reporter=tap --test-name-pattern="real security binary" test/render/mcp.test.js) || { echo "$out"; exit 1; }
+          echo "$out"
+          echo "$out" | grep -E '^ *ok [0-9]+ - a keychain secret reaches only the server' | grep -vq SKIP
+      # #487 (S16 of #470) ran the paste wrapper's parity and live relay arms here, through the vendored
+      # node-pty; #590 removed the wrapper, its pty library and node-pty-linux.yml, and the steps with them.
+      # #488 (S17 of #470) ran add-term on a real pty here; #589 removed add-term, the term lists and the salt
+      # (third-party terms are judged by the model), and the step with them.
+
+  # Issue #472: the git install route of ADR-0034 (`npm install -g github:...` is a git dependency to
+  # npm), through git+file:// of a commit made from this checkout, into a throwaway prefix, cache and
+  # HOME. Fails on any `npm ls -g --all` problem (an UNMET DEPENDENCY among them), on an installed
+  # package that cannot load its TOML module, or on an installed devDependency. The install is
+  # --offline with an empty cache and needs nothing from the registry (measured with npm 11.13.0,
+  # git+file:// only; the github: route itself was not measured). node:test runs it in the node job
+  # too; this job keeps the route a named check of its own.
+  git-route:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      # Node 26, the engines.node floor (#472), instead of the runner's preinstalled node.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26.13.1
+      - name: npm install -g git+file:// of this checkout, then npm ls -g --all
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: |
+          node --version; npm --version; git --version
+          node --test test/git-route.test.js
 
   # Pure preference compilation and contract checks: no harness installation, account calls or
   # credential reads.
@@ -110,23 +223,21 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: profile compiler suite and generated-source drift
+      # Node 26, the engines.node floor (#472). The compiler is src/commands/profile.js (#479; `mhw profile`
+      # until #596, when it left the CLI; mhw install only checks the overlay and refuses a stale one); its suite runs
+      # in the node job (npm test, test/profile/). This step is the byte-for-byte guard on all three OSes.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26.13.1
+      - name: the committed overlay is what the profile compiler generates (byte for byte)
         shell: bash
         run: |
-          python -B global/profile/profile_test.py
-          python -B global/profile/profile.py check --source overlay/profile.json --output overlay
-          python -B workspace/delivery_test.py
-      # Issues #244 to #247, ADR-0015 locks 2 to 5: the project-policy contract's schema, examples
-      # and field docs, the fail-closed validator behind `mhw policy check`, the reference CI/CD's
-      # evidence gates (the dry run of the workflow itself is reference-delivery-dry-run.yml) and the
-      # recovery reference's gates and template jobs.
-      - name: project-policy contract, validator, evidence-gate and recovery suites
-        shell: bash
-        run: |
-          python -B global/project-policy/project_policy_test.py
-          python -B global/project-policy/project_policy_check_test.py
-          python -B global/project-policy/delivery_gate_test.py
-          python -B global/project-policy/recovery_test.py
+          node --version
+          node src/commands/profile.js check --source overlay/profile.json --output overlay
+      # Issues #244 to #247, ADR-0015 locks 2 to 5: the contract, its validator (`mhw policy check`, #498),
+      # the reference CI/CD's evidence gates and the recovery reference's gates and template jobs
+      # (`mhw delivery-gate`, #499) are all Node: test/project-policy/, in npm test on all three OSes. The
+      # dry run of the workflow itself is reference-delivery-dry-run.yml.
 
   suites:
     strategy:
@@ -141,10 +252,15 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+      # Node 26, the engines.node floor (#472), instead of the runner's preinstalled node.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26.13.1
       # Evidence for Principle 1 (Issue #9): which POSIX sh runs the suites. On ubuntu /bin/sh is dash,
       # the strictest common POSIX sh; this step fails if that ever stops being true, so a green ubuntu
       # run is a dash run. On macOS /bin/sh is bash in POSIX mode.
-      # PR #146 lens H1: install writes the paste wrapper block into ${ZDOTDIR:-~}/.zshrc. Every suite
+      # PR #146 lens H1: install wrote the paste wrapper block into ${ZDOTDIR:-~}/.zshrc, and since #590 it
+      # removes one there. Every suite
       # below runs with ZDOTDIR exported to a sentinel outside its throwaway HOMEs, and SHELL set to zsh,
       # the worst case; the last step fails if anything was written there.
       - name: export a ZDOTDIR sentinel the suites must never write
@@ -160,142 +276,96 @@ jobs:
             echo "/bin/sh -> $target"
             [ "$(basename "$target")" = dash ] || { echo "expected dash as /bin/sh on Linux"; exit 1; }
           fi
+      # #503 (S25 of #470): the user-layer installer is `mhw install-user` (src/commands/install-user.js), and
+      # global/install.test.sh's cases are node:test, test/install/install-user.test.js, named explicitly
+      # here (every run passes a throwaway --managed-root; never /Library or /etc). It runs under the ZDOTDIR
+      # sentinel above; npm test runs it in the node job too.
       - name: installer suite
-        run: sh global/install.test.sh "$RUNNER_TEMP/install"
-      # Issue #83, ADR-0031: the allow list, narrow without the admin floor and wide with it, in
-      # throwaway HOMEs and a throwaway admin root. The codex execpolicy arm runs only where codex is found.
-      - name: allow-list suite
-        run: sh global/allow-list.test.sh "$RUNNER_TEMP/allow"
+        run: node --test test/install/install-user.test.js
+      # Issue #83, ADR-0031: the allow list is Node since #490 (S19 of #470); its suite,
+      # test/render/allow-list*.test.js, runs in the node job (npm test) on all three OSes, the installer
+      # arms on macOS and Linux. The settings merge and the FLOOR report are Node since #491 (S20 of #470):
+      # test/render/settings-merge*.test.js carries the installer suite's merge cases as node:test, in the
+      # node job.
+      # #496 (S26 of #470): the admin-layer installer is `mhw install-admin` (src/commands/install-admin.js), and
+      # global/install-managed.test.sh's cases are node:test, test/install/admin.test.js, named explicitly here
+      # (every run passes a throwaway --root; never a system path, never root, ADR-0025). npm test runs it in
+      # the node job too, with the golden arm of test/install/admin-golden.test.js.
       - name: admin-layer installer suite (throwaway --root; never a system path, never root, ADR-0025)
-        run: sh global/install-managed.test.sh "$RUNNER_TEMP/managed"
-      # Issues #57 and #67: the version-key comparison and the status view, plus one end-to-end run of
-      # ./mhw install and status in a throwaway HOME and admin root (TMPDIR under RUNNER_TEMP).
-      - name: ./mhw suite
-        env:
-          TMPDIR: ${{ runner.temp }}
-        run: python3 -B global/workstation_test.py
-      # Issue #195: the merge-authority contract. The method's operational copies against the canonical
-      # contract, and ./mhw check --project=DIR against synthetic project briefs in throwaway HOMEs and
-      # directories. Checks over strings and one bounded block, not a gate's behaviour.
-      - name: merge-authority suite
-        env:
-          TMPDIR: ${{ runner.temp }}
-        run: python3 -B global/merge_authority_test.py
-      # Issue #224: Chrome's remote-debugging key in Local State, on a fixture file only.
-      - name: Chrome remote-debugging suite
-        env:
-          TMPDIR: ${{ runner.temp }}
-        run: python3 -B global/chrome_debugging_test.py
-      # ADR-0035 decision 7: mhw scan, the outbound scan, in throwaway git repositories and HOMEs, on
-      # synthetic fixtures. Findings are reported by file:line, category and length, never the text.
-      - name: outbound scan suite
-        env:
-          TMPDIR: ${{ runner.temp }}
-        run: python3 -B global/scan_test.py
-      # Issue #61, ADR-0032: the working method rendered into the three agent harnesses' user-level
-      # carriers, in throwaway HOMEs only. Asserts every rendered agent keeps its tool list and every
-      # rendered file its provenance stamp.
-      - name: working-method renderer suite
-        env:
-          TMPDIR: ${{ runner.temp }}
-        run: python3 -B global/method/method_render_test.py "$RUNNER_TEMP/method"
-      # ADR-0035: the session-start model and effort defaults, per agent harness, in throwaway HOMEs:
-      # render, check, drift (an owner's value is never overwritten) and uninstall of only what mhw set.
-      - name: model-defaults suite
-        env:
-          TMPDIR: ${{ runner.temp }}
-        run: python3 -B global/models/model_defaults_test.py "$RUNNER_TEMP/model-defaults"
-      # Issue #145: the one Python private_copy and install.sh's shell form, run on the same cases (both must
-      # give a 0600 copy, unlink first, never write through a link); no Python step may define its own copy.
-      - name: backup helper suite
-        env:
-          TMPDIR: ${{ runner.temp }}
-        run: python3 -B global/private_copy_test.py "$RUNNER_TEMP/private-copy"
-      # Issue #144, ADR-0036: the deny floor merged into Kiro's user-level permissions.yaml (IDE and CLI V3),
-      # in throwaway HOMEs only; the owner's rules kept, only the appended patterns taken back.
-      - name: Kiro deny floor suite
-        env:
-          TMPDIR: ${{ runner.temp }}
-        run: python3 -B global/kiro/kiro_permissions_test.py "$RUNNER_TEMP/kiro-permissions"
-      # Issues #71-#75: the workflow commands render on all three agent harnesses with their required
+        run: node --test test/install/admin.test.js
+      # Issues #57 and #67: ./mhw install, update and uninstall are Node since #495 (S24 of #470): their suites,
+      # test/lifecycle/lifecycle.test.js and lifecycle-golden.test.js (throwaway HOMEs and admin roots, a pty
+      # arm for the RETURN prompt, driven by test/helpers/pty-run.py since #590), run in the node job (npm test) and its S24 live step. The status view and
+      # the version key are Node since #493 (S22): test/status/*.test.js. check since #494 (S23): test/check/.
+      # Issue #195: the merge-authority contract is Node since #494 (S23 of #470): the method's operational
+      # copies against the canonical contract and mhw check --project=DIR against synthetic briefs,
+      # test/check/merge-authority.test.js, in the node job (npm test) on all three OSes.
+      # Issue #224: Chrome's remote-debugging key in Local State is Node since #480 (mhw chrome-debugging until
+      # #596; mhw install-user runs it in process since);
+      # its suite, on fixture files only, runs in the node job (npm test, test/render/chrome-debugging.test.js).
+      # ADR-0035 decision 7: the outbound scan is Node since #486 (S15 of #470), and since #600 a CI script,
+      # .github/scripts/outbound-scan.js (mhw scan left the CLI); its suites (test/scan/, test/clean/) run in
+      # the node job (npm test) on all three OSes, on frozen goldens (#502 deleted their live arms and the
+      # CPython recorder).
+      # Issue #61, ADR-0032: the working-method renderer is Node since #489 (S18 of #470); its suite,
+      # test/render/method.test.js (every rendered agent keeps its tool list and every rendered file its
+      # provenance stamp, in throwaway HOMEs only), runs in the node job (npm test) on all three OSes.
+      # ADR-0035: the session-start model and effort defaults are Node since #481 (S10 of #470); their
+      # suite, test/render/model-defaults.test.js, runs in the node job (npm test) on all three OSes.
+      # Issue #145: the backup helper is Node since #484 (src/lib/private-copy.js, its last Python user gone);
+      # test/lib/private-copy.test.js holds it to the outcomes recorded from install.sh's shell form (deleted by
+      # #503) on the same cases, in the node job.
+      # Issue #144, ADR-0036: the Kiro deny floor suite is node:test since #482 (S11 of #470),
+      # test/render/kiro-permissions*.test.js, run by the node job on all three OSes.
+      # Issues #71-#75 (node:test since #489, S18 of #470: test/render/method-commands.test.js, in the node job;
+      # its text checks run on src/lib/clean.js directly): the workflow commands render on all three agent harnesses with their required
       # sections, Codex implicit invocation off (four since #196 removed /handover, five with #198's
       # /handoff); the sanitisation check on a synthetic fixture, kept after that removal because it never
-      # reads the command file. #198: each /handoff carrier defaults to its own agent harness, an explicit
-      # first-word target overrides it, the installed launch-line.py prints one fenced block for the
-      # target, the block parses under sh, bash (and zsh where present) and carries the prompt (quotes,
-      # $, backticks, newlines) and the launch environment exactly, and no rendering token survives.
-      # #454: both /handoff templates (continuation and ask) and the fallback reach every carrier, and the
-      # ask template, filled, passes launch-line.py for each target. Text checks plus one script run.
+      # reads the command file. #198: each /handoff carrier defaults to its own agent harness and states the
+      # first-word target table; since #599 (mhw launch-line left the CLI) the session writes the block, and
+      # the suite applies the quoting rule each carrier states to a synthetic prompt, which parses under sh,
+      # bash (and zsh where present) back to the prompt (quotes, $, backticks, newlines); no rendering token
+      # survives. #454: both /handoff templates (continuation and ask) and the fallback reach every carrier,
+      # and the ask template, filled, passes the stated checks. Text checks plus shell parses.
       # /need-me (owner, 2026-10-26): its headings and phrases reach every carrier; its source text (front matter included, markup stripped)
       # carries no four-option ceiling and names exactly three options; it confirms the owner-action label
-      # before reading an empty list as zero, against owner_actions.py's repository and label; and its
+      # before reading an empty list as zero, against the status reader's repository and label (owner-actions.js); and its
       # source names no Issue-creating or label-adding command. These are text checks, not behaviour.
-      - name: workflow-commands suite
-        env:
-          TMPDIR: ${{ runner.temp }}
-        run: python3 -B global/method/method_commands_test.py "$RUNNER_TEMP/method-commands"
-      # Issue #68, ADR-0034: the npm package. What GitHub serves (this tree, with .workstation-archive as
-      # git archive fills it in) is npm-packed and installed with npm install -g into a throwaway prefix
-      # and cache; its postinstall installs the user layer in a throwaway HOME and admin root, also through
-      # npm's git-dependency preparation (git+file://), with --ignore-scripts and as a local dependency;
-      # plus the launcher's Windows mapping with a stub PowerShell (the workstation alias left with #206).
-      # The runner's preinstalled node and npm; nothing is fetched from or published to a registry.
-      - name: npm package suite
-        env:
-          TMPDIR: ${{ runner.temp }}
-        run: |
-          node --version; npm --version
-          python3 -B global/npm_package_test.py
-      # Issue #89: the prerequisites section of ./mhw check. Fake tool shims on a PATH holding
-      # nothing else, a stub gh, a loopback server for SonarCloud and HCP Terraform; no network, no account.
-      - name: prerequisites suite
-        env:
-          TMPDIR: ${{ runner.temp }}
-        run: python3 -B global/prerequisites_test.py
-      # Issue #62, ADR-0032 2026-10-12 amendment: the method backlog sync. The workflow's structure (parsed
-      # with the runner's ruby) and the agent's only route to GitHub, against a stub gh on PATH; no network.
+      # /backlog-grooming (#522): its headings and phrases reach every carrier; its source names no milestone
+      # write, no Issue creation and no merge; no tracker write precedes its one activation, which offers
+      # exactly three options; and sprint-planning steps 0 and 1 and autonomy read loop-mode-repos. Text checks.
+      # Issue #68, ADR-0034: the npm package suite is node:test since #495 (S24 of #470),
+      # test/lifecycle/npm-package.test.js, in the node job (npm test; macOS and Linux, it skips on Windows):
+      # what GitHub serves (this tree, with .workstation-archive as git archive fills it in) is npm-packed and
+      # installed with npm install -g into a throwaway prefix and cache, then set up with mhw install in a
+      # throwaway HOME and admin root, also through npm's git-dependency preparation (git+file://), with
+      # --ignore-scripts and as a local dependency; the packed file list carries no .py; plus the launcher's
+      # Windows mapping with a stub PowerShell. Nothing is fetched from or published to a registry.
+      # Issue #89: the prerequisites section of mhw check is Node since #494 (S23 of #470); its suite,
+      # test/check/prerequisites.test.js (fake tool shims, a stub gh, a loopback stand-in for SonarCloud and
+      # HCP Terraform; no network, no account), runs in the node job (npm test).
+      # Issue #62, ADR-0032 2026-10-12 amendment: the method backlog sync. Its suite is node:test since #500
+      # (S30 of #470): test/ci/method-issue-sync.test.js (the workflow's structure, parsed with the runner's
+      # ruby, and the agent's only route to GitHub, .github/scripts/method-issue-sync.js, against a stub gh
+      # on PATH; no network) and its goldens, in the node job (npm test) and its S30 live step.
       # #170: the scripts the moved rites run, with their own suites (moved from the plugin with them).
-      # #128: the rite-cadence dater of session check 3, in throwaway git repositories.
-      - name: method scripts suites (milestone, worklog, funnel-review, rite-cadence)
-        env:
-          TMPDIR: ${{ runner.temp }}
-        run: |
-          python3 -B method/scripts/milestone.test.py
-          python3 -B method/scripts/worklog.test.py
-          bash method/scripts/funnel-review.test.sh
-          python3 -B method/scripts/rite-cadence.test.py
-      - name: method issue sync suite
-        env:
-          TMPDIR: ${{ runner.temp }}
-        run: python3 -B .github/scripts/method_issue_sync_test.py
-      # ADR-0011, the paste filter. It never reads or writes the system clipboard. Issue #58: the real
-      # `security` binary and Security.framework run ONLY here, on the ephemeral macOS runner, through
-      # this explicit opt-in; everywhere else (any developer machine) the suite uses
-      # global/security.test.stub and its guard refuses the real binary. Keychains are throwaway files
-      # under $RUNNER_TEMP, under a throwaway HOME. The call log is printed as the probe.
-      - name: paste filter suite
-        env:
-          PMHWC_REAL_KEYCHAIN_TESTS: ${{ runner.os == 'macOS' && '1' || '' }}
-          PMHWC_SECURITY_CALL_LOG: ${{ runner.temp }}/clipboard-security-calls.jsonl
-        run: |
-          python3 -B global/clipboard/clipboard_guard_test.py "$RUNNER_TEMP/clipboard"
-          echo "security calls (probe):"; cat "$PMHWC_SECURITY_CALL_LOG" 2>/dev/null || echo "(none)"
-      # ADR-0011, the paste wrapper: a real wrapper process between a pty the suite owns and a recorder
-      # child. No real harness CLI, no shell rc, no terminal preferences, no clipboard.
-      - name: paste wrapper suite
-        run: python3 -B global/clipboard/paste_wrapper_test.py "$RUNNER_TEMP/paste-wrapper"
-      # ADR-0017. Throwaway HOMEs only. Needs Python 3.11+ (tomllib) for the Codex surface. Issue #58:
-      # the real `security` binary runs ONLY here, on the ephemeral macOS runner, through this explicit
-      # opt-in; elsewhere the Keychain test uses global/security.test.stub. Keychains are throwaway
-      # files under $RUNNER_TEMP, under a throwaway HOME. The call log is printed as the probe.
-      - name: MCP renderer suite
-        env:
-          PMHWC_REAL_KEYCHAIN_TESTS: ${{ runner.os == 'macOS' && '1' || '' }}
-          PMHWC_SECURITY_CALL_LOG: ${{ runner.temp }}/mcp-security-calls.jsonl
-        run: |
-          python3 --version
-          python3 -B global/mcp/mcp_render_test.py "$RUNNER_TEMP/mcp"
-          echo "security calls (probe):"; cat "$PMHWC_SECURITY_CALL_LOG" 2>/dev/null || echo "(none)"
+      # #128: the rite-cadence dater of session check 3, in throwaway git repositories, until #598 moved
+      # the check to the milestone's rite record (test/method/rite-record.test.js, in the node job).
+      # #475: the milestone routes were Node; #593 removed them with `mhw milestone` (the skills call gh api,
+      # and test/render/gh-api.test.js holds the gh api rule set, in the node job).
+      # #476: so was mhw launch-line (the S05 goldens) until it left the CLI at #599; mhw worklog was too
+      # until it left at #594 (test/method/worklog-skill.test.js holds the worklog skill that replaced it).
+      # #477: so was rite-cadence (mhw rite-cadence) until it left the CLI at #598.
+      # #478: and mhw funnel-review (the S07 goldens), until it left the CLI at #599; its rite's text is held
+      # by test/method/funnel-review.test.js. With both moved, the method scripts step had nothing left to
+      # run and was removed.
+      # ADR-0011, the paste filter: its prompt hook was Node since #488 (S17 of #470), src/commands/hook-prompt.js,
+      # until #600 removed it; the fixed-pattern check (src/hooks/pattern-check.js, #588) is the prompt hook
+      # now, with its suites in test/hooks/. add-term and its suites, the term lists and the salt left with #589;
+      # the third-party term check is a Claude Code prompt hook (src/render/term-judge.js, test/render/).
+      # ADR-0017: the MCP renderer is Node since #484 (S13 of #470), src/render/mcp.js; its suites,
+      # test/render/mcp.test.js and test/render/mcp-golden.test.js, run in the node job on all three OSes, on
+      # the Node security stub; the one real-binary arm runs in the node job on macOS only, by opt-in.
       - name: nothing was written into the exported ZDOTDIR sentinel
         if: always()
         run: |
@@ -305,7 +375,7 @@ jobs:
 
   # Issue #62: method-issue-sync.yml's subprocess isolation recipe (bubblewrap, socat, the AppArmor
   # user-namespace sysctl, and an unprivileged-namespace smoke test), run on ubuntu-latest so a PR measures
-  # it without a trip to main. method_issue_sync_test.py keeps this script identical to the workflow's.
+  # it without a trip to main. test/ci/method-issue-sync.test.js keeps this script identical to the workflow's.
   isolation-smoke:
     runs-on: ubuntu-latest
     permissions: {}
@@ -326,14 +396,19 @@ jobs:
           # Smoke test: an unprivileged user namespace actually opens. Red here names the cause.
           bwrap --unshare-user --ro-bind / / /bin/true
 
-  # Issue #452, ADR-0015 2026-11-08 amendment (proposed): the PROD install canary. mhw's PROD is the
-  # owner's own install, so this installs the npm package packed from the exact PR head the way GitHub
-  # serves a tag (git archive, then npm pack), fresh and as an upgrade from the latest published tag,
+  # Issue #452, ADR-0015 2026-11-08 amendment (~~proposed~~ accepted 2026-11-18, #506): the PROD
+  # install canary. mhw's PROD is the owner's own install, so this installs the npm package packed
+  # from the exact PR head the way GitHub serves a tag (git archive, then npm pack), fresh and as an upgrade from the latest published tag,
   # then checks it: the deny floor in the Claude Code, Codex and Kiro carriers (and the admin layer, in
   # a throwaway root) equals deny-floor.conf; the installed prompt hook blocks a synthetic credential and
   # passes a clean prompt with the paste-wrapper marker unset; mhw status and check; uninstall restores.
   # Linux: a clean container whose image is pinned by digest (the convention of
   # reference-delivery-gate.yml, nothing else of that gate). macOS: the same script, throwaway HOME.
+  # #501 (S31 of #470): the canary is .github/scripts/prod-canary.js (Node; prod_canary.py and
+  # prod-canary-container.sh are deleted), and it also checks that the installed package carries no .py,
+  # .sh or .ps1 file but CANARY_LEGACY, the ones a later slice still retires. None is left: S25 retired
+  # install.sh (#503), S26 install-managed.sh (#496) and S27 install.ps1 (#497), so CANARY_LEGACY is empty
+  # and the check requires no .py, .sh or .ps1 file at all (prod-canary.js splits '' into no names).
   # EVIDENCE LEVEL: installed, never enforced. No agent harness session runs, so nothing here shows a
   # rule is loaded or enforced; the real /Library or /etc managed layer and the Keychain are not reached.
   prod-canary-installed-not-enforced:
@@ -349,8 +424,11 @@ jobs:
     permissions:
       contents: read
     env:
-      # node:22-bookworm, the multi-architecture index digest, read with podman 5.7.1 on 2026-11-08.
-      CANARY_IMAGE: docker.io/library/node@sha256:7702d8aa4d5910871692af4480eb3ba86f23047a6417a44d857d06c95d060d3f
+      # node:26.13.1-bookworm (the engines.node floor, #472), the multi-architecture index digest, read
+      # from registry-1.docker.io on 2026-11-18 (linux/amd64 and linux/arm64 in the index). It replaced
+      # node:22-bookworm @ sha256:7702d8aa4d5910871692af4480eb3ba86f23047a6417a44d857d06c95d060d3f.
+      CANARY_IMAGE: docker.io/library/node@sha256:b7087bc4d973034b30854b378ba107f9fab622b47514cb7e2592e41b8bab8d49
+      CANARY_LEGACY: ""
     steps:
       # actions/checkout v6.1.0 (same pin as version-main.yml, verified with git ls-remote 2026-10-01).
       # The exact head (not the merge ref), and every tag, to find the latest published one.
@@ -359,6 +437,10 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha }}
+      # Node 26, the engines.node floor (#472), instead of the runner's preinstalled node.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26.13.1
       - name: pack the head and the latest published tag (git archive, then npm pack, as GitHub serves a tag)
         env:
           TMPDIR: ${{ runner.temp }}
@@ -370,105 +452,131 @@ jobs:
           printf '%s\n' "$from" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || { echo "no published tag found"; exit 1; }
           echo "head $head; upgrade from $from"
           pkg="$RUNNER_TEMP/prod-canary-pkg"
-          python3 -B .github/scripts/prod_canary.py pack --ref "$head" --name HEAD --out "$pkg"
-          python3 -B .github/scripts/prod_canary.py pack --ref "$from" --name from --out "$pkg"
+          node .github/scripts/prod-canary.js pack --ref "$head" --name HEAD --out "$pkg"
+          node .github/scripts/prod-canary.js pack --ref "$from" --name from --out "$pkg"
           echo "CANARY_PKG=$pkg" >> "$GITHUB_ENV"
           echo "CANARY_HEAD=$head" >> "$GITHUB_ENV"
       - name: canary in a clean digest-pinned container, fresh install (installed evidence)
         if: runner.os == 'Linux'
-        run: sh .github/scripts/prod-canary-container.sh "$CANARY_IMAGE" "$CANARY_PKG" "$CANARY_HEAD" fresh
+        run: node .github/scripts/prod-canary.js container "$CANARY_IMAGE" "$CANARY_PKG" "$CANARY_HEAD" fresh --legacy "$CANARY_LEGACY"
       - name: canary in a clean digest-pinned container, upgrade from the latest published tag (installed evidence)
         if: runner.os == 'Linux'
-        run: sh .github/scripts/prod-canary-container.sh "$CANARY_IMAGE" "$CANARY_PKG" "$CANARY_HEAD" upgrade
+        run: node .github/scripts/prod-canary.js container "$CANARY_IMAGE" "$CANARY_PKG" "$CANARY_HEAD" upgrade --legacy "$CANARY_LEGACY"
       - name: canary in a throwaway HOME on macOS, fresh and upgrade (installed evidence)
         if: runner.os == 'macOS'
         env:
           TMPDIR: ${{ runner.temp }}
         run: |
           set -eu
-          python3 --version; jq --version
-          python3 -B .github/scripts/prod_canary.py run --source "$CANARY_PKG/src-HEAD" --tgz "$CANARY_PKG/mhw-HEAD.tgz" \
-            --work "$RUNNER_TEMP/prod-canary-fresh" --commit "$CANARY_HEAD"
-          python3 -B .github/scripts/prod_canary.py run --source "$CANARY_PKG/src-HEAD" --tgz "$CANARY_PKG/mhw-HEAD.tgz" \
-            --from-tgz "$CANARY_PKG/mhw-from.tgz" --work "$RUNNER_TEMP/prod-canary-upgrade" --commit "$CANARY_HEAD"
+          node --version; jq --version
+          node .github/scripts/prod-canary.js run --source "$CANARY_PKG/src-HEAD" --tgz "$CANARY_PKG/mhw-HEAD.tgz" \
+            --work "$RUNNER_TEMP/prod-canary-fresh" --commit "$CANARY_HEAD" --legacy "$CANARY_LEGACY"
+          node .github/scripts/prod-canary.js run --source "$CANARY_PKG/src-HEAD" --tgz "$CANARY_PKG/mhw-HEAD.tgz" \
+            --from-tgz "$CANARY_PKG/mhw-from.tgz" --work "$RUNNER_TEMP/prod-canary-upgrade" --commit "$CANARY_HEAD" --legacy "$CANARY_LEGACY"
 
-  # install.ps1 on a real Windows host (Issue #9, ADR-0010). Throwaway USERPROFILEs under RUNNER_TEMP
-  # only. Runs under Windows PowerShell 5.1 (what a stock Windows has) and PowerShell 7. The runner's git
-  # checks out with core.autocrlf=true, so this also exercises a CRLF source tree.
+  # Windows through Git Bash (#606, ADR-0055): the native Windows path (`mhw install-windows`, #497; it was
+  # global/install.ps1) is removed, and Windows runs the same commands as macOS and Linux, under WSL or Git
+  # Bash. WSL is Linux: the ubuntu legs of the node and suites jobs stand in for it, and no WSL distribution is
+  # started on this runner (not measured). This job measures the Git Bash route: `shell: bash` on
+  # windows-latest is Git for Windows' bash, and the node it runs is the Windows node (process.platform
+  # win32). Throwaway HOME and USERPROFILE under RUNNER_TEMP only. The runner's git checks out with
+  # core.autocrlf=true, so this also exercises a CRLF source tree. What it measures, at its evidence level:
+  # the npm package installs; `mhw install --yes --method` writes the user layer (briefs, deny floor, allow
+  # list, method) and registers no fixed-pattern hook, which its NOTE line says (the declared gap: hooks need
+  # WSL there); check and status answer; uninstall removes what install wrote. Not measured: the model pins
+  # (no overlay here), update, check --verify (run, not asserted; mhw verify until #596), an agent harness reading the files, the admin layer
+  # (macOS and Linux only), and any shell but Git Bash.
   windows:
-    strategy:
-      fail-fast: false
-      matrix:
-        ps: [powershell, pwsh]
     runs-on: windows-latest
     permissions:
       contents: read
     steps:
-      # actions/checkout v6.1.0 (same pin as version-main.yml, verified with git ls-remote 2026-10-01)
+      # actions/checkout v6.1.0 (same pin as version-main.yml, verified with git ls-remote 2026-10-01). Full
+      # history, as the node job checks out.
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: installer suite (install.ps1 under ${{ matrix.ps }})
-        shell: pwsh
-        env:
-          PS_EXE: ${{ matrix.ps }}
+          fetch-depth: 0
+      # Node 26, the engines.node floor (#472), instead of the runner's preinstalled node.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26.13.1
+      # Issue #68, ADR-0034, and #606: the npm package under Git Bash. git archive of HEAD (what GitHub
+      # serves, with .workstation-archive filled in), npm pack, npm install -g into a throwaway prefix and
+      # cache (no lifecycle script runs, #584), then the mhw npm put there, through its sh shim.
+      - name: npm package under Git Bash (npm install -g into a throwaway prefix, then mhw install --method, check, status, verify, uninstall)
+        shell: bash
         run: |
-          git config --get core.autocrlf
-          & $env:PS_EXE -NoProfile -Command '$PSVersionTable | Format-Table -AutoSize | Out-String'
-          & $env:PS_EXE -NoProfile -NonInteractive -ExecutionPolicy Bypass -File global\install.test.ps1 "$env:RUNNER_TEMP\install-$env:PS_EXE"
-          exit $LASTEXITCODE
-      # Issue #68, ADR-0034: the npm package on Windows. git archive of HEAD (what GitHub serves, with
-      # .workstation-archive filled in), npm pack, npm install -g into a throwaway prefix and cache; its
-      # postinstall runs install.ps1 under ${{ matrix.ps }} against a throwaway USERPROFILE (set BEFORE
-      # npm runs), then mhw.cmd; no workstation.cmd alias since #206. No registry is contacted.
-      - name: npm package (npm install -g into a throwaway prefix; postinstall, then mhw under ${{ matrix.ps }})
-        shell: pwsh
-        env:
-          PS_EXE: ${{ matrix.ps }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          function Fail([string]$m) { Write-Output "FAIL  $m"; exit 1 }
+          # The runner starts bash with -e and pipefail; each exit code here is read and judged, so -e is off.
+          set +e -u
+          fail() { echo "FAIL  $1"; exit 1; }
+          echo "bash $BASH_VERSION; MSYSTEM=${MSYSTEM:-unset}"; uname -s; git config --get core.autocrlf || true
+          node -e 'if (process.platform !== "win32") process.exit(1)' || fail 'node under Git Bash is not the Windows node'
           node --version; npm --version
-          $t = Join-Path $env:RUNNER_TEMP "npm-$env:PS_EXE"
-          $prefix = Join-Path $t 'prefix'; $cache = Join-Path $t 'cache'; $prof = Join-Path $t 'profile'
-          $src = Join-Path $t 'src'
-          New-Item -ItemType Directory -Force -Path $t, $prefix, $prof, $src | Out-Null
-          $sha = (git rev-parse HEAD).Trim()
-          git archive --format=tar -o (Join-Path $t 'src.tar') HEAD
-          if ($LASTEXITCODE) { Fail 'git archive' }
-          tar -xf (Join-Path $t 'src.tar') -C $src
-          if ($LASTEXITCODE) { Fail 'tar -x' }
-          Push-Location $src
-          npm pack --pack-destination $t --cache $cache
-          if ($LASTEXITCODE) { Fail 'npm pack' }
-          Pop-Location
-          $tgz = (Get-ChildItem -LiteralPath $t -Filter '*.tgz' | Select-Object -First 1).FullName
-          # mhw install writes the user layer (the postinstall installs nothing, #113): point every
-          # user-level path at the throwaway profile first.
-          $env:USERPROFILE = $prof; $env:HOME = $prof; $env:CODEX_HOME = Join-Path $prof '.codex'
-          $env:WORKSTATION_POWERSHELL = (Get-Command $env:PS_EXE -CommandType Application | Select-Object -First 1).Source
-          $env:MHW_POSTINSTALL_TTY = '0'
-          Push-Location $env:RUNNER_TEMP
-          npm install -g --offline --foreground-scripts --prefix $prefix --cache $cache $tgz
-          if ($LASTEXITCODE) { Fail 'npm install -g' }
-          $pkg = Join-Path $prefix 'node_modules\mhw'
-          if (Test-Path -LiteralPath (Join-Path $pkg '.git')) { Fail 'the installed package carries .git' }
-          $archive = (Get-Content -LiteralPath (Join-Path $pkg '.workstation-archive')) -join ' | '
-          if (-not $archive.Contains("commit: $sha")) { Fail "the archive stamp is not filled in: $archive" }
-          $stamp = "commit: $sha"
-          if (Test-Path -LiteralPath (Join-Path $prof '.claude\CLAUDE.md')) { Fail 'the postinstall installed the brief (#113: it installs nothing)' }
-          $mhw = Join-Path $prefix 'mhw.cmd'
-          & $mhw install
-          if ($LASTEXITCODE) { Fail "mhw install exited $LASTEXITCODE" }
-          $brief = Get-Content -LiteralPath (Join-Path $prof '.claude\CLAUDE.md') -TotalCount 1
-          if (-not $brief.Contains("; release: ") -or -not $brief.Contains("; $stamp;")) { Fail "mhw install did not install the stamped brief: $brief" }
-          & $mhw check
-          if ($LASTEXITCODE) { Fail "mhw check exited $LASTEXITCODE" }
-          if (Test-Path -LiteralPath (Join-Path $prefix 'workstation.cmd')) { Fail 'the removed workstation alias was installed (#206)' }
-          $out = (& $mhw update v4.2.0) -join ' | '
-          if ($LASTEXITCODE -or -not $out.Contains('npm install -g github:tedeuxx/mhw#v4.2.0')) { Fail "update: $out" }
-          & $mhw uninstall 2>$null
-          if ($LASTEXITCODE -ne 2) { Fail "uninstall should be refused on Windows, exited $LASTEXITCODE" }
-          Pop-Location
-          Write-Output "PASS  npm package under $env:PS_EXE ($brief)"
-          exit 0
+          # RUNNER_TEMP is a Windows path (D:\...); tar reads "D:" as a remote host, so the work tree is named
+          # in its POSIX form (/d/...), which Git Bash converts for the Windows programs it starts.
+          t="$(cygpath -u "$RUNNER_TEMP")/git-bash"; rm -rf "$t"; mkdir -p "$t/prefix" "$t/cache" "$t/home" "$t/src"
+          sha=$(git rev-parse HEAD)
+          git archive --format=tar -o "$t/src.tar" HEAD || fail 'git archive'
+          tar -xf "$t/src.tar" -C "$t/src" || fail 'tar -x'
+          (cd "$t/src" && npm pack --pack-destination "$t" --cache "$t/cache") || fail 'npm pack'
+          tgz=$(ls "$t"/*.tgz | head -n 1)
+          home=$(cygpath -w "$t/home")
+          export HOME="$home" USERPROFILE="$home" CODEX_HOME="$home\.codex"
+          unset XDG_DATA_HOME MHW_NODE
+          mkdir -p "$t/home/.codex" "$t/home/.kiro"
+          cd "$RUNNER_TEMP"
+          npm install -g --offline --foreground-scripts --prefix "$(cygpath -w "$t/prefix")" --cache "$t/cache" "$tgz" || fail 'npm install -g'
+          pkg="$t/prefix/node_modules/mhw"
+          [ ! -e "$pkg/.git" ] || fail 'the installed package carries .git'
+          [ ! -e "$pkg/src/commands/install-windows.js" ] || fail 'the installed package carries the removed install-windows module (#606)'
+          grep -q "commit: $sha" "$pkg/.workstation-archive" || fail 'the archive stamp is not filled in'
+          [ ! -e "$t/home/.claude/CLAUDE.md" ] || fail 'npm installed the brief (#113, #584: npm installs nothing else)'
+          mhw="$t/prefix/mhw"
+          [ -f "$mhw" ] || fail "no sh shim at $mhw"
+          out=$("$mhw" install-windows 2>&1); rc=$?
+          [ "$rc" = 2 ] || fail "install-windows exited $rc, want 2: $out"
+          case "$out" in *'WSL or Git Bash'*) ;; *) fail "install-windows: $out" ;; esac
+          inst=$("$mhw" install --yes --method --overlay=none 2>&1); rc=$?
+          printf '%s\n' "$inst"
+          [ "$rc" = 0 ] || fail "mhw install exited $rc"
+          # The declared hook gap is shown without --verbose, and no step sends the owner to trust a Codex hook
+          # that was not written (lens B1 on PR #650).
+          printf '%s\n' "$inst" | grep -q "^    NOTE    the fixed-pattern check's hooks are not registered on Windows outside WSL" || fail 'install: no NOTE line'
+          if printf '%s\n' "$inst" | grep -q -E '(in|type) /hooks'; then fail 'install: a /hooks step with no Codex hook written'; fi
+          if printf '%s\n' "$inst" | grep -q 'administrator password'; then fail 'install: offers an admin layer Windows lacks'; fi
+          ls "$t/home/.claude/skills" | grep -q . || fail 'install --method: no skill under ~/.claude/skills'
+          ls "$t/home/.claude/agents" | grep -q . || fail 'install --method: no agent under ~/.claude/agents'
+          head -n 1 "$t/home/.claude/CLAUDE.md" | grep -q "; commit: $sha;" || fail 'mhw install did not install the stamped brief'
+          grep -q '"deny"' "$t/home/.claude/settings.json" || fail 'no deny floor in the Claude Code settings'
+          if grep -q 'pattern-check.js' "$t/home/.claude/settings.json"; then fail 'a fixed-pattern hook was registered outside WSL'; fi
+          # check also reads the prerequisites; the runner has no claude or codex, two required items, so it
+          # exits 1 on those alone. Every other problem line (a target missing, drifted, stale or refused)
+          # still fails the step.
+          ck=$("$mhw" check --overlay=none 2>&1); rc=$?
+          printf '%s\n' "$ck"
+          bad=$(printf '%s\n' "$ck" | grep -E '^(MISSING|DRIFT|STALE|REFUSE|STAMP|UNMANAGED|FAIL) ' | grep -v -E '^MISSING (claude|codex) \[required\]: missing')
+          [ -z "$bad" ] || fail "mhw check: $bad"
+          printf '%s\n' "$ck" | grep -q '^PREREQ  2 required item(s) missing' || fail 'mhw check: not the two missing harnesses alone'
+          [ "$rc" = 1 ] || fail "mhw check exited $rc, want 1 (the runner has no claude or codex)"
+          st=$("$mhw" status --overlay=none); rc=$?
+          printf '%s\n' "$st"
+          [ "$rc" = 0 ] || fail "mhw status exited $rc"
+          if printf '%s\n' "$st" | grep -q -E 'administrator password|install the admin copy'; then fail 'status: offers an admin layer Windows lacks'; fi
+          printf '%s\n' "$st" | head -n 1 | grep -q '^NODE    ' || fail 'status: no NODE line first'
+          printf '%s\n' "$st" | grep -q 'hooks registered: admin: none · user: none' || fail 'status: the hooks line'
+          # check found the three briefs OK; status counts them across the mixed \ and / of a Windows node (lens S1 on PR #650).
+          printf '%s\n' "$st" | grep -q 'brief: installed in 3/3 agent harnesses' || fail 'status: not brief installed in 3/3'
+          # check --verify (mhw verify until #596) with the same overlay choice as install; on a Windows node the prompt-hook items are one line and
+          # no MANUAL step sends anyone to /hooks (lens on PR #650). Its exit is reported, not asserted.
+          vf=$("$mhw" check --verify --overlay=none 2>&1); rc=$?
+          printf '%s\n' "$vf"
+          echo "verify exited $rc (reported, not asserted: it measures the harnesses on the runner)"
+          printf '%s\n' "$vf" | grep -q '^CHECK   prompt hooks .*do not apply: install registers no fixed-pattern hook on Windows outside WSL' || fail 'verify: no prompt-hooks line'
+          if printf '%s\n' "$vf" | grep -q -E '^(CHECK|MANUAL)  +prompt hook (claude|codex|kiro)|(in|type|run) /hooks'; then fail 'verify: a prompt-hook item or a /hooks step on Windows outside WSL'; fi
+          un=$("$mhw" uninstall --yes 2>&1); rc=$?
+          printf '%s\n' "$un"
+          [ "$rc" = 0 ] || fail "mhw uninstall exited $rc"
+          if printf '%s\n' "$un" | grep -q "fixed-pattern check's hooks are not registered"; then fail 'uninstall: printed the install NOTE'; fi
+          [ ! -e "$t/home/.claude/CLAUDE.md" ] || fail 'uninstall left the brief'
+          echo "PASS  npm package under Git Bash (Windows node; HOME $home)"

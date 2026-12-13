@@ -3,5 +3,11 @@
   "integration_branch": "rc/next",
   "slice_merge": "agents-after-review-gate",
   "release_merge": "quality-assurance-on-owner-comment",
-  "delivery_requires": ["clean-worktree", "pushed-head", "successful-ci", "merged-pr", "new-semver-tag", "published-release"]
+  "delivery_requires": ["clean-worktree", "pushed-head", "successful-ci", "merged-pr", "new-semver-tag", "published-release"],
+  "local_pass": {
+    "command": "node test/portable/run.js --marker=FILE",
+    "envelope": "<!-- local-pass: portable-suite -->",
+    "author": "tedeuxx",
+    "cloud_exemption": "local-pass: exempt, built in a cloud session (no Mac); CI is the evidence"
+  }
 }

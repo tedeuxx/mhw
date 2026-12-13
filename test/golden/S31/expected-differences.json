@@ -1,0 +1,129 @@
+{
+  "comment": "differences: on the named cases' streams, the base pattern is replaced on the original's side and the head pattern on the Node script's (multiline, every match), in this order, before the transcripts are compared. Nothing else may differ. residuals: behaviours no golden case exercises, because the original stopped with a traceback there or because they are new, named so they are not discovered later (#470, convention 3). Each is pinned by the test named in its pinned field.",
+  "differences": [
+    {
+      "case": ["*"],
+      "stream": ["stdout"],
+      "base": "uninstall leaves no file of mhw in HOME \\(backups and empty documents aside\\)",
+      "head": "uninstall leaves no file of mhw in HOME \\(backups, the install's write journal and empty documents aside\\)",
+      "replace": "uninstall leaves no file of mhw in HOME (<what is set aside>)",
+      "why": "#550 (ADR-0053): mhw install leaves a write journal under ~/.local/state, a record kept on purpose like a backup (uninstall stays as it is, and the roll-back of #551 reads it), so the canary sets its run files aside and its label says so. Only the label differs; any other file left in HOME still fails the check, pinned in test/ci/prod-canary.test.js."
+    },
+    {
+      "case": ["*"],
+      "stream": ["stdout"],
+      "head": "^PASS  the installed package carries no \\.py, \\.sh or \\.ps1 file\\n",
+      "replace": "",
+      "why": "The check the acceptance criteria of #501 add: the Node canary prints one more PASS line after the stamp check on every run that installed the head. The fixture package carries no such file and no run here names --legacy, so the line is that one PASS; its FAIL and its --legacy forms are pinned in test/ci/prod-canary.test.js."
+    },
+    {
+      "case": ["usage"],
+      "stream": ["stderr"],
+      "base": "prod_canary\\.py",
+      "head": "prod-canary\\.js",
+      "replace": "<prog>",
+      "why": "The usage text names the script, and the script is .github/scripts/prod-canary.js now. The exit code 2, the stream and every error message are compared."
+    },
+    {
+      "case": ["usage"],
+      "stream": ["stderr"],
+      "base": "\\{pack,run\\}|\\(choose from 'pack', 'run'\\)",
+      "head": "\\{pack,run,container\\}|\\(choose from 'pack', 'run', 'container'\\)",
+      "replace": "<the subcommands>",
+      "why": "The Node canary has a third subcommand, container, which replaces .github/scripts/prod-canary-container.sh (the acceptance criterion: the container step no longer needs it), so the usage and the invalid-choice message list three subcommands where the original listed two."
+    },
+    {
+      "case": ["usage"],
+      "stream": ["stderr"],
+      "head": "^( {26}--work WORK \\[--commit COMMIT\\]) \\[--legacy LEGACY\\]$",
+      "replace": "$1",
+      "why": "run takes one more option, --legacy, the list of the files a later slice of #470 still has to retire that the installed package may carry for now; the usage names it at the end of its second line."
+    },
+    {
+      "case": ["run-broken"],
+      "stream": ["stdout"],
+      "base": "^PASS  claude: calibration, with the wrapper marker set the hook stays silent$",
+      "replace": "FAIL  claude: with the wrapper marker set the hook still blocks",
+      "why": "#600: `mhw hook prompt` left the CLI and the fixed-pattern check's prompt half is the prompt hook, which defers to nothing: in a session the paste wrapper started it still blocks what is typed. The canary's marker check was a calibration that the hook stays silent under the marker; it now checks that the hook still blocks there, and the fake package's hook follows the new behaviour. In run-broken the fake Claude Code hook passes every prompt, so the new check fails where the old calibration passed: the original's line is rewritten to the head's FAIL line, and the next two entries add it to the count and the summary."
+    },
+    {
+      "case": ["run-broken"],
+      "stream": ["stdout"],
+      "base": "^==> fresh: 14 failure\\(s\\): ",
+      "replace": "==> fresh: 15 failure(s): ",
+      "why": "#600: `mhw hook prompt` left the CLI and the fixed-pattern check's prompt half is the prompt hook, which defers to nothing: in a session the paste wrapper started it still blocks what is typed. The canary's marker check was a calibration that the hook stays silent under the marker; it now checks that the hook still blocks there, and the fake package's hook follows the new behaviour. run-broken's failure count grows by that one check; the rest of the summary line is still compared."
+    },
+    {
+      "case": ["run-broken"],
+      "stream": ["stdout"],
+      "base": "claude: the installed hook blocks a synthetic credential-shaped prompt; kiro:",
+      "replace": "claude: the installed hook blocks a synthetic credential-shaped prompt; claude: with the wrapper marker set the hook still blocks; kiro:",
+      "why": "#600: `mhw hook prompt` left the CLI and the fixed-pattern check's prompt half is the prompt hook, which defers to nothing: in a session the paste wrapper started it still blocks what is typed. The canary's marker check was a calibration that the hook stays silent under the marker; it now checks that the hook still blocks there, and the fake package's hook follows the new behaviour. run-broken's summary names that one more failed check, in the order the checks run."
+    },
+    {
+      "case": ["*"],
+      "stream": ["stdout"],
+      "base": "^PASS  (claude|codex): calibration, with the wrapper marker set the hook stays silent$",
+      "replace": "PASS  $1: with the wrapper marker set the hook still blocks",
+      "why": "#600: `mhw hook prompt` left the CLI and the fixed-pattern check's prompt half is the prompt hook, which defers to nothing: in a session the paste wrapper started it still blocks what is typed. The canary's marker check was a calibration that the hook stays silent under the marker; it now checks that the hook still blocks there, and the fake package's hook follows the new behaviour. Where the hook works, the line passes under its new name."
+    },
+    {
+      "case": ["*"],
+      "stream": ["stdout"],
+      "head": "^PASS  Kiro: the retired paste-filter hook file is absent \\(#600\\)\\n",
+      "replace": "",
+      "why": "#600: the canary checks one more thing, that the Kiro hook file that ran `mhw hook prompt` is gone after the install (install retires it); the original had no such file to look for. The line is taken out of the head side; prod-canary.test.js holds its FAIL arm."
+    },
+    {
+      "case": ["*"],
+      "stream": ["stdout"],
+      "base": "^      got \\['/bin/sh -c [^\\n]*--harness kiro [^\\n]*$",
+      "head": "^      got \\['/bin/sh -c [^\\n]*--harness kiro [^\\n]*$",
+      "replace": "      got [<the rendered Kiro prompt command>]",
+      "why": "#600: where the Kiro prompt command differs from the expected one (run-broken), the canary prints the command it found. That command now runs the installed fixed-pattern check (<data dir>/pattern-check/src/hooks/pattern-check.js prompt --harness kiro) instead of mhw.js hook prompt, so the detail line is normalised on both sides; the FAIL line above it is still compared."
+    },
+    {
+      "case": ["pack"],
+      "stream": ["tarballs"],
+      "path": "^package/bin/mhw\\.js$",
+      "why": "#600: the fake package's bin/mhw.js renders the prompt hook as the fixed-pattern check's installed script (and writes that script) instead of `mhw hook prompt`, so its packed sha256 changes. Only that file's hash is blanked; every other packed file, its mode and the file list are still compared."
+    }
+  ],
+  "residuals": [
+    {
+      "what": "A carrier, settings file or hook answer of a shape the canary does not expect (a settings.json that is not JSON, a JSON value that is not an object) ends the run at exit 1 with one stderr line, `prod-canary: <reason>`; a hook answer that is JSON but not an object is a FAIL with decision None.",
+      "why": "prod_canary.py stopped there with a Python traceback (json.JSONDecodeError, AttributeError, TypeError, KeyError), also exit 1, or for the hook answer an AttributeError traceback. The exit code is the same; the traceback, which named the script's own lines, is one line now. The fixture's packages write only well-formed carriers, so no golden case reaches it.",
+      "pinned": "test/ci/prod-canary.test.js: a carrier that is not JSON is exit 1 with one line, never a stack trace"
+    },
+    {
+      "what": "node, npm, npx, jq and git (the tools directory), the container runtime, and npm and mhw inside each throwaway workstation are looked up on the absolute PATH entries only and run by absolute path; with none, the run says `<name> is not on PATH` (exit 2 for the tools directory) or ends at exit 1 with one line.",
+      "why": "Python's shutil.which and subprocess looked a program up on every PATH entry, a relative one included, so the working directory could decide which program ran. The S01 convention is that a program is found through src/lib/onpath.js (absolute entries only). On the runners, and in the container, PATH holds only absolute entries, so the same programs run on both sides.",
+      "pinned": "test/ci/prod-canary.test.js: programs are looked up on absolute PATH entries only"
+    },
+    {
+      "what": "pack extracts git archive's tar with code of its own that applies Python's tarfile data filter: an absolute or escaping member, a link out of the tree and a special file are each refused with `ERROR git archive: ...`, exit 2; a regular file gets its mode without group and other write, set-id or sticky bits, and owner read and write.",
+      "why": "Node has no tar module. Python 3.12+ refused the same members with a tarfile FilterError traceback (exit 1). git archive of a commit never writes such a member, so no golden case reaches it; the tarballs pack writes are compared file by file (path, mode, sha256) in the pack case.",
+      "pinned": "test/ci/prod-canary.test.js: pack refuses an archive member outside the tree, a link out of it, and a special file"
+    },
+    {
+      "what": "A hook that runs past the 60-second timeout is killed and reported as a FAIL with exit -15 (and a hook killed by any signal with its negative signal number).",
+      "why": "Python's subprocess.run raised TimeoutExpired there, a traceback and exit 1; a process killed by a signal it reported as -signal, which is kept. The timeout itself is not exercised by any test (it would take a minute); the signal mapping is.",
+      "pinned": "test/ci/prod-canary.test.js: a hook killed by a signal is reported with the negative exit code Python gave"
+    },
+    {
+      "what": "Options are taken only as spelled in full (`--opt value` or `--opt=value`); an abbreviation such as `--sou` is an unrecognized argument, and `-h` prints no help: both are usage errors with exit 2.",
+      "why": "argparse accepted a unique abbreviation of a long option and printed help for -h. The canary is run only by tests.yml and by hand, always with the full spellings; a usage error with the same exit code is the safer answer than a guess. The error messages of the golden usage cases are compared.",
+      "pinned": "test/ci/prod-canary.test.js: options are spelled in full: an abbreviation and -h are usage errors, never a guess"
+    },
+    {
+      "what": "container (the form of the deleted prod-canary-container.sh) also refuses, with exit 2 before any runtime starts: an image whose first character is not a lower-case letter or digit, a package directory containing a colon, a commit that is not 40 lower-case hexadecimal characters, an unsafe --legacy entry, and a wrong argument count.",
+      "why": "The shell wrapper checked the digest pin and the mode only, and passed the commit into the container's command line unchecked. The workflow never passes such values, so the extra refusals change nothing there (QA A3 on PR #545); they keep a hand run from turning an argument into a runtime option, a different mount, or text inside the su -c command.",
+      "pinned": "test/ci/prod-canary.test.js: container refuses an image not pinned by digest or starting with an option character, a package directory with a colon, a short commit, an unknown mode, an unsafe --legacy entry and a wrong argument count"
+    },
+    {
+      "what": "container runs the canary that src-HEAD carries (/pkg/src-HEAD/.github/scripts/prod-canary.js, with node), not a second mount of the runner's checkout; the image line it prints no longer names a Python version; and it passes --legacy through to run.",
+      "why": "The shell wrapper mounted .github/scripts read-only at /canary and ran prod_canary.py with the image's python3. The Node canary imports three files of src/lib, which src-HEAD (git archive of the same head) holds, so one read-only mount carries both; in CI the two are the same commit. The image needs no Python any more.",
+      "pinned": "test/ci/prod-canary.test.js: container runs the runtime with the packages read-only and the canary of src-HEAD inside, as the node user"
+    }
+  ]
+}

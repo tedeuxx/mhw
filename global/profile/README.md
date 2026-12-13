@@ -5,10 +5,17 @@ localization, and a complete instruction text for a Claude desktop account-setti
 It does **not** install into a harness, write account settings, select a native model or grant tools.
 This is the first implementation slice of [ADR-0018](../../docs/adr/0018-portable-personal-profile-and-unified-harness-management.md).
 
-Requires Python 3.9 or later, with no third-party packages. The suite was exercised on macOS with
-Python 3.9.6 and 3.14.6 (`/usr/bin/python3 --version` and `python3 --version`, followed by the suite
-command below). CI is configured for macOS, Ubuntu and Windows. Added jobs are not evidence of
-completed runs.
+The compiler is ~~`mhw profile`~~ `src/commands/profile.js` (Node, `node:` modules only; #479, S08 of
+#470). ~~Requires Python 3.9 or later~~ *(struck 2026-11-19, #479: `global/profile/profile.py` was
+replaced by the Node command, which writes the same bytes; its golden transcripts are in
+`test/golden/S08/`.)* It needs node 26 or later, the version `package.json` names. CI runs the overlay
+check on macOS, Ubuntu and Windows. ~~Since #596 `mhw profile` is a documented internal: `mhw install`
+runs its `check`, it is off the help and outside the public interface, and it still answers as below.~~
+*Amended 2026-12-08 ([#596](https://github.com/tedeuxx/mhw/issues/596), the owner's ruling «Remover
+agora», [ADR-0057](../../docs/adr/0057-the-cli-only-distributes-six-public-commands.md)):* `mhw profile`
+left the CLI and `mhw profile` is refused. The compiler is run as a script, below. `mhw install` (its
+`mhw install-user` step, in process) runs its `check` before writing any target and refuses a stale or
+uncompiled profile (ADR-0018); nothing in mhw writes the overlay.
 
 ## Source and generated files
 
@@ -33,6 +40,16 @@ its risk and benefit. Every one of these is an instruction on every harness: the
 guard that once checked the option count was removed (Issue #60). See
 [ADR-0019](../../docs/adr/0019-paced-conversation-and-three-path-decisions.md).
 
+`conversation.owner_words=localized` optionally adds one line naming the global brief's six fixed
+owner words in the profile's language (Brazilian Portuguese only; an English profile gets no line),
+so a session outside this repository reads them ([#431](https://github.com/tedeuxx/mhw/issues/431)).
+
+`conversation.working_style=candid` optionally adds one line of working preferences: an informal
+register with technical terms kept in English, no flattery and no closing recap, a differing
+perspective argued and then committed to once the owner decides, and prose unless the content is a
+genuine list ([#565](https://github.com/tedeuxx/mhw/issues/565)). It is an instruction on every
+harness; nothing checks it.
+
 `desktop.notifications=essential` optionally adds the owner's low-interruption notification intent.
 The compiler distributes instructions, not GUI toggles. The reference Claude account block and its
 permission-request notification switch were applied through the native UI; Codex notification UI
@@ -41,20 +58,25 @@ access is restricted. Native category gaps and the manual step are in
 
 ## Validate, inspect, generate and check
 
-From the repository root:
+~~From the repository root: `./mhw profile validate|plan|render|check --source overlay/profile.json`
+(`--output overlay` for render and check); after an npm install the command was `mhw profile`.~~
+*Struck 2026-12-08 (#596): there is no such command.* The compiler is a script; from a checkout's root:
 
 ```sh
-python3 -B global/profile/profile.py validate --source overlay/profile.json
-python3 -B global/profile/profile.py plan --source overlay/profile.json
-python3 -B global/profile/profile.py render --source overlay/profile.json --output overlay
-python3 -B global/profile/profile.py check --source overlay/profile.json --output overlay
+node src/commands/profile.js validate --source overlay/profile.json
+node src/commands/profile.js plan --source overlay/profile.json
+node src/commands/profile.js render --source overlay/profile.json --output overlay
+node src/commands/profile.js check --source overlay/profile.json --output overlay
 ```
 
-On Windows, use the available Python launcher (`python` or `py -3`) in place of `python3`.
-The same arguments work in PowerShell. Source and output paths must stay within the current working
+After an npm install the script is `$(npm root -g)/mhw/src/commands/profile.js`
+(`node "$(npm root -g)/mhw/src/commands/profile.js" render ...`). Its own `--help` names the script.
+~~On Windows, `node bin\mhw.js profile` in a checkout, with the same arguments in PowerShell.~~ On Windows,
+the same lines under WSL or Git Bash. Source and output paths must stay within the current working
 directory, including after resolving parent symlinks. To create your own profile, copy the example
 into a directory you control, change into that directory, and invoke the compiler by its absolute
-path with `--source profile.json --output .`. Installers scope their drift check to the explicitly
+path (~~`node /path/to/repository/bin/mhw.js profile ...`~~ `node /path/to/repository/src/commands/profile.js ...`
+since #596) with `--source profile.json --output .`; then pass the directory to `mhw install --overlay=DIR`. Installers scope their drift check to the explicitly
 selected overlay directory. Generated artifact names are restricted to the four names above.
 
 `validate` and `plan` write nothing. `render` updates only its marked outputs, leaves unrelated files
@@ -73,10 +95,10 @@ Exit codes: `0` success; `1` generated output missing or stale; `2` invalid prof
 ## Install the prepared overlay
 
 After reviewing it, use the existing installer with the generated directory as `--overlay=PATH`
-(PowerShell: `-Overlay PATH`). Follow [the onboarding guide](../../docs/new-workstation.md). Compilation
+(Windows too: `--overlay=PATH`; ~~`-Overlay PATH`~~ was install.ps1's, deleted by #497). Follow [the onboarding guide](../../docs/new-workstation.md). Compilation
 and the installer's file check are separate checks. When an overlay contains `profile.json`, both
 installers run the compiler's drift check before writing any target and refuse stale output. Such an
-overlay therefore requires Python 3.9+ at installation too. Hand-authored overlays and `none` retain
+overlay therefore requires node (26 or later) at installation too. Hand-authored overlays and `none` retain
 their previous dependency requirements. Neither check proves runtime enforcement.
 
 For Claude desktop, `desktop-instructions.md` includes the global protection brief followed by the
@@ -91,8 +113,8 @@ and financial preferences remain separate pending work, visibly named by `plan`.
 ## Verification
 
 ```sh
-python3 -B global/profile/profile_test.py
-python3 -B global/profile/profile.py check --source overlay/profile.json --output overlay
+node --test test/profile/profile.test.js test/profile/profile-golden.test.js
+node src/commands/profile.js check --source overlay/profile.json --output overlay
 ```
 
 The synthetic suite exercises rejection before output, duplicate JSON keys, redacted diagnostics,

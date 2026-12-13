@@ -3,7 +3,9 @@
 Agent harness sessions that run either on the host or in a local container, orchestrated from a web
 console on the owner's machine, and shaped so the same setup can later move to the cloud.
 
-- **Status:** agreed with the owner in an interview on 2026-11-01. Items under
+- **Status:** agreed with the owner in an interview on 2026-11-01; amended on 2026-11-23 (session
+  mode default, container runtime choice, runtime compatibility layer, see
+  [Settled after the first draft](#settled-after-the-first-draft)). Items under
   [Open decisions](#8-open-decisions) are not decided.
 - **Source:** [#78](https://github.com/tedeuxx/mhw/issues/78) (optional container mode) and
   [#79](https://github.com/tedeuxx/mhw/issues/79) (agent runtime of local containers, cloud-ready,
@@ -17,8 +19,12 @@ console on the owner's machine, and shaped so the same setup can later move to t
 ## Evidence level
 
 **Everything in this document is *written*. Nothing is built, installed, loaded or enforced.** Where a
-statement rests on a measurement, a vendor document or an assumption, it says which. No container
-image, launcher or console exists in this repository today.
+statement rests on a measurement, a vendor document or an assumption, it says which. ~~No container
+image, launcher or console exists in this repository today.~~ *Amended 2026-12-11 ([#620](https://github.com/tedeuxx/mhw/issues/620)):*
+the container definition, the session launcher and the install-time default are *written and tested*
+([ADR-0067](adr/0067-container-session-mode-install-time-default-and-runtime-adapters.md)); the image was
+built and smoke-tested once on Podman on the reference machine (*measured*). Nothing is installed there, and
+no console exists.
 
 ## 1. Problem
 
@@ -65,11 +71,32 @@ mode alone first and over relying on the native sandboxes only.
 
 ### 4.1 One switch per session
 
-- A session starts in one of three modes: **host** (today's behaviour, stays available), **Podman** or
-  **Docker**. Podman Desktop and Docker Desktop are both valid runtimes (owner, 2026-10-05, on #78:
+- A session starts in one of two modes: **host** (today's behaviour, stays available) or
+  **container**. Podman Desktop and Docker Desktop are both valid runtimes (owner, 2026-10-05, on #78:
   "leave Docker Desktop support as another valid option").
-- **One runtime-neutral container definition** serves both runtimes. Any difference between them is
-  stated where it applies, never hidden.
+- **The install sets the default mode; each session can switch** (owner, 2026-11-23, on
+  [#79](https://github.com/tedeuxx/mhw/issues/79#issuecomment-7102638662)). `mhw install` asks host or
+  container and records the answer as that workstation's default, in its overlay. The owner, on the
+  consequence: "I think this changes the harness configuration blueprint that mhw will manage" on each
+  workstation.
+- **The container runtime is the user's choice** (owner, 2026-11-23, on
+  [#79](https://github.com/tedeuxx/mhw/issues/79#issuecomment-7102660246): "Podman, Docker or
+  equivalents. It is the user's choice."). No single runtime is a prerequisite; the install records the
+  chosen one in the overlay beside the default mode.
+- **A compatibility layer covers the commands that differ between runtimes** (owner, 2026-11-23, on
+  [#79](https://github.com/tedeuxx/mhw/issues/79#issuecomment-7102668595): "you should have in mhw some
+  compatibility layer for the commands that differ between each container host distribution").
+  Its shape, ratified by the owner on 2026-11-23
+  ([#79](https://github.com/tedeuxx/mhw/issues/79#issuecomment-7103501623): "yes"): native first, mhw
+  drives the
+  command-line subset Podman and Docker share (`run`, `build`, `ps`, `stop`, `rm`, the Compose
+  specification), and a small adapter per runtime covers only where they diverge (socket path, rootless
+  user mapping, the macOS virtual machine: `podman machine` or Docker Desktop). The build is to list
+  each divergence with its evidence level; ~~none is measured yet~~ *since #620 the table is in ADR-0067, the
+  Podman rows measured on macOS*. An equivalent runtime mhw has not mapped is reported as unsupported,
+  never guessed.
+- **One runtime-neutral container definition** serves every supported runtime. Any difference between
+  them is stated where it applies, never hidden.
 - **Base image:** the owner chose **an official Linux image, pinned by digest, rebuilt weekly** so it
   picks up agent harness updates. The pin makes each build reproducible; the weekly rebuild is what
   moves it forward.
@@ -80,8 +107,12 @@ mode alone first and over relying on the native sandboxes only.
 
 - **All three command-line agent harnesses** in version 1: Claude Code, Codex and Kiro CLI, on Linux,
   each able to run headless.
-- **Kiro CLI login inside a container is not measured.** It is an open item to measure before Kiro is
-  declared supported in container mode ([section 8](#8-open-decisions)).
+- ~~**Kiro CLI login inside a container is not measured.** It is an open item to measure before Kiro is
+  declared supported in container mode ([section 8](#8-open-decisions)).~~ *Measured 2026-12-12
+  ([#623](https://github.com/tedeuxx/mhw/issues/623)):* Kiro CLI logs in headless in the container through
+  the device flow, and the login survives a fresh container on its volume. Kiro CLI is supported in container
+  mode. Measured once, on macOS arm64 with Podman 5.7.1 and a Builder ID login; Identity Center, Docker, the
+  `KIRO_API_KEY` route and a Linux host are not measured.
 
 ### 4.3 What persists and what is ephemeral
 
@@ -97,6 +128,9 @@ the rest must be ephemeral inside the container; that is one of the advantages."
   storage is *documented* by the vendor; that the container cannot read it is *assumed* from how the
   two operating systems work; neither is *measured* here. The consequence is that Claude Code logs in
   once inside the container, and that login lives in its mapped volume.
+- Built in [#622](https://github.com/tedeuxx/mhw/issues/622): the volumes, each credential store and its
+  evidence level, the clone and the push route are in the 2026-12-12 amendment of
+  [ADR-0067](adr/0067-container-session-mode-install-time-default-and-runtime-adapters.md).
 
 ### 4.4 The firewall inside the container
 
@@ -114,13 +148,18 @@ image: a policy change on the host reaches the next container with no image rebu
   mount and a writable login volume would sit on the same path. The owner chose **to copy the host
   policy into the login volume at each container start**.
 - **What the copy costs, stated plainly:** **the copy is writable, so an agent inside the container can
-  alter it for that container's life.** The next container start copies the host policy again, so the
-  change does not outlive the container, but while it runs the policy in that directory is only as
-  strong as the agent's restraint.
+  alter it for that container's life.** The next container start copies the host policy again, ~~so the
+  change does not outlive the container,~~ but while it runs the policy in that directory is only as
+  strong as the agent's restraint. *(Struck 2026-12-12, #621: the login volume outlives the container,
+  so a copy alone left an added file in place. Each start now first removes the paths each harness reads
+  policy from; what is removed and what persists is listed in
+  [ADR-0069](adr/0069-firewall-layers-in-the-container-read-only-mount-and-a-copy-at-each-start.md).)*
 - **This is in tension with the read-only mount above, and the tension is named, not resolved.** The
   mount decision was chosen so a session cannot change its own policy; the copy reopens that for the
   layers that live in the shared directory. Which layers are copied and which stay mounted read-only is
-  stated per agent harness when it is built.
+  stated per agent harness when it is built. Built in [#621](https://github.com/tedeuxx/mhw/issues/621): the
+  placement table is in [ADR-0069](adr/0069-firewall-layers-in-the-container-read-only-mount-and-a-copy-at-each-start.md)
+  (Claude Code and Codex copy their user layer and brief; the managed layer and Kiro CLI's files stay read-only).
 - **What the host mount costs, stated plainly:** the container is coupled to the host it runs on. **This choice
   does not carry to the cloud**: a cloud host has no owner's Mac to mount from. How the firewall layers
   reach a cloud runtime is an open decision for phase 2.
@@ -133,8 +172,11 @@ The owner chose **open egress, as on the host today**.
   inside it can send anything it can read to any address, exactly as a host session can. The container
   isolates the host's files from the session; it does not isolate the internet from the session's
   content.
-- The content controls stay what they are on the host: the paste cleaning (where it applies) and the
-  outbound scan (`mhw scan`) before every push and pull request.
+- The content controls stay what they are on the host: ~~the paste cleaning (where it applies) and the
+  outbound scan (`mhw scan`) before every push and pull request.~~ *(Amended 2026-12-12,
+  [#622](https://github.com/tedeuxx/mhw/issues/622): the paste wrapper and `mhw scan` left the workstation in
+  #590 and #600.)* the ones the installed baseline carries: the firewall layers Runtime 2/5 places, and the
+  installed fixed-pattern check, which runs before `git push` inside the container as git's pre-push hook.
 
 ### 4.6 Layer view
 
@@ -145,7 +187,7 @@ block-beta
   C4["Repository clone (ephemeral, discarded with the container)"]
   C3["Login and session state (mapped volume per agent harness)"]
   C2["Firewall: managed layer, user layer, deny floor (from the host: read-only mount, or a copy per start)"]
-  C1["Container runtime: Podman or Docker · vendor"]
+  C1["Container runtime: Podman, Docker or an equivalent · vendor"]
   classDef admin fill:#F9D8C4,stroke:#D55E00,stroke-width:2px,color:#1d2228
   classDef project fill:#CDEDE2,stroke:#009E73,stroke-width:2px,color:#1d2228
   classDef user fill:#CFE3F2,stroke:#0072B2,stroke-width:2px,color:#1d2228
@@ -176,7 +218,7 @@ contributors.*
 The owner chose **full orchestration** in version 1:
 
 - **Observe:** list running sessions, their mode, issue, branch and state.
-- **Session lifecycle:** start a session (host, Podman or Docker) on an issue, stop it, remove its
+- **Session lifecycle:** start a session (host or container, defaulting to the workstation's mode) on an issue, stop it, remove its
   container.
 - **Trigger the drain:** start the loop's autonomous drain over the ready queue.
 - **Approve gates:** give the approvals that are the owner's, such as a high-risk PROD deployment under
@@ -204,7 +246,7 @@ flowchart LR
 **The console is an owner surface. It adds no new merge path for agents.**
 
 - **Slices:** agents merge slices into `rc/next` only through the checked route
-  (`python3 -B workspace/delivery.py merge --pr N`), with its checks, the review gate and, on harness
+  (~~`python3 -B workspace/delivery.py merge --pr N`~~ `./mhw delivery merge --pr N` since #474), with its checks, the review gate and, on harness
   paths, the `agents-lead` lens, exactly as [`AGENTS.md`](../AGENTS.md) states. A session running in a
   container follows the same route; the console does not shortcut it.
 - **Release candidate:** `rc/next` → `main` merges only on the owner's explicit act. The console may be
@@ -227,16 +269,22 @@ flowchart LR
 
 ## 8. Open decisions
 
-Nothing in the numbered list is decided. Each is written as open rather than guessed.
+~~Nothing in the numbered list is decided for this document's runtime.~~ Items 1 and 3 are not decided for
+this document's runtime. Each was written as open rather than guessed. Item 1 is settled for Claude Code cloud environments only, by another document. Item 2 was
+settled by a measurement on 2026-12-12 and is struck in place.
 
 1. **How the firewall layers reach a cloud runtime in phase 2.** Version 1 mounts them from the host,
    which a cloud host cannot do. Candidates (built into the image, fetched at start from a release,
-   another route) are for a later interview.
-2. **Kiro CLI login inside a container.** To be measured: whether Kiro CLI can log in headless inside a
-   Linux container, and whether that login survives in a mapped volume.
+   another route) are for a later interview. For Claude Code cloud environments only, the
+   [cloud environments document](mhw-product-requirements-document-cloud-environments.md) settles it:
+   the environment's setup script installs the latest mhw release inside the VM.
+2. ~~**Kiro CLI login inside a container.** To be measured: whether Kiro CLI can log in headless inside a
+   Linux container, and whether that login survives in a mapped volume.~~ *Settled 2026-12-12 by
+   measurement; see* [Settled after the first draft](#settled-after-the-first-draft).
 3. **The console's technology stack.** *A recommendation from the tech lead, not the owner's decision:*
-   a small server in Python's standard library or in Node, talking to Podman and Docker through their
-   command-line tools rather than a runtime-specific API, so one code path serves both runtimes, with a
+   a small server in Python's standard library or in Node, talking to the container runtimes (Podman,
+   Docker or an equivalent) through their command-line tools rather than a runtime-specific API, so one
+   code path serves every runtime, with a
    browser terminal for the TTY. Reasons: this repository already ships Python scripts and an npm
    package, so no new language enters; the runtime CLIs are the runtime-neutral surface. Cost: a CLI
    wrapper is slower and less structured than an API client.
@@ -255,12 +303,28 @@ belongs to:
 | Parallel sessions | A configurable ceiling, default 3, held in the overlay; the console refuses beyond it | [4.1](#41-one-switch-per-session) |
 | Base image | An official Linux image pinned by digest, rebuilt weekly | [4.1](#41-one-switch-per-session) |
 
+Three more were settled on 2026-11-23 (posted on [#79](https://github.com/tedeuxx/mhw/issues/79)):
+
+| Point | The owner's choice | Where |
+| --- | --- | --- |
+| Where the host or container choice lives | The install sets the workstation's default mode; each session can switch | [4.1](#41-one-switch-per-session) |
+| Container runtime | The user's choice: Podman, Docker or an equivalent; none is a prerequisite | [4.1](#41-one-switch-per-session) |
+| Commands that differ between runtimes | A compatibility layer: the shared command subset, plus a small adapter per runtime for the divergences (shape ratified on #79) | [4.1](#41-one-switch-per-session) |
+
+One more was settled on 2026-12-12 by a measurement, not a choice
+([#623](https://github.com/tedeuxx/mhw/issues/623)):
+
+| Point | The result | Where |
+| --- | --- | --- |
+| Kiro CLI login inside a container | Supported: the device-flow login completes with no browser in the container, and a fresh container on the same volume needs no new login (Kiro CLI 3.10.2; measured once, macOS arm64, Podman 5.7.1, Builder ID; Identity Center, Docker, the `KIRO_API_KEY` route and a Linux host not measured) | [4.2](#42-agent-harnesses-in-the-container) |
+
 ## 9. Decision records owed by the build
 
 Each of these crosses the significance gate (a new tool class or dependency, or a cross-cutting
 pattern) and is owed in the same pull request as the change it justifies:
 
-- the container mode as a supported session mode, and the runtime-neutral definition;
+- the container mode as a supported session mode, the install-time default mode, and the
+  runtime-neutral definition with its per-runtime compatibility adapters;
 - the read-only host mount as the route for the firewall layers in version 1, and the writable
   per-start copy where policy and login share a directory;
 - the web console as an owner surface, and the per-action passkey that keeps agents off its owner

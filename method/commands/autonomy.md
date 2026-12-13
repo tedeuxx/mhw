@@ -1,26 +1,29 @@
 ---
 name: "autonomy"
-description: "Hand the wheel to the loop or take it back — `on` drains the ready pool the loop mode selects, end to end, without asking on in-pattern work, `off` finishes in-flight slices, starts nothing new and posts a closing summary. Use when the owner says to work the backlog or keep going, when several ready issues are queued, when in-pattern work keeps stalling for permission, or when he wants the wheel back. Not for capturing a new request (see new-issue)."
-purpose: "put both directions of the autonomy decision behind one canonical command whose first token names the mode, so the mode cannot be entered by accident and an unresolved token fails loudly instead of guessing"
-argument-hint: "on [repo] | off [repo] | (no argument prints help and does nothing)"
+description: "Hand the wheel to the loop or take it back, or read where the sprint stands — `on` drains the ready pool the loop mode selects, end to end, without asking on in-pattern work, `off` finishes in-flight slices, starts nothing new and posts a closing summary, `status` prints the active iteration's items by state and points delivered against committed (in `scrum`; in `kanban` it says there is no committed figure), every figure with the command that produced it, and writes nothing. Use when the owner says to work the backlog or keep going, when several ready issues are queued, when in-pattern work keeps stalling for permission, when he wants the wheel back, or when he asks for the sprint status. Not for capturing a new request (see new-issue), and not for what is left against the session's objective (see what-else)."
+purpose: "put both directions of the autonomy decision, and a read-only status of the active sprint, behind one canonical command whose first token names the mode, so the mode cannot be entered by accident and an unresolved token fails loudly instead of guessing"
+example: "/autonomy on"
+argument-hint: "on [repo] | off [repo] | status [repo] | (no argument prints help and does nothing)"
 ---
 
-> **Read this first: hooks named below are the retired plugin's, not controls you have (#61).** This
-> text moved from the `tadeumendonca-skills` plugin. Where it names a plugin hook, guard rule or test
+> **Read this first: hooks named below are the plugin mirror's, not controls you have (#61).** The
+> source of this text is the `method/` directory of `tedeuxx/mhw`; `tedeuxx/tadeumendonca-skills` is
+> its plugin-form mirror, a harness plugin that carries as much of what mhw maintains as it can
+> (the workstation repository's ADR-0061). Where it names a plugin hook, guard rule or test
 > (`hooks/…`, `permission-guard.sh` and its numbered rules, `mcp-guard.sh`, `inventory-counts.test.sh`
 > and the like), it describes that plugin; **none of those runs in this method**. (If the plugin is
 > still enabled beside this method, its hooks do run, and they refuse these bare-named agents' posting,
-> merging and filing; that is why installing this method is opt-in until the cutover, #63.) Read any rule they
+> merging and filing; that is why installing this method was opt-in until the cutover, which went through #130.) Read any rule they
 > held as an **instruction you follow**. What is still mechanical, where the workstation installed it:
 > the **deny floor** (native deny rules by command prefix — force-push, `git reset --hard`, recursive `rm`, `git clean -f`,
-> the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods, `gh repo delete`/`archive`/`rename`, releases and
+> the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods spelled before the endpoint (since mhw#593 a user-level rule set, not the floor), `gh repo delete`/`archive`/`rename`, releases and
 > package publishing, `terraform apply`/`destroy`, `sudo`), and **each agent's own tool list**, which is
 > native in Claude Code and Kiro and an instruction in Codex. The session checks that replaced the
 > plugin's reporting hooks are in `agents-configuration`, *Session-start and end-of-turn checks*.
 
-Hand the wheel to the loop, or take it back.
+Hand the wheel to the loop, or take it back, or read where the sprint stands.
 
-## The three modes
+## The ~~three~~ four modes
 
 Resolve `$ARGUMENTS` to exactly one row. **The first token is the mode. Nothing else is.**
 
@@ -28,6 +31,7 @@ Resolve `$ARGUMENTS` to exactly one row. **The first token is the mode. Nothing 
 |---|---|---|
 | `on` | drains the entry snapshot of the pool **the loop mode selects**, ~~one slice at a time~~ one issue per worktree with the review gate serial (struck 2026-10-19, #216), without asking on in-pattern work | the snapshot exhausted — then the closing ceremonies in `scrum`, and nothing in `kanban` |
 | `off` | finishes ~~the in-flight slice~~ every in-flight slice to merge, starts nothing new | the closing summary, as the final message of the turn |
+| `status` | prints the active iteration's items by state and points delivered against committed (in `scrum`; in `kanban` it says there is no committed figure), from fresh reads, every figure with the command that produced it (#440) | the screen; it writes nothing and changes no mode |
 | *(no argument)* | prints the help below and stops | nothing |
 
 **A `[repo]` may follow the mode**, and defaults to the current repo. The mode is the FIRST token;
@@ -46,8 +50,17 @@ failure this dispatch table exists to remove. **`on` is not the default**, becau
 not symmetric in cost: entering the drain by accident spends the queue, leaving it by accident spends
 one turn.
 
-**The set is closed at two.** `status` was considered and refused for the reason above — there is no
+~~**The set is closed at two.** `status` was considered and refused for the reason above — there is no
 readable state to report. Adding a third mode is a change to this table, deliberately, so the dispatch
+fails loudly rather than growing an open-ended guess.~~ **Struck 2026-12-05 (#440, the owner's
+decision to build `/autonomy status`: PRD *blueprint import concepts*, section 3.5, his answer «in»).**
+The refusal was right about its own subject, and that subject has not changed: the `status` it refused
+would have reported **whether autonomy is on**, and nothing records that, so bare `/autonomy` still
+reports no mode (the paragraph above stands). **The `status` that enters reports a different object,
+the active iteration, and that object is readable**: its items, their labels and their pull requests
+are in the tracker, and its branches are in git. It answers the question the owner asked on
+2026-11-07, when the sprint table was assembled by hand. It writes nothing, so entering it by accident
+costs one screen. Adding a further mode is still a change to this table, deliberately, so the dispatch
 fails loudly rather than growing an open-ended guess.
 
 **Both modes were separate typed commands until #368** — `/autonomy-on` and `/autonomy-off`. **Both
@@ -87,7 +100,10 @@ command:
 grep -m1 '^loop-mode: ' docs/loop-mode.md
 ```
 
-**Run it in BOTH repositories.** A mode is a workspace property and this record is a repository object,
+**Run it in ~~BOTH repositories~~ every repository the record's `loop-mode-repos:` line names.** *Scoped
+2026-11-20 (#522): read `grep -m1 '^loop-mode-repos: ' docs/loop-mode.md` first; a record naming only
+its own repository is drained alone and never stops on a repository outside that set, and a missing or
+empty line is refused by name.* A mode is a workspace property and this record is a repository object,
 so the two copies can disagree in silence — **stop on a disagreement and say which repository says
 what.** This drain already reads both trees; nothing else in the harness does, which is why the
 comparison is here and not in a hook.
@@ -143,19 +159,21 @@ gh issue list --repo <owner>/<repo> --state open --limit 200 --json number,label
           |.number]|length'
 ```
 
-**Run it in BOTH repositories.** This command takes one repo, and the iteration does not — the drain
+**Run it in ~~BOTH repositories~~ every repository `loop-mode-repos` names (#522).** This command takes one repo, and the iteration does not — the drain
 pool reads both trees, and a session opened in one never counts the other's unassigned items.
 
 **Since #365 this count is a BACKLOG SIZE, not a defect signal, and reading it the old way would be
 worse than not reading it.** Nothing is admitted to a running iteration automatically any more, so every
-newly-filed item is in this count by construction. A non-zero result is the normal state between
+newly-filed item is in this count by construction. *(Amended 2026-12-06, #532: the owner may also admit
+a newly-filed item through `/new-issue`'s admission picker. That is his answer, never a default, and an
+item he admits leaves this count.)* A non-zero result is the normal state between
 plannings; what it tells the owner is how much is waiting to be composed, not that a rule was broken.
 
 **Run the POOL predicate ONCE, at entry, and hold the issue numbers it returned — that set is the drain's
 terminal set** (#338). The iteration itself keeps growing while the drain runs; the snapshot does not. See
 *The pool grows while it drains* under *Stop when* for why, and for what a second invocation does.
 **#365 narrows what makes the pool grow and does not remove it** — the owner still admits items at
-planning, `blocked` still clears, `ready` still lands mid-drain — so the snapshot stands unchanged.
+planning and, since #532, through the admission picker, `blocked` still clears, `ready` still lands mid-drain — so the snapshot stands unchanged.
 
 Before #326, `ready` was sufficient to be worked. After it, `ready` is necessary and not sufficient — so
 **every `ready` item with no milestone silently stops being worked**, and the only thing standing between
@@ -262,6 +280,17 @@ prose.
 | **an item with no estimate** | open, in the active iteration, **no `sp:` label** |
 | a decision pending on the owner | the **`blocked`** label — already queried by the *Reporting* section below |
 | an outstanding `APPROVE-PENDING-HUMAN` at the current head | the same artifact `agents-configuration`'s end-of-turn check 6 reads (formerly the plugin's `zombie-loop-detect.sh`) — read it the same way |
+| **a sprint admission candidate** (#532) — an Issue filed while the sprint runs, never answered | open, **no milestone**, opened by the repository's owner, filed on or after the day the active sprint's `sprint-planning` line records, not rite output, and no `sprint-admission:` answer for that milestone or a `deferred` one that now carries `ready` and `sp:N`. The query is published once, as the `# sprint-admission: candidates` block of `agents-configuration`'s session-start check 10; run that block. In `kanban` it asks the tracker nothing and returns no candidate |
+
+**The admission class is answered, not resolved by the drain.** Ask `/new-issue`'s admission picker for
+each candidate, one per activation, record the answer as that step says, and enter only once the set
+is empty. *Keep for the next planning* and *Decide when it is ready* both empty it as surely as *Admit*
+does. **When the block exits 4, *not read*** (the active sprint carries no `sprint-planning` line, so
+its start is unknown), **report that once as a finding and do not block entry on it**: not read admits
+nothing, no answer from the owner can clear it, and refusing on it would stop every drain until a
+planning line exists. Any other non-zero exit is a failed read: report it as a failure, never as an
+empty set, and do not enter on it. An admitted item joins the active iteration and so becomes subject to the two classes above it:
+the drain still refuses until it carries `ready` and `sp:N`.
 
 **The estimate class is the one that is new**, and `/agents-configuration`'s *Estimation* section is where
 its vocabulary, its estimator sets per issue type and the median-of-isolated-dispatches rule live. Read
@@ -283,7 +312,10 @@ that it ran, and a session that skipped it looks exactly like one that found the
 eats the accepted behaviour.** ~~(#338)~~ — **the attribution is struck 2026-08-30 (#365)**: nothing is
 filed into the active iteration any more, so #338 is no longer what produces an arrival. **The rule below
 is unchanged and its subject is wider than #338 ever was** — an arrival is now the owner assigning an
-item at planning, or a `blocked` item clearing, both of which outlive the strike. An Issue that joins the
+item at planning, or a `blocked` item clearing, both of which outlive the strike, **or the owner
+admitting an Issue filed while the sprint runs, through `/new-issue`'s admission picker (#532)**. An
+admission is asked only with the owner present, at filing, at session start or in this preflight,
+**never mid-drain**: an Issue filed during an AFK drain waits, unasked, for the next of those. An Issue that joins the
 active iteration after the drain entered is
 outside the entry snapshot, so it blocks nothing and escalates nothing; it is the *next* invocation's
 preflight problem, where it will refuse on `sp:` and — on the `loop` lane — on `ready`. Escalating per
@@ -365,7 +397,8 @@ Follow `/agents-configuration`. Nothing here relaxes it:
   restatement.~~ **Struck 2026-10-19 (#216, the owner's decision): no count bounds development. One
   issue, one git worktree, each on its own branch, and any number of them at once; remove a slice's
   worktree after its merge.** The review gate stays serial: one merge request in review at a time, and
-  rebase onto the current trunk before the gate (the `orchestration` skill, *The loop-mode contract*,
+  ~~rebase onto the current trunk before the gate~~ the later merge request merges its base, keeps both
+  sides and re-runs every gate before review (#438; the `orchestration` skill, *The loop-mode contract*,
   rules 5 and 6). ~~and note the guard enforcing it may lag the rule (`product-lead` carries the
   caveat)~~ ~~**Struck 2026-09-26 (#521): `wip-guard.sh` was deleted at #383, so there is no guard to
   lag; nothing enforces the bound.**~~ Nothing enforces the serial gate either; it is an instruction.
@@ -377,10 +410,14 @@ Follow `/agents-configuration`. Nothing here relaxes it:
   break is *what went live*, not *what is waiting*.
 - **Record explicit worklog events when #499's contract is in use:** implementation start freezes the
   estimate and provenance; a checkpoint or handoff records the new segment; an outcome names accepted,
-  reopened or non-delivery state with public evidence. Prepare the canonical body with
-  `{{method-scripts}}/worklog.py prepare-event` and publish only through the existing file-backed Issue-comment
+  reopened or non-delivery state with public evidence. ~~Prepare the canonical body with
+  `mhw worklog prepare-event` (until mhw#476 the script `method/scripts/worklog.py`)~~ *(struck at mhw#594:
+  `mhw worklog` left the CLI.)* Write the event and its `usage` with the `worklog` skill, which reads the
+  agent harness's own session log, and publish only through the existing file-backed Issue-comment
   route. This is an instruction, not automatic capture; unknown runtime or plugin evidence stays
-  unknown, and `dispatch-metrics` remains a separate instrument.
+  unknown, and `dispatch-metrics` remains a separate instrument. **Whatever else is in use, record
+  `usage` on each Issue you dispatch work for** (mhw#556): the `orchestration` skill's *Record usage on
+  each Issue you dispatched work for* says when, and which Issue carries the session total.
 - `product-lead` on reader-facing copy, long-form prose included — it holds the copy lens since
   `marketing-lead` merged into it (2026-08-04), and its **truth findings block**. ~~**Nothing enforces this
   dispatch** — no check, job or hook — so an undispatched lens fails silently. Where the repo's guide
@@ -395,7 +432,7 @@ Follow `/agents-configuration`. Nothing here relaxes it:
   dispatch**: it is an instruction, a forgotten one is now visible as a missing comment, and the gate's
   refusal of criterion 10 is the backstop.
 - Adjacent debt is **named in the report**, never filed *by the review* — a review has no way to
-  know whether anyone wants the work. *(The plugin's retired guard denied `gh issue create` to every
+  know whether anyone wants the work. *(The plugin mirror's guard, which does not run in this method, denies `gh issue create` to every
   subagent but `developer`; in this method that is an instruction.)* The **main loop may open
   issues**, and should: recording something the owner asked for is not generating demand. The owner
   decides per issue. See `/agents-configuration`,
@@ -420,12 +457,16 @@ that reads *"it becomes a prompt"* does not fire under autonomy.**
 
 ## Between dispatch and verdict
 
-While a reviewer runs, **begin the next non-overlapping slice**. Do not end a turn with the next
-action merely named — naming it and doing it are indistinguishable from outside, and a turn that ends
-on a description reads as a stall.
+While a reviewer runs, ~~**begin the next non-overlapping slice**~~ **begin the next slice: any
+eligible Issue that is not the same Issue and not the merge request in review**, whatever files it
+shares (#438). Do not end a turn with the next action merely named — naming it and doing it are
+indistinguishable from outside, and a turn that ends on a description reads as a stall.
 
-If there is genuinely nothing disjoint to start, say so. *"Waiting on X, nothing disjoint in the
-queue"* is honest status; silence is indistinguishable from being stuck.
+If there is genuinely nothing to start, say so. ~~*"Waiting on X, nothing disjoint in the
+queue"*~~ *"Waiting on X, no other eligible Issue in the queue"* is honest status; silence is
+indistinguishable from being stuck. *(Struck 2026-12-06, #438: "non-overlapping" and "disjoint" held
+back slices that share a file; a shared file no longer bars a slice, and the later merge request
+merges its base.)*
 
 ## Reporting
 
@@ -486,7 +527,7 @@ literals sits at an open, green PR's head, and surfaces no link, is a turn that 
 so is part of the rule rather than a footnote: the motivating complaint was a link he had received twice
 and could not find, buried mid-message under paragraphs of machinery. **So
 when the link goes, the ask goes FIRST.** That half is a discipline; nothing checks it. *(The measured
-character offsets live in the plugin's retired `owed-pr-link-detect.sh` header and its ADR-0004
+character offsets live in the header of the plugin mirror's `owed-pr-link-detect.sh`, a hook that does not run in this method, and in its ADR-0004
 2026-09-01 amendment.)*
 
 **A second case is legitimate, and it is the second limb of his own rule (#327).** A PR link also goes to
@@ -500,8 +541,8 @@ has not run yet: which is precisely why the verdict-literal test cannot be the w
 first limb alone would withhold something he asked to keep.
 
 **No check can tell this case from a violation.** *"Is this ask a decision he holds"* is not
-mechanically knowable at any layer; the plugin's retired `premature-pr-link-detect.sh` flagged such
-links anyway. In this method the end-of-turn check is yours, so judge the case rather than the URL.
+mechanically knowable at any layer; the plugin mirror's `premature-pr-link-detect.sh`, which does not run
+in this method, flagged such links anyway. In this method the end-of-turn check is yours, so judge the case rather than the URL.
 
 **The rule is about DIRECTING HIS ATTENTION, not about the character sequence** — and the distinction is
 load-bearing rather than pedantic. `gh pr create` prints the PR URL as its own stdout: measured on #327,
@@ -531,10 +572,10 @@ retired; what such an arm would read is now the `owner-check:` line)*.
 
 **Enforcement: none in this method.** The plugin's `premature-pr-link-detect.sh` was a `Stop` hook that
 read the turn's own prose and flagged a PR URL whose PR was not open-green-and-pending-human — detection,
-never prevention. It is retired (#61); the check is now `agents-configuration`'s end-of-turn check 7, an
+never prevention. It does not run in this method (#61); the check is now `agents-configuration`'s end-of-turn check 7, an
 instruction. And it matches **full URLs only**: GitHub
 shares one number space between Issues and PRs, so a bare `#508` cannot be classified without a network
-call. **The form this rule recommends was the form the retired hook could not check.** Read a silent turn as
+call. **The form this rule recommends was the form that hook, which does not run in this method, could not check.** Read a silent turn as
 "nothing was measured", never as "the rule was kept".
 
 ## Report in delivery, not in issues closed
@@ -840,3 +881,154 @@ narration), reused here rather than restated differently:
 
 Do not bury this in a commit message or a PR body. It is the final message of the turn, addressed to
 the owner.
+
+---
+
+# Mode: `status`
+
+Print where the active iteration of the repo named after the mode (default: the current repo) stands,
+from fresh reads, and stop. Added at #440 (PRD *blueprint import concepts*, section 3.5): on 2026-11-07
+the owner asked for the sprint backlog and the table was assembled by hand. **Distinct from
+`/what-else`**, which answers what is left against the session's objective; this answers what the
+iteration holds, whatever the session is doing.
+
+## It writes nothing
+
+No label, comment, milestone, Issue, branch, file or mode. Every command it runs is a read: one `grep`,
+two `gh` list calls and two `git` reads. It starts no drain and ends none, and it does not report
+whether autonomy is `on` (nothing records that; see the dispatch table). This is an instruction and a
+property of the block below; no permission rule holds it.
+
+## Run it
+
+It needs `sh`, `gh`, `git` and `jq` on `PATH`; if `jq` is missing, say so and stop, because the block
+cannot read without it. From the root of a checkout of the repository, with `<owner>/<repo>` filled in
+its three places, run the block as it is written. Then print its output to the owner as it is, and stop.
+
+```
+# autonomy-status: read
+( grep -m1 "^loop-mode: " docs/loop-mode.md && echo '@@ok:mode'
+  gh issue list --repo <owner>/<repo> --state all --limit 2000 --json number,state,stateReason,labels,milestone && echo '@@ok:issues'
+  gh pr list --repo <owner>/<repo> --state open --limit 1000 --json number,headRefName,isDraft,body && echo '@@ok:prs'
+  git ls-remote --heads origin && echo '@@ok:remote'
+  git worktree list --porcelain && echo '@@ok:worktrees'
+) | jq -rRs --arg r <owner>/<repo> '
+def fail($m): error("autonomy status: " + $m);
+def segs: reduce (split("\n")[]) as $l ({cur: [], out: {}};
+  if ($l | startswith("@@ok:")) then .out[$l[5:]] = (.cur | join("\n")) | .cur = [] else .cur += [$l] end) | .out;
+def count($a): ($a | length) as $k | "\($k) item\(if $k == 1 then "" else "s" end)";
+def sp: [.labels[].name | select(test("^sp:(1|2|3|5|8|13)$")) | ltrimstr("sp:") | tonumber]
+  | if length == 1 then .[0] else null end;
+def names($n): test("(^|/)\($n)(-|$)");
+def refs($n): (.headRefName | names($n))
+  or ((.body // "") | test("\\b(refs?|close[sd]?|fix(e[sd])?|resolve[sd]?):? #\($n)\\b"; "i"));
+def bucket($p; $b): .number as $n
+  | if .state == "CLOSED" then (if .stateReason == "COMPLETED" then "merged" elif .stateReason == "NOT_PLANNED" then "closed, not planned"
+      elif .stateReason == "DUPLICATE" then "closed, duplicate" else "closed, other reason" end)
+    elif (.labels | map(.name) | index("blocked")) then "blocked"
+    elif any($p[]; refs($n) and (.isDraft | not)) then "in review"
+    elif any($p[]; refs($n) and .isDraft) then "in build"
+    elif any($b[]; names($n)) then "in build"
+    else "not started" end;
+def list($a; $limit; $i; $src): ($a | try fromjson catch null) as $j
+  | if ($j | type) != "array" or ($j | length) >= $limit
+    then fail("the read is not one complete list: \($src[$i])") else $j end;
+segs as $s
+| ["grep -m1 \"^loop-mode: \" docs/loop-mode.md",
+   "gh issue list --repo \($r) --state all --limit 2000 --json number,state,stateReason,labels,milestone",
+   "gh pr list --repo \($r) --state open --limit 1000 --json number,headRefName,isDraft,body",
+   "git ls-remote --heads origin",
+   "git worktree list --porcelain"]
+| to_entries | map("[\(.key + 1)] \(.value)") as $src
+| ($s.mode // fail("the read failed: \($src[0])")) as $raw
+| reduce ([["issues", 1], ["prs", 2], ["remote", 3], ["worktrees", 4]][]) as $k (null;
+    if $s[$k[0]] == null then fail("the read failed: \($src[$k[1]])") else . end)
+| list($s.issues; 2000; 1; $src) as $iss
+| list($s.prs; 1000; 2; $src) as $prs
+| $raw | sub("^loop-mode: "; "") | gsub("[\r ]"; "") as $mode
+| if $mode == "kanban" then
+    "/autonomy status: \($r), loop mode kanban [1]",
+    "no committed figure: in kanban an iteration is a label and commits nothing [1]",
+    "sources:", $src[0]
+  elif $mode != "scrum" then fail("unrecognised loop mode \"\($mode)\": \($src[0])")
+  else
+    ([($s.remote + "\n" + $s.worktrees) | split("\n")[]
+        | select(test("\\srefs/heads/")) | capture("\\srefs/heads/(?<b>.+)$").b] as $br
+    | [$iss[] | select(.state == "OPEN" and .milestone != null)
+        | (.labels | map(.name)) as $l
+        | select(($l | index("ready")) and (($l | index("product")) or ($l | index("loop"))))
+        | .milestone.number] | min as $m
+    | if $m == null then
+        "/autonomy status: \($r), loop mode scrum [1]",
+        "no active iteration: no open issue labelled ready and product or loop carries a milestone [2]",
+        "sources:", $src[0], $src[1]
+      else
+        [$iss[] | select(.milestone.number == $m)] | sort_by(.number)
+        | map(. + {bucket: bucket($prs; $br), points: sp}) as $it
+        | ($it[0].milestone.title) as $title
+        | ($it | map(.points // 0) | add) as $committed
+        | "/autonomy status: \($r), iteration \($title) (milestone \($m)), loop mode scrum [1][2]",
+          ([["merged", "[2]"], ["in review", "[2][3]"], ["in build", "[2][3][4][5]"], ["blocked", "[2]"],
+            ["not started", "[2][3][4][5]"], ["closed, not planned", "[2]"],
+            ["closed, duplicate", "[2]"], ["closed, other reason", "[2]"]][]
+           | .[0] as $k | .[1] as $c | [$it[] | select(.bucket == $k)] as $a
+           | "\($k): \(count($a)), \($a | map(.points // 0) | add // 0) sp"
+             + (if $a == [] then "" else ": " + ($a | map("#\(.number)") | join(" ")) end) + " \($c)"),
+          "delivered: \($it | map(select(.bucket == "merged") | .points // 0) | add // 0) of \($committed) sp committed (the current sp:N total of the iteration) [2]",
+          ([$it[] | select(.points == null)] as $u
+           | if $u == [] then empty
+             else "no single sp:N label: \(count($u)): \($u | map("#\(.number)") | join(" ")) (counted as 0) [2]" end),
+          "sources:", $src[]
+      end)
+  end'
+```
+
+**What each figure means, so a reader can re-derive it from the cited source:**
+
+- **The active iteration** is the one `/agents-configuration`'s rule 1 derives: the lowest milestone
+  number carried by an open issue labelled `ready` and (`product` or `loop`). The milestone is never
+  named in a query; the block reads every issue once [2] and selects by that number.
+- **One state per item, first match wins:** closed as completed → `merged`; closed as not planned → `closed, not
+  planned`; closed as a duplicate → `closed, duplicate`; closed with any other or no reason → `closed, other
+  reason`; open with `blocked` → `blocked`; an open pull request that names it
+  (its head branch, matched as stated below, or `Refs`, `Closes`, `Fixes` or `Resolves #<n>` in its body) and is
+  not a draft → `in review`; such a pull request as a draft, or a branch matched the same way on `origin` or
+  in a local worktree → `in build`; anything else → `not started`.
+- **Committed** is the current total of the iteration's `sp:N` labels when the screen is read, closed
+  items included. The owner chose this on 2026-12-05 (*«Total atual»*): no planning snapshot is
+  recorded, so it is the moving denominator accepted at #338. **Delivered** is the `merged` items'
+  share of it. An item with no `sp:N` label, or with more than one, counts 0 and is named on its own
+  line.
+- **Every line cites its sources** by number, and the screen ends with each source's exact command.
+
+**A failed read exits non-zero and prints nothing, in either loop mode**: each command's sentinel line
+is printed only when that command exits 0, and every sentinel is checked before the mode is acted on,
+so a failure never reads as an empty iteration or as a kanban screen. A list that comes back as long as
+its limit is refused as possibly truncated, also before the mode. An unrecognised or missing loop mode
+is refused by name.
+In `kanban` it prints that there is no committed figure and stops, because there an iteration is a
+label and commits nothing.
+
+**What it cannot tell, said before anyone reads the screen as more than it is:**
+
+- `merged` reads the tracker's *closed as completed*, not a merge. ~~In this repository a slice's Issue
+  is not closed at its merge into `rc/next`: closing keywords run only on the default branch, and #434,
+  which would make `mhw delivery merge` close it, is still open.~~ Closing keywords run only on the
+  default branch, so after a slice merges into `rc/next` the executor closes its Issues by the
+  `merge-pull-request` skill's *After the merge* step (#434). That step is an instruction: a slice
+  whose Issue was not closed there reads `in build` while its branch remains, or `not started` once
+  the branch is deleted, ~~until the release candidate lands or~~ until someone closes the Issue by
+  hand. The release candidate's merge does not close it: its body carries no closing keyword, and
+  commits use `Refs #N` by convention (a stray closing keyword in a commit message would still close
+  its Issue then). An Issue closed as completed by hand reads as merged.
+- `in build` sees only what reached `origin` or a worktree of this checkout. A build on another machine
+  that has pushed nothing reads as `not started`, and a branch left on `origin` after its pull request
+  merged keeps an Issue that is still open in `in build` (seen on this repository's first live run,
+  2026-12-05).
+- `in review` means a pull request is open and not a draft; it does not read the gate's verdict, so a
+  pull request sent back with `REQUEST-CHANGES` still reads as `in review`.
+- A pull request that names the Issue only another way (a bare `#<n>`, another repository's form) is
+  not matched. A branch is matched only when `<n>` stands as a whole path segment followed by `-` or the
+  end of the name (`<type>/<n>-…`, `<n>-…`, `<type>/<n>`); any other branch name is not matched.
+- It reads one repository. An iteration that spans two repositories is two milestones, and the screen
+  shows the one in the repository it ran in.
