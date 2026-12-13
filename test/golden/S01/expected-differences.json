@@ -411,5 +411,12 @@
     "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/session/launcher\\.js$",
     "whenBaseLacks": "test/session/kiro-login-probe.js",
     "why": "#623: the session launcher records Kiro CLI's container state, supported as the owner measured it, and refuses Kiro CLI in container mode for any other recorded state, so the installed launcher differs in content; compared by kind and mode only until the base holds the probe that measures it. test/session/launcher.test.js holds the behaviour."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/session/(launcher\\.js|pre-push\\.js)$",
+    "whenBaseLacks": "test/session/hooks-container.test.js",
+    "why": "#621: the session launcher rewrites the managed layer's hook commands to the image's node and /opt/mhw/hook-bin and mounts the hook scripts there, and the pre-push adapter's comment says so, so the two installed files differ in content; compared by kind and mode only until the base holds test/session/hooks-container.test.js. test/session/firewall.test.js and test/session/hooks-container.test.js hold the behaviour."
   }
 ]
