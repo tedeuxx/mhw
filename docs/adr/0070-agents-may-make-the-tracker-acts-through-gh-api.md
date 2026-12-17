@@ -1,6 +1,7 @@
 # ADR-0070: Agents may make the tracker acts through `gh api`; merges stay the owner's
 
-- **Status:** proposed
+- **Status:** ~~proposed~~ accepted (the owner ratified it on 2026-12-17,
+  [«ratifiquei»](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7824549617))
 - **Deciders:** the owner, who chose «Liberar só atos de tracker» on 2026-12-17 in a cloud session
   ([#682](https://github.com/tedeuxx/mhw/issues/682)); written by the session agent for his ratification
 - **Date:** 2026-12-17
