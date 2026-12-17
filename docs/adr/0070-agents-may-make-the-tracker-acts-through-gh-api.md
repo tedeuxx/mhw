@@ -1,0 +1,104 @@
+# ADR-0070: Agents may make the tracker acts through `gh api`; merges stay the owner's
+
+- **Status:** proposed
+- **Deciders:** the owner, who chose «Liberar só atos de tracker» on 2026-12-17 in a cloud session
+  ([#682](https://github.com/tedeuxx/mhw/issues/682)); written by the session agent for his ratification
+- **Date:** 2026-12-17
+- **Amends:** [ADR-0048](0048-the-baseline-renders-the-gh-api-rules.md) (the baseline's `gh api` rule set
+  allows two more endpoints and denies three sub-paths of them)
+
+## Context and problem
+
+ADR-0048 set the owner's `gh api` rule set: reads pass, writes are denied except the milestones endpoint.
+It denies the four write methods spelled method first (`gh api -X PATCH …`, `-XPATCH`, `--method PATCH`,
+`--method=PATCH`, the same for POST, PUT and DELETE) and allows `gh api repos/<owner>/<repo>/milestones*`
+for each repository the overlay names. A write spelled endpoint first to any other endpoint is neither
+denied nor allowed, so it is asked (ADR-0048, residuals).
+
+The owner is moving his work to Claude Code cloud sessions (#680), operated from the claude.ai app. On
+2026-12-17, in a cloud session on mhw v11.0.0 (Claude Code 2.1.352, permission mode `acceptEdits`), the
+method-first denies refused four tracker acts the owner asked for: closing #581, #582 and #561
+(`gh api -X PATCH repos/…/issues/N`), editing the body of #681 (`gh api -X PATCH repos/…/pulls/681`) and
+merging #679 (`gh api -X PUT repos/…/pulls/679/merge`). Writes spelled endpoint first with fields and no
+`-X` (`gh api repos/…/issues/N/comments -f body=…`, `gh api repos/…/pulls -f …`, `gh api repos/…/issues
+-f …`) ran in the same session. Whether the owner was shown a prompt for them is not visible from inside
+the session; the rule set says they are asked. Every tracker act therefore fell to the owner by hand, in
+the app, while the loop's own rules (the delivery contract in `AGENTS.md`) expect agents to keep the
+tracker current.
+
+He was offered three paths: allow only the tracker acts, keep every write denied and close the gap, or
+lift the write denies. He chose the first: *"Permite fechar e reabrir Issues e editar o corpo de PR; merge
+no main continua só seu. Fecha a brecha do POST implícito."*
+
+## Decision drivers
+
+- The tracker is the bus (commandment 4): an agent that cannot close, reopen, comment or edit a pull
+  request body cannot keep it true, and the owner becomes the courier.
+- Reversible acts only. Closing an Issue, reopening it and editing a body are undone in one act; a merge,
+  a release, a repository setting or a delete is not.
+- A deny beats an allow, and an ask beats an allow, in Claude Code. A rule cannot say "deny every write
+  except these": only narrow allows beside narrow denies.
+- No new hook: hooks are kept for existential risk (ADR-0035), and this is convenience with bounded harm.
+- The same rule set in every harness the baseline renders to, and each gap stated (principle 1).
+
+## Considered options
+
+1. **Allow the tracker endpoints, spelled endpoint first, and deny their irreversible sub-paths.** For
+   each repository the overlay names, allow `gh api repos/<owner>/<repo>/issues*` and
+   `gh api repos/<owner>/<repo>/pulls*`; deny, for any repository, the merge endpoint
+   (`gh api repos/*/pulls/*/merge*`), the review endpoint (`gh api repos/*/pulls/*/reviews*`, so an agent
+   cannot approve a pull request) and DELETE on those endpoints spelled endpoint first. The method-first
+   denies stay, so the skills spell a write endpoint first. Trade-off: the implicit-write gap is narrowed
+   to the endpoints the owner did not name, not closed (see below).
+2. **Remove the four method-first denies.** Every write is then asked, never refused. Trade-off: the agent
+   still cannot act without the owner's click, and a merge or a delete is one approval away. Rejected:
+   it moves the work back to the owner and widens what is one click from happening.
+3. **Close the gap with ask rules for every endpoint-first write** (`Bash(gh api * -f *)`,
+   `Bash(gh api * -X *)`, and the like). Rejected: an ask beats an allow, so the tracker allows in option 1
+   would be asked too, and the owner's decision would have no effect.
+4. **A PreToolUse hook that reads the endpoint and the method.** It could separate every spelling.
+   Rejected: hooks are reserved for existential risk (ADR-0035).
+
+## Decision outcome
+
+Chosen: option 1.
+
+- `global/gh-api.conf` gains `allow-endpoint issues` and `allow-endpoint pulls`, rendered like
+  `milestones`: per overlay repository, endpoint first, at user level, Claude Code `permissions.allow` and
+  Kiro allowed patterns; Codex has no rendering (a token is exact), so there the calls stay asked.
+- A new kind, `deny-subpath`, denies for every repository: `pulls/*/merge`, `pulls/*/reviews`, and
+  `-X DELETE` and `--method DELETE` on `issues` and `pulls` spelled endpoint first. Claude Code
+  `permissions.deny`; Kiro, where it can carry a deny; Codex, none (stated).
+- The method-first denies of ADR-0048 stay. The method skills write endpoint first.
+- **Merging stays the owner's, into `rc/next` as well as `main`.** A prefix rule cannot see a pull
+  request's base, so `pulls/N/merge` cannot be allowed for `rc/next` alone. This conflicts with the
+  delivery contract's "agents merge slices into `rc/next`": until the owner decides otherwise, that line is
+  an instruction the floor prevents, and the agent hands the merge to him as one action line.
+- **The implicit-write gap is narrowed, not closed.** After this change, the writes an agent can make
+  without a prompt are the ones the owner chose. A write spelled endpoint first to any other endpoint
+  (labels, milestones aside, settings, hooks, releases spelled through the API) stays asked, as ADR-0048
+  says. Closing it fully needs option 3 or 4, both rejected above.
+
+## Consequences
+
+- Good: an agent closes, reopens and comments on Issues, opens pull requests and edits their bodies,
+  in a cloud session and on the workstation alike, without the owner as courier.
+- Good: a merge, a review approval and a delete through these endpoints are refused, not asked.
+- Bad: other endpoint-first writes stay asked, not refused; a careless approval still goes through.
+- Bad: Codex gets neither the allows nor the sub-path denies (its rules match exact tokens); there, every
+  endpoint-first write stays asked.
+- Bad: the delivery contract and the floor disagree on `rc/next` merges until the owner rules on it.
+- Neutral: ADR-0048 is itself still proposed; ratifying this record ratifies its rule set as amended here.
+
+## Evidence plan
+
+Written and tested only once the slice lands: render tests in throwaway homes, one per allow and deny,
+each mutation-checked. Then a canary in a fresh cloud session after a release (ADR-0022): closing and
+reopening a test Issue passes, editing a pull request body passes, `gh api repos/…/pulls/N/merge -X PUT`
+is refused. Until then, *written* at most.
+
+## Links
+
+- [#682](https://github.com/tedeuxx/mhw/issues/682), [#680](https://github.com/tedeuxx/mhw/issues/680)
+- [ADR-0048](0048-the-baseline-renders-the-gh-api-rules.md), [ADR-0035](0035-workstation-blueprint-reconciliation.md),
+  [ADR-0022](0022-restart-after-active-customization-changes.md)
