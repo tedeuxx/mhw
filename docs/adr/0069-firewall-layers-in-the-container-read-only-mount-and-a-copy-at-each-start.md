@@ -80,16 +80,33 @@ A layer whose host file is absent is printed as a `GAP` line and not mounted.
 
 **Not placed, stated as gaps:**
 
-- **The hooks.** The prompt hook (the managed layer's `UserPromptSubmit` entry) and the fixed-pattern check name
+- ~~**The hooks.** The prompt hook (the managed layer's `UserPromptSubmit` entry) and the fixed-pattern check name
   host paths and a host interpreter (`/Library/Application Support/…/bin/…`, a host `node` or `python3`). The
   settings files that carry their entries are placed, so the entries reach Claude Code, but their commands do
   not exist in the image. That such a command then fails as a non-blocking hook error is a *hypothesis*, not
-  measured. The outbound and prompt hooks of the CLI native baseline document, section 6, are not placed either.
+  measured.~~ *(Struck 2026-12-13, [#621](https://github.com/tedeuxx/mhw/issues/621): the hypothesis was false.
+  On v11.0.0 the owner's canary measured every managed hook failing to start in the container (exit 127), and
+  the `PreToolUse` one, which fails closed, refused every Bash command in Claude Code and Codex before the deny
+  floor decided. The owner ruled "Hooks rodando" from three options (run the hooks, strip them from the container
+  copy, keep container mode out of use for Claude Code). Since then the launcher reads the host `node` and the
+  installed bin directory from the managed layer's hook command, stages the Claude Code and Codex managed layers
+  on every platform with both rewritten (the image's `/usr/local/bin/node`, and `/opt/mhw/hook-bin`, Codex's
+  `managed_dir` included), and stages that bin directory and mounts it read-only at `/opt/mhw/hook-bin`. A
+  missing bin directory is a `GAP` line that says every Bash command will be refused. The rewritten
+  `PreToolUse` hook ran in the image, on its node 24, and let `git status` through, and the prompt hook blocked
+  a synthetic credential (*measured* 2026-12-13, Podman; a test runs it when `MHW_CONTAINER_TEST` is set).
+  Claude Code and Codex each running the hook in a real session is the owner's canary, *not measured*. A
+  user-layer hook whose command names a host path, such as the terminal status hook, still fails to start
+  there, and is printed as a `GAP` line.)*
+  ~~The outbound and prompt hooks of the CLI native baseline document, section 6, are not placed either.
   *(Amended 2026-12-12, [#622](https://github.com/tedeuxx/mhw/issues/622): inside the container only a `git push` is
   checked, by git's pre-push hook running the installed check mounted read-only. A command's text, and what `gh`
   sends (a pull request's or Issue's title and body, a `--body-file`), are not checked, and `gh` is logged in there;
-  ADR-0067's 2026-12-12 amendment.)*
-- **Codex's user hooks file** (`$CODEX_HOME/hooks.json`) is not copied, for the same reason.
+  ADR-0067's 2026-12-12 amendment.)*~~ *(Amended 2026-12-13, #621: with the managed hooks running, a `git push`
+  and a `gh pr create` are checked before the tool call as on the host, and again by the pre-push hook. What
+  `gh issue create` or `gh issue comment` sends is still not checked, as on the host.)*
+- **Codex's user hooks file** (`$CODEX_HOME/hooks.json`) is not copied, for the same reason. *(Amended 2026-12-13, #621: the managed hooks now
+  run; a user `hooks.json` is still not copied, and the start removes one an agent left in the login volume.)*
 - ~~**Kiro CLI's login** has no volume yet (Runtime 3/5), so Kiro CLI logs in again at each start.~~ *(Struck
   2026-12-12, [#622](https://github.com/tedeuxx/mhw/issues/622): Kiro CLI's login has the volume `mhw-login-kiro`;
   see ADR-0067's 2026-12-12 amendment.)*
@@ -151,7 +168,13 @@ headless (`claude -p` prints `Not logged in · Please run /login` in the image),
 - Bad: Codex asks again at each start for what it records in `config.toml`, such as a project's trust.
 - Bad: on macOS the managed layer is mounted from an owner-writable stage, not from the root-owned file, so a
   process running as the owner could change the stage between the copy and the start.
-- Bad: the hooks do not run inside the container.
+- ~~Bad: the hooks do not run inside the container.~~ *(Struck 2026-12-13, #621: the managed layer's hooks run
+  there, rewritten; see "Not placed".)*
+- Bad: the hook scripts are mounted from an owner-writable stage, and since #621 so are the Claude Code and Codex
+  managed layers that carry a hook on Linux too, not only on macOS: the same window between the copy and the start.
+- Bad: the rewrite depends on the hook command's rendered form (`install-admin`); a change to that form that the
+  launcher does not follow leaves the layer copied unchanged, and its hooks fail to start again; the launcher
+  prints that as a `GAP` line.
 - `mhw uninstall` removes `<data dir>/session/firewall/`, so a stage a killed session left goes with the launcher. It
   leaves the login volumes `mhw-login-claude` and `mhw-login-codex` (and, since #622, `mhw-login-kiro` and `mhw-login-gh`): they belong to the container runtime and hold the
   login; the owner removes them with the runtime (`podman volume rm`, `docker volume rm`).

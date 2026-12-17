@@ -2,8 +2,8 @@
 // 4.5). git runs it as its pre-push hook (core.hooksPath, set by the launcher's start command); it is mounted
 // read-only at /opt/mhw/pre-push.js. It adds no check of its own: it hands the commits the push would send to the
 // fixed-pattern check mhw install placed (src/hooks/pattern-check.js, mounted read-only at /opt/mhw/pattern-check),
-// in that check's own pre-tool form, as if an agent harness's PreToolUse hook had seen `git push`. The agent
-// harnesses' own hooks do not run in the container, because their commands name host paths (ADR-0069).
+// in that check's own pre-tool form, as if an agent harness's PreToolUse hook had seen `git push`. Since #621 the
+// managed layer's own PreToolUse hook runs in the container too, rewritten (ADR-0069); when it starts, this runs after it.
 //
 // git gives it, on stdin, one line per ref: <local ref> <local sha> <remote ref> <remote sha>. Each local sha
 // that is not all zeros (a deletion sends nothing) is a revision the check reads, against `--not --remotes`.
