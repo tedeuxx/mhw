@@ -87,7 +87,13 @@ Chosen: option 1.
   included, also refuses `'`, `"` and `\` anywhere, because bash strips them before gh reads its argv, so
   `"-XDELETE"`, `''-XDELETE`, `\-XDELETE`, `"--method=DELETE"` and `"--hostname" host` were admitted as
   tokens not starting with `-`. Whether Kiro matches the raw command string or the unquoted argv is not
-  measured; the refusal holds either way.
+  measured; ~~the refusal holds either way~~ the refusal is shown to hold only against the raw string, by
+  the test's model (amended 2026-12-17, PR #684 lens, K1b: what Kiro would match after its own word
+  splitting is not known, so nothing is claimed for it). *Amended the same day (K1b):* bash also splits
+  words on TAB, so `-f a=b<TAB>-XDELETE` and `-F body=@f<TAB>--hostname<TAB>h` passed the tail too. The
+  plain space is now the tail's only whitespace: every control character (`\x00`-`\x1f`, TAB, VT and FF
+  among them, and `\x7f`) and every other Unicode whitespace is refused, for every endpoint. Which regular
+  expression engine Kiro runs the pattern with is not measured either.
 - The method-first denies of ADR-0048 stay. The method skills write endpoint first.
 - **Merging stays the owner's, into `rc/next` as well as `main`.** A prefix rule cannot see a pull
   request's base, so `pulls/N/merge` cannot be allowed for `rc/next` alone. This conflicts with the

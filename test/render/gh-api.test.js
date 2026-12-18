@@ -167,6 +167,15 @@ const TABLE = [
   ['K1 a backslash-escaped DELETE on a milestone: allowed on Claude Code (a milestone DELETE endpoint first is allowed by design, ADR-0048), asked on Kiro CLI 2.x, allowed on V3 by the same design', 'gh api ' + MS + '/3 \\-XDELETE', 'allow', 'none', 'ask', 'allow'],
   ['K1 a double-quoted --method=DELETE on a milestone: allowed on Claude Code (a milestone DELETE endpoint first is allowed by design, ADR-0048), asked on Kiro CLI 2.x, allowed on V3 by the same design', 'gh api ' + MS + '/3 "--method=DELETE"', 'allow', 'none', 'ask', 'allow'],
   ['K1 a quoted --hostname on a milestone: denied on Claude Code, asked on Kiro', 'gh api ' + MS + ' -F body=@f "--hostname" host', 'deny', 'none', 'ask', 'ask'],
+  // PR #684 lens, K1b: bash splits words on TAB too, so a TAB-joined token was one token to the 2.x tail
+  // and two to gh. The tail's only whitespace is the plain space; every control character is refused.
+  ['K1b a TAB-joined DELETE on an Issue: asked on Kiro', 'gh api ' + IS + '/5 -f a=b\t-XDELETE', 'deny', 'none', 'ask', 'ask'],
+  ['K1b a TAB-joined DELETE on a milestone: allowed on Claude Code and V3 by design (ADR-0048), asked on Kiro CLI 2.x', 'gh api ' + MS + '/3 -f a=b\t-XDELETE', 'allow', 'none', 'ask', 'allow'],
+  ['K1b a TAB-joined --hostname on a milestone: denied on Claude Code, asked on Kiro', 'gh api ' + MS + ' -F body=@f\t--hostname\th', 'deny', 'none', 'ask', 'ask'],
+  ['K1b a TAB-joined --hostname on an Issue: denied on Claude Code, asked on Kiro', 'gh api ' + IS + '/5 -F body=@f\t--hostname\th', 'deny', 'none', 'ask', 'ask'],
+  ['K1b a VT-joined DELETE on a pull request: asked on Kiro', 'gh api ' + PL + '/1 -f a=b\v-XDELETE', 'deny', 'none', 'ask', 'ask'],
+  ['K1b an FF-joined method on a milestone: asked on Kiro CLI 2.x', 'gh api ' + MS + '/3 -f a=b\f--method=PATCH', 'allow', 'none', 'ask', 'allow'],
+  ['K1b a DEL character in a tail token: asked on Kiro CLI 2.x', 'gh api ' + IS + '/5 -f a=b\x7f', 'allow', 'none', 'ask', 'ask'],
   // ADR-0070's residuals on Claude Code (not measured whether gh and the forge make these a delete or a
   // merge): the allow admits them and no deny names them. Kiro asks; Codex has no rule.
   ['RESIDUAL a method in another case: allowed on Claude Code, asked on Kiro', 'gh api ' + IS + '/comments/9 -X delete', 'allow', 'none', 'ask', 'ask'],

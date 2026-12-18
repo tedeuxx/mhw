@@ -156,10 +156,15 @@ export const BOUNDS = ['gh api *--hostname*', 'gh api *..*'];
 // "--header" are not either, and the skills use neither). No quote and no backslash either (PR #684,
 // agents-lead lens, K1): bash removes them before gh reads its argv, so '"-XDELETE"', "''-XDELETE",
 // '\-XDELETE', '"--method=DELETE"' and '"--hostname" host' reach gh as the flags a token check refuses,
-// while the raw string shows a token that does not start with "-". Refusing ', " and \ anywhere in the
-// tail holds whichever string Kiro matches; whether Kiro matches the raw command string or the unquoted
-// argv is not measured. This bounds the milestones tail and the tracker tail alike.
-const M = ' ;&|<>$`(){}\\n\\r\'"\\\\';
+// while the raw string shows a token that does not start with "-". The tail refuses ', " and \ anywhere,
+// which holds against the raw command string (the test's model); whether Kiro matches that string or its
+// own word-split argv is not measured, and nothing is claimed for the latter. This bounds the milestones tail and the tracker tail alike.
+// The plain space is the tail's only whitespace (PR #684 lens, K1b): bash also splits words on TAB, so
+// "-f a=b<TAB>-XDELETE" was one token to the pattern and two to gh. Every control character (\x00-\x1f,
+// TAB, newline, CR, VT and FF among them, and \x7f) is refused, and so is every other Unicode whitespace,
+// which bash does not split on but which a refusal costs nothing to keep out. The \xHH and \uHHHH forms are
+// read alike by JavaScript and the Rust regex syntax; which engine Kiro runs the pattern with is not measured.
+const M = ' ;&|<>$`(){}\\x00-\\x1f\\x7f\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff\'"\\\\';
 const B = '[^' + M + '.]';
 const NODOTS = B + '*(?:\\.' + B + '+)*\\.?';
 const REST = '(?:' + B + NODOTS + ')?';
