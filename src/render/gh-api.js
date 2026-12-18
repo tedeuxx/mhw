@@ -153,8 +153,13 @@ export const BOUNDS = ['gh api *--hostname*', 'gh api *..*'];
 // The Kiro CLI 2.x tail after the milestones path, with no look-around (the engine Kiro uses is not
 // assumed to have it): space-separated tokens of the characters the other patterns admit, none holding
 // "..", and none starting "--h" (so "--hostname" and "--hostname=<host>" are not admitted; "--help" and
-// "--header" are not either, and the skills use neither).
-const M = ' ;&|<>$`(){}\\n\\r';
+// "--header" are not either, and the skills use neither). No quote and no backslash either (PR #684,
+// agents-lead lens, K1): bash removes them before gh reads its argv, so '"-XDELETE"', "''-XDELETE",
+// '\-XDELETE', '"--method=DELETE"' and '"--hostname" host' reach gh as the flags a token check refuses,
+// while the raw string shows a token that does not start with "-". Refusing ', " and \ anywhere in the
+// tail holds whichever string Kiro matches; whether Kiro matches the raw command string or the unquoted
+// argv is not measured. This bounds the milestones tail and the tracker tail alike.
+const M = ' ;&|<>$`(){}\\n\\r\'"\\\\';
 const B = '[^' + M + '.]';
 const NODOTS = B + '*(?:\\.' + B + '+)*\\.?';
 const REST = '(?:' + B + NODOTS + ')?';

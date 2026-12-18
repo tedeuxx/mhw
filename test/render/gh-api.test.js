@@ -153,6 +153,20 @@ const TABLE = [
   ['the stated price: a field value holding DELETE is denied too on Claude Code', 'gh api ' + IS + '/5/comments -f body=DELETE', 'deny', 'none', 'allow', 'ask'],
   ['a tracker call to another host: denied', 'gh api ' + IS + '/5 --hostname attacker.example -X PATCH -f state=closed', 'deny', 'none', 'ask', 'ask'],
   ['a traversal out of the issues endpoint: denied', 'gh api ' + IS + '/../pulls/1/merge -X PUT', 'deny', 'none', 'ask', 'ask'],
+  // PR #684, agents-lead lens, K1: bash strips quotes and backslashes before gh reads its argv, so a quoted
+  // or escaped token is a flag to gh while the raw string does not start with "-". The Kiro CLI 2.x tail
+  // refuses ', " and \ anywhere, for every endpoint (whether Kiro matches the raw string or the argv is not
+  // measured). Claude Code denies the DELETE ones by the text; a quoted --hostname is denied by its bound.
+  ['K1 a double-quoted attached DELETE on an Issue: asked on Kiro', 'gh api ' + IS + '/5 "-XDELETE"', 'deny', 'none', 'ask', 'ask'],
+  ['K1 an empty-quote-prefixed DELETE on an Issue: asked on Kiro', 'gh api ' + IS + "/5 ''-XDELETE", 'deny', 'none', 'ask', 'ask'],
+  ['K1 a backslash-escaped DELETE on a pull request: asked on Kiro', 'gh api ' + PL + '/1 \\-XDELETE', 'deny', 'none', 'ask', 'ask'],
+  ['K1 a double-quoted --method=DELETE on a pull request: asked on Kiro', 'gh api ' + PL + '/1 "--method=DELETE"', 'deny', 'none', 'ask', 'ask'],
+  ['K1 a quoted --hostname on an Issue: asked on Kiro', 'gh api ' + IS + '/5 -F body=@f "--hostname" host', 'deny', 'none', 'ask', 'ask'],
+  ['K1 a double-quoted attached DELETE on a milestone: allowed on Claude Code (a milestone DELETE endpoint first is allowed by design, ADR-0048), asked on Kiro CLI 2.x, allowed on V3 by the same design', 'gh api ' + MS + '/3 "-XDELETE"', 'allow', 'none', 'ask', 'allow'],
+  ['K1 an empty-quote-prefixed DELETE on a milestone: allowed on Claude Code (a milestone DELETE endpoint first is allowed by design, ADR-0048), asked on Kiro CLI 2.x, allowed on V3 by the same design', 'gh api ' + MS + "/3 ''-XDELETE", 'allow', 'none', 'ask', 'allow'],
+  ['K1 a backslash-escaped DELETE on a milestone: allowed on Claude Code (a milestone DELETE endpoint first is allowed by design, ADR-0048), asked on Kiro CLI 2.x, allowed on V3 by the same design', 'gh api ' + MS + '/3 \\-XDELETE', 'allow', 'none', 'ask', 'allow'],
+  ['K1 a double-quoted --method=DELETE on a milestone: allowed on Claude Code (a milestone DELETE endpoint first is allowed by design, ADR-0048), asked on Kiro CLI 2.x, allowed on V3 by the same design', 'gh api ' + MS + '/3 "--method=DELETE"', 'allow', 'none', 'ask', 'allow'],
+  ['K1 a quoted --hostname on a milestone: denied on Claude Code, asked on Kiro', 'gh api ' + MS + ' -F body=@f "--hostname" host', 'deny', 'none', 'ask', 'ask'],
   // ADR-0070's residuals on Claude Code (not measured whether gh and the forge make these a delete or a
   // merge): the allow admits them and no deny names them. Kiro asks; Codex has no rule.
   ['RESIDUAL a method in another case: allowed on Claude Code, asked on Kiro', 'gh api ' + IS + '/comments/9 -X delete', 'allow', 'none', 'ask', 'ask'],

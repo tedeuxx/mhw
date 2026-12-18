@@ -83,11 +83,19 @@ Chosen: option 1.
   excludes the four sub-path globs and any `-` after the issues or pulls path, so on V3 only an option-free
   call (a read) is allowed and every tracker write is asked. A V3 glob cannot separate PATCH from a method
   in another case, which is why V3 admits no option at all.
+  *Amended 2026-12-17 (PR #684, agents-lead lens, K1):* the CLI 2.x tail, for every endpoint milestones
+  included, also refuses `'`, `"` and `\` anywhere, because bash strips them before gh reads its argv, so
+  `"-XDELETE"`, `''-XDELETE`, `\-XDELETE`, `"--method=DELETE"` and `"--hostname" host` were admitted as
+  tokens not starting with `-`. Whether Kiro matches the raw command string or the unquoted argv is not
+  measured; the refusal holds either way.
 - The method-first denies of ADR-0048 stay. The method skills write endpoint first.
 - **Merging stays the owner's, into `rc/next` as well as `main`.** A prefix rule cannot see a pull
   request's base, so `pulls/N/merge` cannot be allowed for `rc/next` alone. This conflicts with the
   delivery contract's "agents merge slices into `rc/next`": until the owner decides otherwise, that line is
-  an instruction the floor prevents, and the agent hands the merge to him as one action line.
+  an instruction ~~the floor prevents~~ the baseline's `gh api` rule set prevents for a merge through
+  `gh api` (*amended 2026-12-17, PR #684 lens: the sub-path denies are user-level rules rendered by the
+  baseline from `global/gh-api.conf`, not entries of `deny-floor.conf`*), and the agent hands the merge to
+  him as one action line.
 - **Residuals of the rendered rules, not measured** (stated in `src/render/gh-api.js` and named as rows
   of `test/render/gh-api.test.js`): on Claude Code a method in another case (`-X delete`), a merge path in
   another case (`pulls/1/MERGE`) and a percent-encoded one (`pulls/1/%6derge`; ADR-0048 records that
@@ -110,7 +118,9 @@ Chosen: option 1.
   endpoint-first write stays asked.
 - Bad (added with the implementation): Kiro V3 allows only the option-free tracker reads, and CLI 2.x
   only the named paths with GET, POST and PATCH; every other tracker call is asked there.
-- Bad: the delivery contract and the floor disagree on `rc/next` merges until the owner rules on it.
+- Bad: the delivery contract and ~~the floor~~ the baseline's `gh api` rule set (user level, not
+  `deny-floor.conf`; amended 2026-12-17, PR #684 lens) disagree on `rc/next` merges until the owner rules
+  on it.
 - Neutral: ADR-0048 is itself still proposed; ratifying this record ratifies its rule set as amended here.
 
 ## Evidence plan
