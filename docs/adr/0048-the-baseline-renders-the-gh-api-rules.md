@@ -105,6 +105,15 @@ denies and the retirement are rendered as before.
 | write, endpoint first, to another endpoint | asked | no rule | asked |
 | any other read | asked | no rule | asked |
 
+*Amended 2026-12-17 ([ADR-0070](0070-agents-may-make-the-tracker-acts-through-gh-api.md), #682):* the
+`issues` and `pulls` endpoints are allowed beside the milestones, in the same per-repository form on
+Claude Code and in a narrower form on Kiro, and a new `deny-subpath` kind denies the merge, review and
+DELETE sub-paths of those endpoints for every repository on Claude Code. The "write, endpoint first, to
+another endpoint" row now means an endpoint other than those three. ADR-0070 carries their rules and
+residuals. It also widens the host bound below from `Bash(gh api *--hostname*)` to
+`Bash(gh api *hostname*)`, because a shell glob (`[-]-hostname`) reached another host past the narrower
+one (PR #684 lens, K1c, measured on Claude Code 2.1.352).
+
 "Asked" is the harness's own decision for a command no rule allows. On Codex, "no rule" leaves the
 command to the sandbox and the approval policy of the profile in use.
 

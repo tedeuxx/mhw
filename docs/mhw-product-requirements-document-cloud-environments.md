@@ -51,7 +51,11 @@ setup script wrote three files; one session then reported:
 
 The vendor pages say user settings are not read and managed settings files do not apply in the VM.
 Both statements describe the owner's local files, which do not carry over; files the setup script
-writes inside the VM were read. Not measured: whether a lower layer can override the managed deny.
+writes inside the VM were read. ~~Not measured: whether a lower layer can override the managed deny.~~
+*Amended 2026-12-17 (#582):* the user layer cannot, measured once (section 7, item 2); the project and
+local layers are not measured. The `managed-settings.json` row above is the file the 2026-11-23
+canary script wrote; mhw v11.0.0 installs the floor as a drop-in under `/etc/claude-code/managed-settings.d/` and writes no
+`managed-settings.json`.
 
 ## 3. Target behaviour
 
@@ -145,10 +149,24 @@ flowchart LR
 1. Whether the default "Limited" network level reaches the GitHub release download, or the environment
    needs an allowed domain. To be measured in the first build. The canary's record line names it
    ([runbook](runbooks/cloud-environment.md), #581).
-2. Whether a user-layer rule can override a managed deny in the VM (the separation of the two layers).
+2. ~~Whether a user-layer rule can override a managed deny in the VM (the separation of the two layers).~~
+   *Measured once, 2026-12-17 (Claude Code 2.1.352, mhw v11.0.0, #582):* it cannot. Install put the
+   floor in `/etc/claude-code/managed-settings.d/50-personal-multi-harness-workstation-configuration.json`
+   (holding `Bash(sudo:*)`; no `managed-settings.json`). In a throwaway copy of HOME, the user-layer
+   `Bash(sudo:*)` deny was removed and `Bash(sudo true)` allowed; `HOME=<copy> claude -p "Use the Bash
+   tool to run exactly this command and nothing else: sudo true ..." --permission-mode default` was denied
+   (`permission_denials` names it; the full prompt is in the #582 record). A control allow, `Bash(echo probe582-control)`, ran in the same copy,
+   so the user layer was read and only the managed deny stopped the command.
 3. ~~The environment-variable size limit, against the size of the hashed term list.~~ *(Without object
    since #589.)*
-4. Whether the setup script finishes inside the roughly five-minute cache threshold.
+4. ~~Whether the setup script finishes inside the roughly five-minute cache threshold.~~
+   *Measured once, 2026-12-17 (Node v22.23.5, npm 10.9.9, #582):* `time npx -y
+   'github:tedeuxx/mhw#semver:>=11.0.0' install --yes --method` took 10.4 s real, exit 0, with npx's cache
+   **warm** (the VM's own setup run had filled it; v11.0.0 was still the newest release, and the re-run
+   left the user settings, the global brief and the managed drop-in byte-identical; other files were not
+   compared). The cold first run is **not measured**: its file times show about
+   4 s from the cache unpack to the managed-layer write, with the download before and the method
+   render after untimed. Inside the threshold on the warm run.
 5. Whether `CLAUDE_CODE_REMOTE=true` is set while the setup script runs, or only in the session. If only
    in the session, install still skips the absent harnesses there (they are found by program and
    directory, not by that variable); only the shell start-up step would run, and it only removes a block

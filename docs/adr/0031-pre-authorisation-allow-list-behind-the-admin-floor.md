@@ -282,6 +282,11 @@ endpoint). The installed package's `Edit` deny stays. The decision and its resid
 [ADR-0048](0048-the-baseline-renders-the-gh-api-rules.md). Evidence level: *written and tested*; not
 installed on the reference machine.
 
+*Amended 2026-12-17 ([ADR-0070](0070-agents-may-make-the-tracker-acts-through-gh-api.md), #682):* the
+rule set also allows the `issues` and `pulls` endpoints, so the narrow tier pre-authorises those writes
+too (closing, reopening and commenting on Issues, opening and editing pull requests), and denies their
+merge, review and DELETE sub-paths. Evidence level: *written and tested*; not installed.
+
 ## Links
 
 

@@ -411,5 +411,22 @@
     "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/session/launcher\\.js$",
     "whenBaseLacks": "test/session/kiro-login-probe.js",
     "why": "#623: the session launcher records Kiro CLI's container state, supported as the owner measured it, and refuses Kiro CLI in container mode for any other recorded state, so the installed launcher differs in content; compared by kind and mode only until the base holds the probe that measures it. test/session/launcher.test.js holds the behaviour."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/session/(launcher\\.js|pre-push\\.js)$",
+    "whenBaseLacks": "test/session/helpers/container-runtime.js",
+    "why": "#621: the session launcher rewrites the managed layer's hook commands to the image's node and /opt/mhw/hook-bin and mounts the hook scripts there, and the pre-push adapter's comment says so, so the two installed files differ in content; compared by kind and mode only until the base holds test/session/helpers/container-runtime.js. test/session/firewall.test.js and test/session/firewall-container.test.js hold the behaviour; the helper is only the key that lifts this entry."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.claude/settings\\.json$|^\\.codex/rules/workstation-allow-list\\.rules$|^\\.kiro/agents/workstation\\.json$",
+    "whenBaseLacksLine": [
+      "global/gh-api.conf",
+      "deny-subpath pulls/*/merge"
+    ],
+    "why": "#682 (ADR-0070, the owner's «Liberar só atos de tracker»): global/gh-api.conf allows the issues and pulls endpoints and denies their merge, review and DELETE sub-paths, so the settings gain the allows and the sub-path denies, the Codex allow-list rules a comment naming the gap, and the Kiro agent the narrower tracker patterns. Compared by kind and mode only in the live arm while the base's gh-api.conf lacks the deny-subpath line; test/render/gh-api.test.js holds every rule, each row mutation-checked."
   }
 ]

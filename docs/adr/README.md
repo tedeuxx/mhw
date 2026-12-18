@@ -108,6 +108,13 @@ Each is raised one at a time, when a slice reaches it.
    which since #551 offers the roll-back; no `mhw recover`, on his ruling) are the agents', for his
    ratification. Its 2026-12-06 amendment (#551) adds the roll-back inside `mhw install`; the placement is his,
    and the rest of the amendment is the agents' (what is left, never on `--yes`, uninstall supersedes).
+16. ~~**Ratify [ADR-0070](0070-agents-may-make-the-tracker-acts-through-gh-api.md)**
+   ([#682](https://github.com/tedeuxx/mhw/issues/682)): agents may close and reopen Issues, comment, open pull
+   requests and edit their bodies through `gh api` spelled endpoint first; the merge and review endpoints and
+   DELETE on them are refused; merging, into `rc/next` too, stays his. The choice of tracker acts only is his
+   (2026-12-17); the endpoints, the sub-path denies and the reading that `rc/next` merges stay his are the
+   agents', for his ratification.~~
+   *Ratified on 2026-12-17 ([«ratifiquei»](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7824549617)).*
 
 ## Index
 
@@ -183,4 +190,5 @@ Each is raised one at a time, when a slice reaches it.
 | [0067](0067-container-session-mode-install-time-default-and-runtime-adapters.md) | Container session mode, an install-time default, one runtime-neutral definition and per-runtime adapters | proposed |
 | [0068](0068-a-local-pass-marker-at-the-head-is-a-review-precondition.md) | A local-pass marker at the head is a review precondition, from a native-architecture container and the host | proposed |
 | [0069](0069-firewall-layers-in-the-container-read-only-mount-and-a-copy-at-each-start.md) | The firewall layers in the container, a read-only host mount and a copy at each start | proposed |
+| [0070](0070-agents-may-make-the-tracker-acts-through-gh-api.md) | Agents may make the tracker acts through `gh api`; merges stay the owner's | accepted |
 <!-- adr-index:end -->

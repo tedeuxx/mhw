@@ -10,7 +10,8 @@
 //
 // --gh-api=FILE (step only; mhw install-user passes global/gh-api.conf whenever it is there) also renders
 // the baseline's gh api rule set (read by src/render/gh-api.js, Issue #593, ADR-0048) into every tier, and retires
-// the hand-kept deny it names ("Bash(gh api:*)") from settings.json with a backup. The milestones allow names
+// the hand-kept deny it names ("Bash(gh api:*)") from settings.json with a backup. The endpoint allows
+// (milestones; issues and pulls since ADR-0070) name
 // only the repositories listed in <overlay>/gh-api.conf ("allow-repo <owner>/<repo>"); with none listed it is
 // not rendered (PR #618 finding P1). Without --gh-api neither
 // happens; a FILE that is missing or holds an invalid entry refuses the step (exit 2) before anything is
@@ -765,7 +766,8 @@ function ghSource(ctx) {
   const { spec, errors } = ghApi.parseSpec(text);
   // The repositories the endpoint allow names are the owner's values: <overlay>/gh-api.conf, "allow-repo
   // <owner>/<repo>" lines only (PR #618 finding P1). No overlay, or no such file, names none, and the
-  // allow is then not rendered: a milestone call is asked like any other write.
+  // allow is then not rendered: a milestone, Issue or pull-request call is asked like any other write
+  // (the sub-path denies of ADR-0070 are rendered anyway).
   const ov = ctx.opts['--overlay'] || '';
   const ovFile = ov ? ov + '/gh-api.conf' : '';
   if (ovFile && isFile(ovFile)) {
@@ -824,7 +826,7 @@ function retireGhApiStep(ctx) {
   }
   if (lexists(backup)) {
     ctx.err('REFUSE  ' + settings + ': ' + rule + ' left in permissions.deny, because ' + backup
-      + ' already exists and is never overwritten; move it aside and re-run the installer. Until then the milestone allow has no effect\n');
+      + ' already exists and is never overwritten; move it aside and re-run the installer. Until then the endpoint allows have no effect\n');
     raise(ctx, 1);
     return true;
   }
@@ -954,7 +956,8 @@ export function codexRules(p, tier, stamp, gh = ghApi.NONE) {
     + '# they run inside the workspace-write sandbox of the "' + ALLOW_PROFILE + '" profile without one.\n'
     + words(p, tier, ['cmd']).map((w) => prefixRule(w, 'allow')).join('')
     + words(p, tier, ['deny']).map((w) => prefixRule(w, 'forbidden')).join('')
-    + (gh.codexForbidden.length ? '# The gh api rule set (ADR-0048): the method-first write spellings. No milestone allow: a token is exact.\n'
+    + (gh.codexForbidden.length ? '# The gh api rule set (ADR-0048, ADR-0070): the method-first write spellings. No endpoint allow and no\n'
+      + '# merge, review or DELETE sub-path rule: a token is exact, so those calls spelled endpoint first are asked.\n'
       + gh.codexForbidden.map((w) => prefixRule(w, 'forbidden')).join('') : '');
 }
 
@@ -971,7 +974,8 @@ export function codexProfile(tier, stamp) {
  * reaches only the IDE and CLI V3, ADR-0036). One file, both engines: the 2.0 fields (allowedTools,
  * toolsSettings) are what CLI 2.x reads; "permissions" is the V3 form, with an exclude list carrying the
  * 2.x pattern's refused characters, newline and CR included (PR #153 QA advisory A1).
- * With gh, the gh api rule set's milestone family is allowed too (ADR-0048).
+ * With gh, the gh api rule set's endpoint families are allowed too (ADR-0048; issues and pulls in the narrower
+ * form of ADR-0070, which keeps a merge, a review and a DELETE out of every allow, since this agent has no deny).
  * @param {Parsed} p @param {string} stamp @param {GhRules} [gh]
  */
 export function kiroAgent(p, stamp, gh = ghApi.NONE) {
@@ -1077,7 +1081,7 @@ export function uninstall(ctx) {
       ctx.out('UNMERGED ' + settings + ' (the allow rules and permission mode this installer added)\n');
     }
   }
-  // After the unmerge: the milestone allow has left, so the owner's broad deny comes back beside nothing of ours.
+  // After the unmerge: the endpoint allows have left, so the owner's broad deny comes back beside nothing of ours.
   restoreGhApi(ctx);
 }
 

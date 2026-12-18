@@ -21,21 +21,14 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { main, firewall, sessionArgs, stageDir, stageManaged, unstage, IMAGE, LOGIN_VOLUMES, LOGIN_TARGETS, WORK, CLAUDE_JSON } from '../../src/session/launcher.js';
 import { adapterFor } from '../../src/session/runtime.js';
+import { RUNTIME, SKIP, rt } from './helpers/container-runtime.js';
 import { PATTERN_FILES } from '../../src/commands/install-user.js';
 
-const RUNTIME = process.env.MHW_CONTAINER_TEST || '';
-const SKIP = !RUNTIME ? 'set MHW_CONTAINER_TEST=podman or docker to run it against a built session image' : false;
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const HERE = path.join(ROOT, 'src', 'session');
 const DATA = 'data/personal-multi-harness-workstation-configuration';
 const cleanups = /** @type {Array<() => void>} */ ([]);
 after(() => cleanups.reverse().forEach((c) => c()));
-
-/** The runtime, with stdin closed and a timeout. @param {string[]} args */
-function rt(args) {
-  const r = spawnSync(RUNTIME, args, { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', timeout: 180000 });
-  return { code: r.status ?? 1, out: String(r.stdout || ''), err: String(r.stderr || '') + (r.error ? String(r.error) : '') };
-}
 
 /** git on the host, in a directory, with no global or system configuration. @param {string} dir @param {string[]} args */
 function git(dir, args) {
