@@ -118,8 +118,8 @@ Each is raised one at a time, when a slice reaches it.
 17. **Ratify [ADR-0071](0071-a-cloud-session-proposes-its-own-setup-script-at-the-latest-release.md)**
    ([#680](https://github.com/tedeuxx/mhw/issues/680)): `mhw status` names the latest release and the fix; a cloud
    session behind it, or with no mhw, proposes the environment's setup script at that release, and he approves
-   each change. Outside this repository the no-mhw case is covered only once he adds the instruction to his
-   claude.ai account preferences (an owner action).
+   each change. Outside this repository the no-mhw case is covered only once that repository's root brief or his
+   claude.ai account preferences carry the instruction.
 
 ## Index
 

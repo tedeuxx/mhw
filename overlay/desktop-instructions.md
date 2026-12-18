@@ -189,8 +189,11 @@ Freshness (#680): the workstation item names the latest published release. When 
 the fix is the environment's setup script, because a running session cannot be updated in place and
 the next one reuses the cached setup until the script changes: read the environment with the
 harness's environment tool, then propose the new script through its update tool, whose approval
-prompt is the owner's decision. A cloud session with no mhw at all (no `mhw` on PATH and no
-`managed-by` line) gets the same proposal: the latest release as the setup script's floor.
+prompt is the owner's decision. Skip the proposal when the environment's setup script already names
+that release, or a later one, as its floor: the change is made, and this session, started before it,
+stays behind until the next one; say that once. A cloud session with no mhw at all (no `mhw` on PATH
+and no `managed-by` line at the top of the user brief file) gets the same proposal: the latest release
+as the setup script's floor.
 Do not repeat the summary on resume or compaction. This is an instruction, not a check: no hook
 produces it, and whether a model follows it is not measured.
 

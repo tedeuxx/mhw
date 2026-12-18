@@ -74,11 +74,20 @@ Option 1.
 - The global brief's session-start summary section tells the session to propose that fix in its first
   reply, as one action, through the environment tools in a Claude Code cloud session.
 - **The no-mhw case.** Where mhw is absent no user brief is loaded, so the instruction must come from a
-  carrier loaded without mhw. In this repository it is the root `AGENTS.md`, which tells a session here
-  to run `./mhw status --summary` from the checkout and propose its fix. In any other repository the
-  only such carrier is the owner's account-level preferences on claude.ai, which this repository does
-  not render: that is an owner action, and until he takes it a cloud session elsewhere with no mhw has
-  nothing that tells it to propose the setup script. That residual is declared here, not hidden.
+  carrier loaded without mhw. Two exist:
+  - a repository's own root brief: in this repository the root `AGENTS.md` tells a session here to run
+    `./mhw status --summary` from the checkout and propose its fix; another repository is covered only
+    if its own root brief says the same, which this record does not require;
+  - the owner's account-level preferences on claude.ai, which reach a Claude Code cloud session
+    (*observed* once: the 2026-12-18 session's context carried them). This repository renders
+    `overlay/desktop-instructions.md` for the desktop surfaces, and since this change it holds the
+    Freshness paragraph; whether and how the owner pastes it into his account preferences is his act.
+    The no-mhw trigger reads the `managed-by` line of the user brief *file*, so the comment at the top of
+    that rendering, pasted whole, does not suppress it.
+  Until one of them is in place, a cloud session in another repository with no mhw has nothing that tells
+  it to propose the setup script. That residual is declared here, not hidden.
+- **No repeat proposal.** A session skips the proposal when the environment's script already names the
+  latest release as its floor: the change is made, and the running session stays behind until the next.
 - Codex and Kiro clouds come after the Claude family (the owner's order on #680); their mechanisms
   differ (Codex has a maintenance script that runs on a cached resume, *documented*) and are not
   decided here.
@@ -91,8 +100,8 @@ Option 1.
 - Bad: one approval per release, and the session that finds the gap stays on the old release.
 - Bad: the latest-release read needs `gh` signed in; elsewhere it says `not read (gh not found)` or
   similar, and no fix is proposed.
-- Bad: outside this repository, a cloud session with no mhw is covered only once the owner adds the
-  instruction to his account-level preferences.
+- Bad: outside this repository, a cloud session with no mhw is covered only once that repository's root
+  brief or the owner's account-level preferences carry the instruction.
 - Evidence: the status reader and its rendering are *written and tested*; the brief paragraph is
   *written*; whether a session follows it, and whether a fresh container after the script change
   starts on the new release, are *not measured* by this record (the 2026-12-18 session on the changed
