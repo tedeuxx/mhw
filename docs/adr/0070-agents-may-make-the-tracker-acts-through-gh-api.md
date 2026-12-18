@@ -131,7 +131,10 @@ Chosen: option 1.
   2.1.352 with no prompt, and gh received the real path (measured with a stub gh; no forge call). No text
   deny converges (`[m]erge`, `m?rge`, `*erge`). So the merge and review denies hold against the plain
   spelling, not against a deliberate two-step evasion (write a file, then glob), like the rest of the floor
-  ("a prefix floor, not a wall", ADR-0016). The test pins both as `RESIDUAL` rows.
+  ("a prefix floor, not a wall", ADR-0016). In general: any word bash expands from a glob, the path
+  included, gets past a text deny of this rule set: the merge and review sub-paths (`merg?`, `[m]erge`,
+  `review?`) and the `..` bound (`.?`, where bash's `globskipdots`, on by default since 5.2, may stop it;
+  not measured). The test pins each as a `RESIDUAL` row.
 - **The implicit-write gap is narrowed, not closed.** After this change, the writes an agent can make
   without a prompt are the ones the owner chose. A write spelled endpoint first to any other endpoint
   (labels, milestones aside, settings, hooks, releases spelled through the API) stays asked, as ADR-0048
