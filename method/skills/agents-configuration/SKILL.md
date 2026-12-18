@@ -719,7 +719,7 @@ spellings on Claude Code and Codex; Codex has no milestone allow. Its residuals 
 **Since mhw#682 (ADR-0070 of mhw)** the same set also allows the `issues` and `pulls` endpoints, spelled
 endpoint first, per named repository, and denies on Claude Code, for every repository, the merge and
 review endpoints and any issues or pulls call carrying `DELETE`: merging stays the owner's. Kiro renders
-a narrower allow (V3: only an option-free read), and Codex none.
+a narrower allow (CLI 2.x only; V3 none), and Codex none.
 
 **One measurement that could make the route unnecessary is still NOT taken, and one obstacle to taking
 it is gone:** whether `gh issue edit --milestone "<new title>"` *creates* a missing milestone. `--help`

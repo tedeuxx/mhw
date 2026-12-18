@@ -16,7 +16,8 @@
 //                "*" after them admits any text, so the allow alone also admitted "--hostname <host>" (the
 //                request and any -F @<file> body go to that host) and a "milestones/../.." traversal
 //                (measured on Claude Code 2.1.337 by the agents-lead lens of PR #618). Two denies bound it,
-//                rendered only beside an allow: "Bash(gh api *--hostname*)" and "Bash(gh api *..*)". With
+//                rendered only beside an allow: "Bash(gh api *hostname*)" (since PR #684, K1c; it read
+//                "*--hostname*" until a glob "[-]-hostname" ran past it) and "Bash(gh api *..*)". With
 //                no repository named, no allow is rendered: a milestone call is then asked like any other write.
 //                deny the method-first write spellings. A deny beats an allow, so a milestone write spelled
 //                method-first ("gh api -X PATCH repos/o/r/milestones/3") is denied: the skills spell the
@@ -67,11 +68,16 @@
 //                         "-X GET|POST|PATCH", "-XGET|POST|PATCH", "--method GET|POST|PATCH" and
 //                         "--method=GET|POST|PATCH", no other "-X" or "--m…" token, no short-option token
 //                         holding an X or an H (so neither "-iXDELETE" nor a "-H" method override), no
-//                         "--h…" token and no "..". Every other issues or pulls path is asked.
-//                V3       the same three match globs as milestones, and an exclude list that refuses the
-//                         four sub-path globs and ANY "-" after the issues or pulls path: a V3 glob cannot
-//                         separate PATCH from "-X dElEtE", so V3 admits only an option-free call, a GET.
-//                         Closing, commenting and editing are asked on V3.
+//                         "--h…" token and no "..", and every token is built from a positive character
+//                         class (below), so no quote, backslash, whitespace but the space, control or
+//                         glob character reaches gh rewritten by bash. Every other issues or pulls path
+//                         is asked.
+//                V3       no tracker allow at all (PR #684 lens, K1c): a V3 match's "*" admits any text,
+//                         a glob such as "*XDELETE" that bash expands into a flag included, and no exclude
+//                         can name a literal "*". Every issues and pulls call is asked on V3.
+//   RESIDUAL     a flag that bash expands from a glob ("[-]XPUT", "--host*") is not caught by any text
+//                deny: Claude Code allows it beside the issues, pulls and milestones allows, and the V3
+//                milestones match admits it too. The test names both as rows.
 // node: modules only.
 
 /** The write methods the source may deny. */
@@ -148,50 +154,69 @@ export function parseSpec(text, origin = 'baseline') {
 }
 
 /** The globs that bound the milestones allow: another host, and a path traversal. */
-export const BOUNDS = ['gh api *--hostname*', 'gh api *..*'];
+// "*hostname*" rather than "*--hostname*" since PR #684 (lens, K1c): "[-]-hostname" is "--hostname" once
+// bash expands it against a file of that name, and holds no "--hostname" text. A flag that bash expands
+// from a glob holding none of the word ("--host*") is not caught by any text deny: a residual (ADR-0070).
+export const BOUNDS = ['gh api *hostname*', 'gh api *..*'];
 
 // The Kiro CLI 2.x tail after the milestones path, with no look-around (the engine Kiro uses is not
-// assumed to have it): space-separated tokens of the characters the other patterns admit, none holding
-// "..", and none starting "--h" (so "--hostname" and "--hostname=<host>" are not admitted; "--help" and
-// "--header" are not either, and the skills use neither). No quote and no backslash either (PR #684,
-// agents-lead lens, K1): bash removes them before gh reads its argv, so '"-XDELETE"', "''-XDELETE",
-// '\-XDELETE', '"--method=DELETE"' and '"--hostname" host' reach gh as the flags a token check refuses,
-// while the raw string shows a token that does not start with "-". The tail refuses ', " and \ anywhere,
-// which holds against the raw command string (the test's model); whether Kiro matches that string or its
-// own word-split argv is not measured, and nothing is claimed for the latter. This bounds the milestones tail and the tracker tail alike.
-// The plain space is the tail's only whitespace (PR #684 lens, K1b): bash also splits words on TAB, so
-// "-f a=b<TAB>-XDELETE" was one token to the pattern and two to gh. Every control character (\x00-\x1f,
-// TAB, newline, CR, VT and FF among them, and \x7f) is refused, and so is every other Unicode whitespace,
-// which bash does not split on but which a refusal costs nothing to keep out. The \xHH and \uHHHH forms are
-// read alike by JavaScript and the Rust regex syntax; which engine Kiro runs the pattern with is not measured.
-const M = ' ;&|<>$`(){}\\x00-\\x1f\\x7f\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff\'"\\\\';
-const B = '[^' + M + '.]';
-const NODOTS = B + '*(?:\\.' + B + '+)*\\.?';
+// assumed to have it): space-separated tokens, none holding "..", and none starting "--h" (so
+// "--hostname" and "--hostname=<host>" are not admitted; "--help" and "--header" are not either, and the
+// skills use neither).
+//
+// A tail token is built from a POSITIVE character class, letters, digits and _ @ = , : / + % . - and
+// nothing else (PR #684, agents-lead lens, K1c, which ends the K1 series by construction). Each earlier
+// refused-character list let a shell rewrite through: quotes and backslashes, which bash removes (K1);
+// TAB and the other whitespace bash splits on (K1b); and the glob characters * ? [, which bash expands
+// into a flag when a file of that name exists in the working directory ("[-]XDELETE", "?XDELETE",
+// "*XDELETE", "[-]-hostname"; K1c, measured by the lens on the Kiro 2.x regex with bash). None of those
+// is in the class, nor any other shell metacharacter, control character or non-ASCII character, so the
+// plain space is the only separator. The price is that a value holding any other character
+// ("reviewers[]=u", "q=a b" quoted, "@~/f") is asked. What is shown is that the pattern refuses those
+// strings as raw text (the test's model); whether Kiro matches the raw command string or its own
+// word-split argv, and with which regular expression engine, is not measured.
+/** The tail's characters, in code-point order, "." aside: letters, digits, _ @ = , : / + % and -. */
+const TAIL_CHARS = [...'%+,-/0123456789:=@ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz'];
+/**
+ * The tail class without "." and without the characters of x, as a bracket expression of ranges, "-"
+ * last so it is literal; no character in it needs an escape. @param {string} x
+ */
+const cls = (x) => {
+  const cs = TAIL_CHARS.filter((c) => !x.includes(c) && c !== '-');
+  let out = '';
+  for (let i = 0; i < cs.length;) {
+    let j = i;
+    while (j + 1 < cs.length && cs[j + 1].charCodeAt(0) === cs[j].charCodeAt(0) + 1) j++;
+    out += j - i >= 2 ? cs[i] + '-' + cs[j] : cs.slice(i, j + 1).join('');
+    i = j + 1;
+  }
+  return '[' + out + (x.includes('-') ? '' : '-') + ']';
+};
+/** A run of tail characters holding no ".." and none of the characters of x. @param {string} x */
+const noDots = (x) => cls(x) + '*(?:\\.' + cls(x) + '+)*\\.?';
+const B = cls('');
+const NODOTS = noDots('');
 const REST = '(?:' + B + NODOTS + ')?';
-const TOKEN = '(?:[^' + M + '.-]' + NODOTS + '|\\.' + REST + '|-(?:[^' + M + '.-]' + NODOTS + '|\\.' + REST + ')?'
-  + '|--(?:[^' + M + '.h-]' + NODOTS + '|\\.' + REST + ')?)';
+const TOKEN = '(?:' + cls('-') + NODOTS + '|\\.' + REST + '|-(?:' + cls('-') + NODOTS + '|\\.' + REST + ')?'
+  + '|--(?:' + cls('h-') + NODOTS + '|\\.' + REST + ')?)';
 const KIRO_TAIL = '(?: +' + TOKEN + ')* *';
 
 // The Kiro CLI 2.x tail after an issues or pulls path (ADR-0070). The agent carries no deny, so this tail
 // is what keeps a DELETE out: a method is admitted only as an exact upper-case pair naming GET, POST or
 // PATCH; a lone "-X", "--method" or any other "--m…" token is not admitted, so no other method (another
 // case included) can be named; a short-option token may hold no X and no H, so neither a combined group
-// ("-iXDELETE") nor a "-H" method-override header is admitted. The value tokens and the "..", "--h…"
-// bounds are the milestones tail's.
-/** A run of tail characters holding no ".." and none of the extra characters x. @param {string} x */
-const noDots = (x) => '[^' + M + '.' + x + ']*(?:\\.[^' + M + '.' + x + ']+)*\\.?';
+// ("-iXDELETE") nor a "-H" method-override header is admitted. The value tokens, the positive class and
+// the "..", "--h…" bounds are the milestones tail's.
 const PAIR = '(?:-X ?|--method[ =])(?:GET|POST|PATCH)';
-const SHORT = '-(?:[^' + M + '.XH-]' + noDots('XH') + '|\\.(?:[^' + M + '.XH]' + noDots('XH') + ')?)?';
-const TRACKER_TOKEN = '(?:' + PAIR + '|[^' + M + '.-]' + NODOTS + '|\\.' + REST + '|' + SHORT
-  + '|--(?:[^' + M + '.hm-]' + NODOTS + '|\\.' + REST + ')?)';
+const SHORT = '-(?:' + cls('XH-') + noDots('XH') + '|\\.(?:' + cls('XH') + noDots('XH') + ')?)?';
+const TRACKER_TOKEN = '(?:' + PAIR + '|' + cls('-') + NODOTS + '|\\.' + REST + '|' + SHORT
+  + '|--(?:' + cls('hm-') + NODOTS + '|\\.' + REST + ')?)';
 const TRACKER_TAIL = '(?: +' + TRACKER_TOKEN + ')* *';
 /** The 2.x paths per tracker endpoint: only the acts ADR-0070 names, so no merge or review path matches. */
 const TRACKER_PATH = /** @type {Record<string, string>} */ ({
   issues: '(/[0-9]+(/comments)?|/comments/[0-9]+)?',
   pulls: '(/[0-9]+)?',
 });
-/** The V3 exclude that keeps a tracker call option-free there (see the header). @param {string} e */
-const optionFree = (e) => 'gh api repos/*/' + e + '*-*';
 
 /**
  * The per-harness rules of a source.
@@ -208,9 +233,13 @@ export function rules(spec) {
   // to every gh api call wherever an allow is rendered, so they hold whatever the allow's tail admits.
   const bounds = paths.length ? BOUNDS : [];
   // The irreversible sub-paths (ADR-0070), for any repository: Claude Code denies them always, since a
-  // merge stays the owner's whether or not an allow is rendered; Kiro V3 excludes them beside an allow.
+  // merge stays the owner's whether or not an allow is rendered. Kiro needs none: no Kiro allow reaches
+  // those sub-paths (the 2.x paths do not name them, and V3 renders no tracker allow).
   const subGlobs = spec.subpaths.map((v) => 'gh api repos/*/' + v + '*');
-  const trackers = spec.repos.length ? spec.endpoints.filter((e) => TRACKER.includes(e)) : [];
+  // Kiro V3 renders the milestones only (PR #684 lens, K1c): a V3 glob's "*" admits any text, so it also
+  // admits "*XDELETE", which bash expands to "-XDELETE" when such a file exists, and no exclude can name a
+  // literal "*". Every V3 tracker call is therefore asked.
+  const v3paths = spec.endpoints.filter((e) => !TRACKER.includes(e)).flatMap((x) => spec.repos.map((r) => 'repos/' + r + '/' + x));
   /** The 2.x pattern of one endpoint of one repository. @param {string} e @param {string} r */
   const kiro2 = (e, r) => '^gh api ' + reLiteral('repos/' + r + '/' + e)
     + (TRACKER.includes(e) ? TRACKER_PATH[e] + TRACKER_TAIL : '(/[0-9]+)?' + KIRO_TAIL) + '$';
@@ -220,8 +249,8 @@ export function rules(spec) {
     claudeDeny: [...writePrefixes.map((w) => 'Bash(' + w + ':*)'), ...subGlobs.map((g) => 'Bash(' + g + ')'), ...bounds.map((b) => 'Bash(' + b + ')')],
     codexForbidden: writePrefixes,
     kiroAllowed: spec.endpoints.flatMap((e) => spec.repos.map((r) => kiro2(e, r))),
-    kiroMatch: paths.flatMap((p) => ['gh api ' + p, 'gh api ' + p + ' *', 'gh api ' + p + '/*']),
-    kiroExclude: [...bounds, ...(paths.length ? subGlobs : []), ...trackers.map(optionFree)],
+    kiroMatch: v3paths.flatMap((p) => ['gh api ' + p, 'gh api ' + p + ' *', 'gh api ' + p + '/*']),
+    kiroExclude: bounds,
     retire: spec.retire,
   };
 }
