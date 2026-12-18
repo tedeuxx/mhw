@@ -189,6 +189,10 @@ const TABLE = [
   // allows these; on Kiro V3 the milestone glob admits the second.
   ['RESIDUAL a bracket-glob PUT on an Issue: allowed on Claude Code, asked on Kiro', 'gh api ' + IS + '/5 [-]XPUT', 'allow', 'none', 'ask', 'ask'],
   ['RESIDUAL a glob that expands to --hostname without the word: allowed on Claude Code and Kiro V3', 'gh api ' + MS + '/3 --host* evil.example', 'allow', 'none', 'ask', 'allow'],
+  // K1d (PR #684 lens, measured on Claude Code 2.1.352): a glob in the PATH drops the word the merge and
+  // review denies read; bash makes it merge or reviews when such a file exists. Declared, owner's ruling.
+  ['RESIDUAL a ?-glob merge path: allowed on Claude Code, asked on Kiro', 'gh api ' + PL + '/1/merg? -X PUT', 'allow', 'none', 'ask', 'ask'],
+  ['RESIDUAL a ?-glob review path: allowed on Claude Code, asked on Kiro', 'gh api ' + PL + '/1/review? -f event=APPROVE', 'allow', 'none', 'ask', 'ask'],
   // ADR-0070's residuals on Claude Code (not measured whether gh and the forge make these a delete or a
   // merge): the allow admits them and no deny names them. Kiro asks; Codex has no rule.
   ['RESIDUAL a method in another case: allowed on Claude Code, asked on Kiro', 'gh api ' + IS + '/comments/9 -X delete', 'allow', 'none', 'ask', 'ask'],

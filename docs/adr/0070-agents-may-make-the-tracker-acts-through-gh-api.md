@@ -125,6 +125,13 @@ Chosen: option 1.
   prompt), which catches a glob that keeps the word, and the DELETE denies read the word too; a glob that
   drops the word (`[-]XPUT` on an allowed endpoint, `--host*`) is allowed on Claude Code, and `--host*`
   on a milestone by the Kiro V3 match. The test pins both as `RESIDUAL` rows.
+  *Amended 2026-12-18 (PR #684 lens, K1d; the owner's ruling «Declarar residual»):* the same holds for a
+  glob in the **path**. With files named `merge` or `reviews` in the working directory, `gh api
+  repos/o/r/pulls/1/merg? -X PUT` and `gh api repos/o/r/pulls/1/review? -f event=APPROVE` ran on Claude Code
+  2.1.352 with no prompt, and gh received the real path (measured with a stub gh; no forge call). No text
+  deny converges (`[m]erge`, `m?rge`, `*erge`). So the merge and review denies hold against the plain
+  spelling, not against a deliberate two-step evasion (write a file, then glob), like the rest of the floor
+  ("a prefix floor, not a wall", ADR-0016). The test pins both as `RESIDUAL` rows.
 - **The implicit-write gap is narrowed, not closed.** After this change, the writes an agent can make
   without a prompt are the ones the owner chose. A write spelled endpoint first to any other endpoint
   (labels, milestones aside, settings, hooks, releases spelled through the API) stays asked, as ADR-0048
@@ -134,7 +141,9 @@ Chosen: option 1.
 
 - Good: an agent closes, reopens and comments on Issues, opens pull requests and edits their bodies,
   in a cloud session and on the workstation alike, without the owner as courier.
-- Good: a merge, a review approval and a delete through these endpoints are refused, not asked.
+- Good: ~~a merge, a review approval and a delete through these endpoints are refused, not asked.~~
+  *Amended 2026-12-18 (K1d):* a merge, a review approval and a delete through these endpoints, in their
+  plain spelling, are refused, not asked; a deliberate glob evasion is not (see the residuals above).
 - Bad: other endpoint-first writes stay asked, not refused; a careless approval still goes through.
 - Bad: Codex gets neither the allows nor the sub-path denies (its rules match exact tokens); there, every
   endpoint-first write stays asked.
