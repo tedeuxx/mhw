@@ -716,6 +716,10 @@ workstation's `gh api` rule set renders, in every tier, ~~`Bash(gh api repos/*/m
 overlay names and none when it names none (mhw PR #618), on Claude Code and an anchored milestone pattern
 on Kiro, and denies the method-first write
 spellings on Claude Code and Codex; Codex has no milestone allow. Its residuals are in ADR-0048 of mhw.
+**Since mhw#682 (ADR-0070 of mhw)** the same set also allows the `issues` and `pulls` endpoints, spelled
+endpoint first, per named repository, and denies on Claude Code, for every repository, the merge and
+review endpoints and any issues or pulls call carrying `DELETE`: merging stays the owner's. Kiro renders
+a narrower allow (V3: only an option-free read), and Codex none.
 
 **One measurement that could make the route unnecessary is still NOT taken, and one obstacle to taking
 it is gone:** whether `gh issue edit --milestone "<new title>"` *creates* a missing milestone. `--help`

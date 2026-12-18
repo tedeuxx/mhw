@@ -70,11 +70,31 @@ Chosen: option 1.
 - A new kind, `deny-subpath`, denies for every repository: `pulls/*/merge`, `pulls/*/reviews`, and
   `-X DELETE` and `--method DELETE` on `issues` and `pulls` spelled endpoint first. Claude Code
   `permissions.deny`; Kiro, where it can carry a deny; Codex, none (stated).
+  *Amended 2026-12-17, in the slice that implements this record:* the DELETE values are
+  `issues*DELETE` and `pulls*DELETE`, rendered `Bash(gh api repos/*/issues*DELETE*)` and
+  `Bash(gh api repos/*/pulls*DELETE*)`: they read `DELETE` anywhere after the endpoint, so the four
+  spellings gh accepts (`-X DELETE`, `-XDELETE`, `--method DELETE`, `--method=DELETE`), a quoted method, a
+  combined short group (`-iXDELETE`) and a method-override header are all refused; the price is that a
+  field value holding `DELETE` is refused too. The Claude Code denies are rendered whether or not the
+  overlay names a repository. ~~Kiro allowed patterns~~ ~~Kiro, where it can carry a deny~~ The Kiro agent
+  carries no deny, so Kiro renders less instead: the CLI 2.x patterns name only the paths of the tracker
+  acts (`issues[/<n>[/comments]]`, `issues/comments/<n>`, `pulls[/<n>]`) and admit a method only as an exact
+  upper-case pair naming GET, POST or PATCH, with no short-option token holding an X or an H; the V3 rule
+  excludes the four sub-path globs and any `-` after the issues or pulls path, so on V3 only an option-free
+  call (a read) is allowed and every tracker write is asked. A V3 glob cannot separate PATCH from a method
+  in another case, which is why V3 admits no option at all.
 - The method-first denies of ADR-0048 stay. The method skills write endpoint first.
 - **Merging stays the owner's, into `rc/next` as well as `main`.** A prefix rule cannot see a pull
   request's base, so `pulls/N/merge` cannot be allowed for `rc/next` alone. This conflicts with the
   delivery contract's "agents merge slices into `rc/next`": until the owner decides otherwise, that line is
   an instruction the floor prevents, and the agent hands the merge to him as one action line.
+- **Residuals of the rendered rules, not measured** (stated in `src/render/gh-api.js` and named as rows
+  of `test/render/gh-api.test.js`): on Claude Code a method in another case (`-X delete`), a merge path in
+  another case (`pulls/1/MERGE`) and a percent-encoded one (`pulls/1/%6derge`; ADR-0048 records that
+  `%2e%2e` passes the permission layer) are matched by the issues/pulls allow and by no deny; whether gh
+  and the forge turn them into a delete or a merge was not measured. A `-F body=@<file>` or `--input`
+  body publishes a readable local file into an Issue or a pull request of a named repository with no
+  prompt, as `-F description=@<file>` does for a milestone.
 - **The implicit-write gap is narrowed, not closed.** After this change, the writes an agent can make
   without a prompt are the ones the owner chose. A write spelled endpoint first to any other endpoint
   (labels, milestones aside, settings, hooks, releases spelled through the API) stays asked, as ADR-0048
@@ -88,6 +108,8 @@ Chosen: option 1.
 - Bad: other endpoint-first writes stay asked, not refused; a careless approval still goes through.
 - Bad: Codex gets neither the allows nor the sub-path denies (its rules match exact tokens); there, every
   endpoint-first write stays asked.
+- Bad (added with the implementation): Kiro V3 allows only the option-free tracker reads, and CLI 2.x
+  only the named paths with GET, POST and PATCH; every other tracker call is asked there.
 - Bad: the delivery contract and the floor disagree on `rc/next` merges until the owner rules on it.
 - Neutral: ADR-0048 is itself still proposed; ratifying this record ratifies its rule set as amended here.
 

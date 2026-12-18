@@ -5,8 +5,9 @@
 // whenever the file is beside the other sources). A tree without the file renders none of it, so the
 // recorded transcripts whose frozen inputs predate it (test/golden/S19, S25) still apply unchanged.
 //
-// The intent: a `gh api` read is not denied; a write is denied, except to the allowed endpoint, which is
-// pre-authorised. What a prefix rule can hold of that, per harness (ADR-0048, "What the rules hold"):
+// The intent: a `gh api` read is not denied; a write is denied, except to the allowed endpoints, which are
+// pre-authorised (milestones since ADR-0048; issues and pulls since ADR-0070, below). What a prefix rule
+// can hold of that for milestones, per harness (ADR-0048, "What the rules hold"):
 //
 //   Claude Code  allow "Bash(gh api repos/<owner>/<repo>/milestones*)", one per repository the overlay names
 //                (<overlay>/gh-api.conf, "allow-repo <owner>/<repo>"; PR #618 finding P1, the owner's route 2):
@@ -30,15 +31,61 @@
 //                the Kiro agent carries none, and the floor no longer lists gh api (permissions.yaml keeps
 //                what an earlier install appended; install never removes a Kiro floor rule).
 //
-// In every harness a write spelled endpoint-first to another endpoint ("gh api repos/o/r/issues -X POST",
+// In every harness a write spelled endpoint-first to another endpoint ("gh api repos/o/r/labels -X POST",
 // or with only -f/-F/--input, which switches gh to POST) matches no rule of ours and is ASKED: the
 // harness's own permission decision, which under Claude Code's auto mode is its classifier, not a person.
+//
+// The tracker endpoints (Issue #682, ADR-0070, the owner's "Liberar só atos de tracker"): "allow-endpoint
+// issues" and "allow-endpoint pulls" are rendered like milestones, per overlay repository, endpoint first,
+// so an agent closes, reopens and comments on Issues and opens and edits pull requests. Their irreversible
+// sub-paths are the "deny-subpath" kind, a closed set (SUBPATHS), for ANY repository:
+//
+//   Claude Code  deny "Bash(gh api repos/*/<value>*)": the merge endpoint, the review endpoint (an agent
+//                cannot approve), and any issues or pulls call whose text carries "DELETE". The last two
+//                read "DELETE" anywhere rather than the four method spellings ("-X DELETE", "-XDELETE",
+//                "--method DELETE", "--method=DELETE"), so a quoted method ('-X "DELETE"'), a combined short
+//                group ("-iXDELETE") and a method-override header are refused too; the price is that a
+//                literal "DELETE" in a field value is refused as well (the safe direction: the owner then
+//                acts by hand). A deny beats an allow, so these hold beside the allows. Rendered always,
+//                whether or not the overlay names a repository: merging stays the owner's everywhere. The
+//                "*" crossing "/" and spaces is the documented reading, measured for a mid-pattern deny on
+//                2.1.337 ("Bash(gh api *--hostname*)", PR #618 lens); these four rules are modelled, not
+//                measured in a session. NOT held (not measured, stated in ADR-0070): a method in another
+//                case ("-X delete"), a path in another case ("pulls/1/MERGE") and a percent-encoded path
+//                ("pulls/1/%6derge"; ADR-0048 measured that "%2e%2e" passes the permission layer) are
+//                matched by the issues/pulls allow and by no deny; whether gh and the forge turn them into
+//                a delete or a merge was not measured. A -F @<file> or --input body publishes a readable
+//                local file into an Issue or a pull request of a named repository with no prompt.
+//   Codex        nothing: no allow (a token is exact, the number varies) and no sub-path deny (a prefix_rule
+//                cannot reach past the endpoint token, and "DELETE" can stand anywhere after it). There an
+//                endpoint-first tracker call, a merge and a review included, is left to the sandbox and the
+//                approval policy: asked, never refused by a rule of ours. The method-first denies still hold.
+//   Kiro         the agent carries no deny, so an allow must never admit a merge, a review or a DELETE, and
+//                where a pattern cannot say that, less is rendered (asked is acceptable, allowed is not):
+//                CLI 2.x  issues(/<n>(/comments)?|/comments/<n>)? and pulls(/<n>)? only, so the merge and
+//                         review paths cannot match; the tail admits a method only as the exact pairs
+//                         "-X GET|POST|PATCH", "-XGET|POST|PATCH", "--method GET|POST|PATCH" and
+//                         "--method=GET|POST|PATCH", no other "-X" or "--m…" token, no short-option token
+//                         holding an X or an H (so neither "-iXDELETE" nor a "-H" method override), no
+//                         "--h…" token and no "..". Every other issues or pulls path is asked.
+//                V3       the same three match globs as milestones, and an exclude list that refuses the
+//                         four sub-path globs and ANY "-" after the issues or pulls path: a V3 glob cannot
+//                         separate PATCH from "-X dElEtE", so V3 admits only an option-free call, a GET.
+//                         Closing, commenting and editing are asked on V3.
 // node: modules only.
 
 /** The write methods the source may deny. */
 export const METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
 /** The endpoints the source may allow: a closed set, reviewed one by one. */
-export const ENDPOINTS = ['milestones'];
+export const ENDPOINTS = ['milestones', 'issues', 'pulls'];
+/**
+ * The sub-paths denied for every repository (ADR-0070): a closed set, each the glob that follows
+ * "gh api repos/*\/" and precedes a final "*". The merge and review endpoints, and DELETE (read anywhere in
+ * the text, see the header) on the two tracker endpoints.
+ */
+export const SUBPATHS = ['pulls/*/merge', 'pulls/*/reviews', 'issues*DELETE', 'pulls*DELETE'];
+/** The endpoints whose Kiro allow is the tracker form (see the header): issues and pulls. */
+const TRACKER = ['issues', 'pulls'];
 /** The source kinds an overlay file may hold: only the repositories, never a change to the rule set. */
 export const OVERLAY_KINDS = ['allow-repo'];
 /** The hand-kept denies the source may retire: a closed set. */
@@ -52,7 +99,7 @@ const REPO = /^(?!\.+\/)[A-Za-z0-9_.-]+\/(?!\.+$)[A-Za-z0-9_.-]+$/;
 const reLiteral = (s) => s.replace(/[.+?^${}()|[\]\\*]/g, '\\$&');
 
 /**
- * @typedef {{ methods: string[], endpoints: string[], retire: string[], repos: string[] }} Spec
+ * @typedef {{ methods: string[], endpoints: string[], subpaths: string[], retire: string[], repos: string[] }} Spec
  * @typedef {{ writePrefixes: string[], claudeAllow: string[], claudeDeny: string[], codexForbidden: string[],
  *   kiroAllowed: string[], kiroMatch: string[], kiroExclude: string[], retire: string[] }} Rules
  */
@@ -60,7 +107,8 @@ const reLiteral = (s) => s.replace(/[.+?^${}()|[\]\\*]/g, '\\$&');
 /**
  * The source, parsed; errors are the lines the step prints. One entry per line:
  *   deny-method <POST|PUT|PATCH|DELETE>   the method-first spellings of that write
- *   allow-endpoint milestones             the endpoint family repos/<owner>/<repo>/milestones[/<number>]
+ *   allow-endpoint <milestones|issues|pulls>  the endpoint family repos/<owner>/<repo>/<endpoint>[/...]
+ *   deny-subpath <one of SUBPATHS>        "gh api repos/<any>/<value>" and anything after, any repository (ADR-0070)
  *   retire-deny Bash(gh api:*)            a hand-kept Claude Code deny that install removes, with a backup
  *   allow-repo <owner>/<repo>             (the overlay's file only) a repository the endpoint allow names
  * The baseline file (global/gh-api.conf) may not name a repository: an owner's repositories are overlay
@@ -70,7 +118,7 @@ const reLiteral = (s) => s.replace(/[.+?^${}()|[\]\\*]/g, '\\$&');
  */
 export function parseSpec(text, origin = 'baseline') {
   /** @type {Spec} */
-  const spec = { methods: [], endpoints: [], retire: [], repos: [] };
+  const spec = { methods: [], endpoints: [], subpaths: [], retire: [], repos: [] };
   const errors = [];
   for (let line of text.split('\n')) {
     if (line.endsWith('\r')) line = line.slice(0, -1);
@@ -83,10 +131,11 @@ export function parseSpec(text, origin = 'baseline') {
     const slot = (origin === 'overlay') !== OVERLAY_KINDS.includes(key) ? null
       : key === 'deny-method' ? [(v) => METHODS.includes(v), spec.methods]
         : key === 'allow-endpoint' ? [(v) => ENDPOINTS.includes(v), spec.endpoints]
-          : key === 'retire-deny' ? [(v) => RETIRABLE.includes(v), spec.retire]
-            : key === 'allow-repo' ? [(v) => REPO.test(v), spec.repos] : null;
+          : key === 'deny-subpath' ? [(v) => SUBPATHS.includes(v), spec.subpaths]
+            : key === 'retire-deny' ? [(v) => RETIRABLE.includes(v), spec.retire]
+              : key === 'allow-repo' ? [(v) => REPO.test(v), spec.repos] : null;
     if (!slot || !slot[0](value) || slot[1].includes(value)) {
-      const known = ['deny-method', 'allow-endpoint', 'retire-deny', ...OVERLAY_KINDS].includes(key);
+      const known = ['deny-method', 'allow-endpoint', 'deny-subpath', 'retire-deny', ...OVERLAY_KINDS].includes(key);
       const why = !slot ? (known ? 'not allowed in the ' + origin + ' file' : 'unknown kind') : slot[1].includes(value) ? 'repeated'
         : key === 'allow-repo' ? 'not an owner/repository name' : 'not in the reviewed set';
       errors.push('invalid gh-api entry (' + why + '): ' + line + '\n');
@@ -94,7 +143,7 @@ export function parseSpec(text, origin = 'baseline') {
     }
     slot[1].push(value);
   }
-  if (origin === 'baseline' && !errors.length && !spec.methods.length && !spec.endpoints.length && !spec.retire.length) errors.push('the gh-api source has no entry\n');
+  if (origin === 'baseline' && !errors.length && !spec.methods.length && !spec.endpoints.length && !spec.subpaths.length && !spec.retire.length) errors.push('the gh-api source has no entry\n');
   return { spec, errors };
 }
 
@@ -113,6 +162,27 @@ const TOKEN = '(?:[^' + M + '.-]' + NODOTS + '|\\.' + REST + '|-(?:[^' + M + '.-
   + '|--(?:[^' + M + '.h-]' + NODOTS + '|\\.' + REST + ')?)';
 const KIRO_TAIL = '(?: +' + TOKEN + ')* *';
 
+// The Kiro CLI 2.x tail after an issues or pulls path (ADR-0070). The agent carries no deny, so this tail
+// is what keeps a DELETE out: a method is admitted only as an exact upper-case pair naming GET, POST or
+// PATCH; a lone "-X", "--method" or any other "--m…" token is not admitted, so no other method (another
+// case included) can be named; a short-option token may hold no X and no H, so neither a combined group
+// ("-iXDELETE") nor a "-H" method-override header is admitted. The value tokens and the "..", "--h…"
+// bounds are the milestones tail's.
+/** A run of tail characters holding no ".." and none of the extra characters x. @param {string} x */
+const noDots = (x) => '[^' + M + '.' + x + ']*(?:\\.[^' + M + '.' + x + ']+)*\\.?';
+const PAIR = '(?:-X ?|--method[ =])(?:GET|POST|PATCH)';
+const SHORT = '-(?:[^' + M + '.XH-]' + noDots('XH') + '|\\.(?:[^' + M + '.XH]' + noDots('XH') + ')?)?';
+const TRACKER_TOKEN = '(?:' + PAIR + '|[^' + M + '.-]' + NODOTS + '|\\.' + REST + '|' + SHORT
+  + '|--(?:[^' + M + '.hm-]' + NODOTS + '|\\.' + REST + ')?)';
+const TRACKER_TAIL = '(?: +' + TRACKER_TOKEN + ')* *';
+/** The 2.x paths per tracker endpoint: only the acts ADR-0070 names, so no merge or review path matches. */
+const TRACKER_PATH = /** @type {Record<string, string>} */ ({
+  issues: '(/[0-9]+(/comments)?|/comments/[0-9]+)?',
+  pulls: '(/[0-9]+)?',
+});
+/** The V3 exclude that keeps a tracker call option-free there (see the header). @param {string} e */
+const optionFree = (e) => 'gh api repos/*/' + e + '*-*';
+
 /**
  * The per-harness rules of a source.
  * @param {Spec} spec
@@ -127,17 +197,24 @@ export function rules(spec) {
   // -F @<file> body, to another host; ".." walks the path out of the milestones endpoint. Both are denied
   // to every gh api call wherever an allow is rendered, so they hold whatever the allow's tail admits.
   const bounds = paths.length ? BOUNDS : [];
+  // The irreversible sub-paths (ADR-0070), for any repository: Claude Code denies them always, since a
+  // merge stays the owner's whether or not an allow is rendered; Kiro V3 excludes them beside an allow.
+  const subGlobs = spec.subpaths.map((v) => 'gh api repos/*/' + v + '*');
+  const trackers = spec.repos.length ? spec.endpoints.filter((e) => TRACKER.includes(e)) : [];
+  /** The 2.x pattern of one endpoint of one repository. @param {string} e @param {string} r */
+  const kiro2 = (e, r) => '^gh api ' + reLiteral('repos/' + r + '/' + e)
+    + (TRACKER.includes(e) ? TRACKER_PATH[e] + TRACKER_TAIL : '(/[0-9]+)?' + KIRO_TAIL) + '$';
   return {
     writePrefixes,
     claudeAllow: paths.map((p) => 'Bash(gh api ' + p + '*)'),
-    claudeDeny: [...writePrefixes.map((w) => 'Bash(' + w + ':*)'), ...bounds.map((b) => 'Bash(' + b + ')')],
+    claudeDeny: [...writePrefixes.map((w) => 'Bash(' + w + ':*)'), ...subGlobs.map((g) => 'Bash(' + g + ')'), ...bounds.map((b) => 'Bash(' + b + ')')],
     codexForbidden: writePrefixes,
-    kiroAllowed: paths.map((p) => '^gh api ' + reLiteral(p) + '(/[0-9]+)?' + KIRO_TAIL + '$'),
+    kiroAllowed: spec.endpoints.flatMap((e) => spec.repos.map((r) => kiro2(e, r))),
     kiroMatch: paths.flatMap((p) => ['gh api ' + p, 'gh api ' + p + ' *', 'gh api ' + p + '/*']),
-    kiroExclude: bounds,
+    kiroExclude: [...bounds, ...(paths.length ? subGlobs : []), ...trackers.map(optionFree)],
     retire: spec.retire,
   };
 }
 
 /** No rules at all: the step without --gh-api. */
-export const NONE = rules({ methods: [], endpoints: [], retire: [], repos: [] });
+export const NONE = rules({ methods: [], endpoints: [], subpaths: [], retire: [], repos: [] });
