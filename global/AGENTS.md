@@ -181,6 +181,14 @@ Source, in this order:
 What only the agent harness shows (the session's model, effort and command-line flags) comes from its
 native view; name it in the summary so he can open it: Claude Code `/status`; Codex `/status`; Kiro
 `/context show` and `/tools`. Detail is `mhw status --verbose`, on request only.
+
+Freshness (#680): the workstation item names the latest published release. When it says `BEHIND` or
+`NOT INSTALLED`, propose its `fix:` in the same reply, as one action. In a Claude Code cloud session
+the fix is the environment's setup script, because a running session cannot be updated in place and
+the next one reuses the cached setup until the script changes: read the environment with the
+harness's environment tool, then propose the new script through its update tool, whose approval
+prompt is the owner's decision. A cloud session with no mhw at all (no `mhw` on PATH and no
+`managed-by` line) gets the same proposal: the latest release as the setup script's floor.
 Do not repeat the summary on resume or compaction. This is an instruction, not a check: no hook
 produces it, and whether a model follows it is not measured.
 

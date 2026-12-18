@@ -242,6 +242,10 @@ The source of truth for every layer lives here, versioned; what is installed on 
   candidate is never merged without his explicit go. Nothing mechanical enforces the release-candidate
   rule: it is an instruction.
 
+- **A cloud session here with no mhw installed proposes the setup script** (#680): when `mhw` is not on
+  PATH and the user brief carries no `managed-by` line, run `./mhw status --summary` from this checkout
+  and propose its `fix:` (the environment's setup script at the latest release) through the
+  environment tools; the owner approves it. This file carries it because no user brief exists there.
 - **No secret value is ever committed here** — not tokens, API keys, passwords, OAuth client secrets,
   service-account files, nor a config file copied verbatim from a machine that contains them. Reference
   secrets by name and location only.

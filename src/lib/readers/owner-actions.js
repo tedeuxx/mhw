@@ -21,8 +21,8 @@ export const AUTH_EXIT = 4; // gh's documented exit code for "authentication req
 /** @typedef {Record<string, string | undefined>} Env */
 /** @typedef {[number | null, string]} Result [count, reason] */
 
-class Timeout extends Error {}
-class CouldNotRun extends Error {}
+export class Timeout extends Error {}
+export class CouldNotRun extends Error {}
 
 /**
  * One gh call: [exit code, stdout, stderr]. A child killed by a signal reads as minus its number, as
@@ -33,7 +33,7 @@ class CouldNotRun extends Error {}
  * @param {Env} env
  * @returns {[number, string, string]}
  */
-function call(gh, args, timeout, env) {
+export function call(gh, args, timeout, env) {
   const p = spawnSync(gh, args, {
     env: { ...env, GH_PROMPT_DISABLED: '1', NO_COLOR: '1' },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -53,7 +53,7 @@ function call(gh, args, timeout, env) {
 }
 
 /** @param {number} code @param {string} err */
-function failure(code, err) {
+export function failure(code, err) {
   const low = err.toLowerCase();
   if (code === AUTH_EXIT || low.includes('http 401') || low.includes('bad credentials')) return 'gh not authenticated';
   if (low.includes('error connecting') || low.includes('could not resolve') || low.includes('no such host')) return 'offline, GitHub unreachable';

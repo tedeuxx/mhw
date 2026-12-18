@@ -445,5 +445,27 @@
     "head": "(?<=drift: [^\\n]*)other, ",
     "replace": "",
     "why": "#620 (ADR-0067): the session files are user-layer targets of the category other, and they come before the allow list and MCP targets in the install order, so the summary names the category other earlier in its drift list. The word is dropped from the list on both sides, so the order of the remaining categories is still compared."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "head": " · latest: [^\\n]*?(?= · source: )",
+    "replace": "",
+    "why": "#680 (freshness): the summary's workstation item names the latest published release beside the installed one, read with `gh api repos/tedeuxx/mhw/releases/latest`, and the fix where it runs. The original view had no such read. The stand-in gh here does not answer `api`, so the head prints `latest: not read (gh exited 99)`; the reader itself is tested in test/status/status.test.js."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "head": "  latest release   [^\\n]*\\n(                   fix: [^\\n]*\\n)?",
+    "replace": "",
+    "why": "#680 (freshness): the full view gains a `latest release` line (and a `fix:` line when behind or not installed). The original view had none; see the summary entry above."
   }
 ]
