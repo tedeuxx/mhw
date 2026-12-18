@@ -21,8 +21,8 @@ export const AUTH_EXIT = 4; // gh's documented exit code for "authentication req
 /** @typedef {Record<string, string | undefined>} Env */
 /** @typedef {[number | null, string]} Result [count, reason] */
 
-export class Timeout extends Error {}
-export class CouldNotRun extends Error {}
+class Timeout extends Error {}
+class CouldNotRun extends Error {}
 
 /**
  * One gh call: [exit code, stdout, stderr]. A child killed by a signal reads as minus its number, as
@@ -33,7 +33,7 @@ export class CouldNotRun extends Error {}
  * @param {Env} env
  * @returns {[number, string, string]}
  */
-export function call(gh, args, timeout, env) {
+function call(gh, args, timeout, env) {
   const p = spawnSync(gh, args, {
     env: { ...env, GH_PROMPT_DISABLED: '1', NO_COLOR: '1' },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -50,6 +50,22 @@ export function call(gh, args, timeout, env) {
   const stderr = (p.stderr || Buffer.alloc(0)).toString('utf8');
   const sig = p.signal ? os.constants.signals[p.signal] : undefined;
   return [p.status === null ? -(sig || 1) : p.status, stdout, stderr];
+}
+
+/**
+ * One bounded gh call for a reader: [exit code, stdout, stderr], or the reason it could not run, as a
+ * string. Shared by this reader and latest-release.js (#680).
+ * @param {string} gh @param {string[]} args @param {number} timeout seconds @param {Env} env
+ * @returns {[number, string, string] | string}
+ */
+export function ghRun(gh, args, timeout, env) {
+  try {
+    return call(gh, args, timeout, env);
+  } catch (e) {
+    if (e instanceof Timeout) return 'gh timed out after ' + String(timeout) + 's';
+    if (e instanceof CouldNotRun) return 'gh could not run';
+    throw e;
+  }
 }
 
 /** @param {number} code @param {string} err */
@@ -93,23 +109,18 @@ function readOrThrow(o) {
   const timeout = o.timeout ?? TIMEOUT;
   const gh = o.gh || onPath('gh', env);
   if (!gh) return [null, 'gh not found'];
-  let code;
-  let out;
-  let err;
-  try {
-    [code, out, err] = call(gh, ['issue', 'list', '--repo', REPO, '--label', LABEL, '--state', 'open',
-      '--limit', String(LIMIT), '--json', 'number'], timeout, env);
-    if (code !== 0) return [null, failure(code, err)];
-    const issues = names(out);
-    if (issues === null) return [null, 'gh output not understood'];
-    if (issues.length) return [issues.length, ''];
-    // An absent label also lists nothing, with exit 0 (measured): confirm it exists before saying 0.
-    [code, out, err] = call(gh, ['label', 'list', '--repo', REPO, '--limit', String(LIMIT), '--json', 'name'], timeout, env);
-  } catch (e) {
-    if (e instanceof Timeout) return [null, 'gh timed out after ' + String(timeout) + 's'];
-    if (e instanceof CouldNotRun) return [null, 'gh could not run'];
-    throw e;
-  }
+  let r = ghRun(gh, ['issue', 'list', '--repo', REPO, '--label', LABEL, '--state', 'open',
+    '--limit', String(LIMIT), '--json', 'number'], timeout, env);
+  if (typeof r === 'string') return [null, r];
+  let [code, out, err] = r;
+  if (code !== 0) return [null, failure(code, err)];
+  const issues = names(out);
+  if (issues === null) return [null, 'gh output not understood'];
+  if (issues.length) return [issues.length, ''];
+  // An absent label also lists nothing, with exit 0 (measured): confirm it exists before saying 0.
+  r = ghRun(gh, ['label', 'list', '--repo', REPO, '--limit', String(LIMIT), '--json', 'name'], timeout, env);
+  if (typeof r === 'string') return [null, r];
+  [code, out, err] = r;
   if (code !== 0) return [null, failure(code, err)];
   const labels = names(out);
   if (labels === null) return [null, 'gh output not understood'];

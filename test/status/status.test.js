@@ -866,25 +866,29 @@ esac
 exit 99
 `;
 
-describe('the owner-action count: read with gh, read-only; not read (<reason>) and never a false 0', { skip: !POSIX && 'the stand-in gh is a POSIX sh script' }, () => {
-  /** @type {string} */
-  let dir;
-  /** @type {string} */
-  let gh;
-  /** @type {string} */
-  let log;
+/**
+ * A throwaway directory holding the stand-in gh and its call log, fresh for each test of the suite that calls it.
+ * @param {string} prefix
+ */
+function stubGh(prefix) {
+  const s = { dir: '', gh: '', log: '' };
   beforeEach(() => {
-    dir = tmp('owner');
-    fs.mkdirSync(path.join(dir, 'bin'));
-    gh = path.join(dir, 'bin', 'gh');
-    log = path.join(dir, 'gh.log');
-    fs.writeFileSync(gh, STUB_GH);
-    fs.chmodSync(gh, 0o755);
+    s.dir = tmp(prefix);
+    fs.mkdirSync(path.join(s.dir, 'bin'));
+    s.gh = path.join(s.dir, 'bin', 'gh');
+    s.log = path.join(s.dir, 'gh.log');
+    fs.writeFileSync(s.gh, STUB_GH);
+    fs.chmodSync(s.gh, 0o755);
   });
-  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+  afterEach(() => fs.rmSync(s.dir, { recursive: true, force: true }));
+  return s;
+}
+
+describe('the owner-action count: read with gh, read-only; not read (<reason>) and never a false 0', { skip: !POSIX && 'the stand-in gh is a POSIX sh script' }, () => {
+  const g = stubGh('owner');
   /** @param {Record<string, string>} stub @param {number} [timeout] */
-  const read = (stub, timeout) => oa.read({ gh, timeout, env: { PATH: '/usr/bin:/bin', STUB_LOG: log, STUB_ISSUES: '', ...stub } });
-  const calls = () => (fs.existsSync(log) ? fs.readFileSync(log, 'utf8').split('\n').filter(Boolean) : []);
+  const read = (stub, timeout) => oa.read({ gh: g.gh, timeout, env: { PATH: '/usr/bin:/bin', STUB_LOG: g.log, STUB_ISSUES: '', ...stub } });
+  const calls = () => (fs.existsSync(g.log) ? fs.readFileSync(g.log, 'utf8').split('\n').filter(Boolean) : []);
   test('a count above zero reads open issues with the label only', () => {
     const r = read({ STUB_ISSUES: '[{"number":1},{"number":7},{"number":9}]' });
     assert.deepEqual(r, [3, '']);
@@ -899,7 +903,7 @@ describe('the owner-action count: read with gh, read-only; not read (<reason>) a
     assert.equal(oa.text(read({ STUB_ISSUES: '[]', STUB_LABELS: '[{"name":"owner-actions"},{"name":"loop"}]' })), 'not read (label owner-action absent in tedeuxx/mhw)');
   });
   test('gh missing from PATH', () => {
-    assert.equal(oa.text(oa.read({ env: { PATH: path.join(dir, 'nothing') } })), 'not read (gh not found)');
+    assert.equal(oa.text(oa.read({ env: { PATH: path.join(g.dir, 'nothing') } })), 'not read (gh not found)');
     assert.deepEqual(calls(), []);
   });
   test('gh errors are classified, never printed', () => {
@@ -922,7 +926,7 @@ describe('the owner-action count: read with gh, read-only; not read (<reason>) a
   });
   test('the timeout is bounded; an unrunnable gh; the limit says or more', () => {
     assert.equal(oa.text(read({ STUB_SLEEP: '5' }, 0.5)), 'not read (gh timed out after 0.5s)');
-    fs.chmodSync(gh, 0o644);
+    fs.chmodSync(g.gh, 0o644);
     assert.equal(oa.text(read({ STUB_ISSUES: '[]' })), 'not read (gh could not run)');
     assert.equal(oa.text([oa.LIMIT, '']), '1000 or more open');
     assert.equal(oa.text([null, '']), 'not read (unknown)');
@@ -963,26 +967,12 @@ describe('brief count across path separators (#606)', () => {
 // #680, freshness: the latest published release beside the installed one, read with `gh api` (REST, which a
 // Claude Code cloud VM serves); never a guess when it cannot be read, and the fix named for where it runs.
 describe('the latest release: read with gh api, compared with the installed one, the fix per place', { skip: !POSIX && 'the stand-in gh is a POSIX sh script' }, () => {
-  /** @type {string} */
-  let dir;
-  /** @type {string} */
-  let gh;
-  /** @type {string} */
-  let log;
-  beforeEach(() => {
-    dir = tmp('latest');
-    fs.mkdirSync(path.join(dir, 'bin'));
-    gh = path.join(dir, 'bin', 'gh');
-    log = path.join(dir, 'gh.log');
-    fs.writeFileSync(gh, STUB_GH);
-    fs.chmodSync(gh, 0o755);
-  });
-  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const g = stubGh('latest');
   /** @param {Record<string, string>} stub @param {number} [timeout] */
-  const read = (stub, timeout) => lr.read({ gh, timeout, env: { PATH: '/usr/bin:/bin', STUB_LOG: log, STUB_LATEST: '', ...stub } });
+  const read = (stub, timeout) => lr.read({ gh: g.gh, timeout, env: { PATH: '/usr/bin:/bin', STUB_LOG: g.log, STUB_LATEST: '', ...stub } });
   test('one REST call, the tag name only', () => {
     assert.deepEqual(read({ STUB_LATEST: 'v12.3.4' }), ['v12.3.4', '']);
-    assert.deepEqual(fs.readFileSync(log, 'utf8').split('\n').filter(Boolean), ['api repos/tedeuxx/mhw/releases/latest --jq .tag_name']);
+    assert.deepEqual(fs.readFileSync(g.log, 'utf8').split('\n').filter(Boolean), ['api repos/tedeuxx/mhw/releases/latest --jq .tag_name']);
   });
   test('anything but a plain vX.Y.Z, or any gh failure, is not read, with the reason and never the error text', () => {
     for (const [stub, reason] of /** @type {Array<[Record<string, string>, string]>} */ ([
@@ -994,7 +984,7 @@ describe('the latest release: read with gh api, compared with the installed one,
       assert.deepEqual(read(stub), [null, reason]);
     }
     assert.deepEqual(read({ STUB_SLEEP: '5' }, 0.5), [null, 'gh timed out after 0.5s']);
-    assert.deepEqual(lr.read({ env: { PATH: path.join(dir, 'nothing') } }), [null, 'gh not found']);
+    assert.deepEqual(lr.read({ env: { PATH: path.join(g.dir, 'nothing') } }), [null, 'gh not found']);
   });
   test('the verdict: current, behind, absent, not a release, not read', () => {
     const latest = /** @type {lr.Result} */ (['v11.1.0', '']);

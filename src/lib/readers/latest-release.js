@@ -7,7 +7,7 @@
 // would hide the gap this exists to show. gh's error text is classified, never printed.
 // gh is the first on PATH, run by absolute path, never through a shell. node: modules only.
 import { onPath } from '../onpath.js';
-import { REPO, TIMEOUT, call, failure, Timeout, CouldNotRun } from './owner-actions.js';
+import { REPO, TIMEOUT, ghRun, failure } from './owner-actions.js';
 
 export { REPO };
 const RELEASE = /^v(\d+)\.(\d+)\.(\d+)$/;
@@ -21,20 +21,25 @@ const RELEASE = /^v(\d+)\.(\d+)\.(\d+)$/;
  * @returns {Result}
  */
 export function read(o = {}) {
-  const env = o.env || process.env;
-  const timeout = o.timeout ?? TIMEOUT;
   try {
-    const gh = o.gh || onPath('gh', env);
-    if (!gh) return [null, 'gh not found'];
-    const [code, out, err] = call(gh, ['api', 'repos/' + REPO + '/releases/latest', '--jq', '.tag_name'], timeout, env);
-    if (code !== 0) return [null, failure(code, err)];
-    const tag = out.trim();
-    return RELEASE.test(tag) ? [tag, ''] : [null, 'gh output not understood'];
-  } catch (e) {
-    if (e instanceof Timeout) return [null, 'gh timed out after ' + String(timeout) + 's'];
-    if (e instanceof CouldNotRun) return [null, 'gh could not run'];
+    return readOrThrow(o);
+  } catch {
     return [null, 'gh output not understood'];
   }
+}
+
+/** @param {{ gh?: string | null, timeout?: number, env?: Env }} o @returns {Result} */
+function readOrThrow(o) {
+  const env = o.env || process.env;
+  const timeout = o.timeout ?? TIMEOUT;
+  const gh = o.gh || onPath('gh', env);
+  if (!gh) return [null, 'gh not found'];
+  const r = ghRun(gh, ['api', 'repos/' + REPO + '/releases/latest', '--jq', '.tag_name'], timeout, env);
+  if (typeof r === 'string') return [null, r];
+  const [code, out, err] = r;
+  if (code !== 0) return [null, failure(code, err)];
+  const tag = out.trim();
+  return RELEASE.test(tag) ? [tag, ''] : [null, 'gh output not understood'];
 }
 
 /** [major, minor, patch] of a plain vX.Y.Z, else null. @param {string} release */
