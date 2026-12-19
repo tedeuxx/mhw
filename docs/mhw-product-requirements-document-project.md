@@ -71,6 +71,23 @@ loosens. The owner's words (translated) and where each was decided:
 | 13 | mhw is the environment layer that guarantees the whole setup his harness-session workflow needs is enabled on any workstation, across the supported harnesses and environments (local macOS, Linux and Windows, and the cloud) | "mhw is the environment layer that guarantees all the setup my harness-session workflow needs is enabled on any workstation, across the supported harnesses and environments" | this interview |
 | 11 | The owner leaves the routine flow: he ratifies, gives the go on a high-risk release candidate, and does the acts only he can do | (follows from 2 to 8) | — |
 
+### The final configuration inventory (review of 2026-12-19, in progress)
+
+The owner reviews the name and role of every element mhw installs before one drain implements them
+([inventory](https://claude.ai/artifact/FZe5A8KNsDdZAAP8DoxFyP) as a working page). Settled so far:
+
+| # | Decision | Owner's words |
+|---|---|---|
+| 14 | mhw maintains only user-level (global, workstation) elements; anything at project level belongs to the repository. `mhw install --project` and the content lane's mhw-maintained copy in the consumer project are outside that rule and change in the final version | "all agents maintained by mhw are user/global/workstation level" |
+| 15 | One name on disk: every installed file and directory uses the `mhw` prefix (no `personal-multi-harness-workstation-configuration`, no `workstation`); install migrates and removes the old names | «Tudo mhw» |
+| 16 | The merge rules live in the `scm` skill, which absorbs `merge-authority` and `merge-pull-request` | "merge should be in scm" |
+| 17 | The CI gates and thresholds become criteria of the `definition-of-done` skill, which absorbs `quality-gates` | «Dentro da DoD» |
+| 18 | One skill named `workflow` holds the autonomy rules of the loop, absorbing `agents-configuration` and `orchestration`; the `/autonomy` command invokes it | "I thought it would be aggregated into the autonomy command; being separate, maybe the skill should be one, called workflow or loop", then «workflow» |
+| 19 | `product-lead` stays a global agent | "keep product-lead global" |
+
+Open: whether a naming and mandate standard for the agents is written down (none was found in the
+repository), and the agents' names and mandates measured against it.
+
 ### Mandates on the merge route
 
 | Profile | Does | Never does |
