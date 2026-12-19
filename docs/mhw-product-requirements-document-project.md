@@ -89,6 +89,7 @@ The owner reviews the name and role of every element mhw installs before one dra
 | 22 | The global `product-lead` is generic; a repository specialises its own at project level, overriding it | "the product-lead specialisation can be done at the git project level" |
 | 23 | mhw creates and versions no configuration structure of its own per project | "I don't want to create specialised per-project configuration structures supported by a versioned mhw" |
 | 24 | Always each harness's standard mechanisms | "I always want to use each harness's standard mechanisms" |
+| 25 | Implementations stay compatible across harnesses through explicit equivalence patterns: each element is written once and reaches each harness through that harness's equivalent mechanism; a harness with no equivalent has the gap declared, never filled by an invented mechanism. Section 3a becomes the full equivalence table, one row per element type of the inventory | "I want to keep the implementations compatible across harnesses using equivalence patterns between them" |
 
 Reading of 23 and 24, to be confirmed with this revision: the release candidate's risk rule (decision 7)
 lives in a global skill (`scm`, with the merge rules), overridable by a repository through its harness's
