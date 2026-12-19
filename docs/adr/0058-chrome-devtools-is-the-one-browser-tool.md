@@ -1,8 +1,9 @@
 # ADR-0058: `chrome-devtools` is the one browser tool, in Claude Code, Codex and Kiro
 
-- **Status:** proposed. The decision is the owner's
-  ([#626, 2026-12-05](https://github.com/tedeuxx/mhw/issues/626#issuecomment-7436161827)); this record of
-  it waits for his ratification.
+- **Status:** ~~proposed~~ accepted. The decision is the owner's
+  ([#626, 2026-12-05](https://github.com/tedeuxx/mhw/issues/626#issuecomment-7436161827)); ~~this record of
+  it waits for his ratification~~ he ratified this record with its 2026-12-19 amendment on 2026-12-19
+  ([«sim, ratifico a ADR-0058 com a emenda»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870128941)).
 - **Deciders:** the owner, answering the intake question on #626 with *"Só chrome-devtools"* ("Only
   chrome-devtools"), under the rule he ratified on
   [#625](https://github.com/tedeuxx/mhw/issues/625#issuecomment-7436147965) the same day; written by the
@@ -33,7 +34,8 @@ ADR-0041, decision 2, exempted by name the servers an agent harness app writes f
 browser or computer use: `claude-in-chrome` was named, so the active set never touched it.
 
 The owner decided on #626: `chrome-devtools` is the one browser tool, rendered to the three agent
-harnesses; Claude in Chrome and Codex `computer-use` are switched off, and their exemption is withdrawn.
+harnesses; Claude in Chrome ~~and Codex `computer-use` are~~ is switched off, and ~~their~~ its exemption is withdrawn.
+*(Struck 2026-12-19: `computer-use` stays on; see the amendment of that date.)*
 This record holds that decision and how it is carried.
 
 **The hypothesis the Issue asked to check first: is `computer-use` an exempt app server?** By ADR-0041's
@@ -98,15 +100,16 @@ overlay.
 ### The other two are switched off, under a declared active set
 
 ADR-0041, decision 2, is amended: only `node_repl` stays exempt. The browser tools other than
-`chrome-devtools` are named `BROWSER_WITHDRAWN` (`src/render/mcp.js`): `claude-in-chrome` and
-`computer-use`. Once the local definition declares `active_set`:
+`chrome-devtools` are named `BROWSER_WITHDRAWN` (`src/render/mcp.js`): `claude-in-chrome` ~~and
+`computer-use`~~. ~~Once the local definition declares `active_set`:~~ *(Struck 2026-12-19: `computer-use`
+leaves the list and the switch no longer waits for a declared set; see the amendment of that date.)*
 
 | Agent harness | `claude-in-chrome` | `computer-use` | Evidence |
 | --- | --- | --- | --- |
-| Claude Code | a `{ "serverName": "claude-in-chrome" }` entry in `deniedMcpServers` (`~/.claude/settings.json`), written **whether or not a file names the server**: it is built in. Recorded in the manifest, so uninstall removes it | denied like any user-scope server outside the set, where `~/.claude.json` names it | documented (settings reference: *"A `deniedMcpServers` entry for `claude-in-chrome` still blocks the server"*, read 2026-12-08); not probed in a signed-in session |
-| Codex | `enabled = false` where `config.toml` names it | `enabled = false` on its table | documented; the switch probed on codex-cli 0.163.0 (ADR-0041) |
-| Kiro | `"disabled": true` where `mcp.json` names it | the same | documented, not probed |
-| Claude desktop app | report only (ADR-0041) | report only | stated limit |
+| Claude Code | a `{ "serverName": "claude-in-chrome" }` entry in `deniedMcpServers` (`~/.claude/settings.json`), written **whether or not a file names the server**: it is built in. Recorded in the manifest, so uninstall removes it | ~~denied like any user-scope server outside the set, where `~/.claude.json` names it~~ | documented (settings reference: *"A `deniedMcpServers` entry for `claude-in-chrome` still blocks the server"*, read 2026-12-08); not probed in a signed-in session |
+| Codex | `enabled = false` where `config.toml` names it | ~~`enabled = false` on its table~~ | documented; the switch probed on codex-cli 0.163.0 (ADR-0041) |
+| Kiro | `"disabled": true` where `mcp.json` names it | ~~the same~~ | documented, not probed |
+| Claude desktop app | report only (ADR-0041) | ~~report only~~ | stated limit |
 
 - **A declared set that names them still validates.** When `active_set` is declared and `servers` names
   `claude-in-chrome` or `computer-use`, both renders (`mhw mcp render` and `--active`) print one `REPORT`
@@ -140,8 +143,9 @@ records are struck, not rewritten.
 
 ### Bad, and the limits
 
-- **Opt-in, as ADR-0041.** Without a declared `active_set`, nothing is switched off: Claude in Chrome and
-  `computer-use` stay on, and only the render of `chrome-devtools` to the three agent harnesses applies.
+- ~~**Opt-in, as ADR-0041.** Without a declared `active_set`, nothing is switched off: Claude in Chrome and
+  `computer-use` stay on, and only the render of `chrome-devtools` to the three agent harnesses applies.~~
+  *(Struck 2026-12-19: the amendment of that date removes the opt-in.)*
 - **The extension stays installed.** The deny stops Claude Code from loading its built-in server. The
   extension in his Chrome, its use from another Anthropic app, and `claudeInChromeDefaultEnabled` are not
   touched.
@@ -187,3 +191,53 @@ is declared in their `expected-differences.json`, with its reason.
 - `global/mcp/policy-servers.json`, `src/render/mcp.js` (`renderPolicy`, `policyCodexPlan`,
   `policyCodexText`, `BROWSER_WITHDRAWN`), `src/commands/mcp-active.js` (`EXEMPT`,
   `CLAUDE_BUILTIN_BROWSER`).
+
+## Amendment 2026-12-19: Claude in Chrome off on every install; `computer-use` stays on ([#701](https://github.com/tedeuxx/mhw/issues/701), ~~proposed~~ accepted)
+
+- **Status of this amendment:** ~~proposed, awaiting the owner's ratification (#692).~~ accepted: the owner ratified it on 2026-12-19 ([«Ratifico»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7869902773)). The decision is his:
+  PRD revision 5, section 0a, decision 29 (branch `claude/prd-revision-5-loop-vision`). His words:
+  *"in practice the Claudes keep preferring Claude in Chrome; I don't think it is effective"*, *"computer
+  use is not replaced by chrome-devtools"*, *"yes, record it"*.
+
+**Context.** The decision above did not take effect where it mattered:
+
+- Claude in Chrome is switched off only when the local definition declares `active_set`, and the
+  desktop app is report-only (this record, *Bad, and the limits*). *Read from this record and the code.*
+- PR #652, which built this record's switch, first ships in v11.0.0 (`git tag --contains e7b85fd` lists
+  v11.0.0 and v11.1.0, not v10.1.0). *Measured.* His Mac runs v10.1.0, so none of it is installed there.
+  *Reported in decision 29, not measured here.*
+- Sessions still choose Claude in Chrome: a session's own environment carries a skill telling it to use
+  Claude in Chrome for browser tasks. *Reported by the owner; that skill was not inspected for this record.*
+- `computer-use` controls the desktop (apps, windows, the screen). `chrome-devtools` drives one browser
+  and replaces none of that. Putting it on the switched-off list was a mistake of this record.
+
+**Decision.**
+
+1. `chrome-devtools` is the browser by default, and Claude in Chrome is switched off on **every**
+   install, with no `active_set` opt-in: the Claude Code `deniedMcpServers` entry, Codex
+   `enabled = false` and Kiro `"disabled": true` where a file names it, apply whether or not a set is
+   declared. The opt-in limit above is struck.
+2. `computer-use` stays on. It leaves `BROWSER_WITHDRAWN` and the table above; under a declared set it is
+   an ordinary server, kept on when the set names it. ADR-0041's exemption list is not widened by this.
+3. Whether the Claude desktop app and Cowork have a native setting that turns Claude in Chrome off is
+   **to be verified**. This record does not claim one exists; until it is checked they stay report-only.
+
+**Considered options.**
+
+- **Chosen: switch Claude in Chrome off on every install.** One browser in practice, not only on paper.
+  Trade-off: a workstation that never declared a set loses Claude in Chrome on its next install, with
+  no opt-out short of editing the deny back out; the extension and the desktop app are still untouched.
+- **Rejected: keep the opt-in**, so a workstation without a declared active set keeps Claude in Chrome.
+  Smallest change and no surprise for a user who never chose a set, but it is the state that produced
+  the problem: the switch exists and does not fire, and sessions keep the tool the rule retired.
+
+**Consequences.**
+
+- Good: the rule of ADR-0060 holds by default; the desktop tool is no longer lost to a browser rule.
+- Bad: install now changes a user setting nobody opted into (recorded in the manifest, so uninstall
+  removes it); the skill that steers sessions to Claude in Chrome is outside this switch and keeps
+  doing so where the server still loads (the desktop app, Cowork); the funnel review's measured route
+  stays given up.
+
+**Evidence level.** *Written* (this text). The implementation is slice #701: nothing here is tested,
+installed, loaded or enforced until it merges and the owner installs it, in a fresh session (ADR-0022).

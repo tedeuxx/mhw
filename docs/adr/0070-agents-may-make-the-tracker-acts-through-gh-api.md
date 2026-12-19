@@ -1,7 +1,9 @@
 # ADR-0070: Agents may make the tracker acts through `gh api`; merges stay the owner's
 
 - **Status:** ~~proposed~~ accepted (the owner ratified it on 2026-12-17,
-  [«ratifiquei»](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7824549617))
+  [«ratifiquei»](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7824549617)); its
+  2026-12-19 amendment, which allows the merge endpoint, ~~awaits his ratification~~ was ratified by him
+  on 2026-12-19 ([«Ratifico»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7869832453))
 - **Deciders:** the owner, who chose «Liberar só atos de tracker» on 2026-12-17 in a cloud session
   ([#682](https://github.com/tedeuxx/mhw/issues/682)); written by the session agent for his ratification
 - **Date:** 2026-12-17
@@ -67,7 +69,7 @@ Chosen: option 1.
 - `global/gh-api.conf` gains `allow-endpoint issues` and `allow-endpoint pulls`, rendered like
   `milestones`: per overlay repository, endpoint first, at user level, Claude Code `permissions.allow` and
   Kiro allowed patterns; Codex has no rendering (a token is exact), so there the calls stay asked.
-- A new kind, `deny-subpath`, denies for every repository: `pulls/*/merge`, `pulls/*/reviews`, and
+- A new kind, `deny-subpath`, denies for every repository: ~~`pulls/*/merge`,~~ `pulls/*/reviews`, and
   `-X DELETE` and `--method DELETE` on `issues` and `pulls` spelled endpoint first. Claude Code
   `permissions.deny`; Kiro, where it can carry a deny; Codex, none (stated).
   *Amended 2026-12-17, in the slice that implements this record:* the DELETE values are
@@ -104,13 +106,14 @@ Chosen: option 1.
   separator, so no quote, backslash, other whitespace, control, glob or other shell character is admitted.
   A value holding any other character is asked.
 - The method-first denies of ADR-0048 stay. The method skills write endpoint first.
-- **Merging stays the owner's, into `rc/next` as well as `main`.** A prefix rule cannot see a pull
-  request's base, so `pulls/N/merge` cannot be allowed for `rc/next` alone. This conflicts with the
+- ~~**Merging stays the owner's, into `rc/next` as well as `main`.**~~ A prefix rule cannot see a pull
+  request's base, so `pulls/N/merge` cannot be allowed for `rc/next` alone. ~~This conflicts with the
   delivery contract's "agents merge slices into `rc/next`": until the owner decides otherwise, that line is
-  an instruction ~~the floor prevents~~ the baseline's `gh api` rule set prevents for a merge through
-  `gh api` (*amended 2026-12-17, PR #684 lens: the sub-path denies are user-level rules rendered by the
-  baseline from `global/gh-api.conf`, not entries of `deny-floor.conf`*), and the agent hands the merge to
-  him as one action line.
+  an instruction~~ ~~the floor prevents~~ ~~the baseline's `gh api` rule set prevents for a merge through
+  `gh api`~~ (*amended 2026-12-17, PR #684 lens: the sub-path denies are user-level rules rendered by the
+  baseline from `global/gh-api.conf`, not entries of `deny-floor.conf`*)~~, and the agent hands the merge to
+  him as one action line.~~ *(Struck by the 2026-12-19 amendment below, ratified: the owner decided
+  otherwise, and the merge endpoint is allowed for both bases.)*
 - **Residuals of the rendered rules, not measured** (stated in `src/render/gh-api.js` and named as rows
   of `test/render/gh-api.test.js`): on Claude Code a method in another case (`-X delete`), a merge path in
   another case (`pulls/1/MERGE`) and a percent-encoded one (`pulls/1/%6derge`; ADR-0048 records that
@@ -145,25 +148,81 @@ Chosen: option 1.
 - Good: an agent closes, reopens and comments on Issues, opens pull requests and edits their bodies,
   in a cloud session and on the workstation alike, without the owner as courier.
 - Good: ~~a merge, a review approval and a delete through these endpoints are refused, not asked.~~
-  *Amended 2026-12-18 (K1d):* a merge, a review approval and a delete through these endpoints, in their
+  *Amended 2026-12-18 (K1d):* ~~a merge,~~ a review approval and a delete through these endpoints, in their
   plain spelling, are refused, not asked; a deliberate glob evasion is not (see the residuals above).
+  *(The merge struck by the ratified 2026-12-19 amendment: it is allowed.)*
 - Bad: other endpoint-first writes stay asked, not refused; a careless approval still goes through.
 - Bad: Codex gets neither the allows nor the sub-path denies (its rules match exact tokens); there, every
   endpoint-first write stays asked.
 - Bad (added with the implementation): ~~Kiro V3 allows only the option-free tracker reads~~ Kiro V3
   allows no tracker call (struck 2026-12-17, PR #684 lens, K1c), and CLI 2.x only the named paths with
   GET, POST and PATCH from a positive character class; every other tracker call is asked there.
-- Bad: the delivery contract and ~~the floor~~ the baseline's `gh api` rule set (user level, not
+- ~~Bad: the delivery contract and~~ ~~the floor~~ ~~the baseline's `gh api` rule set (user level, not
   `deny-floor.conf`; amended 2026-12-17, PR #684 lens) disagree on `rc/next` merges until the owner rules
-  on it.
-- Neutral: ADR-0048 is itself still proposed; ratifying this record ratifies its rule set as amended here.
+  on it.~~ *(Struck by the ratified 2026-12-19 amendment: he ruled.)*
+- Neutral: ~~ADR-0048 is itself still proposed; ratifying this record ratifies its rule set as amended here.~~ *(2026-12-19: the owner ratified ADR-0048 itself, #692.)*
 
 ## Evidence plan
 
 Written and tested only once the slice lands: render tests in throwaway homes, one per allow and deny,
 each mutation-checked. Then a canary in a fresh cloud session after a release (ADR-0022): closing and
-reopening a test Issue passes, editing a pull request body passes, `gh api repos/…/pulls/N/merge -X PUT`
-is refused. Until then, *written* at most.
+reopening a test Issue passes, editing a pull request body passes, ~~`gh api repos/…/pulls/N/merge -X PUT`
+is refused~~ (struck by the ratified 2026-12-19 amendment, which carries its own canary). Until then,
+*written* at most.
+
+## Amendment 2026-12-19: `quality-assurance` merges through the merge endpoint
+
+- **Status of this amendment:** ~~proposed, awaiting the owner's ratification. The record stays accepted
+  as written above until he ratifies it; its title's "merges stay the owner's" is reversed by this
+  amendment and is left unchanged until then.~~ accepted: the owner ratified it on 2026-12-19
+  ([«Ratifico»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7869832453)), choosing it over waiting for the rulesets of #607. The title's "merges stay the
+  owner's" is reversed by this amendment; the title is kept so the record keeps its name.
+- **Deciders:** the owner, on [#682](https://github.com/tedeuxx/mhw/issues/682)
+  ([7869154185](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7869154185),
+  [7869157352](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7869157352),
+  [7869162358](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7869162358)) and in the
+  requirements document's revision 5, section 0a, decisions 2, 3 and 30; written by `tech-lead`.
+
+**Context.** He decided that merge readiness is judged objectively and that `quality-assurance` executes
+every merge: slices into `rc/next` and the release candidate into `main`, where a high-risk release
+candidate waits for his go, cited by the URL of his own comment (decisions 2, 3, 6 and 7). His main
+runtime is now a Claude Code cloud session (decision 1), and there `gh pr merge` is refused: the session
+returns HTTP 403 for GitHub GraphQL (measured 2026-12-19 on a `gh issue view` call; `gh pr merge` uses the
+same API). The only merge route left is REST, `gh api repos/<o>/<r>/pulls/<n>/merge -X PUT`, and this
+record's `deny-subpath` denies `pulls/*/merge` for every repository. The deny now blocks the route he
+chose, not an agent acting against him.
+
+**Decision (decision 30).** The `pulls/*/merge` sub-path deny is removed from `global/gh-api.conf`. The
+existing `allow-endpoint pulls` then covers the merge, spelled endpoint first, for each repository the
+overlay names. The method-first denies of ADR-0048 stay, so the merge is spelled
+`gh api repos/<o>/<r>/pulls/<n>/merge -X PUT -f merge_method=merge`. The review endpoint
+(`pulls/*/reviews*`) and the DELETE denies stay denied. Kiro and Codex change nothing: Kiro's CLI 2.x
+patterns name no merge path and V3 allows no tracker call, and Codex renders no rule, so a merge there
+stays asked.
+
+**Strongest rejected alternative: keep the deny and let the owner merge every pull request.** It keeps a
+refusal in front of the trunk, at the cost of his decision: he stays the courier of every slice, which
+decision 11 takes him out of, and the loop stops at each merge until he is present. Rejected by him.
+
+**Consequences.**
+
+- Good: `quality-assurance` merges from a cloud session and on the workstation without a prompt, so the
+  loop runs through merge without the owner, as decisions 2 and 3 ask.
+- Good: the plain-spelling merge-path glob residual above stops mattering; the review residual remains.
+- Bad: any agent session in a named repository can merge any pull request there, `rc/next` and `main`
+  alike, with no prompt; a prefix cannot see the base or who is acting. What protects `main` is then the
+  `quality-assurance` verdict and the instruction that only it merges, and that a high-risk release
+  candidate waits for the owner's cited go. Both are instructions; nothing mechanical holds either while
+  the rulesets declared in `global/github-repo-settings.json` (required checks, `review/*` statuses) are
+  not applied (#607).
+- Bad: a squash or rebase through `merge_method` is refused only by the repository setting
+  (`allow_squash_merge: false` in `global/github-repo-settings.json`, applied by the owner and read by
+  `mhw check`), not by any rule here; where the setting is not applied, nothing refuses it.
+
+**Evidence level.** Written. Nothing is implemented: the rule change, its render tests and the brief
+change are slice [#699](https://github.com/tedeuxx/mhw/issues/699). Canary after its release, in a fresh
+cloud session (ADR-0022): `gh api repos/…/pulls/N/merge -X PUT -f merge_method=merge` on a test pull
+request runs without a prompt, and `gh api repos/…/pulls/N/reviews -f event=APPROVE` is still refused.
 
 ## Links
 

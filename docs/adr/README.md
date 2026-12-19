@@ -90,12 +90,13 @@ Each is raised one at a time, when a slice reaches it.
    ongoing book. The rules themselves are his, ruled on #129 and its refinements; where they live, what
    was rejected and what they cost are the agents', for his ratification.
    *Ratified on 2026-12-19 ([«Ratifica e move»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870152637)).*
-13. **Choose how the owner-writable node is locked, then ratify [ADR-0050](0050-one-node-runtime.md)**
+13. ~~**Choose how the owner-writable node is locked, then ratify [ADR-0050](0050-one-node-runtime.md)**
    ([#502](https://github.com/tedeuxx/mhw/issues/502); his ruling «Aceitar agora, travar no fim», PR #536):
    a root-owned, self-contained node in the admin layer, a refusal of an owner-writable one, or keeping the
    reported residual. The record carries the criterion and the three options open; nothing is chosen.
    Ratifying it also ratifies declaring `test/helpers/pty-run.py` (a CPython test-only pty driver) in the
-   `runtime-guard` allowance.
+   `runtime-guard` allowance.~~
+   *Ratified on 2026-12-19, option C, keep the accepted residual ([«Manter o resíduo»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7869982957)).*
 14. ~~**Ratify [ADR-0052](0052-scrum-master-reads-the-tracker-read-only.md)**~~
    ([#437](https://github.com/tedeuxx/mhw/issues/437)): `scrum-master` holds `Read, Grep, Glob, Bash`
    with a `shell-allowlist` of reads. The grant (*read-only*) and the middle path (Kiro narrowed
@@ -180,7 +181,7 @@ Each is raised one at a time, when a slice reaches it.
 | [0047](0047-third-party-terms-judged-by-the-model.md) | Third-party terms are judged by the model; no term list, no salt, no `mhw add-term` | accepted |
 | [0048](0048-the-baseline-renders-the-gh-api-rules.md) | The baseline renders the `gh api` rules; the floor's write-method denies and `mhw milestone` leave | accepted |
 | [0049](0049-editorial-harness-ongoing-book-and-visual-pair.md) | The editorial harness writes the site as an ongoing book, signed `THIS IS WHAT I THOUGHT`, with a cover and a reflective footer on every article | accepted |
-| [0050](0050-one-node-runtime.md) | One runtime, Node, held by a CI check | proposed |
+| [0050](0050-one-node-runtime.md) | One runtime, Node, held by a CI check | accepted |
 | [0051](0051-install-detects-the-machine-it-runs-on.md) | `mhw install` detects the machine it runs on: the harnesses present, root, and a Claude Code cloud VM | accepted |
 | [0052](0052-scrum-master-reads-the-tracker-read-only.md) | `scrum-master` reads the tracker itself, read-only, narrowed where the harness can | accepted |
 | [0053](0053-install-records-every-write-in-a-journal.md) | `mhw install` records every write in a journal, and `mhw status` names a run that stopped part-way | accepted |
@@ -188,7 +189,7 @@ Each is raised one at a time, when a slice reaches it.
 | [0055](0055-windows-through-wsl-or-git-bash.md) | Windows means WSL or Git Bash; the native Windows installer is removed | accepted |
 | [0056](0056-sprint-admission-is-offered-to-the-owner-never-automatic.md) | Sprint admission is offered to the owner, never automatic | accepted |
 | [0057](0057-the-cli-only-distributes-six-public-commands.md) | The mhw CLI only distributes: six public commands and two documented internals | accepted |
-| [0058](0058-chrome-devtools-is-the-one-browser-tool.md) | `chrome-devtools` is the one browser tool, in Claude Code, Codex and Kiro | proposed |
+| [0058](0058-chrome-devtools-is-the-one-browser-tool.md) | `chrome-devtools` is the one browser tool, in Claude Code, Codex and Kiro | accepted |
 | [0059](0059-a-local-mcp-server-over-a-claude-ai-connector-where-it-covers.md) | A local MCP server over a claude.ai connector, where the server covers the capability | accepted |
 | [0060](0060-one-tool-per-capability-github-through-gh-only.md) | One tool per capability; GitHub only through `gh` | accepted |
 | [0061](0061-the-plugin-is-a-mirror-of-the-method.md) | The method's agent briefs name tadeumendonca-skills as its plugin-form mirror, and the evidence their old notice carried lives here | accepted |
