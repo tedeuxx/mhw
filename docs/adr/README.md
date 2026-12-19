@@ -85,10 +85,11 @@ Each is raised one at a time, when a slice reaches it.
    ~~Since #129 it is one of two proposed records here; ADR-0049 is the other (ask 12).~~ Since #502 it is one
    of three proposed records here, with ADR-0049 (ask 12) and ADR-0050 (ask 13).
    *Ratified on 2026-12-19 ([«sim, ratifico a ADR-0048»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870142931)).*
-12. **Ratify [ADR-0049](0049-editorial-harness-ongoing-book-and-visual-pair.md)**
+12. ~~**Ratify [ADR-0049](0049-editorial-harness-ongoing-book-and-visual-pair.md)**~~
    ([#129](https://github.com/tedeuxx/mhw/issues/129)): the editorial harness writes the site as an
    ongoing book. The rules themselves are his, ruled on #129 and its refinements; where they live, what
    was rejected and what they cost are the agents', for his ratification.
+   *Ratified on 2026-12-19 ([«Ratifica e move»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870152637)).*
 13. **Choose how the owner-writable node is locked, then ratify [ADR-0050](0050-one-node-runtime.md)**
    ([#502](https://github.com/tedeuxx/mhw/issues/502); his ruling «Aceitar agora, travar no fim», PR #536):
    a root-owned, self-contained node in the admin layer, a refusal of an owner-writable one, or keeping the
@@ -176,7 +177,7 @@ Each is raised one at a time, when a slice reaches it.
 | [0046](0046-delivery-gates-as-a-reusable-github-action.md) | The delivery gates, the contract validator and the documentation baseline check as one reusable GitHub Action | accepted |
 | [0047](0047-third-party-terms-judged-by-the-model.md) | Third-party terms are judged by the model; no term list, no salt, no `mhw add-term` | accepted |
 | [0048](0048-the-baseline-renders-the-gh-api-rules.md) | The baseline renders the `gh api` rules; the floor's write-method denies and `mhw milestone` leave | accepted |
-| [0049](0049-editorial-harness-ongoing-book-and-visual-pair.md) | The editorial harness writes the site as an ongoing book, signed `THIS IS WHAT I THOUGHT`, with a cover and a reflective footer on every article | proposed |
+| [0049](0049-editorial-harness-ongoing-book-and-visual-pair.md) | The editorial harness writes the site as an ongoing book, signed `THIS IS WHAT I THOUGHT`, with a cover and a reflective footer on every article | accepted |
 | [0050](0050-one-node-runtime.md) | One runtime, Node, held by a CI check | proposed |
 | [0051](0051-install-detects-the-machine-it-runs-on.md) | `mhw install` detects the machine it runs on: the harnesses present, root, and a Claude Code cloud VM | proposed |
 | [0052](0052-scrum-master-reads-the-tracker-read-only.md) | `scrum-master` reads the tracker itself, read-only, narrowed where the harness can | proposed |
