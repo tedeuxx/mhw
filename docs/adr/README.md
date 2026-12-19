@@ -88,12 +88,13 @@ Each is raised one at a time, when a slice reaches it.
    ([#129](https://github.com/tedeuxx/mhw/issues/129)): the editorial harness writes the site as an
    ongoing book. The rules themselves are his, ruled on #129 and its refinements; where they live, what
    was rejected and what they cost are the agents', for his ratification.
-13. **Choose how the owner-writable node is locked, then ratify [ADR-0050](0050-one-node-runtime.md)**
+13. ~~**Choose how the owner-writable node is locked, then ratify [ADR-0050](0050-one-node-runtime.md)**
    ([#502](https://github.com/tedeuxx/mhw/issues/502); his ruling «Aceitar agora, travar no fim», PR #536):
    a root-owned, self-contained node in the admin layer, a refusal of an owner-writable one, or keeping the
    reported residual. The record carries the criterion and the three options open; nothing is chosen.
    Ratifying it also ratifies declaring `test/helpers/pty-run.py` (a CPython test-only pty driver) in the
-   `runtime-guard` allowance.
+   `runtime-guard` allowance.~~
+   *Ratified on 2026-12-19, option C, keep the accepted residual ([«Manter o resíduo»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7869982957)).*
 14. **Ratify [ADR-0052](0052-scrum-master-reads-the-tracker-read-only.md)**
    ([#437](https://github.com/tedeuxx/mhw/issues/437)): `scrum-master` holds `Read, Grep, Glob, Bash`
    with a `shell-allowlist` of reads. The grant (*read-only*) and the middle path (Kiro narrowed
@@ -176,7 +177,7 @@ Each is raised one at a time, when a slice reaches it.
 | [0047](0047-third-party-terms-judged-by-the-model.md) | Third-party terms are judged by the model; no term list, no salt, no `mhw add-term` | accepted |
 | [0048](0048-the-baseline-renders-the-gh-api-rules.md) | The baseline renders the `gh api` rules; the floor's write-method denies and `mhw milestone` leave | proposed |
 | [0049](0049-editorial-harness-ongoing-book-and-visual-pair.md) | The editorial harness writes the site as an ongoing book, signed `THIS IS WHAT I THOUGHT`, with a cover and a reflective footer on every article | proposed |
-| [0050](0050-one-node-runtime.md) | One runtime, Node, held by a CI check | proposed |
+| [0050](0050-one-node-runtime.md) | One runtime, Node, held by a CI check | accepted |
 | [0051](0051-install-detects-the-machine-it-runs-on.md) | `mhw install` detects the machine it runs on: the harnesses present, root, and a Claude Code cloud VM | proposed |
 | [0052](0052-scrum-master-reads-the-tracker-read-only.md) | `scrum-master` reads the tracker itself, read-only, narrowed where the harness can | proposed |
 | [0053](0053-install-records-every-write-in-a-journal.md) | `mhw install` records every write in a journal, and `mhw status` names a run that stopped part-way | proposed |
