@@ -112,7 +112,7 @@ Chosen: option 1.
   an instruction~~ ~~the floor prevents~~ ~~the baseline's `gh api` rule set prevents for a merge through
   `gh api`~~ (*amended 2026-12-17, PR #684 lens: the sub-path denies are user-level rules rendered by the
   baseline from `global/gh-api.conf`, not entries of `deny-floor.conf`*)~~, and the agent hands the merge to
-  him as one action line.~~ *(Struck by the proposed 2026-12-19 amendment below: the owner decided
+  him as one action line.~~ *(Struck by the 2026-12-19 amendment below, ratified: the owner decided
   otherwise, and the merge endpoint is allowed for both bases.)*
 - **Residuals of the rendered rules, not measured** (stated in `src/render/gh-api.js` and named as rows
   of `test/render/gh-api.test.js`): on Claude Code a method in another case (`-X delete`), a merge path in
@@ -150,7 +150,7 @@ Chosen: option 1.
 - Good: ~~a merge, a review approval and a delete through these endpoints are refused, not asked.~~
   *Amended 2026-12-18 (K1d):* ~~a merge,~~ a review approval and a delete through these endpoints, in their
   plain spelling, are refused, not asked; a deliberate glob evasion is not (see the residuals above).
-  *(The merge struck by the proposed 2026-12-19 amendment: it is allowed.)*
+  *(The merge struck by the ratified 2026-12-19 amendment: it is allowed.)*
 - Bad: other endpoint-first writes stay asked, not refused; a careless approval still goes through.
 - Bad: Codex gets neither the allows nor the sub-path denies (its rules match exact tokens); there, every
   endpoint-first write stays asked.
@@ -159,15 +159,15 @@ Chosen: option 1.
   GET, POST and PATCH from a positive character class; every other tracker call is asked there.
 - ~~Bad: the delivery contract and~~ ~~the floor~~ ~~the baseline's `gh api` rule set (user level, not
   `deny-floor.conf`; amended 2026-12-17, PR #684 lens) disagree on `rc/next` merges until the owner rules
-  on it.~~ *(Struck by the proposed 2026-12-19 amendment: he ruled.)*
-- Neutral: ADR-0048 is itself still proposed; ratifying this record ratifies its rule set as amended here.
+  on it.~~ *(Struck by the ratified 2026-12-19 amendment: he ruled.)*
+- Neutral: ~~ADR-0048 is itself still proposed; ratifying this record ratifies its rule set as amended here.~~ *(2026-12-19: the owner ratified ADR-0048 itself, #692.)*
 
 ## Evidence plan
 
 Written and tested only once the slice lands: render tests in throwaway homes, one per allow and deny,
 each mutation-checked. Then a canary in a fresh cloud session after a release (ADR-0022): closing and
 reopening a test Issue passes, editing a pull request body passes, ~~`gh api repos/…/pulls/N/merge -X PUT`
-is refused~~ (struck by the proposed 2026-12-19 amendment, which carries its own canary). Until then,
+is refused~~ (struck by the ratified 2026-12-19 amendment, which carries its own canary). Until then,
 *written* at most.
 
 ## Amendment 2026-12-19: `quality-assurance` merges through the merge endpoint
