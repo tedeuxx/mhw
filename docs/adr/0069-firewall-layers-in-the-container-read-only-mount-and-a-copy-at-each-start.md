@@ -1,6 +1,6 @@
 # ADR-0069: The firewall layers in the container, a read-only host mount and a copy at each start
 
-- **Status:** proposed
+- **Status:** ~~proposed~~ accepted, as reserve (ratified by the owner on 2026-12-19, [«Ratifica, em reserva»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870272110)): the container mode is reserve under the PRD's revision 5, decision 1 (Claude Code cloud is the main runtime), and enters no sprint
 - **Deciders:** the owner, through the runtime requirements document he agreed on 2026-11-01 (section 4.4:
   mount the firewall from the host, read-only; copy the host policy into the login volume at each start where
   policy and login share a directory, settled on 2026-11-01 and posted on
