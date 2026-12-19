@@ -39,29 +39,33 @@
 // The tracker endpoints (Issue #682, ADR-0070, the owner's "Liberar só atos de tracker"): "allow-endpoint
 // issues" and "allow-endpoint pulls" are rendered like milestones, per overlay repository, endpoint first,
 // so an agent closes, reopens and comments on Issues and opens and edits pull requests. Their irreversible
-// sub-paths are the "deny-subpath" kind, a closed set (SUBPATHS), for ANY repository:
+// sub-paths are the "deny-subpath" kind, a closed set (SUBPATHS), for ANY repository. The merge endpoint
+// left that set with ADR-0070's 2026-12-19 amendment (decision 30, Issue #699): the pulls allow now covers
+// "gh api repos/<o>/<r>/pulls/<n>/merge -X PUT" in a named repository, so quality-assurance merges from a
+// cloud session; in a repository the overlay does not name a merge is asked.
 //
-//   Claude Code  deny "Bash(gh api repos/*/<value>*)": the merge endpoint, the review endpoint (an agent
-//                cannot approve), and any issues or pulls call whose text carries "DELETE". The last two
+//   Claude Code  deny "Bash(gh api repos/*/<value>*)": the review endpoint (an agent cannot approve), and
+//                any issues or pulls call whose text carries "DELETE". The last two
 //                read "DELETE" anywhere rather than the four method spellings ("-X DELETE", "-XDELETE",
 //                "--method DELETE", "--method=DELETE"), so a quoted method ('-X "DELETE"'), a combined short
 //                group ("-iXDELETE") and a method-override header are refused too; the price is that a
 //                literal "DELETE" in a field value is refused as well (the safe direction: the owner then
 //                acts by hand). A deny beats an allow, so these hold beside the allows. Rendered always,
-//                whether or not the overlay names a repository: merging stays the owner's everywhere. The
+//                whether or not the overlay names a repository. The
 //                "*" crossing "/" and spaces is the documented reading, measured for a mid-pattern deny on
 //                2.1.337 ("Bash(gh api *--hostname*)", PR #618 lens); these four rules are modelled, not
 //                measured in a session. NOT held (not measured, stated in ADR-0070): a method in another
-//                case ("-X delete"), a path in another case ("pulls/1/MERGE") and a percent-encoded path
-//                ("pulls/1/%6derge"; ADR-0048 measured that "%2e%2e" passes the permission layer) are
-//                matched by the issues/pulls allow and by no deny; whether gh and the forge turn them into
-//                a delete or a merge was not measured. A -F @<file> or --input body publishes a readable
+//                case ("-X delete") and a review path in another case ("pulls/1/REVIEWS") or
+//                percent-encoded ("pulls/1/%72eviews"; ADR-0048 measured that "%2e%2e" passes the
+//                permission layer) are matched by the issues/pulls allow and by no deny; whether gh and the
+//                forge turn them into a delete or a review was not measured. A -F @<file> or --input body publishes a readable
 //                local file into an Issue or a pull request of a named repository with no prompt.
 //   Codex        nothing: no allow (a token is exact, the number varies) and no sub-path deny (a prefix_rule
 //                cannot reach past the endpoint token, and "DELETE" can stand anywhere after it). There an
 //                endpoint-first tracker call, a merge and a review included, is left to the sandbox and the
 //                approval policy: asked, never refused by a rule of ours. The method-first denies still hold.
-//   Kiro         the agent carries no deny, so an allow must never admit a merge, a review or a DELETE, and
+//   Kiro         the agent carries no deny, so an allow must never admit a review or a DELETE (nor, as
+//                rendered, a merge: Kiro merges stay asked, ADR-0070's 2026-12-19 amendment), and
 //                where a pattern cannot say that, less is rendered (asked is acceptable, allowed is not):
 //                CLI 2.x  issues(/<n>(/comments)?|/comments/<n>)? and pulls(/<n>)? only, so the merge and
 //                         review paths cannot match; the tail admits a method only as the exact pairs
@@ -86,10 +90,11 @@ export const METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
 export const ENDPOINTS = ['milestones', 'issues', 'pulls'];
 /**
  * The sub-paths denied for every repository (ADR-0070): a closed set, each the glob that follows
- * "gh api repos/*\/" and precedes a final "*". The merge and review endpoints, and DELETE (read anywhere in
- * the text, see the header) on the two tracker endpoints.
+ * "gh api repos/*\/" and precedes a final "*". The review endpoint, and DELETE (read anywhere in the text,
+ * see the header) on the two tracker endpoints. The merge endpoint left the set on 2026-12-19 (ADR-0070
+ * amendment, Issue #699): a "deny-subpath pulls/*\/merge" line is now refused as outside the set.
  */
-export const SUBPATHS = ['pulls/*/merge', 'pulls/*/reviews', 'issues*DELETE', 'pulls*DELETE'];
+export const SUBPATHS = ['pulls/*/reviews', 'issues*DELETE', 'pulls*DELETE'];
 /** The endpoints whose Kiro allow is the tracker form (see the header): issues and pulls. */
 const TRACKER = ['issues', 'pulls'];
 /** The source kinds an overlay file may hold: only the repositories, never a change to the rule set. */
@@ -233,7 +238,7 @@ export function rules(spec) {
   // to every gh api call wherever an allow is rendered, so they hold whatever the allow's tail admits.
   const bounds = paths.length ? BOUNDS : [];
   // The irreversible sub-paths (ADR-0070), for any repository: Claude Code denies them always, since a
-  // merge stays the owner's whether or not an allow is rendered. Kiro needs none: no Kiro allow reaches
+  // review approval and a DELETE stay refused whether or not an allow is rendered. Kiro needs none: no Kiro allow reaches
   // those sub-paths (the 2.x paths do not name them, and V3 renders no tracker allow).
   const subGlobs = spec.subpaths.map((v) => 'gh api repos/*/' + v + '*');
   // Kiro V3 renders the milestones only (PR #684 lens, K1c): a V3 glob's "*" admits any text, so it also

@@ -127,11 +127,14 @@ const TABLE = [
   ['an Issue sub-path the 2.x pattern does not name: allowed on Claude Code, asked on Kiro', 'gh api ' + IS + '/5/events', 'allow', 'none', 'ask', 'ask'],
   ['an Issue PUT: allowed on Claude Code, asked on Kiro (2.x admits GET, POST and PATCH only)', 'gh api ' + IS + '/5 -X PUT', 'allow', 'none', 'ask', 'ask'],
   ['a tracker call in a repository the overlay does not name: asked', 'gh api repos/x/y/issues/5 -X PATCH -f state=closed', 'ask', 'none', 'ask', 'ask'],
-  // ADR-0070's sub-path denies, for ANY repository: a merge and a review stay the owner's; no DELETE.
-  ['a merge: denied', 'gh api ' + PL + '/679/merge -X PUT -f merge_method=merge', 'deny', 'none', 'ask', 'ask'],
-  ['a merge, option-free: denied', 'gh api ' + PL + '/679/merge', 'deny', 'none', 'ask', 'ask'],
-  ['a merge in a repository the overlay does not name: denied, not asked', 'gh api repos/x/y/pulls/1/merge -X PUT', 'deny', 'none', 'ask', 'ask'],
-  ['a merge spelled method first: denied and forbidden', 'gh api -X PUT ' + PL + '/679/merge', 'deny', 'forbidden', 'ask', 'ask'],
+  // ADR-0070's 2026-12-19 amendment (decision 30, Issue #699): the merge endpoint is allowed, spelled
+  // endpoint first, in a repository the overlay names, so quality-assurance merges from a cloud session.
+  // Kiro's 2.x paths do not name it and V3 renders no tracker allow, so a merge there is asked.
+  ['a merge, as quality-assurance spells it: allowed on Claude Code, asked on Kiro', 'gh api ' + PL + '/679/merge -X PUT -f merge_method=merge', 'allow', 'none', 'ask', 'ask'],
+  ['a merge, option-free: allowed on Claude Code', 'gh api ' + PL + '/679/merge', 'allow', 'none', 'ask', 'ask'],
+  ['a merge in a repository the overlay does not name: asked', 'gh api repos/x/y/pulls/1/merge -X PUT', 'ask', 'none', 'ask', 'ask'],
+  ['a merge spelled method first: denied and forbidden (ADR-0048)', 'gh api -X PUT ' + PL + '/679/merge', 'deny', 'forbidden', 'ask', 'ask'],
+  // ADR-0070's sub-path denies, for ANY repository: a review stays refused; no DELETE.
   ['a review approval: denied', 'gh api ' + PL + '/679/reviews -f event=APPROVE', 'deny', 'none', 'ask', 'ask'],
   ['a review read, option-free: denied', 'gh api ' + PL + '/679/reviews', 'deny', 'none', 'ask', 'ask'],
   ['a review in a repository the overlay does not name: denied', 'gh api repos/x/y/pulls/1/reviews -f event=APPROVE', 'deny', 'none', 'ask', 'ask'],
@@ -189,18 +192,19 @@ const TABLE = [
   // allows these; on Kiro V3 the milestone glob admits the second.
   ['RESIDUAL a bracket-glob PUT on an Issue: allowed on Claude Code, asked on Kiro', 'gh api ' + IS + '/5 [-]XPUT', 'allow', 'none', 'ask', 'ask'],
   ['RESIDUAL a glob that expands to --hostname without the word: allowed on Claude Code and Kiro V3', 'gh api ' + MS + '/3 --host* evil.example', 'allow', 'none', 'ask', 'allow'],
-  // K1d (PR #684 lens, measured on Claude Code 2.1.352): a glob in the PATH drops the word the merge and
-  // review denies read; bash makes it merge or reviews when such a file exists. Declared, owner's ruling.
-  ['RESIDUAL a ?-glob merge path: allowed on Claude Code, asked on Kiro', 'gh api ' + PL + '/1/merg? -X PUT', 'allow', 'none', 'ask', 'ask'],
+  // K1d (PR #684 lens, measured on Claude Code 2.1.352): a glob in the PATH drops the word the review deny
+  // reads; bash makes it reviews when such a file exists. Declared, owner's ruling. (A merge glob was a
+  // residual too until the merge endpoint was allowed, 2026-12-19; it is now allowed like the plain merge.)
   ['RESIDUAL a ?-glob review path: allowed on Claude Code, asked on Kiro', 'gh api ' + PL + '/1/review? -f event=APPROVE', 'allow', 'none', 'ask', 'ask'],
-  ['RESIDUAL a bracket-glob merge path: allowed on Claude Code, asked on Kiro', 'gh api ' + PL + '/1/[m]erge -X PUT', 'allow', 'none', 'ask', 'ask'],
+  ['RESIDUAL a bracket-glob review path: allowed on Claude Code, asked on Kiro', 'gh api ' + PL + '/1/[r]eviews -f event=APPROVE', 'allow', 'none', 'ask', 'ask'],
+  ['a ?-glob merge path: allowed on Claude Code like the plain merge, asked on Kiro', 'gh api ' + PL + '/1/merg? -X PUT', 'allow', 'none', 'ask', 'ask'],
   // Whether bash expands .? to .. depends on globskipdots (default on since bash 5.2): not measured.
   ['RESIDUAL a glob that may expand to .. in the path: allowed on Claude Code, asked on Kiro', 'gh api ' + IS + '/5/.?/x', 'allow', 'none', 'ask', 'ask'],
   // ADR-0070's residuals on Claude Code (not measured whether gh and the forge make these a delete or a
-  // merge): the allow admits them and no deny names them. Kiro asks; Codex has no rule.
+  // review): the allow admits them and no deny names them. Kiro asks; Codex has no rule.
   ['RESIDUAL a method in another case: allowed on Claude Code, asked on Kiro', 'gh api ' + IS + '/comments/9 -X delete', 'allow', 'none', 'ask', 'ask'],
-  ['RESIDUAL a merge path in another case: allowed on Claude Code, asked on Kiro', 'gh api ' + PL + '/1/MERGE -X PUT', 'allow', 'none', 'ask', 'ask'],
-  ['RESIDUAL a percent-encoded merge path: allowed on Claude Code, asked on Kiro', 'gh api ' + PL + '/1/%6derge -X PUT', 'allow', 'none', 'ask', 'ask'],
+  ['RESIDUAL a review path in another case: allowed on Claude Code, asked on Kiro', 'gh api ' + PL + '/1/REVIEWS -f event=APPROVE', 'allow', 'none', 'ask', 'ask'],
+  ['RESIDUAL a percent-encoded review path: allowed on Claude Code, asked on Kiro', 'gh api ' + PL + '/1/%72eviews -f event=APPROVE', 'allow', 'none', 'ask', 'ask'],
 ];
 
 test('the rendered gh api rule set, per harness, in a throwaway home (Claude Code and Kiro modelled; Codex modelled and, when present, measured)', () => {
@@ -251,13 +255,13 @@ test('with no repository in the overlay the milestone allow is not rendered, and
     for (const w of gh.writePrefixes) assert.ok(perms.deny.includes('Bash(' + w + ':*)'), label + ': ' + w);
     // The bounds exist to bound the allow, so with no allow they are not rendered either.
     for (const b of ghApi.BOUNDS) assert.ok(!perms.deny.includes('Bash(' + b + ')'), label + ': ' + b);
-    // The sub-path denies are not bounds: a merge, a review and a DELETE stay refused with no allow (ADR-0070).
-    for (const cmd of ['gh api repos/o/r/pulls/1/merge -X PUT', 'gh api repos/o/r/pulls/1/reviews -f event=APPROVE',
+    // The sub-path denies are not bounds: a review and a DELETE stay refused with no allow (ADR-0070).
+    for (const cmd of ['gh api repos/o/r/pulls/1/reviews -f event=APPROVE',
       'gh api repos/o/r/issues/comments/9 -X DELETE', 'gh api repos/o/r/pulls/1 --method=DELETE']) {
       assert.equal(claudeDecision(perms, cmd), 'deny', label + ' Claude Code: ' + cmd);
     }
-    // And no tracker call is pre-authorised anywhere.
-    for (const cmd of ['gh api repos/o/r/issues/5', 'gh api repos/o/r/pulls/1 -X PATCH -F body=@/s/b.md']) {
+    // And no tracker call is pre-authorised anywhere, a merge included (it is asked, ADR-0070 amendment).
+    for (const cmd of ['gh api repos/o/r/issues/5', 'gh api repos/o/r/pulls/1 -X PATCH -F body=@/s/b.md', 'gh api repos/o/r/pulls/1/merge -X PUT']) {
       assert.equal(claudeDecision(perms, cmd), 'ask', label + ' Claude Code: ' + cmd);
       assert.equal(kiro2Decision(agent, cmd), 'ask', label + ' Kiro CLI 2.x: ' + cmd);
       assert.equal(kiroV3Decision(agent, cmd), 'ask', label + ' Kiro V3: ' + cmd);
@@ -287,9 +291,22 @@ test('the baseline source holds exactly the reviewed endpoints and sub-paths (AD
   assert.deepEqual(errors, []);
   assert.deepEqual(spec.endpoints, ['milestones', 'issues', 'pulls']);
   assert.deepEqual(spec.subpaths, ghApi.SUBPATHS);
-  assert.deepEqual(ghApi.SUBPATHS, ['pulls/*/merge', 'pulls/*/reviews', 'issues*DELETE', 'pulls*DELETE']);
+  assert.deepEqual(ghApi.SUBPATHS, ['pulls/*/reviews', 'issues*DELETE', 'pulls*DELETE']);
   // Codex gets no allow and no sub-path rule: its prefix_rule tokens are exact (ADR-0070, the stated gap).
   assert.deepEqual(gh.codexForbidden, gh.writePrefixes);
+});
+
+test('the baseline renders the merge endpoint allowed and the review endpoint denied (ADR-0070, 2026-12-19 amendment, #699)', () => {
+  const T = home('merge', {});
+  const r = run(T);
+  assert.equal(r.code, 0, r.out + r.err);
+  const perms = JSON.parse(fs.readFileSync(r.settings, 'utf8')).permissions;
+  // No rule names the merge endpoint, so nothing denies it; the pulls allow of the named repository covers it.
+  assert.deepEqual(perms.deny.filter((/** @type {string} */ d) => /\/merge/.test(d)), []);
+  assert.ok(perms.allow.includes('Bash(gh api repos/o/r/pulls*)'));
+  assert.ok(perms.deny.includes('Bash(gh api repos/*/pulls/*/reviews*)'));
+  assert.equal(claudeDecision(perms, 'gh api repos/o/r/pulls/12/merge -X PUT -f merge_method=merge'), 'allow');
+  assert.equal(claudeDecision(perms, 'gh api repos/o/r/pulls/12/reviews -X POST -f event=APPROVE'), 'deny');
 });
 
 test('the matcher model reads a mid-pattern "*" in a deny as any text, spaces included', () => {
@@ -382,8 +399,8 @@ test('uninstall with a backup that holds no such entry leaves it and the setting
 
 test('the source is a closed set: an unknown kind, a value outside it, a repeat or a missing file refuses the step', () => {
   for (const bad of ['deny-method GET', 'deny-method post', 'allow-endpoint labels', 'allow-endpoint milestones/3', 'allow-endpoint issues/5',
-    'deny-subpath pulls/*/merge*', 'deny-subpath pulls/1/merge', 'deny-subpath issues -X DELETE', 'deny-subpath *', 'deny-subpath',
-    'deny-subpath pulls/*/merge\ndeny-subpath pulls/*/merge',
+    'deny-subpath pulls/*/merge', 'deny-subpath pulls/*/merge*', 'deny-subpath pulls/1/merge', 'deny-subpath issues -X DELETE', 'deny-subpath *', 'deny-subpath',
+    'deny-subpath pulls/*/reviews\ndeny-subpath pulls/*/reviews',
     'retire-deny Bash(gh api *)', 'allow gh api', 'deny-method POST\ndeny-method POST', '# only a comment',
     // Beside a valid entry, so the refusal is the repository line's and not the empty-source one's.
     'deny-method POST\nallow-repo o/r']) {
