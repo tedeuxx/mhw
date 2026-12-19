@@ -1,6 +1,6 @@
 {
   "name": "mhw",
-  "version": "11.1.0",
+  "version": "11.2.0",
   "private": true,
   "type": "module",
   "description": "multi-harness managed workstation",
