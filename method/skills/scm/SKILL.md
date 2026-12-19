@@ -257,6 +257,22 @@ high risk too:** every file in the import closure of an entry of `load-closure-o
 drifts. When a new file joins one of the five classes outside a listed directory and outside that
 closure, it joins this list in the same change.
 
+**The closure is computed by a named script, never by hand, and it fails safe (#699).** Run, in this
+repository, with each of the release candidate's labels:
+
+```
+node .github/scripts/release-risk.js --label=<label> [--label=<label> ...] --base=origin/main --head=origin/rc/next
+```
+
+It reads this block from the **trunk** (so a candidate cannot loosen the rule it is judged by), the
+changed paths as the command below reads them, and every file of the closure at the head, and prints
+`release-risk: low` or `release-risk: high` on line 1, then the reasons; it exits 0 when low and 1 when
+high. **When the closure cannot be computed, the release candidate is high risk**: a `load-closure-of`
+root that names nothing, a relative import that resolves to no file, a file it cannot read, a dynamic
+`import(` whose argument is not a string literal, a rule block missing or malformed on the trunk, no
+label given, or a git failure each print `release-risk: high` with the reason. Paste its output into
+the verdict; a classification written without it is a finding.
+
 ```release-risk-rule
 {
   "rule": "release-risk",
@@ -266,7 +282,7 @@ closure, it joins this list in the same change.
     "hooks": ["src/hooks/", "src/render/term-judge.js", "src/commands/install-user.js"],
     "global brief": ["global/AGENTS.md", "overlay/AGENTS.md", "overlay/desktop-instructions.md"],
     "admin installer": ["src/commands/install-admin.js", "src/lib/admin-paths.js"],
-    "merge route": ["method/skills/scm/SKILL.md", "method/skills/workflow/SKILL.md", "method/skills/definition-of-done/SKILL.md", "method/agents/quality-assurance.md", "src/lib/merge-authority.js", ".github/workflows/review-status.yml", ".github/scripts/review-status.js", ".github/workflows/semver-label.yml", "workspace/README.md"]
+    "merge route": ["method/skills/scm/SKILL.md", ".github/scripts/release-risk.js", "method/skills/workflow/SKILL.md", "method/skills/definition-of-done/SKILL.md", "method/agents/quality-assurance.md", "src/lib/merge-authority.js", ".github/workflows/review-status.yml", ".github/scripts/review-status.js", ".github/workflows/semver-label.yml", "workspace/README.md"]
   },
   "load-closure-of": ["src/hooks/", "src/render/allow-list.js", "src/render/gh-api.js", "src/render/kiro-permissions.js", "src/render/settings-merge.js", "src/render/floor-report.js", "src/render/term-judge.js"]
 }
@@ -290,8 +306,9 @@ candidate carries the largest label among its changes: #678 is the check that re
 major on a slice.
 
 **What holds it, at its real level.** A method test evaluates this block against one low-risk and one
-high-risk candidate. Nothing evaluates it on a live pull request: `quality-assurance` applies it when it
-classifies the release candidate, and that is an instruction.
+high-risk candidate, and `test/review-status/release-risk.test.js` drives the script red on each
+input it cannot compute. Nothing runs the script on a live pull request: `quality-assurance` runs it
+when it classifies the release candidate, and that is an instruction.
 
 ## Merge authority — the canonical contract
 
@@ -691,9 +708,21 @@ One command, a real merge commit pinned to the head you read in step 1:
 gh pr merge N --repo OWNER/REPO --merge --match-head-commit HEAD_SHA
 ```
 
-Never `--squash`, `--rebase`, `--auto` or `--admin`. A refusal from GitHub is the answer: report it, do
-not look for another way in. The rulesets allow only the merge method, so a squash is refused whatever
-its spelling.
+**In a Claude Code cloud session `gh pr merge` is refused** (the session returns HTTP 403 for GitHub
+GraphQL, measured 2026-12-19), so there the same act goes through REST, spelled endpoint first, which
+the baseline's `gh api` rule set allows for a repository the overlay names since ADR-0070's 2026-12-19
+amendment (decision 30, #699):
+
+```
+gh api repos/OWNER/REPO/pulls/N/merge -X PUT -f merge_method=merge -f sha=HEAD_SHA
+```
+
+`sha` pins the head as `--match-head-commit` does: GitHub refuses the merge when the head moved. The
+review endpoint (`pulls/N/reviews`) stays denied, so no agent approves a pull request this way.
+
+Never `--squash`, `--rebase`, `--auto` or `--admin`, and never a `merge_method` other than `merge`. A
+refusal from GitHub is the answer: report it, do not look for another way in. The rulesets allow only
+the merge method, so a squash is refused whatever its spelling.
 
 #### After the merge: the proof the removed verify gave
 

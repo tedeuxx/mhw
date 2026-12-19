@@ -133,6 +133,26 @@ The question D1 put to the owner: where does the model-graded eval run, and does
 | The owner runs the eval before a release candidate | **not**: an instruction; no run measured, no suite exists |
 | `claude plugin eval` options and default publishing | read from `--help` on CLI 2.1.337, 2026-12-09; not run |
 
+## Amendment 2026-12-19: `quality-assurance` runs it in a cloud session (#699)
+
+The owner ratified this record with one change ([«Roda no cloud»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870230847)):
+~~the owner runs the eval locally~~ `quality-assurance` runs it in a Claude Code cloud session before each
+release candidate and posts the result on the candidate's pull request, still informing only. Everything
+else above stands: no check reads the result, `--no-publish`, the report outside the checkout, no
+prompts or grader text on the public pull request, and no suite exists yet.
+
+**Whether it fits in the cloud VM, measured for #699 on 2026-12-19:** Claude Code 2.1.353 in a cloud
+session on a 4-CPU, 16 GB VM ran `claude plugin eval` over one bare case authored in a scratch
+directory (`init --bare`, a one-line prompt and one LLM grader), with `--runs 1 --ablation none
+--no-publish --max-cost-usd 0.25 --threshold 0` and `--output-dir`/`--report` outside any checkout: one
+run, score 1.00, 4 seconds, USD 0.02, exit 0. A first attempt without `--trust-plugin` exited 1: a
+session with no terminal cannot answer the trust prompt, so the step passes `--trust-plugin` for a suite
+the session authored or reviewed. **Not measured:** a run over the method's skills (no suite exists, and
+whether `method/` resolves as a target is unmeasured) and its cost at that size.
+
+Carried by `method/agents/quality-assurance.md` (*Your mandate*) and `workspace/README.md` (*Releasing
+the candidate*, step 1). An instruction: nothing runs the eval or reads its result.
+
 ## Links
 
 - Issues [#554](https://github.com/tedeuxx/mhw/issues/554), [#531](https://github.com/tedeuxx/mhw/issues/531),

@@ -219,8 +219,12 @@ decision 11 takes him out of, and the loop stops at each merge until he is prese
   (`allow_squash_merge: false` in `global/github-repo-settings.json`, applied by the owner and read by
   `mhw check`), not by any rule here; where the setting is not applied, nothing refuses it.
 
-**Evidence level.** Written. Nothing is implemented: the rule change, its render tests and the brief
-change are slice [#699](https://github.com/tedeuxx/mhw/issues/699). Canary after its release, in a fresh
+**Evidence level.** ~~Written. Nothing is implemented: the rule change, its render tests and the brief
+change are slice [#699](https://github.com/tedeuxx/mhw/issues/699).~~ *Amended 2026-12-19 (#699):* written
+and tested: `global/gh-api.conf` drops the merge deny, `SUBPATHS` no longer admits it, and
+`test/render/gh-api.test.js` renders the rules in a throwaway home and asserts `pulls/*/merge` allowed and
+`pulls/*/reviews` denied; the `quality-assurance` brief and the `scm` skill name the REST merge. Not
+installed, and the canary below is not run. Canary after its release, in a fresh
 cloud session (ADR-0022): `gh api repos/…/pulls/N/merge -X PUT -f merge_method=merge` on a test pull
 request runs without a prompt, and `gh api repos/…/pulls/N/reviews -f event=APPROVE` is still refused.
 

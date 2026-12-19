@@ -180,6 +180,17 @@ narrowing whose meaning is documented and which no Kiro build has run, and on Co
   the brief forbids it.
 - Bad: the profile's reads leave no trace in the tracker.
 
+## Amendment 2026-12-19: `product-lead` holds the same grant (#699)
+
+The owner ratified this record and extended it ([«Ratifica e estende»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870167513)):
+the read-only grant stands for `scrum-master`'s rites and states, and selecting the next item moves to
+`product-lead` (PRD revision 5, decision 20), with the same read-only tracker access. `product-lead`'s
+source now declares the same `shell-allowlist`, rendered the same way: natively narrowed on Kiro (CLI 2.x
+and V3, documented, not run on a Kiro build), an instruction on Claude Code (the measurement above).
+**One difference, stated rather than hidden:** `product-lead` also holds `Write` (for its two tracked
+report files), so on Codex it keeps no read-only sandbox, and there its list is an instruction too; the
+rendered Codex instructions say so. Written and tested (`test/render/method.test.js`); not installed.
+
 ## Links
 
 - [#437](https://github.com/tedeuxx/mhw/issues/437) and the

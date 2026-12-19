@@ -294,7 +294,7 @@ false, it is at most advisory** — say so, and close, rather than converting it
 
 **Where this came from: the report filed as the plugin mirror's #393, not a historical measurement
 repeated by this slice.** It now lives in mhw as #341; read it with
-`gh issue view 341 --repo tedeuxx/mhw --json body --jq .body` (the workstation repository's ADR-0061).
+`gh issue view 341 --repo tedeuxx/mhw --json body` (the workstation repository's ADR-0061).
 It reports that five consecutive `loop` PRs ran
 the full product ceremony and three of them cost nineteen review rounds between them. Every finding in
 those rounds was real; the last of each was a word or a number, and the chain had no natural stop.

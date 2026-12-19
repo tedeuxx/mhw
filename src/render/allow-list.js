@@ -975,7 +975,8 @@ export function codexProfile(tier, stamp) {
  * toolsSettings) are what CLI 2.x reads; "permissions" is the V3 form, with an exclude list carrying the
  * 2.x pattern's refused characters, newline and CR included (PR #153 QA advisory A1).
  * With gh, the gh api rule set's endpoint families are allowed too (ADR-0048; issues and pulls in the narrower
- * form of ADR-0070, which keeps a merge, a review and a DELETE out of every allow, since this agent has no deny).
+ * form of ADR-0070, which keeps a review and a DELETE out of every allow, since this agent has no deny, and, as
+ * rendered, a merge too: on Kiro a merge stays asked after ADR-0070's 2026-12-19 amendment).
  * @param {Parsed} p @param {string} stamp @param {GhRules} [gh]
  */
 export function kiroAgent(p, stamp, gh = ghApi.NONE) {

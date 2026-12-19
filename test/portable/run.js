@@ -1,5 +1,7 @@
 // The local pass (#442, ADR-0068): one command that runs the suite the way CI's `node` job does, before a
-// push, and writes the local-pass marker the review gate requires on the pull request.
+// push, and writes a local-pass marker to post on the pull request. Optional since #699: ADR-0068 is
+// superseded (the owner's ruling of 2026-12-19), the CI regression stack is the evidence, and the review
+// gate no longer requires the marker; this run stays available for a station build that wants it.
 //
 //   node test/portable/run.js [--marker=FILE] [--runtime=podman|docker]
 //
@@ -23,8 +25,7 @@
 // Exit 0 both legs passed; 1 a leg failed or ran emulated; 2 a usage or environment error. macOS only: the
 // second leg is the Mac's. Podman and Docker are driven through the subcommands they share (image inspect,
 // build, run, --version); no per-runtime adapter is needed for those. Podman 5.7.1 was measured on the
-// station; Docker was not. A PR built in a cloud session is exempt and declares it in its body (ADR-0068,
-// the owner's ruling of 2026-12-11). node: modules only.
+// station; Docker was not. Since #699 no pull request needs the marker, wherever it was built. node: modules only.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -280,7 +281,7 @@ export async function run(o) {
     return 2;
   };
   if (o.marker) fs.rmSync(o.marker, { force: true });
-  if (platform !== 'darwin') return fail('the second leg runs on macOS, and this host is ' + platform + '; CI covers the other systems, and a PR built in a cloud session declares local_pass.cloud_exemption (workspace/session-policy.json) in its body instead');
+  if (platform !== 'darwin') return fail('the second leg runs on macOS, and this host is ' + platform + '; CI covers the other systems, and CI is the evidence the review gate reads (this run is optional since #699)');
   if (!(arch in UNAME)) return fail('unsupported architecture: ' + arch);
   const rt = pickRuntime(o.runtime, env);
   if ('error' in rt) return fail(rt.error);

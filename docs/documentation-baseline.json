@@ -76,6 +76,7 @@
         "workspace/**",
         "test/delivery/**",
         ".github/scripts/review-status.js",
+        ".github/scripts/release-risk.js",
         ".github/workflows/review-status.yml",
         ".github/workflows/semver-label.yml",
         "global/github-repo-settings*.json",

@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { ROOT, methodHome, sourceCopy, read } from '../helpers/method-home.js';
+import * as riskScript from '../../.github/scripts/release-risk.js';
 
 const RETIRED = ['merge-authority', 'merge-pull-request', 'quality-gates', 'agents-configuration', 'orchestration'];
 const FIXTURES = path.join(ROOT, 'test', 'method', 'fixtures', 'release-risk');
@@ -112,18 +113,9 @@ function classify(rule, rc) {
  * @param {any} rule @returns {Set<string>}
  */
 function closureOf(rule) {
-  /** @type {string[]} */
-  const stack = /** @type {string[]} */ (rule['load-closure-of']).flatMap((e) => (e.endsWith('/') ? filesUnder(e.slice(0, -1)).filter((f) => f.endsWith('.js')) : [e]));
-  const seen = new Set();
-  while (stack.length) {
-    const f = /** @type {string} */ (stack.pop());
-    if (seen.has(f) || !fs.existsSync(path.join(ROOT, f))) continue;
-    seen.add(f);
-    for (const m of text(f).matchAll(/(?:import|export)[^'"]*?from\s+['"](\.[^'"]+)['"]|import\(['"](\.[^'"]+)['"]\)/g)) {
-      stack.push(path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1] || m[2])));
-    }
-  }
-  return seen;
+  // #699: the script scm names computes it, and a file it cannot follow throws rather than being skipped.
+  const readAt = (/** @type {string} */ rel) => (fs.existsSync(path.join(ROOT, rel)) ? text(rel) : null);
+  return riskScript.closure(readAt, filesUnder, rule['load-closure-of']);
 }
 
 test('scm states the risk rule as labels and paths for the five classes the owner named', () => {

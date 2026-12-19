@@ -13,11 +13,21 @@ The owner's rule (2026-10-05, Issue #60): *"os agentes mergeiam no rc/next, só 
   once the review gate passes: every required check green, the independent lens the change needs
   posted, and the gate's verdict at the PR's current head. No repeated owner approval is needed for
   this.
-- **The release candidate** is the pull request `rc/next` → `main`. It waits for the owner: no agent
-  merges it without his explicit go. His go is his own comment authorizing the merge; once the gate's
-  verdict at the same head cites that comment's URL, `quality-assurance` executes the merge (#133, the
-  `merge-authority` contract). ~~After his merge~~ After that merge, the install and the fresh-session
-  canary are his.
+- **The release candidate** is the pull request `rc/next` → `main`. ~~It waits for the owner: no agent
+  merges it without his explicit go.~~ *(Struck 2026-12-19, #699: PRD revision 5, decisions 2, 3, 6 and
+  7.)* `quality-assurance` merges it too. **A low-risk candidate merges on its own**, under the same
+  written criteria as a slice; **a high-risk one waits for the owner's go**: his own comment
+  authorizing the merge, whose URL the gate's verdict at the same head cites before `quality-assurance`
+  executes it (#133). High risk is `semver:major`, or a change to the deny floor, the hooks, the global
+  brief, the admin installer or the merge route itself, as the `scm` skill's rule states and
+  `node .github/scripts/release-risk.js` computes; what it cannot compute is high. After that merge, the
+  install and the fresh-session canary are his.
+- **Every request for an owner act carries its full URL** (decision 31): a go, a ratification, an
+  install or a credential is asked as the act and the link, never a bare `#N`.
+- **A criterion not met is rework, not new work** (decision 32,
+  [comment](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7870653027)): the gate's verdict is
+  `REQUEST-CHANGES` naming each unmet criterion, and `developer` fixes it on the same branch and the
+  same pull request; it is never a new Issue and never an escalation to the owner.
 
 Every merge is a real merge commit, never a squash or a rebase. A blocked or unfinished slice stays
 pending; a pause for questions publishes nothing.
@@ -38,24 +48,29 @@ pending; a pause for questions publishes nothing.
    ratification~~ ratified by the owner on 2026-11-23). The
    release-candidate PR carries the largest part among the changes it contains.
 
-   **The local pass** (#442, [ADR-0068](../docs/adr/0068-a-local-pass-marker-at-the-head-is-a-review-precondition.md),
-   proposed): on the station, run `node test/portable/run.js --marker=FILE` at the head you pushed,
+   ~~**The local pass** (#442, [ADR-0068](../docs/adr/0068-a-local-pass-marker-at-the-head-is-a-review-precondition.md),
+   proposed)~~ **The local pass is optional since #699** (ADR-0068 superseded by the owner's ruling of
+   2026-12-19, [«Superar pelo CI»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870284985)):
+   the CI regression stack is the evidence, `session-policy.json` no longer declares `local_pass`, and
+   the review gate neither requires a marker nor reads a cloud exemption line. What follows is how the
+   optional run works; the struck clauses are what the gate used to require. On the station, run `node test/portable/run.js --marker=FILE` at the head you pushed,
    and post FILE on the PR with `gh pr comment N --body-file FILE`. It runs the whole suite in a
    digest-pinned Ubuntu container at the Mac's own CPU architecture (CI's Ubuntu and Node, no
    emulation) and the macOS-specific files of `test/portable/boundary.json` on the Mac with CI's Node,
-   both against a clone of HEAD, and writes the marker only when both pass. `local_pass` in
+   both against a clone of HEAD, and writes the marker only when both pass. ~~`local_pass` in
    `session-policy.json` declares it, and the review gate requires a marker naming the head it reviews,
    posted by the account in `local_pass.author` (comments by any other account are ignored: the
-   repository is public). A moved head needs a new run. Any session on the station may run it at the
+   repository is public). A moved head needs a new run.~~ Any session on the station may run it at the
    PR's head and post the marker. It needs macOS and Podman (measured, Podman 5.7.1) or Docker (*not
    measured*); CI stays the authority.
 
-   **A PR built in a cloud session (no Mac) is exempt and relies on CI** (the owner's ruling,
+   ~~**A PR built in a cloud session (no Mac) is exempt and relies on CI** (the owner's ruling,
    *"Isentar a nuvem"*, [#666](https://github.com/tedeuxx/mhw/pull/666#issuecomment-7638375788)): put
    the line in `local_pass.cloud_exemption` in the PR body, at column 0, exactly. The gate honours it on
    a PR opened by `local_pass.author`. **That line is the author's claim; nothing verifies where the
-   session ran.** The rule is *written* only: the gate reads its installed brief, so it applies after a
-   release and an install.
+   session ran.**~~ *(Struck #699: with no local pass required there is nothing to be exempt from. Until
+   a release carrying this change is installed, a gate reading an older brief still asks for the line,
+   so a cloud-built PR keeps it at column 0 until then.)*
 3. After CI and the review gate, the executor merges by the `scm` method skill
    (#591, [ADR-0045](../docs/adr/0045-delivery-route-on-github-rulesets-and-a-skill.md)).
    ~~run `./mhw delivery merge --pr NUMBER` from the slice branch checkout~~ *(struck 2026-11-23:
@@ -66,12 +81,17 @@ pending; a pause for questions publishes nothing.
    `semver-label` (on both bases since #591), Sonar and three review statuses, plus a pull request,
    merge commits only and an up-to-date head (a stale or conflicting head is refused). The skill's
    steps hold the rest: no other check pending or failed (`gh pr checks`), a clean merge state read and
-   named, and the owner's go on the release candidate. Then one command, a real merge commit pinned to
-   the head that was reviewed:
+   named, and the owner's go on a high-risk release candidate. Then one command, a real merge commit
+   pinned to the head that was reviewed:
 
    ```
    gh pr merge N --merge --match-head-commit SHA
    ```
+
+   In a Claude Code cloud session `gh pr merge` is refused (GraphQL returns 403), so there the same act
+   is `gh api repos/OWNER/REPO/pulls/N/merge -X PUT -f merge_method=merge -f sha=SHA`, which the
+   baseline's `gh api` rule set allows since ADR-0070's 2026-12-19 amendment; the review endpoint stays
+   denied.
 
    After a slice merges into `rc/next`, the executor closes the Issues on the gate verdict's `closes:`
    line, citing the merge commit, by the skill's *After the merge* step (#434). GitHub runs closing
@@ -187,7 +207,7 @@ evidence. Run it locally the same way: `node .github/scripts/prod-canary.js pack
 against a throwaway work directory, or `node .github/scripts/prod-canary.js container` with podman or
 docker (`CONTAINER_RUNTIME`).
 
-## Releasing the candidate (the owner's go)
+## Releasing the candidate (`quality-assurance`; the owner's go only when high risk)
 
 0. **Sync `main` into `rc/next` first, as a slice.** Each release leaves `main` one commit ahead of
    `rc/next`: the version bump `version-main` pushes. The release candidate is then `BEHIND`, and the
@@ -203,26 +223,32 @@ docker (`CONTAINER_RUNTIME`).
    the `workstation` capability without it and passes with it. It touches no harness path, so it needs
    no lens; it needs the gate's verdict like every slice, and the executor merges it by the
    `scm` skill. Then the release candidate is up to date.
-1. Open or update the PR `rc/next` → `main` with one semver label. **Before his go, the owner runs the
-   model-graded skills eval locally** (D1 on #531,
+1. Open or update the PR `rc/next` → `main` with one semver label. **Classify it:** run
+   `node .github/scripts/release-risk.js --label=<its label> --base=origin/main --head=origin/rc/next`
+   and paste its output into the verdict; line 1 says `low` or `high`, and what it cannot compute is
+   high. ~~**Before his go, the owner runs the model-graded skills eval locally**~~ **Before the merge,
+   `quality-assurance` runs the model-graded skills eval in a cloud session** (D1 on #531,
    [ADR-0062](../docs/adr/0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md),
-   proposed): `claude plugin eval` on his own machine and credential, against this PR's head. **The
-   target is the owner's to choose, and none resolves yet**: the repository has no plugin manifest and no
+   ratified on 2026-12-19 with that change, [«Roda no cloud»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870230847)):
+   `claude plugin eval` ~~on his own machine and credential~~ in the session, against this PR's head. It
+   fits there: measured on 2026-12-19, Claude Code 2.1.353 in a cloud VM ran one bare case, one run, an
+   LLM grader, in 4 seconds for USD 0.02. **The target is the owner's to choose, and none resolves yet**: the repository has no plugin manifest and no
    eval suite (no `evals/` directory), so until one is authored the step has nothing to run. The result
-   is informative: it is not a merge condition, a missing or failing result does not hold the merge, and
-   his go does. No API secret goes into CI, and CI makes no model call. **Evidence level: an
+   is informative: it is not a merge condition, and a missing or failing result does not hold the
+   merge. With no suite, the comment says there is none. No API secret goes into CI, and CI makes no model call. **Evidence level: an
    instruction; nothing enforces it.** No check, status or ruleset runs the eval or reads its result.
    What CI runs, and what blocks there, is the structural check `skills-structural-check` (#553), which
-   proves structure only, not that a skill triggers or helps. *ADR-0062's reading, pending the owner's
-   ratification:* run it with `--no-publish` (by default the report is published to claude.ai), and
+   proves structure only, not that a skill triggers or helps. *ADR-0062's reading, ratified:* run it with `--no-publish` (by default the report is published to claude.ai), and
    with `--output-dir` and `--report` pointing outside this checkout, because the report carries prompts,
    answers and grader text and this repository is public (`evals/results/` is gitignored for the default
    location). Its result goes on this PR as a comment: the command with its options, the CLI version, the
    head, and the score per case with the threshold result; no prompts, transcripts or grader text.
-2. On the owner's go, the executor merges by the `scm` skill (~~`./mhw delivery merge
-   --pr NUMBER` from a checkout of `rc/next`~~, struck 2026-11-23, #591). His go is his own comment on
-   the PR authorizing the merge; `quality-assurance` then posts a verdict at the same head citing that
-   comment's URL and runs the merge (#133, owner decision 2026-11-01). The `main` ruleset requires
+2. ~~On the owner's go,~~ `quality-assurance` merges by the `scm` skill (~~`./mhw delivery merge
+   --pr NUMBER` from a checkout of `rc/next`~~, struck 2026-11-23, #591): **a low-risk candidate on its
+   verdict alone** (#699, decision 6), **a high-risk one on the owner's go**, his own comment on the PR
+   authorizing the merge; `quality-assurance` then posts a verdict at the same head citing that
+   comment's URL and runs the merge (#133, owner decision 2026-11-01). A go is asked as one line with the
+   pull request's full URL (decision 31). The `main` ruleset requires
    `review/quality-assurance`, so the merge waits for that re-verdict at the head; **nothing reads the
    citation**, so the go itself stays an instruction. ~~This route does not check either~~ *(struck: the
    removed command read no verdict for `main`; the status now does.)* `review/route` refuses a head
@@ -254,8 +280,8 @@ the release that puts `.github/workflows/review-status.yml` on `main`, because c
 default branch's copy. Until they are applied, no status is required by anything and the
 `scm` skill's conditions are the whole check; GitHub reported `main` unprotected when
 the removed command was written. The evaluator is tested against synthetic payloads only; no real PR
-has exercised it yet. Nothing mechanical stops an agent from merging the release candidate without the
-owner's go: that rule is an instruction. No background watcher, detached agent or scheduler is
+has exercised it yet. Nothing mechanical stops an agent from merging a high-risk release candidate
+without the owner's go: that rule, and the risk classification it rests on, are instructions. No background watcher, detached agent or scheduler is
 installed.
 
 If CI fails, fix the failure, push and let fresh checks run. If publishing fails **after** a tag was

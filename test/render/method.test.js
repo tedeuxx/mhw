@@ -1236,3 +1236,34 @@ describe('product-lead: the core stays, the market side is the project\'s (#578)
     assert.ok(flat(read(src('commands/new-issue.md'))).includes("When you want the market half, name the project's root-brief path and its market section in the `product-lead` dispatch."), 'new-issue');
   });
 });
+
+// Issue #699 (PRD revision 5, decision 8): each agent's brief carries its mandate (does / never does), and
+// the workflow skill carries the main session's row: it orchestrates and neither builds, judges readiness
+// nor merges. Asserts the rows are WRITTEN, never that a session keeps inside them.
+describe('every profile carries its mandate (#699)', () => {
+  test('each agent brief has a Your mandate section with a does / never-does row', () => {
+    for (const name of Object.keys(AGENTS)) {
+      const live = liveText(src('agents/' + name + '.md'));
+      assert.match(live, /## Your mandate/, name);
+      assert.match(live, /\| You do \| You never do \|/, name);
+    }
+  });
+  test('the never-does cells name the acts the owner reserved', () => {
+    const cell = (/** @type {string} */ name) => {
+      const m = /\| You do \| You never do \| \|---\|---\| \| (.*?) \| (.*?) \|/.exec(liveText(src('agents/' + name + '.md')));
+      assert.ok(m, name);
+      return { does: m[1], never: m[2] };
+    };
+    assert.match(cell('developer').never, /review or merge/);
+    assert.match(cell('harness-engineer').never, /merge/);
+    assert.match(cell('quality-assurance').does, /execute the merge/);
+    assert.match(cell('quality-assurance').never, /merge on a criterion that is not written/);
+    assert.match(cell('product-lead').does, /select the next item/);
+    assert.match(cell('scrum-master').never, /choose or rank the next item/);
+  });
+  test('workflow states the main session\'s row', () => {
+    const live = liveText(src('skills/workflow/SKILL.md'));
+    assert.ok(live.includes('| main session | orchestrates, dispatches, records | builds, judges readiness, merges |'));
+    assert.ok(live.includes('**The main session is the orchestrator and nothing more:**'));
+  });
+});

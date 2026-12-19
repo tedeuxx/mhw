@@ -62,7 +62,7 @@ machine, labels and inner loop work once a mode is chosen, not the mode itself.
 
 **This skill absorbed `agents-configuration` and `orchestration` at #698** (PRD revision 5, decision 18:
 one skill named `workflow` holds the autonomy rules of the loop, and `/autonomy` invokes it). The two
-bodies follow below as they were, under their own headings. This section carries the three loop steps
+bodies follow below as they were, under their own headings. This section carries the loop steps
 the owner decided on 2026-12-19, stated here once, where every profile reads them.
 
 **1. The gate merges on written criteria only (decisions 2 to 5).** `quality-assurance` judges merge
@@ -91,8 +91,27 @@ it. For example, `Go on the release candidate: https://github.com/<owner>/<repo>
 same rule the workstation's user-level brief states under *Escalating to the owner*; where the two
 ever differ, follow the stricter.
 
-**What holds these three: nothing mechanical.** No harness checks a reply's text before it reaches the
-owner, and nothing reads whether a rework landed on the same pull request. A method test asserts the
+**4. Each profile acts only inside its mandate (decision 8, #699).** Every agent brief opens its body
+with a *Your mandate* row — what it does and what it never does — and the main session has one too:
+
+| Profile | Does | Never does |
+|---|---|---|
+| main session | orchestrates, dispatches, records | builds, judges readiness, merges |
+| `developer` | builds the slice, with its tests | reviews or merges |
+| `harness-engineer` (named `agents-lead` until #699) | the lens on harness paths | merges |
+| `quality-assurance` | judges readiness on the written criteria and the CI, executes the merge (slice, low-risk release candidate, and a high-risk one once the owner's go is cited) | merges on a criterion that is not written |
+| `product-lead` | orders the work and selects the next item (decision 20) | builds, merges |
+| `scrum-master` | the process: rites, states, impediments (decision 20) | selects or ranks the next item |
+| owner | ratifies, gives the go on a high-risk release candidate, does owner-only acts | the routine merge |
+
+**The main session is the orchestrator and nothing more:** when a slice needs building it dispatches
+`developer`, when it needs judging it dispatches `quality-assurance`, and the merge is
+`quality-assurance`'s act. A session that builds, judges or merges in place is acting outside its row,
+and says so.
+
+**What holds these four: nothing mechanical.** No harness checks a reply's text before it reaches the
+owner, nothing reads whether a rework landed on the same pull request, and nothing stops a session
+acting outside its row. A method test asserts the
 rules are *written* here and in the global brief, never that a session follows them.
 
 ## What Agent Harness Engineering is
@@ -758,8 +777,10 @@ overlay names and none when it names none (mhw PR #618), on Claude Code and an a
 on Kiro, and denies the method-first write
 spellings on Claude Code and Codex; Codex has no milestone allow. Its residuals are in ADR-0048 of mhw.
 **Since mhw#682 (ADR-0070 of mhw)** the same set also allows the `issues` and `pulls` endpoints, spelled
-endpoint first, per named repository, and denies on Claude Code, for every repository, the merge and
-review endpoints and any issues or pulls call carrying `DELETE`: merging stays the owner's. Kiro renders
+endpoint first, per named repository, and denies on Claude Code, for every repository, ~~the merge and
+review endpoints~~ the review endpoint and any issues or pulls call carrying `DELETE`. ~~merging stays the
+owner's.~~ *(Struck 2026-12-19, ADR-0070's ratified amendment, mhw#699: the merge endpoint is allowed, so
+`quality-assurance` merges through it from a cloud session.)* Kiro renders
 a narrower allow (CLI 2.x only; V3 none), and Codex none.
 
 **One measurement that could make the route unnecessary is still NOT taken, and one obstacle to taking
