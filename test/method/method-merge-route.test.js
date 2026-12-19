@@ -7,7 +7,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { ROOT, methodHome, sourceCopy, read } from '../helpers/method-home.js';
 
 const RETIRED = ['merge-authority', 'merge-pull-request', 'quality-gates', 'agents-configuration', 'orchestration'];
@@ -88,17 +90,19 @@ function riskRule() {
   return JSON.parse(blocks[0][1]);
 }
 
+/** An entry matches a path: an entry ending in / matches the paths under it, any other that one path. @param {string} e @param {unknown} p */
+const matches = (e, p) => (e.endsWith('/') ? String(p).startsWith(e) : p === e);
+
 /**
- * The rule as scm states it: high when any label is a high-risk label or any changed path matches an entry (an
- * entry ending in / matches the paths under it, any other entry that one path); unreadable input is high.
+ * The rule as scm states it: high when any label is a high-risk label or any changed path matches an entry;
+ * unreadable input is high.
  * @param {any} rule @param {{ labels?: unknown, paths?: unknown }} rc
  */
 function classify(rule, rc) {
   if (!Array.isArray(rc.labels) || !Array.isArray(rc.paths)) return 'high';
   const entries = Object.values(rule['high-risk-paths']).flat();
   if (rc.labels.some((l) => rule['high-risk-labels'].includes(l))) return 'high';
-  const hit = rc.paths.some((p) => entries.some((e) => (e.endsWith('/') ? String(p).startsWith(e) : p === e)));
-  return hit ? 'high' : 'low';
+  return rc.paths.some((p) => entries.some((e) => matches(e, p))) ? 'high' : 'low';
 }
 
 test('scm states the risk rule as labels and paths for the five classes the owner named', () => {
@@ -128,6 +132,62 @@ test('the low-risk fixture is low and the high-risk fixture is high', () => {
   assert.equal(classify(rule, { ...low, labels: ['semver:major'] }), 'high');
   assert.equal(classify(rule, { ...low, paths: [...low.paths, 'src/hooks/pattern-check.js'] }), 'high');
   assert.equal(classify(rule, { labels: null, paths: low.paths }), 'high');
+});
+
+test('each class the owner named classifies high on its own paths (lens F1 on PR #707)', () => {
+  const rule = riskRule();
+  const fx = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'high-by-category.json'), 'utf8'));
+  assert.deepEqual(Object.keys(fx.cases), Object.keys(rule['high-risk-paths']));
+  for (const [cls, paths] of Object.entries(fx.cases)) {
+    assert.equal(classify(rule, { labels: fx.labels, paths }), 'high', cls);
+    // The class itself carries it: one of the case's paths matches an entry of that class.
+    assert.ok(/** @type {string[]} */ (paths).some((p) => /** @type {string[]} */ (rule['high-risk-paths'][cls]).some((e) => matches(e, p))), cls + ': not matched by its own class');
+  }
+  // Every file the lens named is covered.
+  for (const p of ['src/render/term-judge.js', 'src/render/settings-merge.js', 'global/gh-api.conf', 'src/render/gh-api.js',
+    'global/allow-list.conf', 'src/lib/merge-authority.js', 'method/skills/workflow/SKILL.md', 'method/skills/definition-of-done/SKILL.md']) {
+    assert.equal(classify(rule, { labels: [], paths: [p] }), 'high', p);
+  }
+  // Every file under a listed directory is high, as the directory entry says (global/, overlay/, src/hooks/).
+  for (const dir of Object.values(rule['high-risk-paths']).flat().filter((e) => e.endsWith('/'))) {
+    const under = filesUnder(dir.slice(0, -1));
+    assert.ok(under.length, dir);
+    for (const p of under) assert.equal(classify(rule, { labels: [], paths: [p] }), 'high', p);
+  }
+});
+
+test('a floor file renamed out of its directory is high: the documented read turns renames off', () => {
+  const rule = riskRule();
+  const fx = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'high-by-category.json'), 'utf8'));
+  const scm = text('method/skills/scm/SKILL.md');
+  const documented = /** @type {RegExpExecArray} */ (/^git diff --name-only[^\n]*$/m.exec(scm))[0];
+  assert.ok(documented.includes(' --no-renames '), documented);
+  // A throwaway repository: commit the floor file, rename it, read the diff both ways.
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-698-rename-'));
+  try {
+    const git = (/** @type {string[]} */ ...args) => {
+      const r = spawnSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'diff.renames=true', ...args], { encoding: 'utf8' });
+      assert.equal(r.status, 0, args.join(' ') + ': ' + r.stderr);
+      return r.stdout;
+    };
+    git('init', '-q');
+    fs.mkdirSync(path.join(repo, path.dirname(fx.rename.from)), { recursive: true });
+    fs.writeFileSync(path.join(repo, fx.rename.from), 'deny Bash(sudo:*)\n'.repeat(20));
+    git('add', '-A');
+    git('commit', '-q', '-m', 'base');
+    fs.mkdirSync(path.join(repo, path.dirname(fx.rename.to)), { recursive: true });
+    git('mv', fx.rename.from, fx.rename.to);
+    git('commit', '-q', '-m', 'rename');
+    const paths = (/** @type {string} */ out) => out.split('\n').filter(Boolean);
+    const withRenames = paths(git('diff', '--name-only', 'HEAD~1', 'HEAD'));
+    const noRenames = paths(git('diff', '--name-only', '--no-renames', 'HEAD~1', 'HEAD'));
+    assert.deepEqual(withRenames, [fx.rename.to], 'the control: by default git hides the source path');
+    assert.equal(classify(rule, { labels: fx.labels, paths: withRenames }), 'low', 'the control: hidden, it reads low');
+    assert.deepEqual(noRenames.sort(), [fx.rename.to, fx.rename.from].sort());
+    assert.equal(classify(rule, { labels: fx.labels, paths: noRenames }), 'high');
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+  }
 });
 
 test('the contract holds only a high-risk release candidate, in scm and in every projection', () => {

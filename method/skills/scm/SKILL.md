@@ -245,26 +245,35 @@ its diff against the trunk changes matches an entry of `high-risk-paths`. An ent
 every path under that directory; any other entry matches that one path exactly. Otherwise it is low
 risk. **When the labels or the changed paths cannot be read, it is high risk.**
 
+**Directories first, files only where a directory would sweep in unrelated code.** `global/` and
+`overlay/` hold the floor's sources (`deny-floor.conf`, `allow-list.conf`, `gh-api.conf`), the global
+brief and the owner's overlays, so the whole of each is high risk; so is `src/hooks/`. The renderers
+that write the floor, the rule sets and the hooks into a harness's settings sit in `src/render/` beside
+renderers that do not, so those are named one by one. When a new file joins one of the five classes
+outside a listed directory, it joins this list in the same change.
+
 ```release-risk-rule
 {
   "rule": "release-risk",
   "high-risk-labels": ["semver:major"],
   "high-risk-paths": {
-    "deny floor": ["global/deny-floor.conf", "src/render/allow-list.js", "src/render/kiro-permissions.js"],
-    "hooks": ["src/hooks/"],
-    "global brief": ["global/AGENTS.md"],
+    "deny floor": ["global/", "overlay/", "src/render/allow-list.js", "src/render/gh-api.js", "src/render/kiro-permissions.js", "src/render/settings-merge.js", "src/render/floor-report.js"],
+    "hooks": ["src/hooks/", "src/render/term-judge.js"],
+    "global brief": ["global/AGENTS.md", "overlay/AGENTS.md", "overlay/desktop-instructions.md"],
     "admin installer": ["src/commands/install-admin.js", "src/lib/admin-paths.js"],
-    "merge route": ["method/skills/scm/SKILL.md", "method/agents/quality-assurance.md", ".github/workflows/review-status.yml", ".github/scripts/review-status.js", ".github/workflows/semver-label.yml", "global/github-repo-settings.json", "workspace/README.md"]
+    "merge route": ["method/skills/scm/SKILL.md", "method/skills/workflow/SKILL.md", "method/skills/definition-of-done/SKILL.md", "method/agents/quality-assurance.md", "src/lib/merge-authority.js", ".github/workflows/review-status.yml", ".github/scripts/review-status.js", ".github/workflows/semver-label.yml", "workspace/README.md"]
   }
 }
 ```
 
 **Read the changed paths from the merge base, not the trunk's tip**, so a commit already on the trunk
-never counts; the labels are the pull request's own (the forge's read is in the tool section, *The
+never counts, and **with renames off**, so a file moved out of a high-risk path is evaluated on both
+its old and its new path (by default git reports only the new one, and a floor file renamed away would
+read as low risk); the labels are the pull request's own (the forge's read is in the tool section, *The
 release risk rule's label read*):
 
 ```
-git diff --name-only $(git merge-base origin/main origin/rc/next) origin/rc/next
+git diff --name-only --no-renames $(git merge-base origin/main origin/rc/next) origin/rc/next
 ```
 
 **The paths are this workstation repository's.** The method is installed at user level, and a

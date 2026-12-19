@@ -170,7 +170,8 @@ describe('scrum-master reads the tracker read-only (#437)', () => {
 // tool switch replaces that section only. Vendor words outside both are the regression.
 /** @type {Record<string, [string, RegExp]>} */
 const CAPABILITY_SKILLS = {
-  scm: ['GitHub', /\bGitHub\b|\bgh\b/],
+  // #698: `gh-api` is a file name of this repository in scm's release risk rule (gh-api.js, gh-api.conf), not the tool.
+  scm: ['GitHub', /\bGitHub\b|\bgh\b(?!-api\.)/],
   ci: ['GitHub Actions', /\bGitHub\b|\.github\/|workflow_dispatch|\buses:/],
   'definition-of-done': ['SonarCloud', /Sonar|SONAR_/],
   provisioning: ['Terraform Cloud', /[Tt]erraform|\bTFC\b|TF_WORKSPACE/],
