@@ -1,6 +1,6 @@
 # ADR-0049: The editorial harness writes the site as an ongoing book, signed `THIS IS WHAT I THOUGHT`, with a cover and a reflective footer on every article
 
-- **Status:** proposed, for the owner's ratification (the rules themselves are his, ruled on
+- **Status:** ~~proposed, for the owner's ratification~~ accepted (ratified by the owner on 2026-12-19, [«Ratifica e move»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870152637): the rules stand, and where they live is now the consumer project, not this repository's method, per [ADR-0066](0066-the-content-lane-is-project-level-in-its-one-consumer.md) and the PRD's revision 5, decision 14; the rules themselves are his, ruled on
   [#129](https://github.com/tedeuxx/mhw/issues/129) and its refinements; this record states where they
   live, what was rejected and what they cost)
 - **Date:** 2026-12-05

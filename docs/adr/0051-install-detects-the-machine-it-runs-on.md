@@ -1,6 +1,6 @@
 # ADR-0051: `mhw install` detects the machine it runs on: the harnesses present, root, and a Claude Code cloud VM
 
-- **Status:** proposed, for the owner's ratification (the decision is his, ruled on
+- **Status:** ~~proposed, for the owner's ratification~~ accepted (ratified by the owner on 2026-12-19, [«Ratifica, admin grava tudo»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870160241), which also settles the open choice: the admin layer keeps rendering every harness; the decision is his, ruled on
   [#580](https://github.com/tedeuxx/mhw/issues/580) on 2026-11-23 and 2026-12-05; this record states how it
   is carried, what was rejected and what it costs)
 - **Deciders:** the owner (written by developer)
@@ -55,7 +55,7 @@ and how the admin layer is reached.
 
 Option 1. The admin layer is not narrowed: its stage still renders every harness (the stage home holds
 both harnesses' directories), so `/etc/codex/requirements.toml` and the Kiro managed settings are written
-whatever this machine carries. Whether the admin layer should skip them too is left to the owner (below).
+whatever this machine carries. ~~Whether the admin layer should skip them too is left to the owner (below).~~ *(2026-12-19: the owner chose that it does not skip them, so a harness installed later starts under the floor.)*
 
 ## Consequences
 

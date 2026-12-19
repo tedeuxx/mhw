@@ -1,6 +1,6 @@
 # ADR-0052: `scrum-master` reads the tracker itself, read-only, narrowed where the harness can
 
-- **Status:** proposed
+- **Status:** ~~proposed~~ accepted (ratified by the owner on 2026-12-19, [«Ratifica e estende»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870167513): the read-only grant stands for rites and states; selecting the next item, with the same read-only tracker access, moves to `product-lead` per the PRD's revision 5, decision 20, in [#699](https://github.com/tedeuxx/mhw/issues/699))
 - **Deciders:** the owner: *read-only* for the grant (PRD section 3.1, confirmed at the 2026-11-22
   backlog grooming), and the **middle path** for how it is held, ruled on 2026-12-05 after the
   `agents-lead` lens escalated PR #635

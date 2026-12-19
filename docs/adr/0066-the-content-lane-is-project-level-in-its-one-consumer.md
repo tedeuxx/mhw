@@ -1,6 +1,6 @@
 # ADR-0066: The content lane is project-level in its one consumer, and a moved name's user copy stays until its project copy is in place
 
-- **Status:** proposed
+- **Status:** ~~proposed~~ accepted with a change (ratified by the owner on 2026-12-19, [«Pastas nativas do site»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870264259)): the lane leaves the method as decided; it lives in the consumer's own native harness directories, maintained by the consumer, with no `.mhw/method/` copy (the PRD's revision 5, decisions 14, 23 and 24)
 - **Deciders:** the owner, through his rulings on [#571](https://github.com/tedeuxx/mhw/issues/571)
   (2026-11-23: move the whole lane to the consumer) and on [#577](https://github.com/tedeuxx/mhw/issues/577)
   (2026-12-05: *"Vão junto"*, `positioning-sync` and `funnel-review` go with the lane; 2026-12-11:
@@ -57,8 +57,8 @@ Option 1.
 - **Removed from `method/`:** `agents/content-writer.md`, `agents/content-reviewer.md`,
   `skills/published-voice`, `skills/content-publishing`, `skills/positioning-sync`,
   `skills/funnel-review`, and `test/method/funnel-review.test.js` with them (it tested that skill's text).
-  The consumer copies them from the method commit named in its receiving Issue into its own
-  `.mhw/method/{agents,skills}/`.
+  ~~The consumer copies them from the method commit named in its receiving Issue into its own
+  `.mhw/method/{agents,skills}/`.~~ *(2026-12-19: the consumer keeps them in its own native harness directories and maintains them; no `.mhw/method/`.)*
 - **Every method file that names one** carries the note *"The content lane is project-level (mhw#577)…"*,
   and each routing site (the review route row, the `content` rows of the states and estimator tables, the
   closing-rite order, the rite record's `funnel-review` line, the funnel candidates at planning, the

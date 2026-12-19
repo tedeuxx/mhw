@@ -241,7 +241,7 @@ test('the ADR records the move and its install order', () => {
   const adr = fs.readdirSync(path.join(ROOT, 'docs', 'adr')).find((f) => f.startsWith('0066-'));
   assert.ok(adr, 'no ADR-0066');
   const text = flatten(read(path.join(ROOT, 'docs', 'adr', /** @type {string} */ (adr))));
-  assert.ok(text.includes('- **Status:** proposed'));
+  assert.ok(text.includes('- **Status:** ~~proposed~~ accepted')); // ratified 2026-12-19 (#692)
   for (const n of MOVED) assert.ok(text.includes('`' + n + '`'), n);
   assert.ok(text.includes('mhw install --project=<consumer>'));
 });

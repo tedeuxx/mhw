@@ -1,6 +1,6 @@
 # ADR-0067: Container session mode, an install-time default, one runtime-neutral definition and per-runtime adapters
 
-- **Status:** proposed
+- **Status:** ~~proposed~~ accepted, as reserve (ratified by the owner on 2026-12-19, [«Ratifica, em reserva»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870272110)): the container mode is reserve under the PRD's revision 5, decision 1 (Claude Code cloud is the main runtime), and enters no sprint
 - **Deciders:** the owner, through the runtime requirements document he agreed on 2026-11-01 and amended on
   2026-11-23 (on [#79](https://github.com/tedeuxx/mhw/issues/79): the install sets the default mode and each
   session can switch; the runtime is the user's choice; a compatibility layer of the shared command subset plus

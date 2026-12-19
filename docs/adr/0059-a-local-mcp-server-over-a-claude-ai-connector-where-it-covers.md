@@ -1,8 +1,8 @@
 # ADR-0059: A local MCP server over a claude.ai connector, where the server covers the capability
 
-- **Status:** proposed. The decision is the owner's
-  ([#627, 2026-12-05](https://github.com/tedeuxx/mhw/issues/627#issuecomment-7436185646)); this record of
-  it waits for his ratification.
+- **Status:** ~~proposed~~ accepted (ratified by the owner on 2026-12-19, [«sim, ratifico a ADR-0059»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870217665)). The decision is the owner's
+  ([#627, 2026-12-05](https://github.com/tedeuxx/mhw/issues/627#issuecomment-7436185646)); ~~this record of
+  it waits for his ratification~~ he ratified this record.
 - **Deciders:** the owner, answering the intake question on #627 with *"Local onde cobre"* ("Local where
   it covers"), under the rule he ratified on
   [#625](https://github.com/tedeuxx/mhw/issues/625#issuecomment-7436147965) the same day; written by the

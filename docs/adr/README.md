@@ -77,17 +77,19 @@ Each is raised one at a time, when a slice reaches it.
    *Its 2026-11-24 amendment ([#590](https://github.com/tedeuxx/mhw/issues/590)), the paste wrapper removed on
    his ruling «Só hook no envio», is proposed: how install takes out the old shell block (backup names,
    `--check` as STALE) is the agents', for his ratification at the release candidate.*
-11. **Ratify [ADR-0048](0048-the-baseline-renders-the-gh-api-rules.md)**
+11. ~~**Ratify [ADR-0048](0048-the-baseline-renders-the-gh-api-rules.md)**~~
    ([#593](https://github.com/tedeuxx/mhw/issues/593)): the `gh api` rule set the baseline renders, its
    residuals, and the retirement of the hand-kept `Bash(gh api:*)` deny. Opening the floor's write denies
    and moving that deny into the baseline are already his decisions (*«Abrir o deny»*, *«Mover para o
    baseline»*); the rules' shape is the agents'. ~~Since #593 this is the one record here that is proposed.~~
    ~~Since #129 it is one of two proposed records here; ADR-0049 is the other (ask 12).~~ Since #502 it is one
    of three proposed records here, with ADR-0049 (ask 12) and ADR-0050 (ask 13).
-12. **Ratify [ADR-0049](0049-editorial-harness-ongoing-book-and-visual-pair.md)**
+   *Ratified on 2026-12-19 ([«sim, ratifico a ADR-0048»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870142931)).*
+12. ~~**Ratify [ADR-0049](0049-editorial-harness-ongoing-book-and-visual-pair.md)**~~
    ([#129](https://github.com/tedeuxx/mhw/issues/129)): the editorial harness writes the site as an
    ongoing book. The rules themselves are his, ruled on #129 and its refinements; where they live, what
    was rejected and what they cost are the agents', for his ratification.
+   *Ratified on 2026-12-19 ([«Ratifica e move»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870152637)).*
 13. ~~**Choose how the owner-writable node is locked, then ratify [ADR-0050](0050-one-node-runtime.md)**
    ([#502](https://github.com/tedeuxx/mhw/issues/502); his ruling «Aceitar agora, travar no fim», PR #536):
    a root-owned, self-contained node in the admin layer, a refusal of an owner-writable one, or keeping the
@@ -95,13 +97,14 @@ Each is raised one at a time, when a slice reaches it.
    Ratifying it also ratifies declaring `test/helpers/pty-run.py` (a CPython test-only pty driver) in the
    `runtime-guard` allowance.~~
    *Ratified on 2026-12-19, option C, keep the accepted residual ([«Manter o resíduo»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7869982957)).*
-14. **Ratify [ADR-0052](0052-scrum-master-reads-the-tracker-read-only.md)**
+14. ~~**Ratify [ADR-0052](0052-scrum-master-reads-the-tracker-read-only.md)**~~
    ([#437](https://github.com/tedeuxx/mhw/issues/437)): `scrum-master` holds `Read, Grep, Glob, Bash`
    with a `shell-allowlist` of reads. The grant (*read-only*) and the middle path (Kiro narrowed
    natively, Codex sandboxed and handed the pool, Claude Code by instruction) are his rulings
    ([middle path](https://github.com/tedeuxx/mhw/issues/437#issuecomment-7445285588)); the `shell-allowlist` field, the measured Claude Code result and the
    rejected options are the agents', for his ratification.
-15. **Ratify [ADR-0053](0053-install-records-every-write-in-a-journal.md)**
+   *Ratified on 2026-12-19 ([«Ratifica e estende»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870167513)).*
+15. ~~**Ratify [ADR-0053](0053-install-records-every-write-in-a-journal.md)**~~
    ([#550](https://github.com/tedeuxx/mhw/issues/550)): `mhw install` records every file write of the install
    steps in a journal (paths and digests only, in the XDG state directory) and `mhw status` names a run that stopped part-way.
    The direction (*record and recover*) is his, in the blueprint-import PRD; the journal's shape, what it
@@ -109,6 +112,7 @@ Each is raised one at a time, when a slice reaches it.
    which since #551 offers the roll-back; no `mhw recover`, on his ruling) are the agents', for his
    ratification. Its 2026-12-06 amendment (#551) adds the roll-back inside `mhw install`; the placement is his,
    and the rest of the amendment is the agents' (what is left, never on `--yes`, uninstall supersedes).
+   *Ratified on 2026-12-19 ([«sim, ratifico a ADR-0053»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870173403)).*
 16. ~~**Ratify [ADR-0070](0070-agents-may-make-the-tracker-acts-through-gh-api.md)**
    ([#682](https://github.com/tedeuxx/mhw/issues/682)): agents may close and reopen Issues, comment, open pull
    requests and edit their bodies through `gh api` spelled endpoint first; the merge and review endpoints and
@@ -175,28 +179,28 @@ Each is raised one at a time, when a slice reaches it.
 | [0045](0045-delivery-route-on-github-rulesets-and-a-skill.md) | The delivery route on GitHub rulesets and a skill; the review verdicts as commit statuses | accepted |
 | [0046](0046-delivery-gates-as-a-reusable-github-action.md) | The delivery gates, the contract validator and the documentation baseline check as one reusable GitHub Action | accepted |
 | [0047](0047-third-party-terms-judged-by-the-model.md) | Third-party terms are judged by the model; no term list, no salt, no `mhw add-term` | accepted |
-| [0048](0048-the-baseline-renders-the-gh-api-rules.md) | The baseline renders the `gh api` rules; the floor's write-method denies and `mhw milestone` leave | proposed |
-| [0049](0049-editorial-harness-ongoing-book-and-visual-pair.md) | The editorial harness writes the site as an ongoing book, signed `THIS IS WHAT I THOUGHT`, with a cover and a reflective footer on every article | proposed |
+| [0048](0048-the-baseline-renders-the-gh-api-rules.md) | The baseline renders the `gh api` rules; the floor's write-method denies and `mhw milestone` leave | accepted |
+| [0049](0049-editorial-harness-ongoing-book-and-visual-pair.md) | The editorial harness writes the site as an ongoing book, signed `THIS IS WHAT I THOUGHT`, with a cover and a reflective footer on every article | accepted |
 | [0050](0050-one-node-runtime.md) | One runtime, Node, held by a CI check | accepted |
-| [0051](0051-install-detects-the-machine-it-runs-on.md) | `mhw install` detects the machine it runs on: the harnesses present, root, and a Claude Code cloud VM | proposed |
-| [0052](0052-scrum-master-reads-the-tracker-read-only.md) | `scrum-master` reads the tracker itself, read-only, narrowed where the harness can | proposed |
-| [0053](0053-install-records-every-write-in-a-journal.md) | `mhw install` records every write in a journal, and `mhw status` names a run that stopped part-way | proposed |
-| [0054](0054-the-method-removes-local-git-paths-proven-merged.md) | The method removes local git paths proven merged, never forced, under the owner's confirmation | proposed |
-| [0055](0055-windows-through-wsl-or-git-bash.md) | Windows means WSL or Git Bash; the native Windows installer is removed | proposed |
-| [0056](0056-sprint-admission-is-offered-to-the-owner-never-automatic.md) | Sprint admission is offered to the owner, never automatic | proposed |
-| [0057](0057-the-cli-only-distributes-six-public-commands.md) | The mhw CLI only distributes: six public commands and two documented internals | proposed |
+| [0051](0051-install-detects-the-machine-it-runs-on.md) | `mhw install` detects the machine it runs on: the harnesses present, root, and a Claude Code cloud VM | accepted |
+| [0052](0052-scrum-master-reads-the-tracker-read-only.md) | `scrum-master` reads the tracker itself, read-only, narrowed where the harness can | accepted |
+| [0053](0053-install-records-every-write-in-a-journal.md) | `mhw install` records every write in a journal, and `mhw status` names a run that stopped part-way | accepted |
+| [0054](0054-the-method-removes-local-git-paths-proven-merged.md) | The method removes local git paths proven merged, never forced, under the owner's confirmation | accepted |
+| [0055](0055-windows-through-wsl-or-git-bash.md) | Windows means WSL or Git Bash; the native Windows installer is removed | accepted |
+| [0056](0056-sprint-admission-is-offered-to-the-owner-never-automatic.md) | Sprint admission is offered to the owner, never automatic | accepted |
+| [0057](0057-the-cli-only-distributes-six-public-commands.md) | The mhw CLI only distributes: six public commands and two documented internals | accepted |
 | [0058](0058-chrome-devtools-is-the-one-browser-tool.md) | `chrome-devtools` is the one browser tool, in Claude Code, Codex and Kiro | accepted |
-| [0059](0059-a-local-mcp-server-over-a-claude-ai-connector-where-it-covers.md) | A local MCP server over a claude.ai connector, where the server covers the capability | proposed |
-| [0060](0060-one-tool-per-capability-github-through-gh-only.md) | One tool per capability; GitHub only through `gh` | proposed |
+| [0059](0059-a-local-mcp-server-over-a-claude-ai-connector-where-it-covers.md) | A local MCP server over a claude.ai connector, where the server covers the capability | accepted |
+| [0060](0060-one-tool-per-capability-github-through-gh-only.md) | One tool per capability; GitHub only through `gh` | accepted |
 | [0061](0061-the-plugin-is-a-mirror-of-the-method.md) | The method's agent briefs name tadeumendonca-skills as its plugin-form mirror, and the evidence their old notice carried lives here | accepted |
-| [0062](0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md) | The model-graded skills eval runs locally before the release candidate, and only informs | proposed |
-| [0063](0063-cleanup-clears-regenerable-caches-dangling-images-and-holds-old-backups.md) | `/cleanup` clears regenerable caches and dangling images, and holds old backups instead of deleting them | proposed |
-| [0064](0064-site-analytics-read-through-a-keychain-launched-read-only-server.md) | Site analytics are read through a read-only MCP server the Keychain launcher starts | proposed |
-| [0065](0065-product-lead-keeps-the-method-core-and-a-consumer-carries-its-market-side.md) | `product-lead` keeps the method-wide core, and a consuming project carries its market side as a rule in its own brief | proposed |
-| [0066](0066-the-content-lane-is-project-level-in-its-one-consumer.md) | The content lane is project-level in its one consumer, and a moved name's user copy stays until its project copy is in place | proposed |
-| [0067](0067-container-session-mode-install-time-default-and-runtime-adapters.md) | Container session mode, an install-time default, one runtime-neutral definition and per-runtime adapters | proposed |
-| [0068](0068-a-local-pass-marker-at-the-head-is-a-review-precondition.md) | A local-pass marker at the head is a review precondition, from a native-architecture container and the host | proposed |
-| [0069](0069-firewall-layers-in-the-container-read-only-mount-and-a-copy-at-each-start.md) | The firewall layers in the container, a read-only host mount and a copy at each start | proposed |
+| [0062](0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md) | The model-graded skills eval runs locally before the release candidate, and only informs | accepted |
+| [0063](0063-cleanup-clears-regenerable-caches-dangling-images-and-holds-old-backups.md) | `/cleanup` clears regenerable caches and dangling images, and holds old backups instead of deleting them | accepted |
+| [0064](0064-site-analytics-read-through-a-keychain-launched-read-only-server.md) | Site analytics are read through a read-only MCP server the Keychain launcher starts | accepted |
+| [0065](0065-product-lead-keeps-the-method-core-and-a-consumer-carries-its-market-side.md) | `product-lead` keeps the method-wide core, and a consuming project carries its market side as a rule in its own brief | accepted |
+| [0066](0066-the-content-lane-is-project-level-in-its-one-consumer.md) | The content lane is project-level in its one consumer, and a moved name's user copy stays until its project copy is in place | accepted |
+| [0067](0067-container-session-mode-install-time-default-and-runtime-adapters.md) | Container session mode, an install-time default, one runtime-neutral definition and per-runtime adapters | accepted |
+| [0068](0068-a-local-pass-marker-at-the-head-is-a-review-precondition.md) | A local-pass marker at the head is a review precondition, from a native-architecture container and the host | superseded |
+| [0069](0069-firewall-layers-in-the-container-read-only-mount-and-a-copy-at-each-start.md) | The firewall layers in the container, a read-only host mount and a copy at each start | accepted |
 | [0070](0070-agents-may-make-the-tracker-acts-through-gh-api.md) | Agents may make the tracker acts through `gh api`; merges stay the owner's | accepted |
 | [0071](0071-a-cloud-session-proposes-its-own-setup-script-at-the-latest-release.md) | A cloud session proposes its own setup script at the latest release | accepted |
 <!-- adr-index:end -->
