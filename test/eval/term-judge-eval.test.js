@@ -61,7 +61,8 @@ test('findClaude takes the first executable claude in an absolute PATH directory
     fs.writeFileSync(path.join(plain, 'claude'), '', { mode: 0o644 });
     fs.writeFileSync(path.join(bin, 'claude'), '#!/bin/sh\n', { mode: 0o755 });
     assert.equal(findClaude([empty, plain, bin].join(path.delimiter)), path.join(bin, 'claude'));
-    assert.equal(findClaude(['relative', empty].join(path.delimiter)), null);
+    // A relative entry that does hold an executable claude must still be skipped.
+    assert.equal(findClaude([path.relative(process.cwd(), bin), empty].join(path.delimiter)), null);
     assert.equal(findClaude(undefined), null);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
