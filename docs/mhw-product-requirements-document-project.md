@@ -8,8 +8,9 @@ One versioned source for how every agent harness behaves on the owner's devices.
   check-only, GitHub as the only code host, no per-request waivers, and perimeter defence. Items marked
   *open decision* or *draft* are not yet decided. **Revision 5 (2026-12-19, [#682](https://github.com/tedeuxx/mhw/issues/682)
   and [#680](https://github.com/tedeuxx/mhw/issues/680))** adds the product vision the owner set in a
-  cloud-session interview (section 0a) and replaces the delivery route of section 3b. It awaits his
-  approval.
+  cloud-session interview (section 0a) and replaces the delivery route of section 3b. **Approved by the
+  owner on 2026-12-19** ("yes, I approve the PRD"), in the same session; the ADR amendments it names
+  (ADR-0015, ADR-0058, ADR-0070) are ratified separately.
 - **Source:** the setup review on [#52](https://github.com/tedeuxx/mhw/issues/52),
   the owner interview on [#54](https://github.com/tedeuxx/mhw/issues/54),
   and the slices [#55](https://github.com/tedeuxx/mhw/issues/55)
