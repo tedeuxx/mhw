@@ -230,14 +230,14 @@ The source of truth for every layer lives here, versioned; what is installed on 
   or at an earlier head it carries forward from (the owner's ruling on #474; templates and conditions
   in `workspace/README.md`; the lens's line 3, `the lens is CLOSED`, is this repository's contract, not
   the plugin's); a PR into `main` from any branch other than `rc/next` is refused. The executor follows
-  the `merge-pull-request` method skill and merges with
+  the `scm` method skill and merges with
   `gh pr merge N --merge --match-head-commit SHA`. The rulesets are *written and tested* against their
   schema, **not applied**: applying them is the owner's act, an `owner-action` Issue. Until then no
   status is required by anything, and the skill's conditions are the whole check. Never announce a
   release complete until the skill's after-merge proof holds (a successful version workflow and a
   published newer numeric SemVer release containing the merge). Report a blocker instead of calling
   local commits a delivery.
-- ~~No workspace skill carries this route~~ *(Struck 2026-11-23, #591: the `merge-pull-request` method
+- ~~No workspace skill carries this route~~ *(Struck 2026-11-23, #591: the `scm` method
   skill carries it; the `session-finish` skill stays removed, owner's decision on PR #233.)* The release
   candidate is never merged without his explicit go. Nothing mechanical enforces the release-candidate
   rule: it is an instruction.

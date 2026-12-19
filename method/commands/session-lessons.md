@@ -98,7 +98,7 @@ If nothing qualifies, say so in one line and name what you read, for example `No
 
 Show the list, then put **each item** to him as its own ask. This command adds no escalation rule: it
 follows the user brief's **Escalating to the owner** and **Talking with the owner**, the owner overlay,
-and the `orchestration` skill's **How to ask the owner** where it is installed, and where they differ
+and the `workflow` skill's **How to ask the owner** where it is installed, and where they differ
 it follows the stricter. Each item is a **decision**: the dispositions are a note on the existing
 Issue, a new Issue, or nothing filed. Never put a second item before he answers the first.
 

@@ -1,4 +1,4 @@
-// #433: after a slice merges into rc/next, the merge-pull-request skill's After-the-merge step removes
+// #433: after a slice merges into rc/next, the scm skill's After-the-merge step removes
 // the slice's worktree and local branch, under three refusals, never forced, never touching the remote.
 // The step is an instruction (owner ruling on #433, 2026-12-05), so the test pins its text.
 import { test } from 'node:test';
@@ -8,12 +8,19 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const SKILL = fs.readFileSync(path.join(ROOT, 'method/skills/merge-pull-request/SKILL.md'), 'utf8');
+const SKILL = fs.readFileSync(path.join(ROOT, 'method/skills/scm/SKILL.md'), 'utf8');
 
 /** The `## <heading>` section, CRLF normalised, whitespace collapsed. @param {string} text @param {string} heading */
 const sectionOf = (text, heading) => {
-  const body = text.replace(/\r\n?/g, '\n').split('\n## ' + heading)[1];
-  return body === undefined ? '' : body.split('\n## ')[0].split(/\s+/).filter(Boolean).join(' ');
+  const t = text.replace(/\r\n?/g, '\n');
+  // Any heading level (#698 moved the merge skill's sections into scm, two levels down); the section ends
+  // at the next heading of the same or a higher level.
+  const m = new RegExp('\\n(#{2,6}) ' + heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).exec(t);
+  if (!m) return '';
+  const rest = t.slice(m.index + m[0].length);
+  const end = new RegExp('\\n#{1,' + m[1].length + '} ').exec(rest);
+  const body = end ? rest.slice(0, end.index) : rest;
+  return body.split(/\s+/).filter(Boolean).join(' ');
 };
 
 /** @param {string} skill */

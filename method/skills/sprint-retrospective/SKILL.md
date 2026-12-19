@@ -13,7 +13,7 @@ purpose: "give the closing of an iteration an object, so improvement stops being
 > in this method**. Read any rule they held as an **instruction you follow**. What is still mechanical,
 > where the workstation installed it: the **deny floor** (native deny rules by command prefix), and
 > **each agent's own tool list**, which is native in Claude Code and Kiro and an instruction in Codex. The
-> session checks that replaced the plugin's reporting hooks are in `agents-configuration`, *Session-start
+> session checks that replaced the plugin's reporting hooks are in `workflow`, *Session-start
 > and end-of-turn checks*.
 >
 > ~~**The scripts this rite runs ship with the method (#170).** `{{method-scripts}}` in this text is the
@@ -28,7 +28,7 @@ purpose: "give the closing of an iteration an object, so improvement stops being
 > unchanged by that.
 
 Run the retrospective rite for the iteration the owner named after this skill's name (default: the
-active iteration, derived from the pool per `/agents-configuration` rule 1 — **enumerate, never type a milestone name**).
+active iteration, derived from the pool per `/workflow` rule 1 — **enumerate, never type a milestone name**).
 
 **This file is the object `/autonomy on` has been promising.** That command has said *"the closing
 ceremonies run against the exhausted iteration"* since #326 with no ceremony anywhere in the tree. This
@@ -114,7 +114,7 @@ nothing needs to: the artifact records the iteration, not the route.
 **The rite may fire twice for one iteration, and nothing can stop it.** «The drain exhausted» is a
 **per-repo** event — `/autonomy on` takes one repo and builds its pool from one milestone — while the
 iteration is two milestone objects in two repositories paired by title alone. A `Stop` hook receives one
-`cwd` and therefore sees one repository, which `/agents-configuration` has already measured for the
+`cwd` and therefore sees one repository, which `/workflow` has already measured for the
 loop-first detector and called *"a heuristic and the weakest part"*. **The artifact is what makes a
 second firing idempotent rather than duplicative**: step 4's files already exist, so the second run
 finds them and appends nothing.
@@ -556,7 +556,7 @@ it lands: an absolute rule became a conditional one, and conditionality is what 
 
 **When the rite has finished, once every per-persona file is committed and pushed, record the run in the iteration being closed's milestone description.**
 This line is what proves the rite ran (owner, 2026-11-23: «Seção no milestone»), and session check 3 of
-`agents-configuration` reads it. The section is `## Rites ran`, one line per rite,
+`workflow` reads it. The section is `## Rites ran`, one line per rite,
 `- sprint-retrospective <YYYY-MM-DD> <report link>`; a second run for the same iteration replaces this rite's line.
 Link the directory rather than one persona's file.
 Use today's UTC date and a link to the directory at its commit
@@ -606,7 +606,7 @@ promised — `permission-guard.sh` rule 5c denies `gh issue create` to every sub
 and the rite adds no second control over it.
 
 **Only the owner opens work.** A rite that filed its own findings would convert one decision into a
-queue, which is `/agents-configuration`'s *Review does not open work* applied to a ceremony.
+queue, which is `/workflow`'s *Review does not open work* applied to a ceremony.
 
 ## Step 6 — the closing rites end in ONE executive report, a Claude Artifact, reviewed by three leads (#131)
 
@@ -645,7 +645,7 @@ it is where he rules on it.
    per-persona files under `docs/retrospective/` are public repository text and stay in English; the
    Artifact is for him and is not.
 
-**This does not conflict with the owner-read rule for publications.** The `orchestration` skill's
+**This does not conflict with the owner-read rule for publications.** The `workflow` skill's
 owner-read sentence forbids an Artifact for his read of a piece before it publishes, and carves out
 *"an Artifact he asked for elsewhere, such as a closing-rite report"*. This step is that carve-out.
 
@@ -751,7 +751,7 @@ kept out of this slice on two measured grounds rather than on cost:
   in the mechanism rather than afterwards.
 
 **One premise of the original deferral is now false and is corrected here rather than left standing.**
-`/agents-configuration` records that REVIEW cannot run unattended because *"no MCP server is reachable
+`/workflow` records that REVIEW cannot run unattended because *"no MCP server is reachable
 from a dispatched subagent"*. That was true when it was written and is not true now: `product-lead`
 declares a read-only `chrome-devtools` subset ~~with a bounded origin~~ *(no origin bound since
 2026-10-29, mhw#224 decision D8)*. **The obstacle was never the

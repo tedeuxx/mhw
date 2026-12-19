@@ -18,7 +18,7 @@ agent does not record usage; its consumption is in the main session's log alread
 attributable (Codex, Kiro). **One `usage` object per run** (`run_id`) on an Issue, on the event that ends
 the run's work there: a `checkpoint`, a `handoff` or the `outcome`. Never on `implementation_start`.
 **An orchestrating session records one event on each Issue it dispatched work for** (mhw#556); when, and
-which Issue carries the session total, is the `orchestration` skill's *Record usage on each Issue you
+which Issue carries the session total, is the `workflow` skill's *Record usage on each Issue you
 dispatched work for*.
 
 **What the numbers are.** Each harness reports a running total for the whole session. So the record is

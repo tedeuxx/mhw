@@ -1,5 +1,5 @@
 // Sprint admission (#532, ADR-0056): an Issue filed while a sprint runs is offered to the owner, never
-// admitted automatically. Session check 10 of agents-configuration publishes the candidate block; this
+// admitted automatically. Session check 10 of workflow publishes the candidate block; this
 // suite runs it, read out of SKILL.md, under sh and jq with a stub gh on PATH that serves a synthetic
 // issue list (no network, no real gh). The block calls `gh issue list` only, never `gh api`: the sprint's
 // start is the `- sprint-planning <date>` line /sprint-planning writes under `## Rites ran` in the
@@ -45,7 +45,7 @@ import { NEED, block, readRepo as read, runWithStubGh } from '../helpers/skill-b
 const cleanups = /** @type {Array<() => void>} */ ([]);
 after(() => cleanups.forEach((c) => c()));
 
-const RAW = () => block(read('method/skills/agents-configuration/SKILL.md'), '# sprint-admission: candidates');
+const RAW = () => block(read('method/skills/workflow/SKILL.md'), '# sprint-admission: candidates');
 const BLOCK = () => RAW().split('<owner>/<repo>').join('acme/site').split('<owner>').join('acme');
 
 // The stub answers `gh issue list` only; any other call, `gh api` included, fails loudly.
@@ -252,10 +252,10 @@ test('new-issue names "the owner is present" as a condition, and the extremes in
 
 test('the preflight carries the admission row, and not read is a finding that does not block entry', () => {
   const text = read('method/commands/autonomy.md');
-  assert.match(text, /^\| \*\*a sprint admission candidate\*\* \(#532\) .*opened by the repository's owner.*`# sprint-admission: candidates` block of `agents-configuration`'s session-start check 10.*\|$/m);
+  assert.match(text, /^\| \*\*a sprint admission candidate\*\* \(#532\) .*opened by the repository's owner.*`# sprint-admission: candidates` block of `workflow`'s session-start check 10.*\|$/m);
   assert.match(text, /\*\*When the block exits 4, \*not read\*\*\*[^]*?\*\*report that once as a finding and do not block entry on it\*\*/);
   assert.match(text, /Any other non-zero exit is a failed read: report it as a failure, never as an\s+empty set, and do not enter on it\./);
-  const check = read('method/skills/agents-configuration/SKILL.md');
+  const check = read('method/skills/workflow/SKILL.md');
   assert.match(check, /\*\*Not read is a finding, not a failure and not a\s+pendency:\*\* report it once, and do not block the session or `\/autonomy on`'s entry on it/);
 });
 

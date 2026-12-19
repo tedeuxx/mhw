@@ -10,7 +10,7 @@
 # Consequence (stated in ADR-0045): comment events act only once this file is on main, and push events
 # only once it is on the base branch. Until then, re-run the latest run of this workflow for the head
 # (`gh run rerun`) after a verdict is posted, or use the evaluator's dry run (method skill
-# merge-pull-request).
+# scm).
 name: review-status
 
 on:

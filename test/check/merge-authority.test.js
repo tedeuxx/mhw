@@ -18,21 +18,20 @@ import { throwawayHome } from '../helpers/home.js';
 import { BLOCK, CORRECTED_SECTION, HISTORY, LEGACY_SECTION, RC_BRIEF, brief } from './briefs.js';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const SKILL = path.join(REPO, 'method', 'skills', 'merge-authority', 'SKILL.md');
+const SKILL = path.join(REPO, 'method', 'skills', ma.SKILL, 'SKILL.md');
 /** A file as Python's read_text read it: universal newlines (a Windows checkout has CRLF). @param {string} p */
 const readText = (p) => fs.readFileSync(p, 'utf8').replaceAll('\r\n', '\n');
 /** @param {string} rel */
 const read = (rel) => readText(path.join(REPO, rel));
 const CONTRACT = ma.parseContract(readText(SKILL), 'source');
 const TRUNK = CONTRACT.models['trunk-single-env'];
-// Each operational copy, and the verdicts it must still name outside its projection block. quality-gates
+// Each operational copy, and the verdicts it must still name outside its projection block. definition-of-done
 // names only the clearance literal in its prose; the projection block carries the rest.
 /** @type {Record<string, string[]>} */
 const CONSUMERS = {
   'method/agents/quality-assurance.md': CONTRACT.verdicts,
-  'method/skills/agents-configuration/SKILL.md': CONTRACT.verdicts,
-  'method/commands/autonomy.md': CONTRACT.verdicts,
-  'method/skills/quality-gates/SKILL.md': [TRUNK.boundary],
+  'method/skills/workflow/SKILL.md': CONTRACT.verdicts,
+  'method/skills/definition-of-done/SKILL.md': [TRUNK.boundary],
 };
 /** Every .md under a directory, recursively. @param {string} dir @returns {string[]} */
 function markdown(dir) {
@@ -110,7 +109,7 @@ describe('the method copies match the contract', () => {
 
   test('the gate preloads the contract and its description carries the mapping', () => {
     const fields = frontMatter(read('method/agents/quality-assurance.md'));
-    assert.ok(fields.skills.includes('merge-authority'));
+    assert.ok(fields.skills.includes(ma.SKILL));
     const desc = String(fields.description).toLowerCase();
     for (const key of ['safe', 'boundary', 'on-hold']) assert.ok(desc.includes(TRUNK[key].toLowerCase()), key);
     assert.ok(desc.includes('the ' + { 4: 'four', 5: 'five' }[/** @type {4 | 5} */ (TRUNK.holds.length)] + ' holds'));
@@ -123,8 +122,8 @@ describe('the method copies match the contract', () => {
 });
 
 describe('one clearance literal (#134)', () => {
-  test('the contract is version 3 and carries the owner-check rule', () => {
-    assert.equal(CONTRACT.version, 3);
+  test('the contract is version 4 and carries the owner-check rule', () => {
+    assert.equal(CONTRACT.version, 4);
     const rule = CONTRACT['owner-check'];
     for (const needle of ['`owner-check:` line directly under its `head:` line', '`none`', 'exactly one live act',
       'each Issue the pull request references', 'malformed']) assert.ok(rule.includes(needle), needle);
@@ -299,7 +298,7 @@ describe('the owner-evidence rule (#133)', () => {
 });
 
 describe('the held-merge executor (#133 round 2)', () => {
-  const COPIES = [...Object.keys(CONSUMERS), 'method/skills/merge-authority/SKILL.md'];
+  const COPIES = [...Object.keys(CONSUMERS), 'method/skills/scm/SKILL.md'];
   const OLD = /\bthe owner merges\b|the owner only on the four surviving holds|gate still never merges them|promotion is the owner's|only the owner merges it/gi;
 
   test('the contract names the discharge', () => {
@@ -340,7 +339,7 @@ describe('the held-merge executor (#133 round 2)', () => {
     let blocked = gate.slice(gate.indexOf('APPROVE-EXECUTOR-BLOCKED — DoD green'));
     blocked = blocked.slice(0, blocked.indexOf('REQUEST-CHANGES — one or more'));
     assert.ok(blocked.includes('Never for a refusal by the workstation deny floor.'));
-    const conf = ma.flatten(read('method/skills/agents-configuration/SKILL.md'));
+    const conf = ma.flatten(read('method/skills/workflow/SKILL.md'));
     for (const needle of ["on the four surviving holds, quality-assurance too, once the owner's own comment authorizes the merge",
       "until the owner's own comment authorizes the merge; then it re-verdicts at the same head",
       'A refusal by the workstation deny floor is never this state (#133)',

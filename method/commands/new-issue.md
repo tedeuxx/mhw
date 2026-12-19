@@ -19,7 +19,7 @@ argument-hint: "<what you want, in your own words>"
 > the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods spelled before the endpoint (since mhw#593 a user-level rule set, not the floor), `gh repo delete`/`archive`/`rename`, releases and
 > package publishing, `terraform apply`/`destroy`, `sudo`), and **each agent's own tool list**, which is
 > native in Claude Code and Kiro and an instruction in Codex. The session checks that replaced the
-> plugin's reporting hooks are in `agents-configuration`, *Session-start and end-of-turn checks*.
+> plugin's reporting hooks are in `workflow`, *Session-start and end-of-turn checks*.
 
 Turn `$ARGUMENTS` into an Issue in the current repo.
 
@@ -128,7 +128,7 @@ a form, and offering options to pick from decides the answer for him.
 
 **This is the interview half of the HITL escalation format, and the canonical statement of that rule is
 the workstation's user-level brief, *Escalating to the owner*, with the owner's limits in his overlay,
-and the method's `orchestration` skill, *How to ask the owner*, whose rule 5 is this one (#176)
+and the method's `workflow` skill, *How to ask the owner*, whose rule 5 is this one (#176)
 — not this paragraph** (#409). It is cited here
 rather than restated independently, because the rule governs the orchestrator and a brief is the only
 surface measured to reach it; three surfaces each stating a rule with no canonical home is drift this
@@ -175,7 +175,7 @@ loop does not verify.
 
 **Decide the type first (step 4's three exclusive labels), then dispatch. There is no default intake.**
 Who takes part is not this file's to state: the canonical wording is the `filed → **description closed**`
-rows of the states table in `/agents-configuration`, and this step **defers** to it rather than restating
+rows of the states table in `/workflow`, and this step **defers** to it rather than restating
 it. If this step and that table ever disagree, **the table wins and the disagreement is a finding** — two
 surfaces stating the same operative rule independently is precisely what produced eleven days of drift
 with nothing able to contradict either (#329).
@@ -248,7 +248,7 @@ check it or labelled a hypothesis**, and a mitigation or the price of accepting 
   2026-09-25 (#512, owner ruling *«Eu, após alinhar»*): which is why the decision is his on this lane;
   the main session applies the `ready` label once aligned with him, and no dispatch applies it.**
 - **Filing a `loop` Issue does NOT reserve it a branch.** The iteration's `loop` block may be composed as
-  one batch — one branch, one MR, commits separated per issue — per `/agents-configuration`'s *The `loop`
+  one batch — one branch, one MR, commits separated per issue — per `/workflow`'s *The `loop`
   block MAY be carried as one branch and one MR*. It is a **permission the owner exercises at planning**,
   so nothing at filing time promises a per-Issue MR and nothing at filing time may assume one either.
   *"Rides in the implementing MR"* above means whichever MR implements it.
@@ -257,7 +257,7 @@ check it or labelled a hypothesis**, and a mitigation or the price of accepting 
 
 **`ready` means the description is closed by whoever closes it on that lane** (the SDLC-generic bar a
 description must clear to earn it is `/definition-of-ready`). It does not mean the Issue exists, and
-**who closes it is per-type — the `filed → **description closed**` rows of `/agents-configuration`'s
+**who closes it is per-type — the `filed → **description closed**` rows of `/workflow`'s
 states table are canonical**:
 
 - **`product`** — both leads closed it and neither says stop → apply `ready`.
@@ -287,7 +287,7 @@ written down reads as *waiting on the owner* forever. (#166 carried one for over
 blocker had shipped.)
 
 **Declare what closing this Issue will make invocable, on its own line at column 0.** The field is a
-parsing contract, not prose — `agents-configuration`'s end-of-turn check 8 reads it literally
+parsing contract, not prose — `workflow`'s end-of-turn check 8 reads it literally
 (formerly the plugin's `closure-artifact-guard.sh`):
 
 ```
@@ -299,7 +299,7 @@ invocable: none                          this Issue promises nothing invocable
 **Write it on every Issue, and `none` is the common answer** — the field exists so *promised* and
 *promised nothing* stop looking alike. Without it, an Issue can close on a merge with the half a reader
 can actually use missing, which happened three times before this field existed (#337, and see
-`/agents-configuration`'s *Closing an issue is a step* for the measurement and the limits). **Nothing
+`/workflow`'s *Closing an issue is a step* for the measurement and the limits). **Nothing
 mechanical forces this line; this instruction is the only thing that puts it there.**
 
 **Stamp the intake.** Record the date and the `main` SHA whoever ran the intake read. A closed description ages: the
@@ -362,7 +362,7 @@ the rule quietly stops being applied.
    bounds nothing, so there is nothing to admit into;
 2. the Issue's repository is named on the record's `loop-mode-repos:` line;
 3. an **active milestone** exists, and it records when it was planned: the candidate check below
-   (`agents-configuration`, session-start check 10) derives it and reads the `- sprint-planning <date>`
+   (`workflow`, session-start check 10) derives it and reads the `- sprint-planning <date>`
    line its description carries. It returns a candidate line for this Issue, or exits 4 with *not
    read* when the sprint carries no planning line, which counts as a failed condition (report it once;
    it is a finding, not a pendency);
@@ -377,7 +377,7 @@ the rule quietly stops being applied.
 
 **When any condition fails, the Issue keeps no milestone and nothing is asked now.** Conditions 1 to 3
 and 5 failing means there is no admission to offer. Condition 4 failing does not lose the question: the
-candidate check in `agents-configuration` (session-start check 10) and `/autonomy on`'s preflight find
+candidate check in `workflow` (session-start check 10) and `/autonomy on`'s preflight find
 the Issue at the next session the owner opens.
 
 **No answer is never an admission.** The *default* is only the option the picker recommends, which
@@ -385,7 +385,7 @@ the owner still has to choose. No answer, no picker, a subagent context or a hea
 nothing, and the Issue keeps no milestone. ADR-0056 states the same rule.
 
 **The picker: one question, exactly three options, the first recommended.** It follows the owner's
-escalation rules (the `orchestration` skill, *How to ask the owner*): it is rendered in the owner
+escalation rules (the `workflow` skill, *How to ask the owner*): it is rendered in the owner
 overlay's language, the stem is at most 280 characters, and each option states its consequence. The
 canonical labels, and this owner's Brazilian Portuguese rendering:
 

@@ -1,6 +1,6 @@
 ---
 name: "cleanup"
-description: "Clear what a workstation accumulates: scan read-only and show, per class (merged worktrees, merged local branches, regenerable tool caches, unused container images, old harness-config backups), the count and the size each would free; then, after one owner confirmation, remove only the items proven merged, regenerable or unused, move old backups to a restorable hold instead of deleting them, re-check each item just before acting, and report names and sizes, never contents. Never forces a git or container removal (npm's cache clean, which requires --force, is the one forced command), never unlocks, never prunes, never touches a remote. Use when the owner asks to clean the disk or the leftover worktrees and branches of a repository. Not for the slice just merged (the merge-pull-request skill's After the merge step removes that one)."
+description: "Clear what a workstation accumulates: scan read-only and show, per class (merged worktrees, merged local branches, regenerable tool caches, unused container images, old harness-config backups), the count and the size each would free; then, after one owner confirmation, remove only the items proven merged, regenerable or unused, move old backups to a restorable hold instead of deleting them, re-check each item just before acting, and report names and sizes, never contents. Never forces a git or container removal (npm's cache clean, which requires --force, is the one forced command), never unlocks, never prunes, never touches a remote. Use when the owner asks to clean the disk or the leftover worktrees and branches of a repository. Not for the slice just merged (the scm skill's After the merge step removes that one)."
 purpose: "the worktrees, branches, tool caches, container images and backups a workstation accumulates are cleared under one confirmation, and nothing that is not proven merged, regenerable or unused, or that would lose a file, is removed; old backups are held, never deleted"
 example: "/cleanup"
 ---
@@ -16,7 +16,7 @@ container images and old backups are the next Issue's classes, not this command'
 - The owner asks to free disk, or to clear the leftover worktrees and branches of a repository, the
   tool caches, the unused container images or the old install backups of the workstation. Old backups
   are moved to a hold, which frees nothing until the owner empties it.
-- Not for the slice that has just merged: the `merge-pull-request` skill's *After the merge* step
+- Not for the slice that has just merged: the `scm` skill's *After the merge* step
   removes that slice's worktree and branch (#433). This command clears the backlog that step leaves.
 
 ## The base: what "merged" means here
