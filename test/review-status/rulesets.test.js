@@ -45,6 +45,7 @@ test('the schema refuses each weakening of the delivery route', () => {
     ['a squash merge method', (d) => { rule(ruleset(d, 'rc/next'), 'pull_request').parameters.allowed_merge_methods = ['merge', 'squash']; }],
     ['a rebase merge method on main', (d) => { rule(ruleset(d, 'main'), 'pull_request').parameters.allowed_merge_methods = ['rebase']; }],
     ['a bypass on rc/next', (d) => { ruleset(d, 'rc/next').bypass_actors = [{ actor_id: 5, actor_type: 'RepositoryRole', bypass_mode: 'always' }]; }],
+    ['main bypassed by a direct push (bypass_mode always)', (d) => { ruleset(d, 'main').bypass_actors[0].bypass_mode = 'always'; }],
     ['the lens dropped on rc/next', (d) => {
       const p = rule(ruleset(d, 'rc/next'), 'required_status_checks').parameters;
       p.required_status_checks = p.required_status_checks.filter((/** @type {any} */ c) => c.context !== 'review/harness-engineer');
@@ -97,9 +98,9 @@ test('every required context is a check something here posts, from GitHub Action
   }
 });
 
-test('main keeps the one admin bypass the version workflow\'s bump push needs; rc/next has none', () => {
+test('main keeps one admin bypass, through a pull request only (PR #708 decision); rc/next has none', () => {
   const d = doc();
   assert.deepEqual(ruleset(d, 'rc/next').bypass_actors, []);
-  assert.deepEqual(ruleset(d, 'main').bypass_actors, [{ actor_id: 5, actor_type: 'RepositoryRole', bypass_mode: 'always' }]);
+  assert.deepEqual(ruleset(d, 'main').bypass_actors, [{ actor_id: 5, actor_type: 'RepositoryRole', bypass_mode: 'pull_request' }]);
   assert.match(read('.github/workflows/version-main.yml'), /git push --atomic origin HEAD:main/);
 });

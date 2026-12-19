@@ -262,9 +262,16 @@ docker (`CONTAINER_RUNTIME`).
 3. `version-main` bumps with the Node script `src/commands/release-bump.js` (~~bump-my-version~~ until
    #473), atomically pushes the bump commit and numeric tag, and
    creates a published GitHub Release in the same CI job. Tag-triggered downstream workflows are not
-   assumed: the Actions token normally does not trigger them. The push to `main` is why the `main`
+   assumed: the Actions token normally does not trigger them. ~~The push to `main` is why the `main`
    ruleset keeps one bypass, the repository admin role: an agent acting through the owner's account
-   can therefore bypass it too (`gh pr merge --admin`), and not doing so is an instruction.
+   can therefore bypass it too (`gh pr merge --admin`), and not doing so is an instruction.~~
+   *(Struck 2026-12-19, the owner's decision on PR #708, [«Bypass só via PR»](https://github.com/tedeuxx/mhw/pull/708#issuecomment-7872960828):)*
+   the `main` ruleset keeps one bypass, the repository admin role, in `pull_request` mode: the role may
+   pass the rules only through a pull request, so a direct push to `main` is refused to everyone once
+   the rulesets are applied, **this step's bump push included**; how the bump reaches `main` then is
+   open, and the first release after the rulesets are applied will show it. An agent acting through the
+   owner's admin account can still merge a pull request past the required checks
+   (`gh pr merge --admin`); not doing so is an instruction.
 4. Prove the release as the skill's *After the merge* says (~~`./mhw delivery verify --pr NUMBER`~~,
    struck 2026-11-23, #591): the PR is merged, the newest version workflow run for its head succeeded,
    and the latest release is published, stable, newer than the version before the merge, and contains
@@ -280,7 +287,9 @@ The rulesets are *written and tested* against their schema
 (`global/github-repo-settings.schema.json`, `test/review-status/`); **they are not applied** to any
 repository. Applying them is the owner's act, recorded as an `owner-action` Issue, and it should follow
 the release that puts `.github/workflows/review-status.yml` on `main`, because comment events run the
-default branch's copy. Until they are applied, no status is required by anything and the
+default branch's copy. That release must also carry the renamed evaluator (`review/harness-engineer`,
+#699): the `rc/next` ruleset requires that context, and a `main` still running the copy that posts
+the lens status under its old name would hold every slice at "expected". Until they are applied, no status is required by anything and the
 `scm` skill's conditions are the whole check; GitHub reported `main` unprotected when
 the removed command was written. The evaluator is tested against synthetic payloads only; no real PR
 has exercised it yet. Nothing mechanical stops an agent from merging a high-risk release candidate
