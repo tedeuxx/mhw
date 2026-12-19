@@ -1,6 +1,6 @@
 # ADR-0063: `/cleanup` clears regenerable caches and dangling images, and holds old backups instead of deleting them
 
-- **Status:** proposed
+- **Status:** ~~proposed~~ accepted (ratified by the owner on 2026-12-19, [«sim, ratifico a ADR-0063»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870234870))
 - **Deciders:** the owner, through the requirement he answered (*all classes, one confirmation, proof per
   item*, PRD section 2.2) and the acceptance criteria of [#436](https://github.com/tedeuxx/mhw/issues/436);
   the definitions below are the agents', for his ratification; written by the developer lane for #436
