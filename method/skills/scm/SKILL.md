@@ -53,9 +53,11 @@ main ←── feature/*
 ```
 main ←── rc/next ←── feature/*
 ```
-The owner's rule (2026-10-05, Issue #60): *"os agentes mergeiam no rc/next, só o RC espera mim"*.
-- **A slice** is a pull request into `rc/next`, cut from a fresh `rc/next`. Agents merge it once the
-  review gate passes.
+~~The owner's rule (2026-10-05, Issue #60): *"os agentes mergeiam no rc/next, só o RC espera mim"*.~~
+*Amended 2026-12-19 (mhw#682, following mhw ADR-0070): every merge is the owner's; an agent hands him
+the merge line and never merges.*
+- **A slice** is a pull request into `rc/next`, cut from a fresh `rc/next`. ~~Agents merge it~~ The
+  owner merges it once the review gate passes.
 - **The release candidate** is the pull request `rc/next` → `main`. It waits for the owner; no agent
   merges it without his explicit go.
 - **Nothing else targets `main`.** The repository's own delivery route (`workspace/README.md`, where it

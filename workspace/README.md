@@ -7,12 +7,16 @@ Do not write prompts, answers or transcripts to a session ledger.
 
 ## Who merges what
 
-The owner's rule (2026-10-05, Issue #60): *"os agentes mergeiam no rc/next, só o RC espera mim"*.
+~~The owner's rule (2026-10-05, Issue #60): *"os agentes mergeiam no rc/next, só o RC espera mim"*.~~
+*Amended 2026-12-19 ([#682](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7868391407), the owner's
+decision, following [ADR-0070](../docs/adr/0070-agents-may-make-the-tracker-acts-through-gh-api.md)): every
+merge is his, a slice into `rc/next` included. An agent hands him each cleared pull request with the merge
+line and never merges.*
 
-- **A slice** is a pull request into the integration branch `rc/next`. Agents merge it on their own
-  once the review gate passes: every required check green, the independent lens the change needs
-  posted, and the gate's verdict at the PR's current head. No repeated owner approval is needed for
-  this.
+- **A slice** is a pull request into the integration branch `rc/next`. ~~Agents merge it on their own
+  once the review gate passes~~ *The owner merges it (2026-12-19)* once the review gate passes: every required check green, the independent lens the change needs
+  posted, and the gate's verdict at the PR's current head. ~~No repeated owner approval is needed for
+  this.~~
 - **The release candidate** is the pull request `rc/next` → `main`. It waits for the owner: no agent
   merges it without his explicit go. His go is his own comment authorizing the merge; once the gate's
   verdict at the same head cites that comment's URL, `quality-assurance` executes the merge (#133, the

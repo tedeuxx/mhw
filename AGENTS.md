@@ -210,13 +210,11 @@ The source of truth for every layer lives here, versioned; what is installed on 
 - There is **no session-type intake**. A session starts on the owner's first prompt, with no picker
   and no startup hook. In his words: *"eu removeria. achei que traz mais problemas do que solucao."*
   (This replaces the 2026-10-02 workspace session contract; ADR-0021, 2026-10-05 amendment.)
-- **Agents merge slices into `rc/next`; only the release candidate waits for the owner.** In his
-  words: *"os agentes mergeiam no rc/next, só o RC espera mim"*. A slice PR targets `rc/next` and is
-  merged by an agent, with a real merge commit, once its checks and the review gate (and any lens the
-  change requires) pass at its current head. No repeated owner approval is needed for that. The PR
-  `rc/next` → `main` is never merged without his explicit go; the install and canary after it are
-  his. This is the owner's standing authorization for this repository, not permission to bypass
-  tests or protection rules, and a pause for questions publishes nothing.
+- **Every merge is the owner's** ([ADR-0070](docs/adr/0070-agents-may-make-the-tracker-acts-through-gh-api.md);
+  his decision of 2026-12-19 on #682, replacing *"os agentes mergeiam no rc/next"*). A slice PR targets
+  `rc/next`; once its checks, the review gate and any lens it needs pass at its current head, the agent
+  hands him the merge line and never merges. The same for `rc/next` → `main`; the install and canary
+  after it are his. A pause for questions publishes nothing.
 - Follow `workspace/README.md` and `workspace/session-policy.json`. ~~For a slice and for the release
   candidate alike, use the checked merge command (`./mhw delivery merge --pr N`, Node, #474), then the
   read-only delivery verifier.~~ *(Struck 2026-11-23, #591: `mhw delivery` left the CLI;
