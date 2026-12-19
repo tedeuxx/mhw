@@ -102,7 +102,28 @@ function classify(rule, rc) {
   if (!Array.isArray(rc.labels) || !Array.isArray(rc.paths)) return 'high';
   const entries = Object.values(rule['high-risk-paths']).flat();
   if (rc.labels.some((l) => rule['high-risk-labels'].includes(l))) return 'high';
-  return rc.paths.some((p) => entries.some((e) => matches(e, p))) ? 'high' : 'low';
+  const loaded = closureOf(rule);
+  return rc.paths.some((p) => entries.some((e) => matches(e, p)) || loaded.has(String(p))) ? 'high' : 'low';
+}
+
+/**
+ * The import closure of the rule's load-closure-of entries, as scm states it: every relative import, followed
+ * transitively, from each root file (a directory entry roots every .js file under it).
+ * @param {any} rule @returns {Set<string>}
+ */
+function closureOf(rule) {
+  /** @type {string[]} */
+  const stack = /** @type {string[]} */ (rule['load-closure-of']).flatMap((e) => (e.endsWith('/') ? filesUnder(e.slice(0, -1)).filter((f) => f.endsWith('.js')) : [e]));
+  const seen = new Set();
+  while (stack.length) {
+    const f = /** @type {string} */ (stack.pop());
+    if (seen.has(f) || !fs.existsSync(path.join(ROOT, f))) continue;
+    seen.add(f);
+    for (const m of text(f).matchAll(/(?:import|export)[^'"]*?from\s+['"](\.[^'"]+)['"]|import\(['"](\.[^'"]+)['"]\)/g)) {
+      stack.push(path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1] || m[2])));
+    }
+  }
+  return seen;
 }
 
 test('scm states the risk rule as labels and paths for the five classes the owner named', () => {
@@ -143,7 +164,17 @@ test('each class the owner named classifies high on its own paths (lens F1 on PR
     // The class itself carries it: one of the case's paths matches an entry of that class.
     assert.ok(/** @type {string[]} */ (paths).some((p) => /** @type {string[]} */ (rule['high-risk-paths'][cls]).some((e) => matches(e, p))), cls + ': not matched by its own class');
   }
-  // Every file the lens named is covered.
+  // What an installed hook or a floor renderer loads is high through the closure, though no class names it (QA B1).
+  const loaded = closureOf(rule);
+  for (const p of fx.closure.paths) {
+    assert.ok(loaded.has(p), p + ' is in the closure');
+    assert.ok(!Object.values(rule['high-risk-paths']).flat().some((e) => matches(/** @type {string} */ (e), p)), p + ' is named by no class');
+    assert.equal(classify(rule, { labels: fx.labels, paths: [p] }), 'high', p);
+  }
+  // Every file the lens and QA named is covered.
+  for (const p of ['src/commands/install-user.js', 'src/lib/clean.js', 'src/lib/clean-unicode.js']) {
+    assert.equal(classify(rule, { labels: [], paths: [p] }), 'high', p);
+  }
   for (const p of ['src/render/term-judge.js', 'src/render/settings-merge.js', 'global/gh-api.conf', 'src/render/gh-api.js',
     'global/allow-list.conf', 'src/lib/merge-authority.js', 'method/skills/workflow/SKILL.md', 'method/skills/definition-of-done/SKILL.md']) {
     assert.equal(classify(rule, { labels: [], paths: [p] }), 'high', p);

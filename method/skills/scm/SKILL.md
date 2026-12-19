@@ -249,8 +249,13 @@ risk. **When the labels or the changed paths cannot be read, it is high risk.**
 `overlay/` hold the floor's sources (`deny-floor.conf`, `allow-list.conf`, `gh-api.conf`), the global
 brief and the owner's overlays, so the whole of each is high risk; so is `src/hooks/`. The renderers
 that write the floor, the rule sets and the hooks into a harness's settings sit in `src/render/` beside
-renderers that do not, so those are named one by one. When a new file joins one of the five classes
-outside a listed directory, it joins this list in the same change.
+renderers that do not, so those are named one by one, with the installer that writes the hooks'
+commands and the floor into each harness (`src/commands/install-user.js`). **What those files load is
+high risk too:** every file in the import closure of an entry of `load-closure-of` (each relative
+`import … from './…'`, followed transitively) is high risk, so the hook's core (`src/lib/clean.js`,
+`src/lib/clean-unicode.js`) and every library the floor renderers read are covered without a list that
+drifts. When a new file joins one of the five classes outside a listed directory and outside that
+closure, it joins this list in the same change.
 
 ```release-risk-rule
 {
@@ -258,11 +263,12 @@ outside a listed directory, it joins this list in the same change.
   "high-risk-labels": ["semver:major"],
   "high-risk-paths": {
     "deny floor": ["global/", "overlay/", "src/render/allow-list.js", "src/render/gh-api.js", "src/render/kiro-permissions.js", "src/render/settings-merge.js", "src/render/floor-report.js"],
-    "hooks": ["src/hooks/", "src/render/term-judge.js"],
+    "hooks": ["src/hooks/", "src/render/term-judge.js", "src/commands/install-user.js"],
     "global brief": ["global/AGENTS.md", "overlay/AGENTS.md", "overlay/desktop-instructions.md"],
     "admin installer": ["src/commands/install-admin.js", "src/lib/admin-paths.js"],
     "merge route": ["method/skills/scm/SKILL.md", "method/skills/workflow/SKILL.md", "method/skills/definition-of-done/SKILL.md", "method/agents/quality-assurance.md", "src/lib/merge-authority.js", ".github/workflows/review-status.yml", ".github/scripts/review-status.js", ".github/workflows/semver-label.yml", "workspace/README.md"]
-  }
+  },
+  "load-closure-of": ["src/hooks/", "src/render/allow-list.js", "src/render/gh-api.js", "src/render/kiro-permissions.js", "src/render/settings-merge.js", "src/render/floor-report.js", "src/render/term-judge.js"]
 }
 ```
 
