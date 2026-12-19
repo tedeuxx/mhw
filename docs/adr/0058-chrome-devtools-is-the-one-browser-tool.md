@@ -191,9 +191,9 @@ is declared in their `expected-differences.json`, with its reason.
   `policyCodexText`, `BROWSER_WITHDRAWN`), `src/commands/mcp-active.js` (`EXEMPT`,
   `CLAUDE_BUILTIN_BROWSER`).
 
-## Amendment 2026-12-19: Claude in Chrome off on every install; `computer-use` stays on ([#701](https://github.com/tedeuxx/mhw/issues/701), proposed)
+## Amendment 2026-12-19: Claude in Chrome off on every install; `computer-use` stays on ([#701](https://github.com/tedeuxx/mhw/issues/701), ~~proposed~~ accepted)
 
-- **Status of this amendment:** proposed, awaiting the owner's ratification (#692). The decision is his:
+- **Status of this amendment:** ~~proposed, awaiting the owner's ratification (#692).~~ accepted: the owner ratified it on 2026-12-19 ([«Ratifico»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7869902773)). The decision is his:
   PRD revision 5, section 0a, decision 29 (branch `claude/prd-revision-5-loop-vision`). His words:
   *"in practice the Claudes keep preferring Claude in Chrome; I don't think it is effective"*, *"computer
   use is not replaced by chrome-devtools"*, *"yes, record it"*.
