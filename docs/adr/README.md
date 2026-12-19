@@ -103,7 +103,7 @@ Each is raised one at a time, when a slice reaches it.
    ([middle path](https://github.com/tedeuxx/mhw/issues/437#issuecomment-7445285588)); the `shell-allowlist` field, the measured Claude Code result and the
    rejected options are the agents', for his ratification.
    *Ratified on 2026-12-19 ([«Ratifica e estende»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870167513)).*
-15. **Ratify [ADR-0053](0053-install-records-every-write-in-a-journal.md)**
+15. ~~**Ratify [ADR-0053](0053-install-records-every-write-in-a-journal.md)**~~
    ([#550](https://github.com/tedeuxx/mhw/issues/550)): `mhw install` records every file write of the install
    steps in a journal (paths and digests only, in the XDG state directory) and `mhw status` names a run that stopped part-way.
    The direction (*record and recover*) is his, in the blueprint-import PRD; the journal's shape, what it
@@ -111,6 +111,7 @@ Each is raised one at a time, when a slice reaches it.
    which since #551 offers the roll-back; no `mhw recover`, on his ruling) are the agents', for his
    ratification. Its 2026-12-06 amendment (#551) adds the roll-back inside `mhw install`; the placement is his,
    and the rest of the amendment is the agents' (what is left, never on `--yes`, uninstall supersedes).
+   *Ratified on 2026-12-19 ([«sim, ratifico a ADR-0053»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870173403)).*
 16. ~~**Ratify [ADR-0070](0070-agents-may-make-the-tracker-acts-through-gh-api.md)**
    ([#682](https://github.com/tedeuxx/mhw/issues/682)): agents may close and reopen Issues, comment, open pull
    requests and edit their bodies through `gh api` spelled endpoint first; the merge and review endpoints and
@@ -182,7 +183,7 @@ Each is raised one at a time, when a slice reaches it.
 | [0050](0050-one-node-runtime.md) | One runtime, Node, held by a CI check | proposed |
 | [0051](0051-install-detects-the-machine-it-runs-on.md) | `mhw install` detects the machine it runs on: the harnesses present, root, and a Claude Code cloud VM | accepted |
 | [0052](0052-scrum-master-reads-the-tracker-read-only.md) | `scrum-master` reads the tracker itself, read-only, narrowed where the harness can | accepted |
-| [0053](0053-install-records-every-write-in-a-journal.md) | `mhw install` records every write in a journal, and `mhw status` names a run that stopped part-way | proposed |
+| [0053](0053-install-records-every-write-in-a-journal.md) | `mhw install` records every write in a journal, and `mhw status` names a run that stopped part-way | accepted |
 | [0054](0054-the-method-removes-local-git-paths-proven-merged.md) | The method removes local git paths proven merged, never forced, under the owner's confirmation | proposed |
 | [0055](0055-windows-through-wsl-or-git-bash.md) | Windows means WSL or Git Bash; the native Windows installer is removed | proposed |
 | [0056](0056-sprint-admission-is-offered-to-the-owner-never-automatic.md) | Sprint admission is offered to the owner, never automatic | proposed |
