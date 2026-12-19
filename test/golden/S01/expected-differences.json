@@ -428,5 +428,15 @@
       "deny-subpath pulls/*/merge"
     ],
     "why": "#682 (ADR-0070, the owner's «Liberar só atos de tracker»): global/gh-api.conf allows the issues and pulls endpoints and denies their merge, review and DELETE sub-paths, so the settings gain the allows and the sub-path denies, the Codex allow-list rules a comment naming the gap, and the Kiro agent the narrower tracker patterns. Compared by kind and mode only in the live arm while the base's gh-api.conf lacks the deny-subpath line; test/render/gh-api.test.js holds every rule, each row mutation-checked."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.claude/CLAUDE\\.md$|^\\.codex/AGENTS\\.md$|^\\.kiro/steering/workstation-global-brief\\.md$",
+    "whenBaseLacksLine": [
+      "global/AGENTS.md",
+      "Freshness (#680): the workstation item names the latest published release. When it says `BEHIND` or"
+    ],
+    "why": "#680 (freshness): the global brief's session-start summary section gains the paragraph that proposes the summary's fix when the workstation is behind the latest release or has no mhw, so the three installed briefs differ from the base. Compared by kind and mode only while the base's brief lacks that paragraph; it expires once the change merges."
   }
 ]

@@ -16,6 +16,7 @@ import { adminState, adminInstalled, adminDropin, adminStamp, adminPresent, issu
 import { readSettings, methodState, permissionsText, unreadSources } from '../../src/lib/readers/settings.js';
 import { rootBriefFindings, mainCheckoutOf, workspace } from '../../src/lib/readers/workspace.js';
 import * as oa from '../../src/lib/readers/owner-actions.js';
+import * as lr from '../../src/lib/readers/latest-release.js';
 import { which } from '../helpers/home.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -858,29 +859,36 @@ case "$1" in
          [ -n "$STUB_BYTES" ] && { printf '\\377\\376[]'; exit 0; }
          printf '%s' "$STUB_ISSUES"; exit "\${STUB_CODE:-0}" ;;
   label) printf '%s' "\${STUB_LABELS:-[]}"; exit "\${STUB_LABEL_CODE:-0}" ;;
+  api) [ -n "$STUB_SLEEP" ] && exec sleep "$STUB_SLEEP"
+       [ -n "$STUB_ERR" ] && printf '%s\\n' "$STUB_ERR" >&2
+       printf '%s\\n' "$STUB_LATEST"; exit "\${STUB_CODE:-0}" ;;
 esac
 exit 99
 `;
 
-describe('the owner-action count: read with gh, read-only; not read (<reason>) and never a false 0', { skip: !POSIX && 'the stand-in gh is a POSIX sh script' }, () => {
-  /** @type {string} */
-  let dir;
-  /** @type {string} */
-  let gh;
-  /** @type {string} */
-  let log;
+/**
+ * A throwaway directory holding the stand-in gh and its call log, fresh for each test of the suite that calls it.
+ * @param {string} prefix
+ */
+function stubGh(prefix) {
+  const s = { dir: '', gh: '', log: '' };
   beforeEach(() => {
-    dir = tmp('owner');
-    fs.mkdirSync(path.join(dir, 'bin'));
-    gh = path.join(dir, 'bin', 'gh');
-    log = path.join(dir, 'gh.log');
-    fs.writeFileSync(gh, STUB_GH);
-    fs.chmodSync(gh, 0o755);
+    s.dir = tmp(prefix);
+    fs.mkdirSync(path.join(s.dir, 'bin'));
+    s.gh = path.join(s.dir, 'bin', 'gh');
+    s.log = path.join(s.dir, 'gh.log');
+    fs.writeFileSync(s.gh, STUB_GH);
+    fs.chmodSync(s.gh, 0o755);
   });
-  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+  afterEach(() => fs.rmSync(s.dir, { recursive: true, force: true }));
+  return s;
+}
+
+describe('the owner-action count: read with gh, read-only; not read (<reason>) and never a false 0', { skip: !POSIX && 'the stand-in gh is a POSIX sh script' }, () => {
+  const g = stubGh('owner');
   /** @param {Record<string, string>} stub @param {number} [timeout] */
-  const read = (stub, timeout) => oa.read({ gh, timeout, env: { PATH: '/usr/bin:/bin', STUB_LOG: log, STUB_ISSUES: '', ...stub } });
-  const calls = () => (fs.existsSync(log) ? fs.readFileSync(log, 'utf8').split('\n').filter(Boolean) : []);
+  const read = (stub, timeout) => oa.read({ gh: g.gh, timeout, env: { PATH: '/usr/bin:/bin', STUB_LOG: g.log, STUB_ISSUES: '', ...stub } });
+  const calls = () => (fs.existsSync(g.log) ? fs.readFileSync(g.log, 'utf8').split('\n').filter(Boolean) : []);
   test('a count above zero reads open issues with the label only', () => {
     const r = read({ STUB_ISSUES: '[{"number":1},{"number":7},{"number":9}]' });
     assert.deepEqual(r, [3, '']);
@@ -895,7 +903,7 @@ describe('the owner-action count: read with gh, read-only; not read (<reason>) a
     assert.equal(oa.text(read({ STUB_ISSUES: '[]', STUB_LABELS: '[{"name":"owner-actions"},{"name":"loop"}]' })), 'not read (label owner-action absent in tedeuxx/mhw)');
   });
   test('gh missing from PATH', () => {
-    assert.equal(oa.text(oa.read({ env: { PATH: path.join(dir, 'nothing') } })), 'not read (gh not found)');
+    assert.equal(oa.text(oa.read({ env: { PATH: path.join(g.dir, 'nothing') } })), 'not read (gh not found)');
     assert.deepEqual(calls(), []);
   });
   test('gh errors are classified, never printed', () => {
@@ -918,7 +926,7 @@ describe('the owner-action count: read with gh, read-only; not read (<reason>) a
   });
   test('the timeout is bounded; an unrunnable gh; the limit says or more', () => {
     assert.equal(oa.text(read({ STUB_SLEEP: '5' }, 0.5)), 'not read (gh timed out after 0.5s)');
-    fs.chmodSync(gh, 0o644);
+    fs.chmodSync(g.gh, 0o644);
     assert.equal(oa.text(read({ STUB_ISSUES: '[]' })), 'not read (gh could not run)');
     assert.equal(oa.text([oa.LIMIT, '']), '1000 or more open');
     assert.equal(oa.text([null, '']), 'not read (unknown)');
@@ -953,5 +961,63 @@ describe('brief count across path separators (#606)', () => {
   });
   test('control: a line for another file counts nothing', () => {
     assert.match(st.summariseProtections([ok('D:\\a\\home\\.claude\\settings.json')], env).brief, /^installed in 0\/3 /);
+  });
+});
+
+// #680, freshness: the latest published release beside the installed one, read with `gh api` (REST, which a
+// Claude Code cloud VM serves); never a guess when it cannot be read, and the fix named for where it runs.
+describe('the latest release: read with gh api, compared with the installed one, the fix per place', { skip: !POSIX && 'the stand-in gh is a POSIX sh script' }, () => {
+  const g = stubGh('latest');
+  /** @param {Record<string, string>} stub @param {number} [timeout] */
+  const read = (stub, timeout) => lr.read({ gh: g.gh, timeout, env: { PATH: '/usr/bin:/bin', STUB_LOG: g.log, STUB_LATEST: '', ...stub } });
+  test('one REST call, the tag name only', () => {
+    assert.deepEqual(read({ STUB_LATEST: 'v12.3.4' }), ['v12.3.4', '']);
+    assert.deepEqual(fs.readFileSync(g.log, 'utf8').split('\n').filter(Boolean), ['api repos/tedeuxx/mhw/releases/latest --jq .tag_name']);
+  });
+  test('anything but a plain vX.Y.Z, or any gh failure, is not read, with the reason and never the error text', () => {
+    for (const [stub, reason] of /** @type {Array<[Record<string, string>, string]>} */ ([
+      [{ STUB_LATEST: 'v12.3.4-rc.1' }, 'gh output not understood'],
+      [{ STUB_LATEST: '' }, 'gh output not understood'],
+      [{ STUB_CODE: '4', STUB_ERR: 'please run gh auth login' }, 'gh not authenticated'],
+      [{ STUB_CODE: '1', STUB_ERR: 'error connecting to api.github.com' }, 'offline, GitHub unreachable'],
+      [{ STUB_CODE: '1', STUB_ERR: 'secret-ish detail' }, 'gh exited 1']])) {
+      assert.deepEqual(read(stub), [null, reason]);
+    }
+    assert.deepEqual(read({ STUB_SLEEP: '5' }, 0.5), [null, 'gh timed out after 0.5s']);
+    assert.deepEqual(lr.read({ env: { PATH: path.join(g.dir, 'nothing') } }), [null, 'gh not found']);
+  });
+  test('the verdict: current, behind, absent, not a release, not read', () => {
+    const latest = /** @type {lr.Result} */ (['v11.1.0', '']);
+    assert.deepEqual(lr.verdict('v11.1.0', latest), { state: 'current', text: 'v11.1.0 (current)' });
+    assert.deepEqual(lr.verdict('v11.2.0', latest), { state: 'current', text: 'v11.1.0 (current)' });
+    assert.deepEqual(lr.verdict('v11.0.9', latest), { state: 'behind', text: 'v11.1.0, BEHIND (installed v11.0.9)' });
+    assert.deepEqual(lr.verdict('v10.9.9', latest).state, 'behind');
+    assert.deepEqual(lr.verdict('v11.1.0', ['v12.0.0', '']).state, 'behind');
+    assert.deepEqual(lr.verdict('none', latest), { state: 'absent', text: 'v11.1.0, NOT INSTALLED' });
+    assert.equal(lr.verdict('unreleased, after v11.0.0', latest).state, 'not a release');
+    assert.equal(lr.verdict('mixed', latest).state, 'not a release');
+    assert.deepEqual(lr.verdict('v11.0.0', [null, 'gh exited 1']), { state: 'not read', text: 'not read (gh exited 1)' });
+  });
+  test('the fix: the setup script in the cloud, the update command or the install line locally, nothing when current', () => {
+    const script = "npx -y 'github:tedeuxx/mhw#semver:>=11.1.0' install --yes --method";
+    for (const state of ['behind', 'absent']) {
+      const cloud = lr.fixText(state, 'v11.1.0', { remote: true, cmd: 'mhw' });
+      assert.ok(cloud.startsWith('cloud: set the environment setup script to `' + script + '`'), cloud);
+      assert.ok(cloud.includes('clears the cached setup'));
+    }
+    assert.equal(lr.fixText('behind', 'v11.1.0', { remote: false, cmd: './mhw' }), 'run `./mhw update`');
+    assert.equal(lr.fixText('absent', 'v11.1.0', { remote: false, cmd: 'mhw' }), 'run `' + script + '`');
+    for (const state of ['current', 'not a release', 'not read']) assert.equal(lr.fixText(state, 'v11.1.0', { remote: true, cmd: 'mhw' }), '');
+  });
+  test('both views show it; the summary keeps its ten lines', () => {
+    const latest = { text: 'v11.1.0, BEHIND (installed v11.0.0)', fix: 'cloud: set the environment setup script to `x`' };
+    const full = st.renderStatus(facts({ latest }));
+    const i = full.indexOf('  latest release   ' + latest.text);
+    assert.ok(i > 0);
+    assert.equal(full[i + 1], '                   fix: ' + latest.fix);
+    const summary = st.renderSummary(facts({ latest }), ENV);
+    assert.ok(summary.length <= 10);
+    assert.ok(summary.some((l) => l.startsWith('  workstation      ') && l.includes(' · latest: ' + latest.text + '; fix: ' + latest.fix + ' · source: ')));
+    assert.ok(!st.renderStatus(facts({})).some((l) => l.includes('latest release')));
   });
 });

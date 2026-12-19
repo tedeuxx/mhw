@@ -242,6 +242,8 @@ The source of truth for every layer lives here, versioned; what is installed on 
   candidate is never merged without his explicit go. Nothing mechanical enforces the release-candidate
   rule: it is an instruction.
 
+- **Cloud, no mhw**: no `mhw` on PATH, no `managed-by` in `~/.claude/CLAUDE.md`? Run
+  `./mhw status --summary`, propose its `fix:`.
 - **No secret value is ever committed here** — not tokens, API keys, passwords, OAuth client secrets,
   service-account files, nor a config file copied verbatim from a machine that contains them. Reference
   secrets by name and location only.

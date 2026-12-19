@@ -115,6 +115,11 @@ Each is raised one at a time, when a slice reaches it.
    (2026-12-17); the endpoints, the sub-path denies and the reading that `rc/next` merges stay his are the
    agents', for his ratification.~~
    *Ratified on 2026-12-17 ([«ratifiquei»](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7824549617)).*
+17. **Ratify [ADR-0071](0071-a-cloud-session-proposes-its-own-setup-script-at-the-latest-release.md)**
+   ([#680](https://github.com/tedeuxx/mhw/issues/680)): `mhw status` names the latest release and the fix; a cloud
+   session behind it, or with no mhw, proposes the environment's setup script at that release, and he approves
+   each change. Outside this repository the no-mhw case is covered only once that repository's root brief or his
+   claude.ai account preferences carry the instruction.
 
 ## Index
 
@@ -191,4 +196,5 @@ Each is raised one at a time, when a slice reaches it.
 | [0068](0068-a-local-pass-marker-at-the-head-is-a-review-precondition.md) | A local-pass marker at the head is a review precondition, from a native-architecture container and the host | proposed |
 | [0069](0069-firewall-layers-in-the-container-read-only-mount-and-a-copy-at-each-start.md) | The firewall layers in the container, a read-only host mount and a copy at each start | proposed |
 | [0070](0070-agents-may-make-the-tracker-acts-through-gh-api.md) | Agents may make the tracker acts through `gh api`; merges stay the owner's | accepted |
+| [0071](0071-a-cloud-session-proposes-its-own-setup-script-at-the-latest-release.md) | A cloud session proposes its own setup script at the latest release | proposed |
 <!-- adr-index:end -->
