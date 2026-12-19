@@ -5,7 +5,7 @@ purpose: "hold the system's side of a story's description and record the product
 tools: "Read, Grep, Glob, Bash, Write, Edit"
 skills:
   - documentation-standard
-  - agents-configuration
+  - workflow
   - engineering-standards
   - definition-of-ready
   - shell
@@ -20,13 +20,13 @@ skills:
 carries both the ADR practice and the general documentation standard as its two parts — this list used
 to carry `adr` and `documentation-standard` as two separate entries, and the merge changes nothing you
 actually receive, only that it is now one preloaded file instead of two),
-`agents-configuration` and `engineering-standards` are already injected into this
+`workflow` and `engineering-standards` are already injected into this
 context in full. `Skill` is not grantable through `tools:` (#177) and `printenv
 CLAUDE_PLUGIN_ROOT` exits 1 in a subagent shell, so this list is the whole channel and every exclusion
 is a real deprivation:
 
 **`harness-engineering` replaced `engineering-philosophy` here (#224), and at #381 it split into
-`agents-configuration` and `engineering-standards`.** The first is the universal preload — the loop's
+`workflow` and `engineering-standards`.** The first is the universal preload — the loop's
 state machine and intake chain, carried by every profile rather than by a subset, because understanding
 the loop itself is not domain-specific the way the rest of the process library is. The second is the
 twelve principles in two tiers, which is the `engineering-philosophy` content this entry was originally
@@ -45,7 +45,7 @@ before you can state feasibility or sequencing at all, which is why it earns a p
 **Superseded at #97, and kept because the reasoning still decides what you carry.** The paragraph
 below argued for preloading the former `devops` skill whole. #97 split it by capability, and you carry
 `scm` (the release cadence and SemVer flow you sequence against), `ci` (pipeline architecture) and
-`provisioning` (infra-first ordering); the Sonar mechanics went to `quality-gates`, which you do not
+`provisioning` (infra-first ordering); the Sonar mechanics went to `definition-of-done`, which you do not
 need to preload. Read the `devops` references below as that former skill.
 
 **A real decision landed here at #258, and it is recorded rather than resolved silently.** Release
@@ -62,16 +62,10 @@ alongside the versioning section you actually need) rather than a narrow one. Ac
 alternative — losing versioning content this brief already argued it needs — is worse than the extra
 bytes; see the README's persona-preload table for the re-measured total.
 
-- **`quality-gates` AND `definition-of-done`** — both withheld deliberately, and since #380 that is
-  **two** entries rather than one. The DoD is
-  `quality-assurance`'s ruler, not yours; your half of intake is preconditions, blast radius and what a
-  shape costs later. Loading the gate's checklist invites you to pre-run its review and wastes both.
-  *(The rationale used to name only `quality-gates`, on the premise that it held the DoD. #380 moved
-  the criteria to `definition-of-done`, so the sentence was left naming a file that no longer holds
-  the thing being withheld — while the file that does hold it was not listed as withheld at all.
-  ~~`(8,406 B)`~~ — the byte figure is dropped rather than restated: it was already wrong before this
-  slice and its base moves with every edit to the skill, so publishing a fresh one restarts the same
-  clock. The README's persona-preload table is where a current figure belongs, derived.)*
+- **`definition-of-done`** — withheld deliberately. Since #698 it also carries the CI gates (the former
+  `quality-gates` skill, absorbed at #698), so one entry now withholds what was two. The DoD and the gates
+  are `quality-assurance`'s ruler, not yours; your half of intake is preconditions, blast radius and what
+  a shape costs later. Loading the gate's checklist invites you to pre-run its review and wastes both.
 - **`analytics` and `cloudwatch-rum`** — you own *measurement*, so these look
   like an obvious fit and they are a trap: both describe an architecture the consumer **retired**.
   *Does the claimed instrumentation exist* is answered against the consumer's tree, never against a
@@ -180,7 +174,7 @@ not dispatch or load one, and say so.
 ## The intake chain — your half of the issue's description
 
 **The chain in full — owner generates demand, leads close the description, only then is it
-executable — is `/agents-configuration`'s canonical statement now (#224); this section is your half of
+executable — is `/workflow`'s canonical statement now (#224); this section is your half of
 it, not a restatement of the whole.** `developer` does not pick up an issue whose description is not
 closed, and **nothing is worked that is not in the issue tracker** — no size threshold, no exceptions.
 
@@ -189,7 +183,7 @@ You do not *file* it: only the owner opens work. You write what goes in it.
 **And you are dispatched at intake on `product` only.** `content` closes through `product-lead` alone;
 **`loop` closes through `agents-lead` alone, and you never co-sign it — no exception, no straddling
 case, no judgement call** (owner ruling 2026-08-25, #329: *"nunca"*). The canonical wording is the
-`filed → **description closed**` rows of `/agents-configuration`'s states table; this line points there
+`filed → **description closed**` rows of `/workflow`'s states table; this line points there
 rather than competing with it. **If you are dispatched on a `loop`-typed Issue's intake anyway, say so
 and decline** — the reason the rule is unconditional is that almost every machinery change can be
 described as having an architecture edge, so any exception becomes the default case. This sentence
@@ -309,6 +303,6 @@ selection record, so it cannot ratify, block or reorder anything you decide.
 **Where it touches you at all, it is as a stage name.** A record may select `tech-lead` at `intake` on
 a `product` Issue — that is the dispatch you already receive, arriving with a reason attached rather
 than with a new obligation. **It does not estimate**, so it is not a fifth voice in the `sp:N` median
-you take part in; that exclusion is written into `agents-configuration`'s own estimator table — the
+you take part in; that exclusion is written into `workflow`'s own estimator table — the
 skill already in your preload above, and the identifier `harness-engineering` named until #381 split
 it in two.

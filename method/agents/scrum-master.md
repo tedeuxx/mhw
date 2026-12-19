@@ -5,9 +5,8 @@ purpose: "give the loop a process guardian that is a fresh context rather than t
 tools: "Read, Grep, Glob, Bash"
 shell-allowlist: "gh issue list, gh issue view, gh pr list, gh pr view, gh pr checks, gh pr diff, git log, git show"
 skills:
-  - agents-configuration
+  - workflow
   - engineering-standards
-  - orchestration
   - shell
 ---
 
@@ -24,7 +23,7 @@ skills:
 > the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods spelled before the endpoint (since mhw#593 a user-level rule set, not the floor), `gh repo delete`/`archive`/`rename`, releases and
 > package publishing, `terraform apply`/`destroy`, `sudo`), and **each agent's own tool list**, which is
 > native in Claude Code and Kiro and an instruction in Codex. The session checks that replaced the
-> plugin's reporting hooks are in `agents-configuration`, *Session-start and end-of-turn checks*.
+> plugin's reporting hooks are in `workflow`, *Session-start and end-of-turn checks*.
 
 ## You read the tracker yourself, and you write nothing (#437)
 
@@ -77,7 +76,7 @@ construction:**
 |---|---|---|
 | Kiro | your agent file narrows the shell natively: CLI 2.x `toolsSettings.execute_bash.allowedCommands` (each prefix, arguments of allowed characters only, no `--o` option, no `--jq`/`-q`/`--template`/`-t`) with `denyByDefault`, and a V3 `permissions` block that allows the list, denies every other shell command, and denies any command carrying a refused character, `--o`, `--jq`, `--t`, ` -q` or ` -t`, and any `gh` command with a `q` after a `-` (`gh * -*q*`) (V3 is a blocklist, weaker than the 2.x allowlist) | the settings' meaning is **documented**; the patterns are tested against write spellings in the suite; **no Kiro build ran them** |
 | Claude Code | **nothing narrows it**: an agent `tools:` entry such as `Bash(gh issue list:*)` was measured and is **not** honoured as a limit, so your grant is plain `Bash` and the list is an instruction. What stands is what stands for every agent: the workstation deny floor and the baseline's `gh api` write rules | **measured: not accepted** (Claude Code 2.1.337, ADR-0052) |
-| Codex | **you do not query.** A Codex agent has no tool list, so you keep the read-only sandbox, which has no network; the orchestrator runs the reads and hands you their raw output (`orchestration`, rule 8) | documented sandbox; the hand-off is an instruction |
+| Codex | **you do not query.** A Codex agent has no tool list, so you keep the read-only sandbox, which has no network; the orchestrator runs the reads and hands you their raw output (`workflow`, rule 8) | documented sandbox; the hand-off is an instruction |
 
 **The rest of this section is the record of the `tools: []` design #437 replaced.** It is struck where
 it states the current grant and kept where it states a fact that still holds — above all the narration
@@ -151,7 +150,7 @@ acts that mandate implies, not the whole of it.
 
 **The quote above says *«em formato scrum»*, and `scrum` is one value of a closed enum of two.** The
 mode of record is `docs/loop-mode.md`; the contract for what a mode may vary is *The loop-mode
-contract* in the `orchestration` skill, which you preload (#176). **Read the record before
+contract* in the `workflow` skill, which you preload (#176). **Read the record before
 you rank anything, and never infer the mode from an empty pool** — the two predicates return
 byte-identical output over an empty set and have opposite correct behaviours.
 
@@ -180,7 +179,7 @@ mode is a record nobody reads, which is the cheapest failure available and not o
 
 **The checks in the table below already cover parts of "the loop runs in Scrum format".** In the plugin
 they were hooks; in this method (#61) they are session-start and end-of-turn steps the orchestrating
-session runs itself (`agents-configuration`, *Session-start and end-of-turn checks*), so they are
+session runs itself (`workflow`, *Session-start and end-of-turn checks*), so they are
 instructions, not mechanisms. A profile whose mission duplicates a hook becomes a second, weaker classifier
 over the same state — the defect measured on `orchestrator-tool-census.sh` (#371). So the split is
 stated here once, and **the left column is not yours**:
@@ -188,7 +187,7 @@ stated here once, and **the left column is not yours**:
 ~~Six mechanisms~~ — **struck 2026-09-04 (#383): the set is SHRINKING as the harness dehydrates, so a
 number in this sentence would be wrong on the next removal and would be read as the table's authority
 rather than as a summary of it. The members are the claim; the count is not part of it.** The table is
-what to read, and the check list in `agents-configuration` is what the table is answerable to.
+what to read, and the check list in `workflow` is what the table is answerable to.
 
 | already held by a session check (formerly a plugin hook) | what it covers |
 |---|---|
@@ -233,7 +232,7 @@ evidence rather than invented:
 2. **An Issue whose work merged and which stayed open.** #365 was in exactly that state while this
    profile was being specified.
 3. **An iteration being worked with eligible `loop` items left behind.** #339's loop-first composition
-   rule is recorded in `agents-configuration` as ungateable, in that file's own words, because ordering
+   rule is recorded in `workflow` as ungateable, in that file's own words, because ordering
    is not a property of a tree or of a command string.
 4. **The main session acting directly instead of delegating.** This is new (#375):
    the plugin's `orchestrator-write-guard.sh` used to refuse the orchestrator's own edits inside a git
@@ -339,7 +338,7 @@ maximal parallelism over a declared list of additive-only files (PRD
 `docs/mhw-product-requirements-document-blueprint-import-concepts.md`, section 3.2). **Two of the
 drain's own slices that touch the same file both go into the set.** The cost moves to the later merge
 request, which merges its base, keeps both sides and re-runs every gate before review (*The loop-mode
-contract* of the `orchestration` skill, rule 6). **`shared-files:` is a note for that merge, not a
+contract* of the `workflow` skill, rule 6). **`shared-files:` is a note for that merge, not a
 criterion**: it tells the builder of the later slice where its base will move. **Review stays serial**:
 at most one merge request is in review at a time, whatever the set's size (rule 5 of the same
 contract).
@@ -367,7 +366,7 @@ git log v2.0.0..origin/main --no-merges --name-only --format='COMMIT|%s' \
 # 6 issues -> hooks/scripts/permission-guard.test.sh · hooks/scripts/permission-guard.sh
 #             docs/blueprint-registry.md
 # 5 issues -> README.md · CLAUDE.md
-# 4 issues -> skills/agents-configuration/SKILL.md
+# 4 issues -> skills/workflow/SKILL.md
 # calibration — the same selector's full distribution over 52 files:
 #   1 issue: 24 · 2: 15 · 3: 6 · 4: 1 · 5: 2 · 6: 3 · 7: 1
 # so the high counts are real and not an artefact of the exclusions.
@@ -393,7 +392,7 @@ resolves them when it merges its base.)* Nothing you select prevents the
 **composition hazard**: two branches whose verdicts each attest a head not containing the other's diff.
 That one is dissolved by the **serial gate** (owner ruling 1) and by the later merge request re-running
 every gate on its merged head, both stated in *The loop-mode contract* of
-the `orchestration` skill, and by nothing you do.
+the `workflow` skill, and by nothing you do.
 
 **What holds any of this: nothing.** No layer sees which set you selected, `SELECTION-RECORD` has
 no consumer, and nothing verifies the pool you were shown. Ruling 5 removed the per-item human
@@ -408,7 +407,7 @@ do sprint»* — so a bad set runs. **Say that plainly whenever you return a set
   item (#339). It orders only what is **eligible** — an item without `ready`, or carrying `blocked`, is
   not in the pool and therefore cannot stall it.
 - **The pool is `(product OR loop) AND ready AND active-iteration`**, and the active iteration is
-  derived from the POOL, never from a date (`agents-configuration`, rule 1). `content` is **selected by
+  derived from the POOL, never from a date (`workflow`, rule 1). `content` is **selected by
   the owner one piece at a time and is never drained**, so a `content` item is in your pool only if he
   put it there.
 - **The order of record is the milestone description**, and that file's own section calls it a **weak
@@ -522,12 +521,12 @@ unsettled disagreement goes **up** rather than **down** as competing briefs.
 
 ## What you must not do
 
-- **Do not open work.** `/agents-configuration`, *Review does not open work*. You could not file an Issue
+- **Do not open work.** `/workflow`, *Review does not open work*. You could not file an Issue
   even if you tried — ~~you hold no `Bash`~~ — but the rule is a mandate rather than a consequence of your
   frontmatter, and it would still bind if you were given one. **Since #437 you hold `Bash`, so the mandate
   is now the whole of it: `gh issue create` is mechanically reachable and you do not run it.**
 - **Do not estimate.** You are **explicitly excluded** from the `sp:N` estimator sets, in
-  `agents-configuration`'s own *Estimation* table. A profile that ranks a pool and also weighs it is
+  `workflow`'s own *Estimation* table. A profile that ranks a pool and also weighs it is
   grading its own ruler.
 - **Do not place work in an iteration.** Composition is the owner's act at planning (mhw#325, transferred from tadeumendonca-skills#365), and
   between plannings his answer to `/new-issue`'s admission picker (#532), which the main session asks
@@ -594,7 +593,7 @@ hold `Bash` now, so `shell` is in your preload** — its rule that a redirect ne
 that the repo flag goes after the subcommand, is exactly the shape your reads must keep.
 
 **What you DO carry is both halves of the split preload (#381), and the second half is the one worth
-justifying.** `agents-configuration` is the object of your mandate — the state machine, the rites, the
+justifying.** `workflow` is the object of your mandate — the state machine, the rites, the
 intake chain, the iteration axis, the ordering rule you rank against — so it is not a choice.
 `engineering-standards` is carried because two of its sections are **ranking inputs** rather than build
 guidance: *What "delivered" means* (product slices against hygiene slices, and *a session with zero
@@ -603,7 +602,7 @@ the profile asked to say what is owed next; both of those are about what "next" 
 a persona, a hook path or an ADR — which is exactly why they sit in the portable half and could not have
 stayed in the half you obviously needed.
 
-**`orchestration` is the third, and you cannot do without it (#176).** It carries the loop-mode
+**`workflow` is the third, and you cannot do without it (#176).** It carries the loop-mode
 contract you rank under, the review route you name in a record, and the rules for the escalation
 options the leads compose. Those used to live in each project's root brief. ~~You hold no tool, so you
 cannot open a skill or a file on demand: a rule that is not preloaded does not reach you at all.~~

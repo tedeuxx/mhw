@@ -77,8 +77,11 @@ const sha = (s) => crypto.createHash('sha256').update(s, 'utf8').digest('hex');
 /** The Node answers, shaped as test/helpers/s23-prose.py (deleted by #502) printed them. */
 function nodeAnswers() {
   const contract = ma.parseContract(CONTRACT_TEXT, 'corpus');
+  // #698 moved the contract into the scm skill, so the projection names `scm`; the transcripts were recorded
+  // when it named the merge-authority skill, and the frozen consumers carry that name. Parity is read with it.
+  const skill = 'merge-authority';
   return {
-    projection: sha(ma.projection(contract)),
+    projection: sha(ma.projection(contract, skill)),
     answers: corpus().map((text) => {
       const live = ma.liveProse(text);
       const blocks = ma.declarationBlocks(text);
@@ -89,7 +92,7 @@ function nodeAnswers() {
           const d = ma.checkDeclaration(b, contract);
           return { findings: d.findings, unsupported: d.unsupported, model: d.model, branch: d.branch };
         }),
-        copy: ma.methodCopyFindings(text, contract, contract.verdicts),
+        copy: ma.methodCopyFindings(text, contract, contract.verdicts, skill),
       };
     }),
   };

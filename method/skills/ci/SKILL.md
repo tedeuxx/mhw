@@ -1,6 +1,6 @@
 ---
 name: "ci"
-description: "Wire continuous integration for a `<project>` repo — workflows, required checks, runners, pinned actions, short-lived cloud credentials, the secrets standard, version and release workflows, AI review. Use when writing or changing a workflow, making a check required, granting a pipeline a cloud role, or a required check never reports. Not for branching or release rules (see scm), gate thresholds or the analysis tool (see quality-gates), or infrastructure state (see provisioning)."
+description: "Wire continuous integration for a `<project>` repo — workflows, required checks, runners, pinned actions, short-lived cloud credentials, the secrets standard, version and release workflows, AI review. Use when writing or changing a workflow, making a check required, granting a pipeline a cloud role, or a required check never reports. Not for branching or release rules (see scm), gate thresholds or the analysis tool (see definition-of-done), or infrastructure state (see provisioning)."
 purpose: "hold the pipeline wiring, so every gate the loop relies on actually runs, reports, and blocks"
 ---
 
@@ -10,11 +10,11 @@ purpose: "hold the pipeline wiring, so every gate the loop relies on actually ru
 > rules above it stay as they are.
 
 Wire the continuous-integration capability for any `<project>` repo. Pick the loop model first
-(`/agents-configuration`); which checks sit on which pull request follows from it (`/quality-gates`).
+(`/workflow`); which checks sit on which pull request follows from it (`/definition-of-done`).
 
 Context: $ARGUMENTS
 
-**Split out of the former `devops` skill at #97**, together with `scm`, `quality-gates` and
+**Split out of the former `devops` skill at #97**, together with `scm`, `definition-of-done` and
 `provisioning`, so an agent wiring a pipeline loads the pipeline and nothing else.
 
 ## Rules that hold on any CI system
@@ -39,7 +39,7 @@ Context: $ARGUMENTS
 
 | Role | When | What |
 |---|---|---|
-| Build/test gate | every pull request | lint, typecheck, coverage ≥85%, E2E, the quality-gate analysis (`/quality-gates`) |
+| Build/test gate | every pull request | lint, typecheck, coverage ≥85%, E2E, the quality-gate analysis (`/definition-of-done`) |
 | Infrastructure gate | pull request touching `iac/` | policy scan (`checkov`), format/validate, plan (`/provisioning`) |
 | Deploy / apply | merge to `main` | deploy the app; apply the infrastructure plan |
 | Version | merge to `main` (or `develop` under `gitflow-multi-env`) | numeric SemVer bump, tag, release (`/scm` for the rules) |

@@ -270,23 +270,23 @@ describe('renders arm', () => {
 
   test('red: a merge-authority projection block that drifts from the contract', () => {
     const root = copy();
-    edit(root, 'method/skills/quality-gates/SKILL.md', 'safe class -> `APPROVE-AND-MERGE`', 'safe class -> `APPROVE-PENDING-HUMAN`');
-    assert.deepEqual(renderFindings(root), ['renders: method/skills/quality-gates/SKILL.md: the merge-authority projection block differs from the contract']);
+    edit(root, 'method/skills/definition-of-done/SKILL.md', 'safe class -> `APPROVE-AND-MERGE`', 'safe class -> `APPROVE-PENDING-HUMAN`');
+    assert.deepEqual(renderFindings(root), ['renders: method/skills/definition-of-done/SKILL.md: the merge-authority projection block differs from the contract']);
   });
 
   test('red: a second, drifted projection block in a file whose first block is current', () => {
     const root = copy();
-    const file = path.join(root, 'method', 'commands', 'autonomy.md');
+    const file = path.join(root, 'method', 'agents', 'quality-assurance.md');
     const text = fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
     const at = text.indexOf('\n<!-- merge-authority:projection') + 1;
     const block = text.slice(at, text.indexOf('<!-- merge-authority:end -->', at) + '<!-- merge-authority:end -->'.length);
     fs.writeFileSync(file, text + '\n' + block.replace('safe class -> `APPROVE-AND-MERGE`', 'safe class -> `APPROVE-PENDING-HUMAN`') + '\n');
-    assert.deepEqual(renderFindings(root), ['renders: method/commands/autonomy.md: the merge-authority projection block differs from the contract']);
+    assert.deepEqual(renderFindings(root), ['renders: method/agents/quality-assurance.md: the merge-authority projection block differs from the contract']);
   });
 
   test('red: no source carries a projection block, so that half would check nothing', () => {
     const root = copy();
-    for (const rel of ['method/skills/agents-configuration/SKILL.md', 'method/skills/quality-gates/SKILL.md', 'method/agents/quality-assurance.md', 'method/commands/autonomy.md']) {
+    for (const rel of ['method/skills/workflow/SKILL.md', 'method/skills/definition-of-done/SKILL.md', 'method/agents/quality-assurance.md']) {
       edit(root, rel, '\n<!-- merge-authority:projection', '\n<!-- merge-authority:projectio');
     }
     assert.deepEqual(renderFindings(root), ['renders: no source carries a merge-authority projection block']);

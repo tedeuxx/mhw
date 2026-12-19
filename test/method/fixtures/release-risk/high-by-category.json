@@ -1,0 +1,39 @@
+{
+  "description": "One high-risk release candidate per class the owner named (decision 7), each labelled semver:minor and touching only that class, so the class alone must make it high. The rename case is a floor file moved out of global/: with renames off, its old path is in the diff.",
+  "labels": [
+    "semver:minor"
+  ],
+  "cases": {
+    "deny floor": [
+      "src/render/settings-merge.js",
+      "test/render/settings-merge.test.js"
+    ],
+    "hooks": [
+      "src/render/term-judge.js",
+      "src/commands/install-user.js"
+    ],
+    "global brief": [
+      "overlay/desktop-instructions.md"
+    ],
+    "admin installer": [
+      "src/lib/admin-paths.js"
+    ],
+    "merge route": [
+      "method/skills/workflow/SKILL.md",
+      "src/lib/merge-authority.js"
+    ]
+  },
+  "rename": {
+    "from": "global/deny-floor.conf",
+    "to": "docs/floor.conf"
+  },
+  "closure": {
+    "description": "Files no class names, loaded by an installed hook or a floor renderer: high through load-closure-of (QA B1 on PR #707).",
+    "paths": [
+      "src/lib/clean.js",
+      "src/lib/clean-unicode.js",
+      "src/lib/yaml-subset.js",
+      "src/lib/journal.js"
+    ]
+  }
+}

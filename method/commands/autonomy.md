@@ -19,9 +19,19 @@ argument-hint: "on [repo] | off [repo] | status [repo] | (no argument prints hel
 > the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods spelled before the endpoint (since mhw#593 a user-level rule set, not the floor), `gh repo delete`/`archive`/`rename`, releases and
 > package publishing, `terraform apply`/`destroy`, `sudo`), and **each agent's own tool list**, which is
 > native in Claude Code and Kiro and an instruction in Codex. The session checks that replaced the
-> plugin's reporting hooks are in `agents-configuration`, *Session-start and end-of-turn checks*.
+> plugin's reporting hooks are in `workflow`, *Session-start and end-of-turn checks*.
 
 Hand the wheel to the loop, or take it back, or read where the sprint stands.
+
+## Load `workflow` first (#698)
+
+**Before any mode runs, load the `workflow` skill, and follow it.** It holds the loop's rules this
+command used to restate: the state machine and the intake chain, the loop-mode contract, the review
+route by type, how to ask the owner (every owner act with its full URL, never a bare `#N`), the rework
+loop (a criterion not met goes back to `developer` on the same Issue and the same pull request) and the
+basis the gate merges on. Who merges and the release candidate's risk rule are in `scm`; the criteria
+and the CI gates are in `definition-of-done`. **Where this command and those skills ever differ, the
+skills win.** This command carries only what each mode does, and the commands its blocks run.
 
 ## The ~~three~~ four modes
 
@@ -92,7 +102,7 @@ survives as the question **planning** asks.
 
 **The loop mode is `scrum` or `kanban`, it lives in `docs/loop-mode.md`, and it is READ before the pool
 predicate rather than after it.** The record, its history and the per-mode predicates in full are that
-file; the contract that governs what a mode may vary is the `orchestration` skill's *The loop-mode
+file; the contract that governs what a mode may vary is the `workflow` skill's *The loop-mode
 contract* section (it moved there from each project's root brief, #176). Read the value with one
 command:
 
@@ -141,7 +151,7 @@ one that refuses.
 
 **The active iteration is derived from the pool, never from a date, and the milestone name is never
 typed.** The canonical wording, the predicate, and the measurement behind the tracker object are
-`/agents-configuration`'s *The iteration is the unit of work* — read them there rather than trusting a
+`/workflow`'s *The iteration is the unit of work* — read them there rather than trusting a
 restatement here. What this command owes on top of that is one line of its own:
 
 > **Report the count of `ready` items carrying NO milestone, at session open.**
@@ -184,7 +194,7 @@ session already runs, and it is a precondition of this scoping rather than a nic
 owner's decision, applied by the main session once aligned with him** (~~"owner's transition alone"~~,
 struck 2026-09-25, owner ruling 2026-09-25 on #512; ~~"the leads closed the description"~~, struck 2026-08-25 (#329): that was
 true of `product` and of no other lane, in the file the loop executes). The canonical wording is
-`/agents-configuration`'s `filed → **description closed**` and `filed → **ready**` rows — `product`
+`/workflow`'s `filed → **description closed**` and `filed → **ready**` rows — `product`
 closes through both leads, `content` through `product-lead` alone, `loop` through `agents-lead` alone
 with ~~the owner applying the label~~ the owner deciding `ready` and the main session applying it. The generic bar
 a description must clear to earn that label is `/definition-of-ready`. An Issue
@@ -193,12 +203,12 @@ without it is in the tracker but not executable, and the right move is to say so
 
 ~~**This command currently REFUSES to run on the harness repo.**~~ **It did until 2026-08-02, and the
 fix landed in the same slice that found it.** The first run of the state-model assessment
-(`/agents-configuration`) turned up that `tadeumendonca-skills` had no `product` label at all —
+(`/workflow`) turned up that `tadeumendonca-skills` had no `product` label at all —
 it carried a separate 24-label taxonomy that was almost entirely unused — so the repo whose whole
 purpose is the loop could not be drained by the command that drains loops. Its backlog got worked by
 someone reading and judging, which is the failure the `ready` state exists to remove.
 
-The owner reconciled both repos to one vocabulary (`/agents-configuration`, *One vocabulary across every
+The owner reconciled both repos to one vocabulary (`/workflow`, *One vocabulary across every
 repo*), so **this command now runs on either repo.** Kept as a correction rather than deleted, because
 the gap is the evidence for why the assessment is a standing rule.
 
@@ -215,7 +225,7 @@ answer to the same question** — a ranked body composed at planning — and the
 2026-08-28 (#339): that citation is wrong.** Amendment #5's own header reads *"`product-manager` gets a
 trigger, and the reviewer's output gets a budget"*; sequencing ownership is not what it decided. Per
 `documentation-standard`'s *cite the clause, not the line*, the live wording is
-`/agents-configuration`'s *Opening a session — decisions before work*: **"Starting a slice that is not
+`/workflow`'s *Opening a session — decisions before work*: **"Starting a slice that is not
 the top of the stated order requires `product-lead` to have returned a new order, or the session records
 that the order is unchanged."** Invoke it at session start; do not substitute a heuristic here.
 
@@ -242,13 +252,13 @@ The routing above is unaffected — amendment #5 genuinely does not decide seque
 citation stays retired.
 
 **What `product-lead` does NOT order: the `loop` block.** The owner's standing rule fixes it ahead of
-every `product` item at planning time. The canonical wording is `/agents-configuration`'s
+every `product` item at planning time. The canonical wording is `/workflow`'s
 *Loop before product — a planning-time COMPOSITION rule*, which carries the eligibility escape and
 states in its own words that nothing gates it. `product-lead` orders **within** what the owner composed; it does not
 compose. In this repo there is no conflict to reconcile at all — `product-lead` is not dispatched on
 `loop` intake here (ADR-0002 amendment #14), so the rule fills a vacuum rather than overriding anyone.
 
-**And the `loop` block MAY travel as one branch and one MR** — `/agents-configuration`'s
+**And the `loop` block MAY travel as one branch and one MR** — `/workflow`'s
 *The `loop` block MAY be carried as one branch and one MR*. It is a **permission the owner exercises at
 planning**, never something this drain composes on its own: read the ordered body, and if it says the
 block is one batch, work it as one. **The default is unchanged and per-item.** More than one batch per
@@ -267,7 +277,7 @@ The owner's rule, in his words:
 > *"todas pendencias HITL devem ser zeradas no momento da invocacao do comando"*
 
 **If any exists, the drain does not enter.** It surfaces what is missing — **one thing at a time**, never
-as a list — and waits. The canonical form is the `orchestration` skill's *How to ask the owner*
+as a list — and waits. The canonical form is the `workflow` skill's *How to ask the owner*
 section (#176; it replaces a root-brief block that no longer exists): rule 1 applies to decisions and
 owner actions, and remaining asks stay pending for their own later activation rather than moving into
 prose.
@@ -279,8 +289,8 @@ prose.
 | a description not closed on its lane | open, in the active iteration, **no `ready`** |
 | **an item with no estimate** | open, in the active iteration, **no `sp:` label** |
 | a decision pending on the owner | the **`blocked`** label — already queried by the *Reporting* section below |
-| an outstanding `APPROVE-PENDING-HUMAN` at the current head | the same artifact `agents-configuration`'s end-of-turn check 6 reads (formerly the plugin's `zombie-loop-detect.sh`) — read it the same way |
-| **a sprint admission candidate** (#532) — an Issue filed while the sprint runs, never answered | open, **no milestone**, opened by the repository's owner, filed on or after the day the active sprint's `sprint-planning` line records, not rite output, and no `sprint-admission:` answer for that milestone or a `deferred` one that now carries `ready` and `sp:N`. The query is published once, as the `# sprint-admission: candidates` block of `agents-configuration`'s session-start check 10; run that block. In `kanban` it asks the tracker nothing and returns no candidate |
+| an outstanding `APPROVE-PENDING-HUMAN` at the current head | the same artifact `workflow`'s end-of-turn check 6 reads (formerly the plugin's `zombie-loop-detect.sh`) — read it the same way |
+| **a sprint admission candidate** (#532) — an Issue filed while the sprint runs, never answered | open, **no milestone**, opened by the repository's owner, filed on or after the day the active sprint's `sprint-planning` line records, not rite output, and no `sprint-admission:` answer for that milestone or a `deferred` one that now carries `ready` and `sp:N`. The query is published once, as the `# sprint-admission: candidates` block of `workflow`'s session-start check 10; run that block. In `kanban` it asks the tracker nothing and returns no candidate |
 
 **The admission class is answered, not resolved by the drain.** Ask `/new-issue`'s admission picker for
 each candidate, one per activation, record the answer as that step says, and enter only once the set
@@ -292,7 +302,7 @@ planning line exists. Any other non-zero exit is a failed read: report it as a f
 empty set, and do not enter on it. An admitted item joins the active iteration and so becomes subject to the two classes above it:
 the drain still refuses until it carries `ready` and `sp:N`.
 
-**The estimate class is the one that is new**, and `/agents-configuration`'s *Estimation* section is where
+**The estimate class is the one that is new**, and `/workflow`'s *Estimation* section is where
 its vocabulary, its estimator sets per issue type and the median-of-isolated-dispatches rule live. Read
 them there; this is the gate, not a second definition.
 
@@ -331,7 +341,7 @@ pendency set is bounded by that iteration's contents rather than by the whole ba
 
 ## Decisions first, then work
 
-Per `/agents-configuration`, "Opening a session": **collect the pending owner decisions across the
+Per `/workflow`, "Opening a session": **collect the pending owner decisions across the
 whole queue and ask them as a batch, before choosing what to build.** One conversation unblocks
 everything at once; one question per slice produces one stall per slice.
 
@@ -355,7 +365,7 @@ open issues, so the same command without it silently drops the tail — which is
 **Why the line belongs here and nowhere else.** Nothing in the loop reads the **open** queue — and the
 reason is simple in this method: no hook runs at all (#61), so nothing derives the eligible set this
 line is about unless a session runs the query.
-`/agents-configuration`'s *"Closing an issue is a
+`/workflow`'s *"Closing an issue is a
 step, with a criterion"* already specifies the pruning pass and gives it **no trigger** — a mandate with
 no trigger, which is the shape this repo names as a document rather than a mechanism. Naming staleness at
 session open is the trigger, and it is the cheapest one: the session is already reading the queue to pick
@@ -383,7 +393,7 @@ That is the timing. What follows is the exception path for what you *discover* m
 
 ## Per slice — the loop, unchanged
 
-Follow `/agents-configuration`. Nothing here relaxes it:
+Follow `/workflow`. Nothing here relaxes it:
 
 - Plan first for anything non-trivial; the two leads consolidate **one** demand before the build.
 - Thin vertical slice, end to end, finished **through merge**. ~~before opening the next~~ ~~**Struck
@@ -398,7 +408,7 @@ Follow `/agents-configuration`. Nothing here relaxes it:
   issue, one git worktree, each on its own branch, and any number of them at once; remove a slice's
   worktree after its merge.** The review gate stays serial: one merge request in review at a time, and
   ~~rebase onto the current trunk before the gate~~ the later merge request merges its base, keeps both
-  sides and re-runs every gate before review (#438; the `orchestration` skill, *The loop-mode contract*,
+  sides and re-runs every gate before review (#438; the `workflow` skill, *The loop-mode contract*,
   rules 5 and 6). ~~and note the guard enforcing it may lag the rule (`product-lead` carries the
   caveat)~~ ~~**Struck 2026-09-26 (#521): `wip-guard.sh` was deleted at #383, so there is no guard to
   lag; nothing enforces the bound.**~~ Nothing enforces the serial gate either; it is an instruction.
@@ -416,7 +426,7 @@ Follow `/agents-configuration`. Nothing here relaxes it:
   agent harness's own session log, and publish only through the existing file-backed Issue-comment
   route. This is an instruction, not automatic capture; unknown runtime or plugin evidence stays
   unknown, and `dispatch-metrics` remains a separate instrument. **Whatever else is in use, record
-  `usage` on each Issue you dispatch work for** (mhw#556): the `orchestration` skill's *Record usage on
+  `usage` on each Issue you dispatch work for** (mhw#556): the `workflow` skill's *Record usage on
   each Issue you dispatched work for* says when, and which Issue carries the session total.
 - `product-lead` on reader-facing copy, long-form prose included — it holds the copy lens since
   `marketing-lead` merged into it (2026-08-04), and its **truth findings block**. ~~**Nothing enforces this
@@ -427,7 +437,7 @@ Follow `/agents-configuration`. Nothing here relaxes it:
   path list alone; when unsure, it is reader-facing. Post the lens's verdict verbatim as the one
   canonical copy artifact on the pull request **before you dispatch `quality-assurance`**, and treat the
   gate's round as complete only when a `gatekeeper-verdict` comment names the current head. The steps,
-  the artifact's shape, the carry-forward rule and the `content` exception are in the `orchestration`
+  the artifact's shape, the carry-forward rule and the `content` exception are in the `workflow`
   skill, *Before the gate: the reader-facing lens leaves its artifact*. **Still nothing enforces the
   dispatch**: it is an instruction, a forgotten one is now visible as a missing comment, and the gate's
   refusal of criterion 10 is the backstop.
@@ -435,7 +445,7 @@ Follow `/agents-configuration`. Nothing here relaxes it:
   know whether anyone wants the work. *(The plugin mirror's guard, which does not run in this method, denies `gh issue create` to every
   subagent but `developer`; in this method that is an instruction.)* The **main loop may open
   issues**, and should: recording something the owner asked for is not generating demand. The owner
-  decides per issue. See `/agents-configuration`,
+  decides per issue. See `/workflow`,
   *Review does not open work* — which is about reviews, not about the queue being unwritable.
 
 ## What autonomy does NOT extend to
@@ -510,20 +520,13 @@ class alike since #134 (ADR-0002 amendment #16), which is why almost every open 
 to do with. Its `owner-check:` line names the one live act he should do after the merge, or `none`; a
 value other than `none` reaches him on the referenced Issue, not as a merge summons.
 
-**The canonical contract is the `merge-authority` skill (#195).** The literals above are an operational copy of it. The block below is generated from that contract, and a method test holds it equal. A project brief may add boundary triggers; it may not change the executor, the verdicts or the holds. Where a project brief tries to, the contract wins: the conflict is a finding to name, never a hold the contract does not define. The holds the contract defines bind, the release candidate of a declared integration branch included.
-
-<!-- merge-authority:projection v3: generated from the merge-authority skill; do not edit by hand -->
-- `trunk-single-env`: `quality-assurance` merges what it clears; safe class -> `APPROVE-AND-MERGE`; boundary class -> `APPROVE-AND-MERGE`; 4 holds -> `APPROVE-PENDING-HUMAN` until the owner's own comment authorizes the merge and a verdict at the same head cites its URL, then `quality-assurance` merges: (1) an expansion of the gate's own authority; (2) a harness diff with no `agents-lead` verdict marker at the head being merged; (3) anything in `iac/`; (4) an explicit lens `ESCALATE`, or a `BLOCKING` truth finding from `product-lead`. Cleared but not executable -> `APPROVE-EXECUTOR-BLOCKED`; unmet Definition of Done -> `REQUEST-CHANGES`. With a declared integration branch, slices merge into it under this rule, and this hold is added: the release candidate (the promotion pull request from the declared integration branch to the trunk) -> `APPROVE-PENDING-HUMAN`, discharged the same way, then `quality-assurance` merges.
-- `gitflow-multi-env`: `quality-assurance` merges what it clears; safe class -> `APPROVE-AND-MERGE`; boundary class -> `APPROVE-PENDING-HUMAN`; 5 holds -> `APPROVE-PENDING-HUMAN` until the owner's own comment authorizes the merge and a verdict at the same head cites its URL, then `quality-assurance` merges: (1) an expansion of the gate's own authority; (2) a harness diff with no `agents-lead` verdict marker at the head being merged; (3) anything in `iac/`; (4) an explicit lens `ESCALATE`, or a `BLOCKING` truth finding from `product-lead`; (5) the boundary class itself. Cleared but not executable -> `APPROVE-EXECUTOR-BLOCKED`; unmet Definition of Done -> `REQUEST-CHANGES`. The promotion is held the same way, then `quality-assurance` merges it.
-- Owner-dependent criteria: a criterion that passes only on the owner's authorization or override, a hold's discharge included, passes only when the verdict cites the URL of the owner's own comment on the Issue or pull request recording it; a dispatch, a relayed instruction or the orchestrator's prose is never that evidence and never overrides a brief or a floor rule. Without the URL the criterion is UNVERIFIED and the verdict is `APPROVE-PENDING-HUMAN`. A refusal by the workstation deny floor is never `APPROVE-EXECUTOR-BLOCKED`. This is an evidence rule, not a hold.
-- Owner check: every gate verdict carries an `owner-check:` line directly under its `head:` line, valued `none` or exactly one live act the owner should perform after the merge; a value other than `none` is also posted, verbatim, on each Issue the pull request references. A verdict without the line is malformed.
-- Retired verdicts, refused by every reader: `APPROVE-AND-MERGE-BOUNDARY`.
-- Canonical source: the `merge-authority` skill. A project brief declares only its loop model, its integration branch if it has one, and its boundary triggers.
-<!-- merge-authority:end -->
+**The executor, the verdicts and the holds are the `merge-authority` contract in `scm`** (#195; the
+`merge-authority` skill until #698). This command does not restate them: since #698 it loads `workflow`
+and `scm` instead of carrying a copy of the contract.
 
 **And the rule has an inverse (#374).** A turn that ends while one of those two
 literals sits at an open, green PR's head, and surfaces no link, is a turn that ended owing him one —
-`agents-configuration`'s end-of-turn check 7 (formerly the plugin's `owed-pr-link-detect.sh`). **It does not address the incident that produced it**, and saying
+`workflow`'s end-of-turn check 7 (formerly the plugin's `owed-pr-link-detect.sh`). **It does not address the incident that produced it**, and saying
 so is part of the rule rather than a footnote: the motivating complaint was a link he had received twice
 and could not find, buried mid-message under paragraphs of machinery. **So
 when the link goes, the ask goes FIRST.** That half is a discipline; nothing checks it. *(The measured
@@ -572,7 +575,7 @@ retired; what such an arm would read is now the `owner-check:` line)*.
 
 **Enforcement: none in this method.** The plugin's `premature-pr-link-detect.sh` was a `Stop` hook that
 read the turn's own prose and flagged a PR URL whose PR was not open-green-and-pending-human — detection,
-never prevention. It does not run in this method (#61); the check is now `agents-configuration`'s end-of-turn check 7, an
+never prevention. It does not run in this method (#61); the check is now `workflow`'s end-of-turn check 7, an
 instruction. And it matches **full URLs only**: GitHub
 shares one number space between Issues and PRs, so a bare `#508` cannot be classified without a network
 call. **The form this rule recommends was the form that hook, which does not run in this method, could not check.** Read a silent turn as
@@ -654,7 +657,7 @@ when this slice merges**:
 
 ```
 git grep -l "retrospect" 5cfea0b -- commands skills agents
-# → agents/product-lead.md, skills/agents-configuration/SKILL.md — two files that MENTION the word
+# → agents/product-lead.md, skills/workflow/SKILL.md — two files that MENTION the word
 git cat-file -e 5cfea0b:commands/sprint-retrospective.md
 # → exit 128, the path is not in that tree: nothing an owner or a drain could invoke
 ```
@@ -795,7 +798,7 @@ why two arithmetic conditions failed before either of them.
 **Exhaustion is no longer the end of the SESSION, only of the drain.** The closing ceremonies run against
 the exhausted iteration and the session's stop is the planning handoff, which is the owner's. Two
 consequences worth stating because nothing enforces either: an empty pool from a **mistyped** milestone is
-indistinguishable from a drained one (`/agents-configuration`, rule 1 — enumerate, never name), and a
+indistinguishable from a drained one (`/workflow`, rule 1 — enumerate, never name), and a
 ceremony run over an iteration that never existed reads exactly like a completed iteration.
 
 **And a third since #338:** the ceremonies run against the **iteration**, not against the snapshot, so an
@@ -819,7 +822,7 @@ It replaced *"until the backlog is empty"* (#97) on the argument that the first 
 **human** and is therefore unreachable. True, and it shipped a version that fails because of the
 **loop** — which is worse, because it looks reachable.
 
-**What makes the new condition reachable is the pruning step** (`/agents-configuration`, *Closing an
+**What makes the new condition reachable is the pruning step** (`/workflow`, *Closing an
 issue is a step*): a loop that only ever adds has no terminal state at any threshold. With a closing
 criterion, the queue can shrink, and "no open issue outranks the cost of continuing" becomes a real
 question rather than a formality.
@@ -985,7 +988,7 @@ segs as $s
 
 **What each figure means, so a reader can re-derive it from the cited source:**
 
-- **The active iteration** is the one `/agents-configuration`'s rule 1 derives: the lowest milestone
+- **The active iteration** is the one `/workflow`'s rule 1 derives: the lowest milestone
   number carried by an open issue labelled `ready` and (`product` or `loop`). The milestone is never
   named in a query; the block reads every issue once [2] and selects by that number.
 - **One state per item, first match wins:** closed as completed → `merged`; closed as not planned → `closed, not
@@ -1015,7 +1018,7 @@ label and commits nothing.
   is not closed at its merge into `rc/next`: closing keywords run only on the default branch, and #434,
   which would make `mhw delivery merge` close it, is still open.~~ Closing keywords run only on the
   default branch, so after a slice merges into `rc/next` the executor closes its Issues by the
-  `merge-pull-request` skill's *After the merge* step (#434). That step is an instruction: a slice
+  `scm` skill's *After the merge* step (#434). That step is an instruction: a slice
   whose Issue was not closed there reads `in build` while its branch remains, or `not started` once
   the branch is deleted, ~~until the release candidate lands or~~ until someone closes the Issue by
   hand. The release candidate's merge does not close it: its body carries no closing keyword, and

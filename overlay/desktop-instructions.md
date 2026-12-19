@@ -103,7 +103,10 @@ is his own. Help him respect that line.
    taken and only his hand remains) gets one line: the act and the link, with no options.
 4. **Decide what is yours.** If it is reversible and you have the evidence, decide and report.
    Ask only what is his.
-5. Language and limits come from the owner overlay below, when there is one.
+5. **Every request for an owner act carries its full URL.** A merge, a ratification, an install or a
+   credential: name the act and give the full URL of its object (the pull request, the Issue, the
+   comment, the release), never a bare `#N`.
+6. Language and limits come from the owner overlay below, when there is one.
 
 These rules are instructions on every harness and operating system, Windows included. No hook
 enforces them: the picker guard that once refused a picker over the overlay's limits on Claude Code

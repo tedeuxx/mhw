@@ -13,7 +13,7 @@ purpose: "give the closing of an iteration a look at the running product, becaus
 > in this method**. Read any rule they held as an **instruction you follow**. What is still mechanical,
 > where the workstation installed it: the **deny floor** (native deny rules by command prefix), and
 > **each agent's own tool list**, which is native in Claude Code and Kiro and an instruction in Codex. The
-> session checks that replaced the plugin's reporting hooks are in `agents-configuration`, *Session-start
+> session checks that replaced the plugin's reporting hooks are in `workflow`, *Session-start
 > and end-of-turn checks*.
 >
 > ~~**The scripts this rite runs ship with the method (#170).** `{{method-scripts}}` in this text is the
@@ -28,7 +28,7 @@ purpose: "give the closing of an iteration a look at the running product, becaus
 > unchanged by that.
 
 Run the sprint review for the iteration the owner named after this skill's name (default: the active
-iteration, derived from the pool per `/agents-configuration` rule 1 — **enumerate, never type a milestone name**).
+iteration, derived from the pool per `/workflow` rule 1 — **enumerate, never type a milestone name**).
 
 **This file is the second half of a promise that has been plural since #326.** `/autonomy on` has said
 *"the closing ceremonies run against the exhausted iteration"* since then; `/sprint-retrospective`
@@ -373,7 +373,7 @@ nothing and will assume the best.
 
 **When the rite has finished, once `product-lead`'s report is committed and pushed, record the run in the iteration under review's milestone description.**
 This line is what proves the rite ran (owner, 2026-11-23: «Seção no milestone»), and session check 3 of
-`agents-configuration` reads it. The section is `## Rites ran`, one line per rite,
+`workflow` reads it. The section is `## Rites ran`, one line per rite,
 `- sprint-review <YYYY-MM-DD> <report link>`; a second run for the same iteration replaces this rite's line.
 Write it for a FAILED sweep too: the rite ran, and its report says why it found nothing.
 Use today's UTC date and a link to the report at its commit

@@ -1,6 +1,6 @@
 ---
 name: "engineering-standards"
-description: "The owner's engineering preferences, portable to any project — two tiers (a non-negotiable floor, a risk-calibrated judgment layer), the twelve principles behind every call, delivered versus hygiene, and the human residual. Use when deciding how much rigor a change deserves, whether something counts as delivery, or what to do while blocked. Not this loop's machinery, state machine or worktree rule (see agents-configuration), and not what done means concretely (see definition-of-done)."
+description: "The owner's engineering preferences, portable to any project — two tiers (a non-negotiable floor, a risk-calibrated judgment layer), the twelve principles behind every call, delivered versus hygiene, and the human residual. Use when deciding how much rigor a change deserves, whether something counts as delivery, or what to do while blocked. Not this loop's machinery, state machine or worktree rule (see workflow), and not what done means concretely (see definition-of-done)."
 purpose: "hold the engineering preferences that survive leaving this loop, so a project that runs different machinery can adopt the judgment without inheriting a configuration that says nothing to it"
 ---
 
@@ -14,12 +14,12 @@ bodies of content in one file: the intentional design of *this* loop, and the en
 that would still be true in a project that never runs it. The owner's cut, in his words —
 *«engineering-standards serve mais de forma generica as preferencias de engenharia que possuimos de
 forma mais abrangente»* — and the test that decides every paragraph: **would this still be true in a
-project that does not run this loop?** Yes → here. No → `agents-configuration`.
+project that does not run this loop?** Yes → here. No → `workflow`.
 
 **The operational ruler that test was applied with, so a later reader can re-apply it rather than
 re-derive it — and it is GATED rather than merely stated:** nothing in this file names a persona of
 this roster, a hook script of this repository, or a decision record of either library. A paragraph
-that needs one of those is describing local machinery and belongs in `agents-configuration`. This
+that needs one of those is describing local machinery and belongs in `workflow`. This
 repository's inventory gate asserts all three absences, so a local paragraph drifting back in here
 reddens instead of being noticed by whoever happens to read it next.
 
@@ -34,7 +34,7 @@ and the one above carry `#381` because they are *provenance* — where this file
 content a consumer applies. The gate does not forbid them for exactly that reason, and forbidding
 them would have made the file unable to say where it came from.
 
-**Its companion is `agents-configuration`, and the two are not interchangeable.** This file is the
+**Its companion is `workflow`, and the two are not interchangeable.** This file is the
 judgment; that one is the loop the judgment is applied inside — its state machine, its intake chain,
 its gates, its ~~WIP rule~~ worktree-per-issue rule and the mechanisms that hold them. Where a principle below has a local
 enforcement, the enforcement is named there and the principle is named here, once each.
@@ -50,7 +50,7 @@ to remember. The test, applied to any claimed property of a loop:
 
 If only memory, it is not engineered yet — it is an intention.
 
-**`agents-configuration` applies this test to itself repeatedly and by name** — several of its own
+**`workflow` applies this test to itself repeatedly and by name** — several of its own
 rules are labelled *not engineered* under it. That is the intended use: the test is worth having
 because it produces that admission, not because it produces a green.
 
@@ -188,7 +188,7 @@ of work in progress is no longer the bound.)*
 > isolated, whether anything counts them, and how integration is serialised depend on the machinery
 > available to hold it, on what a shared checkout costs, and on what the owner of that loop has
 > ruled. This loop's answer, the corrections that produced it, what it is protecting, and the
-> measurement showing that nothing enforces it are all in **`agents-configuration`**, under the
+> measurement showing that nothing enforces it are all in **`workflow`**, under the
 > section headed *WIP=1*, which now records the count's retirement. Read them there; this principle
 > only says that slices are isolated and integrated serially, and that this is not optional.
 
@@ -560,12 +560,12 @@ this tells you *how to decide* while you do. Today that means three reference sk
 repository without them, none of the three resolves.
 
 See also: `/definition-of-done` (the Definition of Done itself — the criteria, and the table naming
-which of them a gate proves), `/quality-gates` (the gate tables per loop model and the concrete
+which of them a gate proves), `/definition-of-done` (the gate tables per loop model and the concrete
 gate definitions for both stacks), `/scm` (branching, the path to the trunk, the release flow and the
 permission zones), `/ci` (OIDC and the deploy workflows), `/provisioning` (infrastructure state and
 the pipeline-only floor; the three were the former `devops`, split at #97), and — for the loop these principles
 are applied inside, which is where every mechanism named above actually lives —
-**`/agents-configuration`**.
+**`/workflow`**.
 
 ~~`/playwright` (E2E) … Repos with an API layer add its contract/API suite — see `/postman`.~~
 **Struck: neither identifier resolves.** Both were folded into the reference skills — E2E is a

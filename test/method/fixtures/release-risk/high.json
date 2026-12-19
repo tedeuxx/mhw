@@ -1,0 +1,6 @@
+{
+  "description": "A high-risk release candidate: a minor label, but one slice changed the global brief and one the admin installer.",
+  "labels": ["semver:minor"],
+  "paths": ["method/skills/worklog/SKILL.md", "global/AGENTS.md", "src/commands/install-admin.js", "test/install/admin.test.js"],
+  "expected": "high"
+}

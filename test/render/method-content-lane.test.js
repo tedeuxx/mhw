@@ -36,7 +36,7 @@ describe('the method ships no content lane (#577)', () => {
     const h = methodHome();
     const r = h.run(['--mode=install']);
     assert.equal(r.code, 0, r.out);
-    assert.match(r.out, /METHOD {2}installed: 6 agents, 20 skills, 12 commands/);
+    assert.match(r.out, /METHOD {2}installed: 6 agents, 16 skills, 12 commands/); // #698 merged five skills into three
     for (const f of h.files()) assert.doesNotMatch(path.basename(f) === 'SKILL.md' ? path.basename(path.dirname(f)) : path.basename(f), NAMES, f);
   });
 
@@ -50,12 +50,12 @@ describe('the method ships no content lane (#577)', () => {
   // The sites that route work to the lane: each line must carry the condition, so the method never sends a
   // dispatch, a stage or a rite to a name the project may not ship.
   const SITES = /** @type {Array<[string, string]>} */ ([
-    ['skills/orchestration/SKILL.md', '| `content` | '],
-    ['skills/agents-configuration/SKILL.md', '| ready → **in progress** | `content` |'],
-    ['skills/agents-configuration/SKILL.md', '| in progress → **drafted** | `content` only |'],
-    ['skills/agents-configuration/SKILL.md', '| `content` | `product-lead` · '],
-    ['skills/agents-configuration/SKILL.md', '**The order is `/sprint-review` → `/funnel-review`'],
-    ['skills/agents-configuration/SKILL.md', '`sprint-review`, `funnel-review` (a project-level rite'],
+    ['skills/workflow/SKILL.md', '| `content` | where the project carries a content lane: its'],
+    ['skills/workflow/SKILL.md', '| ready → **in progress** | `content` |'],
+    ['skills/workflow/SKILL.md', '| in progress → **drafted** | `content` only |'],
+    ['skills/workflow/SKILL.md', '| `content` | `product-lead` · '],
+    ['skills/workflow/SKILL.md', '**The order is `/sprint-review` → `/funnel-review`'],
+    ['skills/workflow/SKILL.md', '`sprint-review`, `funnel-review` (a project-level rite'],
     ['skills/sprint-retrospective/SKILL.md', 'consultation could not read. The full order is `/sprint-review` → `/funnel-review`'],
     ['skills/sprint-retrospective/SKILL.md', '**This rite is the consolidation point** because it runs after `/sprint-review` and, where the project'],
     ['skills/sprint-planning/SKILL.md', 'funnel candidates open in docs/funnel-review/: <n>'],

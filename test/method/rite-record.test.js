@@ -1,6 +1,6 @@
 // The rite record (#598, CLI native baseline PRD section 5): `mhw rite-cadence` left the CLI. Each rite's skill
 // writes a dated line into the `## Rites ran` section of its iteration's milestone description, and session
-// check 3 of agents-configuration reads those lines across the repository's milestones (owner, 2026-11-23:
+// check 3 of workflow reads those lines across the repository's milestones (owner, 2026-11-23:
 // «Seção no milestone»). This suite runs the skills' own blocks, read out of SKILL.md, under sh and jq with
 // a stub gh on PATH that serves synthetic milestones (no network, no real gh). Every value is synthetic.
 //
@@ -38,7 +38,7 @@ const skillText = (skill) => readRepo(path.join('method', 'skills', skill, 'SKIL
 const cleanups = /** @type {Array<() => void>} */ ([]);
 after(() => cleanups.forEach((c) => c()));
 
-const READ = () => block(skillText('agents-configuration'), '# rite-cadence: read');
+const READ = () => block(skillText('workflow'), '# rite-cadence: read');
 /** @param {string} rite */
 const WRITE = (rite) => block(skillText(rite), '# rite-record: ' + rite);
 

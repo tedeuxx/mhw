@@ -438,5 +438,15 @@
       "Freshness (#680): the workstation item names the latest published release. When it says `BEHIND` or"
     ],
     "why": "#680 (freshness): the global brief's session-start summary section gains the paragraph that proposes the summary's fix when the workstation is behind the latest release or has no mhw, so the three installed briefs differ from the base. Compared by kind and mode only while the base's brief lacks that paragraph; it expires once the change merges."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.claude/CLAUDE\\.md$|^\\.codex/AGENTS\\.md$|^\\.kiro/steering/workstation-global-brief\\.md$",
+    "whenBaseLacksLine": [
+      "global/AGENTS.md",
+      "5. **Every request for an owner act carries its full URL.** A merge, a ratification, an install or a"
+    ],
+    "why": "#698 (PRD revision 5, decision 31): the global brief's Escalating to the owner rules gain the rule that every request for an owner act carries its full URL, never a bare #N, so the rendered brief in each harness differs from a base without it. Left out on both sides until that line is in the base."
   }
 ]

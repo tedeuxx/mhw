@@ -13,7 +13,7 @@ import { throwawayHome } from '../helpers/home.js';
 import { CORRECTED_SECTION, brief } from './briefs.js';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const SKILL = fs.readFileSync(path.join(REPO, 'method', 'skills', 'merge-authority', 'SKILL.md'), 'utf8');
+const SKILL = fs.readFileSync(path.join(REPO, 'method', 'skills', ma.SKILL, 'SKILL.md'), 'utf8');
 
 describe('arguments', () => {
   /** @type {import('../helpers/home.js').Home} */

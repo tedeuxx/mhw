@@ -13,7 +13,7 @@ purpose: "give iteration composition an object, so the pool the owner rules on i
 > in this method**. Read any rule they held as an **instruction you follow**. What is still mechanical,
 > where the workstation installed it: the **deny floor** (native deny rules by command prefix), and
 > **each agent's own tool list**, which is native in Claude Code and Kiro and an instruction in Codex. The
-> session checks that replaced the plugin's reporting hooks are in `agents-configuration`, *Session-start
+> session checks that replaced the plugin's reporting hooks are in `workflow`, *Session-start
 > and end-of-turn checks*.
 >
 > ~~**The scripts this rite runs ship with the method (#170).** `{{method-scripts}}` in this text is the
@@ -36,7 +36,7 @@ after its name. If he named none, ask him for its title before step 1.
 
 **This rite is the consumer the closing rites never had.** `skills/sprint-retrospective/SKILL.md` produces
 per-persona proposal files whose stated consumer is *"a proposal the owner rules on at planning"* — and
-until this rite shipped there was no planning to rule in. **`/agents-configuration` said so in its own
+until this rite shipped there was no planning to rule in. **`/workflow` said so in its own
 words, and that sentence is STRUCK IN THAT FILE by the same slice that adds this one:**
 *"PLANNING is genuinely unbuilt and no claim is made about it."* **Read it as the state this rite
 closed, not as a live claim** — a rite file whose opening argument rested on a sentence its own
@@ -249,7 +249,7 @@ dependency on a fresh context happening to know the obligation, which is the dep
 
 ## Step 1 — assemble the pool, ~~from BOTH repositories~~ from every repository `loop-mode-repos` names, enumerated and never named
 
-**Never type a milestone title into a query** (`/agents-configuration`, rule 1: a milestone name that
+**Never type a milestone title into a query** (`/workflow`, rule 1: a milestone name that
 matches nothing returns empty with exit 0, which is indistinguishable from a drained pool). At planning
 the iteration does not exist yet, so the assembly is over **unmilestoned open work** rather than over a
 milestone.
@@ -549,7 +549,7 @@ vendor-named predecessor). It is left standing
 verbatim rather than replaced by a bare pointer for two reasons: a gate arm in
 `hooks/scripts/inventory-counts.test.sh` pins its opening clause as a literal, and it is the one place
 the two rules are shown colliding on a concrete act. **It is not an independent source** — if it ever
-disagrees with the user-level brief or the `orchestration` skill's *How to ask the owner* (#176),
+disagrees with the user-level brief or the `workflow` skill's *How to ask the owner* (#176),
 they win and this paragraph is the defect.
 
 ### 3c · recompose, and the loop terminates at TWO activations
@@ -566,7 +566,7 @@ of activation fixes: **stop, record it, and the next planning starts from a corr
 count is visible in the artifact's activation log and by nothing else.
 
 **It does not estimate.** No `sp:N` is produced, requested or required here; estimation is
-`/agents-configuration`'s *Estimation* section, with its own estimator sets and its own trigger.
+`/workflow`'s *Estimation* section, with its own estimator sets and its own trigger.
 
 **Placement is still his, and this step changes none of it.** ~~The confirmation is what precedes the
 placement prompts; it does not replace them. Step 4 still creates the milestone under rule 11's prompt
@@ -808,7 +808,7 @@ counting units, commitment estimates and their provenance, timezone, and known o
 <what the queries could not see, said as a bound on everything above>
 ```
 
-**This is NOT the iteration Issue `/agents-configuration` specifies, and it must not be read as one.**
+**This is NOT the iteration Issue `/workflow` specifies, and it must not be read as one.**
 That section specifies *"one Issue per iteration, opened by the owner at planning, whose body is the
 ordered list of the items admitted"*, and it was never built; the same file already calls the milestone
 description a **weak home** for the order. This file is a third home, and it is better than the milestone
@@ -829,7 +829,7 @@ workflow, mhw#592.)*
 
 **When the rite has finished, once `docs/planning/<iteration>.md` is committed and pushed, record the run in the iteration created in step 4a's milestone description.**
 This line is what proves the rite ran (owner, 2026-11-23: «Seção no milestone»), and session check 3 of
-`agents-configuration` reads it. The section is `## Rites ran`, one line per rite,
+`workflow` reads it. The section is `## Rites ran`, one line per rite,
 `- sprint-planning <YYYY-MM-DD> <report link>`; a second run for the same iteration replaces this rite's line.
 Planning writes into the milestone it created, which it can only do after step 4a; if 4a failed,
 there is no milestone and no line, and step 4a's failure is already the report.
@@ -1010,7 +1010,7 @@ same discipline the rest of this file applies to a count.
    route regression carry it. The question is closed.**
 2. **What is the right size of an iteration?** Nothing anywhere bounds how many items may be admitted,
    and this rite composes without a target. An over-filled iteration reproduces the unbounded drain
-   inside one milestone — `/agents-configuration` names that residual and proposes no mechanism.
+   inside one milestone — `/workflow` names that residual and proposes no mechanism.
 3. **What should the activation actually contain?** The four options and the tweet bound are his rule;
    the specific four in step 3b are this file's reading of it and were never put to him.
 4. **Is two the right activation bound?** It is a number chosen because the bound had to be a number.
