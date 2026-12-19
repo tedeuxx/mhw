@@ -213,7 +213,7 @@ test('the release-candidate route names the local, informative model-graded eval
   const adrPath = 'docs/adr/0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md';
   assert.ok(exists(adrPath));
   const adr = read(adrPath).split(/\s+/).join(' ');
-  assert.match(read(adrPath), /^- \*\*Status:\*\* proposed\./m);
+  assert.match(read(adrPath), /^- \*\*Status:\*\* ~~proposed~~ accepted/m); // ratified 2026-12-19 (#692)
   for (const clause of [
     '`skills-structural-check` job',
     'No API secret goes into CI and no CI job calls a model.',
