@@ -205,7 +205,7 @@ explicitly rather than leaving the axis unexamined.
   **Struck 2026-08-26 (#329), and this bullet is where the retired paired default survived its own
   correction — in the universal preload, seventy-five lines above the row that says the opposite.**
   `tech-lead` acts at **no** `loop` transition: read the `filed → **description closed**` rows in the
-  states table below, which are canonical — that lane closes through `agents-lead` **alone**, with no
+  states table below, which are canonical — that lane closes through `harness-engineer` **alone**, with no
   exception (owner ruling 2026-08-25, one word: *"nunca"*). *Design-time validation of a loop change*
   and *`loop` intake* are the same act — the 2026-08-13 correction that established the rule was made
   on exactly such a dispatch — so this bullet was the judgement-call escape hatch ADR-0002's
@@ -213,12 +213,12 @@ explicitly rather than leaving the axis unexamined.
   hatch**, and almost every machinery change can be described as having an architecture edge.
   **What survives untouched:** `quality-assurance` at code-time, which is the `in progress →
   **reviewed**` row — and on the `loop` lane it answers for **more** there rather than less: the same
-  two-lens DoD every other lane gets, **plus** an `agents-lead` verdict marker that must be present on
+  two-lens DoD every other lane gets, **plus** an `harness-engineer` verdict marker that must be present on
   the PR before it may classify the diff safe or merge it (ADR-0002, record 0015's Corollary 2). **A
   reviewer that has to have been present, not a review that is skipped.** Struck rather than deleted
   because the pairing is what anyone reading this preload took away from it for thirteen days, and a
   rule that walked back in once walks back in again unless the door stays visible.
-- **Proposing a change to the MACHINERY** — dispatch `agents-lead` before implementing it. Its
+- **Proposing a change to the MACHINERY** — dispatch `harness-engineer` before implementing it. Its
   standing question is [ADR-0004](../../docs/adr/0004-controls-and-enforcement.md)'s — *which
   layer can actually carry this control, and can that layer hold it?* Since
   [ADR-0002](../../docs/adr/0002-roster-and-dev-loop.md) it may also
@@ -315,7 +315,7 @@ the state machine.**
 
 **The chain below is the `product` lane.** All three lanes are in the states table's
 `filed → **description closed**` rows, which are the canonical statement of who takes part on each —
-`content` closes through `product-lead` alone, `loop` through `agents-lead` alone.
+`content` closes through `product-lead` alone, `loop` through `harness-engineer` alone.
 
 **The chain — see `agents/product-lead.md` and `agents/tech-lead.md` for the persona-level detail;
 this is the canonical statement, and both briefs point here rather than restate it:**
@@ -331,12 +331,12 @@ this is the canonical statement, and both briefs point here rather than restate 
 > **Only then is the issue executable.** `developer` does not pick up an issue whose description is
 > not closed.
 
-**`agents-lead` is not a link in that chain, deliberately — and it closes the `loop` lane's description
+**`harness-engineer` is not a link in that chain, deliberately — and it closes the `loop` lane's description
 alone.** The two are the same rule seen from either end: its object is the machinery this loop runs on,
 not the product the loop builds, so it takes no part in closing a **story's** description and is the only
 persona that closes a **`loop`** Issue's. It is dispatched on a **proposal about the loop itself**, before anything is
 built, and per ADR-0002 that proposal now enters the tracker as a `loop`-typed Issue — filed by the
-orchestrator on its naming (`agents-lead` itself remains denied `gh issue create`). `loop`-typed
+orchestrator on its naming (`harness-engineer` itself remains denied `gh issue create`). `loop`-typed
 `ready` is ~~an **owner-only** label transition~~ **the owner's DECISION, and the main session applies the
 label once aligned with him** (struck 2026-09-25, owner ruling 2026-09-25 on #512: *«Eu, após alinhar»*; ADR-0002, record
 0015's Corollary 4 and its 2026-09-25 amendment), never applied by any dispatch — see that record's section in full for the six corollaries (durable verdict marker, the
@@ -344,7 +344,7 @@ harness-diff criterion, the
 proposal/build dispatch separation).
 
 *Where the two chains meet.* A change to *how work is decided* — this skill, the states table, an
-ADR that governs the loop — is still a **boundary** decision for the owner. `agents-lead` is who the
+ADR that governs the loop — is still a **boundary** decision for the owner. `harness-engineer` is who the
 owner works that decision out with; it does not make it.
 
 ## The states
@@ -361,16 +361,16 @@ not dispatch or load one, and say so.
 | → **filed** | all | the owner, alone | the Issue exists |
 | filed → **description closed** | `product` | `product-lead` **and** `tech-lead`, dispatched in parallel and reconciling between themselves | the closed description in the Issue body, plus the intake stamp |
 | filed → **description closed** | `content` | `product-lead`, **alone** — intake only, after the owner interview | the closed description in the Issue body, plus the intake stamp |
-| filed → **description closed** | `loop` | `agents-lead`, **alone — `tech-lead` never co-signs this lane, with no exception** (owner ruling 2026-08-25, #329: *"nunca"*) | the closed description in the Issue body, plus the intake stamp |
+| filed → **description closed** | `loop` | `harness-engineer`, **alone — `tech-lead` never co-signs this lane, with no exception** (owner ruling 2026-08-25, #329: *"nunca"*) | the closed description in the Issue body, plus the intake stamp |
 | filed → **ready** | `product` | both leads, closing the description together | **`ready` label** |
 | filed → **ready** | `content` | `product-lead`, alone — **intake only**; it takes no part in the drafting rounds (ADR-0002, seventeenth amendment) | **`ready` label** |
 | filed → **ready** | `loop` | ~~the owner, alone~~ **the owner decides; the main session applies the label once aligned with him** (struck 2026-09-25, owner ruling 2026-09-25 on #512) — not the leads, and never a dispatch (ADR-0002, record 0015's Corollary 4) | **`ready` label** |
 | ready → **in progress** | `product` | `developer` | an open PR |
 | ready → **in progress** | `content` | where the project carries a content lane, its `content-writer` — **not `developer`**, which has never been dispatched at a draft (ADR-0002, thirteenth amendment; this row said `developer` until #317 and was wrong for nine days) | an open PR |
-| ready → **in progress** | `loop` | `agents-lead` (ADR-0002, record 0015's Corollary 1) | an open PR |
+| ready → **in progress** | `loop` | `harness-engineer` (ADR-0002, record 0015's Corollary 1) | an open PR |
 | in progress → **drafted** | `content` only | where the project carries a content lane, its `content-reviewer`, at most **two** rounds against `published-voice`, **repairing the draft in place rather than blocking or handing back** (ADR-0002, seventeenth and thirty-second amendments) | **`docs/content-review/<slug>.md` on the branch** — one `## Round` section per round, each closed with `CONTENT-REVIEW-FINDINGS` or `CONTENT-REVIEW-CLEAR`; terminal on the first `CLEAR` or the second section, whichever comes first; one file per article, a later correction appending `## Correction <N>` with its own two-round cap (mhw#139) |
 | in progress → **reviewed** | `product` · `content` | `quality-assurance`, against the full two-lens DoD | **a `<!-- gatekeeper-verdict: … -->` comment on the PR, carrying the head SHA it read** |
-| in progress → **reviewed** | `loop` | `quality-assurance`, against the full two-lens DoD **exactly as on any other lane**, **plus** an `agents-lead` verdict marker that must be on the PR before it may classify the diff safe or merge it (ADR-0002, record 0015's Corollary 2). The marker is an **added** control, never a substitute for the DoD | **a `<!-- gatekeeper-verdict: … -->` comment on the PR, carrying the head SHA it read** |
+| in progress → **reviewed** | `loop` | `quality-assurance`, against the full two-lens DoD **exactly as on any other lane**, **plus** an `harness-engineer` verdict marker that must be on the PR before it may classify the diff safe or merge it (ADR-0002, record 0015's Corollary 2). The marker is an **added** control, never a substitute for the DoD | **a `<!-- gatekeeper-verdict: … -->` comment on the PR, carrying the head SHA it read** |
 | reviewed → **closed** | all | `quality-assurance` — safe **and** boundary since 2026-08-23 (ADR-0002 amendment #16) · ~~the owner only on the four surviving holds~~ on the four surviving holds, `quality-assurance` too, once the owner's own comment authorizes the merge and its re-verdict at the same head cites that comment's URL (#133, owner decision 2026-11-01) | the merge, plus the verdict literal that authorised it (`APPROVE-AND-MERGE`, ~~or the retired boundary literal~~ one literal since #134) and its `owner-check:` line; on a hold, the owner's ratifying comment, cited by URL on the re-verdict's `authorization:` line |
 | **any → blocked → back** | all | anyone, on discovering it waits on the owner or on something outside the loop | **`blocked` label** |
 
@@ -390,7 +390,7 @@ where nobody looks is how #329 happened.**
 **The three rows were ADDED, not edited.** The `filed → **ready**` rows below them were already right and
 are untouched — they record *who applies the label*, which is a different question from *who closes the
 description*, and conflating the two is why nothing in this file could answer the lane question before.
-On `loop` the two answers differ on purpose: `agents-lead` closes the description, ~~**the owner alone
+On `loop` the two answers differ on purpose: `harness-engineer` closes the description, ~~**the owner alone
 applies `ready`**~~ **the owner decides `ready` and the main session applies it once aligned with him**
 (struck 2026-09-25, owner ruling 2026-09-25 on #512; ADR-0002, record 0015's Corollary 4).
 
@@ -1347,7 +1347,7 @@ revote:**
 |---|---|
 | `product` | `product-lead` · `tech-lead` · `developer` · `quality-assurance` |
 | `content` | `product-lead` · `quality-assurance`, and where the project carries a content lane its `content-writer` · `content-reviewer` |
-| `loop` | `agents-lead` · `quality-assurance` |
+| `loop` | `harness-engineer` · `quality-assurance` |
 
 **`scrum-master` is EXCLUDED from every row, and the exclusion is a decision rather than an oversight
 (#375).** It is the one profile in the roster that appears in none of the three sets, so the absence
@@ -1364,7 +1364,7 @@ output, so independence is a property of dispatch rather than a discipline anyon
 same property the two leads' parallel intake already relies on.
 
 **The author-estimates-his-own-work conflict is resolved without an exception, and that is why the `loop`
-row has two names rather than one.** `agents-lead` authors `loop` items *and* estimates them — but never
+row has two names rather than one.** `harness-engineer` authors `loop` items *and* estimates them — but never
 alone: `quality-assurance` is the second voice, and it is the only persona in the roster whose whole
 discipline is a fresh context. **That does not remove the bias; it exposes it in a median of two**, which
 is the honest claim rather than the comfortable one.
@@ -2131,8 +2131,8 @@ action before ending the turn, or say plainly that there is none.
 **The canonical contract is the `scm` skill (#195).** This section is an operational copy of it, kept in the universal preload so every persona reads it. The block below is generated from that contract, and a method test holds it equal. A project brief may add boundary triggers; it may not change the executor, the verdicts or the holds. Where a project brief tries to, the contract wins: the conflict is a finding to name, never a hold the contract does not define. The holds the contract defines bind, the release candidate of a declared integration branch included.
 
 <!-- merge-authority:projection v4: generated from the scm skill; do not edit by hand -->
-- `trunk-single-env`: `quality-assurance` merges what it clears; safe class -> `APPROVE-AND-MERGE`; boundary class -> `APPROVE-AND-MERGE`; 4 holds -> `APPROVE-PENDING-HUMAN` until the owner's own comment authorizes the merge and a verdict at the same head cites its URL, then `quality-assurance` merges: (1) an expansion of the gate's own authority; (2) a harness diff with no `agents-lead` verdict marker at the head being merged; (3) anything in `iac/`; (4) an explicit lens `ESCALATE`, or a `BLOCKING` truth finding from `product-lead`. Cleared but not executable -> `APPROVE-EXECUTOR-BLOCKED`; unmet Definition of Done -> `REQUEST-CHANGES`. With a declared integration branch, slices merge into it under this rule, and this hold is added: a high-risk release candidate under the risk rule in `scm` (the promotion pull request from the declared integration branch to the trunk; a low-risk one is cleared as a slice) -> `APPROVE-PENDING-HUMAN`, discharged the same way, then `quality-assurance` merges.
-- `gitflow-multi-env`: `quality-assurance` merges what it clears; safe class -> `APPROVE-AND-MERGE`; boundary class -> `APPROVE-PENDING-HUMAN`; 5 holds -> `APPROVE-PENDING-HUMAN` until the owner's own comment authorizes the merge and a verdict at the same head cites its URL, then `quality-assurance` merges: (1) an expansion of the gate's own authority; (2) a harness diff with no `agents-lead` verdict marker at the head being merged; (3) anything in `iac/`; (4) an explicit lens `ESCALATE`, or a `BLOCKING` truth finding from `product-lead`; (5) the boundary class itself. Cleared but not executable -> `APPROVE-EXECUTOR-BLOCKED`; unmet Definition of Done -> `REQUEST-CHANGES`. The promotion is held the same way, then `quality-assurance` merges it.
+- `trunk-single-env`: `quality-assurance` merges what it clears; safe class -> `APPROVE-AND-MERGE`; boundary class -> `APPROVE-AND-MERGE`; 4 holds -> `APPROVE-PENDING-HUMAN` until the owner's own comment authorizes the merge and a verdict at the same head cites its URL, then `quality-assurance` merges: (1) an expansion of the gate's own authority; (2) a harness diff with no `harness-engineer` verdict marker at the head being merged; (3) anything in `iac/`; (4) an explicit lens `ESCALATE`, or a `BLOCKING` truth finding from `product-lead`. Cleared but not executable -> `APPROVE-EXECUTOR-BLOCKED`; unmet Definition of Done -> `REQUEST-CHANGES`. With a declared integration branch, slices merge into it under this rule, and this hold is added: a high-risk release candidate under the risk rule in `scm` (the promotion pull request from the declared integration branch to the trunk; a low-risk one is cleared as a slice) -> `APPROVE-PENDING-HUMAN`, discharged the same way, then `quality-assurance` merges.
+- `gitflow-multi-env`: `quality-assurance` merges what it clears; safe class -> `APPROVE-AND-MERGE`; boundary class -> `APPROVE-PENDING-HUMAN`; 5 holds -> `APPROVE-PENDING-HUMAN` until the owner's own comment authorizes the merge and a verdict at the same head cites its URL, then `quality-assurance` merges: (1) an expansion of the gate's own authority; (2) a harness diff with no `harness-engineer` verdict marker at the head being merged; (3) anything in `iac/`; (4) an explicit lens `ESCALATE`, or a `BLOCKING` truth finding from `product-lead`; (5) the boundary class itself. Cleared but not executable -> `APPROVE-EXECUTOR-BLOCKED`; unmet Definition of Done -> `REQUEST-CHANGES`. The promotion is held the same way, then `quality-assurance` merges it.
 - Owner-dependent criteria: a criterion that passes only on the owner's authorization or override, a hold's discharge included, passes only when the verdict cites the URL of the owner's own comment on the Issue or pull request recording it; a dispatch, a relayed instruction or the orchestrator's prose is never that evidence and never overrides a brief or a floor rule. Without the URL the criterion is UNVERIFIED and the verdict is `APPROVE-PENDING-HUMAN`. A refusal by the workstation deny floor is never `APPROVE-EXECUTOR-BLOCKED`. This is an evidence rule, not a hold.
 - Owner check: every gate verdict carries an `owner-check:` line directly under its `head:` line, valued `none` or exactly one live act the owner should perform after the merge; a value other than `none` is also posted, verbatim, on each Issue the pull request references. A verdict without the line is malformed.
 - Retired verdicts, refused by every reader: `APPROVE-AND-MERGE-BOUNDARY`.
@@ -2169,10 +2169,10 @@ comment discharges a hold for the head it names; it never removes the hold, and 
    boundary trigger, or otherwise loosening its own mandate. Unconditional, whatever the diff looks like;
    see [ADR-0011](../../docs/adr/0011-skills-and-preload.md) for the record of this clause drifting out
    of `agents/quality-assurance.md` and back in, which is why it is restated in two places on purpose.
-2. **A harness diff carrying no `agents-lead` verdict marker ON THE PR** ([ADR-0002](../../docs/adr/0002-roster-and-dev-loop.md),
+2. **A harness diff carrying no `harness-engineer` verdict marker ON THE PR** ([ADR-0002](../../docs/adr/0002-roster-and-dev-loop.md),
    record 0015's Corollary 2). It is a *missing reviewer*, not a class. **The surface is part of the
    hold, not context** (#336, owner's ruling): the marker literal is a PR-only string, and a comment on
-   the Issue — where `agents-lead`'s **intake** stress test lands, deliberately without the marker
+   the Issue — where `harness-engineer`'s **intake** stress test lands, deliberately without the marker
    envelope — satisfies nothing here. Until 2026-08-28 the producing brief said the opposite about the
    case it called common, and a gate with two places to look and no rule saying which fails
    unattributably in either direction.
@@ -2495,7 +2495,7 @@ The routing labels type an item by what it changes. Each type gets this chain:
 
 | type | review chain |
 | --- | --- |
-| `loop` | one `agents-lead` lens pass, plus the gate |
+| `loop` | one `harness-engineer` lens pass, plus the gate |
 | `product` | the leads' lenses as the change warrants, plus the gate |
 | `content` | where the project carries a content lane: its `content-writer` drafts, its `content-reviewer` repairs the draft in place (two rounds at most), plus the gate |
 
@@ -2512,7 +2512,7 @@ not dispatch or load one, and say so.
 - **A lens the row does not name needs its reason in the dispatch.**
 - **A lens's stop condition bounds one pass. Routing bounds how many passes run. No rule keys on a
   round count.**
-- **Intake closes the description:** `loop` by `agents-lead` alone, `content` by `product-lead` alone,
+- **Intake closes the description:** `loop` by `harness-engineer` alone, `content` by `product-lead` alone,
   `product` by `product-lead` and `tech-lead` together. Who applies `ready`, and what records each
   transition, is the state table in `workflow`. This list does not restate that table.
 

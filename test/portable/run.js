@@ -111,7 +111,7 @@ function walk(dir) {
  */
 export function macosFiles(root) {
   // Resolved once: the walk and each import's target must be in one form, or a transitive match of a
-  // relative root is silently dropped (the agents-lead lens on PR #666, A2).
+  // relative root is silently dropped (the harness-engineer lens on PR #666, A2).
   root = path.resolve(root);
   const testDir = path.join(root, 'test');
   const files = walk(testDir).filter((f) => !f.startsWith(path.join(testDir, 'golden') + path.sep));

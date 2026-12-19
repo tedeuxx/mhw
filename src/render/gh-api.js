@@ -15,7 +15,7 @@
 //                skills use (the endpoint first, then -X). The owner and repository are literal, but the
 //                "*" after them admits any text, so the allow alone also admitted "--hostname <host>" (the
 //                request and any -F @<file> body go to that host) and a "milestones/../.." traversal
-//                (measured on Claude Code 2.1.337 by the agents-lead lens of PR #618). Two denies bound it,
+//                (measured on Claude Code 2.1.337 by the harness-engineer lens of PR #618). Two denies bound it,
 //                rendered only beside an allow: "Bash(gh api *hostname*)" (since PR #684, K1c; it read
 //                "*--hostname*" until a glob "[-]-hostname" ran past it) and "Bash(gh api *..*)". With
 //                no repository named, no allow is rendered: a milestone call is then asked like any other write.
@@ -170,7 +170,7 @@ export const BOUNDS = ['gh api *hostname*', 'gh api *..*'];
 // skills use neither).
 //
 // A tail token is built from a POSITIVE character class, letters, digits and _ @ = , : / + % . - and
-// nothing else (PR #684, agents-lead lens, K1c, which ends the K1 series by construction). Each earlier
+// nothing else (PR #684, harness-engineer lens, K1c, which ends the K1 series by construction). Each earlier
 // refused-character list let a shell rewrite through: quotes and backslashes, which bash removes (K1);
 // TAB and the other whitespace bash splits on (K1b); and the glob characters * ? [, which bash expands
 // into a flag when a file of that name exists in the working directory ("[-]XDELETE", "?XDELETE",
@@ -233,7 +233,7 @@ export function rules(spec) {
   const writePrefixes = spec.methods.flatMap((m) => ['-X ' + m, '-X' + m, '--method ' + m, '--method=' + m]).map((w) => 'gh api ' + w);
   // One path per allowed endpoint and named repository; none when the overlay names no repository.
   const paths = spec.endpoints.flatMap((x) => spec.repos.map((r) => 'repos/' + r + '/' + x));
-  // What bounds the allow (PR #618, agents-lead lens at f109419): "--hostname" sends the request, and any
+  // What bounds the allow (PR #618, harness-engineer lens at f109419): "--hostname" sends the request, and any
   // -F @<file> body, to another host; ".." walks the path out of the milestones endpoint. Both are denied
   // to every gh api call wherever an allow is rendered, so they hold whatever the allow's tail admits.
   const bounds = paths.length ? BOUNDS : [];

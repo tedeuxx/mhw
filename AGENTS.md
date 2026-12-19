@@ -223,10 +223,10 @@ The source of truth for every layer lives here, versioned; what is installed on 
   [ADR-0045](docs/adr/0045-delivery-route-on-github-rulesets-and-a-skill.md).)* The route is GitHub's
   own protection plus a skill. The rulesets declared in `global/github-repo-settings.json` require, on
   `rc/next` and `main`, `delivery-ci`, `scan`, `docs-baseline`, `semver-label`, Sonar, `review/route`
-  and `review/quality-assurance`, and on `rc/next` also `review/agents-lead`, a pull request, merge
+  and `review/quality-assurance`, and on `rc/next` also `review/harness-engineer`, a pull request, merge
   commits only and an up-to-date head. The three `review/` statuses are posted on the head by
   `.github/workflows/review-status.yml` from the strict-header verdict comments: a `quality-assurance`
-  verdict approving that exact head and, on harness paths, the `agents-lead` lens CLOSED at that head
+  verdict approving that exact head and, on harness paths, the `harness-engineer` lens CLOSED at that head
   or at an earlier head it carries forward from (the owner's ruling on #474; templates and conditions
   in `workspace/README.md`; the lens's line 3, `the lens is CLOSED`, is this repository's contract, not
   the plugin's); a PR into `main` from any branch other than `rc/next` is refused. The executor follows

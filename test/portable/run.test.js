@@ -57,7 +57,7 @@ test('the derivation: darwin named directly or through a test-local import, noth
   const want = ['test/a/direct.test.js', 'test/a/dynamic.test.js', 'test/a/via.test.js'];
   assert.deepEqual(macosFiles(root), want);
   // A relative root keeps the transitive match (via.test.js): the walk and the import targets must be in
-  // one form (the agents-lead lens on PR #666, A2).
+  // one form (the harness-engineer lens on PR #666, A2).
   assert.deepEqual(macosFiles(path.relative(process.cwd(), root) || '.'), want);
 });
 

@@ -82,7 +82,7 @@ pending; a pause for questions publishes nothing.
    **The three review statuses** are posted on the PR's current head by
    `.github/workflows/review-status.yml`, which runs `.github/scripts/review-status.js`: `review/route`
    (a slice from its own branch into `rc/next`; into `main` only from `rc/next`; never from another
-   repository), `review/quality-assurance` and, on `rc/next`, `review/agents-lead`. They read the
+   repository), `review/quality-assurance` and, on `rc/next`, `review/harness-engineer`. They read the
    review gate from the PR's comments. Only a strict header at the very top of a comment counts: the
    **first four lines** of the gate's verdict, the **first three lines** of the lens marker. Lines are
    compared whole, and nothing below the header is read, so text in a fence, a blockquote or the prose
@@ -103,7 +103,7 @@ pending; a pause for questions publishes nothing.
    ```
 
    When the diff from the merge base touches a harness path (`.claude/`, `.codex/`, `.github/`,
-   `.agents/`, `.kiro/`, `AGENTS.md`, `CLAUDE.md`, at any depth), `agents-lead` must also open a
+   `.agents/`, `.kiro/`, `AGENTS.md`, `CLAUDE.md`, at any depth), `harness-engineer` must also open a
    comment with these three lines. Lines 1 and 2 are the plugin's required marker shape. **Line 3
    is this repository's contract, not the plugin's:** the plugin brief asks the lens to say
    `the lens is CLOSED` in those words but fixes no position, so a marker that follows only the
@@ -134,7 +134,7 @@ pending; a pause for questions publishes nothing.
    in the strict three-line format above, so a newer open, malformed or preambled marker withdraws an
    earlier closed one. An open marker never carries, and a commit the workflow cannot read refuses.
    The diffs are read with `git diff -z`, so git quotes no path; a path that still starts with a
-   double quote counts as a harness path. The release candidate gets no `review/agents-lead`: the
+   double quote counts as a harness path. The release candidate gets no `review/harness-engineer`: the
    removed command did not gate it either.
 
    **When the workflow runs, and which copy.** It runs on `pull_request_target` (a push, an edit, a

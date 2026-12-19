@@ -129,7 +129,7 @@ Not mirrored:
   denies the sibling `method-sync-input`, a `../` traversal into it and the cwd, without `--add-dir`.
   Since #500 the rule is `Edit(//<runner.temp>/method-sync/*.md)`, and the job writes
   `method-sync/package.json` (`{"type":"module"}`) first, so node refuses to run a body file named through
-  the script's path (ADR-0032, the 2026-11-21 amendment). The `*.md` form was measured by the agents-lead
+  the script's path (ADR-0032, the 2026-11-21 amendment). The `*.md` form was measured by the harness-engineer
   lens on Claude Code 2.1.296 and 2.1.330, not on the runner.
 - **Canary 4 2026-10-12: passed.** On v5.5.3 (carrying #167), mhw#162: run 38324740491 created
   tadeumendonca-skills#564, authored by `app/tedeuxx-mhw-mirror` (so `TWIN_AUTHOR` is confirmed),
@@ -169,7 +169,7 @@ was not checked for this runbook).
   through it, `<it>/../<file>`, fails with ENOTDIR in the kernel), and no Read, Glob or Grep tool.
   Claude Code's built-in read-only commands (`cat`, `head`) still read files in the working directory,
   the public checkout; the input files, the environment and paths outside it were refused (measured by
-  the agents-lead lens on PR #541, Claude Code 2.1.296 and 2.1.330, macOS). The
+  the harness-engineer lens on PR #541, Claude Code 2.1.296 and 2.1.330, macOS). The
   script writes only to the twin (found by the marker), refuses a body file outside the run's scratch
   directory, refuses a body or title shaped like a credential, and mirrors state only in the direction
   the mhw Issue is in. It also refuses a title or body containing any 12-character run of a token the

@@ -141,7 +141,7 @@ test("the glossary strikes the unbuilt-tour claim, a true deny floor and the REA
   assert.equal(rows.get("enforced")?.[1], "Evidence level: it refused or cleaned a real input.");
 });
 
-test("the owner words in his language load from the overlay and equal the glossary (#431, agents-lead lens F1 on PR #630)", () => {
+test("the owner words in his language load from the overlay and equal the glossary (#431, harness-engineer lens F1 on PR #630)", () => {
   const owner = table(section(read("method/glossary.md"), "Owner words")).map((r) => [r[0], r[2]]);
   assert.deepEqual(OWNER_WORDS["pt-BR"], owner);
   const profile = plain(loadProfile("overlay/profile.json", { cwd: ROOT, platform: process.platform }));

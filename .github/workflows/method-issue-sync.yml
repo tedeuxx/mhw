@@ -220,7 +220,7 @@ jobs:
           # Edit(//<dir>/**) lets Write create a file in <dir> and denies the sibling method-sync-input, a
           # ../ traversal into it and the cwd, with the Edit tool itself still disallowed and no --add-dir.
           # Not measured on the runner. Since #500 the rule is *.md only (the barrier above), so no .js, .mjs,
-          # .cjs, .json, package.json or extensionless file can be written; the agents-lead lens measured the
+          # .cjs, .json, package.json or extensionless file can be written; the harness-engineer lens measured the
           # *.md form on Claude Code 2.1.296 and 2.1.330 (PR #541); not measured on the runner. If it matches
           # nothing, the body write is denied and verify fails red.
           claude_args: >-

@@ -59,7 +59,7 @@ test('findInSettings: the line of the key and the length of the value, never the
   assert.deepEqual(findInSettings('﻿{"env":{"ANTHROPIC_BASE_URL":""}}'), [[1, 0]]);
 });
 
-test('findInSettings: a decoy key outside env does not move the line (agents-lead lens on #560, scenario 2)', () => {
+test('findInSettings: a decoy key outside env does not move the line (harness-engineer lens on #560, scenario 2)', () => {
   const text = '{\n  "note": { "ANTHROPIC_BASE_URL": 1 },\n  "env": {\n    "ANTHROPIC_BASE_URL": "abc"\n  }\n}\n';
   assert.deepEqual(findInSettings(text), [[4, 3]]);
 });

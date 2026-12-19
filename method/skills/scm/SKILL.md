@@ -323,7 +323,7 @@ this block, and a method test checks every operational copy against the **source
   "owner-check": "every gate verdict carries an `owner-check:` line directly under its `head:` line, valued `none` or exactly one live act the owner should perform after the merge; a value other than `none` is also posted, verbatim, on each Issue the pull request references. A verdict without the line is malformed",
   "holds": {
     "gate-authority": "an expansion of the gate's own authority",
-    "harness-marker": "a harness diff with no `agents-lead` verdict marker at the head being merged",
+    "harness-marker": "a harness diff with no `harness-engineer` verdict marker at the head being merged",
     "iac": "anything in `iac/`",
     "lens-escalate": "an explicit lens `ESCALATE`, or a `BLOCKING` truth finding from `product-lead`",
     "boundary-class": "the boundary class itself",
@@ -385,7 +385,7 @@ a project declaring a format the installed method does not know is refused rathe
 - **Four holds**, plus the release candidate when an integration branch is declared (below); on any
   of them the verdict is `APPROVE-PENDING-HUMAN` ~~and the owner merges~~ until the owner's own comment
   authorizes the merge; the gate then re-verdicts at the same head citing that comment's URL and
-  `quality-assurance` merges (the hold is discharged, not removed; *Who executes a held merge*, below): (1) an expansion of the gate's own authority; (2) a harness diff with no `agents-lead` verdict
+  `quality-assurance` merges (the hold is discharged, not removed; *Who executes a held merge*, below): (1) an expansion of the gate's own authority; (2) a harness diff with no `harness-engineer` verdict
   marker at the head being merged; (3) anything in `iac/`; (4) an explicit lens `ESCALATE`, or a
   `BLOCKING` truth finding from `product-lead`.
 - **With a declared integration branch** (the `rc/next` variant in `scm`): slices target the integration
@@ -627,7 +627,7 @@ steps you run. Each condition below says which of the two holds it.
 | `SonarCloud Code Analysis` | the quality gate passed | the analysis app |
 | `review/route` | a slice comes from its own branch into `rc/next`; `main` accepts only `rc/next`; same repository only | the `review-status` workflow |
 | `review/quality-assurance` | the newest trusted gate verdict, in its strict four-line header, names this head and says `APPROVE-AND-MERGE` | the `review-status` workflow |
-| `review/agents-lead` | (`rc/next` only) no harness path changed, or the newest lens marker is `the lens is CLOSED` at this head or carries forward to it | the `review-status` workflow |
+| `review/harness-engineer` | (`rc/next` only) no harness path changed, or the newest lens marker is `the lens is CLOSED` at this head or carries forward to it | the `review-status` workflow |
 
 The verdict and marker formats, the carry-forward rule (a), (b) and (c), and the trust model are in
 the repository's delivery route document (`workspace/README.md` in this workstation's repository) and
@@ -667,7 +667,7 @@ its decision record (ADR-0045 there). They are not restated here.
    step 0, in this workstation's repository).
 10. **The gate verdict.** *Held by `review/quality-assurance`.* A later `REQUEST-CHANGES`, a malformed
     verdict or the retired boundary literal makes it red even after an approval.
-11. **The lens, on a harness diff into `rc/next`.** *Held by `review/agents-lead`.* The release
+11. **The lens, on a harness diff into `rc/next`.** *Held by `review/harness-engineer`.* The release
     candidate is not lens-gated, as the removed command did not gate it.
 12. **On a high-risk release candidate, the owner's go** (the risk rule, #698; a low-risk candidate
     needs none). His own comment authorizing the merge, cited by URL on

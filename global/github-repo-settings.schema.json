@@ -427,7 +427,7 @@
                               "type": "object",
                               "properties": {
                                 "context": {
-                                  "const": "review/agents-lead"
+                                  "const": "review/harness-engineer"
                                 }
                               }
                             }

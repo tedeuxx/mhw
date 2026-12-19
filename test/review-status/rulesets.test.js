@@ -47,7 +47,7 @@ test('the schema refuses each weakening of the delivery route', () => {
     ['a bypass on rc/next', (d) => { ruleset(d, 'rc/next').bypass_actors = [{ actor_id: 5, actor_type: 'RepositoryRole', bypass_mode: 'always' }]; }],
     ['the lens dropped on rc/next', (d) => {
       const p = rule(ruleset(d, 'rc/next'), 'required_status_checks').parameters;
-      p.required_status_checks = p.required_status_checks.filter((/** @type {any} */ c) => c.context !== 'review/agents-lead');
+      p.required_status_checks = p.required_status_checks.filter((/** @type {any} */ c) => c.context !== 'review/harness-engineer');
     }],
     ['the verdict dropped on main', (d) => {
       const p = rule(ruleset(d, 'main'), 'required_status_checks').parameters;

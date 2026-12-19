@@ -54,8 +54,9 @@ const count = (text, re) => (text.match(re) || []).length;
 
 describe('the source shape', () => {
   test('the target set', () => {
-    assert.deepEqual(Object.keys(AGENTS).sort(byCode), ['agents-lead', 'developer', 'product-lead',
+    assert.deepEqual(Object.keys(AGENTS).sort(byCode), ['developer', 'harness-engineer', 'product-lead',
       'quality-assurance', 'scrum-master', 'tech-lead']);
+    // #699: agents-lead was renamed harness-engineer (PRD revision 5, decision 21).
     // #577: content-writer and content-reviewer left for project level with the content lane.
     // #698: workflow absorbed agents-configuration and orchestration, scm absorbed merge-authority (#195) and
     // merge-pull-request (#591), definition-of-done absorbed quality-gates.
@@ -277,14 +278,14 @@ describe('orchestration owns the blocks', () => {
   });
   test('the review route has one row per type and keeps the gate', () => {
     const section = orchestrationSection('Review is routed by type');
-    for (const row of ['| `loop` | one `agents-lead` lens pass, plus the gate |',
+    for (const row of ['| `loop` | one `harness-engineer` lens pass, plus the gate |',
       "| `product` | the leads' lenses as the change warrants, plus the gate |",
       '| `content` | where the project carries a content lane: its `content-writer` drafts, its `content-reviewer` repairs the draft in place (two rounds at most), plus the gate |']) {
       assert.ok(section.includes(row), row);
     }
     for (const clause of ['The gate runs on every merge request, under both of its lenses.', 'never removes a hold and never changes a verdict literal',
       'The reader-facing copy criterion fires whatever the type.', 'No rule keys on a round count.',
-      '`loop` by `agents-lead` alone, `content` by `product-lead` alone']) {
+      '`loop` by `harness-engineer` alone, `content` by `product-lead` alone']) {
       assert.ok(section.includes(clause), clause);
     }
   });
@@ -380,7 +381,7 @@ describe('orchestration owns the blocks', () => {
       + 'decision or action you put to the owner.'));
   });
   test('the tool-less profile and the lens preload it', () => {
-    for (const name of ['scrum-master', 'agents-lead']) assert.ok(AGENTS[name].skills.includes('workflow'), name);
+    for (const name of ['scrum-master', 'harness-engineer']) assert.ok(AGENTS[name].skills.includes('workflow'), name);
   });
 });
 
@@ -481,7 +482,7 @@ const PRE_GATE_CONSUMERS = [
   ['agents/product-lead.md',
     ['Since mhw#197 the ORCHESTRATOR quotes your verdict onto the PR VERBATIM', 'BEFORE it dispatches `quality-assurance`', 'You still post nothing.'],
     ['`quality-assurance` quotes your verdict onto the PR VERBATIM', "verbatim quote inside the gate's own marker"]],
-  ['agents/agents-lead.md',
+  ['agents/harness-engineer.md',
     ["the orchestrator's pre-gate copy artifact, one comment per head under the `copy-verdict` envelope."],
     ["verbatim quote inside the gate's own marker"]],
 ];
@@ -658,7 +659,7 @@ describe('render', () => {
         if (!want.includes(tag)) want.push(tag);
       }
       assert.deepEqual(doc.tools, want, name);
-      // Kiro carries no deny floor, so nothing may be auto-approved (agents-lead lens, PR #94).
+      // Kiro carries no deny floor, so nothing may be auto-approved (harness-engineer lens, PR #94).
       assert.ok(!('allowedTools' in doc), name);
       assert.deepEqual(doc.excludedTools || [], a.excluded.map((t) => '@' + t.slice(5).split('__').slice(0, 1)[0] + '/' + t.slice(5).split('__').slice(1).join('__')), name);
       assert.deepEqual(doc.resources, a.skills.map((s) => asUri(h.p('.kiro/skills/' + s + '/SKILL.md'), process.platform)), name);
@@ -1208,7 +1209,7 @@ describe('product-lead: the core stays, the market side is the project\'s (#578)
     const techLead = read(src('agents/tech-lead.md'));
     assert.ok(!techLead.includes('which holds both the product and the market side'), 'tech-lead description');
     assert.ok(!/It argues from what the\s+reader and the market need;/.test(techLead), 'tech-lead peer');
-    assert.ok(!read(src('agents/agents-lead.md')).includes("`product-lead`'s boundary is `tadeumendonca-io`"), 'agents-lead');
+    assert.ok(!read(src('agents/harness-engineer.md')).includes("`product-lead`'s boundary is `tadeumendonca-io`"), 'harness-engineer');
   });
   test('an orchestrator-loaded surface says to name the root brief in the dispatch', () => {
     const flat = (/** @type {string} */ s) => s.replace(/\s+/g, ' ');

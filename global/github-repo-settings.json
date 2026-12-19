@@ -44,7 +44,7 @@
               { "context": "SonarCloud Code Analysis" },
               { "context": "review/route", "integration_id": 15368 },
               { "context": "review/quality-assurance", "integration_id": 15368 },
-              { "context": "review/agents-lead", "integration_id": 15368 }
+              { "context": "review/harness-engineer", "integration_id": 15368 }
             ]
           }
         }
