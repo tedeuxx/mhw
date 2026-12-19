@@ -667,10 +667,12 @@ test('install.sh: narrow without an admin floor, wide with it, narrow again with
 
   const root = path.join(d, 'root-admin');
   adminFloor(h, root);
-  r = install(h, ['--check', '--managed-root=' + root]);
+  // --hooks=user keeps the hooks where the narrow install put them: with no flag install-user now follows the
+  // admin layer and would read the user hook entries as drift (#714); this test's subject is the allow list.
+  r = install(h, ['--check', '--hooks=user', '--managed-root=' + root]);
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /^NOTE .*settings\.json: the narrow allow list is installed/m);
-  r = install(h, ['--managed-root=' + root]);
+  r = install(h, ['--hooks=user', '--managed-root=' + root]);
   assert.equal(r.code, 0, r.out);
   assert.equal(allowOf(s).length, N_WIDE);
   assert.equal(permsOf(s).get('defaultMode'), 'acceptEdits');
@@ -680,7 +682,7 @@ test('install.sh: narrow without an admin floor, wide with it, narrow again with
   assert.doesNotMatch(rules, /"python3"/);
   assert.equal(JSON.parse(fs.readFileSync(h + '/.kiro/agents/workstation.json', 'utf8')).toolsSettings.execute_bash.allowedCommands.length,
     parsedRepo.narrow.cmd.length + ghApi.kiroAllowed.length, 'Kiro stays narrow');
-  assert.equal(install(h, ['--check', '--managed-root=' + root]).code, 0, 'check clean on the wide tier');
+  assert.equal(install(h, ['--check', '--hooks=user', '--managed-root=' + root]).code, 0, 'check clean on the wide tier');
   for (const a of ['Bash(git diff:*)', 'Bash(git add --:*)', 'Bash(git commit -m:*)', ...ghApi.claudeAllow]) assert.ok(allowOf(s).includes(a), a);
   for (const x of ghApi.claudeDeny) assert.ok(denyOf(s).includes(x), x);
   for (const x of ['Bash(git diff --no-index:*)', 'Bash(git fetch --upload-pack:*)']) assert.ok(denyOf(s).includes(x), x);

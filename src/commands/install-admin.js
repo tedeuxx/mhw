@@ -287,7 +287,9 @@ export function render(ctx, st) {
   delete childEnv.XDG_DATA_HOME;
   // The stage is a throwaway home, not the station: its writes are never journaled as the install's (#550).
   delete childEnv.MHW_JOURNAL;
-  const r = runAbsolute(ctx.node, [MHW_JS, 'install-user', ...(ctx.overlay ? [ctx.overlay] : [])], { env: childEnv });
+  // --hooks=user is explicit (#714): install-user now derives its mode from the admin layer when no flag is
+  // given, and on a machine whose admin layer is installed that would render no hook files into the stage.
+  const r = runAbsolute(ctx.node, [MHW_JS, 'install-user', '--hooks=user', ...(ctx.overlay ? [ctx.overlay] : [])], { env: childEnv });
   fs.writeFileSync(path.join(st, 'install.log'), r.stdout + r.stderr);
   if (r.code !== 0 || r.error) {
     warn(ctx, 'REFUSE  mhw install-user could not render the hook files (see ' + st + '/install.log)');

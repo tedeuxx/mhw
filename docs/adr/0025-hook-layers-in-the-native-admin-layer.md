@@ -145,3 +145,18 @@ install, and so are the node and the script the sudo apply line runs. The owner 
 until the end of the migration («Aceitar agora, travar no fim», PR #536). ADR-0050 carries the acceptance
 criterion that locks it, states what is locked now and how `mhw status` reports the rest, and lists the
 options, which are the owner's to choose and are open.
+
+## Amendment 2026-12-19: `mhw install-user` with no `--hooks=` follows the admin layer ([Issue #714](https://github.com/tedeuxx/mhw/issues/714))
+
+The user-layer installer defaulted to `--hooks=user` whatever the admin layer held. `mhw install`,
+`update`, `check` and `status` always passed `--hooks=managed` when our stamped admin drop-in is
+installed, so only a direct run hit the default: on a machine with the admin layer, `mhw install-user
+--check` reported a false `DRIFT` on `~/.claude/settings.json`, and a plain `mhw install-user` wrote the
+user-level hook entries and the Codex `hooks.json` again beside the admin ones. On the owner's decision
+(fix A), with no `--hooks=` the mode is now derived the way those callers derive it: managed when our
+stamped drop-in is under the admin root (`--managed-root`, else what `WORKSTATION_MANAGED_ROOT` or `/`
+names), user otherwise; an unstamped admin layer stays user, as `mhw install` treats it. An explicit
+`--hooks=user` or `--hooks=managed` wins. `--check` and `--dry-run` print one `HOOKS` line with the mode
+in use and its source. The admin installer's stage render passes `--hooks=user` explicitly, since it
+must render the hook files whatever this machine's admin layer holds. *Written and tested* in throwaway
+roots; not installed on the reference machine.
