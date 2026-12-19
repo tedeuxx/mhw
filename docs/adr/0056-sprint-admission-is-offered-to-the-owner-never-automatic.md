@@ -1,6 +1,6 @@
 # ADR-0056: Sprint admission is offered to the owner, never automatic
 
-- **Status:** proposed
+- **Status:** ~~proposed~~ accepted (ratified by the owner on 2026-12-19, [«sim, ratifico a ADR-0056»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870209802), with #532's criterion 5 accepted as met through the milestone's `sprint-planning` line)
 - **Deciders:** the owner, through his ask on [#532](https://github.com/tedeuxx/mhw/issues/532)
   (2026-11-20) and his `ready` on it at the 2026-11-22 grooming; designed by the `agents-lead` intake on
   that Issue; written by the developer lane for #532
