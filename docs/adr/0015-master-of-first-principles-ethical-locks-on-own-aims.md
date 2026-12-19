@@ -218,8 +218,9 @@ override for now**: leaves the measured weakening in place.
 
 #### Amendment — the lock's project carrier moves to native, overridable elements (2026-12-19, Issue #692)
 
-- **Status of this amendment:** **proposed (agent-written, awaiting the owner's ratification on
-  [#692](https://github.com/tedeuxx/mhw/issues/692)).** It is appended; the text it reverses is struck
+- **Status of this amendment:** ~~**proposed (agent-written, awaiting the owner's ratification on
+  [#692](https://github.com/tedeuxx/mhw/issues/692)).**~~ **accepted: the owner ratified it on 2026-12-19
+  as an in-place amendment ([«Ratifico como emenda»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7869966919)), over moving it into a new record.** It is appended; the text it reverses is struck
   in place above. It changes a carrier of the lock, not the lock. The rule in *Consequences* says a
   ratified lock changes only through a record the owner explicitly ratifies, so this binds only once he
   ratifies it; if he wants a separate record, this text moves into one unchanged.
