@@ -1,6 +1,6 @@
 # ADR-0068: A local-pass marker at the head is a review precondition, from a native-architecture container and the host
 
-- **Status:** proposed
+- **Status:** ~~proposed~~ superseded by the owner's ruling of 2026-12-19 ([«Superar pelo CI»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870284985)): under the PRD's revision 5, decision 5, the CI regression stack is the mandatory evidence; the local pass becomes optional and leaves the `quality-assurance` gate ([#699](https://github.com/tedeuxx/mhw/issues/699))
 - **Deciders:** the owner, through Issue [#442](https://github.com/tedeuxx/mhw/issues/442) (its acceptance
   criteria ask for this record) and his intake ruling of 2026-12-05 on it (*"Reusar o #620"*, reuse #620,
   which this record does not do yet: see option 4), and his ruling of 2026-12-11 on PR #666 (*"Isentar a
