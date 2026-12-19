@@ -21,7 +21,7 @@
 //      source's name and description, and the source body: unchanged for a skill and an agent, and for a
 //      command with its harness token substituted per carrier and, in Codex and Kiro, after the owner-typed
 //      preface; an agent's preload list intact. And every column-0 merge-authority projection block in a
-//      source equals the projection of the contract in the merge-authority skill.
+//      source equals the projection of the contract in the scm skill.
 //
 // What it does NOT prove, and its name claims no more: that a skill triggers when it should, that it helps,
 // or that an agent follows it (that is the model-graded eval, run locally and informative, D1). A link
@@ -332,14 +332,14 @@ export function renderFindings(root, render = targets) {
     }
   }
   // The committed operational copies of the merge-authority contract (#195) are a render too.
-  const contractFile = path.join(method, 'skills', 'merge-authority', 'SKILL.md');
+  const contractFile = path.join(method, 'skills', 'scm', 'SKILL.md');
   if (!fs.existsSync(contractFile)) {
-    found.push('renders: method/skills/merge-authority/SKILL.md is missing, so no projection block can be checked');
+    found.push('renders: method/skills/scm/SKILL.md is missing, so no projection block can be checked');
     return found;
   }
   let expectedBlock;
   try {
-    expectedBlock = projection(parseContract(readText(contractFile), 'method/skills/merge-authority/SKILL.md'));
+    expectedBlock = projection(parseContract(readText(contractFile), 'method/skills/scm/SKILL.md'));
   } catch (e) {
     return [...found, 'renders: the merge-authority contract does not parse: ' + /** @type {Error} */ (e).message];
   }

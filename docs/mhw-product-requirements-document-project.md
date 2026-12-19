@@ -6,7 +6,11 @@ One versioned source for how every agent harness behaves on the owner's devices.
   the decisions taken since on the Issues, without new ones: the `rc/next` route, the interaction
   standards, paste cleaning, the capability skills, the pre-authorisation tiers, prerequisites as
   check-only, GitHub as the only code host, no per-request waivers, and perimeter defence. Items marked
-  *open decision* or *draft* are not yet decided.
+  *open decision* or *draft* are not yet decided. **Revision 5 (2026-12-19, [#682](https://github.com/tedeuxx/mhw/issues/682)
+  and [#680](https://github.com/tedeuxx/mhw/issues/680))** adds the product vision the owner set in a
+  cloud-session interview (section 0a) and replaces the delivery route of section 3b. **Approved by the
+  owner on 2026-12-19** ("yes, I approve the PRD"), in the same session; the ADR amendments it names
+  (ADR-0015, ADR-0058, ADR-0070) are ratified separately.
 - **Source:** the setup review on [#52](https://github.com/tedeuxx/mhw/issues/52),
   the owner interview on [#54](https://github.com/tedeuxx/mhw/issues/54),
   and the slices [#55](https://github.com/tedeuxx/mhw/issues/55)
@@ -39,6 +43,123 @@ source: it is a CI-generated artifact of this repository.
   proposes this approach at company scale.
 - **Who it is for:** first the owner. Then anyone who wants to replicate the setup on their own
   workstation, with owner-specific values kept apart in an overlay.
+
+## 0a. Product vision (revision 5, 2026-12-19)
+
+**mhw is the environment layer that enables the owner's harness-session workflow on any workstation,
+harness and supported environment; it programs the autonomy rules of the agentic loops, and carries the
+firewall as the core no repository loosens.** It is the default loop environment of his projects: every
+repository that runs the loop inherits from mhw how work is done (the profiles, their mandates, the
+Definitions of Ready and Done, the merge route) and the protections that keep it safe. The mission
+stays on top, unchanged: the loop is how the projects work, and the firewall is the core no repository
+loosens. The owner's words (translated) and where each was decided:
+
+| # | Decision | Owner's words | Record |
+|---|---|---|---|
+| 0 | mhw is the default loop environment of his projects | "it is the default loop environment setup we use in our projects" | [#682](https://github.com/tedeuxx/mhw/issues/682) |
+| 0′ | The mission stays on top; the loop is the product, the firewall its non-loosenable core | «Missão no topo» | this interview |
+| 1 | Claude Code cloud is the main runtime; a session knows when it is behind the latest release and proposes the environment's setup script | «Cloud principal» | [ADR-0071](adr/0071-a-cloud-session-proposes-its-own-setup-script-at-the-latest-release.md), [grooming record](backlog-grooming/2026-12-19.md) |
+| 2 | Merge readiness is judged objectively and `quality-assurance` executes the merge | "merge readiness must be objective, executed by QA" | [#682](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7869154185) |
+| 3 | That covers slices into `rc/next` and the release candidate into `main` | «QA mergeia tudo» | same |
+| 4 | The criteria are written in the Definition of Ready, the Definition of Done and the Issue | "the criteria must be clear in DoR, DoD, Issue" | [#682](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7869157352) |
+| 5 | The CI regression stack is required for every merge, with no bypass | "the CI regression stack must always be required" | same |
+| 6 | A release candidate merges on its own when low risk; a high-risk one waits for his go (ADR-0015) | «Regra de risco» | [#682](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7869154185) |
+| 7 | High risk: `semver:major`, or a change to the deny floor, the hooks, the global brief, the admin installer or the merge route itself | «Major ou proteção» | this interview |
+| 8 | Each agent and profile acts only inside its mandate | "the agents/profiles have clear mandates" | [#682](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7869162358) |
+| 9 | A project may override the method rules, never loosen the firewall | «Só método» | [#682](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7869178333) |
+| 10 | The override is the harnesses' own hierarchy: a project-level agent or skill in `.claude/` (or the Codex and Kiro equivalents) replaces mhw's of the same name in that repository | "can't this be done with the hierarchy of agents and skills in the .claude folder or equivalents" | this interview |
+| 12 | mhw is where the work-autonomy rules of the agentic loops are programmed: who decides, who acts, when an agent acts alone and when it stops and asks | "I want to program in mhw the work-autonomy rules for the agentic loops" | this interview |
+| 13 | mhw is the environment layer that guarantees the whole setup his harness-session workflow needs is enabled on any workstation, across the supported harnesses and environments (local macOS, Linux and Windows, and the cloud) | "mhw is the environment layer that guarantees all the setup my harness-session workflow needs is enabled on any workstation, across the supported harnesses and environments" | this interview |
+| 11 | The owner leaves the routine flow: he ratifies, gives the go on a high-risk release candidate, and does the acts only he can do | (follows from 2 to 8) | — |
+
+### The final configuration inventory (review of 2026-12-19, in progress)
+
+The owner reviews the name and role of every element mhw installs before one drain implements them
+([inventory](https://claude.ai/artifact/FZe5A8KNsDdZAAP8DoxFyP) as a working page). Settled so far:
+
+| # | Decision | Owner's words |
+|---|---|---|
+| 14 | mhw maintains only user-level (global, workstation) elements; anything at project level belongs to the repository. `mhw install --project` and the content lane's mhw-maintained copy in the consumer project are outside that rule and change in the final version | "all agents maintained by mhw are user/global/workstation level" |
+| 15 | One name on disk: every installed file and directory uses the `mhw` prefix (no `personal-multi-harness-workstation-configuration`, no `workstation`); install migrates and removes the old names | «Tudo mhw» |
+| 16 | The merge rules live in the `scm` skill, which absorbs `merge-authority` and `merge-pull-request` | "merge should be in scm" |
+| 17 | The CI gates and thresholds become criteria of the `definition-of-done` skill, which absorbs `quality-gates` | «Dentro da DoD» |
+| 18 | One skill named `workflow` holds the autonomy rules of the loop, absorbing `agents-configuration` and `orchestration`; the `/autonomy` command invokes it | "I thought it would be aggregated into the autonomy command; being separate, maybe the skill should be one, called workflow or loop", then «workflow» |
+| 19 | `product-lead` stays a global agent | "keep product-lead global" |
+| 20 | `scrum-master` keeps only process (rites, states, impediments); choosing the next item moves to `product-lead`, the product owner | «Só processo» |
+| 21 | `agents-lead` is renamed `harness-engineer`, a job title like `developer` (the `review/agents-lead` status follows) | «harness-engineer» |
+| 22 | The global `product-lead` is generic; a repository specialises its own at project level, overriding it | "the product-lead specialisation can be done at the git project level" |
+| 23 | mhw creates and versions no configuration structure of its own per project | "I don't want to create specialised per-project configuration structures supported by a versioned mhw" |
+| 24 | Always each harness's standard mechanisms | "I always want to use each harness's standard mechanisms" |
+| 26 | `/blueprint` stays, with a new role: it renders the session's effective configuration, the workstation level (what mhw installs) merged with the repository level (what the project overrides) by each harness's own precedence, naming where each element comes from | "the blueprint needs to apply the merged view of the workstation and repo levels, that is, the effective configuration in the harness session" |
+| 27 | The account-level preferences of claude.ai and ChatGPT (the chat surfaces that read no file: claude.ai on the web, the Claude desktop and mobile chat, the ChatGPT desktop app) are written by mhw through the `chrome-devtools` MCP in his logged-in Chrome, as a step he approves each time, with a read-back; rules go in the preferences field, style and context may go in an editable memory block | "the account-level preferences of Claude or ChatGPT you could configure with chrome-devtools, writing these preferences for the user in the global memory block", then "yes, mhw writes the preferences" |
+| 28 | One browser across harnesses, the `chrome-devtools` MCP, never the vendors' own Chrome interfaces (Claude in Chrome, Codex `computer-use`): [ADR-0058](adr/0058-chrome-devtools-is-the-one-browser-tool.md), built in PR #652, awaiting his ratification and the Codex and Kiro canary (#626) | "I also want to standardise browser use across harnesses with the chrome-devtools MCP, not depending on Claude's or Codex's default Chrome interface" |
+| 29 | `chrome-devtools` is the browser by default and Claude in Chrome is switched off on every install, with no opt-in (today it is off only when a local `active_set` is declared, the desktop app is report-only, and his Mac runs v10.1.0, so in practice sessions still choose Claude in Chrome). `computer-use` stays on: it controls the desktop, which `chrome-devtools` does not replace, so ADR-0058 needs his amendment to take it off its switched-off list. Whether the desktop app and Cowork have a native setting for Claude in Chrome is to verify | "in practice the Claudes keep preferring Claude in Chrome; I don't think it is effective", then "computer use is not replaced by chrome-devtools", then "yes, record it" |
+| 30 | The baseline's `gh api` rule set allows the merge endpoint (`gh api repos/*/pulls/*/merge*`) so `quality-assurance` can execute a merge from a cloud session, where `gh pr merge` is refused; the review endpoint (`pulls/*/reviews*`) stays denied. An amendment of [ADR-0070](adr/0070-agents-may-make-the-tracker-acts-through-gh-api.md), his to ratify | "yes, record it" |
+| 31 | Every request for an owner act (a merge, a ratification, an install, a credential) carries its full URL, never a bare `#N`: made explicit in the global brief's escalation rules and in the `workflow` skill, so every agent that hands him an act follows it. An instruction: no harness has a native mechanism that checks a reply's text before it reaches him | "when you ask me for a merge it must always have a link; that should be a discipline of the harness configuration", then "yes, record decision 31" |
+| 25 | Implementations stay compatible across harnesses through explicit equivalence patterns: each element is written once and reaches each harness through that harness's equivalent mechanism; a harness with no equivalent has the gap declared, never filled by an invented mechanism. Section 3a becomes the full equivalence table, one row per element type of the inventory | "I want to keep the implementations compatible across harnesses using equivalence patterns between them" |
+
+Reading of 23 and 24, to be confirmed with this revision: the release candidate's risk rule (decision 7)
+lives in a global skill (`scm`, with the merge rules), overridable by a repository through its harness's
+own hierarchy; and the four per-project structures mhw versions today leave in the final version, each
+behaviour moving to a native element: `project-policy.json` (ADR-0015 lock 2, ratified: needs the
+owner's amendment), the `merge-authority` block in a project's `AGENTS.md`, `docs/documentation-baseline.json`
+and `.workstation-version`.
+
+Open: whether a naming and mandate standard for the agents is written down (none was found in the
+repository; decisions 20 and 21 move the names toward job titles). The inventory review is otherwise
+complete.
+
+### Mandates on the merge route
+
+| Profile | Does | Never does |
+|---|---|---|
+| `developer` | builds the slice, with its tests | reviews or merges |
+| `agents-lead` | the lens on harness paths | merges |
+| `quality-assurance` | judges readiness on the written criteria and the CI, executes the merge (slice, low-risk release candidate, and a high-risk one once the owner's go is cited) | merges on a criterion that is not written |
+| main session | orchestrates, dispatches, records | builds, judges readiness, merges |
+| owner | ratifies, gives the go on a high-risk release candidate, does owner-only acts | the routine merge |
+
+```mermaid
+flowchart LR
+  I[Issue meets DoR] --> D[developer builds]
+  D --> CI{CI regression stack green}
+  CI -- no --> D
+  CI -- yes --> L{harness path?}
+  L -- yes --> AL[agents-lead lens CLOSED]
+  L -- no --> Q
+  AL --> Q[quality-assurance: DoD and Issue criteria]
+  Q --> S[merge into rc/next]
+  S --> RC{release candidate risk}
+  RC -- low --> M[quality-assurance merges into main]
+  RC -- high --> O[owner's go, cited] --> M
+```
+
+### What a project may override, and what it may not
+
+- **May override (method):** who merges, its Definitions of Ready and Done, the profiles' mandates, its
+  release risk rule, by placing an agent or skill of the same name at project level. mhw installs
+  project-level agents and skills for the three harnesses (#576).
+- **May not loosen (firewall):** the deny floor, the hooks, the CI regression stack, and the owner's
+  approval of a high-risk PROD deployment (ADR-0015). The floor lives in the user and admin settings,
+  not in agents or skills, so a project folder cannot replace it ([ADR-0014](adr/0014-purpose-boundary-firewall-vs-plugin.md)).
+
+### To verify before the build (facts, not decisions)
+
+- **Precedence on a name clash, per harness.** Documented for Claude Code subagents (project over user);
+  not checked here for Claude Code skills, for Codex or for Kiro. Measure each in a throwaway home.
+- **The `merge-authority` check.** `mhw check --project` refuses today a project that changes the
+  executor through its brief; with decision 10 the override is a project agent or skill, so the check
+  must accept that and still refuse a loosened firewall.
+- **The merge act in a cloud session.** The baseline's `gh api` rule set denies the merge endpoint
+  ([ADR-0070](adr/0070-agents-may-make-the-tracker-acts-through-gh-api.md)) and `gh pr merge` is refused
+  there, so `quality-assurance` cannot merge from the cloud until ADR-0070 is amended.
+- **"Required" CI.** The rulesets that make the checks required are declared and not applied (#607); until
+  they are, decision 5 holds by instruction only.
+
+### Open decisions
+
+None from this interview. Decision 0′ leaves the mission text in `AGENTS.md` unchanged; the product
+statement that names the loop is the owner's to approve with this revision.
 
 ## 1. Problem
 
@@ -316,6 +437,10 @@ as subagents.
 | 5. Release | Slices accumulate on `rc/next`. The release-candidate pull request to `main` waits for the owner; its merge cuts a numeric SemVer release through CI, and the session reports the release link only once it is verified. | none (automatic) | quality-assurance, then the owner | scm, ci |
 
 ### Delivery route: slices into `rc/next`, only the release candidate into `main`
+
+*Revision 5 (2026-12-19): replaced by section 0a. `quality-assurance` executes every merge on written
+criteria and a required CI; a low-risk release candidate merges without the owner, a high-risk one waits
+for his go. The text below is kept as history.*
 
 In the owner's words (translated, #52 and #60): "only make pull requests for release candidates" and
 "the agents merge into `rc/next`; only the RC waits for me".

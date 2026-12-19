@@ -54,16 +54,14 @@ const count = (text, re) => (text.match(re) || []).length;
 
 describe('the source shape', () => {
   test('the target set', () => {
-    assert.deepEqual(Object.keys(AGENTS).sort(byCode), ['agents-lead', 'developer', 'product-lead',
+    assert.deepEqual(Object.keys(AGENTS).sort(byCode), ['developer', 'harness-engineer', 'product-lead',
       'quality-assurance', 'scrum-master', 'tech-lead']);
+    // harness-engineer was named agents-lead until #699 (PRD revision 5, decision 21).
     // #577: content-writer and content-reviewer left for project level with the content lane.
-    assert.deepEqual(SKILLS, ['agents-configuration', 'shell', 'documentation-standard', 'engineering-standards', 'definition-of-ready',
-      'definition-of-done', 'quality-gates', 'scm', 'ci', 'provisioning', 'planning-poker', 'code-review',
-      'orchestration',
-      // #195: the canonical merge-authority contract.
-      'merge-authority',
-      // #591: the merge act on the delivery rulesets, which replaced mhw delivery.
-      'merge-pull-request',
+    // #698: workflow absorbed agents-configuration and orchestration, scm absorbed merge-authority (#195) and
+    // merge-pull-request (#591), definition-of-done absorbed quality-gates.
+    assert.deepEqual(SKILLS, ['workflow', 'shell', 'documentation-standard', 'engineering-standards', 'definition-of-ready',
+      'definition-of-done', 'scm', 'ci', 'provisioning', 'planning-poker', 'code-review',
       // #594: the worklog, which replaced mhw worklog.
       'worklog',
       // #599: onboarding, which replaced mhw onboard.
@@ -118,27 +116,44 @@ describe('scrum-master reads the tracker read-only (#437)', () => {
     assert.deepEqual(a.shell, SM_SHELL);
     for (const c of a.shell) assert.ok(/^(gh (issue|pr) (list|view|checks|diff)|git (log|show))$/.test(c), c);
     assert.ok(a.skills.includes('shell'));
-    // no other agent declares one
-    for (const [name, other] of Object.entries(AGENTS)) if (name !== 'scrum-master') assert.deepEqual(other.shell, [], name);
+    // #699: product-lead holds the same list to select the next item (ADR-0052, extended 2026-12-19); no other agent declares one.
+    assert.deepEqual(AGENTS['product-lead'].shell, SM_SHELL);
+    for (const [name, other] of Object.entries(AGENTS)) if (!['scrum-master', 'product-lead'].includes(name)) assert.deepEqual(other.shell, [], name);
   });
   test('its brief lists the reads, the per-harness holder and its evidence, and cites the ruling', () => {
     const live = liveText(BRIEF);
     for (const needle of ['**What you may run — the prefixes in your `shell-allowlist:`, and nothing else:**', 'gh issue list --repo',
       'gh pr view', '`git ls-remote` is off the list', '**no option starting `--o`**', '**`gh api` is not on the list**', '**What you never run, whatever the spelling:**',
       '**measured: not accepted** (Claude Code 2.1.337, ADR-0052)', '**you do not query.**', 'issuecomment-7445285588',
-      'pool-as-read:', 'read: <each repository you read']) {
+      'PROCESS-RECORD', 'read: <each repository you read']) {
       assert.ok(live.includes(needle), needle);
     }
     for (const c of SM_SHELL) assert.ok(live.includes('`' + c), c);
     assert.ok(!live.includes('pool-as-shown'));
     const d = String(fieldsOf(BRIEF).get('description'));
-    assert.ok(d.includes('Reads the eligible pool from the tracker itself, read-only'));
+    assert.ok(d.includes('Reads the tracker itself, read-only'));
     assert.ok(!d.includes('holds NO tools'));
+  });
+  // #699 (PRD revision 5, decision 20): selecting the next item moved to product-lead, and the record with it.
+  test('scrum-master keeps only process; product-lead selects and carries the selection-record format (#699)', () => {
+    const sm = String(fieldsOf(BRIEF).get('description'));
+    assert.ok(sm.includes('It does NOT choose the next item'), sm);
+    assert.ok(!sm.includes('selects ONE profile plus stage'), sm);
+    assert.ok(!liveText(BRIEF).includes('pool-as-read:'), 'the selection-record format left scrum-master');
+    const PL = src('agents/product-lead.md');
+    const pl = liveText(PL);
+    for (const needle of ['## Selection <N> — <YYYY-MM-DD>', 'pool-as-read:', '### Eligible pool, ranked', 'profile: <one persona name>',
+      'SELECTION-RECORD', '**Your `shell-allowlist:` is the same list `scrum-master` holds**', 'issuecomment-7870167513']) {
+      assert.ok(pl.includes(needle), needle);
+    }
+    for (const c of SM_SHELL) assert.ok(pl.includes('`' + c + '`'), c);
+    assert.ok(String(fieldsOf(PL).get('description')).includes('SELECTING the next item'));
   });
   test('no live sentence still says it holds no tools, or that the owner priced the grant', () => {
     // Every method file that names the profile (#635 lens: a hand list missed product-lead).
     const files = ALL_MD.filter((f) => read(src(f)).includes('scrum-master'));
-    assert.ok(files.includes('agents/product-lead.md') && files.length > 10, files.join(','));
+    // #698 merged two of those files (agents-configuration and orchestration) into workflow.
+    assert.ok(files.includes('agents/product-lead.md') && files.length > 9, files.join(','));
     for (const f of files) {
       // A paragraph that names the profile, and every paragraph of a section headed by it (a persona's
       // section about it says "It holds ..." without the name).
@@ -155,9 +170,10 @@ describe('scrum-master reads the tracker read-only (#437)', () => {
     }
     assert.ok(!read(src('../docs/adr/0052-scrum-master-reads-the-tracker-read-only.md')).includes('The owner priced'));
   });
-  test('the orchestration skill tells the main session not to assemble the pool, with the Codex exception', () => {
-    const live = liveText(src('skills/orchestration/SKILL.md'));
-    assert.ok(live.includes('8. **`scrum-master` reads the pool from the tracker itself; you do not assemble it**'));
+  test('the workflow skill tells the main session not to assemble the pool, with the Codex exception', () => {
+    const live = liveText(src('skills/workflow/SKILL.md'));
+    // #699: the selection moved to product-lead.
+    assert.ok(live.includes('8. ** `product-lead` reads the pool from the tracker itself; you do not assemble it**'));
     assert.ok(live.includes('never with a hand-made list of Issues'));
     assert.ok(live.includes('**The Codex exception:**'));
     assert.ok(live.includes('hand it their raw output unedited'));
@@ -172,9 +188,10 @@ describe('scrum-master reads the tracker read-only (#437)', () => {
 // tool switch replaces that section only. Vendor words outside both are the regression.
 /** @type {Record<string, [string, RegExp]>} */
 const CAPABILITY_SKILLS = {
-  scm: ['GitHub', /\bGitHub\b|\bgh\b/],
+  // #698: `gh-api` is a file name of this repository in scm's release risk rule (gh-api.js, gh-api.conf), not the tool.
+  scm: ['GitHub', /\bGitHub\b|\bgh\b(?!-api\.)/],
   ci: ['GitHub Actions', /\bGitHub\b|\.github\/|workflow_dispatch|\buses:/],
-  'quality-gates': ['SonarCloud', /Sonar|SONAR_/],
+  'definition-of-done': ['SonarCloud', /Sonar|SONAR_/],
   provisioning: ['Terraform Cloud', /[Tt]erraform|\bTFC\b|TF_WORKSPACE/],
 };
 const DISCLAIMER_RE = /^> \*\*Written for the selected tool: (.+?)\.\*\*/;
@@ -230,28 +247,28 @@ describe('capability skills', () => {
 });
 
 // Issue #176 (owner, 2026-10-13: "Mover pro mhw"): the review routing, the loop-mode contract and the ask
-// rules live in the method's `orchestration` skill, not in a project's root brief.
-const ORCHESTRATION = src('skills/orchestration/SKILL.md');
+// rules live in the method's `workflow` skill, not in a project's root brief.
+const ORCHESTRATION = src('skills/workflow/SKILL.md');
 const ROOT_BRIEF_BLOCKS = /loop-mode-contract|hitl-escalation-format|review-chain-routing/;
 const CONSUMER_WORDS = /tadeumendonca|tedeuxx|apps\/fed|\.brand\b|-io\b/gi;
 // The prose forms the pointers took before #176, when they sent a reader to a project's root brief.
 const ROOT_BRIEF_PROSE = /root brief's \(`AGENTS\.md`\)|each repository's root brief \(`AGENTS\.md`\)|the root brief \(`AGENTS\.md`\), or the record|`AGENTS\.md`'s escalation section|`AGENTS\.md` wins|The root brief is where those rules bind/g;
 // Every pointer site #176 wrote: ten repointed from a root brief, one added (new-issue.md).
 const FORMER_POINTERS = [
-  ['commands/autonomy.md', 'it lives in `docs/loop-mode.md`, and it is READ before the pool predicate', "the `orchestration` skill's *The loop-mode contract* section", 'The loop-mode contract'],
-  ['commands/autonomy.md', 'surfaces what is missing', "the `orchestration` skill's *How to ask the owner* section", 'How to ask the owner'],
+  ['commands/autonomy.md', 'it lives in `docs/loop-mode.md`, and it is READ before the pool predicate', "the `workflow` skill's *The loop-mode contract* section", 'The loop-mode contract'],
+  ['commands/autonomy.md', 'surfaces what is missing', "the `workflow` skill's *How to ask the owner* section", 'How to ask the owner'],
   // Two funnel-review sites left with that skill for project level (#577).
   // Added by #176, not repointed: before it this site named only the user-level brief.
-  ['commands/new-issue.md', 'This is the interview half of the HITL escalation format', "the method's `orchestration` skill, *How to ask the owner*", 'How to ask the owner'],
-  ['skills/sprint-planning/SKILL.md', 'It is not an independent source', "the `orchestration` skill's *How to ask the owner*", 'How to ask the owner'],
-  ['agents/scrum-master.md', 'and `scrum` is one value of a closed enum of two', '*The loop-mode contract* in the `orchestration` skill', 'The loop-mode contract'],
-  ['agents/scrum-master.md', 'two branches whose verdicts each attest a head', '*The loop-mode contract* of the `orchestration` skill', 'The loop-mode contract'],
-  ['skills/agents-configuration/SKILL.md', 'Two artifacts carry it and neither is this file.', '*The loop-mode contract* in the `orchestration` skill', 'The loop-mode contract'],
-  ['skills/agents-configuration/SKILL.md', 'These rows route INTAKE. The REVIEW chain is routed too', 'It lives in the `orchestration` skill, *Review is routed by type*', 'Review is routed by type'],
-  ['skills/agents-configuration/SKILL.md', 'THE REVIEW GATE DOES NOT', '*The loop-mode contract* of the `orchestration` skill', 'The loop-mode contract'],
+  ['commands/new-issue.md', 'This is the interview half of the HITL escalation format', "the method's `workflow` skill, *How to ask the owner*", 'How to ask the owner'],
+  ['skills/sprint-planning/SKILL.md', 'It is not an independent source', "the `workflow` skill's *How to ask the owner*", 'How to ask the owner'],
+  ['agents/scrum-master.md', 'and `scrum` is one value of a closed enum of two', '*The loop-mode contract* in the `workflow` skill', 'The loop-mode contract'],
+  ['agents/product-lead.md', 'two branches whose verdicts each attest a head', '*The loop-mode contract* of the `workflow` skill', 'The loop-mode contract'],
+  ['skills/workflow/SKILL.md', 'Two artifacts carry it and neither is this file.', '*The loop-mode contract* in the `workflow` skill', 'The loop-mode contract'],
+  ['skills/workflow/SKILL.md', 'These rows route INTAKE. The REVIEW chain is routed too', 'It lives in the `workflow` skill, *Review is routed by type*', 'Review is routed by type'],
+  ['skills/workflow/SKILL.md', 'THE REVIEW GATE DOES NOT', '*The loop-mode contract* of the `workflow` skill', 'The loop-mode contract'],
 ];
 
-/** One `## heading` section of the orchestration skill; whitespace-flattened unless flat is false. @param {string} heading */
+/** One `## heading` section of the workflow skill; whitespace-flattened unless flat is false. @param {string} heading */
 function orchestrationSection(heading, flat = true) {
   const text = read(ORCHESTRATION);
   const start = text.indexOf('\n## ' + heading + '\n');
@@ -278,14 +295,14 @@ describe('orchestration owns the blocks', () => {
   });
   test('the review route has one row per type and keeps the gate', () => {
     const section = orchestrationSection('Review is routed by type');
-    for (const row of ['| `loop` | one `agents-lead` lens pass, plus the gate |',
+    for (const row of ['| `loop` | one `harness-engineer` lens pass, plus the gate |',
       "| `product` | the leads' lenses as the change warrants, plus the gate |",
       '| `content` | where the project carries a content lane: its `content-writer` drafts, its `content-reviewer` repairs the draft in place (two rounds at most), plus the gate |']) {
       assert.ok(section.includes(row), row);
     }
     for (const clause of ['The gate runs on every merge request, under both of its lenses.', 'never removes a hold and never changes a verdict literal',
       'The reader-facing copy criterion fires whatever the type.', 'No rule keys on a round count.',
-      '`loop` by `agents-lead` alone, `content` by `product-lead` alone']) {
+      '`loop` by `harness-engineer` alone, `content` by `product-lead` alone']) {
       assert.ok(section.includes(clause), clause);
     }
   });
@@ -308,14 +325,15 @@ describe('orchestration owns the blocks', () => {
       assert.ok(contract.includes(clause), clause);
     }
     // The restatements carry the new rule, not only the absence of the old one.
-    assert.ok(liveText(src('skills/agents-configuration/SKILL.md')).includes('merge the current trunk into the branch, keep both sides and re-run every gate before review'),
-      'agents-configuration inner loop: merge-base sentence');
+    assert.ok(liveText(src('skills/workflow/SKILL.md')).includes('merge the current trunk into the branch, keep both sides and re-run every gate before review'),
+      'workflow inner loop: merge-base sentence');
     const autonomy = liveText(src('commands/autonomy.md'));
     for (const clause of ['the later merge request merges its base, keeps both sides and re-runs every gate before review',
       'not the same Issue and not the merge request in review']) {
       assert.ok(autonomy.includes(clause), 'autonomy.md: ' + clause);
     }
-    const sm = liveText(src('agents/scrum-master.md'));
+    // #699: the selection rules moved from scrum-master to product-lead.
+    const sm = liveText(src('agents/product-lead.md'));
     for (const clause of ['shared files no longer bar a selection between the drain\'s own slices', 'both go into the set',
       '**Review stays serial**', '`shared-files:` is a note for that merge, not a criterion']) {
       assert.ok(sm.includes(clause), clause);
@@ -357,7 +375,12 @@ describe('orchestration owns the blocks', () => {
     }
   });
   test('the skill names no consumer', () => {
-    assert.deepEqual(read(ORCHESTRATION).split('\n').filter((l) => new RegExp(CONSUMER_WORDS.source, 'i').test(l)), []);
+    // #698: the orchestration skill is the Orchestration part of workflow, which names no consumer; the rest of
+    // workflow (the former agents-configuration) carries its own history and is not this test's subject.
+    const text = read(ORCHESTRATION);
+    const part = text.slice(text.indexOf('\n## Orchestration: the review route'), text.indexOf('\n## Using this skill'));
+    assert.ok(part.length > 1000, 'the Orchestration part of workflow');
+    assert.deepEqual(part.split('\n').filter((l) => new RegExp(CONSUMER_WORDS.source, 'i').test(l)), []);
   });
   test('every former pointer names the skill', () => {
     // Per pointer, not per file; struck spans are removed first, so a struck pointer does not count.
@@ -376,7 +399,7 @@ describe('orchestration owns the blocks', () => {
       + 'decision or action you put to the owner.'));
   });
   test('the tool-less profile and the lens preload it', () => {
-    for (const name of ['scrum-master', 'agents-lead']) assert.ok(AGENTS[name].skills.includes('orchestration'), name);
+    for (const name of ['scrum-master', 'harness-engineer']) assert.ok(AGENTS[name].skills.includes('workflow'), name);
   });
 });
 
@@ -388,7 +411,7 @@ const OWNER_READ = "The owner reads a piece in the application's preview mode be
   + 'case, say so to the owner and stop: nothing goes live, and the change waits. This governs his read '
   + 'of a publication only, not an Artifact he asked for elsewhere, such as a closing-rite report.';
 // content-publishing carried the third copy until it left for project level with the content lane (#577).
-const OWNER_READ_SURFACES = ['agents/product-lead.md', 'skills/orchestration/SKILL.md'];
+const OWNER_READ_SURFACES = ['agents/product-lead.md', 'skills/workflow/SKILL.md'];
 // An instruction that routes the owner's read to an Artifact (method_render_test.py's ARTIFACT_READ, with
 // its case-insensitive spans spelled out, since JavaScript has no inline flag). "Artifact" is case-sensitive.
 const ARTIFACT_READ = /\b(?:[Vv][Aa][Ll][Ii][Dd][Aa][Tt]|[Rr][Ee][Aa][Dd]|[Rr][Ee][Vv][Ii][Ee][Ww]|[Aa][Pp][Pp][Rr][Oo][Vv]|[Cc][Hh][Ee][Cc][Kk])\w*\b[^.]{0,120}?\b[Aa][Ss] [Aa][Nn]? ?(?:[Rr][Ee][Nn][Dd][Ee][Rr][Ee][Dd] |[Cc][Ll][Aa][Uu][Dd][Ee] )?Artifact\b|\bArtifact\b[^.]{0,40}\b[Ff][Oo][Rr] (?:[Hh][Ii][Mm]|[Tt][Hh][Ee] [Oo][Ww][Nn][Ee][Rr]) [Tt][Oo] (?:[Rr][Ee][Aa][Dd]|[Vv][Aa][Ll][Ii][Dd][Aa][Tt][Ee]|[Rr][Ee][Vv][Ii][Ee][Ww])\b/g;
@@ -460,7 +483,7 @@ const PRE_GATE_TEMPLATE = ['<!-- copy-verdict: product-lead -->',
 /** @type {Array<[string, string[], string[]]>} per consumer: file, clauses its live prose carries, clauses it no longer carries */
 const PRE_GATE_CONSUMERS = [
   ['commands/autonomy.md',
-    ['the lens runs, and leaves its artifact, before the gate.', '**before you dispatch `quality-assurance`**', 'the `orchestration` skill, *' + PRE_GATE_HEADING + '*',
+    ['the lens runs, and leaves its artifact, before the gate.', '**before you dispatch `quality-assurance`**', 'the `workflow` skill, *' + PRE_GATE_HEADING + '*',
       "the gate's refusal of criterion 10 is the backstop."],
     ['so an undispatched lens fails silently']],
   ['agents/quality-assurance.md',
@@ -477,18 +500,18 @@ const PRE_GATE_CONSUMERS = [
   ['agents/product-lead.md',
     ['Since mhw#197 the ORCHESTRATOR quotes your verdict onto the PR VERBATIM', 'BEFORE it dispatches `quality-assurance`', 'You still post nothing.'],
     ['`quality-assurance` quotes your verdict onto the PR VERBATIM', "verbatim quote inside the gate's own marker"]],
-  ['agents/agents-lead.md',
+  ['agents/harness-engineer.md',
     ["the orchestrator's pre-gate copy artifact, one comment per head under the `copy-verdict` envelope."],
     ["verbatim quote inside the gate's own marker"]],
 ];
 
-/** Per agent harness: the installed orchestration skill and quality-assurance agent, flattened. @param {import('../helpers/method-home.js').Home} home */
+/** Per agent harness: the installed workflow skill and quality-assurance agent, flattened. @param {import('../helpers/method-home.js').Home} home */
 function preGateCarriers(home) {
   /** @type {Record<string, [string, string]>} */
   const out = {};
-  for (const [harness, skill, agent] of [['claude-code', '.claude/skills/orchestration/SKILL.md', '.claude/agents/quality-assurance.md'],
-    ['codex', '.agents/skills/orchestration/SKILL.md', '.codex/agents/quality-assurance.toml'],
-    ['kiro', '.kiro/skills/orchestration/SKILL.md', '.kiro/agents/quality-assurance.json']]) {
+  for (const [harness, skill, agent] of [['claude-code', '.claude/skills/workflow/SKILL.md', '.claude/agents/quality-assurance.md'],
+    ['codex', '.agents/skills/workflow/SKILL.md', '.codex/agents/quality-assurance.toml'],
+    ['kiro', '.kiro/skills/workflow/SKILL.md', '.kiro/agents/quality-assurance.json']]) {
     let text = read(home.p(agent));
     if (agent.endsWith('.toml')) text = parseToml(text).developer_instructions;
     else if (agent.endsWith('.json')) text = JSON.parse(text).prompt;
@@ -531,7 +554,7 @@ describe('the reader-facing lens before the gate', () => {
     // and each of the three carriers loses it; the unmutated install above carries it in all three.
     const copy = sourceCopy();
     const clause = 'Do not dispatch `quality-assurance` before it is.';
-    const skill = path.join(copy, 'skills', 'orchestration', 'SKILL.md');
+    const skill = path.join(copy, 'skills', 'workflow', 'SKILL.md');
     const text = fs.readFileSync(skill, 'utf8');
     assert.equal(text.split(clause).length - 1, 1);
     fs.writeFileSync(skill, text.replace(clause, ''));
@@ -654,7 +677,7 @@ describe('render', () => {
         if (!want.includes(tag)) want.push(tag);
       }
       assert.deepEqual(doc.tools, want, name);
-      // Kiro carries no deny floor, so nothing may be auto-approved (agents-lead lens, PR #94).
+      // Kiro carries no deny floor, so nothing may be auto-approved (harness-engineer lens, PR #94).
       assert.ok(!('allowedTools' in doc), name);
       assert.deepEqual(doc.excludedTools || [], a.excluded.map((t) => '@' + t.slice(5).split('__').slice(0, 1)[0] + '/' + t.slice(5).split('__').slice(1).join('__')), name);
       assert.deepEqual(doc.resources, a.skills.map((s) => asUri(h.p('.kiro/skills/' + s + '/SKILL.md'), process.platform)), name);
@@ -677,7 +700,8 @@ describe('render', () => {
       const writes = a.tools.some((t) => ['Write', 'Edit'].includes(t) || (t === 'Bash' && !a.shell.length));
       assert.equal(doc.sandbox_mode, writes ? undefined : 'read-only', name);
       assert.equal(di.includes('Shell commands are limited to these prefixes: ' + a.shell.join(', ') + '.'), a.shell.length > 0, name);
-      assert.equal(di.includes('the orchestrator hands you their raw output instead'), a.shell.length > 0, name);
+      assert.equal(di.includes('the orchestrator hands you their raw output instead'), a.shell.length > 0 && !writes, name);
+      assert.equal(di.includes('so this list is an instruction'), a.shell.length > 0 && writes, name);
     }
   });
 
@@ -1204,11 +1228,42 @@ describe('product-lead: the core stays, the market side is the project\'s (#578)
     const techLead = read(src('agents/tech-lead.md'));
     assert.ok(!techLead.includes('which holds both the product and the market side'), 'tech-lead description');
     assert.ok(!/It argues from what the\s+reader and the market need;/.test(techLead), 'tech-lead peer');
-    assert.ok(!read(src('agents/agents-lead.md')).includes("`product-lead`'s boundary is `tadeumendonca-io`"), 'agents-lead');
+    assert.ok(!read(src('agents/harness-engineer.md')).includes("`product-lead`'s boundary is `tadeumendonca-io`"), 'harness-engineer');
   });
   test('an orchestrator-loaded surface says to name the root brief in the dispatch', () => {
     const flat = (/** @type {string} */ s) => s.replace(/\s+/g, ' ');
-    assert.ok(flat(read(src('skills/orchestration/SKILL.md'))).includes("Where the consuming project's root brief carries a market rule for it (mhw#578), name that brief's path and section in the dispatch;"), 'orchestration');
+    assert.ok(flat(read(src('skills/workflow/SKILL.md'))).includes("Where the consuming project's root brief carries a market rule for it (mhw#578), name that brief's path and section in the dispatch;"), 'workflow');
     assert.ok(flat(read(src('commands/new-issue.md'))).includes("When you want the market half, name the project's root-brief path and its market section in the `product-lead` dispatch."), 'new-issue');
+  });
+});
+
+// Issue #699 (PRD revision 5, decision 8): each agent's brief carries its mandate (does / never does), and
+// the workflow skill carries the main session's row: it orchestrates and neither builds, judges readiness
+// nor merges. Asserts the rows are WRITTEN, never that a session keeps inside them.
+describe('every profile carries its mandate (#699)', () => {
+  test('each agent brief has a Your mandate section with a does / never-does row', () => {
+    for (const name of Object.keys(AGENTS)) {
+      const live = liveText(src('agents/' + name + '.md'));
+      assert.match(live, /## Your mandate/, name);
+      assert.match(live, /\| You do \| You never do \|/, name);
+    }
+  });
+  test('the never-does cells name the acts the owner reserved', () => {
+    const cell = (/** @type {string} */ name) => {
+      const m = /\| You do \| You never do \| \|---\|---\| \| (.*?) \| (.*?) \|/.exec(liveText(src('agents/' + name + '.md')));
+      assert.ok(m, name);
+      return { does: m[1], never: m[2] };
+    };
+    assert.match(cell('developer').never, /review or merge/);
+    assert.match(cell('harness-engineer').never, /merge/);
+    assert.match(cell('quality-assurance').does, /execute the merge/);
+    assert.match(cell('quality-assurance').never, /merge on a criterion that is not written/);
+    assert.match(cell('product-lead').does, /select the next item/);
+    assert.match(cell('scrum-master').never, /choose or rank the next item/);
+  });
+  test('workflow states the main session\'s row', () => {
+    const live = liveText(src('skills/workflow/SKILL.md'));
+    assert.ok(live.includes('| main session | orchestrates, dispatches, records | builds, judges readiness, merges |'));
+    assert.ok(live.includes('**The main session is the orchestrator and nothing more:**'));
   });
 });

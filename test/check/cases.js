@@ -117,11 +117,12 @@ const tfenvShim = (w) => shim(w, 'terraform', '#!/bin/sh\n'
 
 /** The installed skill copies, from the tree under test, behind a managed-by front matter. @param {Where} w @param {string[]} [harnesses] */
 function installCopies(w, harnesses = ['.claude', '.agents', '.kiro']) {
-  const skill = fs.readFileSync(path.join(w.tree, 'method', 'skills', 'merge-authority', 'SKILL.md'), 'utf8');
-  for (const h of harnesses) put(path.join(w.home, h, 'skills', 'merge-authority', 'SKILL.md'), '---\nmanaged-by: x\n---\n' + skill);
+  // #698: the contract lives in the scm skill (the merge-authority skill until then); the reader reads skills/scm.
+  const skill = fs.readFileSync(path.join(w.tree, 'method', 'skills', 'scm', 'SKILL.md'), 'utf8');
+  for (const h of harnesses) put(path.join(w.home, h, 'skills', 'scm', 'SKILL.md'), '---\nmanaged-by: x\n---\n' + skill);
 }
 /** @param {Where} w */
-const kiroCopy = (w) => path.join(w.home, '.kiro', 'skills', 'merge-authority', 'SKILL.md');
+const kiroCopy = (w) => path.join(w.home, '.kiro', 'skills', 'scm', 'SKILL.md');
 /** A step that writes the project brief and checks it. @param {string} text @param {Partial<Step>} [more] */
 const B = (text, more = {}) => C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => put(path.join(proj(w, 'p'), 'AGENTS.md'), brief(text)), ...more });
 /** @param {string} line */

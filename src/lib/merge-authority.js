@@ -1,8 +1,8 @@
 // The merge-authority contract (#195), moved from global/merge_authority.py (#494, S23 of #470): parse it,
 // project it, and validate a project brief against it.
 //
-// The contract is a fenced `merge-authority-contract` JSON block in the method's `merge-authority` skill
-// (method/skills/merge-authority/SKILL.md). `mhw check --project=DIR` calls checkProject(), which reads the
+// The contract is a fenced `merge-authority-contract` JSON block in the method's `scm` skill
+// (method/skills/scm/SKILL.md). `mhw check --project=DIR` calls checkProject(), which reads the
 // INSTALLED copies of that skill and the project's root AGENTS.md, and reports:
 //
 //   - fail closed (exit 2) when no installed copy carries a readable contract, the copies disagree, or the
@@ -26,7 +26,7 @@ import { loads, isDict, isPyWs, pyStrip, pyRepr, pyStr, cmpStr, PyFloat, codePoi
 import { pathlibJoin } from '../render/chrome-debugging.js';
 
 export const FENCE_INFO = 'merge-authority-contract';
-export const SKILL = 'merge-authority';
+export const SKILL = 'scm'; // the merge-authority skill until #698; #700 removes this reader
 export const BEGIN = '<!-- merge-authority:begin -->';
 export const END = '<!-- merge-authority:end -->';
 export const PROJECTION_BEGIN = '<!-- merge-authority:projection';
@@ -264,11 +264,12 @@ function modelLine(name, m, c) {
 }
 
 /**
- * The operational copy every method consumer carries, generated from the contract (exact text).
- * @param {Contract} c
+ * The operational copy every method consumer carries, generated from the contract (exact text). `skill` names
+ * the skill that carries the contract: SKILL since #698; the S23 parity golden passes the pre-#698 name.
+ * @param {Contract} c @param {string} [skill]
  */
-export function projection(c) {
-  const out = [PROJECTION_BEGIN + ' v' + pyD(c.version) + ': generated from the merge-authority skill; do not edit by hand -->'];
+export function projection(c, skill = SKILL) {
+  const out = [PROJECTION_BEGIN + ' v' + pyD(c.version) + ': generated from the ' + skill + ' skill; do not edit by hand -->'];
   for (const name of Object.keys(c.models)) out.push(modelLine(name, c.models[name], c));
   if (c['owner-evidence']) out.push('- Owner-dependent criteria: ' + pyStr(c['owner-evidence']) + '.');
   if (c['owner-check']) out.push('- Owner check: ' + pyStr(c['owner-check']) + '.');
@@ -276,7 +277,7 @@ export function projection(c) {
   if (Array.isArray(retired) && retired.length) {
     out.push('- Retired verdicts, refused by every reader: ' + retired.map((v) => '`' + v + '`').join(', ') + '.');
   }
-  out.push('- Canonical source: the `merge-authority` skill. A project brief declares only its loop model, '
+  out.push('- Canonical source: the `' + skill + '` skill. A project brief declares only its loop model, '
     + 'its integration branch if it has one, and its boundary triggers.');
   out.push(PROJECTION_END);
   return out.join('\n');
@@ -295,14 +296,14 @@ export function projectionBlock(text) {
  * each verdict in `verdicts` must still be named outside the block, its live prose must name no retired
  * verdict (#134; struck, fenced or quoted history may) and carry no known legacy phrase. A check over
  * strings; a paraphrase elsewhere is not caught.
- * @param {string} text @param {Contract} contract @param {string[]} verdicts
+ * @param {string} text @param {Contract} contract @param {string[]} verdicts @param {string} [skill] as projection()
  */
-export function methodCopyFindings(text, contract, verdicts) {
+export function methodCopyFindings(text, contract, verdicts, skill = SKILL) {
   /** @type {string[]} */
   const found = [];
   const block = projectionBlock(text);
   if (block === null) found.push('no projection block');
-  else if (block !== projection(contract)) found.push('the projection block differs from the contract');
+  else if (block !== projection(contract, skill)) found.push('the projection block differs from the contract');
   const rest = block ? text.replaceAll(block, '') : text;
   for (const v of verdicts) if (!VERDICT_EDGE(v).test(rest)) found.push('no longer names ' + v);
   const live = liveProse(rest);

@@ -16,7 +16,7 @@ precedence, and where two differ it follows the stricter:
 - the user brief's section **Escalating to the owner**, which every agent harness on this workstation
   loads;
 - the **owner overlay** below it: language, escalation limits and path decisions;
-- the `orchestration` skill's **How to ask the owner**, where it is installed.
+- the `workflow` skill's **How to ask the owner**, where it is installed.
 
 Read those sections now, and the user brief's **Talking with the owner**; do not work from this
 summary of them. In short, and only as a pointer: one ask per message; one or two scenario lines in

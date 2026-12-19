@@ -13,7 +13,7 @@ purpose: "give iteration composition an object, so the pool the owner rules on i
 > in this method**. Read any rule they held as an **instruction you follow**. What is still mechanical,
 > where the workstation installed it: the **deny floor** (native deny rules by command prefix), and
 > **each agent's own tool list**, which is native in Claude Code and Kiro and an instruction in Codex. The
-> session checks that replaced the plugin's reporting hooks are in `agents-configuration`, *Session-start
+> session checks that replaced the plugin's reporting hooks are in `workflow`, *Session-start
 > and end-of-turn checks*.
 >
 > ~~**The scripts this rite runs ship with the method (#170).** `{{method-scripts}}` in this text is the
@@ -36,7 +36,7 @@ after its name. If he named none, ask him for its title before step 1.
 
 **This rite is the consumer the closing rites never had.** `skills/sprint-retrospective/SKILL.md` produces
 per-persona proposal files whose stated consumer is *"a proposal the owner rules on at planning"* — and
-until this rite shipped there was no planning to rule in. **`/agents-configuration` said so in its own
+until this rite shipped there was no planning to rule in. **`/workflow` said so in its own
 words, and that sentence is STRUCK IN THAT FILE by the same slice that adds this one:**
 *"PLANNING is genuinely unbuilt and no claim is made about it."* **Read it as the state this rite
 closed, not as a live claim** — a rite file whose opening argument rested on a sentence its own
@@ -249,7 +249,7 @@ dependency on a fresh context happening to know the obligation, which is the dep
 
 ## Step 1 — assemble the pool, ~~from BOTH repositories~~ from every repository `loop-mode-repos` names, enumerated and never named
 
-**Never type a milestone title into a query** (`/agents-configuration`, rule 1: a milestone name that
+**Never type a milestone title into a query** (`/workflow`, rule 1: a milestone name that
 matches nothing returns empty with exit 0, which is indistinguishable from a drained pool). At planning
 the iteration does not exist yet, so the assembly is over **unmilestoned open work** rather than over a
 milestone.
@@ -363,9 +363,15 @@ above prints nothing, because both reports in the store are `FUNNEL-REVIEW-NOT-C
 *"funnel candidates: 0 — no report in docs/funnel-review/ carries one"*, naming the directory read, so
 that an empty queue and an unread one do not look alike.
 
-## Step 2 — the ranking is DISPATCHED to `scrum-master`, and here is why
+## Step 2 — the ranking is DISPATCHED to ~~`scrum-master`~~ `product-lead`, and here is why
 
-**This rite dispatches `scrum-master` exactly once, to rank the ~~assembled~~ pool. It is the only dispatch
+**Since #699 the ranking is `product-lead`'s** (PRD revision 5, decision 20: `scrum-master` keeps only
+process, and choosing the next item moves to the product owner). Where this step and its record below
+still say `scrum-master` in a measurement or a quotation, that is the history of the act, not who runs
+it now. `product-lead` holds the same read-only tracker list (ADR-0052, extended 2026-12-19), and on
+Claude Code and Codex, where it also holds `Write`, only its brief keeps it from a write.
+
+**This rite dispatches ~~`scrum-master`~~ `product-lead` exactly once, to rank the ~~assembled~~ pool. It is the only dispatch
 the rite makes.** *(Struck 2026-12-05, #437: the profile reads the pool from the tracker itself with step
 1's query; see *What it is given* below.)* The decision is recorded here rather than left to a reader, because #378 made it a
 condition of building this rite at all.
@@ -373,7 +379,7 @@ condition of building this rite at all.
 **Why dispatched rather than ranked in place.** The orchestrator has seen the whole session and is
 therefore the context least able to see its own bias in an ordering it produces. That is the same
 argument `/sprint-retrospective` already accepts as its mechanism, applied one step earlier —
-`agents/scrum-master.md` states it in its own words: *"Selection is otherwise decided by the
+`agents/scrum-master.md` states it in its own words (the argument now carries `product-lead`'s ranking, #699): *"Selection is otherwise decided by the
 orchestrator, which has seen the whole session and is therefore the context least able to see its own
 bias in a ranking."*
 
@@ -446,13 +452,13 @@ about what matters, and promoting it would put a rule in the loop that nobody de
 
 ### The one adaptation planning forces, and it is a circularity
 
-`agents/scrum-master.md` tells it to rank against **the order of record**, and states that the order of
+~~`agents/scrum-master.md`~~ `agents/product-lead.md` (#699) tells it to rank against **the order of record**, and states that the order of
 record is *the milestone description*. **At planning that description does not exist yet — this rite is
 what produces it.** So on a composition there is nothing to rank against and the instruction is circular.
 
 **Resolution: at planning it ranks by the ratified rules alone, plus the declared filing-order
 tiebreak above, and says so in its record's *What I could not see* section.**
-`agents/scrum-master.md` carries the same sentences, so the two surfaces agree rather than needing to
+~~`agents/scrum-master.md`~~ `agents/product-lead.md` (#699) carries the same sentences, so the two surfaces agree rather than needing to
 be reconciled by whoever reads them. Where an iteration is being **re-planned** and a description
 already exists, the ordinary instruction applies unchanged.
 
@@ -549,7 +555,7 @@ vendor-named predecessor). It is left standing
 verbatim rather than replaced by a bare pointer for two reasons: a gate arm in
 `hooks/scripts/inventory-counts.test.sh` pins its opening clause as a literal, and it is the one place
 the two rules are shown colliding on a concrete act. **It is not an independent source** — if it ever
-disagrees with the user-level brief or the `orchestration` skill's *How to ask the owner* (#176),
+disagrees with the user-level brief or the `workflow` skill's *How to ask the owner* (#176),
 they win and this paragraph is the defect.
 
 ### 3c · recompose, and the loop terminates at TWO activations
@@ -566,7 +572,7 @@ of activation fixes: **stop, record it, and the next planning starts from a corr
 count is visible in the artifact's activation log and by nothing else.
 
 **It does not estimate.** No `sp:N` is produced, requested or required here; estimation is
-`/agents-configuration`'s *Estimation* section, with its own estimator sets and its own trigger.
+`/workflow`'s *Estimation* section, with its own estimator sets and its own trigger.
 
 **Placement is still his, and this step changes none of it.** ~~The confirmation is what precedes the
 placement prompts; it does not replace them. Step 4 still creates the milestone under rule 11's prompt
@@ -785,7 +791,7 @@ proposals read from docs/retrospective/<previous>/: <n findings across <n> files
 funnel candidates open in docs/funnel-review/: <n> — each ruled in the activation log below (where the project carries a content lane)
 
 ## The ranking as returned
-<scrum-master's ranked list, verbatim, and its process findings>
+<product-lead's ranked list, verbatim, and its process findings>
 
 ## The composition as proposed — every item in the pool, in or out, with WHY
 | # | item | in/out | the predicate or ratified rule that decided it, or `tiebreak only` |
@@ -808,7 +814,7 @@ counting units, commitment estimates and their provenance, timezone, and known o
 <what the queries could not see, said as a bound on everything above>
 ```
 
-**This is NOT the iteration Issue `/agents-configuration` specifies, and it must not be read as one.**
+**This is NOT the iteration Issue `/workflow` specifies, and it must not be read as one.**
 That section specifies *"one Issue per iteration, opened by the owner at planning, whose body is the
 ordered list of the items admitted"*, and it was never built; the same file already calls the milestone
 description a **weak home** for the order. This file is a third home, and it is better than the milestone
@@ -829,7 +835,7 @@ workflow, mhw#592.)*
 
 **When the rite has finished, once `docs/planning/<iteration>.md` is committed and pushed, record the run in the iteration created in step 4a's milestone description.**
 This line is what proves the rite ran (owner, 2026-11-23: «Seção no milestone»), and session check 3 of
-`agents-configuration` reads it. The section is `## Rites ran`, one line per rite,
+`workflow` reads it. The section is `## Rites ran`, one line per rite,
 `- sprint-planning <YYYY-MM-DD> <report link>`; a second run for the same iteration replaces this rite's line.
 Planning writes into the milestone it created, which it can only do after step 4a; if 4a failed,
 there is no milestone and no line, and step 4a's failure is already the report.
@@ -918,7 +924,7 @@ a known next act instead of a surprise at the drain's door.
 - **Nothing observes that it ran, or that it ran correctly.** A planning skipped, a planning run over a
   mistyped iteration title, and a planning that composed three items out of thirty are
   indistinguishable from the tracker.
-- **Nothing observes that `scrum-master` was dispatched.** `dispatch-metrics-stop.sh` reads an Issue
+- **Nothing observes that ~~`scrum-master`~~ `product-lead` (#699) was dispatched for the ranking.** `dispatch-metrics-stop.sh` reads an Issue
   number out of the branch name, and a planning branch need not carry one; ~~the profile holds no tools,
   so it leaves no other trace~~ its reads since #437 leave no trace in the tracker either.
 - **Nothing observes the ONE-ACTIVATION rule or the two-activation bound.** Both are disciplines,
@@ -940,7 +946,7 @@ a known next act instead of a surprise at the drain's door.
   repository**.
 - **Whether the pool it was handed is the pool that exists.** ~~`scrum-master` is shown a pool and cannot
   query one, so a truncated assembly produces a confident ranking of the wrong set.~~ **Struck
-  2026-12-05 (#437): it queries the pool itself now, so a hand-made truncation no longer reaches it.** A
+  2026-12-05 (#437): it queries the pool itself now (`product-lead` since #699), so a hand-made truncation no longer reaches it.** A
   query of its own without `--limit 200`, or over a repository nobody named, still ranks the wrong set
   confidently; its record names the queries it ran so that can be checked.
 - **AN ITEM CARRIED OVER FROM THE PREVIOUS ITERATION.** Step 1 assembles `milestone == null`, so an open
@@ -1010,7 +1016,7 @@ same discipline the rest of this file applies to a count.
    route regression carry it. The question is closed.**
 2. **What is the right size of an iteration?** Nothing anywhere bounds how many items may be admitted,
    and this rite composes without a target. An over-filled iteration reproduces the unbounded drain
-   inside one milestone — `/agents-configuration` names that residual and proposes no mechanism.
+   inside one milestone — `/workflow` names that residual and proposes no mechanism.
 3. **What should the activation actually contain?** The four options and the tweet bound are his rule;
    the specific four in step 3b are this file's reading of it and were never put to him.
 4. **Is two the right activation bound?** It is a number chosen because the bound had to be a number.

@@ -28,7 +28,8 @@
 //                  ~/.claude/commands/<n>.md
 //     Codex        ${CODEX_HOME:-~/.codex}/agents/<n>.toml (no tool list exists: an instruction, plus a
 //                  read-only sandbox for an agent granted no writing tool, a shell-allowlist narrowed Bash
-//                  counting as none, #437), ~/.agents/skills/<n>/SKILL.md, and each
+//                  counting as none, #437; an agent with a shell-allowlist and a writing tool, product-lead
+//                  since #699, gets the list as an instruction only), ~/.agents/skills/<n>/SKILL.md, and each
 //                  command as a skill with agents/openai.yaml policy.allow_implicit_invocation false
 //     Kiro         ~/.kiro/agents/<n>.json (tools, excludedTools, preloaded skills as files; no allowedTools,
 //                  so nothing is auto-approved: Kiro carries no deny floor). An agent declaring
@@ -650,10 +651,13 @@ export function codexAgent(a, name, stamp) {
   // keeps the read-only sandbox, which has no network, and is handed what it would have queried (#437).
   const readOnly = !a.tools.some((t) => WRITING_TOOLS.has(t) && !(t === 'Bash' && a.shell.length));
   const excluded = a.excluded.length ? ' Excluded tools, even within a granted server: ' + a.excluded.join(', ') + '.' : '';
-  const shell = a.shell.length
-    ? ' Shell commands are limited to these prefixes: ' + a.shell.join(', ') + '. In Codex the read-only sandbox has no '
-      + 'network, so these commands cannot reach the tracker here: the orchestrator hands you their raw output instead.'
-    : '';
+  // An agent that also holds a writing tool (product-lead, #699) keeps no read-only sandbox, so its list is an
+  // instruction here and it may query the tracker itself.
+  const shellHow = readOnly
+    ? ' In Codex the read-only sandbox has no network, so these commands cannot reach the tracker here: the orchestrator '
+      + 'hands you their raw output instead.'
+    : ' In Codex nothing narrows the shell for an agent that also holds a writing tool, so this list is an instruction.';
+  const shell = a.shell.length ? ' Shell commands are limited to these prefixes: ' + a.shell.join(', ') + '.' + shellHow : '';
   const instructions = 'You are the `' + name + '` agent of the owner\'s working method (source: ' + a.where + ').\n\n'
     + 'Preloaded skills: ' + preload + '. In Claude Code and Kiro these are loaded into your context before you start. '
     + 'A Codex custom agent has no preload field, so load each of them by name before you act and follow it.\n\n'

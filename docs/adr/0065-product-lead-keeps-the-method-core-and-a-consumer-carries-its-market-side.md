@@ -1,6 +1,6 @@
 # ADR-0065: `product-lead` keeps the method-wide core, and a consuming project carries its market side as a rule in its own brief
 
-- **Status:** proposed
+- **Status:** ~~proposed~~ accepted with a change (ratified by the owner on 2026-12-19, [«Ratifica, agente de projeto»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870256322)): the core stays; the consuming project carries its market side as its own project-level `product-lead` that overrides the global one (the PRD's revision 5, decision 22), ~~as a rule in its own brief~~
 - **Deciders:** the owner, through his rulings on [#571](https://github.com/tedeuxx/mhw/issues/571)
   (ruling 3, 2026-11-23: *"Núcleo fica, mercado sai"*, the core stays and the market side leaves) and on
   [#578](https://github.com/tedeuxx/mhw/issues/578) (2026-12-05: *"Brief + procedimentos"*, what leaves

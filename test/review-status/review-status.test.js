@@ -91,19 +91,19 @@ test('newest trusted gate verdict wins; an untrusted or quoted one never counts'
   }
 });
 
-test('the agents-lead status: no harness path needs no lens', () => {
+test('the harness-engineer status: no harness path needs no lens', () => {
   assert.match(r.lensDecision([], HEAD, ['src/x.js', 'docs/a.md'], history()), /no harness path changed/);
 });
 
-test('the agents-lead status: CLOSED at this head, OPEN, absent, malformed', () => {
+test('the harness-engineer status: CLOSED at this head, OPEN, absent, malformed', () => {
   const paths = ['src/x.js', '.github/workflows/x.yml'];
   assert.equal(r.lensDecision([lens()], HEAD, paths, history()), 'the lens is CLOSED at this head');
-  refuses(() => r.lensDecision([], HEAD, paths, history()), 'pending', /no agents-lead lens marker/);
+  refuses(() => r.lensDecision([], HEAD, paths, history()), 'pending', /no harness-engineer lens marker/);
   refuses(() => r.lensDecision([lens({ state: 'the lens is OPEN' })], HEAD, paths, history()), 'failure', /does not say the lens is CLOSED/);
   refuses(() => r.lensDecision([lens({ state: 'the lens is closed' })], HEAD, paths, history()), 'failure', /does not say the lens is CLOSED/);
   refuses(() => r.lensDecision([raw('<!-- harness-lead-verdict: x -->\ncommit:' + HEAD + '\nthe lens is CLOSED')], HEAD, paths, history()),
     'failure', /strict header/);
-  refuses(() => r.lensDecision([lens({ author: 'NONE' })], HEAD, paths, history()), 'pending', /no agents-lead lens marker/);
+  refuses(() => r.lensDecision([lens({ author: 'NONE' })], HEAD, paths, history()), 'pending', /no harness-engineer lens marker/);
   // A newer open marker withdraws an older closed one, even with a preamble.
   const preamble = raw('Round 2 below.\n<!-- harness-lead-verdict: blocking -->\ncommit: ' + HEAD + '\nthe lens is OPEN');
   refuses(() => r.lensDecision([lens(), preamble], HEAD, paths, history()), 'failure', /strict header/);
@@ -158,7 +158,7 @@ test('the route status: slices into rc/next from their own branch, main only fro
 test('evaluate: three statuses on a slice, two on the release candidate (no lens there, as before)', () => {
   const slice = { headRefOid: HEAD, baseRefName: 'rc/next', headRefName: 'loop/1', isCrossRepository: false, comments: [gate()] };
   const s = r.evaluate({ pr: slice, paths: () => ['src/x.js'], history: history() });
-  assert.deepEqual(s.map((x) => [x.context, x.state]), [['review/route', 'success'], ['review/quality-assurance', 'success'], ['review/agents-lead', 'success']]);
+  assert.deepEqual(s.map((x) => [x.context, x.state]), [['review/route', 'success'], ['review/quality-assurance', 'success'], ['review/harness-engineer', 'success']]);
   let read = false;
   const rc = r.evaluate({ pr: { ...slice, baseRefName: 'main', headRefName: 'rc/next' }, paths: () => { read = true; return []; }, history: history() });
   assert.deepEqual(rc.map((x) => x.context), ['review/route', 'review/quality-assurance']);
@@ -213,7 +213,7 @@ test('a pull_request_target event posts each status on the head the forge report
   const res = runEvent({ pull_request: { number: 7, head: { sha: OLD } } }, fake);
   assert.equal(res.code, 0, res.lines.join('\n'));
   const p = posts(fake.calls);
-  assert.deepEqual(p.map((c) => field(c, 'context')), ['review/route', 'review/quality-assurance', 'review/agents-lead']);
+  assert.deepEqual(p.map((c) => field(c, 'context')), ['review/route', 'review/quality-assurance', 'review/harness-engineer']);
   for (const c of p) {
     assert.deepEqual(c.slice(1, 5), ['api', '--method', 'POST', 'repos/o/r/statuses/' + HEAD]);
     assert.equal(field(c, 'state'), 'success');
@@ -258,7 +258,7 @@ test('the dry run judges from a checkout and posts nothing', () => {
   assert.deepEqual(res.lines.slice(0, 3), [
     'review/route success: a slice from its own branch into rc/next',
     'review/quality-assurance success: APPROVE-AND-MERGE at this head',
-    'review/agents-lead pending: harness paths changed and no agents-lead lens marker is on the PR',
+    'review/harness-engineer pending: harness paths changed and no harness-engineer lens marker is on the PR',
   ]);
   assert.equal(res.lines[3], 'dry run, nothing posted: ' + HEAD);
   assert.throws(() => r.main({ argv: ['--pr', '0'], cwd: ROOT, exec: fake.exec, env: {} }), /--pr needs/);
@@ -283,5 +283,5 @@ test('the workflow runs the base or default branch copy of the evaluator, never 
 test('the merge-authority literals the status accepts are the contract\'s', () => {
   assert.deepEqual([...r.MERGE_LITERALS], ['APPROVE-AND-MERGE']);
   assert.deepEqual([...r.RETIRED_LITERALS], ['APPROVE-AND-MERGE-BOUNDARY']);
-  assert.deepEqual(Object.values(r.CONTEXT), ['review/route', 'review/quality-assurance', 'review/agents-lead']);
+  assert.deepEqual(Object.values(r.CONTEXT), ['review/route', 'review/quality-assurance', 'review/harness-engineer']);
 });

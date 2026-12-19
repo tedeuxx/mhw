@@ -26,6 +26,7 @@ import { workspace } from '../lib/readers/workspace.js';
 import { harnessVersions, runtime } from '../lib/readers/host.js';
 import { remote, adminSupported, NO_ADMIN_HERE } from '../lib/environment.js';
 import * as ownerActions from '../lib/readers/owner-actions.js';
+import * as latestRelease from '../lib/readers/latest-release.js';
 import { workspaceFindings as baseUrlFindings } from '../lib/base-url.js';
 import { statusText as chromeStatus, systemName } from '../render/chrome-debugging.js';
 import { cmpStr, isPyWs } from '../lib/py.js';
@@ -46,7 +47,8 @@ export { MARKER };
  *   method?: { installed: boolean | null, duplicate: string[], unread?: string }, npm?: string[], chrome_debugging?: string | null,
  *   unread?: import('../lib/readers/settings.js').Unread[],
  *   owner_actions?: string, hook_node?: string, terms?: [boolean, string], base_url?: string[],
- *   install_run?: ReturnType<typeof incompleteRun> }} Facts
+ *   install_run?: ReturnType<typeof incompleteRun>, latest?: { text: string, fix: string } }} Facts
+ *   latest: #680, the latest published release beside the installed one, and the fix where this runs
  *   install_run: #550, the newest `mhw install` run when its write journal says it stopped part-way
  *   hook_node, terms: #488 (the prompt hook's node); terms since #589: what an earlier install left of the term lists
  */
@@ -461,6 +463,10 @@ function renderRest(f, verbose, lines) {
   const userText = user.length ? user.map(shortStamp).join(' / ') : 'none';
   const adminText = f.admin ? shortStamp(f.admin_stamp) : (f.admin_state === 'legacy' ? LEGACY : 'not installed');
   lines.push('  installed        user: ' + userText + ' · admin: ' + adminText);
+  if (f.latest) {
+    lines.push('  latest release   ' + f.latest.text);
+    if (f.latest.fix) lines.push('                   fix: ' + f.latest.fix);
+  }
   const adminCode = f.admin_code || 0;
   const adminFix = Math.max(f.admin_issues, adminCode ? 1 : 0);
   const fix = f.user_issues + adminFix;
@@ -532,7 +538,9 @@ export function renderSummary(f, env) {
   const owner = f.owner_actions ? ' · owner actions: ' + f.owner_actions : '';
   // #550: an incomplete install rides on the workstation item, so the summary keeps its ten-line limit.
   const run = f.install_run ? ' · INCOMPLETE INSTALL (' + W.fix + ' rolls it back or finishes it)' : '';
-  lines.push('  workstation      ' + stamp + ' · source: ' + sourceText(f.source || 'none') + ' · version key: ' + keyText + owner + run);
+  // #680: the latest release rides on the workstation item too, so the summary keeps its ten-line limit.
+  const latest = f.latest ? ' · latest: ' + f.latest.text + (f.latest.fix ? '; fix: ' + f.latest.fix : '') : '';
+  lines.push('  workstation      ' + stamp + latest + ' · source: ' + sourceText(f.source || 'none') + ' · version key: ' + keyText + owner + run);
   const ws = f.workspace;
   // The root-brief check rides on the workspace item, so the summary keeps its ten-line limit.
   const brief = (ws.brief || []).length;
@@ -687,7 +695,18 @@ export function gather(project, env, cwd) {
     // #27: a workspace env.ANTHROPIC_BASE_URL, as file:line and a category; it informs and never blocks.
     base_url: baseUrlFindings(ws.root),
     install_run: incompleteRun(env),
+    latest: latestFacts(userStamps, env),
   };
+}
+
+/**
+ * #680: the latest published release against the installed one, and the one fix where this runs.
+ * @param {Record<string, string>} userStamps @param {Env} env
+ */
+export function latestFacts(userStamps, env) {
+  const result = latestRelease.read({ env });
+  const v = latestRelease.verdict(keyRelease(userStamps), result);
+  return { text: v.text, fix: latestRelease.fixText(v.state, result[0], { remote: remote(env), cmd: W.cmd }) };
 }
 
 // ---------------------------------------------------------------------------------------------------

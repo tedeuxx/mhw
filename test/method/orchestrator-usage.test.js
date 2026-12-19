@@ -1,5 +1,5 @@
 // Issue #556 (slice (e) of #531, commandment 8): the orchestrating session records `usage` on each Issue it
-// dispatches work for. The rule is an instruction in the method's `orchestration` skill, the surface the
+// dispatches work for. The rule is an instruction in the method's `workflow` skill, the surface the
 // main session loads; the `worklog` skill and `/autonomy` point at it. These tests pin that the rule is
 // WRITTEN, in one wording per home, never that a session follows it.
 //
@@ -35,19 +35,19 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, 'method', rel), 'utf8').re
 /** Collapse whitespace, so a rule wrapped differently still matches. @param {string} s */
 const flatten = (s) => s.replace(/\s+/g, ' ');
 
-const ORCHESTRATION = read('skills/orchestration/SKILL.md');
+const ORCHESTRATION = read('skills/workflow/SKILL.md');
 const WORKLOG = read('skills/worklog/SKILL.md');
 const AUTONOMY = read('commands/autonomy.md');
 
-/** The `## HEADING` section of the orchestration skill, unflattened. */
+/** The `## HEADING` section of the workflow skill, unflattened. */
 function section() {
   const start = ORCHESTRATION.indexOf('\n## ' + HEADING + '\n');
-  assert.ok(start >= 0, 'the orchestration skill has no section ' + HEADING);
+  assert.ok(start >= 0, 'the workflow skill has no section ' + HEADING);
   const end = ORCHESTRATION.indexOf('\n## ', start + 1);
   return ORCHESTRATION.slice(start, end === -1 ? ORCHESTRATION.length : end);
 }
 
-test('the section exists in the orchestration skill, before What holds these rules', () => {
+test('the section exists in the workflow skill, before What holds these rules', () => {
   const at = ORCHESTRATION.indexOf('\n## ' + HEADING + '\n');
   const holds = ORCHESTRATION.indexOf('\n## What holds these rules\n');
   assert.ok(at >= 0 && holds > at, 'section missing or after What holds these rules');
@@ -87,7 +87,7 @@ test('the description carries the trigger', () => {
 test('the worklog skill points at the section', () => {
   const who = flatten(WORKLOG.slice(WORKLOG.indexOf('**Who records it'), WORKLOG.indexOf('**What the numbers are')));
   assert.ok(who.includes('**An orchestrating session records one event on each Issue it dispatched work for** (mhw#556)'));
-  assert.ok(who.includes('the `orchestration` skill\'s *' + HEADING + '*'));
+  assert.ok(who.includes('the `workflow` skill\'s *' + HEADING + '*'));
 });
 
 test('both homes state the same rule for the Issues that do not carry the total', () => {
@@ -122,12 +122,12 @@ test('a session opened for no Issue posts its events before its close line, in b
     'compaction and resume are not an end',
   ]) assert.ok(numbers.includes(clause), 'worklog: ' + clause);
   // The retired trigger, which no agent can observe, is gone from both homes.
-  for (const [name, text] of [['orchestration', orchestration], ['worklog', numbers]]) {
+  for (const [name, text] of [['workflow', orchestration], ['worklog', numbers]]) {
     assert.ok(!text.includes('when the session ends'), name + ': the unobservable trigger is back');
   }
 });
 
 test('autonomy points at the section', () => {
   assert.ok(flatten(AUTONOMY).includes('**Whatever else is in use, record `usage` on each Issue you dispatch work for** (mhw#556): '
-    + 'the `orchestration` skill\'s *' + HEADING + '*'));
+    + 'the `workflow` skill\'s *' + HEADING + '*'));
 });

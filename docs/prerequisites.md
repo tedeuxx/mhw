@@ -49,7 +49,7 @@ refused as an invalid declaration.
 - **No side effects from a probe:** every child runs with `TFENV_AUTO_INSTALL=false`,
   `CHECKPOINT_DISABLE=1`, `GH_NO_UPDATE_NOTIFIER=1` and `HOMEBREW_NO_AUTO_UPDATE=1`. A tfenv `terraform`
   shim otherwise downloads and installs a missing version during `terraform version` (measured by the
-  agents-lead lens on tfenv 3.0.0). Other version managers (asdf, mise, volta) are not measured.
+  harness-engineer lens on tfenv 3.0.0). Other version managers (asdf, mise, volta) are not measured.
 - **GitHub:** `gh auth status`, which contacts GitHub. Its output names the account, so it is only
   classified, never printed. "Not logged in" reads `NOAUTH`. Any other failure triggers one tokenless
   GET of `https://api.github.com/zen`: unreachable reads `NOCHECK` (`GitHub unreachable`), reachable

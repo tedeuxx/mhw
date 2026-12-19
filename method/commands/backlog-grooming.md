@@ -39,7 +39,7 @@ grep -m1 '^loop-mode-repos: ' docs/loop-mode.md
 
 Refuse an unrecognised or missing `loop-mode:` value by name. The backlog this command grooms is the
 current repository's. `loop-mode-repos` names the repositories `/sprint-planning` will plan over;
-record it for the handoff. Never infer the mode from what a query returns (the `orchestration` skill,
+record it for the handoff. Never infer the mode from what a query returns (the `workflow` skill,
 *The loop-mode contract*).
 
 ### 2 · Enumerate every open Issue, and fail loudly at the limit
@@ -57,7 +57,7 @@ query and the fields above. Never type a milestone or a label you have not seen 
 
 Bodies and comments are long, so do not read them all in the main session. Split the numbers into
 partitions of a size one dispatch can read whole (about 40k characters of body and comments each).
-Dispatch one read-only reader per partition, isolated: `agents-lead` for `loop` and untyped Issues,
+Dispatch one read-only reader per partition, isolated: `harness-engineer` for `loop` and untyped Issues,
 `product-lead` for `product` and `content` ones (a `content` Issue still gets its one verdict; it is
 only kept out of the sprint). Each reads `gh issue view <n> --repo <owner>/<repo> --comments` for
 its partition and returns, per Issue, a summary of at most five lines and exactly one proposed verdict
@@ -74,7 +74,7 @@ Each Issue gets **exactly one** verdict:
 | **keep** | unchanged |
 | **rewrite** | a corrected body; the old body is kept verbatim in the record |
 | **merge into #M** | the source is folded into the target and closed |
-| **close** | with one named closing criterion: superseded, implemented elsewhere, premise no longer holds, or tracking costs more than rediscovering (`agents-configuration`, *Closing an issue is a step, with a criterion*) |
+| **close** | with one named closing criterion: superseded, implemented elsewhere, premise no longer holds, or tracking costs more than rediscovering (`workflow`, *Closing an issue is a step, with a criterion*) |
 | **type** | a proposed routing label (`loop`, `product` or `content`) for an Issue that has none |
 | **propose ready** | the description is closed on its lane; it needs `sp:N` before it can be planned |
 | **owner action** | only the owner can do it (a credential, an install, an external surface); it stays outside the sprint |
@@ -111,7 +111,7 @@ The record is the depth; the summary is what he reads.
 ### 6 · ONE owner activation, before any write
 
 This is a decision, so it follows the escalation rules in force (the user brief's **Escalating to the
-owner**, the owner overlay, and the `orchestration` skill's *How to ask the owner*). One picker, the
+owner**, the owner overlay, and the `workflow` skill's *How to ask the owner*). One picker, the
 counts in the stem (for example *N keep, N merge, N close, N type, N ready, N owner action*), the record
 linked, and three options:
 
@@ -139,8 +139,8 @@ All bodies go through `--body-file` (the `shell` skill).
 3. **Rewrites** with `gh issue edit <n> --body-file`, the old body already in the record.
 4. **Labels**: the confirmed routing types, and `ready` on the `loop` items he confirmed ready (on
    `loop`, `ready` is his decision and the main session applies it).
-5. **Estimates.** Each newly ready `loop` item gets `sp:N`: isolated `agents-lead` and
-   `quality-assurance` dispatches, the median applied (`agents-configuration`, *Estimation*;
+5. **Estimates.** Each newly ready `loop` item gets `sp:N`: isolated `harness-engineer` and
+   `quality-assurance` dispatches, the median applied (`workflow`, *Estimation*;
    `/planning-poker`). Other lanes use their own estimator sets.
 6. **Comment on each Issue whose act was applied**, last, quoting his ruling and linking the record by
    a commit permalink (`https://github.com/<owner>/<repo>/blob/<commit SHA>/docs/backlog-grooming/<date>.md`,

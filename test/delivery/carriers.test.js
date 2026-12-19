@@ -1,5 +1,5 @@
 // The repository-content cases of the deleted workspace/delivery_test.py (#474), unchanged in what they
-// assert, plus what the moves add: since #591 the carriers name the merge-pull-request skill and its one
+// assert, plus what the moves add: since #591 the carriers name the scm skill and its one
 // pinned gh pr merge, no live instruction names the Python route, and `mhw delivery` is an unknown
 // command.
 import { test } from 'node:test';
@@ -34,7 +34,8 @@ test('no session-type intake is registered anywhere (Issue #60)', () => {
   assert.deepEqual(Object.keys(policy).filter((k) => k.startsWith('entry_')), []);
   assert.equal(policy.integration_branch, 'rc/next');
   // #133 (owner decision 2026-11-01): his comment is the go, the gate executes the release merge.
-  assert.equal(policy.release_merge, 'quality-assurance-on-owner-comment');
+  // #699 (PRD revision 5, decision 6): a low-risk candidate merges on its own; only a high-risk one waits.
+  assert.equal(policy.release_merge, 'quality-assurance-low-risk-alone-high-risk-on-owner-comment');
   for (const carrier of ['AGENTS.md', 'global/AGENTS.md', 'workspace/README.md', '.kiro/steering/workspace-session.md',
     'overlay/AGENTS.md', 'overlay/desktop-instructions.md']) {
     for (const phrase of ['Melhoria de harness', 'Session type', 'improvement session']) {
@@ -80,13 +81,13 @@ test('the session-finish skill stays removed (PR #233)', () => {
   assert.ok(!flat('AGENTS.md').includes('$session-finish'));
 });
 
-test('the carriers route every merge through the merge-pull-request skill, pinned to the head (#591)', () => {
+test('the carriers route every merge through the scm skill, pinned to the head (#591)', () => {
   for (const carrier of ['workspace/README.md', 'AGENTS.md', '.kiro/steering/workspace-session.md']) {
-    assert.ok(flat(carrier).includes('merge-pull-request'), carrier);
+    assert.ok(flat(carrier).includes('scm'), carrier);
     assert.ok(flat(carrier).includes('gh pr merge N --merge --match-head-commit'), carrier);
     assert.ok(!/\.\/mhw delivery (merge|verify)/.test(liveOf(carrier)), carrier + ': a live mention of the removed command');
   }
-  assert.ok(exists('method/skills/merge-pull-request/SKILL.md'));
+  assert.ok(exists('method/skills/scm/SKILL.md'));
   assert.ok(!exists('src/commands/delivery.js'));
   assert.ok(!exists('workspace/delivery.py'));
   assert.ok(!exists('workspace/delivery_test.py'));
@@ -130,8 +131,15 @@ test('the global brief and its renderings carry no rule to run mhw scan (#600)',
 // #434: a slice's Issue closes at its merge into rc/next, by the skill's After-the-merge step.
 /** The `## <heading>` section of a Markdown text, CRLF normalised, whitespace collapsed. */
 const sectionOf = (/** @type {string} */ text, /** @type {string} */ heading) => {
-  const body = text.replace(/\r\n?/g, '\n').split('\n## ' + heading)[1];
-  return body === undefined ? '' : body.split('\n## ')[0].split(/\s+/).filter(Boolean).join(' ');
+  const t = text.replace(/\r\n?/g, '\n');
+  // Any heading level (#698 moved the merge skill's sections into scm, two levels down); the section ends
+  // at the next heading of the same or a higher level.
+  const m = new RegExp('\\n(#{2,6}) ' + heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).exec(t);
+  if (!m) return '';
+  const rest = t.slice(m.index + m[0].length);
+  const end = new RegExp('\\n#{1,' + m[1].length + '} ').exec(rest);
+  const body = end ? rest.slice(0, end.index) : rest;
+  return body.split(/\s+/).filter(Boolean).join(' ');
 };
 
 /** @param {string} skill the skill text @param {string} qa the quality-assurance brief text */
@@ -169,7 +177,7 @@ function assertCloseStep(skill, qa) {
 }
 
 test('the merge skill closes a slice\'s Issues after its merge into rc/next, citing the merge commit (#434)', () => {
-  const skill = read('method/skills/merge-pull-request/SKILL.md');
+  const skill = read('method/skills/scm/SKILL.md');
   const qa = read('method/agents/quality-assurance.md');
   assertCloseStep(skill, qa);
   assertCloseStep(skill.replace(/\n/g, '\r\n'), qa.replace(/\n/g, '\r\n'));
@@ -183,19 +191,21 @@ test('the merge skill closes a slice\'s Issues after its merge into rc/next, cit
   assert.ok(!status.includes('until the release candidate lands'), 'no RC-merge fallback in live text');
 });
 
-test('the release-candidate route names the local, informative model-graded eval and its evidence level (#554)', () => {
+test('the release-candidate route names the informative model-graded eval, run in a cloud session, and its evidence level (#554, #699)', () => {
   const route = liveOf('workspace/README.md').split(/\s+/).join(' ');
   const release = route.slice(route.indexOf('## Releasing the candidate'), route.indexOf('## Boundaries and recovery'));
   const clauses = [
-    '**Before his go, the owner runs the model-graded skills eval locally**',
-    '`claude plugin eval` on his own machine and credential',
+    // #699 (ADR-0062 ratified with one change, 2026-12-19): quality-assurance runs it in a cloud session.
+    '**Before the merge, `quality-assurance` runs the model-graded skills eval in a cloud session**',
+    '`claude plugin eval` in the session, against this PR\'s head.',
+    'Claude Code 2.1.353 in a cloud VM ran one bare case, one run, an LLM grader, in 4 seconds for USD 0.02.',
     '**The target is the owner\'s to choose, and none resolves yet**',
     'the repository has no plugin manifest and no eval suite (no `evals/` directory), so until one is authored the step has nothing to run.',
-    'The result is informative: it is not a merge condition, a missing or failing result does not hold the merge, and his go does.',
+    'The result is informative: it is not a merge condition, and a missing or failing result does not hold the merge.',
     'No API secret goes into CI, and CI makes no model call.',
     '**Evidence level: an instruction; nothing enforces it.** No check, status or ruleset runs the eval or reads its result.',
     'the structural check `skills-structural-check` (#553)',
-    '*ADR-0062\'s reading, pending the owner\'s ratification:* run it with `--no-publish`',
+    '*ADR-0062\'s reading, ratified:* run it with `--no-publish`',
     'with `--output-dir` and `--report` pointing outside this checkout',
     '`evals/results/` is gitignored',
     'no prompts, transcripts or grader text.',
@@ -213,7 +223,7 @@ test('the release-candidate route names the local, informative model-graded eval
   const adrPath = 'docs/adr/0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md';
   assert.ok(exists(adrPath));
   const adr = read(adrPath).split(/\s+/).join(' ');
-  assert.match(read(adrPath), /^- \*\*Status:\*\* proposed\./m);
+  assert.match(read(adrPath), /^- \*\*Status:\*\* ~~proposed~~ accepted/m); // ratified 2026-12-19 (#692)
   for (const clause of [
     '`skills-structural-check` job',
     'No API secret goes into CI and no CI job calls a model.',

@@ -184,7 +184,7 @@ function mcpMain(argv, env) {
  * @returns {number}
  */
 export function main(argv, env, opts = {}) {
-  // `mhw delivery` (#474) left the CLI at #591 (ADR-0045): GitHub rulesets and the merge-pull-request skill
+  // `mhw delivery` (#474) left the CLI at #591 (ADR-0045): GitHub rulesets and the scm skill
   // carry the delivery route, so the word is an unknown subcommand like any other; so did `mhw scan` and
   // `mhw hook` at #600, and `mhw worklog` at #594.
   const word = argv[0];

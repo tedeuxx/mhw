@@ -91,7 +91,10 @@ these statuses: `delivery-ci`, `scan`, `docs-baseline`, `semver-label` (which no
 `SonarCloud Code Analysis`, `review/route`, `review/quality-assurance`, and on `rc/next` also
 `review/agents-lead`. Every status posted by a workflow is pinned to the GitHub Actions app
 (`integration_id` 15368); Sonar's is not pinned. `rc/next` has no bypass actor. `main` keeps one, the
-repository admin role, because `version-main` pushes the bump commit and tag to `main` directly.
+repository admin role, ~~because `version-main` pushes the bump commit and tag to `main` directly~~.
+*(Amended 2026-12-19, the owner's decision on PR #708, [«Bypass só via PR»](https://github.com/tedeuxx/mhw/pull/708#issuecomment-7872960828): its
+`bypass_mode` is `pull_request`, so the role passes the ruleset only through a pull request, and a direct
+push to `main`, `version-main`'s bump push included, is refused once the rulesets are applied.)*
 
 **Applying them is the owner's act**, recorded as an `owner-action` Issue with the one-line command. It
 should follow the release that puts the workflow on `main`.

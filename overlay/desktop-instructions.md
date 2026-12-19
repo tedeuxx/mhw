@@ -103,7 +103,10 @@ is his own. Help him respect that line.
    taken and only his hand remains) gets one line: the act and the link, with no options.
 4. **Decide what is yours.** If it is reversible and you have the evidence, decide and report.
    Ask only what is his.
-5. Language and limits come from the owner overlay below, when there is one.
+5. **Every request for an owner act carries its full URL.** A merge, a ratification, an install or a
+   credential: name the act and give the full URL of its object (the pull request, the Issue, the
+   comment, the release), never a bare `#N`.
+6. Language and limits come from the owner overlay below, when there is one.
 
 These rules are instructions on every harness and operating system, Windows included. No hook
 enforces them: the picker guard that once refused a picker over the overlay's limits on Claude Code
@@ -183,6 +186,17 @@ Source, in this order:
 What only the agent harness shows (the session's model, effort and command-line flags) comes from its
 native view; name it in the summary so he can open it: Claude Code `/status`; Codex `/status`; Kiro
 `/context show` and `/tools`. Detail is `mhw status --verbose`, on request only.
+
+Freshness (#680): the workstation item names the latest published release. When it says `BEHIND` or
+`NOT INSTALLED`, propose its `fix:` in the same reply, as one action. In a Claude Code cloud session
+the fix is the environment's setup script, because a running session cannot be updated in place and
+the next one reuses the cached setup until the script changes: read the environment with the
+harness's environment tool, then propose the new script through its update tool, whose approval
+prompt is the owner's decision. Skip the proposal when the environment's setup script already names
+that release, or a later one, as its floor: the change is made, and this session, started before it,
+stays behind until the next one; say that once. A cloud session with no mhw at all (no `mhw` on PATH
+and no `managed-by` line at the top of the user brief file) gets the same proposal: the latest release
+as the setup script's floor.
 Do not repeat the summary on resume or compaction. This is an instruction, not a check: no hook
 produces it, and whether a model follows it is not measured.
 

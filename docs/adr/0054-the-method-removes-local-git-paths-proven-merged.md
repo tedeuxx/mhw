@@ -1,6 +1,6 @@
 # ADR-0054: The method removes local git paths proven merged, never forced, under the owner's confirmation
 
-- **Status:** proposed
+- **Status:** ~~proposed~~ accepted (ratified by the owner on 2026-12-19, [«sim, ratifico a ADR-0054»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870177795))
 - **Deciders:** the owner, through the requirements he answered (*"local only, after proof"* for the
   cleanup at merge; *all classes, one confirmation, proof per item* for `/cleanup`), and the acceptance
   criteria of [#435](https://github.com/tedeuxx/mhw/issues/435), which ask for this record; written by

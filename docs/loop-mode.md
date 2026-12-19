@@ -14,7 +14,7 @@ declaration lines above follow that plugin's `docs/loop-mode.md` parsing contrac
 the plugin's record and `commands/autonomy.md` reads none of them. **The `wip:` line is retired
 (2026-10-19, #216, the owner's decision):** it is struck at column 0, so a `^wip: ` read finds nothing,
 and no method file reads it any more. Development runs one issue per git worktree with no count; the
-review gate stays serial (the method's `orchestration` skill, *The loop-mode contract*, rules 5 to 7). The plugin's `<!-- loop-mode-contract -->` block in its own
+review gate stays serial (the method's `workflow` skill, *The loop-mode contract*, rules 5 to 7). The plugin's `<!-- loop-mode-contract -->` block in its own
 `CLAUDE.md` governs what a mode may vary — this file declares a value and decides nothing. ~~Under
 `kanban` the pool is open issues labelled `loop` (or `product`) **and** `ready`, ordered FIFO within
 that partition; no milestone is consulted and none of the rites runs.~~ This repository's drain is

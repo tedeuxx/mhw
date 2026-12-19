@@ -1,6 +1,6 @@
 ---
 name: "code-review"
-description: "Run the author's own completeness pass before opening a merge request — every requirement marked met or unmet, every new assertion mutation-checked, what the change made false, alternative spellings of anything parsed, and the gates run with real output. Use when a slice is finished and not yet submitted, or when anticipating both of the gate's lenses. Not for the definition of done itself (see definition-of-done), or the CI/CD gates it anticipates (see quality-gates)."
+description: "Run the author's own completeness pass before opening a merge request — every requirement marked met or unmet, every new assertion mutation-checked, what the change made false, alternative spellings of anything parsed, and the gates run with real output. Use when a slice is finished and not yet submitted, or when anticipating both of the gate's lenses. Not for the definition of done itself (see definition-of-done), or the CI/CD gates it anticipates (see definition-of-done)."
 purpose: "make the author verify their own completeness before a gate does, so a merge request arrives carrying its evidence rather than its claims"
 ---
 
@@ -107,7 +107,7 @@ Measured, on the slice that moved a body of knowledge between two skills. **The 
 Re-derive the set with the words of the **old** claim rather than trusting either list:
 
 ```
-grep -rn "see quality-gates\|/quality-gates" skills/ docs/blueprint-registry.md agents/ commands/ README.md
+grep -rn "see definition-of-done\|/definition-of-done" skills/ docs/blueprint-registry.md agents/ commands/ README.md
 ```
 
 > **Disposition the hits BEFORE running any suite, and count them against what you fixed.** If the number you fixed equals the number that would have gone red, that is not confirmation — it is the signature of a gate-driven sweep, and the remaining hits are in the ungated fields by construction.

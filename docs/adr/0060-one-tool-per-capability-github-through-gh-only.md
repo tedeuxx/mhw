@@ -1,8 +1,8 @@
 # ADR-0060: One tool per capability; GitHub only through `gh`
 
-- **Status:** proposed. The rule is the owner's decision
-  ([#625, 2026-12-05](https://github.com/tedeuxx/mhw/issues/625#issuecomment-7436147965)); this record of
-  it waits for his ratification.
+- **Status:** ~~proposed~~ accepted (ratified by the owner on 2026-12-19, [«sim, ratifico a ADR-0060»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870222275)). The rule is the owner's decision
+  ([#625, 2026-12-05](https://github.com/tedeuxx/mhw/issues/625#issuecomment-7436147965)); ~~this record of
+  it waits for his ratification~~ he ratified this record.
 - **Deciders:** the owner, answering the intake question on #625 with *"Ratificar, gh só"* ("Ratify, gh
   only"); written by the developer lane for #625
 - **Date:** 2026-12-09

@@ -1,5 +1,5 @@
 # The review verdicts as commit statuses (Issue #591, ADR-0045): review/route, review/quality-assurance
-# and, on slices, review/agents-lead, posted on the pull request's current head by
+# and, on slices, review/harness-engineer, posted on the pull request's current head by
 # .github/scripts/review-status.js. The rulesets in global/github-repo-settings.json require them.
 #
 # Which copy of the evaluator runs is the point of the triggers, and it is never the pull request's:
@@ -10,7 +10,7 @@
 # Consequence (stated in ADR-0045): comment events act only once this file is on main, and push events
 # only once it is on the base branch. Until then, re-run the latest run of this workflow for the head
 # (`gh run rerun`) after a verdict is posted, or use the evaluator's dry run (method skill
-# merge-pull-request).
+# scm).
 name: review-status
 
 on:

@@ -1,6 +1,6 @@
 # ADR-0053: `mhw install` records every write in a journal, and `mhw status` names a run that stopped part-way
 
-- **Status:** proposed, for the owner's ratification (the direction is his, *"record and recover"*, in the
+- **Status:** ~~proposed, for the owner's ratification~~ accepted (ratified by the owner on 2026-12-19, [«sim, ratifico a ADR-0053»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870173403); the direction is his, *"record and recover"*, in the
   [requirements document](../mhw-product-requirements-document-blueprint-import-concepts.md#11-recoverable-install);
   the journal's shape, what it leaves out and the interim recovery command are the agents')
 - **Deciders:** the owner (written by developer)

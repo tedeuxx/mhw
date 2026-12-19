@@ -160,7 +160,7 @@ jobs:
         env:
           TMPDIR: ${{ runner.temp }}
         run: npm test
-      # ADR-0017, 2026-10-05 amendment (restored by #484 after the agents-lead lens on PR #520): the one test
+      # ADR-0017, 2026-10-05 amendment (restored by #484 after the harness-engineer lens on PR #520): the one test
       # that runs the production MCP launcher against the real /usr/bin/security, on this ephemeral macOS
       # runner only, in a throwaway keychain the test creates and deletes under RUNNER_TEMP with a throwaway
       # HOME. PMHWC_REAL_KEYCHAIN_TESTS=1 is set here and nowhere else. The step fails if the arm skipped.

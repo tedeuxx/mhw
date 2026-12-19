@@ -83,8 +83,10 @@ boundary:
   Only low-severity findings are tolerable. Medium or higher, unclassified findings and inconclusive
   evidence block. Every tolerated low finding must have a bug Issue before deployment.
 - **Each project uses three durable artifacts.** A ratified project MADR defines its quality bar and
-  low/high deployment-risk model; versioned machine-readable configuration materializes them in
-  CI/CD; bug Issues track tolerated low findings. `mhw` supplies the common floor. Missing or invalid
+  low/high deployment-risk model; ~~versioned machine-readable configuration materializes them in
+  CI/CD;~~ bug Issues track tolerated low findings. `mhw` supplies the common floor. *(Struck
+  2026-12-19, #692: no per-project configuration file versioned by mhw; see the 2026-12-19
+  amendment.)* Missing or invalid
   risk classification blocks deployment before approval.
 - **Authorization is risk-based.** A low-risk PROD deployment may promote automatically after every
   gate passes. A high-risk PROD deployment requires the owner's explicit approval for the exact
@@ -123,8 +125,10 @@ and carrier, is [docs/deployment-lock-coverage.md](../deployment-lock-coverage.m
 slice in the README's [Current state](../../README.md#current-state).
 
 - The refusal and its uncertainty rule: the global brief (#243).
-- The project's machine-readable configuration: [the project-policy contract](../project-policy-contract.md)
-  (#244), validated fail closed by `mhw policy check` (#245).
+- ~~The project's machine-readable configuration: [the project-policy contract](../project-policy-contract.md)
+  (#244), validated fail closed by `mhw policy check` (#245).~~ *(Struck 2026-12-19, #692: the
+  contract and its validator, later the `contract` gate of the delivery gates Action, leave with
+  #700; the risk model moves to the `scm` skill, #698. See the 2026-12-19 amendment.)*
 - The STG/PROD evidence and risk-based authorisation: [the reference CI/CD](../reference-cicd.md) (#246).
 - Recovery prepared before exposure: [the recovery reference](../recovery-reference.md), with a
   runbook template and the conditions for manual recovery (#247).
@@ -198,9 +202,11 @@ append. His choice, verbatim: *"Seção no project-policy"* ("a section in proje
 - **The contract's free text must say something.** A journey or scenario description, a risk rule's
   `when` and the bug-Issue label must carry a letter or digit. A blank `when` on the one required
   high-risk rule made the high-risk approval rule above apply to nothing.
-- **`baseline_override`, optional, add-only.** It lists Definition-of-Done criteria and documents a
+- ~~**`baseline_override`, optional, add-only.** It lists Definition-of-Done criteria and documents a
   project adds on top of mhw's baseline. It has no key that lowers, removes or waives anything in the
-  floor above. Its fields are in [the contract](../project-policy-contract.md).
+  floor above. Its fields are in [the contract](../project-policy-contract.md).~~ *(Struck
+  2026-12-19, #692: the section leaves with `project-policy.json`; a project adds rules through its
+  harness's own agent and skill hierarchy. See the 2026-12-19 amendment.)*
 - **Evidence level: written and tested.** No project declares the contract (the carriers section
   above), so none of this is installed, loaded or enforced in any project.
 
@@ -209,6 +215,56 @@ one validator; trade-off: the contract's version 1 widens, and the coverage floo
 version 1 files invalid, which the contract's *Versioning* section records as a one-time exception.
 (2) **A sibling file**: a second contract and validator to keep in step with this one. (3) **No
 override for now**: leaves the measured weakening in place.
+
+#### Amendment — the lock's project carrier moves to native, overridable elements (2026-12-19, Issue #692)
+
+- **Status of this amendment:** ~~**proposed (agent-written, awaiting the owner's ratification on
+  [#692](https://github.com/tedeuxx/mhw/issues/692)).**~~ **accepted: the owner ratified it on 2026-12-19
+  as an in-place amendment ([«Ratifico como emenda»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7869966919)), over moving it into a new record.** It is appended; the text it reverses is struck
+  in place above. It changes a carrier of the lock, not the lock. The rule in *Consequences* says a
+  ratified lock changes only through a record the owner explicitly ratifies; ~~so this binds only once he
+  ratifies it; if he wants a separate record, this text moves into one unchanged.~~ he ratified this one
+  explicitly, in place, so it binds.
+
+The owner decided on 2026-12-19 (requirements document, revision 5, section 0a, decisions 6, 7, 9, 10,
+23 and 24): *"I don't want to create specialised per-project configuration structures supported by a
+versioned mhw"* and *"I always want to use each harness's standard mechanisms"*.
+
+- **mhw versions no configuration structure of its own per project.** `project-policy.json`, its
+  JSON Schema, examples and `docs/project-policy-contract.md`, its validator (the `contract` gate of
+  the delivery gates Action, `mhw policy check` until then) and the `baseline_override` section of
+  2026-11-20 leave in the final version (#700).
+- **What they carried moves to native elements.** The risk model and the high-risk approval rule live
+  in a global skill, `scm`, with the merge rules (#698). High risk is `semver:major`, or a change to
+  the deny floor, the hooks, the global brief, the admin installer or the merge route (decision 7). A
+  repository overrides the skill through its harness's own agent and skill hierarchy (decision 10).
+- **What does not change.** The refusal to materially advance a violation; PROD as the harm perimeter,
+  with STG as its checkpoint; risk-based authorization (a low-risk change may promote automatically
+  after every gate passes, a high-risk PROD deployment needs the owner's explicit approval for the exact
+  revision); the CI regression stack required for every merge, with no bypass (decision 5); recovery
+  prepared before exposure. Only the carrier changes. A project override may add or tighten method
+  rules and may not loosen any of these (decision 9).
+
+Options considered: (1) **native carriers, a global skill a repository overrides through its harness
+hierarchy (chosen, the owner's choice)**: no mhw-specific file to version, validate or migrate per
+project; trade-off below. (2) **Keep `project-policy.json` as the one machine-checked carrier**: a
+schema and a fail-closed gate refuse a missing or malformed risk model before deployment, whatever an
+agent believes; rejected because it is the per-project mhw structure the owner refused, and no project
+ever declared it (the carriers section above). (3) **Keep both**: two sources of one risk rule that
+drift apart.
+
+Consequences. Good: one source for the risk rule, read by every agent through its own harness; nothing
+to adopt per project; an override uses the mechanism the vendor already maintains. Bad: **this trades
+a machine check for agent judgement.** A schema refuses a malformed rule; a skill is an instruction an
+agent reads and may misapply, and a project-level skill that loosens the rule is refused by nothing
+mechanical. That holds unless the skill's rule is also evaluated by a test or a CI step, which #698's
+acceptance criteria require for the risk rule; the loosening limit of decision 9 stays an instruction.
+Bad: the add-only check of `baseline_override` and the 85 coverage floor it validated lose their
+validator; the floor stays in the method's Definition of Done, checked by each project's own CI.
+
+**Evidence level: written.** Nothing is implemented: the removal is #700 and the skill rule with its
+test is #698. Until both merge, `project-policy.json` and its gate stay in the tree, and no project
+declares them.
 
 ## Consequences
 
@@ -254,3 +310,5 @@ override for now**: leaves the measured weakening in place.
 - The coverage floor and the add-only baseline override (2026-11-20, ~~proposed~~ accepted 2026-11-20, [ruling](https://github.com/tedeuxx/mhw/issues/523#issuecomment-7053423698)): Issue #523,
   [ADR-0044](0044-documentation-and-dod-baseline-with-an-add-only-override.md),
   `global/project-policy/project-policy.schema.json`.
+- The carrier moves to native elements (2026-12-19, ~~proposed~~ accepted): Issue #692, implementation #700
+  (removal) and #698 (the risk rule in the `scm` skill); requirements document revision 5, section 0a.

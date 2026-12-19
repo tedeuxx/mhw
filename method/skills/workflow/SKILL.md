@@ -1,7 +1,7 @@
 ---
-name: "agents-configuration"
-description: "Run a slice through this loop's intentional design — its intake chain, state machine, iteration axis and inner-loop steps. Use when picking up a slice, proposing a change to the loop itself, or naming Agent Harness Engineering in public writing. Not the portable judgment (see engineering-standards), what \"done\" means (see definition-of-done), the CI/CD gates (see quality-gates), the permission zones (see scm), or what makes an item ready (see definition-of-ready)."
-purpose: "carry the intentional design of this loop - why it is shaped this way, not only what its steps are - so every agent acting inside it can decide correctly in the cases the state table does not enumerate"
+name: "workflow"
+description: "Run a slice through this loop and route it: the intake chain, the state machine, the iteration axis, the inner loop, the rework loop (a criterion not met goes back to developer on the same pull request), the review a merge request gets for its type, what a loop mode may never change, how to ask the owner (every owner act with its full URL), and what the owner reads before a content merge (preview mode, never a Claude Artifact). Use when picking up a slice or proposing a change to the loop itself. Use before dispatching a review, before any pool query or rite, and before any question, decision or action you put to the owner. Use when work you dispatched on an Issue ends, to record its usage on that Issue. Not the portable judgment (see engineering-standards), what done means and the CI gates (see definition-of-done), who merges and the release risk rule (see scm), or readiness (see definition-of-ready)."
+purpose: "carry the intentional design of this loop and the main session's routing and asking rules in one skill - why it is shaped this way, not only what its steps are - so every agent acting inside it can decide correctly in the cases the state table does not enumerate"
 ---
 
 > **Read this first: hooks named below are the plugin mirror's, not controls you have (#61).** The
@@ -17,7 +17,7 @@ purpose: "carry the intentional design of this loop - why it is shaped this way,
 > the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods spelled before the endpoint (since mhw#593 a user-level rule set, not the floor), `gh repo delete`/`archive`/`rename`, releases and
 > package publishing, `terraform apply`/`destroy`, `sudo`), and **each agent's own tool list**, which is
 > native in Claude Code and Kiro and an instruction in Codex. The session checks that replaced the
-> plugin's reporting hooks are in `agents-configuration`, *Session-start and end-of-turn checks*.
+> plugin's reporting hooks are in `workflow`, *Session-start and end-of-turn checks*.
 
 Apply Agent Harness Engineering — the owner's name for how this loop is built and run, the state
 machine a change travels through, and the design intent behind every part of it — in any
@@ -29,7 +29,7 @@ This is the **universal preload**: the one skill every profile in this roster ca
 understanding the loop itself is not domain-specific the way the rest of the process library is.
 
 **It is the heart of this loop's blueprint, read from inside** — the owner's framing, and the
-authoring standard it sets: *«agents-configuration é o coracao do blueprint do nosso loop, para ser
+authoring standard it sets: *«workflow é o coracao do blueprint do nosso loop, para ser
 associado a todos agentes e eles saberem a intencionalidade do desenho do loop que estamos
 implementando e perseguindo nessa configuracao/distribuicao.»* A state table tells an agent what to do
 next; **this file must also tell it *why* the loop is shaped this way**, so it can act correctly in a
@@ -51,12 +51,68 @@ there and the enforcement here, once each.
 
 Four companion skills carry adjacent ground and are **not** folded in here: `/engineering-standards`
 (the judgment), `/definition-of-done` (what "done" means — the criteria, and which of them a gate
-proves), `/quality-gates` (the CI/CD gates and their tables) and
+proves), `/definition-of-done` (the CI/CD gates and their tables) and
 `/scm`, `/ci` and `/provisioning` (the former `/devops`, split by capability at #97: the branching
 topology, the permission zones and the deny floor that makes the irreversible boundary mechanical; the
 pipelines; the infrastructure state). The single-
 vs. two-environment branching topology lives in `/scm` — this skill keeps only how the state
 machine, labels and inner loop work once a mode is chosen, not the mode itself.
+
+## The merge route as this loop runs it — the basis, the rework loop, the owner's acts (#698)
+
+**This skill absorbed `agents-configuration` and `orchestration` at #698** (PRD revision 5, decision 18:
+one skill named `workflow` holds the autonomy rules of the loop, and `/autonomy` invokes it). The two
+bodies follow below as they were, under their own headings. This section carries the loop steps
+the owner decided on 2026-12-19, stated here once, where every profile reads them.
+
+**1. The gate merges on written criteria only (decisions 2 to 5).** `quality-assurance` judges merge
+readiness against the Definition of Ready, the Definition of Done and the Issue's own acceptance
+criteria, and nothing else: a criterion that is not written in one of the three is not a ground to
+merge or to refuse. The CI regression stack is required for every merge, with no bypass. When the
+criteria hold, `quality-assurance` executes the merge itself: every slice into the integration branch,
+and the release candidate into the trunk. The route, the verdicts and the release candidate's risk rule
+are in `scm`; the criteria and the CI gates are in `definition-of-done`.
+
+**2. A criterion not met is rework of the same Issue, on the same pull request (decision 32,
+https://github.com/tedeuxx/mhw/issues/682#issuecomment-7870653027).** When `quality-assurance` finds a
+criterion of the Definition of Done or of the Issue not met, its verdict is `REQUEST-CHANGES`, naming
+each unmet criterion, and the work goes back to `developer` as **rework of the same Issue on the same
+pull request**. It is **never a new Issue** and **never an escalation to the owner**: an unmet criterion
+is not a decision he owes, it is work the loop still owes. The builder pushes the fix to the same
+branch and reports the new head; `quality-assurance` re-verdicts at that head, and the loop repeats
+until every criterion is met. Only a finding outside what the Issue promised is named to the owner, in
+the verdict, for him to decide whether it becomes work (*Review does not open work*, below).
+
+**3. Every request for an owner act carries its full URL (decision 31).** When the loop hands the owner
+an act only he can do (a merge he holds, a ratification, an install, a credential), the message names
+the act and the **full URL** of its object: the pull request, the Issue, the comment or the release.
+**Never a bare `#N`**, and never a number with only a label: he acts from the link, wherever he reads
+it. For example, `Go on the release candidate: https://github.com/<owner>/<repo>/pull/<n>`. This is the
+same rule the workstation's user-level brief states under *Escalating to the owner*; where the two
+ever differ, follow the stricter.
+
+**4. Each profile acts only inside its mandate (decision 8, #699).** Every agent brief opens its body
+with a *Your mandate* row — what it does and what it never does — and the main session has one too:
+
+| Profile | Does | Never does |
+|---|---|---|
+| main session | orchestrates, dispatches, records | builds, judges readiness, merges |
+| `developer` | builds the slice, with its tests | reviews or merges |
+| `harness-engineer` (named `agents-lead` until #699) | the lens on harness paths | merges |
+| `quality-assurance` | judges readiness on the written criteria and the CI, executes the merge (slice, low-risk release candidate, and a high-risk one once the owner's go is cited) | merges on a criterion that is not written |
+| `product-lead` | orders the work and selects the next item (decision 20) | builds, merges |
+| `scrum-master` | the process: rites, states, impediments (decision 20) | selects or ranks the next item |
+| owner | ratifies, gives the go on a high-risk release candidate, does owner-only acts | the routine merge |
+
+**The main session is the orchestrator and nothing more:** when a slice needs building it dispatches
+`developer`, when it needs judging it dispatches `quality-assurance`, and the merge is
+`quality-assurance`'s act. A session that builds, judges or merges in place is acting outside its row,
+and says so.
+
+**What holds these four: nothing mechanical.** No harness checks a reply's text before it reaches the
+owner, nothing reads whether a rework landed on the same pull request, and nothing stops a session
+acting outside its row. A method test asserts the
+rules are *written* here and in the global brief, never that a session follows them.
 
 ## What Agent Harness Engineering is
 
@@ -168,7 +224,7 @@ explicitly rather than leaving the axis unexamined.
   **Struck 2026-08-26 (#329), and this bullet is where the retired paired default survived its own
   correction — in the universal preload, seventy-five lines above the row that says the opposite.**
   `tech-lead` acts at **no** `loop` transition: read the `filed → **description closed**` rows in the
-  states table below, which are canonical — that lane closes through `agents-lead` **alone**, with no
+  states table below, which are canonical — that lane closes through `harness-engineer` **alone**, with no
   exception (owner ruling 2026-08-25, one word: *"nunca"*). *Design-time validation of a loop change*
   and *`loop` intake* are the same act — the 2026-08-13 correction that established the rule was made
   on exactly such a dispatch — so this bullet was the judgement-call escape hatch ADR-0002's
@@ -176,12 +232,12 @@ explicitly rather than leaving the axis unexamined.
   hatch**, and almost every machinery change can be described as having an architecture edge.
   **What survives untouched:** `quality-assurance` at code-time, which is the `in progress →
   **reviewed**` row — and on the `loop` lane it answers for **more** there rather than less: the same
-  two-lens DoD every other lane gets, **plus** an `agents-lead` verdict marker that must be present on
+  two-lens DoD every other lane gets, **plus** an `harness-engineer` verdict marker that must be present on
   the PR before it may classify the diff safe or merge it (ADR-0002, record 0015's Corollary 2). **A
   reviewer that has to have been present, not a review that is skipped.** Struck rather than deleted
   because the pairing is what anyone reading this preload took away from it for thirteen days, and a
   rule that walked back in once walks back in again unless the door stays visible.
-- **Proposing a change to the MACHINERY** — dispatch `agents-lead` before implementing it. Its
+- **Proposing a change to the MACHINERY** — dispatch `harness-engineer` before implementing it. Its
   standing question is [ADR-0004](../../docs/adr/0004-controls-and-enforcement.md)'s — *which
   layer can actually carry this control, and can that layer hold it?* Since
   [ADR-0002](../../docs/adr/0002-roster-and-dev-loop.md) it may also
@@ -211,7 +267,7 @@ exactly two things — **what the container MEANS, and which ceremonies run at i
 
 **Two artifacts carry it and neither is this file.** The **contract** — what a mode may vary and what it
 may never touch — is ~~a block in each repository's root brief~~ *The loop-mode contract* in the
-`orchestration` skill (struck 2026-10-15, #176: the owner moved it into the method, *"Mover pro mhw"*,
+`workflow` skill (struck 2026-10-15, #176: the owner moved it into the method, *"Mover pro mhw"*,
 so a project can delete its copy without leaving this pointer dangling).
 The **record** — which value is in force — is `docs/loop-mode.md`, which carries the value, the closed
 enum, the back-dated start and both pool predicates in full. **This section is a POINTER plus the
@@ -220,10 +276,12 @@ carrier is a root brief rather than this skill because the actor that *selects* 
 **orchestrator**, which a skill body does not reach (#409, re-measured on #393)~~ **The reason the
 contract is in its own skill rather than here survives the move:** the actor that *selects* a mode is
 the **orchestrator**, which a skill body does not reach on its own (#409, re-measured on #393), so
-`orchestration` is small enough for the main session to load before a pool query — while every persona
+`workflow` is small enough for the main session to load before a pool query — while every persona
 that loads *this* file is a dispatchee, and a dispatchee does not select its own mode.
 **Do not copy the untouchable list here.** One rule in two wordings with no canonical home is #329
-with a new subject.
+with a new subject. *(Amended 2026-12-19, #698: the owner merged `orchestration` into this skill, `workflow` (PRD revision 5,
+decision 18). The contract and the review route are its *Orchestration* sections, below. The price of
+the merge is the one the separation avoided: the main session now loads the whole skill to read them.)*
 
 | | `scrum` | `kanban` |
 |---|---|---|
@@ -276,7 +334,7 @@ the state machine.**
 
 **The chain below is the `product` lane.** All three lanes are in the states table's
 `filed → **description closed**` rows, which are the canonical statement of who takes part on each —
-`content` closes through `product-lead` alone, `loop` through `agents-lead` alone.
+`content` closes through `product-lead` alone, `loop` through `harness-engineer` alone.
 
 **The chain — see `agents/product-lead.md` and `agents/tech-lead.md` for the persona-level detail;
 this is the canonical statement, and both briefs point here rather than restate it:**
@@ -292,12 +350,12 @@ this is the canonical statement, and both briefs point here rather than restate 
 > **Only then is the issue executable.** `developer` does not pick up an issue whose description is
 > not closed.
 
-**`agents-lead` is not a link in that chain, deliberately — and it closes the `loop` lane's description
+**`harness-engineer` is not a link in that chain, deliberately — and it closes the `loop` lane's description
 alone.** The two are the same rule seen from either end: its object is the machinery this loop runs on,
 not the product the loop builds, so it takes no part in closing a **story's** description and is the only
 persona that closes a **`loop`** Issue's. It is dispatched on a **proposal about the loop itself**, before anything is
 built, and per ADR-0002 that proposal now enters the tracker as a `loop`-typed Issue — filed by the
-orchestrator on its naming (`agents-lead` itself remains denied `gh issue create`). `loop`-typed
+orchestrator on its naming (`harness-engineer` itself remains denied `gh issue create`). `loop`-typed
 `ready` is ~~an **owner-only** label transition~~ **the owner's DECISION, and the main session applies the
 label once aligned with him** (struck 2026-09-25, owner ruling 2026-09-25 on #512: *«Eu, após alinhar»*; ADR-0002, record
 0015's Corollary 4 and its 2026-09-25 amendment), never applied by any dispatch — see that record's section in full for the six corollaries (durable verdict marker, the
@@ -305,7 +363,7 @@ harness-diff criterion, the
 proposal/build dispatch separation).
 
 *Where the two chains meet.* A change to *how work is decided* — this skill, the states table, an
-ADR that governs the loop — is still a **boundary** decision for the owner. `agents-lead` is who the
+ADR that governs the loop — is still a **boundary** decision for the owner. `harness-engineer` is who the
 owner works that decision out with; it does not make it.
 
 ## The states
@@ -322,16 +380,16 @@ not dispatch or load one, and say so.
 | → **filed** | all | the owner, alone | the Issue exists |
 | filed → **description closed** | `product` | `product-lead` **and** `tech-lead`, dispatched in parallel and reconciling between themselves | the closed description in the Issue body, plus the intake stamp |
 | filed → **description closed** | `content` | `product-lead`, **alone** — intake only, after the owner interview | the closed description in the Issue body, plus the intake stamp |
-| filed → **description closed** | `loop` | `agents-lead`, **alone — `tech-lead` never co-signs this lane, with no exception** (owner ruling 2026-08-25, #329: *"nunca"*) | the closed description in the Issue body, plus the intake stamp |
+| filed → **description closed** | `loop` | `harness-engineer`, **alone — `tech-lead` never co-signs this lane, with no exception** (owner ruling 2026-08-25, #329: *"nunca"*) | the closed description in the Issue body, plus the intake stamp |
 | filed → **ready** | `product` | both leads, closing the description together | **`ready` label** |
 | filed → **ready** | `content` | `product-lead`, alone — **intake only**; it takes no part in the drafting rounds (ADR-0002, seventeenth amendment) | **`ready` label** |
 | filed → **ready** | `loop` | ~~the owner, alone~~ **the owner decides; the main session applies the label once aligned with him** (struck 2026-09-25, owner ruling 2026-09-25 on #512) — not the leads, and never a dispatch (ADR-0002, record 0015's Corollary 4) | **`ready` label** |
 | ready → **in progress** | `product` | `developer` | an open PR |
 | ready → **in progress** | `content` | where the project carries a content lane, its `content-writer` — **not `developer`**, which has never been dispatched at a draft (ADR-0002, thirteenth amendment; this row said `developer` until #317 and was wrong for nine days) | an open PR |
-| ready → **in progress** | `loop` | `agents-lead` (ADR-0002, record 0015's Corollary 1) | an open PR |
+| ready → **in progress** | `loop` | `harness-engineer` (ADR-0002, record 0015's Corollary 1) | an open PR |
 | in progress → **drafted** | `content` only | where the project carries a content lane, its `content-reviewer`, at most **two** rounds against `published-voice`, **repairing the draft in place rather than blocking or handing back** (ADR-0002, seventeenth and thirty-second amendments) | **`docs/content-review/<slug>.md` on the branch** — one `## Round` section per round, each closed with `CONTENT-REVIEW-FINDINGS` or `CONTENT-REVIEW-CLEAR`; terminal on the first `CLEAR` or the second section, whichever comes first; one file per article, a later correction appending `## Correction <N>` with its own two-round cap (mhw#139) |
 | in progress → **reviewed** | `product` · `content` | `quality-assurance`, against the full two-lens DoD | **a `<!-- gatekeeper-verdict: … -->` comment on the PR, carrying the head SHA it read** |
-| in progress → **reviewed** | `loop` | `quality-assurance`, against the full two-lens DoD **exactly as on any other lane**, **plus** an `agents-lead` verdict marker that must be on the PR before it may classify the diff safe or merge it (ADR-0002, record 0015's Corollary 2). The marker is an **added** control, never a substitute for the DoD | **a `<!-- gatekeeper-verdict: … -->` comment on the PR, carrying the head SHA it read** |
+| in progress → **reviewed** | `loop` | `quality-assurance`, against the full two-lens DoD **exactly as on any other lane**, **plus** an `harness-engineer` verdict marker that must be on the PR before it may classify the diff safe or merge it (ADR-0002, record 0015's Corollary 2). The marker is an **added** control, never a substitute for the DoD | **a `<!-- gatekeeper-verdict: … -->` comment on the PR, carrying the head SHA it read** |
 | reviewed → **closed** | all | `quality-assurance` — safe **and** boundary since 2026-08-23 (ADR-0002 amendment #16) · ~~the owner only on the four surviving holds~~ on the four surviving holds, `quality-assurance` too, once the owner's own comment authorizes the merge and its re-verdict at the same head cites that comment's URL (#133, owner decision 2026-11-01) | the merge, plus the verdict literal that authorised it (`APPROVE-AND-MERGE`, ~~or the retired boundary literal~~ one literal since #134) and its `owner-check:` line; on a hold, the owner's ratifying comment, cited by URL on the re-verdict's `authorization:` line |
 | **any → blocked → back** | all | anyone, on discovering it waits on the owner or on something outside the loop | **`blocked` label** |
 
@@ -351,7 +409,7 @@ where nobody looks is how #329 happened.**
 **The three rows were ADDED, not edited.** The `filed → **ready**` rows below them were already right and
 are untouched — they record *who applies the label*, which is a different question from *who closes the
 description*, and conflating the two is why nothing in this file could answer the lane question before.
-On `loop` the two answers differ on purpose: `agents-lead` closes the description, ~~**the owner alone
+On `loop` the two answers differ on purpose: `harness-engineer` closes the description, ~~**the owner alone
 applies `ready`**~~ **the owner decides `ready` and the main session applies it once aligned with him**
 (struck 2026-09-25, owner ruling 2026-09-25 on #512; ADR-0002, record 0015's Corollary 4).
 
@@ -370,7 +428,7 @@ the `new-issue.md` branch **exist and say this** (the plugin's `inventory-counts
 nothing could assert that anyone obeyed them.
 
 **These rows route INTAKE. The REVIEW chain is routed too, and its operative wording is NOT here (#393).**
-~~It lives in each repository's root brief (`AGENTS.md`), as one table~~ It lives in the `orchestration`
+~~It lives in each repository's root brief (`AGENTS.md`), as one table~~ It lives in the `workflow`
 skill, *Review is routed by type* (struck 2026-10-15, #176: moved out of each project's root brief into
 the method), as one table: `loop` → one lens pass plus the gate ·
 `product` → the full chain · `content` → the content pair plus the gate. **This paragraph is a pointer
@@ -381,11 +439,13 @@ is the **orchestrator**, and a nonce probe (#409, re-measured on #393 against bu
 skill body does not reach it on its own while a root brief does (that probe measured the vendor-named root brief of the time; since ADR-0037 of the
 workstation repository the root brief is `AGENTS.md`, which the harness loads natively). **That is the
 price of the move, stated rather than hidden:** the main session now holds the route only once it loads
-`orchestration`, which its description asks it to do before any review dispatch — an instruction, not a
+`workflow`, which its description asks it to do before any review dispatch — an instruction, not a
 load the harness performs. Every persona that loads *this* file
 is a dispatchee, and a dispatchee cannot select its own dispatch. **Do not copy the table here.** One
 rule in two wordings with no canonical home is exactly #329, where the operative copy ended up in the
-surface nobody read.
+surface nobody read. *(Amended 2026-12-19, #698: the owner merged `orchestration` into this skill, `workflow` (PRD revision 5,
+decision 18). The contract and the review route are its *Orchestration* sections, below. The price of
+the merge is the one the separation avoided: the main session now loads the whole skill to read them.)*
 
 **`drafted` adds NO label, and that is why it is allowed to exist (#317).** It is a `content`-only
 sub-state between *in progress* and *reviewed*, and the only thing that records it is a file already in
@@ -717,8 +777,10 @@ overlay names and none when it names none (mhw PR #618), on Claude Code and an a
 on Kiro, and denies the method-first write
 spellings on Claude Code and Codex; Codex has no milestone allow. Its residuals are in ADR-0048 of mhw.
 **Since mhw#682 (ADR-0070 of mhw)** the same set also allows the `issues` and `pulls` endpoints, spelled
-endpoint first, per named repository, and denies on Claude Code, for every repository, the merge and
-review endpoints and any issues or pulls call carrying `DELETE`: merging stays the owner's. Kiro renders
+endpoint first, per named repository, and denies on Claude Code, for every repository, ~~the merge and
+review endpoints~~ the review endpoint and any issues or pulls call carrying `DELETE`. ~~merging stays the
+owner's.~~ *(Struck 2026-12-19, ADR-0070's ratified amendment, mhw#699: the merge endpoint is allowed, so
+`quality-assurance` merges through it from a cloud session.)* Kiro renders
 a narrower allow (CLI 2.x only; V3 none), and Codex none.
 
 **One measurement that could make the route unnecessary is still NOT taken, and one obstacle to taking
@@ -1208,7 +1270,7 @@ enforcement and abstains on the biggest diffs is the shape this loop exists to c
   fetch — zero new network calls and no classification, because the gate reads the diff anyway.
 - **The observation** was the plugin's `zombie-loop-detect.sh`, a `Stop` hook that reported a PR
   carrying harness markers of which **none** names the current head. It does not run in this method (#61); the same
-  observation is now `agents-configuration`'s end-of-turn check 6, run by the session. It needs no
+  observation is now `workflow`'s end-of-turn check 6, run by the session. It needs no
   classification: it applies only when a marker is PRESENT and stale. **It is detection after the
   act**, and it cannot bound a merge.
 
@@ -1306,7 +1368,7 @@ revote:**
 |---|---|
 | `product` | `product-lead` · `tech-lead` · `developer` · `quality-assurance` |
 | `content` | `product-lead` · `quality-assurance`, and where the project carries a content lane its `content-writer` · `content-reviewer` |
-| `loop` | `agents-lead` · `quality-assurance` |
+| `loop` | `harness-engineer` · `quality-assurance` |
 
 **`scrum-master` is EXCLUDED from every row, and the exclusion is a decision rather than an oversight
 (#375).** It is the one profile in the roster that appears in none of the three sets, so the absence
@@ -1318,12 +1380,19 @@ most. ~~It has no tool to apply a label with either, so this is what the design 
 *(struck 2026-12-05, #437: it holds a shell limited to reads now; applying a label is outside that list,
 held natively on Kiro and by instruction on Claude Code)*, so this is a rule written down where a reader looks for it.
 
+**Since #699 `scrum-master` no longer ranks (PRD revision 5, decision 20): `product-lead` selects the next
+item, and it stays an estimator on `product` and `content`.** The grading-its-own-ruler objection above
+therefore now applies to `product-lead`, and it is accepted rather than designed away: the owner chose
+the product owner as the selector, and on `product` its estimate is one of four isolated voices whose
+median is recorded, so it moves the answer least where it also ranks most. `scrum-master` stays out of
+every row: it ranks nothing now, and it was never an estimator.
+
 **Isolation costs nothing extra here and is not a new ceremony** — a subagent cannot see another's
 output, so independence is a property of dispatch rather than a discipline anyone must keep. It is the
 same property the two leads' parallel intake already relies on.
 
 **The author-estimates-his-own-work conflict is resolved without an exception, and that is why the `loop`
-row has two names rather than one.** `agents-lead` authors `loop` items *and* estimates them — but never
+row has two names rather than one.** `harness-engineer` authors `loop` items *and* estimates them — but never
 alone: `quality-assurance` is the second voice, and it is the only persona in the roster whose whole
 discipline is a fresh context. **That does not remove the bias; it exposes it in a median of two**, which
 is the honest claim rather than the comfortable one.
@@ -1479,7 +1548,7 @@ carried over), not a gate.
   (#378) — PLANNING IS BUILT, and this sentence is struck IN THE PRELOAD because that is where it did
   its damage.** `skills/sprint-planning/SKILL.md` is a rite the owner invokes by name: it assembles the
   eligible unmilestoned work in both repositories plus the previous iteration's retrospective
-  proposals, has a ~~tool-less~~ read-only profile rank it (#437: `scrum-master` reads the pool itself), ~~presents each item alone for his ruling~~ **composes the
+  proposals, has a ~~tool-less~~ read-only profile rank it (#437: ~~`scrum-master`~~ `product-lead` since #699 reads the pool itself), ~~presents each item alone for his ruling~~ **composes the
   iteration from that ranking and puts the WHOLE composition to him as ONE activation he confirms or
   changes (struck 2026-09-02, #393 — the walked form stopped at item 1 of 15 on the rite's first real
   run)**, and **produces the iteration object** — his wording, *«o rito deveria sim criar a iteracao como produto ao final
@@ -1629,6 +1698,9 @@ necessaria escalonamento hitl»*, *«voce deveria levar sempre opcoes de decisao
 
 ### Who composes the options — the leads, NAMED by `scrum-master`, dispatched by the orchestrator
 
+*(Unchanged by #699: naming the leads an escalation needs is process — an impediment and who removes
+it — so it stays `scrum-master`'s; only choosing the next item moved to `product-lead`.)*
+
 **The reduction to at most four options is the loop's work, and on a scope escalation it may need both
 leads first.** The owner's words: *«para isso o scrum master pode precisar envolver antes o product
 lead e o technical lead»*.
@@ -1639,7 +1711,7 @@ and what it drags in. **Neither alone can compose an honest option set for a tra
 
 **`scrum-master` NAMES the leads a decision needs; it cannot dispatch them.** ~~It holds `tools: []` — no
 dispatch, no `Bash`, no label —~~ It holds no dispatch, and its `Bash` is limited to reads
-(#437, ADR-0052: natively on Kiro, by instruction on Claude Code, on Codex it does not query (read-only sandbox)) — so the naming lands in its selection record and **the orchestrator
+(#437, ADR-0052: natively on Kiro, by instruction on Claude Code, on Codex it does not query (read-only sandbox)) — so the naming lands in its ~~selection record~~ process record (#699) and **the orchestrator
 dispatches**. Read any wording that sounds like it consults them as the naming, never the act.
 
 **Bounded, or this is the product ceremony returning through a side door.** They are consulted **to
@@ -1937,7 +2009,7 @@ unbuilt** — #313 shipped `docs/blueprint-registry.md` and closed with `/bluepr
 truth-fix against a ratified ask for a detector nobody built. Each was found because the owner asked.
 
 **So the promise is written into the Issue body as a field, at column 0**, and the field name is a
-parsing contract read literally by `agents-configuration`'s end-of-turn check 8 (formerly the
+parsing contract read literally by `workflow`'s end-of-turn check 8 (formerly the
 plugin's `closure-artifact-guard.sh`):
 
 ```
@@ -2052,7 +2124,7 @@ action before ending the turn, or say plainly that there is none.
    count bounds development. One issue, one git worktree, any number at once; remove a slice's
    worktree after its merge.** **Development parallelises;
    THE REVIEW GATE DOES NOT** — at most one merge request is in review at a time ~~, whatever `wip` says~~
-   (owner ruling 1, stated in *The loop-mode contract* of the `orchestration` skill, which the
+   (owner ruling 1, stated in *The loop-mode contract* of the `workflow` skill, which the
    orchestrator loads before it dispatches; until #176 a root-brief block carried it). **Isolation is a `git worktree` per slice**, which is what ruling 4
    re-permits. **Nothing enforces any of it**: `wip-guard.sh` is deleted and `gh pr create` is
    allowlisted in both settings layers, so nothing observes how many slices are open, and nothing
@@ -2087,15 +2159,15 @@ action before ending the turn, or say plainly that there is none.
 
 ## The merge is the go/no-go — who decides which class
 
-**The canonical contract is the `merge-authority` skill (#195).** This section is an operational copy of it, kept in the universal preload so every persona reads it. The block below is generated from that contract, and a method test holds it equal. A project brief may add boundary triggers; it may not change the executor, the verdicts or the holds. Where a project brief tries to, the contract wins: the conflict is a finding to name, never a hold the contract does not define. The holds the contract defines bind, the release candidate of a declared integration branch included.
+**The canonical contract is the `scm` skill (#195).** This section is an operational copy of it, kept in the universal preload so every persona reads it. The block below is generated from that contract, and a method test holds it equal. A project brief may add boundary triggers; it may not change the executor, the verdicts or the holds. Where a project brief tries to, the contract wins: the conflict is a finding to name, never a hold the contract does not define. The holds the contract defines bind, the release candidate of a declared integration branch included.
 
-<!-- merge-authority:projection v3: generated from the merge-authority skill; do not edit by hand -->
-- `trunk-single-env`: `quality-assurance` merges what it clears; safe class -> `APPROVE-AND-MERGE`; boundary class -> `APPROVE-AND-MERGE`; 4 holds -> `APPROVE-PENDING-HUMAN` until the owner's own comment authorizes the merge and a verdict at the same head cites its URL, then `quality-assurance` merges: (1) an expansion of the gate's own authority; (2) a harness diff with no `agents-lead` verdict marker at the head being merged; (3) anything in `iac/`; (4) an explicit lens `ESCALATE`, or a `BLOCKING` truth finding from `product-lead`. Cleared but not executable -> `APPROVE-EXECUTOR-BLOCKED`; unmet Definition of Done -> `REQUEST-CHANGES`. With a declared integration branch, slices merge into it under this rule, and this hold is added: the release candidate (the promotion pull request from the declared integration branch to the trunk) -> `APPROVE-PENDING-HUMAN`, discharged the same way, then `quality-assurance` merges.
-- `gitflow-multi-env`: `quality-assurance` merges what it clears; safe class -> `APPROVE-AND-MERGE`; boundary class -> `APPROVE-PENDING-HUMAN`; 5 holds -> `APPROVE-PENDING-HUMAN` until the owner's own comment authorizes the merge and a verdict at the same head cites its URL, then `quality-assurance` merges: (1) an expansion of the gate's own authority; (2) a harness diff with no `agents-lead` verdict marker at the head being merged; (3) anything in `iac/`; (4) an explicit lens `ESCALATE`, or a `BLOCKING` truth finding from `product-lead`; (5) the boundary class itself. Cleared but not executable -> `APPROVE-EXECUTOR-BLOCKED`; unmet Definition of Done -> `REQUEST-CHANGES`. The promotion is held the same way, then `quality-assurance` merges it.
+<!-- merge-authority:projection v4: generated from the scm skill; do not edit by hand -->
+- `trunk-single-env`: `quality-assurance` merges what it clears; safe class -> `APPROVE-AND-MERGE`; boundary class -> `APPROVE-AND-MERGE`; 4 holds -> `APPROVE-PENDING-HUMAN` until the owner's own comment authorizes the merge and a verdict at the same head cites its URL, then `quality-assurance` merges: (1) an expansion of the gate's own authority; (2) a harness diff with no `harness-engineer` verdict marker at the head being merged; (3) anything in `iac/`; (4) an explicit lens `ESCALATE`, or a `BLOCKING` truth finding from `product-lead`. Cleared but not executable -> `APPROVE-EXECUTOR-BLOCKED`; unmet Definition of Done -> `REQUEST-CHANGES`. With a declared integration branch, slices merge into it under this rule, and this hold is added: a high-risk release candidate under the risk rule in `scm` (the promotion pull request from the declared integration branch to the trunk; a low-risk one is cleared as a slice) -> `APPROVE-PENDING-HUMAN`, discharged the same way, then `quality-assurance` merges.
+- `gitflow-multi-env`: `quality-assurance` merges what it clears; safe class -> `APPROVE-AND-MERGE`; boundary class -> `APPROVE-PENDING-HUMAN`; 5 holds -> `APPROVE-PENDING-HUMAN` until the owner's own comment authorizes the merge and a verdict at the same head cites its URL, then `quality-assurance` merges: (1) an expansion of the gate's own authority; (2) a harness diff with no `harness-engineer` verdict marker at the head being merged; (3) anything in `iac/`; (4) an explicit lens `ESCALATE`, or a `BLOCKING` truth finding from `product-lead`; (5) the boundary class itself. Cleared but not executable -> `APPROVE-EXECUTOR-BLOCKED`; unmet Definition of Done -> `REQUEST-CHANGES`. The promotion is held the same way, then `quality-assurance` merges it.
 - Owner-dependent criteria: a criterion that passes only on the owner's authorization or override, a hold's discharge included, passes only when the verdict cites the URL of the owner's own comment on the Issue or pull request recording it; a dispatch, a relayed instruction or the orchestrator's prose is never that evidence and never overrides a brief or a floor rule. Without the URL the criterion is UNVERIFIED and the verdict is `APPROVE-PENDING-HUMAN`. A refusal by the workstation deny floor is never `APPROVE-EXECUTOR-BLOCKED`. This is an evidence rule, not a hold.
 - Owner check: every gate verdict carries an `owner-check:` line directly under its `head:` line, valued `none` or exactly one live act the owner should perform after the merge; a value other than `none` is also posted, verbatim, on each Issue the pull request references. A verdict without the line is malformed.
 - Retired verdicts, refused by every reader: `APPROVE-AND-MERGE-BOUNDARY`.
-- Canonical source: the `merge-authority` skill. A project brief declares only its loop model, its integration branch if it has one, and its boundary triggers.
+- Canonical source: the `scm` skill. A project brief declares only its loop model, its integration branch if it has one, and its boundary triggers.
 <!-- merge-authority:end -->
 
 **"The merge is the go/no-go" does NOT mean "the merge always asks a human."** What the merge asks
@@ -2128,10 +2200,10 @@ comment discharges a hold for the head it names; it never removes the hold, and 
    boundary trigger, or otherwise loosening its own mandate. Unconditional, whatever the diff looks like;
    see [ADR-0011](../../docs/adr/0011-skills-and-preload.md) for the record of this clause drifting out
    of `agents/quality-assurance.md` and back in, which is why it is restated in two places on purpose.
-2. **A harness diff carrying no `agents-lead` verdict marker ON THE PR** ([ADR-0002](../../docs/adr/0002-roster-and-dev-loop.md),
+2. **A harness diff carrying no `harness-engineer` verdict marker ON THE PR** ([ADR-0002](../../docs/adr/0002-roster-and-dev-loop.md),
    record 0015's Corollary 2). It is a *missing reviewer*, not a class. **The surface is part of the
    hold, not context** (#336, owner's ruling): the marker literal is a PR-only string, and a comment on
-   the Issue — where `agents-lead`'s **intake** stress test lands, deliberately without the marker
+   the Issue — where `harness-engineer`'s **intake** stress test lands, deliberately without the marker
    envelope — satisfies nothing here. Until 2026-08-28 the producing brief said the opposite about the
    case it called common, and a gate with two places to look and no rule saying which fails
    unattributably in either direction.
@@ -2219,7 +2291,7 @@ recorded on the Issue: *«o wip nao sei pq continua em pé. ja alinhamos paralel
 one issue, one git worktree, any number at once; the review gate stays serial; ~~rebase onto the
 current trunk before the gate~~ merge the current trunk in, keep both sides and re-run every gate
 before review (#438); remove a slice's worktree after its merge** (*The loop-mode contract*
-in the `orchestration` skill, rules 5 to 7). The mode record no longer carries the count. The count
+in the `workflow` skill, rules 5 to 7). The mode record no longer carries the count. The count
 had already drifted — one repository's record said `1` while two said `2` — and on 2026-10-19 a
 session held back a slice on the stale value (both as #216's body reports them), which is what a number nobody enforces costs. **Everything
 below is kept because it is the record of how the rule got there and what it was protecting**, and two
@@ -2430,6 +2502,290 @@ tree is protected by **one issue, one worktree** — a slice never shares a chec
 time, ~~rebased onto the current trunk~~ with the current trunk merged in, both sides kept and every
 gate re-run on the merged head (#438). Both are instructions; nothing enforces either.
 
+## Orchestration: the review route, the loop-mode contract, how to ask
+
+*(The `orchestration` skill until #698; its sections follow at this level.)*
+
+This skill is the **only canonical home** of three rules. Each project's root brief used to carry
+them, and the method's files pointed at those blocks. The owner moved them into the method (#176:
+*"Mover pro mhw"*). A project can now delete its copy without leaving a method file pointing at
+nothing.
+
+**Who reads this, and how.** The main session that talks to the owner (the orchestrator) is the
+actor that selects a review chain, reads a loop mode and asks the owner. A skill body does not reach a
+main session on its own: on every agent harness this method installs to, the main session sees the
+skill's name and description and loads the body when it chooses to. **So load this skill before you
+route a review, before the first pool query of a drain or rite, and before you put anything to the
+owner.** The profiles that need it at dispatch preload it. A project's root brief may name this skill
+in one line. It must not restate these rules: one rule in two wordings is how the operative copy ends
+up in the surface nobody reads.
+
+## Review is routed by type
+
+The routing labels type an item by what it changes. Each type gets this chain:
+
+| type | review chain |
+| --- | --- |
+| `loop` | one `harness-engineer` lens pass, plus the gate |
+| `product` | the leads' lenses as the change warrants, plus the gate |
+| `content` | where the project carries a content lane: its `content-writer` drafts, its `content-reviewer` repairs the draft in place (two rounds at most), plus the gate |
+
+**The content lane is project-level (mhw#577).** `content-writer`, `content-reviewer`, `published-voice`,
+`content-publishing`, `positioning-sync` and `funnel-review` are not shipped by the method. A project that
+carries the lane renders them from its own `.mhw/method/` with `mhw install --project=<dir>`. **A project
+carries the content lane when its own `.mhw/method/` carries these files**; a user-level copy still `HELD`
+from an older install does not count. Where the project carries no content lane, none of them exists: do
+not dispatch or load one, and say so.
+
+- **The gate runs on every merge request, under both of its lenses.** Routing never narrows a gate
+  criterion, never removes a hold and never changes a verdict literal.
+- **The reader-facing copy criterion fires whatever the type.**
+- **A lens the row does not name needs its reason in the dispatch.**
+- **A lens's stop condition bounds one pass. Routing bounds how many passes run. No rule keys on a
+  round count.**
+- **Intake closes the description:** `loop` by `harness-engineer` alone, `content` by `product-lead` alone,
+  `product` by `product-lead` and `tech-lead` together. Who applies `ready`, and what records each
+  transition, is the state table in `workflow`. This list does not restate that table.
+
+### Before the gate: the head the builder reported is the head under review (#439)
+
+**Do not dispatch `quality-assurance` until the builder's reported head is the pull request's current
+head.** Run this first, before the reader-facing phase below, so no copy artifact is posted at a head that moves. A builder's report of done names the full forty-character head its work is on, and declares that no
+background process it started is still running (the `developer` brief requires both, and so does the `content-writer` brief where the project carries a content lane).
+
+1. **Read the pull request's current head** with `gh pr view <n> --json headRefOid` (or the REST
+   `pulls/<n>` route where GraphQL is unavailable) and compare it with the head in the report.
+2. **They differ, or the report names no head: do not dispatch the gate.** Ask the builder what moved,
+   or read the commits between the two heads, and start the pre-gate phase again at the current head.
+3. **The report does not declare that nothing it started is still running: do not dispatch the gate.**
+   A process left running can push again after the verdict, and the review was then spent on a head
+   that no longer exists.
+
+**What holds this, at its real level: an instruction.** Nothing checks the report or the comparison.
+The SHA-pinned verdict and merge are unchanged, and they stay the backstop: a moved head still makes
+the merge refuse; this step only stops a review round being spent on it.
+
+### Before the gate: the reader-facing lens leaves its artifact (#197)
+
+**The pre-gate phase is incomplete until the copy artifact the diff requires is on the pull request.
+Do not dispatch `quality-assurance` before it is.**
+
+1. **Read the actual diff at its full current head.** Take `headRefOid` and `baseRefName` from
+   `gh pr view <n> --json headRefOid,baseRefName`, then read `git diff --no-renames
+   origin/<base>...<head>`. The Issue type, the `reader-facing` label, a path list and a file
+   extension are signals only. None of them is the definition, and none of them settles the question.
+2. **The trigger: the diff changes words or images a reader sees, human or machine.** That includes
+   crawler-facing text, generated output and output visible only in a preview. **When you cannot tell,
+   it is reader-facing.**
+3. **On a non-`content` diff that triggers, dispatch `product-lead` as the copy lens, whatever the
+   type, `loop` included.** Where the consuming project's root brief carries a market rule for it
+   (mhw#578), name that brief's path and section in the dispatch; its own brief tells it to read the
+   rule, and whether a dispatched subagent receives a project's root brief on its own was observed once
+   on Claude Code 2.1.337 in a session rooted in the repository; not measured for other session roots,
+   on Codex or on Kiro. It posts nothing. **You relay its returned verdict verbatim into one pull request comment, before you
+   dispatch the gate.** That comment is the canonical copy artifact; the
+   gate verifies and references it and does not post a second copy.
+4. **On a `content` diff, no copy verdict is owed.** The artifact is `docs/content-review/<slug>.md` at
+   the reviewed head, with its round section and terminal literal (the `content` row above).
+5. **The artifact's shape.** The comment opens with the envelope at column 0 and carries, in order, the
+   full forty-character head it attests, exactly one lens verdict, and the lens's complete text with
+   its two labelled classes, each with its findings or `none`. **Only the envelope's line-3 `verdict:` is
+   the literal**; a `verdict:` line inside the lens's own text is part of the quote. Ask the lens for its
+   brief's enum, `APPROVE`, `ADJUST` or `ESCALATE`, and copy it there. **When two `copy-verdict`
+   comments name the same head, the newest wins.**
+
+   ```
+   <!-- copy-verdict: product-lead -->
+   head: <the full 40-character head this artifact attests (on a carry-forward, the new head)>
+   verdict: <exactly one of APPROVE, ADJUST, ESCALATE>
+   carried-from: <only on a carry-forward: the prior head, then the comparison evidence>
+
+   <the lens's verdict, verbatim and complete: BLOCKING (…or none), then ADVISORY (…or none)>
+   <!-- /copy-verdict -->
+   ```
+
+6. **What is not an artifact.** A verdict without both labelled classes, without exactly one verdict
+   literal, shortened, summarised, re-classified or carrying private-source content. **A verdict that
+   cannot safely be posted does not complete the phase: re-dispatch the lens for a public-safe verdict;
+   never paraphrase it in transit.** A long verdict is posted whole: a `<details>` fold is
+   presentation, and past the forge's comment limit a second comment under the same envelope says it
+   is part 2 of 2. **If the comment cannot be posted, the phase is incomplete and the gate waits.**
+7. **A moved head needs a new artifact at the new head.** Carry forward only when you prove the
+   reader-facing projection byte-identical: `git diff --quiet <prior-head> <head> -- <reader-facing
+   paths>` exits 0, where `<reader-facing paths>` is the union of the reader-facing paths in both
+   heads' diffs, so a reader-facing file first touched at the new head cannot escape the check.
+   (`git patch-id --stable` does not prove it: it ignores whitespace.) Post a fresh
+   artifact for the new head whose `carried-from:` line names the prior head, that command and its exit
+   status. Otherwise the lens runs again.
+8. **After the gate returns, the round is complete only when the pull request carries a
+   `gatekeeper-verdict` comment whose `head:` line names the current full head.** Returned text alone
+   completes nothing. Never post the gate's verdict yourself; re-dispatch it or report the failure.
+
+**What holds this, at its real level: an instruction.** No available layer can intercept an agent
+dispatch. The pull request comment makes compliance observable, and the gate's refusal of criterion 10
+on a missing, stale, incomplete or unsafe artifact is the merge backstop. **The open scenario, stated
+rather than hidden:** a relay by the orchestrator has failed before. The gate's brief records it
+forgotten five times in one session, which is why the relay moved into the gate. This rule moves it
+back to the orchestrator and earlier; a forgotten relay now costs one gate round, not, as before
+2026-08-04, a silently unverified criterion.
+
+## The loop-mode contract
+
+The **record** of which mode is in force is `docs/loop-mode.md` in each repository. It carries the
+value, the closed enum, the start date ~~, the work-in-progress bound `wip:`~~ and both pool predicates
+in full. *(Struck 2026-10-19, #216: the record carries no development count any more; see rule 5.)* **This section is the contract**: what a mode may vary and what it may never touch. Where a
+record and this contract disagree, this contract wins and the disagreement is a finding.
+
+1. **A mode names a known agile method and fixes only what the iteration container means and which
+   rites run at its edges.**
+   - `scrum`: the milestone is a commitment. It is a limb of the pool predicate, and exhausting it
+     ends the iteration and hands off to review, retrospective and planning. Items are ranked at
+     planning.
+   - `kanban`: the same milestone is a period label that bounds nothing. No rite runs at a boundary,
+     and work is taken in arrival order with `loop` first.
+   - The milestone exists in both modes. Nothing enters a running iteration automatically; composing
+     one is the owner's act.
+2. **A mode selects a pool predicate and a rite set, never a permission rule.** It may not touch the
+   permission floor, the gate and its lenses, head-scoped verdicts, only-the-owner-opens-work, the
+   readiness bar (`sp:N` in both modes), the routing labels or the container's existence. `content`
+   has no second mode.
+3. **A rite trigger keys on elapsed time, never on an empty pool.**
+4. **A mechanism that needs the mode is reviewed before it is written.**
+5. **Development parallelises; review does not.** **One issue, one git worktree; no count bounds
+   development.** Any number of eligible issues may be in development at once, each on its own branch
+   in its own worktree. At most one merge request is in review at a time ~~, whatever `wip:` says~~.
+   The next goes to the gate only after the previous one merged or was sent back. *(Struck 2026-10-19,
+   #216, the owner's decision: the numeric work-in-progress ceiling is retired; the serial gate is
+   not.)*
+6. ~~**Rebase onto the current trunk before the gate.**~~ **The later merge request merges its base,
+   keeps both sides and re-runs every gate before review.** Ask *has the trunk moved since the head I
+   attested?*, not only *does a named branch overlap?*. Shared files do not bar parallel development:
+   when a sibling slice merged first, the later branch merges the current trunk into itself with a real
+   merge commit, resolves each conflict by keeping the intent of both sides, regenerates generated
+   files from their sources rather than hand-merging them, and re-runs the tests and CI checks on the
+   merged head; then the review gate reviews that head. The re-run is what catches a semantic coupling
+   that no textual conflict shows. The author resolves conflicts at merge-request time. **A conflict
+   whose two intents cannot both survive is not merged: it is a trade, raised under the escalation
+   standard** (*How to ask the owner* below). *(Amended 2026-12-06, #438: a merge, not a rebase,
+   because a rebased branch needs a force-push and it rewrites the commits a reviewer read; the owner
+   chose maximal parallelism, PRD section 3.2.)*
+7. **The sequence inside an iteration is the machine's.** ~~`scrum-master`~~ `product-lead` (#699) proposes, the orchestrator
+   opens a worktree per slice and dispatches, and there is no per-item approval. Remove a slice's
+   worktree after its merge.
+8. **~~`scrum-master`~~ `product-lead` reads the pool from the tracker itself; you do not assemble it** (#437,
+   ADR-0052; the selection moved to `product-lead` at #699, PRD revision 5, decision 20, with the same
+   read-only list). Dispatch it with the repositories to read (those `loop-mode-repos` names), the mode
+   record's path, the iteration title, the order of record (the milestone description, which its
+   shell-allowlist cannot read) and the question, never with a hand-made list of Issues: an item left
+   out of such a list disappears from the selection without anyone noticing. **The Codex exception:**
+   ~~there it runs in a read-only sandbox with no network and cannot query~~ *(#699: `product-lead`
+   holds `Write`, so on Codex it keeps no read-only sandbox, and whether its sandbox reaches the network
+   there is not measured)*; where its reads fail, run the reads of its
+   `shell-allowlist` yourself, exactly as its brief spells them (`--limit 200`, `--json`, every
+   repository named), and hand it their raw output unedited. `scrum-master`, which keeps the read-only
+   sandbox there, is handed its reads the same way. Its shell is narrowed natively only on
+   Kiro; on Claude Code the list is an instruction, so a selection record that reports a write it made
+   is a finding.
+
+**Read the mode from the record before any pool query, and never infer it from a result.** An empty
+active milestone ends an iteration in one mode and means nothing in the other, and the two outputs
+are byte-identical.
+
+## How to ask the owner
+
+**Rule 1 governs every ask directed to the owner: decisions and actions, inside or outside work in
+flight.** A design conversation or an ad-hoc request is not thereby an escalation. Rules 2 to 5 govern
+form only where their act applies. An interview stays distinct: it elicits without options.
+
+1. **One owner ask per activation or message.** Two asks are a list, and he rebuilds context twice.
+   Ask or order the first. Keep every remaining ask until after he answers, then carry the next to its
+   own activation. Never move the remainder into a prose or numbered list: where a surface shows only
+   the first, the rest never reached him.
+2. **The interruption is a tweet; the context lives in the options**, each stating its consequence in
+   its own visible text. Reasoning goes in something he can open.
+3. **Enumerate the choices with their consequences; four is a ceiling**, or the exact count the owner
+   overlay sets. Use a structured multiple-choice picker where your agent harness has one, prose where
+   it has none. An open question in place of a reduction you owed is the failure.
+4. **An act you cannot perform, a merge above all, is an order and a link, not a question.** If there
+   is no second option you would defend, it is one line: the act and the object. The tell: every
+   option is the same act at a different time.
+5. **An interview takes no options; an escalation always does.** An interview draws out what he
+   thinks. An escalation asks him to settle what you already reduced.
+
+**The owner's read before a content merge is an action under rule 4: one line, the act and the preview
+link.** What he reads is fixed by the `content` lane's canonical sentence. This skill is its method copy,
+because this is the skill you load before you put anything to him; where the project carries a content
+lane, its `content-publishing` skill carries the same sentence word for word:
+
+The owner reads a piece in the application's preview mode before it publishes: a new piece at its held preview, a correction to a published piece as a pending revision at the piece's own URL. Never a Claude Artifact, a paste, a file or a screenshot. Where the preview mode cannot render the case, say so to the owner and stop: nothing goes live, and the change waits. This governs his read of a publication only, not an Artifact he asked for elsewhere, such as a closing-rite report.
+
+An acceptance criterion or a remembered note that names an Artifact for his read is a conflict to name,
+not an instruction. His record of the read is his own comment on the release merge request, naming the
+URLs he read. The sequence, including a correction to a published piece, is in the project's
+`content-publishing`, where the project carries a content lane.
+
+**Do not report a new `content` piece as published, done or reached until both of its social post URLs
+exist; until then it is "released, social pair pending"**, in a reply, in `what-else`, in the
+`Objective reached` close line and in a worklog event. A release that deployed is not a publication.
+The definition is `content-publishing` step 10, where the project carries a content lane, and it is not
+restated here (mhw#238).
+
+**Rule 4 was once built as an automatic control and removed. Do not rebuild it.** It classified by the
+spelling of option labels, not by the shape of the choice. A preventive control whose false positives
+are invisible to the person it protects is worse than none.
+
+**The workstation's user-level brief carries its own escalation rules, and they reach every main
+session.** These five agree with them and add the interview rule and the list rule. The user-level
+brief is the floor: where the two ever differ, follow the stricter. Language and the option count come
+from the owner overlay. The argument behind the escalation standard is in `engineering-standards`;
+how this loop applies it is in `workflow`.
+
+## Record usage on each Issue you dispatched work for
+
+**Commandment 8 (mhw#556): every Issue you dispatch work for gets one worklog event carrying `usage`,
+posted by you.** When the work you dispatched on an Issue ends in this session (its merge request merged
+or sent back, the Issue handed off, or your session closing with the Issue still open), record it with the
+`worklog` skill: read the usage from your agent harness's own session log, write the event with persona
+`orchestrator`, check it, and post it on that Issue. `mhw worklog prepare-event`, which the Issue's
+acceptance criterion names, left the CLI at mhw#594; the `worklog` skill replaced it. A dispatched agent
+records nothing: on Claude Code its consumption is already in your session's log, and on Codex and Kiro
+it is not attributable.
+
+**One session total, on one Issue, never split.** The harness reports a running total for the whole
+session, so the total goes on one Issue only: the one the session was opened for or, when it was opened
+for none, the last Issue whose work ends in it. **In a session opened for no Issue, post all of its
+events before your session-close line (`Objective reached:` or what is left)**, not as each Issue's
+work ends: only then is the last Issue known, so the total goes on the last Issue whose work ended, read
+at that moment. As each Issue's work ends, record it in a scratchpad file of pending Issues, so the list
+survives compaction. A session opened for an Issue keeps the timing above. Every other Issue you
+dispatched work for in the same session gets its event with `usage_provenance: unavailable` and every
+number null, and its `evidence` names the Issue that carries the total. Here `unavailable` means that no
+number is attributable to that Issue. Never divide a total between Issues by guess, and never post the
+same total twice. A surface with no usage source records `unavailable` with every number null.
+
+**A session that ends without that close line posts nothing for any of its Issues**: a terminal closed
+or a process killed leaves no event, and nothing recovers it. Compaction and resume are not an end; the
+session continues and still owes its events.
+
+**Nothing makes you do this.** It is an instruction: no hook, check or gate reads whether an Issue got
+its event, and a missing one shows only as partial usage coverage when the Issue's consumption is summed.
+
+## What holds these rules
+
+**Nothing mechanical. All three sections are instructions**, held by review: no hook, permission rule
+or check reads a route, a mode or the form of a question. A test in the repository that renders this
+method asserts that this skill carries them, that each of the eleven pointer sites the move wrote in
+method files (ten repointed from a root brief, one added) names this skill, and that none keeps the old
+root-brief wording. A pointer written elsewhere, in new wording, is not checked. The same test asserts
+that the owner-read sentence is identical in its two method copies and that no method file matches the
+pattern `ARTIFACT_READ` in that test, which recognises two phrasings of an Artifact for the owner's
+read. Other phrasings pass. It also asserts that the sentence on reporting a `content` piece as
+published is in *How to ask the owner* (mhw#238); `content-publishing`, which carries the definition and
+the order in its steps 9 and 10, left the method with the content lane (mhw#577), so no method test reads
+it. It also pins the clauses of *Before the gate* here, the matching
+clauses in `autonomy`, `quality-assurance` and `product-lead`, and the rendered skill in the Claude
+Code, Codex and Kiro carriers (mhw#197). It pins the clauses of *the head the builder reported* and the matching clause in each builder brief (mhw#439). A second test pins the clauses of *Record usage on each Issue you dispatched work for* and the pointers to it in `worklog` and `autonomy` (mhw#556). It asserts the rules are *written*, never that a session followed them.
+
 ## Using this skill
 
 This file is the loop you are inside. Read it for *why* a rule is shaped the way it is, not only for
@@ -2438,7 +2794,7 @@ enumerate, which is most of them.
 
 See also: `/engineering-standards` (the judgment applied inside all of this — the two tiers, the
 twelve principles, delivery versus hygiene, the human residual), `/definition-of-done` (the Definition
-of Done — the criteria and the seam table), `/quality-gates` (the CI/CD gate tables per loop model and
+of Done — the criteria and the seam table), `/definition-of-done` (the CI/CD gate tables per loop model and
 the merge-class rules), `/scm` (branching, the path to the trunk, the release flow, the
 permission zones), `/ci` (OIDC, the deploy and version workflows), `/provisioning` (infrastructure state
 and the pipeline-only floor), `/definition-of-ready` (the

@@ -327,7 +327,7 @@ test('lock: a failed release after a good write is a NOTE, not a crash (PR #150 
   assert.ok(out.includes("NOTE    could not release Kiro's lock " + h.lock + ' (OSError)'), out);
 });
 
-test('lock: a reclaim before the write refuses and renames nothing (PR #150 agents-lead lens)', () => {
+test('lock: a reclaim before the write refuses and renames nothing (PR #150 harness-engineer lens)', () => {
   const h = fresh();
   ownerFile(h);
   const before = fs.readFileSync(h.path);

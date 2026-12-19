@@ -1,6 +1,6 @@
 ---
 name: "definition-of-ready"
-description: "Set the bar a work item must clear before a builder can pick it up, generically and for THIS loop — what `ready` asserts and which of its criteria anything actually checks. Use when writing acceptance criteria, running intake, sizing a backlog, or diagnosing why in-progress work stalls on undecided scope. Not for what \"done\" means at delivery (see definition-of-done), or the state machine of who acts at each transition (see agents-configuration)."
+description: "Set the bar a work item must clear before a builder can pick it up, generically and for THIS loop — what `ready` asserts and which of its criteria anything actually checks. Use when writing acceptance criteria, running intake, sizing a backlog, or diagnosing why in-progress work stalls on undecided scope. Not for what \"done\" means at delivery (see definition-of-done), or the state machine of who acts at each transition (see workflow)."
 purpose: "set the bar a work item clears before a builder picks it up, so the gate at the other end has something external to itself to measure against"
 ---
 
@@ -17,7 +17,7 @@ purpose: "set the bar a work item clears before a builder picks it up, so the ga
 > the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods spelled before the endpoint (since mhw#593 a user-level rule set, not the floor), `gh repo delete`/`archive`/`rename`, releases and
 > package publishing, `terraform apply`/`destroy`, `sudo`), and **each agent's own tool list**, which is
 > native in Claude Code and Kiro and an instruction in Codex. The session checks that replaced the
-> plugin's reporting hooks are in `agents-configuration`, *Session-start and end-of-turn checks*.
+> plugin's reporting hooks are in `workflow`, *Session-start and end-of-turn checks*.
 
 # Definition of Ready — the bar a work item clears before it is buildable
 
@@ -25,8 +25,8 @@ Apply this concept in any `<project>` — it defines what makes an item **ready 
 independent of which loop, tracker or team runs it, **and since #380 it also carries this loop's own
 concrete bar**, so the name and the ruler are in one place. `/definition-of-done` is the other end of
 the same lifecycle: **ready** is the entry gate to building, **done** is the exit gate out of it.
-~~`/quality-gates`~~ — **struck #380: the DoD moved to `/definition-of-done`; `/quality-gates` is the
-CI/CD half.** Neither substitutes for the other, and a loop that only
+~~the CI/CD-gates skill~~ — **struck #380: the DoD moved to `/definition-of-done`, and since #698 the
+CI/CD half is there too.** Neither substitutes for the other, and a loop that only
 enforces one of them fails at the end it left open — a strong Definition of Done cannot repair a story
 that was ambiguous when the builder started, and a strong Definition of Ready does not verify what was
 actually shipped.
@@ -132,7 +132,7 @@ what it says and the other does not — worse than both being wrong the same way
 
 **What is here and what is deliberately NOT here.** This section is the **bar** — what a description
 must contain before `ready` is honest. The **state machine** — who acts at each transition and what
-artifact records it — stays in `/agents-configuration`, where #329 put the canonical `filed →
+artifact records it — stays in `/workflow`, where #329 put the canonical `filed →
 description closed` rows on a mechanical argument that has not changed: that file is the universal
 preload every persona carries at the moment it acts, and a rule about *who may act* has to be where
 whoever dispatches will read it. *When* an item moves is that file's; *what makes it eligible to* is
@@ -177,7 +177,7 @@ job is separating an instrument from a memory.
 - **Reported AFTER the fact, which is a different thing and must not be read as the first bucket:**
   the `invocable:` declaration. The plugin's `Stop` hook that reported an Issue **already closed** with
   an unmet declaration does not run in this method (#61); the report is now an end-of-turn step you run yourself
-  (`agents-configuration`, check 8). A manual close on an unmet declaration executes silently. **A
+  (`workflow`, check 8). A manual close on an unmet declaration executes silently. **A
   report is evidence for a human, never a bound.**
 - **Checked by an instruction the session follows, not by a hook:** the presence of `sp:N`. The drain's
   preflight *"refuses to enter"* while an item in the active iteration lacks one — and that preflight
@@ -219,7 +219,7 @@ verifies that the personas who were supposed to close the description actually d
 - Moves ambiguity resolution to where it is cheapest — before a branch exists — rather than to wherever
   the builder first trips on it.
 - Makes "is this item buildable" a checkable property instead of a feeling, the same move the `ready`
-  label makes mechanical in this repo's own loop (`/agents-configuration`).
+  label makes mechanical in this repo's own loop (`/workflow`).
 - The checklist scales down honestly: a project with fewer surfaces gets a shorter, still-complete list,
   rather than a universal list with items nobody can satisfy.
 

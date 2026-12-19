@@ -1,8 +1,8 @@
 # ADR-0064: Site analytics are read through a read-only MCP server the Keychain launcher starts
 
-- **Status:** proposed. The credential type is the owner's decision
+- **Status:** ~~proposed~~ accepted with a change (ratified by the owner on 2026-12-19, [«Vai para o site»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870249440)): the credential decision stands, and the read-only server leaves mhw for the consumer project that uses it, as the social server did (#566); its removal here is [#700](https://github.com/tedeuxx/mhw/issues/700). The credential type is the owner's decision
   ([#443, 2026-12-05](https://github.com/tedeuxx/mhw/issues/443#issuecomment-7436052604): *"Service account
-  Viewer"*, translated); the read path below is this record's proposal and waits for his ratification.
+  Viewer"*, translated); the read path below is this record's proposal ~~and waits for his ratification~~.
 - **Deciders:** the owner (the credential type); written by the build lane for #443
 - **Date:** 2026-12-09
 - **Issues:** [#443](https://github.com/tedeuxx/mhw/issues/443); seam with

@@ -1,6 +1,6 @@
 # ADR-0052: `scrum-master` reads the tracker itself, read-only, narrowed where the harness can
 
-- **Status:** proposed
+- **Status:** ~~proposed~~ accepted (ratified by the owner on 2026-12-19, [«Ratifica e estende»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870167513): the read-only grant stands for rites and states; selecting the next item, with the same read-only tracker access, moves to `product-lead` per the PRD's revision 5, decision 20, in [#699](https://github.com/tedeuxx/mhw/issues/699))
 - **Deciders:** the owner: *read-only* for the grant (PRD section 3.1, confirmed at the 2026-11-22
   backlog grooming), and the **middle path** for how it is held, ruled on 2026-12-05 after the
   `agents-lead` lens escalated PR #635
@@ -179,6 +179,17 @@ narrowing whose meaning is documented and which no Kiro build has run, and on Co
 - Bad: on Claude Code, where nothing narrows the shell, `git log --output=<file>` still writes a file;
   the brief forbids it.
 - Bad: the profile's reads leave no trace in the tracker.
+
+## Amendment 2026-12-19: `product-lead` holds the same grant (#699)
+
+The owner ratified this record and extended it ([«Ratifica e estende»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870167513)):
+the read-only grant stands for `scrum-master`'s rites and states, and selecting the next item moves to
+`product-lead` (PRD revision 5, decision 20), with the same read-only tracker access. `product-lead`'s
+source now declares the same `shell-allowlist`, rendered the same way: natively narrowed on Kiro (CLI 2.x
+and V3, documented, not run on a Kiro build), an instruction on Claude Code (the measurement above).
+**One difference, stated rather than hidden:** `product-lead` also holds `Write` (for its two tracked
+report files), so on Codex it keeps no read-only sandbox, and there its list is an instruction too; the
+rendered Codex instructions say so. Written and tested (`test/render/method.test.js`); not installed.
 
 ## Links
 
