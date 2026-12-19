@@ -1,6 +1,6 @@
 # ADR-0050: One runtime, Node, held by a CI check
 
-- **Status:** proposed
+- **Status:** ~~proposed~~ accepted (the owner ratified it on 2026-12-19, [«Manter o resíduo»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7869982957), choosing option C of the lock-in criterion below)
 - **Deciders:** the owner (rulings quoted below); written by agents-lead's lane, S32 of #470 ([#502](https://github.com/tedeuxx/mhw/issues/502))
 - **Date:** 2026-11-22; brought current with `rc/next` on 2026-12-05 (numbered 0045 until then; #591's
   delivery-route record took 0045, 0046 and 0047 are taken, and PRs #618 (#593) and #619 (#129) added 0048
@@ -132,7 +132,8 @@ stop a new `.py`, `.sh` or `.ps1` file from landing. The requirements' own accep
 
 ### The lock-in criterion for the owner-writable node (owner ruling «Aceitar agora, travar no fim»)
 
-This criterion is **open**. Locking it needs a choice only the owner can make, so no option is chosen here.
+~~This criterion is **open**. Locking it needs a choice only the owner can make, so no option is chosen here.~~
+*(2026-12-19: the owner chose **option C, keep the accepted residual** ([«Manter o resíduo»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7869982957)). The criterion is not claimed; `mhw status` and `install-admin` keep naming the owner-writable node. Claude Code cloud is now his main runtime (PRD revision 5, decision 1), where the session runs as root and the admin/user split does not exist, so the residual is the reference Mac's.)*
 
 **Acceptance criterion.** Before this record is accepted, each of these three runs a node, libraries and
 JavaScript that no process running as the owner can replace, or is refused with a visible line:
