@@ -222,8 +222,9 @@ override for now**: leaves the measured weakening in place.
   [#692](https://github.com/tedeuxx/mhw/issues/692)).**~~ **accepted: the owner ratified it on 2026-12-19
   as an in-place amendment ([«Ratifico como emenda»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7869966919)), over moving it into a new record.** It is appended; the text it reverses is struck
   in place above. It changes a carrier of the lock, not the lock. The rule in *Consequences* says a
-  ratified lock changes only through a record the owner explicitly ratifies, so this binds only once he
-  ratifies it; if he wants a separate record, this text moves into one unchanged.
+  ratified lock changes only through a record the owner explicitly ratifies; ~~so this binds only once he
+  ratifies it; if he wants a separate record, this text moves into one unchanged.~~ he ratified this one
+  explicitly, in place, so it binds.
 
 The owner decided on 2026-12-19 (requirements document, revision 5, section 0a, decisions 6, 7, 9, 10,
 23 and 24): *"I don't want to create specialised per-project configuration structures supported by a
@@ -309,5 +310,5 @@ declares them.
 - The coverage floor and the add-only baseline override (2026-11-20, ~~proposed~~ accepted 2026-11-20, [ruling](https://github.com/tedeuxx/mhw/issues/523#issuecomment-7053423698)): Issue #523,
   [ADR-0044](0044-documentation-and-dod-baseline-with-an-add-only-override.md),
   `global/project-policy/project-policy.schema.json`.
-- The carrier moves to native elements (2026-12-19, proposed): Issue #692, implementation #700
+- The carrier moves to native elements (2026-12-19, ~~proposed~~ accepted): Issue #692, implementation #700
   (removal) and #698 (the risk rule in the `scm` skill); requirements document revision 5, section 0a.
