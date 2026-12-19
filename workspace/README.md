@@ -19,8 +19,8 @@ line and never merges.*
   this.~~
 - **The release candidate** is the pull request `rc/next` → `main`. It waits for the owner: no agent
   merges it without his explicit go. His go is his own comment authorizing the merge; once the gate's
-  verdict at the same head cites that comment's URL, `quality-assurance` executes the merge (#133, the
-  `merge-authority` contract). ~~After his merge~~ After that merge, the install and the fresh-session
+  verdict at the same head cites that comment's URL, ~~`quality-assurance` executes the merge~~ *he merges it
+  (2026-12-19, #682)* (#133, the `merge-authority` contract). ~~After his merge~~ After that merge, the install and the fresh-session
   canary are his.
 
 Every merge is a real merge commit, never a squash or a rebase. A blocked or unfinished slice stays
@@ -60,7 +60,7 @@ pending; a pause for questions publishes nothing.
    a PR opened by `local_pass.author`. **That line is the author's claim; nothing verifies where the
    session ran.** The rule is *written* only: the gate reads its installed brief, so it applies after a
    release and an install.
-3. After CI and the review gate, the executor merges by the `merge-pull-request` method skill
+3. After CI and the review gate, ~~the executor~~ *the owner (2026-12-19, #682)* merges by the `merge-pull-request` method skill
    (#591, [ADR-0045](../docs/adr/0045-delivery-route-on-github-rulesets-and-a-skill.md)).
    ~~run `./mhw delivery merge --pr NUMBER` from the slice branch checkout~~ *(struck 2026-11-23:
    `mhw delivery` left the CLI.)* The skill names every condition the removed command checked and says
@@ -205,7 +205,7 @@ docker (`CONTAINER_RUNTIME`).
    `docs-baseline: none — a sync of main's version bump into rc/next; it changes no behaviour`:
    measured on a bump-only diff against this repository's manifest, the `docs-baseline` check fails
    the `workstation` capability without it and passes with it. It touches no harness path, so it needs
-   no lens; it needs the gate's verdict like every slice, and the executor merges it by the
+   no lens; it needs the gate's verdict like every slice, and ~~the executor~~ *the owner (2026-12-19, #682)* merges it by the
    `merge-pull-request` skill. Then the release candidate is up to date.
 1. Open or update the PR `rc/next` → `main` with one semver label. **Before his go, the owner runs the
    model-graded skills eval locally** (D1 on #531,
@@ -223,10 +223,10 @@ docker (`CONTAINER_RUNTIME`).
    answers and grader text and this repository is public (`evals/results/` is gitignored for the default
    location). Its result goes on this PR as a comment: the command with its options, the CLI version, the
    head, and the score per case with the threshold result; no prompts, transcripts or grader text.
-2. On the owner's go, the executor merges by the `merge-pull-request` skill (~~`./mhw delivery merge
+2. On the owner's go, ~~the executor~~ *he (2026-12-19, #682)* merges by the `merge-pull-request` skill (~~`./mhw delivery merge
    --pr NUMBER` from a checkout of `rc/next`~~, struck 2026-11-23, #591). His go is his own comment on
    the PR authorizing the merge; `quality-assurance` then posts a verdict at the same head citing that
-   comment's URL and runs the merge (#133, owner decision 2026-11-01). The `main` ruleset requires
+   comment's URL ~~and runs the merge~~ *and he merges (2026-12-19, #682)* (#133, owner decision 2026-11-01). The `main` ruleset requires
    `review/quality-assurance`, so the merge waits for that re-verdict at the head; **nothing reads the
    citation**, so the go itself stays an instruction. ~~This route does not check either~~ *(struck: the
    removed command read no verdict for `main`; the status now does.)* `review/route` refuses a head

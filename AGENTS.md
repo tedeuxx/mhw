@@ -227,8 +227,8 @@ The source of truth for every layer lives here, versioned; what is installed on 
   verdict approving that exact head and, on harness paths, the `agents-lead` lens CLOSED at that head
   or at an earlier head it carries forward from (the owner's ruling on #474; templates and conditions
   in `workspace/README.md`; the lens's line 3, `the lens is CLOSED`, is this repository's contract, not
-  the plugin's); a PR into `main` from any branch other than `rc/next` is refused. The executor follows
-  the `merge-pull-request` method skill and merges with
+  the plugin's); a PR into `main` from any branch other than `rc/next` is refused. The owner merges,
+  by the `merge-pull-request` method skill, with
   `gh pr merge N --merge --match-head-commit SHA`. The rulesets are *written and tested* against their
   schema, **not applied**: applying them is the owner's act, an `owner-action` Issue. Until then no
   status is required by anything, and the skill's conditions are the whole check. Never announce a
