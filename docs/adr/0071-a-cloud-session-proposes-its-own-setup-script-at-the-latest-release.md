@@ -1,6 +1,7 @@
 # ADR-0071: A cloud session proposes its own setup script at the latest release
 
-- **Status:** proposed
+- **Status:** ~~proposed~~ accepted (the owner ratified it on 2026-12-19,
+  [«ratifiquei a ADR-0071»](https://github.com/tedeuxx/mhw/issues/680#issuecomment-7857466962))
 - **Deciders:** the owner, who set freshness as a directive on 2026-12-17 and scoped it on 2026-12-18
   ([#680](https://github.com/tedeuxx/mhw/issues/680)); written by the session agent for his ratification
 - **Date:** 2026-12-18
