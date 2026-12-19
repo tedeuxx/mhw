@@ -96,12 +96,13 @@ Each is raised one at a time, when a slice reaches it.
    reported residual. The record carries the criterion and the three options open; nothing is chosen.
    Ratifying it also ratifies declaring `test/helpers/pty-run.py` (a CPython test-only pty driver) in the
    `runtime-guard` allowance.
-14. **Ratify [ADR-0052](0052-scrum-master-reads-the-tracker-read-only.md)**
+14. ~~**Ratify [ADR-0052](0052-scrum-master-reads-the-tracker-read-only.md)**~~
    ([#437](https://github.com/tedeuxx/mhw/issues/437)): `scrum-master` holds `Read, Grep, Glob, Bash`
    with a `shell-allowlist` of reads. The grant (*read-only*) and the middle path (Kiro narrowed
    natively, Codex sandboxed and handed the pool, Claude Code by instruction) are his rulings
    ([middle path](https://github.com/tedeuxx/mhw/issues/437#issuecomment-7445285588)); the `shell-allowlist` field, the measured Claude Code result and the
    rejected options are the agents', for his ratification.
+   *Ratified on 2026-12-19 ([«Ratifica e estende»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870167513)).*
 15. **Ratify [ADR-0053](0053-install-records-every-write-in-a-journal.md)**
    ([#550](https://github.com/tedeuxx/mhw/issues/550)): `mhw install` records every file write of the install
    steps in a journal (paths and digests only, in the XDG state directory) and `mhw status` names a run that stopped part-way.
@@ -180,7 +181,7 @@ Each is raised one at a time, when a slice reaches it.
 | [0049](0049-editorial-harness-ongoing-book-and-visual-pair.md) | The editorial harness writes the site as an ongoing book, signed `THIS IS WHAT I THOUGHT`, with a cover and a reflective footer on every article | accepted |
 | [0050](0050-one-node-runtime.md) | One runtime, Node, held by a CI check | proposed |
 | [0051](0051-install-detects-the-machine-it-runs-on.md) | `mhw install` detects the machine it runs on: the harnesses present, root, and a Claude Code cloud VM | accepted |
-| [0052](0052-scrum-master-reads-the-tracker-read-only.md) | `scrum-master` reads the tracker itself, read-only, narrowed where the harness can | proposed |
+| [0052](0052-scrum-master-reads-the-tracker-read-only.md) | `scrum-master` reads the tracker itself, read-only, narrowed where the harness can | accepted |
 | [0053](0053-install-records-every-write-in-a-journal.md) | `mhw install` records every write in a journal, and `mhw status` names a run that stopped part-way | proposed |
 | [0054](0054-the-method-removes-local-git-paths-proven-merged.md) | The method removes local git paths proven merged, never forced, under the owner's confirmation | proposed |
 | [0055](0055-windows-through-wsl-or-git-bash.md) | Windows means WSL or Git Bash; the native Windows installer is removed | proposed |
