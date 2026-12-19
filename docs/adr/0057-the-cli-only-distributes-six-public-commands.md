@@ -1,6 +1,6 @@
 # ADR-0057: The mhw CLI only distributes: six public commands and two documented internals
 
-- **Status:** proposed, for the owner's ratification (the decisions are his: the CLI native baseline
+- **Status:** ~~proposed, for the owner's ratification~~ accepted (ratified by the owner on 2026-12-19, [«sim, ratifico a ADR-0057»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870213874); the decisions are his: the CLI native baseline
   interview of 2026-11-23 and his two rulings on [#596](https://github.com/tedeuxx/mhw/issues/596) of
   2026-12-08, each recorded on the Issue by the orchestrator from his answer to a decision picker in
   session; this record states how they are carried, what was rejected and what it costs)
