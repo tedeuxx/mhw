@@ -1,8 +1,9 @@
 # ADR-0058: `chrome-devtools` is the one browser tool, in Claude Code, Codex and Kiro
 
-- **Status:** proposed. The decision is the owner's
-  ([#626, 2026-12-05](https://github.com/tedeuxx/mhw/issues/626#issuecomment-7436161827)); this record of
-  it waits for his ratification.
+- **Status:** ~~proposed~~ accepted. The decision is the owner's
+  ([#626, 2026-12-05](https://github.com/tedeuxx/mhw/issues/626#issuecomment-7436161827)); ~~this record of
+  it waits for his ratification~~ he ratified this record with its 2026-12-19 amendment on 2026-12-19
+  ([«sim, ratifico a ADR-0058 com a emenda»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870128941)).
 - **Deciders:** the owner, answering the intake question on #626 with *"Só chrome-devtools"* ("Only
   chrome-devtools"), under the rule he ratified on
   [#625](https://github.com/tedeuxx/mhw/issues/625#issuecomment-7436147965) the same day; written by the
