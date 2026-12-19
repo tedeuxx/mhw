@@ -1,6 +1,6 @@
 # ADR-0048: The baseline renders the `gh api` rules; the floor's write-method denies and `mhw milestone` leave
 
-- **Status:** proposed (the floor change is the owner's decision of 2026-11-23; the rule set below is
+- **Status:** ~~proposed~~ accepted (ratified by the owner on 2026-12-19, [«sim, ratifico a ADR-0048»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870142931); the floor change is the owner's decision of 2026-11-23; the rule set below is
   the agents' rendering of it, for his ratification)
 - **Date:** 2026-11-24
 - **Deciders:** the owner (written by agents-lead)

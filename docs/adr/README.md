@@ -77,13 +77,14 @@ Each is raised one at a time, when a slice reaches it.
    *Its 2026-11-24 amendment ([#590](https://github.com/tedeuxx/mhw/issues/590)), the paste wrapper removed on
    his ruling «Só hook no envio», is proposed: how install takes out the old shell block (backup names,
    `--check` as STALE) is the agents', for his ratification at the release candidate.*
-11. **Ratify [ADR-0048](0048-the-baseline-renders-the-gh-api-rules.md)**
+11. ~~**Ratify [ADR-0048](0048-the-baseline-renders-the-gh-api-rules.md)**~~
    ([#593](https://github.com/tedeuxx/mhw/issues/593)): the `gh api` rule set the baseline renders, its
    residuals, and the retirement of the hand-kept `Bash(gh api:*)` deny. Opening the floor's write denies
    and moving that deny into the baseline are already his decisions (*«Abrir o deny»*, *«Mover para o
    baseline»*); the rules' shape is the agents'. ~~Since #593 this is the one record here that is proposed.~~
    ~~Since #129 it is one of two proposed records here; ADR-0049 is the other (ask 12).~~ Since #502 it is one
    of three proposed records here, with ADR-0049 (ask 12) and ADR-0050 (ask 13).
+   *Ratified on 2026-12-19 ([«sim, ratifico a ADR-0048»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870142931)).*
 12. **Ratify [ADR-0049](0049-editorial-harness-ongoing-book-and-visual-pair.md)**
    ([#129](https://github.com/tedeuxx/mhw/issues/129)): the editorial harness writes the site as an
    ongoing book. The rules themselves are his, ruled on #129 and its refinements; where they live, what
@@ -174,7 +175,7 @@ Each is raised one at a time, when a slice reaches it.
 | [0045](0045-delivery-route-on-github-rulesets-and-a-skill.md) | The delivery route on GitHub rulesets and a skill; the review verdicts as commit statuses | accepted |
 | [0046](0046-delivery-gates-as-a-reusable-github-action.md) | The delivery gates, the contract validator and the documentation baseline check as one reusable GitHub Action | accepted |
 | [0047](0047-third-party-terms-judged-by-the-model.md) | Third-party terms are judged by the model; no term list, no salt, no `mhw add-term` | accepted |
-| [0048](0048-the-baseline-renders-the-gh-api-rules.md) | The baseline renders the `gh api` rules; the floor's write-method denies and `mhw milestone` leave | proposed |
+| [0048](0048-the-baseline-renders-the-gh-api-rules.md) | The baseline renders the `gh api` rules; the floor's write-method denies and `mhw milestone` leave | accepted |
 | [0049](0049-editorial-harness-ongoing-book-and-visual-pair.md) | The editorial harness writes the site as an ongoing book, signed `THIS IS WHAT I THOUGHT`, with a cover and a reflective footer on every article | proposed |
 | [0050](0050-one-node-runtime.md) | One runtime, Node, held by a CI check | proposed |
 | [0051](0051-install-detects-the-machine-it-runs-on.md) | `mhw install` detects the machine it runs on: the harnesses present, root, and a Claude Code cloud VM | proposed |
