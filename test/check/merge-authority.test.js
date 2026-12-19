@@ -123,8 +123,8 @@ describe('the method copies match the contract', () => {
 });
 
 describe('one clearance literal (#134)', () => {
-  test('the contract is version 3 and carries the owner-check rule', () => {
-    assert.equal(CONTRACT.version, 3);
+  test('the contract is version 4 (#682 added project-executor) and carries the owner-check rule', () => {
+    assert.equal(CONTRACT.version, 4);
     const rule = CONTRACT['owner-check'];
     for (const needle of ['`owner-check:` line directly under its `head:` line', '`none`', 'exactly one live act',
       'each Issue the pull request references', 'malformed']) assert.ok(rule.includes(needle), needle);
@@ -305,7 +305,7 @@ describe('the held-merge executor (#133 round 2)', () => {
   test('the contract names the discharge', () => {
     assert.ok(CONTRACT.version >= 2);
     assert.equal(CONTRACT['hold-discharge'], "the owner's own comment authorizes the merge and a verdict at the same head cites its URL");
-    assert.deepEqual(CONTRACT['declaration-versions'], [1]);
+    assert.deepEqual(CONTRACT['declaration-versions'], [1, 2]);
     assert.equal(TRUNK.holds.length, 4);
   });
 
@@ -458,8 +458,8 @@ describe('a project brief against the installed contract', () => {
     red('CANNOT VALIDATE (fail closed)', 2);
     red('mhw install --method', 2);
     install();
-    writeBrief(CORRECTED_SECTION.replace('merge-authority v1', 'merge-authority v2'));
-    red('understands only v1', 2);
+    writeBrief(CORRECTED_SECTION.replace('merge-authority v1', 'merge-authority v3'));
+    red('understands only v1, v2', 2);
     writeBrief(CORRECTED_SECTION);
     green();
   });
@@ -498,7 +498,9 @@ describe('a project brief against the installed contract', () => {
   test('an integration-branch brief keeps the release-candidate hold', () => {
     // Lens on PR #419: the rc/next variant's release-candidate hold must be the contract's. This repository's
     // own brief is the subject, as global/merge_authority_test.py had it.
-    const own = read('AGENTS.md');
+    // Since #682 this brief carries its own declaration (executor: owner); the test supplies its own block.
+    const own = read('AGENTS.md').replace(/^<!-- merge-authority:begin -->\n[\s\S]*?^<!-- merge-authority:end -->\n/m, '');
+    assert.ok(!own.includes(ma.BEGIN), 'the brief\'s own declaration is taken out');
     const declared = BLOCK.replace('- loop-model: trunk-single-env\n', '- loop-model: trunk-single-env\n- integration-branch: rc/next\n');
     fs.writeFileSync(path.join(project, 'AGENTS.md'), own + '\n' + declared);
     green();
@@ -525,13 +527,35 @@ describe('a project brief against the installed contract', () => {
     green();
   });
 
+  test('#682: a project may declare `executor: owner`, once, in format v2, and no other executor', () => {
+    const v2 = CORRECTED_SECTION.replace('merge-authority v1', 'merge-authority v2');
+    const withExecutor = (/** @type {string} */ text, /** @type {string} */ value) => text.replace('- loop-model:', '- executor: ' + value + '\n- loop-model:');
+    writeBrief(withExecutor(v2, 'owner'));
+    green();
+    writeBrief(withExecutor(v2, '`owner`'));
+    green();
+    writeBrief(withExecutor(CORRECTED_SECTION, 'owner'));
+    red('executor override');
+    writeBrief(withExecutor(v2, 'quality-assurance'));
+    red('executor override');
+    writeBrief(withExecutor(withExecutor(v2, 'owner'), 'owner'));
+    red('executor override');
+    writeBrief(v2.replace('- loop-model:', '- merged-by: owner\n- loop-model:'));
+    red('executor override');
+    // This repository's own brief declares it (the owner's decision on #682) and is green as it stands.
+    fs.writeFileSync(path.join(project, 'AGENTS.md'), read('AGENTS.md'));
+    green();
+    writeBrief(CORRECTED_SECTION);
+    green();
+  });
+
   test('an undecodable copy or empty declaration-versions fails closed', () => {
     writeBrief(CORRECTED_SECTION);
     const kiro = ma.installedSkillPaths(h.home)[2][1];
     const original = fs.readFileSync(kiro);
     fs.writeFileSync(kiro, Buffer.from([0xff, 0xfe, 0x00, 0x6e]));
     red('cannot be read', 2);
-    fs.writeFileSync(kiro, Buffer.from(original.toString('utf8').replace('"declaration-versions": [1]', '"declaration-versions": []')));
+    fs.writeFileSync(kiro, Buffer.from(original.toString('utf8').replace('"declaration-versions": [1, 2]', '"declaration-versions": []')));
     red('non-empty list', 2);
     fs.writeFileSync(kiro, original);
     green();

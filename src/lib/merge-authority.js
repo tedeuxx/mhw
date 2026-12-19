@@ -182,7 +182,7 @@ function load(text, where) {
  * @param {Contract} c @param {string} where
  */
 function checkOptional(c, where) {
-  for (const key of ['owner-evidence', 'hold-discharge', 'owner-check']) {
+  for (const key of ['owner-evidence', 'hold-discharge', 'owner-check', 'project-executor']) {
     if (Object.hasOwn(c, key) && (typeof c[key] !== 'string' || !pyStrip(c[key]))) {
       throw new ContractError(where + ': ' + key + ' must be a non-empty string');
     }
@@ -272,6 +272,7 @@ export function projection(c) {
   for (const name of Object.keys(c.models)) out.push(modelLine(name, c.models[name], c));
   if (c['owner-evidence']) out.push('- Owner-dependent criteria: ' + pyStr(c['owner-evidence']) + '.');
   if (c['owner-check']) out.push('- Owner check: ' + pyStr(c['owner-check']) + '.');
+  if (c['project-executor']) out.push('- Project executor: ' + pyStr(c['project-executor']) + '.');
   const retired = c['retired-verdicts'];
   if (Array.isArray(retired) && retired.length) {
     out.push('- Retired verdicts, refused by every reader: ' + retired.map((v) => '`' + v + '`').join(', ') + '.');
@@ -501,7 +502,7 @@ function stripTicks(s) {
  * Findings, the unsupported format (or null), the loop model and whether an integration branch is declared,
  * for one block's lines against the installed contract.
  * @param {string[]} lines @param {Contract} contract
- * @returns {{ findings: string[], unsupported: [number, unknown[]] | null, model: string | null, branch: boolean }}
+ * @returns {{ findings: string[], unsupported: [number, unknown[]] | null, model: string | null, branch: boolean, executor?: string }}
  */
 export function checkDeclaration(lines, contract) {
   /** @type {string[]} */
@@ -519,8 +520,15 @@ export function checkDeclaration(lines, contract) {
     }
     entries.push([m[1].toLowerCase(), pyStrip(m[2])]);
   }
+  // #682 (contract v4): `executor: owner` is the one executor a project may declare, in declaration format v2,
+  // and only where the installed contract carries `project-executor`; any other executor key stays an override.
+  const executors = entries.filter(([k]) => k === 'executor').map(([, v]) => stripTicks(v));
+  const declared = entries.filter(([k]) => k === 'contract').map(([, v]) => DECL_CONTRACT.exec(v)?.[1]);
+  const executorOk = executors.length === 1 && executors[0] === 'owner' && Boolean(contract['project-executor'])
+    && declared.length === 1 && declared[0] === '2';
+  // Otherwise `executor` reads as the override it always was, with the same finding (parity with the corpus).
   for (const [key] of entries) {
-    if (ALLOWED.includes(key)) continue;
+    if (ALLOWED.includes(key) || (key === 'executor' && executorOk)) continue;
     const kind = OVERRIDE_KEYS.find(([p]) => p.test(key))?.[1];
     if (kind) {
       findings.push(kind + ': a project may not declare `' + key + '`; the method owns the executor, the verdicts and the holds');
@@ -563,7 +571,8 @@ export function checkDeclaration(lines, contract) {
       if (m) findings.push('a boundary trigger may classify, not assign authority: ' + pyRepr(head(value, 60)) + ' uses ' + pyRepr(m[0]));
     }
   }
-  return { findings, unsupported, model: models.length === 1 ? models[0] : null, branch: branches.length > 0 };
+  return { findings, unsupported, model: models.length === 1 ? models[0] : null, branch: branches.length > 0,
+    ...(executorOk ? { executor: 'owner' } : {}) };
 }
 
 // ---------------------------------------------------------------------------------------------------

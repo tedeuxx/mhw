@@ -207,6 +207,13 @@ The source of truth for every layer lives here, versioned; what is installed on 
 
 ### Delivery contract (owner, 2026-10-05, Issue #60)
 
+<!-- merge-authority:begin -->
+- contract: merge-authority v2
+- loop-model: trunk-single-env
+- integration-branch: rc/next
+- executor: owner
+<!-- merge-authority:end -->
+
 - There is **no session-type intake**. A session starts on the owner's first prompt, with no picker
   and no startup hook. In his words: *"eu removeria. achei que traz mais problemas do que solucao."*
   (This replaces the 2026-10-02 workspace session contract; ADR-0021, 2026-10-05 amendment.)

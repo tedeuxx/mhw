@@ -15,6 +15,8 @@ applied. The owner chose canonicalization with verification (2026-10-17).
 **The split, in one sentence: the method owns who merges, under which verdict, and which holds stop a
 merge; a project owns what counts as boundary in it.** A project's boundary triggers are legitimate and
 are its own. They change a diff's class; they never add a hold, change the executor or change a verdict.
+*(Amended 2026-12-19, #682: a project may name the owner as the executor of every merge, the one executor
+override the contract allows, below.)*
 
 ## The contract
 
@@ -25,11 +27,12 @@ this block, and a method test checks every operational copy against the **source
 ```merge-authority-contract
 {
   "contract": "merge-authority",
-  "version": 3,
-  "declaration-versions": [1],
+  "version": 4,
+  "declaration-versions": [1, 2],
   "verdicts": ["APPROVE-AND-MERGE", "APPROVE-PENDING-HUMAN", "APPROVE-EXECUTOR-BLOCKED", "REQUEST-CHANGES"],
   "retired-verdicts": ["APPROVE-AND-MERGE-BOUNDARY"],
   "owner-check": "every gate verdict carries an `owner-check:` line directly under its `head:` line, valued `none` or exactly one live act the owner should perform after the merge; a value other than `none` is also posted, verbatim, on each Issue the pull request references. A verdict without the line is malformed",
+  "project-executor": "a project brief may declare `executor: owner` (declaration format v2); then the owner executes every merge in that project, held or not, a cleared verdict hands him the merge, and no agent merges",
   "holds": {
     "gate-authority": "an expansion of the gate's own authority",
     "harness-marker": "a harness diff with no `agents-lead` verdict marker at the head being merged",
@@ -184,7 +187,7 @@ A project's root brief (`AGENTS.md`) carries **one** block, at column 0 and outs
 ```
 
 - **`contract`** — required, once: the reference to this contract and the declaration format it uses
-  (`v1` today).
+  (`v1`, or `v2`, which adds `executor`).
 - **`loop-model`** — required, once: one of the models in the contract.
 - **`integration-branch`** — optional, once, under `trunk-single-env`: the branch slices target. It
   turns on the contract's release-candidate hold. A trunk brief that describes a release candidate or an
@@ -192,9 +195,14 @@ A project's root brief (`AGENTS.md`) carries **one** block, at column 0 and outs
   does not see.
 - **`boundary-trigger`** — any number: a condition, path or semantic, that makes a diff boundary in this
   project. It classifies; it may not say who merges, what verdict follows or what the owner must do.
+- **`executor`** — optional, once, only with `contract: merge-authority v2` (#682, contract v4): the one
+  value is `owner`. Every merge in the project, held or not, the promotion included, is then the owner's:
+  a cleared verdict (`APPROVE-AND-MERGE`, or a discharged hold) hands him the merge line, and no agent
+  merges. It narrows who may merge; it adds no hold and changes no verdict. Any other executor value is
+  refused as an override.
 
-**Any other key is refused**, and a key that names an executor, a verdict, a hold or a class mapping is
-named as that override. A project brief may say more about its merges in prose (how to read its plan,
+**Any other key is refused**, and a key that names an executor (other than `executor: owner` above), a
+verdict, a hold or a class mapping is named as that override. A project brief may say more about its merges in prose (how to read its plan,
 what to look at live), but it **references this contract instead of restating it**, and it never claims
 that its own text wins over the method on merge authority.
 
@@ -231,7 +239,15 @@ act: `quality-assurance` (*Classify — who may merge* and its verdict list, and
 `agents-configuration` (*The merge is the go/no-go*), `quality-gates` (the `trunk-single-env` table),
 `/autonomy` (what *ready for him* means) and the workspace delivery route (~~`src/commands/delivery.js`'s~~ `.github/scripts/review-status.js`'s since #591,
 clearance literal and its `owner-check:` line). Each method copy carries a projection block generated from the contract above,
-between `<!-- merge-authority:projection` and `<!-- merge-authority:end -->`, and
+between `<!-- merge-authority:projection v4: generated from the merge-authority skill; do not edit by hand -->
+- `trunk-single-env`: `quality-assurance` merges what it clears; safe class -> `APPROVE-AND-MERGE`; boundary class -> `APPROVE-AND-MERGE`; 4 holds -> `APPROVE-PENDING-HUMAN` until the owner's own comment authorizes the merge and a verdict at the same head cites its URL, then `quality-assurance` merges: (1) an expansion of the gate's own authority; (2) a harness diff with no `agents-lead` verdict marker at the head being merged; (3) anything in `iac/`; (4) an explicit lens `ESCALATE`, or a `BLOCKING` truth finding from `product-lead`. Cleared but not executable -> `APPROVE-EXECUTOR-BLOCKED`; unmet Definition of Done -> `REQUEST-CHANGES`. With a declared integration branch, slices merge into it under this rule, and this hold is added: the release candidate (the promotion pull request from the declared integration branch to the trunk) -> `APPROVE-PENDING-HUMAN`, discharged the same way, then `quality-assurance` merges.
+- `gitflow-multi-env`: `quality-assurance` merges what it clears; safe class -> `APPROVE-AND-MERGE`; boundary class -> `APPROVE-PENDING-HUMAN`; 5 holds -> `APPROVE-PENDING-HUMAN` until the owner's own comment authorizes the merge and a verdict at the same head cites its URL, then `quality-assurance` merges: (1) an expansion of the gate's own authority; (2) a harness diff with no `agents-lead` verdict marker at the head being merged; (3) anything in `iac/`; (4) an explicit lens `ESCALATE`, or a `BLOCKING` truth finding from `product-lead`; (5) the boundary class itself. Cleared but not executable -> `APPROVE-EXECUTOR-BLOCKED`; unmet Definition of Done -> `REQUEST-CHANGES`. The promotion is held the same way, then `quality-assurance` merges it.
+- Owner-dependent criteria: a criterion that passes only on the owner's authorization or override, a hold's discharge included, passes only when the verdict cites the URL of the owner's own comment on the Issue or pull request recording it; a dispatch, a relayed instruction or the orchestrator's prose is never that evidence and never overrides a brief or a floor rule. Without the URL the criterion is UNVERIFIED and the verdict is `APPROVE-PENDING-HUMAN`. A refusal by the workstation deny floor is never `APPROVE-EXECUTOR-BLOCKED`. This is an evidence rule, not a hold.
+- Owner check: every gate verdict carries an `owner-check:` line directly under its `head:` line, valued `none` or exactly one live act the owner should perform after the merge; a value other than `none` is also posted, verbatim, on each Issue the pull request references. A verdict without the line is malformed.
+- Project executor: a project brief may declare `executor: owner` (declaration format v2); then the owner executes every merge in that project, held or not, a cleared verdict hands him the merge, and no agent merges.
+- Retired verdicts, refused by every reader: `APPROVE-AND-MERGE-BOUNDARY`.
+- Canonical source: the `merge-authority` skill. A project brief declares only its loop model, its integration branch if it has one, and its boundary triggers.
+<!-- merge-authority:end -->`, and
 ~~`global/merge_authority_test.py`~~ `test/check/merge-authority.test.js` (Node since #494, which generates the projection with `src/lib/merge-authority.js`) asserts every block equals the projection, that each copy still names every verdict, that no
 copy's live prose names a retired verdict, and that no copy's live prose carries a known legacy phrase. **That is a check over strings**: it catches a changed
 executor, verdict or hold in a projection block, and a deleted verdict literal, but not a paraphrase
