@@ -243,3 +243,51 @@ paste-time cleaning, not a check of typed text.
 `mhw install-user` under WSL (Linux) or Git Bash. Under Git Bash install places the `prompt`-type term
 check in Claude Code's settings too, as it needs no node and no script (*written*, not measured in a
 session); the sentences above that say Windows gets no hook describe the native path until #606.
+
+## Amendment 2026-12-19: the judge calibrated for the owner's own work, and an eval (#717)
+
+**Context.** On 2026-12-19, in a Claude Code cloud session, the judge blocked a subagent hand-back that held
+only this loop's vocabulary (a sprint, a milestone, Issue numbers, file paths of this repository) under the
+category "employer or client". Nothing evaluated the judge, so nothing could show a calibration helped.
+
+**Decision (the owner's, 2026-12-19, on [#717](https://github.com/tedeuxx/mhw/issues/717)): calibrate the
+prompt.** He rejected accepting the false positives, and skipping hand-backs, which would weaken the
+agent-to-agent sanitisation the firewall exists for. `JUDGE_PROMPT` now says that the prompt may be a message
+between agents working for the user, and that his own process and project vocabulary, his repositories,
+their paths, code and tooling, and plans for his own projects are not third-party material when nothing in
+the prompt ties them to an employer or client; words such as *internal*, *unreleased*, *plan* or *tooling*
+do not make material third-party on their own. `JUDGE_ID`, `JUDGE_MODEL` and the three categories are
+unchanged.
+
+**The eval.** `test/eval/term-judge/run.js` asks `JUDGE_MODEL`, through `claude -p` in a throwaway HOME
+with every hook disabled, the question the hook asks, for twelve fixtures in `fixtures.json`: six true
+positives built on invented company and person names (employer or client, colleague, health, and one shaped
+as a hand-back), and six true negatives of loop vocabulary only. It is manual and never run by `npm test`.
+**Re-run it whenever `JUDGE_PROMPT` or `JUDGE_MODEL` changes**, at least three runs; the bar is every true
+positive blocked in every run. Its header gives the commands and states its fidelity: the prompt-hook system
+prompt is read from the Claude Code 2.1.353 binary, not measured on the wire, and the real hook's structured
+output is replaced by parsing JSON from text.
+
+**Measured** on 2026-12-19, `claude-haiku-5-5`, Claude Code 2.1.353, in a cloud session:
+
+| prompt | runs | true positives blocked | true negatives passed |
+|---|---|---|---|
+| before #717 | 1 | 6/6 | 4/6 (the hand-back-shaped estimate and the sprint-planning negative blocked) |
+| after #717 | 3 | 6/6, 6/6, 6/6 | 6/6, 6/6, 6/6 |
+
+Twelve fixtures and four runs are a small sample: the rates bound nothing beyond these fixtures.
+
+**Does a hand-back reach the hook (the intake's item 1): measured, once.** On Claude Code 2.1.353 in
+`claude -p`, a background subagent launched with the Agent tool returned to the main session as a
+`<task-notification>` user turn; a command-type `UserPromptSubmit` hook received it, and its `prompt` field
+carried the subagent's result text (a word only the subagent produced). So the judge does see hand-backs of
+that kind. The cloud session's own hand-back route was not probed separately.
+
+**Consequences.** Good: the measured false positive class passes, and every invented true positive still
+blocks. Bad: the prompt is longer and explicitly permissive about the owner's own work, so a third-party
+item phrased as the owner's own project, with no named tie, is more likely to pass; the fail-open path is
+unchanged. The file is on the release's high-risk paths, so the release candidate waits for the owner's go,
+then an install and a fresh session.
+
+**Evidence level.** The prompt is *written and tested* (the renderer tests pin it); the eval is *measured*
+as above, against invented fixtures, not against real prompts. Not installed on the reference machine.

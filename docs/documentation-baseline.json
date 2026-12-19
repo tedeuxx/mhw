@@ -116,7 +116,9 @@
       "code": [
         "src/render/term-judge.js",
         "src/lib/term-leftovers.js",
-        "test/clipboard/terms-removed.test.js"
+        "test/clipboard/terms-removed.test.js",
+        "test/eval/term-judge/**",
+        "test/eval/term-judge-eval.test.js"
       ],
       "docs": [
         "README.md",
