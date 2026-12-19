@@ -2,7 +2,8 @@
 
 - **Status:** ~~proposed~~ accepted (the owner ratified it on 2026-12-17,
   [«ratifiquei»](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7824549617)); its
-  2026-12-19 amendment, which allows the merge endpoint, awaits his ratification
+  2026-12-19 amendment, which allows the merge endpoint, ~~awaits his ratification~~ was ratified by him
+  on 2026-12-19 ([«Ratifico»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7869832453))
 - **Deciders:** the owner, who chose «Liberar só atos de tracker» on 2026-12-17 in a cloud session
   ([#682](https://github.com/tedeuxx/mhw/issues/682)); written by the session agent for his ratification
 - **Date:** 2026-12-17
@@ -171,9 +172,11 @@ is refused~~ (struck by the proposed 2026-12-19 amendment, which carries its own
 
 ## Amendment 2026-12-19: `quality-assurance` merges through the merge endpoint
 
-- **Status of this amendment:** proposed, awaiting the owner's ratification. The record stays accepted
+- **Status of this amendment:** ~~proposed, awaiting the owner's ratification. The record stays accepted
   as written above until he ratifies it; its title's "merges stay the owner's" is reversed by this
-  amendment and is left unchanged until then.
+  amendment and is left unchanged until then.~~ accepted: the owner ratified it on 2026-12-19
+  ([«Ratifico»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7869832453)), choosing it over waiting for the rulesets of #607. The title's "merges stay the
+  owner's" is reversed by this amendment; the title is kept so the record keeps its name.
 - **Deciders:** the owner, on [#682](https://github.com/tedeuxx/mhw/issues/682)
   ([7869154185](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7869154185),
   [7869157352](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7869157352),
