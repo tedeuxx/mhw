@@ -467,5 +467,16 @@
     "head": "  latest release   [^\\n]*\\n(                   fix: [^\\n]*\\n)?",
     "replace": "",
     "why": "#680 (freshness): the full view gains a `latest release` line (and a `fix:` line when behind or not installed). The original view had none; see the summary entry above."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "head": "(?:  \\| )?HOOKS   [^\\n]*\\n",
+    "replace": "",
+    "why": "#714 (fix A, the owner's decision on the Issue): install-user --check now prints one HOOKS line naming the hooks mode in use and where it came from, and mhw status --verbose relays install-user's check output under '  | ', so the line appears there too. The transcripts were recorded before the line existed, so it is taken out of the head side only (the base never carries it); every other line is still compared. test/install/install-user.test.js (14b) holds the line and the derivation."
   }
 ]
