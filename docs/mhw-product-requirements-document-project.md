@@ -93,6 +93,7 @@ The owner reviews the name and role of every element mhw installs before one dra
 | 27 | The account-level preferences of claude.ai and ChatGPT (the chat surfaces that read no file: claude.ai on the web, the Claude desktop and mobile chat, the ChatGPT desktop app) are written by mhw through the `chrome-devtools` MCP in his logged-in Chrome, as a step he approves each time, with a read-back; rules go in the preferences field, style and context may go in an editable memory block | "the account-level preferences of Claude or ChatGPT you could configure with chrome-devtools, writing these preferences for the user in the global memory block", then "yes, mhw writes the preferences" |
 | 28 | One browser across harnesses, the `chrome-devtools` MCP, never the vendors' own Chrome interfaces (Claude in Chrome, Codex `computer-use`): [ADR-0058](adr/0058-chrome-devtools-is-the-one-browser-tool.md), built in PR #652, awaiting his ratification and the Codex and Kiro canary (#626) | "I also want to standardise browser use across harnesses with the chrome-devtools MCP, not depending on Claude's or Codex's default Chrome interface" |
 | 29 | `chrome-devtools` is the browser by default and Claude in Chrome is switched off on every install, with no opt-in (today it is off only when a local `active_set` is declared, the desktop app is report-only, and his Mac runs v10.1.0, so in practice sessions still choose Claude in Chrome). `computer-use` stays on: it controls the desktop, which `chrome-devtools` does not replace, so ADR-0058 needs his amendment to take it off its switched-off list. Whether the desktop app and Cowork have a native setting for Claude in Chrome is to verify | "in practice the Claudes keep preferring Claude in Chrome; I don't think it is effective", then "computer use is not replaced by chrome-devtools", then "yes, record it" |
+| 30 | The baseline's `gh api` rule set allows the merge endpoint (`gh api repos/*/pulls/*/merge*`) so `quality-assurance` can execute a merge from a cloud session, where `gh pr merge` is refused; the review endpoint (`pulls/*/reviews*`) stays denied. An amendment of [ADR-0070](adr/0070-agents-may-make-the-tracker-acts-through-gh-api.md), his to ratify | "yes, record it" |
 | 25 | Implementations stay compatible across harnesses through explicit equivalence patterns: each element is written once and reaches each harness through that harness's equivalent mechanism; a harness with no equivalent has the gap declared, never filled by an invented mechanism. Section 3a becomes the full equivalence table, one row per element type of the inventory | "I want to keep the implementations compatible across harnesses using equivalence patterns between them" |
 
 Reading of 23 and 24, to be confirmed with this revision: the release candidate's risk rule (decision 7)
@@ -102,9 +103,9 @@ behaviour moving to a native element: `project-policy.json` (ADR-0015 lock 2, ra
 owner's amendment), the `merge-authority` block in a project's `AGENTS.md`, `docs/documentation-baseline.json`
 and `.workstation-version`.
 
-Open: the remaining elements of the inventory ( the
-`gh api` merge deny), and whether a naming and mandate standard for the agents is written down (none
-was found in the repository; decisions 20 and 21 move the names toward job titles).
+Open: whether a naming and mandate standard for the agents is written down (none was found in the
+repository; decisions 20 and 21 move the names toward job titles). The inventory review is otherwise
+complete.
 
 ### Mandates on the merge route
 
