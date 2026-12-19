@@ -257,6 +257,22 @@ high risk too:** every file in the import closure of an entry of `load-closure-o
 drifts. When a new file joins one of the five classes outside a listed directory and outside that
 closure, it joins this list in the same change.
 
+**The closure is computed by a named script, never by hand, and it fails safe (#699).** Run, in this
+repository, with each of the release candidate's labels:
+
+```
+node .github/scripts/release-risk.js --label=<label> [--label=<label> ...] --base=origin/main --head=origin/rc/next
+```
+
+It reads this block from the **trunk** (so a candidate cannot loosen the rule it is judged by), the
+changed paths as the command below reads them, and every file of the closure at the head, and prints
+`release-risk: low` or `release-risk: high` on line 1, then the reasons; it exits 0 when low and 1 when
+high. **When the closure cannot be computed, the release candidate is high risk**: a `load-closure-of`
+root that names nothing, a relative import that resolves to no file, a file it cannot read, a dynamic
+`import(` whose argument is not a string literal, a rule block missing or malformed on the trunk, no
+label given, or a git failure each print `release-risk: high` with the reason. Paste its output into
+the verdict; a classification written without it is a finding.
+
 ```release-risk-rule
 {
   "rule": "release-risk",
@@ -266,7 +282,7 @@ closure, it joins this list in the same change.
     "hooks": ["src/hooks/", "src/render/term-judge.js", "src/commands/install-user.js"],
     "global brief": ["global/AGENTS.md", "overlay/AGENTS.md", "overlay/desktop-instructions.md"],
     "admin installer": ["src/commands/install-admin.js", "src/lib/admin-paths.js"],
-    "merge route": ["method/skills/scm/SKILL.md", "method/skills/workflow/SKILL.md", "method/skills/definition-of-done/SKILL.md", "method/agents/quality-assurance.md", "src/lib/merge-authority.js", ".github/workflows/review-status.yml", ".github/scripts/review-status.js", ".github/workflows/semver-label.yml", "workspace/README.md"]
+    "merge route": ["method/skills/scm/SKILL.md", ".github/scripts/release-risk.js", "method/skills/workflow/SKILL.md", "method/skills/definition-of-done/SKILL.md", "method/agents/quality-assurance.md", "src/lib/merge-authority.js", ".github/workflows/review-status.yml", ".github/scripts/review-status.js", ".github/workflows/semver-label.yml", "workspace/README.md"]
   },
   "load-closure-of": ["src/hooks/", "src/render/allow-list.js", "src/render/gh-api.js", "src/render/kiro-permissions.js", "src/render/settings-merge.js", "src/render/floor-report.js", "src/render/term-judge.js"]
 }
@@ -290,8 +306,9 @@ candidate carries the largest label among its changes: #678 is the check that re
 major on a slice.
 
 **What holds it, at its real level.** A method test evaluates this block against one low-risk and one
-high-risk candidate. Nothing evaluates it on a live pull request: `quality-assurance` applies it when it
-classifies the release candidate, and that is an instruction.
+high-risk candidate, and `test/review-status/release-risk.test.js` drives the script red on each
+input it cannot compute. Nothing runs the script on a live pull request: `quality-assurance` runs it
+when it classifies the release candidate, and that is an instruction.
 
 ## Merge authority — the canonical contract
 
@@ -323,7 +340,7 @@ this block, and a method test checks every operational copy against the **source
   "owner-check": "every gate verdict carries an `owner-check:` line directly under its `head:` line, valued `none` or exactly one live act the owner should perform after the merge; a value other than `none` is also posted, verbatim, on each Issue the pull request references. A verdict without the line is malformed",
   "holds": {
     "gate-authority": "an expansion of the gate's own authority",
-    "harness-marker": "a harness diff with no `agents-lead` verdict marker at the head being merged",
+    "harness-marker": "a harness diff with no `harness-engineer` verdict marker at the head being merged",
     "iac": "anything in `iac/`",
     "lens-escalate": "an explicit lens `ESCALATE`, or a `BLOCKING` truth finding from `product-lead`",
     "boundary-class": "the boundary class itself",
@@ -385,7 +402,7 @@ a project declaring a format the installed method does not know is refused rathe
 - **Four holds**, plus the release candidate when an integration branch is declared (below); on any
   of them the verdict is `APPROVE-PENDING-HUMAN` ~~and the owner merges~~ until the owner's own comment
   authorizes the merge; the gate then re-verdicts at the same head citing that comment's URL and
-  `quality-assurance` merges (the hold is discharged, not removed; *Who executes a held merge*, below): (1) an expansion of the gate's own authority; (2) a harness diff with no `agents-lead` verdict
+  `quality-assurance` merges (the hold is discharged, not removed; *Who executes a held merge*, below): (1) an expansion of the gate's own authority; (2) a harness diff with no `harness-engineer` verdict
   marker at the head being merged; (3) anything in `iac/`; (4) an explicit lens `ESCALATE`, or a
   `BLOCKING` truth finding from `product-lead`.
 - **With a declared integration branch** (the `rc/next` variant in `scm`): slices target the integration
@@ -627,7 +644,7 @@ steps you run. Each condition below says which of the two holds it.
 | `SonarCloud Code Analysis` | the quality gate passed | the analysis app |
 | `review/route` | a slice comes from its own branch into `rc/next`; `main` accepts only `rc/next`; same repository only | the `review-status` workflow |
 | `review/quality-assurance` | the newest trusted gate verdict, in its strict four-line header, names this head and says `APPROVE-AND-MERGE` | the `review-status` workflow |
-| `review/agents-lead` | (`rc/next` only) no harness path changed, or the newest lens marker is `the lens is CLOSED` at this head or carries forward to it | the `review-status` workflow |
+| `review/harness-engineer` | (`rc/next` only) no harness path changed, or the newest lens marker is `the lens is CLOSED` at this head or carries forward to it | the `review-status` workflow |
 
 The verdict and marker formats, the carry-forward rule (a), (b) and (c), and the trust model are in
 the repository's delivery route document (`workspace/README.md` in this workstation's repository) and
@@ -667,7 +684,7 @@ its decision record (ADR-0045 there). They are not restated here.
    step 0, in this workstation's repository).
 10. **The gate verdict.** *Held by `review/quality-assurance`.* A later `REQUEST-CHANGES`, a malformed
     verdict or the retired boundary literal makes it red even after an approval.
-11. **The lens, on a harness diff into `rc/next`.** *Held by `review/agents-lead`.* The release
+11. **The lens, on a harness diff into `rc/next`.** *Held by `review/harness-engineer`.* The release
     candidate is not lens-gated, as the removed command did not gate it.
 12. **On a high-risk release candidate, the owner's go** (the risk rule, #698; a low-risk candidate
     needs none). His own comment authorizing the merge, cited by URL on
@@ -691,9 +708,21 @@ One command, a real merge commit pinned to the head you read in step 1:
 gh pr merge N --repo OWNER/REPO --merge --match-head-commit HEAD_SHA
 ```
 
-Never `--squash`, `--rebase`, `--auto` or `--admin`. A refusal from GitHub is the answer: report it, do
-not look for another way in. The rulesets allow only the merge method, so a squash is refused whatever
-its spelling.
+**In a Claude Code cloud session `gh pr merge` is refused** (the session returns HTTP 403 for GitHub
+GraphQL, measured 2026-12-19), so there the same act goes through REST, spelled endpoint first, which
+the baseline's `gh api` rule set allows for a repository the overlay names since ADR-0070's 2026-12-19
+amendment (decision 30, #699):
+
+```
+gh api repos/OWNER/REPO/pulls/N/merge -X PUT -f merge_method=merge -f sha=HEAD_SHA
+```
+
+`sha` pins the head as `--match-head-commit` does: GitHub refuses the merge when the head moved. The
+review endpoint (`pulls/N/reviews`) stays denied, so no agent approves a pull request this way.
+
+Never `--squash`, `--rebase`, `--auto` or `--admin`, and never a `merge_method` other than `merge`. A
+refusal from GitHub is the answer: report it, do not look for another way in. The rulesets allow only
+the merge method, so a squash is refused whatever its spelling.
 
 #### After the merge: the proof the removed verify gave
 

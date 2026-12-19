@@ -60,7 +60,7 @@ describe('the method ships no content lane (#577)', () => {
     ['skills/sprint-retrospective/SKILL.md', '**This rite is the consolidation point** because it runs after `/sprint-review` and, where the project'],
     ['skills/sprint-planning/SKILL.md', 'funnel candidates open in docs/funnel-review/: <n>'],
     ['commands/new-issue.md', '`/sprint-retrospective`, `/funnel-review`'],
-    ['agents/scrum-master.md', 'rounds, where the project carries a content lane. You may select either as a `stage:` only there'],
+    ['agents/scrum-master.md', '**`content-reviewer`** argues with it for at most two'],
     ['agents/developer.md', '- **You do not build `content`-typed Issues.** That is `content-writer`\'s, where the project carries a'],
   ]);
   for (const [file, needle] of SITES) {

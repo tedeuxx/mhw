@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The review verdicts as commit statuses a GitHub ruleset can require (Issue #591, ADR-0045). It replaces
 // the review half of the removed `mhw delivery merge`: the same strict-header reading of the
-// quality-assurance verdict and of the agents-lead lens marker, with the same carry-forward rule, but its
+// quality-assurance verdict and of the harness-engineer lens marker, with the same carry-forward rule, but its
 // answer is a commit status on the pull request's head instead of a merge. node: modules only.
 //
 //   review-status.js                 in a workflow: read the event, evaluate, post the statuses
@@ -13,7 +13,7 @@
 //                             a pull request from another repository is refused on both
 //   review/quality-assurance  the newest trusted gatekeeper-verdict, in its strict four-line header,
 //                             names this head and carries APPROVE-AND-MERGE
-//   review/agents-lead        (base rc/next only) no harness path changed, or the newest trusted lens
+//   review/harness-engineer        (base rc/next only) no harness path changed, or the newest trusted lens
 //                             marker, in its strict three-line header, is CLOSED at this head or carries
 //                             forward to it
 // A head that moves gets no status until the next run, so a required status is head-scoped by
@@ -31,7 +31,7 @@
 //                             literal is refused by name)
 //                      line 3 head: <full 40-character SHA>
 //                      line 4 owner-check: none | <one live act>
-//   agents-lead        line 1 <!-- harness-lead-verdict: <one-line summary> -->
+//   harness-engineer        line 1 <!-- harness-lead-verdict: <one-line summary> -->
 //                      line 2 commit: <full 40-character SHA>
 //                      line 3 the lens is CLOSED   (anything else: the lens is open)
 // A CLOSED marker at an earlier commit carries forward when (a) that commit is an ancestor of the head,
@@ -48,7 +48,7 @@ export const BASES = Object.freeze([INTEGRATION, RELEASE]);
 export const CONTEXT = Object.freeze({
   route: 'review/route',
   gate: 'review/quality-assurance',
-  lens: 'review/agents-lead',
+  lens: 'review/harness-engineer',
 });
 export const GATE_PREFIX = '<!-- gatekeeper-verdict';
 export const GATE_HEADER = '<!-- gatekeeper-verdict: quality-assurance -->';
@@ -187,7 +187,7 @@ export function carryForward(commit, head, history) {
 }
 
 /**
- * The agents-lead status: success when no harness path changed; otherwise the newest lens marker must be
+ * The harness-engineer status: success when no harness path changed; otherwise the newest lens marker must be
  * CLOSED at this head, or at an earlier commit it carries forward from. A newer open marker withdraws an
  * earlier closed one.
  * @param {unknown[]} comments @param {string} head @param {string[]} paths @param {History} history
@@ -196,15 +196,15 @@ export function carryForward(commit, head, history) {
 export function lensDecision(comments, head, paths, history) {
   if (!harnessPaths(paths).length) return 'no harness path changed; no lens is required';
   const marker = newestLens(comments);
-  if (marker === null) throw new Refusal('harness paths changed and no agents-lead lens marker is on the PR', 'pending');
+  if (marker === null) throw new Refusal('harness paths changed and no harness-engineer lens marker is on the PR', 'pending');
   const [envelope, commitLine, state] = header(marker);
   const named = COMMIT_LINE.exec(commitLine);
-  if (!LENS_HEADER.test(envelope) || !named) throw new Refusal('the newest agents-lead lens marker is not in the strict header format');
+  if (!LENS_HEADER.test(envelope) || !named) throw new Refusal('the newest harness-engineer lens marker is not in the strict header format');
   if (named[1] === head) {
-    if (state !== LENS_CLOSED) throw new Refusal('the newest agents-lead lens marker at this head does not say the lens is CLOSED');
+    if (state !== LENS_CLOSED) throw new Refusal('the newest harness-engineer lens marker at this head does not say the lens is CLOSED');
     return 'the lens is CLOSED at this head';
   }
-  if (state !== LENS_CLOSED) throw new Refusal('the newest agents-lead lens marker does not name the current head', 'pending');
+  if (state !== LENS_CLOSED) throw new Refusal('the newest harness-engineer lens marker does not name the current head', 'pending');
   const reason = carryForward(named[1], head, history);
   if (reason !== null) throw new Refusal('the lens marker does not carry forward: ' + reason, 'pending');
   return 'the lens is CLOSED at ' + named[1].slice(0, 12) + ' and carries forward';

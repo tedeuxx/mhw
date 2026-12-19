@@ -448,5 +448,15 @@
       "5. **Every request for an owner act carries its full URL.** A merge, a ratification, an install or a"
     ],
     "why": "#698 (PRD revision 5, decision 31): the global brief's Escalating to the owner rules gain the rule that every request for an owner act carries its full URL, never a bare #N, so the rendered brief in each harness differs from a base without it. Left out on both sides until that line is in the base."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.claude/settings\\.json$",
+    "whenBaseHasLine": [
+      "global/gh-api.conf",
+      "deny-subpath pulls/*/merge"
+    ],
+    "why": "#699 (ADR-0070's ratified 2026-12-19 amendment, decision 30): global/gh-api.conf drops the merge sub-path deny, so the Claude Code settings lose Bash(gh api repos/*/pulls/*/merge*) and a merge spelled endpoint first in a named repository is allowed; the Codex rules and the Kiro agent render no merge rule either way and are unchanged. Compared by kind and mode only while the base's gh-api.conf still holds the deny line; test/render/gh-api.test.js holds the merge-allowed and review-denied rows, mutation-checked."
   }
 ]

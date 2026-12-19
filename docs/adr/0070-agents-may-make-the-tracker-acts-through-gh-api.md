@@ -212,15 +212,26 @@ decision 11 takes him out of, and the loop stops at each merge until he is prese
 - Bad: any agent session in a named repository can merge any pull request there, `rc/next` and `main`
   alike, with no prompt; a prefix cannot see the base or who is acting. What protects `main` is then the
   `quality-assurance` verdict and the instruction that only it merges, and that a high-risk release
-  candidate waits for the owner's cited go. Both are instructions; nothing mechanical holds either while
+  candidate waits for the owner's cited go. Both are instructions; ~~nothing mechanical holds either while
   the rulesets declared in `global/github-repo-settings.json` (required checks, `review/*` statuses) are
-  not applied (#607).
+  not applied (#607).~~ nothing mechanical holds either. *(Corrected 2026-12-19, the owner's decision on
+  PR #708, [«Bypass só via PR»](https://github.com/tedeuxx/mhw/pull/708#issuecomment-7872960828), answering the `harness-engineer` lens finding F1: the
+  struck clause implied that applying the rulesets would hold `main` mechanically. It would not.)* Even
+  with the rulesets applied, agents act with the owner's admin credential, which the `main` ruleset's
+  one bypass actor (the repository admin role) covers, so a release-candidate merge by an agent is held
+  by the `quality-assurance` verdict and the high-risk rule, which are instructions, not by a mechanical
+  refusal. The bypass is now `pull_request` (`global/github-repo-settings.json`), which closes only a
+  direct push to `main`; a merge through a pull request, `--admin` included, still passes it.
 - Bad: a squash or rebase through `merge_method` is refused only by the repository setting
   (`allow_squash_merge: false` in `global/github-repo-settings.json`, applied by the owner and read by
   `mhw check`), not by any rule here; where the setting is not applied, nothing refuses it.
 
-**Evidence level.** Written. Nothing is implemented: the rule change, its render tests and the brief
-change are slice [#699](https://github.com/tedeuxx/mhw/issues/699). Canary after its release, in a fresh
+**Evidence level.** ~~Written. Nothing is implemented: the rule change, its render tests and the brief
+change are slice [#699](https://github.com/tedeuxx/mhw/issues/699).~~ *Amended 2026-12-19 (#699):* written
+and tested: `global/gh-api.conf` drops the merge deny, `SUBPATHS` no longer admits it, and
+`test/render/gh-api.test.js` renders the rules in a throwaway home and asserts `pulls/*/merge` allowed and
+`pulls/*/reviews` denied; the `quality-assurance` brief and the `scm` skill name the REST merge. Not
+installed, and the canary below is not run. Canary after its release, in a fresh
 cloud session (ADR-0022): `gh api repos/…/pulls/N/merge -X PUT -f merge_method=merge` on a test pull
 request runs without a prompt, and `gh api repos/…/pulls/N/reviews -f event=APPROVE` is still refused.
 

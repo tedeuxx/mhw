@@ -1451,7 +1451,7 @@ test('the real-binary arm refuses itself without the opt-in', { skip: REAL_OPT_I
 });
 
 test("the real-binary guard's rules, one row each (they run without the opt-in)", { skip: !POSIX && 'POSIX paths and symbolic links' }, () => {
-  // agents-lead lens B3 on PR #520: the rules are a pure function, tested here without the real binary.
+  // harness-engineer lens B3 on PR #520: the rules are a pure function, tested here without the real binary.
   const base = fs.realpathSync(fs.mkdtempSync(path.join(BASE, 'real-guard-')));
   const home = path.join(base, 'home');
   const kc = path.join(base, 'k.keychain-db');

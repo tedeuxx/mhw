@@ -86,7 +86,7 @@ lane's, at project level. Where the project carries none, a `content` ask has no
 say so to the owner and file nothing as `content`.
 
 **Scope: `content` only.** A `product` ask skips this step entirely and goes straight to the **two-lead**
-dispatch in step 3; a `loop` ask skips it and goes straight to the **`agents-lead`-alone** dispatch in the
+dispatch in step 3; a `loop` ask skips it and goes straight to the **`harness-engineer`-alone** dispatch in the
 same step. Nothing in it changes either of those two intakes.
 
 **Why it sits before the dispatch and not after it.** In the consuming product repo, `#503`'s body carries a section
@@ -184,7 +184,7 @@ with nothing able to contradict either (#329).
 |---|---|---|
 | **`product`** | `product-lead` **and** `tech-lead`, in parallel | 3a below |
 | **`content`** | `product-lead`, alone — after the step-2 interview | 3a below, its `product-lead` half only |
-| **`loop`** | **`agents-lead`, alone — never `tech-lead`, no exception** | 3b below |
+| **`loop`** | **`harness-engineer`, alone — never `tech-lead`, no exception** | 3b below |
 
 **Why the `loop` row is unconditional, stated here because this is the file that executes it.** The
 owner's ruling on #329 was one word — **"nunca"**. There is no straddling case and no test to apply at
@@ -208,7 +208,7 @@ alone when the type is `content`**. Brief them with what the search found, so ne
   the project's root-brief path and its market section in the `product-lead` dispatch.**
 - **`tech-lead`** — the data model, the contract, what it drags in, and whether a record is owed. It
   writes the **product/system-architecture** ADRs — not every ADR: authorship is split by domain since
-  #223, and `agents-lead` writes the loop/machinery ones. If either writes one, that file rides in the
+  #223, and `harness-engineer` writes the loop/machinery ones. If either writes one, that file rides in the
   implementing MR, not here.
 
 **Which half of `product-lead` applies is a briefing instruction, not a dispatch decision.** This used to
@@ -232,16 +232,16 @@ criterion 10 still requires the copy lens to have returned a verdict on any read
 the Issue as a disagreement — do not resolve it yourself. #166's route-vs-section split is the shape: the
 Issue is more useful carrying both arguments than carrying a resolution nobody ratified.
 
-#### 3b · `loop` — `agents-lead` alone
+#### 3b · `loop` — `harness-engineer` alone
 
-Dispatch **`agents-lead`**, and dispatch nothing else. Brief it with what the search found. What it
+Dispatch **`harness-engineer`**, and dispatch nothing else. Brief it with what the search found. What it
 returns is its own mandate, not a lead's: **the scenarios the proposal does not cover, each with how to
 check it or labelled a hypothesis**, and a mitigation or the price of accepting each one.
 
 - **Do not dispatch `tech-lead` alongside it**, on any reading of the ask. See the ruling above.
 - **`product-lead` is not dispatched either.** Its boundary is the product (ADR-0002 amendment #14); on a
   `loop` ask it may block only on a false *published* claim, which is a merge-gate act, not an intake one.
-- **`agents-lead` may be the record's author.** A `loop` decision significant enough to record is its ADR
+- **`harness-engineer` may be the record's author.** A `loop` decision significant enough to record is its ADR
   to write (#223), and that file rides in the implementing MR, not here.
 - **It gates nothing and files nothing.** It holds no merge, opens no Issue, and its return is advice the
   owner acts on — ~~which is why the `ready` transition below is his alone on this lane~~ — **struck
@@ -266,7 +266,7 @@ states table are canonical**:
   excludes the lane deliberately.
 - **`loop`** — ~~**`ready` is the owner's transition and nobody else's**~~ **`ready` is the owner's
   decision, and you apply the label once aligned with him** (struck 2026-09-25, owner ruling 2026-09-25 on #512: *«Eu, após
-  alinhar»*; ADR-0002, record 0015's Corollary 4 and its 2026-09-25 amendment). `agents-lead` closing
+  alinhar»*; ADR-0002, record 0015's Corollary 4 and its 2026-09-25 amendment). `harness-engineer` closing
   the description does **not** earn the label; ~~report to the owner and let him apply it~~ report to
   the owner, and apply it once he has said the item is ready — with his words recorded on the Issue.
   Handing him the labelling act is the deviation, not caution.

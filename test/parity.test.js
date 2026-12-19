@@ -119,11 +119,14 @@ test('live: the head matches the base revision run on its own throwaway HOMEs', 
     // whenBaseLacksLine (#682) is whenBaseLacks for a change that adds no file: [file, line] applies only while
     // the base's file holds no line equal to that one (a missing file holds none), so it expires once the
     // change that added the line has merged.
+    // whenBaseHasLine (#699) is its mirror for a change that removes a line: [file, line] applies only while
+    // the base's file still holds that line, so it expires once the change that removed it has merged.
     /** @param {[string, string]} pl */
     const baseLacksLine = ([p, line]) => !(fs.existsSync(path.join(base, p)) && fs.readFileSync(path.join(base, p), 'utf8').split(/\r?\n/).includes(line));
-    const live = expected.filter((/** @type {{ whenBaseHas?: string, whenBaseLacks?: string, whenBaseLacksLine?: [string, string] }} */ e) => (!e.whenBaseHas || fs.existsSync(path.join(base, e.whenBaseHas)))
+    const live = expected.filter((/** @type {{ whenBaseHas?: string, whenBaseLacks?: string, whenBaseLacksLine?: [string, string], whenBaseHasLine?: [string, string] }} */ e) => (!e.whenBaseHas || fs.existsSync(path.join(base, e.whenBaseHas)))
       && (!e.whenBaseLacks || !fs.existsSync(path.join(base, e.whenBaseLacks)))
-      && (!e.whenBaseLacksLine || baseLacksLine(e.whenBaseLacksLine)));
+      && (!e.whenBaseLacksLine || baseLacksLine(e.whenBaseLacksLine))
+      && (!e.whenBaseHasLine || !baseLacksLine(e.whenBaseHasLine)));
     const diffs = [];
     for (const c of cases) {
       const original = transcript(base, c);
