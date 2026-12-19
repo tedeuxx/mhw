@@ -1,6 +1,6 @@
 # ADR-0055: Windows means WSL or Git Bash; the native Windows installer is removed
 
-- **Status:** proposed, for the owner's ratification (the decision is his, ruled on
+- **Status:** ~~proposed, for the owner's ratification~~ accepted (ratified by the owner on 2026-12-19, [«sim, ratifico a ADR-0055»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870182015); the decision is his, ruled on
   [#606](https://github.com/tedeuxx/mhw/issues/606) on 2026-11-23; this record states how it is carried,
   what was rejected and what it costs)
 - **Deciders:** the owner (written by developer)
