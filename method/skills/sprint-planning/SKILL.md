@@ -363,9 +363,15 @@ above prints nothing, because both reports in the store are `FUNNEL-REVIEW-NOT-C
 *"funnel candidates: 0 — no report in docs/funnel-review/ carries one"*, naming the directory read, so
 that an empty queue and an unread one do not look alike.
 
-## Step 2 — the ranking is DISPATCHED to `scrum-master`, and here is why
+## Step 2 — the ranking is DISPATCHED to ~~`scrum-master`~~ `product-lead`, and here is why
 
-**This rite dispatches `scrum-master` exactly once, to rank the ~~assembled~~ pool. It is the only dispatch
+**Since #699 the ranking is `product-lead`'s** (PRD revision 5, decision 20: `scrum-master` keeps only
+process, and choosing the next item moves to the product owner). Where this step and its record below
+still say `scrum-master` in a measurement or a quotation, that is the history of the act, not who runs
+it now. `product-lead` holds the same read-only tracker list (ADR-0052, extended 2026-12-19), and on
+Claude Code and Codex, where it also holds `Write`, only its brief keeps it from a write.
+
+**This rite dispatches ~~`scrum-master`~~ `product-lead` exactly once, to rank the ~~assembled~~ pool. It is the only dispatch
 the rite makes.** *(Struck 2026-12-05, #437: the profile reads the pool from the tracker itself with step
 1's query; see *What it is given* below.)* The decision is recorded here rather than left to a reader, because #378 made it a
 condition of building this rite at all.
@@ -373,7 +379,7 @@ condition of building this rite at all.
 **Why dispatched rather than ranked in place.** The orchestrator has seen the whole session and is
 therefore the context least able to see its own bias in an ordering it produces. That is the same
 argument `/sprint-retrospective` already accepts as its mechanism, applied one step earlier —
-`agents/scrum-master.md` states it in its own words: *"Selection is otherwise decided by the
+`agents/scrum-master.md` states it in its own words (the argument now carries `product-lead`'s ranking, #699): *"Selection is otherwise decided by the
 orchestrator, which has seen the whole session and is therefore the context least able to see its own
 bias in a ranking."*
 
@@ -446,13 +452,13 @@ about what matters, and promoting it would put a rule in the loop that nobody de
 
 ### The one adaptation planning forces, and it is a circularity
 
-`agents/scrum-master.md` tells it to rank against **the order of record**, and states that the order of
+~~`agents/scrum-master.md`~~ `agents/product-lead.md` (#699) tells it to rank against **the order of record**, and states that the order of
 record is *the milestone description*. **At planning that description does not exist yet — this rite is
 what produces it.** So on a composition there is nothing to rank against and the instruction is circular.
 
 **Resolution: at planning it ranks by the ratified rules alone, plus the declared filing-order
 tiebreak above, and says so in its record's *What I could not see* section.**
-`agents/scrum-master.md` carries the same sentences, so the two surfaces agree rather than needing to
+~~`agents/scrum-master.md`~~ `agents/product-lead.md` (#699) carries the same sentences, so the two surfaces agree rather than needing to
 be reconciled by whoever reads them. Where an iteration is being **re-planned** and a description
 already exists, the ordinary instruction applies unchanged.
 
@@ -785,7 +791,7 @@ proposals read from docs/retrospective/<previous>/: <n findings across <n> files
 funnel candidates open in docs/funnel-review/: <n> — each ruled in the activation log below (where the project carries a content lane)
 
 ## The ranking as returned
-<scrum-master's ranked list, verbatim, and its process findings>
+<product-lead's ranked list, verbatim, and its process findings>
 
 ## The composition as proposed — every item in the pool, in or out, with WHY
 | # | item | in/out | the predicate or ratified rule that decided it, or `tiebreak only` |
@@ -918,7 +924,7 @@ a known next act instead of a surprise at the drain's door.
 - **Nothing observes that it ran, or that it ran correctly.** A planning skipped, a planning run over a
   mistyped iteration title, and a planning that composed three items out of thirty are
   indistinguishable from the tracker.
-- **Nothing observes that `scrum-master` was dispatched.** `dispatch-metrics-stop.sh` reads an Issue
+- **Nothing observes that ~~`scrum-master`~~ `product-lead` (#699) was dispatched for the ranking.** `dispatch-metrics-stop.sh` reads an Issue
   number out of the branch name, and a planning branch need not carry one; ~~the profile holds no tools,
   so it leaves no other trace~~ its reads since #437 leave no trace in the tracker either.
 - **Nothing observes the ONE-ACTIVATION rule or the two-activation bound.** Both are disciplines,
@@ -940,7 +946,7 @@ a known next act instead of a surprise at the drain's door.
   repository**.
 - **Whether the pool it was handed is the pool that exists.** ~~`scrum-master` is shown a pool and cannot
   query one, so a truncated assembly produces a confident ranking of the wrong set.~~ **Struck
-  2026-12-05 (#437): it queries the pool itself now, so a hand-made truncation no longer reaches it.** A
+  2026-12-05 (#437): it queries the pool itself now (`product-lead` since #699), so a hand-made truncation no longer reaches it.** A
   query of its own without `--limit 200`, or over a repository nobody named, still ranks the wrong set
   confidently; its record names the queries it ran so that can be checked.
 - **AN ITEM CARRIED OVER FROM THE PREVIOUS ITERATION.** Step 1 assembles `milestone == null`, so an open

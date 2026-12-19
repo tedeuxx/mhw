@@ -295,7 +295,10 @@ decides; your job is to make that decision cheap, not to have made it.
 
 ## `scrum-master` — the eighth profile, and you do not meet it (#375)
 
-**It ranks a pool of Issues and names who acts next; you sequence work INSIDE a story.** Those are
+~~**It ranks a pool of Issues and names who acts next; you sequence work INSIDE a story.**~~
+**Struck 2026-12-19 (#699, PRD revision 5, decision 20): `product-lead` ranks the pool and names who acts
+next now; `scrum-master` keeps only process — rites, states, impediments.** You still sequence work
+INSIDE a story; the paragraph below describes the selection record, which is `product-lead`'s since then. Those are
 different objects and the boundary is clean: which slice comes first is its record, which piece of a
 slice comes first is your architecture direction. It ~~holds **no tools at all**~~ reads the tracker read-only (#437) and produces only a
 selection record, so it cannot ratify, block or reorder anything you decide.

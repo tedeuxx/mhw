@@ -56,7 +56,7 @@ describe('the source shape', () => {
   test('the target set', () => {
     assert.deepEqual(Object.keys(AGENTS).sort(byCode), ['developer', 'harness-engineer', 'product-lead',
       'quality-assurance', 'scrum-master', 'tech-lead']);
-    // #699: agents-lead was renamed harness-engineer (PRD revision 5, decision 21).
+    // harness-engineer was named agents-lead until #699 (PRD revision 5, decision 21).
     // #577: content-writer and content-reviewer left for project level with the content lane.
     // #698: workflow absorbed agents-configuration and orchestration, scm absorbed merge-authority (#195) and
     // merge-pull-request (#591), definition-of-done absorbed quality-gates.
@@ -116,22 +116,38 @@ describe('scrum-master reads the tracker read-only (#437)', () => {
     assert.deepEqual(a.shell, SM_SHELL);
     for (const c of a.shell) assert.ok(/^(gh (issue|pr) (list|view|checks|diff)|git (log|show))$/.test(c), c);
     assert.ok(a.skills.includes('shell'));
-    // no other agent declares one
-    for (const [name, other] of Object.entries(AGENTS)) if (name !== 'scrum-master') assert.deepEqual(other.shell, [], name);
+    // #699: product-lead holds the same list to select the next item (ADR-0052, extended 2026-12-19); no other agent declares one.
+    assert.deepEqual(AGENTS['product-lead'].shell, SM_SHELL);
+    for (const [name, other] of Object.entries(AGENTS)) if (!['scrum-master', 'product-lead'].includes(name)) assert.deepEqual(other.shell, [], name);
   });
   test('its brief lists the reads, the per-harness holder and its evidence, and cites the ruling', () => {
     const live = liveText(BRIEF);
     for (const needle of ['**What you may run — the prefixes in your `shell-allowlist:`, and nothing else:**', 'gh issue list --repo',
       'gh pr view', '`git ls-remote` is off the list', '**no option starting `--o`**', '**`gh api` is not on the list**', '**What you never run, whatever the spelling:**',
       '**measured: not accepted** (Claude Code 2.1.337, ADR-0052)', '**you do not query.**', 'issuecomment-7445285588',
-      'pool-as-read:', 'read: <each repository you read']) {
+      'PROCESS-RECORD', 'read: <each repository you read']) {
       assert.ok(live.includes(needle), needle);
     }
     for (const c of SM_SHELL) assert.ok(live.includes('`' + c), c);
     assert.ok(!live.includes('pool-as-shown'));
     const d = String(fieldsOf(BRIEF).get('description'));
-    assert.ok(d.includes('Reads the eligible pool from the tracker itself, read-only'));
+    assert.ok(d.includes('Reads the tracker itself, read-only'));
     assert.ok(!d.includes('holds NO tools'));
+  });
+  // #699 (PRD revision 5, decision 20): selecting the next item moved to product-lead, and the record with it.
+  test('scrum-master keeps only process; product-lead selects and carries the selection-record format (#699)', () => {
+    const sm = String(fieldsOf(BRIEF).get('description'));
+    assert.ok(sm.includes('It does NOT choose the next item'), sm);
+    assert.ok(!sm.includes('selects ONE profile plus stage'), sm);
+    assert.ok(!liveText(BRIEF).includes('pool-as-read:'), 'the selection-record format left scrum-master');
+    const PL = src('agents/product-lead.md');
+    const pl = liveText(PL);
+    for (const needle of ['## Selection <N> — <YYYY-MM-DD>', 'pool-as-read:', '### Eligible pool, ranked', 'profile: <one persona name>',
+      'SELECTION-RECORD', '**Your `shell-allowlist:` is the same list `scrum-master` holds**', 'issuecomment-7870167513']) {
+      assert.ok(pl.includes(needle), needle);
+    }
+    for (const c of SM_SHELL) assert.ok(pl.includes('`' + c + '`'), c);
+    assert.ok(String(fieldsOf(PL).get('description')).includes('SELECTING the next item'));
   });
   test('no live sentence still says it holds no tools, or that the owner priced the grant', () => {
     // Every method file that names the profile (#635 lens: a hand list missed product-lead).
@@ -156,7 +172,8 @@ describe('scrum-master reads the tracker read-only (#437)', () => {
   });
   test('the workflow skill tells the main session not to assemble the pool, with the Codex exception', () => {
     const live = liveText(src('skills/workflow/SKILL.md'));
-    assert.ok(live.includes('8. **`scrum-master` reads the pool from the tracker itself; you do not assemble it**'));
+    // #699: the selection moved to product-lead.
+    assert.ok(live.includes('8. ** `product-lead` reads the pool from the tracker itself; you do not assemble it**'));
     assert.ok(live.includes('never with a hand-made list of Issues'));
     assert.ok(live.includes('**The Codex exception:**'));
     assert.ok(live.includes('hand it their raw output unedited'));
@@ -245,7 +262,7 @@ const FORMER_POINTERS = [
   ['commands/new-issue.md', 'This is the interview half of the HITL escalation format', "the method's `workflow` skill, *How to ask the owner*", 'How to ask the owner'],
   ['skills/sprint-planning/SKILL.md', 'It is not an independent source', "the `workflow` skill's *How to ask the owner*", 'How to ask the owner'],
   ['agents/scrum-master.md', 'and `scrum` is one value of a closed enum of two', '*The loop-mode contract* in the `workflow` skill', 'The loop-mode contract'],
-  ['agents/scrum-master.md', 'two branches whose verdicts each attest a head', '*The loop-mode contract* of the `workflow` skill', 'The loop-mode contract'],
+  ['agents/product-lead.md', 'two branches whose verdicts each attest a head', '*The loop-mode contract* of the `workflow` skill', 'The loop-mode contract'],
   ['skills/workflow/SKILL.md', 'Two artifacts carry it and neither is this file.', '*The loop-mode contract* in the `workflow` skill', 'The loop-mode contract'],
   ['skills/workflow/SKILL.md', 'These rows route INTAKE. The REVIEW chain is routed too', 'It lives in the `workflow` skill, *Review is routed by type*', 'Review is routed by type'],
   ['skills/workflow/SKILL.md', 'THE REVIEW GATE DOES NOT', '*The loop-mode contract* of the `workflow` skill', 'The loop-mode contract'],
@@ -315,7 +332,8 @@ describe('orchestration owns the blocks', () => {
       'not the same Issue and not the merge request in review']) {
       assert.ok(autonomy.includes(clause), 'autonomy.md: ' + clause);
     }
-    const sm = liveText(src('agents/scrum-master.md'));
+    // #699: the selection rules moved from scrum-master to product-lead.
+    const sm = liveText(src('agents/product-lead.md'));
     for (const clause of ['shared files no longer bar a selection between the drain\'s own slices', 'both go into the set',
       '**Review stays serial**', '`shared-files:` is a note for that merge, not a criterion']) {
       assert.ok(sm.includes(clause), clause);
@@ -682,7 +700,8 @@ describe('render', () => {
       const writes = a.tools.some((t) => ['Write', 'Edit'].includes(t) || (t === 'Bash' && !a.shell.length));
       assert.equal(doc.sandbox_mode, writes ? undefined : 'read-only', name);
       assert.equal(di.includes('Shell commands are limited to these prefixes: ' + a.shell.join(', ') + '.'), a.shell.length > 0, name);
-      assert.equal(di.includes('the orchestrator hands you their raw output instead'), a.shell.length > 0, name);
+      assert.equal(di.includes('the orchestrator hands you their raw output instead'), a.shell.length > 0 && !writes, name);
+      assert.equal(di.includes('so this list is an instruction'), a.shell.length > 0 && writes, name);
     }
   });
 

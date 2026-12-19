@@ -614,7 +614,7 @@ const CLAUDE_MD_ALLOWED = [
   ['agents/quality-assurance.md', '`apps/café/CLAUDE.md` each carried'],
   ['agents/quality-assurance.md', 'a quoted `.claude/`, `.codex/`, `.github/`, `AGENTS.md` or `CLAUDE.md`'],
   ['agents/quality-assurance.md', 'corrected in `CLAUDE.md` this round'],
-  ['agents/scrum-master.md', '# 5 issues -> README.md · CLAUDE.md'],
+  ['agents/product-lead.md', '# 5 issues -> README.md · CLAUDE.md'],
   ['commands/new-issue.md', '`apps/*/AGENTS.md` or `apps/*/CLAUDE.md`'],
 ];
 

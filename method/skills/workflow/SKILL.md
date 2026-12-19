@@ -1359,6 +1359,13 @@ most. ~~It has no tool to apply a label with either, so this is what the design 
 *(struck 2026-12-05, #437: it holds a shell limited to reads now; applying a label is outside that list,
 held natively on Kiro and by instruction on Claude Code)*, so this is a rule written down where a reader looks for it.
 
+**Since #699 `scrum-master` no longer ranks (PRD revision 5, decision 20): `product-lead` selects the next
+item, and it stays an estimator on `product` and `content`.** The grading-its-own-ruler objection above
+therefore now applies to `product-lead`, and it is accepted rather than designed away: the owner chose
+the product owner as the selector, and on `product` its estimate is one of four isolated voices whose
+median is recorded, so it moves the answer least where it also ranks most. `scrum-master` stays out of
+every row: it ranks nothing now, and it was never an estimator.
+
 **Isolation costs nothing extra here and is not a new ceremony** — a subagent cannot see another's
 output, so independence is a property of dispatch rather than a discipline anyone must keep. It is the
 same property the two leads' parallel intake already relies on.
@@ -1520,7 +1527,7 @@ carried over), not a gate.
   (#378) — PLANNING IS BUILT, and this sentence is struck IN THE PRELOAD because that is where it did
   its damage.** `skills/sprint-planning/SKILL.md` is a rite the owner invokes by name: it assembles the
   eligible unmilestoned work in both repositories plus the previous iteration's retrospective
-  proposals, has a ~~tool-less~~ read-only profile rank it (#437: `scrum-master` reads the pool itself), ~~presents each item alone for his ruling~~ **composes the
+  proposals, has a ~~tool-less~~ read-only profile rank it (#437: ~~`scrum-master`~~ `product-lead` since #699 reads the pool itself), ~~presents each item alone for his ruling~~ **composes the
   iteration from that ranking and puts the WHOLE composition to him as ONE activation he confirms or
   changes (struck 2026-09-02, #393 — the walked form stopped at item 1 of 15 on the rite's first real
   run)**, and **produces the iteration object** — his wording, *«o rito deveria sim criar a iteracao como produto ao final
@@ -1670,6 +1677,9 @@ necessaria escalonamento hitl»*, *«voce deveria levar sempre opcoes de decisao
 
 ### Who composes the options — the leads, NAMED by `scrum-master`, dispatched by the orchestrator
 
+*(Unchanged by #699: naming the leads an escalation needs is process — an impediment and who removes
+it — so it stays `scrum-master`'s; only choosing the next item moved to `product-lead`.)*
+
 **The reduction to at most four options is the loop's work, and on a scope escalation it may need both
 leads first.** The owner's words: *«para isso o scrum master pode precisar envolver antes o product
 lead e o technical lead»*.
@@ -1680,7 +1690,7 @@ and what it drags in. **Neither alone can compose an honest option set for a tra
 
 **`scrum-master` NAMES the leads a decision needs; it cannot dispatch them.** ~~It holds `tools: []` — no
 dispatch, no `Bash`, no label —~~ It holds no dispatch, and its `Bash` is limited to reads
-(#437, ADR-0052: natively on Kiro, by instruction on Claude Code, on Codex it does not query (read-only sandbox)) — so the naming lands in its selection record and **the orchestrator
+(#437, ADR-0052: natively on Kiro, by instruction on Claude Code, on Codex it does not query (read-only sandbox)) — so the naming lands in its ~~selection record~~ process record (#699) and **the orchestrator
 dispatches**. Read any wording that sounds like it consults them as the naming, never the act.
 
 **Bounded, or this is the product ceremony returning through a side door.** They are consulted **to
@@ -2638,17 +2648,21 @@ record and this contract disagree, this contract wins and the disagreement is a 
    standard** (*How to ask the owner* below). *(Amended 2026-12-06, #438: a merge, not a rebase,
    because a rebased branch needs a force-push and it rewrites the commits a reviewer read; the owner
    chose maximal parallelism, PRD section 3.2.)*
-7. **The sequence inside an iteration is the machine's.** `scrum-master` proposes, the orchestrator
+7. **The sequence inside an iteration is the machine's.** ~~`scrum-master`~~ `product-lead` (#699) proposes, the orchestrator
    opens a worktree per slice and dispatches, and there is no per-item approval. Remove a slice's
    worktree after its merge.
-8. **`scrum-master` reads the pool from the tracker itself; you do not assemble it** (#437,
-   ADR-0052). Dispatch it with the repositories to read (those `loop-mode-repos` names), the mode
+8. **~~`scrum-master`~~ `product-lead` reads the pool from the tracker itself; you do not assemble it** (#437,
+   ADR-0052; the selection moved to `product-lead` at #699, PRD revision 5, decision 20, with the same
+   read-only list). Dispatch it with the repositories to read (those `loop-mode-repos` names), the mode
    record's path, the iteration title, the order of record (the milestone description, which its
    shell-allowlist cannot read) and the question, never with a hand-made list of Issues: an item left
    out of such a list disappears from the selection without anyone noticing. **The Codex exception:**
-   there it runs in a read-only sandbox with no network and cannot query, so run the reads of its
+   ~~there it runs in a read-only sandbox with no network and cannot query~~ *(#699: `product-lead`
+   holds `Write`, so on Codex it keeps no read-only sandbox, and whether its sandbox reaches the network
+   there is not measured)*; where its reads fail, run the reads of its
    `shell-allowlist` yourself, exactly as its brief spells them (`--limit 200`, `--json`, every
-   repository named), and hand it their raw output unedited. Its shell is narrowed natively only on
+   repository named), and hand it their raw output unedited. `scrum-master`, which keeps the read-only
+   sandbox there, is handed its reads the same way. Its shell is narrowed natively only on
    Kiro; on Claude Code the list is an instruction, so a selection record that reports a write it made
    is a finding.
 

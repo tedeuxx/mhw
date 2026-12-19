@@ -504,6 +504,11 @@ artifact instead of a claim that lived in someone else's context.
 
 ## `scrum-master` — the eighth profile, and it hands you findings rather than arguing with you (#375)
 
+**Since #699 it no longer ranks or selects** (PRD revision 5, decision 20): it keeps only process and
+returns a process record; the selection record below is `product-lead`'s, which now holds the same
+read-only tracker list (ADR-0052, extended 2026-12-19). Where this section says it selects, read that
+as the history of the role.
+
 ~~**It is the roster's only tool-less profile, and that is the whole reason it exists at all.** Its
 frontmatter declares `tools: []`, an explicit empty grant: no dispatch, no `Edit`, no `Bash`, no label,
 no milestone.~~ **Struck 2026-12-05 (#437, ADR-0052): it holds `Read, Grep, Glob, Bash` now, to read

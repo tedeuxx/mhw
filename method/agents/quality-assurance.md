@@ -2086,6 +2086,10 @@ merge.** A `Write` to any path inside the repo is a defect in the review.
 
 ## `scrum-master` — the eighth profile, and it is NOT a gate (#375)
 
+**Since #699 the selection record is `product-lead`'s** (PRD revision 5, decision 20); `scrum-master`
+keeps only process and returns a process record, landed in the same `docs/selection/<iteration>.md`.
+Read both as artifacts of the process: neither adds a criterion to your Definition of Done.
+
 **It runs before the work; you run after it.** `scrum-master` ~~holds **no tools at all**~~ holds **read-only tracker access and writes nothing** (#437; natively narrowed only on Kiro, ADR-0052) and returns one
 artifact — a selection record naming one profile and one stage, landed by the orchestrator at
 `docs/selection/<iteration>.md`. It judges whether the **process** ran; it never judges a diff.
