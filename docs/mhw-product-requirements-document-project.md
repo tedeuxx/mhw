@@ -89,6 +89,7 @@ The owner reviews the name and role of every element mhw installs before one dra
 | 22 | The global `product-lead` is generic; a repository specialises its own at project level, overriding it | "the product-lead specialisation can be done at the git project level" |
 | 23 | mhw creates and versions no configuration structure of its own per project | "I don't want to create specialised per-project configuration structures supported by a versioned mhw" |
 | 24 | Always each harness's standard mechanisms | "I always want to use each harness's standard mechanisms" |
+| 26 | `/blueprint` stays, with a new role: it renders the session's effective configuration, the workstation level (what mhw installs) merged with the repository level (what the project overrides) by each harness's own precedence, naming where each element comes from | "the blueprint needs to apply the merged view of the workstation and repo levels, that is, the effective configuration in the harness session" |
 | 25 | Implementations stay compatible across harnesses through explicit equivalence patterns: each element is written once and reaches each harness through that harness's equivalent mechanism; a harness with no equivalent has the gap declared, never filled by an invented mechanism. Section 3a becomes the full equivalence table, one row per element type of the inventory | "I want to keep the implementations compatible across harnesses using equivalence patterns between them" |
 
 Reading of 23 and 24, to be confirmed with this revision: the release candidate's risk rule (decision 7)
@@ -98,7 +99,7 @@ behaviour moving to a native element: `project-policy.json` (ADR-0015 lock 2, ra
 owner's amendment), the `merge-authority` block in a project's `AGENTS.md`, `docs/documentation-baseline.json`
 and `.workstation-version`.
 
-Open: the remaining elements of the inventory (the `/blueprint` command, the desktop instructions, the
+Open: the remaining elements of the inventory (the desktop instructions, the
 `gh api` merge deny), and whether a naming and mandate standard for the agents is written down (none
 was found in the repository; decisions 20 and 21 move the names toward job titles).
 
