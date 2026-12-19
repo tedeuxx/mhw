@@ -84,9 +84,22 @@ The owner reviews the name and role of every element mhw installs before one dra
 | 17 | The CI gates and thresholds become criteria of the `definition-of-done` skill, which absorbs `quality-gates` | «Dentro da DoD» |
 | 18 | One skill named `workflow` holds the autonomy rules of the loop, absorbing `agents-configuration` and `orchestration`; the `/autonomy` command invokes it | "I thought it would be aggregated into the autonomy command; being separate, maybe the skill should be one, called workflow or loop", then «workflow» |
 | 19 | `product-lead` stays a global agent | "keep product-lead global" |
+| 20 | `scrum-master` keeps only process (rites, states, impediments); choosing the next item moves to `product-lead`, the product owner | «Só processo» |
+| 21 | `agents-lead` is renamed `harness-engineer`, a job title like `developer` (the `review/agents-lead` status follows) | «harness-engineer» |
+| 22 | The global `product-lead` is generic; a repository specialises its own at project level, overriding it | "the product-lead specialisation can be done at the git project level" |
+| 23 | mhw creates and versions no configuration structure of its own per project | "I don't want to create specialised per-project configuration structures supported by a versioned mhw" |
+| 24 | Always each harness's standard mechanisms | "I always want to use each harness's standard mechanisms" |
 
-Open: whether a naming and mandate standard for the agents is written down (none was found in the
-repository), and the agents' names and mandates measured against it.
+Reading of 23 and 24, to be confirmed with this revision: the release candidate's risk rule (decision 7)
+lives in a global skill (`scm`, with the merge rules), overridable by a repository through its harness's
+own hierarchy; and the four per-project structures mhw versions today leave in the final version, each
+behaviour moving to a native element: `project-policy.json` (ADR-0015 lock 2, ratified: needs the
+owner's amendment), the `merge-authority` block in a project's `AGENTS.md`, `docs/documentation-baseline.json`
+and `.workstation-version`.
+
+Open: the remaining elements of the inventory (the `/blueprint` command, the desktop instructions, the
+`gh api` merge deny), and whether a naming and mandate standard for the agents is written down (none
+was found in the repository; decisions 20 and 21 move the names toward job titles).
 
 ### Mandates on the merge route
 
