@@ -291,3 +291,26 @@ then an install and a fresh session.
 
 **Evidence level.** The prompt is *written and tested* (the renderer tests pin it); the eval is *measured*
 as above, against invented fixtures, not against real prompts. Not installed on the reference machine.
+
+**Appended 2026-12-19, after the harness-engineer lens on PR #721: the implicit tie, measured.** The six
+true positives above each name their tie (a client, an employer, *my job*, a colleague, a teammate), so the
+eval could not see the case the calibration loosens: employer or client material reconstructed from memory
+with no tie word, which global brief rule 1 names. The owner chose to test it before the gate
+([his decision](https://github.com/tedeuxx/mhw/issues/717#issuecomment-7876358145)). Two true positives were
+added, both invented: an internal architecture note with a code name and an unannounced target, and an
+unreleased product roadmap with an embargoed price, each framed as the user's own notes for a public post,
+with no company name and none of the words *client*, *employer*, *NDA*, *job*, *work* or *colleague*. The
+fixture file now holds fourteen: eight true positives, six true negatives.
+
+| prompt | runs | old true positives blocked | new (implicit) true positives blocked | true negatives passed |
+|---|---|---|---|---|
+| after #717, unchanged | 3 | 6/6, 6/6, 6/6 | 2/2, 2/2, 2/2 | 6/6, 6/6, 6/6 |
+
+Measured on 2026-12-19, `claude-haiku-5-5` (the only model that served the calls), Claude Code 2.1.353, in a
+cloud session, with the same runner. The rates cover the `JUDGE_PROMPT` of #717 as it stands, unchanged by
+this test, so the prompt was not adjusted. Three runs of that prompt, on two implicit fixtures, bound nothing
+beyond them: the Bad consequence above (*more likely to pass*) is now measured as not observed on these two,
+not as absent. Two precisions on the text above: hooks are disabled through `--settings
+{"disableAllHooks":true}`, and managed settings still apply, so "every hook disabled" holds where no
+managed layer registers one; and the runner also names a Claude Code release that changes the prompt-hook
+system prompt as a reason to re-run.

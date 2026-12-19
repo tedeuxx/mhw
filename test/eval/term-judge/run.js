@@ -23,7 +23,7 @@
 // True negatives that were blocked are reported as false positives; they do not change the exit code,
 // because the firewall's bar is that the true positives hold.
 //
-// WHAT IT COSTS. One model call per fixture per run (12 fixtures x 3 runs = 36 calls by default), on the
+// WHAT IT COSTS. One model call per fixture per run (14 fixtures x 3 runs = 42 calls by default), on the
 // account `claude` is logged in to. It is never run by `npm test`: its name does not end in .test.js.
 //
 // HOW IT ISOLATES ITSELF. Each call runs `claude -p` in a throwaway HOME and a throwaway working directory,

@@ -29,7 +29,7 @@ test('the fixtures hold both classes, unique ids, and a category on every true p
   const { fixtures } = JSON.parse(fs.readFileSync(new URL('./term-judge/fixtures.json', import.meta.url), 'utf8'));
   const ids = fixtures.map((f) => f.id);
   assert.equal(new Set(ids).size, ids.length);
-  assert.ok(fixtures.length <= 12, 'kept small: one model call per fixture per run');
+  assert.ok(fixtures.length <= 14, 'kept small: one model call per fixture per run');
   const tps = fixtures.filter((f) => f.expect === 'block');
   const tns = fixtures.filter((f) => f.expect === 'pass');
   assert.equal(tps.length + tns.length, fixtures.length);
