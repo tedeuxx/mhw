@@ -653,11 +653,11 @@ export function codexAgent(a, name, stamp) {
   const excluded = a.excluded.length ? ' Excluded tools, even within a granted server: ' + a.excluded.join(', ') + '.' : '';
   // An agent that also holds a writing tool (product-lead, #699) keeps no read-only sandbox, so its list is an
   // instruction here and it may query the tracker itself.
-  const shell = !a.shell.length ? ''
-    : ' Shell commands are limited to these prefixes: ' + a.shell.join(', ') + '.' + (readOnly
-      ? ' In Codex the read-only sandbox has no network, so these commands cannot reach the tracker here: the orchestrator '
-        + 'hands you their raw output instead.'
-      : ' In Codex nothing narrows the shell for an agent that also holds a writing tool, so this list is an instruction.');
+  const shellHow = readOnly
+    ? ' In Codex the read-only sandbox has no network, so these commands cannot reach the tracker here: the orchestrator '
+      + 'hands you their raw output instead.'
+    : ' In Codex nothing narrows the shell for an agent that also holds a writing tool, so this list is an instruction.';
+  const shell = a.shell.length ? ' Shell commands are limited to these prefixes: ' + a.shell.join(', ') + '.' + shellHow : '';
   const instructions = 'You are the `' + name + '` agent of the owner\'s working method (source: ' + a.where + ').\n\n'
     + 'Preloaded skills: ' + preload + '. In Claude Code and Kiro these are loaded into your context before you start. '
     + 'A Codex custom agent has no preload field, so load each of them by name before you act and follow it.\n\n'

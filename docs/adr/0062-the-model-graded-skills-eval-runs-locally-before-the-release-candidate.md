@@ -146,8 +146,16 @@ session on a 4-CPU, 16 GB VM ran `claude plugin eval` over one bare case authore
 directory (`init --bare`, a one-line prompt and one LLM grader), with `--runs 1 --ablation none
 --no-publish --max-cost-usd 0.25 --threshold 0` and `--output-dir`/`--report` outside any checkout: one
 run, score 1.00, 4 seconds, USD 0.02, exit 0. A first attempt without `--trust-plugin` exited 1: a
-session with no terminal cannot answer the trust prompt, so the step passes `--trust-plugin` for a suite
-the session authored or reviewed. **Not measured:** a run over the method's skills (no suite exists, and
+session with no terminal cannot answer the trust prompt (the measuring run passed the flag for its own
+two-line scratch suite, which is a measurement, not a decision for the step).
+
+**Proposed, awaiting the owner's ratification: whether the step may pass `--trust-plugin`.** Granting a
+plugin and its eval suite trust is his decision, not an agent's; the flag skips the prompt that exists
+for exactly that (`--help`: "like --dangerously-skip-permissions"). The reading proposed for his
+ratification: in a cloud session, `quality-assurance` passes `--trust-plugin` only for this repository's
+own suite at the release candidate's head. **Until he decides, the cloud run is blocked on that
+decision**: `quality-assurance` does not pass the flag, and its comment on the release candidate says
+the eval did not run for that reason. **Not measured:** a run over the method's skills (no suite exists, and
 whether `method/` resolves as a target is unmeasured) and its cost at that size.
 
 Carried by `method/agents/quality-assurance.md` (*Your mandate*) and `workspace/README.md` (*Releasing

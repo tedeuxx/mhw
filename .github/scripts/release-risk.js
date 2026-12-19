@@ -26,8 +26,9 @@
 // (line 1 still says high). node: modules only.
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { resolveTool } from '../../src/lib/gh.js';
+import { runAbsolute } from '../../src/lib/run.js';
 
 export const RULE_FILE = 'method/skills/scm/SKILL.md';
 const BLOCK = /^```release-risk-rule\n([\s\S]*?)\n```$/gm;
@@ -36,10 +37,22 @@ const REF = /^[A-Za-z0-9][A-Za-z0-9._/-]*$/;
 /** A reason the candidate is high, or a failure to compute it. */
 export class Unsafe extends Error {}
 
+/**
+ * git in dir, run by the absolute path resolved once from PATH (src/lib/gh.js, as review-status.js does),
+ * never by a bare name the spawn would look up; with no shell. The exit status, stdout and the error.
+ * A git missing from PATH throws Unsafe, so the candidate is high.
+ * @param {string} dir @param {string[]} args
+ */
+function gitRun(dir, args) {
+  const exe = resolveTool('git', process.env, process.platform);
+  if (!exe) throw new Unsafe('git was not found on PATH');
+  return runAbsolute(exe, ['-C', dir, ...args], { env: process.env, maxBuffer: 64 * 1024 * 1024 });
+}
+
 /** git in dir, stdout as text; a failure throws Unsafe. @param {string} dir @param {string[]} args */
 function git(dir, args) {
-  const r = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-  if (r.status !== 0) throw new Unsafe('git ' + args.join(' ') + ' failed: ' + String(r.stderr || r.error || '').trim().split('\n')[0]);
+  const r = gitRun(dir, args);
+  if (r.code !== 0) throw new Unsafe('git ' + args.join(' ') + ' failed: ' + String(r.stderr || r.error || '').trim().split('\n')[0]);
   return r.stdout;
 }
 
@@ -58,7 +71,7 @@ export function parseRule(text) {
     throw new Unsafe('the release-risk-rule block is not JSON');
   }
   const strings = (/** @type {unknown} */ v) => Array.isArray(v) && v.every((s) => typeof s === 'string' && s.length > 0);
-  const paths = rule && rule['high-risk-paths'];
+  const paths = rule?.['high-risk-paths'];
   if (rule?.rule !== 'release-risk' || !strings(rule['high-risk-labels']) || !strings(rule['load-closure-of'])
     || !rule['load-closure-of'].length || typeof paths !== 'object' || paths === null || Array.isArray(paths)
     || !Object.values(paths).every(strings)) {
@@ -120,6 +133,16 @@ export function closure(readAt, listAt, roots) {
 }
 
 /**
+ * Why one changed path is high: each class whose entry matches it, and the closure when it holds it.
+ * @param {Record<string, string[]>} classes @param {Set<string>} loaded @param {string} p
+ */
+function pathReasons(classes, loaded, p) {
+  const out = Object.entries(classes).filter(([, entries]) => entries.some((e) => matches(e, p))).map(([cls]) => cls + ': ' + p);
+  if (loaded.has(p)) out.push('import closure: ' + p);
+  return out;
+}
+
+/**
  * Classify a release candidate. Never throws: anything it cannot compute is high, with the reason.
  * @param {{ ruleText: () => string, labels: string[] | null, paths: () => string[], readAt: (rel: string) => string | null, listAt: (dir: string) => string[] }} rc
  * @returns {{ risk: 'low' | 'high', reasons: string[] }}
@@ -127,16 +150,13 @@ export function closure(readAt, listAt, roots) {
 export function classify(rc) {
   try {
     const rule = parseRule(rc.ruleText());
-    if (!rc.labels || !rc.labels.length) throw new Unsafe('the labels were not given, so they are unread');
+    if (!rc.labels?.length) throw new Unsafe('the labels were not given, so they are unread');
     const paths = rc.paths();
     const loaded = closure(rc.readAt, rc.listAt, rule.closure);
-    /** @type {string[]} */
-    const reasons = [];
-    for (const l of rc.labels) if (rule.labels.includes(l)) reasons.push('label ' + l);
-    for (const p of paths) {
-      for (const [cls, entries] of Object.entries(rule.paths)) if (entries.some((e) => matches(e, p))) reasons.push(cls + ': ' + p);
-      if (loaded.has(p)) reasons.push('import closure: ' + p);
-    }
+    const reasons = [
+      ...rc.labels.filter((l) => rule.labels.includes(l)).map((l) => 'label ' + l),
+      ...paths.flatMap((p) => pathReasons(rule.paths, loaded, p)),
+    ];
     return reasons.length ? { risk: 'high', reasons } : { risk: 'low', reasons: [] };
   } catch (e) {
     return { risk: 'high', reasons: ['cannot compute, so high: ' + (e instanceof Error ? e.message : String(e))] };
@@ -153,8 +173,9 @@ export function fromGit(dir, base, head, labels) {
       return git(dir, ['diff', '--name-only', '--no-renames', '-z', mb, head]).split('\0').filter(Boolean);
     },
     readAt: (/** @type {string} */ rel) => {
-      const r = spawnSync('git', ['-C', dir, 'cat-file', '-e', head + ':' + rel], { encoding: 'utf8' });
-      return r.status === 0 ? git(dir, ['show', head + ':' + rel]) : null;
+      const r = gitRun(dir, ['cat-file', '-e', head + ':' + rel]);
+      if (r.error) throw new Unsafe('git cat-file could not run: ' + r.error.message);
+      return r.code === 0 ? git(dir, ['show', head + ':' + rel]) : null;
     },
     listAt: (/** @type {string} */ d) => git(dir, ['ls-tree', '-r', '--name-only', '-z', head, '--', d]).split('\0').filter(Boolean),
   };

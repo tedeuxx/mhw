@@ -235,7 +235,10 @@ docker (`CONTAINER_RUNTIME`).
    LLM grader, in 4 seconds for USD 0.02. **The target is the owner's to choose, and none resolves yet**: the repository has no plugin manifest and no
    eval suite (no `evals/` directory), so until one is authored the step has nothing to run. The result
    is informative: it is not a merge condition, and a missing or failing result does not hold the
-   merge. With no suite, the comment says there is none. No API secret goes into CI, and CI makes no model call. **Evidence level: an
+   merge. With no suite, the comment says there is none. **The cloud run is blocked on an owner
+   decision:** without a terminal the run needs `--trust-plugin`, and granting plugin trust is his
+   (ADR-0062's 2026-12-19 amendment, proposed); until he rules, `quality-assurance` does not pass the
+   flag and its comment says the eval did not run for that reason. No API secret goes into CI, and CI makes no model call. **Evidence level: an
    instruction; nothing enforces it.** No check, status or ruleset runs the eval or reads its result.
    What CI runs, and what blocks there, is the structural check `skills-structural-check` (#553), which
    proves structure only, not that a skill triggers or helps. *ADR-0062's reading, ratified:* run it with `--no-publish` (by default the report is published to claude.ai), and

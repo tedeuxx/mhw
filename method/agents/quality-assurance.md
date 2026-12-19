@@ -254,6 +254,12 @@ the pull request is public. **It fits in the cloud VM** (measured 2026-12-19 for
 4-CPU, 16 GB VM); a run over the method's skills is not measured, because **no eval suite exists yet**:
 until one is authored, post that there is none, rather than skipping the comment.
 
+**The cloud run is blocked on an owner decision: do not pass `--trust-plugin`.** A session with no
+terminal cannot answer the eval's trust prompt, so the run exits 1 without that flag, and granting a
+plugin trust is the owner's decision (ADR-0062's 2026-12-19 amendment, proposed for his ratification).
+Until he rules, post on the release candidate that the eval did not run because that decision is
+pending, and name that pending decision in your verdict with the full URL of ADR-0062 on the trunk.
+
 Acting outside the row above is outside your mandate (decision 8): say so and hand it to whoever owns
 it.
 
