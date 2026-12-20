@@ -307,17 +307,29 @@ test('#724: preToolCheck passes the inline trailer beside git push and still ref
   /** @param {string} command */
   const check = (command) => preToolCheck(conf, Buffer.from(JSON.stringify(toolPayload('claude', command, r))), env);
   const pass = { stdout: '', stderr: '', code: 0 };
+  // Since #725 a git commit and a push in one call are refused before the command text is scanned, so the
+  // inline trailer reaches the scan beside a push through a message that creates no commit: git tag -a.
   // -m, a heredoc and bash -lc, each with git push in the same call.
-  assert.deepEqual(check('git commit -m "feat: x\n\n' + TRAILER + '" && git push'), pass);
-  assert.deepEqual(check("git commit -F - <<'EOF'\nfeat: x\n\n" + TRAILER + '\nEOF\ngit push'), pass);
-  assert.deepEqual(check("bash -lc 'git commit -m \"feat: x\n\n" + TRAILER + "\" && git push'"), pass);
+  assert.deepEqual(check('git tag -a v1 -m "feat: x\n\n' + TRAILER + '" && git push'), pass);
+  assert.deepEqual(check("git tag -a v1 -F - <<'EOF'\nfeat: x\n\n" + TRAILER + '\nEOF\ngit push'), pass);
+  assert.deepEqual(check("bash -lc 'git tag -a v1 -m \"feat: x\n\n" + TRAILER + "\" && git push'"), pass);
+  // The commit forms #724 was written for are #725's split refusal now, trailer or not.
+  for (const cmd of [
+    'git commit -m "feat: x\n\n' + TRAILER + '" && git push',
+    "git commit -F - <<'EOF'\nfeat: x\n\n" + TRAILER + '\nEOF\ngit push',
+    "bash -lc 'git commit -m \"feat: x\n\n" + TRAILER + "\" && git push'",
+  ]) {
+    const out = check(cmd);
+    assert.equal(out.code, 2, JSON.stringify(cmd));
+    assert.match(out.stderr, /creates a commit and pushes in one call/);
+  }
   /** @type {Array<[string, RegExp]>} refused: [command, where the finding is] */
   const refused = [
-    ['git commit -m "feat: x\n\nCo-Authored-By: ' + EMAIL + ' <' + VENDOR + '>" && git push', /command:3: email/], // the name part
-    ['git commit -m "feat: x\n\nCo-Authored-By: C <' + EMAIL + '>" && git push', /command:3: email/],
-    ['git commit -m "feat: x ' + EMAIL + '\n\n' + TRAILER + '" && git push', /command:1: email/],
-    ['git commit -m "feat: x\n\nCo-Authored-By: C <x' + VENDOR + '>" && git push', /command:3: email/],
-    ['git commit -m "' + TRAILER + '" && git push', /command:1: email/],
+    ['git tag -a v1 -m "feat: x\n\nCo-Authored-By: ' + EMAIL + ' <' + VENDOR + '>" && git push', /command:3: email/], // the name part
+    ['git tag -a v1 -m "feat: x\n\nCo-Authored-By: C <' + EMAIL + '>" && git push', /command:3: email/],
+    ['git tag -a v1 -m "feat: x ' + EMAIL + '\n\n' + TRAILER + '" && git push', /command:1: email/],
+    ['git tag -a v1 -m "feat: x\n\nCo-Authored-By: C <x' + VENDOR + '>" && git push', /command:3: email/],
+    ['git tag -a v1 -m "' + TRAILER + '" && git push', /command:1: email/],
   ];
   for (const [cmd, where] of refused) {
     const out = check(cmd);
