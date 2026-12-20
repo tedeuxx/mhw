@@ -62,6 +62,37 @@ test('#725: one call that creates a commit and pushes is refused, with a notice 
   }
 });
 
+// A quoted global-option value is cut into several words by the text fallback's split, so the verb after it
+// must still be found (QA round on PR #732), on the commit side and on the push side.
+/** @type {Array<[string, string]>} */
+const SPLIT_VALUE = [
+  ['-C "a b" commit', `bash -c 'git -C "/d/a b" commit -aF msg && git push'`],
+  ['-C "a b" push', `bash -c 'git commit -F msg && git -C "/d/a b" push'`],
+  ['-C a\\ b commit', "bash -c 'git -C a\\ b commit -F msg && git push'"],
+  ['-C a\\ b push', "bash -c 'git commit -F msg && git -C a\\ b push'"],
+  ['-c user.name="A B" commit', `bash -c 'git -c user.name="A B" commit -F msg && git push'`],
+  ['-c user.name="A B" push', `bash -c 'git commit -F msg && git -c user.name="A B" push'`],
+  ['--git-dir "x y" commit', `bash -c 'git --git-dir "x y" commit -F msg && git push'`],
+  ['--git-dir "x y" push', `bash -c 'git commit -F msg && git --git-dir "x y" push'`],
+  ['--work-tree "x y" commit', `bash -c 'git --work-tree "x y" commit -F msg && git push'`],
+  ['--work-tree "x y" push', `bash -c 'git commit -F msg && git --work-tree "x y" push'`],
+  ['-C "$HOME/a b" commit', `bash -c 'git -C "$HOME/a b" commit -F msg && git push'`],
+  ['-C "$HOME/a b" push', `bash -c 'git commit -F msg && git -C "$HOME/a b" push'`],
+];
+
+test('#725: the text fallback reads the verb past a quoted global-option value that the split cut (table)', () => {
+  for (const [name, command] of SPLIT_VALUE) {
+    assert.equal(mentionsCommitThenPush(command), true, name);
+    const out = check(command, BASE);
+    assert.equal(out.code, 2, name);
+    assert.match(out.stderr, SPLIT, name);
+  }
+  // Only past a value-taking option, and only up to the next git or gh word: a commit alone whose message
+  // says "push", and a non-commit verb before a push, stay as they were.
+  assert.equal(mentionsCommitThenPush(`bash -c 'git -C "a b" commit -m "feat: push notifications"'`), false);
+  assert.equal(mentionsCommitThenPush(`bash -c 'git checkout am && git push'`), false);
+});
+
 test('#725: the readings, one by one: parsed, text fallback, and what is neither', () => {
   assert.deepEqual([...COMMIT_VERBS].sort(), ['am', 'cherry-pick', 'commit', 'commit-tree', 'merge', 'revert']);
   assert.equal(createsCommit('git -c a=b --no-pager commit -m x'), true);

@@ -360,7 +360,7 @@ export function mentionsCommitThenPush(text) {
     const prog = path.basename(w[i]);
     let next = i + 1;
     if (prog === 'git') {
-      const j = gitSubcommandIndex(w, i);
+      const j = fallbackGitVerbIndex(w, i);
       if (COMMIT_VERBS.has(w[j])) committed = true;
       else if (committed && w[j] === 'push') return true;
       next = Math.max(next, j);
@@ -372,6 +372,25 @@ export function mentionsCommitThenPush(text) {
     i = next;
   }
   return false;
+}
+
+/**
+ * The verb index the text fallback reads for the git word at i. The split at blanks and quotes cuts a quoted
+ * global-option value (`-C "a b"`, `-c user.name="A B"`) into several words, so the word gitSubcommandIndex
+ * lands on can be the value's tail. When a value-taking option was skipped and that word is neither a
+ * commit verb nor push, the first commit verb or push before the next git or gh word is the verb (#725).
+ * @param {string[]} w @param {number} i the index of the git word
+ */
+function fallbackGitVerbIndex(w, i) {
+  const j = gitSubcommandIndex(w, i);
+  const isVerb = (/** @type {string} */ x) => COMMIT_VERBS.has(x) || x === 'push';
+  if (isVerb(w[j]) || !w.slice(i + 1, j).some((x) => GIT_VALUE.has(x))) return j;
+  for (let k = j; k < w.length; k++) {
+    const b = path.basename(w[k]);
+    if (b === 'git' || b === 'gh') break;
+    if (isVerb(w[k])) return k;
+  }
+  return j;
 }
 
 /** The index of the subcommand word of `gh [options] <sub>`. @param {string[]} words @param {number} i the index of the gh word */
@@ -742,7 +761,7 @@ export function preToolCheck(conf, raw, env, deadlineAt = Date.now() + DEADLINE_
   } catch (e) {
     return block(notice(conf, 'notice_outbound_error', { error: errorClass(e) }));
   }
-  // Refused before any reading (#725): the commit this call would create cannot be checked yet.
+  // Refused before any git read (#725): the commit this call would create cannot be checked yet.
   if (commitAndPush(command, parsed)) return block(notice(conf, 'notice_outbound_split'));
   if (!acts.length) return pass;
   try {
