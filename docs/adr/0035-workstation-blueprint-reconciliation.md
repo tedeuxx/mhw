@@ -507,13 +507,25 @@ allow list.*
 
 *Amended 2026-12-20 ([#724](https://github.com/tedeuxx/mhw/issues/724)):* the same two vendor
 addresses are also exempt in the command text the `PreToolUse(Bash)` check scans, such as a
-`git commit -m` argument, a heredoc or a `bash -lc` string. Only the address itself is exempt, and only
+~~`git commit -m` argument,~~ a `git tag -a -m` argument, a heredoc or a `bash -lc` string. Only the address itself is exempt, and only
 on a line that starts with `Co-Authored-By:` (the key in any case) and carries a non-blank name, then
 exactly one of the two addresses inside `<…>`, followed by optional spaces or tabs and then a quote, a
 `)` or the end of the line. The name and everything else on the line and in the command are still
-scanned. It is still no general email allow list. A commit message the command text does not carry,
+scanned. It is still no general email allow list. ~~A commit message the command text does not carry,
 such as `git commit -F <file>` when the commit and the push share one call, remains the residual hole,
-tracked in [#725](https://github.com/tedeuxx/mhw/issues/725).
+tracked in [#725](https://github.com/tedeuxx/mhw/issues/725).~~
+
+*Amended 2026-12-20 ([#725](https://github.com/tedeuxx/mhw/issues/725)):* the `PreToolUse(Bash)` check
+now refuses a call that both creates a commit (`commit`, `merge`, `am`, `cherry-pick`, `revert`,
+`commit-tree`) and sends it out (`git push`, `gh pr create`), before any git read, and tells the agent
+to split it: commit in one call, push in the next, where the push scans the new commit. That closes the
+residual hole struck above, and it means a `git commit -m` beside a push no longer reaches the command
+scan, so the #724 exemption applies there no more; it still applies to a message the scan does read
+beside an outbound act, such as `git tag -a -m … && git push`. A commit alone has no outbound act and
+is not scanned until its push. The residuals are the verbs `rebase`, `pull`, `stash`, `tag` and
+`notes`, a git alias, a variable as the program word, a wrapper, function or script that names neither
+act in the command text, and a push from the owner's own terminal. *Written and tested* by calling the
+exported functions; not probed in a session.
 
 ## Amendment 2026-10-10: implementing decision 9 (owner-action queue)
 
