@@ -287,6 +287,23 @@ rule set also allows the `issues` and `pulls` endpoints, so the narrow tier pre-
 too (closing, reopening and commenting on Issues, opening and editing pull requests), and denies their
 merge, review and DELETE sub-paths. Evidence level: *written and tested*; not installed.
 
+## Amendment 2026-12-20: one `node` runner, the release risk script ([Issue #727](https://github.com/tedeuxx/mhw/issues/727#issuecomment-7877850360))
+
+The owner chose option A on #727: one allow entry scoped to exactly the command the `scm` skill names
+for the release candidate's risk rule. The `runner` kind accepts `node` as a closed set of one: the
+words must be exactly `node .github/scripts/release-risk.js`, in the wide tier, with no option. Any
+other `node` script, an option before or after the path, the narrow tier and `node` as a `cmd` stay
+refused. `overlay/allow-list.conf` carries the entry, so it renders
+`Bash(node .github/scripts/release-risk.js:*)` into Claude Code only; Codex and Kiro get no rule, as for
+every runner.
+
+What it costs, stated: like every runner, the rule runs whatever file sits at that relative path in the
+current directory, so an edit to the script in a working tree runs with no prompt. The `:*` suffix lets
+the script's own arguments through; an option meant for `node` itself must come before the path, which
+the rule does not match. `NODE_OPTIONS=… node …` is an environment prefix, which the rule does not match
+either. The matching is checked by `test/render/allow-list.test.js` against a word-prefix model of
+Claude Code's `:*` rule, not against Claude Code. Evidence level: *written and tested*; not installed.
+
 ## Links
 
 

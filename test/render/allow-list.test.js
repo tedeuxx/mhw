@@ -1013,3 +1013,50 @@ test('codex execpolicy: deny beats allow across the two rendered rules files (cr
     assert.equal(decide(form.split(' ')), want, form);
   }
 });
+
+// ---- Issue #727: the one node runner ---------------------------------------------------------------
+// The owner chose option A: one allow entry scoped to exactly the scm skill's release risk command, with a
+// test that it cannot widen to any `node <path>`. The matcher below is a model of Claude Code's `:*` rule,
+// which the scm skill records as a token boundary (measured on 2.1.261); this test does not run Claude Code.
+
+const NODE_RULE = 'Bash(node .github/scripts/release-risk.js:*)';
+/** Claude Code's prefix rule, as a word-wise prefix (the scm skill's measured token boundary). @param {string} rule @param {string} c */
+const matches = (rule, c) => prefix(rule.slice(5, -3), c);
+
+test('#727: the node runner is a closed set of one, spelled as the scm skill names it', () => {
+  const scm = read('method/skills/scm/SKILL.md');
+  assert.ok(scm.includes('node .github/scripts/release-risk.js --label='), 'the scm skill names the command this entry allows');
+  assert.equal(why(fields('wide runner node .github/scripts/release-risk.js'), FLOOR.cmd), '');
+  for (const bad of ['wide runner node', 'wide runner node x.js', 'wide runner node .github/scripts/other.js',
+    'wide runner node .github/scripts/release-risk.jsx', 'wide runner node ./.github/scripts/release-risk.js',
+    'wide runner node .github/scripts/release-risk.js --label=x', 'wide runner node --require=x .github/scripts/release-risk.js',
+    'wide runner node -e .github/scripts/release-risk.js', 'wide runner node .github/scripts', 'wide runner nodejs .github/scripts/release-risk.js',
+    'narrow runner node .github/scripts/release-risk.js', 'wide cmd node .github/scripts/release-risk.js', 'narrow cmd node']) {
+    assert.equal(parseList(bad + '\n', FLOOR.cmd).errors.length, 1, bad);
+  }
+});
+
+test('#727: the repository list renders exactly one node rule, Claude Code wide tier only', () => {
+  const wide = words(PARSED, 'wide', ['cmd', 'runner', 'route']).map((x) => 'Bash(' + x + ':*)');
+  assert.deepEqual(wide.filter((r) => /^Bash\((node|nodejs)\b/.test(r)), [NODE_RULE]);
+  assert.deepEqual(words(PARSED, 'narrow', ['cmd', 'runner', 'route']).filter((x) => x.startsWith('node')), []);
+  assert.doesNotMatch(codexRules(PARSED, 'wide', STAMP), /"node"/, 'Codex renders no runner');
+  assert.doesNotMatch(codexRules(PARSED, 'narrow', STAMP), /"node"/);
+  assert.doesNotMatch(kiroAgent(PARSED, STAMP), /node/, 'Kiro renders the narrow tier only');
+});
+
+test('#727: the rule admits the scm command and no other node invocation', () => {
+  const wide = words(PARSED, 'wide', ['cmd', 'runner', 'route']).map((x) => 'Bash(' + x + ':*)');
+  const any = (/** @type {string} */ c) => wide.some((r) => matches(r, c));
+  for (const c of ['node .github/scripts/release-risk.js --label=semver:patch --base=origin/main --head=origin/rc/next',
+    'node .github/scripts/release-risk.js --label=semver:minor --label=semver:patch --base=origin/main --head=origin/rc/next']) {
+    assert.ok(any(c), c);
+  }
+  for (const c of ['node x.js', 'node .github/scripts/review-status.js --pr 1', 'node -e "process.exit(0)"', 'node',
+    'node --require=/tmp/x.js .github/scripts/release-risk.js', 'node --import=x .github/scripts/release-risk.js',
+    'node .github/scripts/release-risk.js.bak', 'node .github/scripts/release-risk.jsx', 'node ./.github/scripts/release-risk.js',
+    'node /abs/.github/scripts/release-risk.js', 'node .github/scripts/../../x.js', 'nodejs .github/scripts/release-risk.js',
+    'NODE_OPTIONS=--require=/tmp/x.js node .github/scripts/release-risk.js']) {
+    assert.ok(!any(c), c);
+  }
+});
