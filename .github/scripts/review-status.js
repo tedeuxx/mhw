@@ -13,7 +13,7 @@
 //                             a pull request from another repository is refused on both
 //   review/quality-assurance  the newest trusted gatekeeper-verdict, in its strict four-line header,
 //                             names this head and carries APPROVE-AND-MERGE
-//   review/harness-engineer        (base rc/next only) no harness path changed, or the newest trusted lens
+//   review/harness-engineer        (base rc/next only) no harness path of hold 2's class changed, or the newest trusted lens
 //                             marker, in its strict three-line header, is CLOSED at this head or carries
 //                             forward to it
 // A head that moves gets no status until the next run, so a required status is head-scoped by
@@ -37,6 +37,14 @@
 // A CLOSED marker at an earlier commit carries forward when (a) that commit is an ancestor of the head,
 // (b) its merge-bases with the base branch equal the head's, and (c) the delta from it to the head touches
 // no harness path. Anything that cannot be read refuses.
+//
+// Which paths are harness paths is hold 2's class for the repository (Issue #719; hold 2 in
+// method/agents/quality-assurance.md, #521 and #522). A METHOD repository carries, at its root, the brief's
+// own source or the plugin mirror's manifest, read with `git ls-tree` at the base and at the head (objects
+// only, never checked out or run): there every path is a harness path except the exclusion list. A
+// CONSUMING repository carries neither: there the harness-path list applies. When either read fails the
+// repository is unclassified: the first check applies the union of both classes, and nothing carries.
+// test/review-status/review-status.test.js pins these classes to the brief's own selectors.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -58,9 +66,18 @@ export const LENS_CLOSED = 'the lens is CLOSED';
 export const MERGE_LITERALS = Object.freeze(['APPROVE-AND-MERGE']);
 export const RETIRED_LITERALS = Object.freeze(['APPROVE-AND-MERGE-BOUNDARY']);
 export const TRUSTED_AUTHORS = Object.freeze(['OWNER', 'MEMBER', 'COLLABORATOR']);
-// Hold 2's harness paths, at any depth, compared by path component.
+// The consuming-repository class: hold 2's harness-path list, at any depth, compared by path component,
+// plus `.agents/` and `.kiro/` from workspace/README.md (stricter than the brief, never looser).
 export const HARNESS_DIRS = Object.freeze(new Set(['.claude', '.codex', '.github', '.agents', '.kiro']));
 export const HARNESS_FILES = Object.freeze(new Set(['AGENTS.md', 'CLAUDE.md']));
+// The method-repository class: every path except these. The string is the brief's selector,
+// `grep -vE '<METHOD_EXCLUDED>'`, character for character (a RegExp's source would escape the slashes).
+export const METHOD_EXCLUDED = '^(docs/|powers/)|^(README\\.md|VERSION|\\.bumpversion\\.toml|LICENSE)$';
+const METHOD_EXCLUSION = new RegExp(METHOD_EXCLUDED);
+// A repository is a method repository when either path is at its root, at the base or at the head.
+export const METHOD_MARKERS = Object.freeze(['method/agents/quality-assurance.md', '.claude-plugin/plugin.json']);
+/** @typedef {'method' | 'consumer' | 'unclassified'} RepoClass */
+export const REPO_CLASSES = Object.freeze(['method', 'consumer', 'unclassified']);
 // GitHub truncates nothing for us: a status description longer than 140 characters is refused.
 export const DESCRIPTION_MAX = 140;
 
@@ -156,15 +173,45 @@ export function gateDecision(comments, head) {
   return 'APPROVE-AND-MERGE at this head';
 }
 
-/** The paths that are harness paths. @param {string[]} paths */
-export function harnessPaths(paths) {
+/** A path in the consuming-repository class. @param {string} p */
+function consumerHarness(p) {
+  // A path git quoted cannot be read by component, so it counts as a harness path (fail closed). The
+  // diffs run with -z, which quotes nothing, so this is defence in depth.
+  if (p.startsWith('"')) return true;
+  const parts = p.split('/');
+  return parts.slice(0, -1).some((x) => HARNESS_DIRS.has(x)) || HARNESS_FILES.has(parts[parts.length - 1]);
+}
+
+/** A path in the method-repository class; a quoted path matches no exclusion, so it stays in. @param {string} p */
+const methodHarness = (p) => !METHOD_EXCLUSION.test(p);
+
+/**
+ * The paths that are harness paths in a repository of this class. An unknown class is unclassified: the
+ * union of both, so it can never owe fewer markers than once classified.
+ * @param {string[]} paths @param {string} [repoClass]
+ */
+export function harnessPaths(paths, repoClass = 'unclassified') {
   return paths.filter((p) => {
-    // A path git quoted cannot be read by component, so it counts as a harness path (fail closed). The
-    // diffs run with -z, which quotes nothing, so this is defence in depth.
-    if (p.startsWith('"')) return true;
-    const parts = p.split('/');
-    return parts.slice(0, -1).some((x) => HARNESS_DIRS.has(x)) || HARNESS_FILES.has(parts[parts.length - 1]);
+    if (p === '') return false;
+    if (repoClass === 'method') return methodHarness(p);
+    if (repoClass === 'consumer') return consumerHarness(p);
+    return methodHarness(p) || consumerHarness(p);
   });
+}
+
+/**
+ * Hold 2's classification: `git ls-tree` of the two marker paths at the base and at the head, after the
+ * fetch. Either read failing is unclassified; either printing a path is a method repository.
+ * @param {ToolRunner} exec @param {string} base @param {string} head @returns {RepoClass}
+ */
+export function classifyRepo(exec, base, head) {
+  let found = false;
+  for (const ref of ['origin/' + base, head]) {
+    const r = exec('git', ['ls-tree', '--name-only', ref, '--', ...METHOD_MARKERS]);
+    if (r.error || r.code) return 'unclassified';
+    if (r.stdout.trim() !== '') found = true;
+  }
+  return found ? 'method' : 'consumer';
 }
 
 /**
@@ -174,14 +221,16 @@ export function harnessPaths(paths) {
 
 /**
  * Whether a CLOSED lens at commit carries forward to head; null when it does, else the reason.
- * @param {string} commit @param {string} head @param {History} history
+ * @param {string} commit @param {string} head @param {History} history @param {string} [repoClass]
  */
-export function carryForward(commit, head, history) {
+export function carryForward(commit, head, history, repoClass = 'unclassified') {
+  // Hold 2: neither class is a superset of the other, so no filter is safe on an unclassified delta.
+  if (repoClass !== 'method' && repoClass !== 'consumer') return '(c) the repository is unclassified, so nothing carries';
   const ancestor = history.isAncestor(commit, head);
   if (ancestor === 1) return '(a) its commit is not an ancestor of the head';
   if (ancestor !== 0) return '(a) its commit cannot be read in this checkout';
   if (history.mergeBase(commit) !== history.mergeBase(head)) return '(b) the merge-base with ' + history.base + ' moved since its commit';
-  const touched = harnessPaths(history.delta(commit, head));
+  const touched = harnessPaths(history.delta(commit, head), repoClass);
   if (touched.length) return '(c) the delta since its commit touches a harness path: ' + touched[0];
   return null;
 }
@@ -191,10 +240,11 @@ export function carryForward(commit, head, history) {
  * CLOSED at this head, or at an earlier commit it carries forward from. A newer open marker withdraws an
  * earlier closed one.
  * @param {unknown[]} comments @param {string} head @param {string[]} paths @param {History} history
+ * @param {string} [repoClass] hold 2's class for the repository; unclassified when omitted
  * @returns {string} the success description
  */
-export function lensDecision(comments, head, paths, history) {
-  if (!harnessPaths(paths).length) return 'no harness path changed; no lens is required';
+export function lensDecision(comments, head, paths, history, repoClass = 'unclassified') {
+  if (!harnessPaths(paths, repoClass).length) return 'no harness path changed (' + repoClass + ' class); no lens is required';
   const marker = newestLens(comments);
   if (marker === null) throw new Refusal('harness paths changed and no harness-engineer lens marker is on the PR', 'pending');
   const [envelope, commitLine, state] = header(marker);
@@ -205,7 +255,7 @@ export function lensDecision(comments, head, paths, history) {
     return 'the lens is CLOSED at this head';
   }
   if (state !== LENS_CLOSED) throw new Refusal('the newest harness-engineer lens marker does not name the current head', 'pending');
-  const reason = carryForward(named[1], head, history);
+  const reason = carryForward(named[1], head, history, repoClass);
   if (reason !== null) throw new Refusal('the lens marker does not carry forward: ' + reason, 'pending');
   return 'the lens is CLOSED at ' + named[1].slice(0, 12) + ' and carries forward';
 }
@@ -246,17 +296,17 @@ function judge(context, decide) {
 export const fit = (s) => (s.length <= DESCRIPTION_MAX ? s : s.slice(0, DESCRIPTION_MAX - 3) + '...');
 
 /**
- * Every status for one pull request. paths and history are read only when the lens is evaluated.
- * @param {{ pr: Record<string, any>, paths: () => string[], history: History }} input
+ * Every status for one pull request. paths, history and repoClass are read only when the lens is evaluated.
+ * @param {{ pr: Record<string, any>, paths: () => string[], history: History, repoClass?: () => string }} input
  * @returns {Status[]}
  */
-export function evaluate({ pr, paths, history }) {
+export function evaluate({ pr, paths, history, repoClass = () => 'unclassified' }) {
   const head = pr.headRefOid;
   if (typeof head !== 'string' || !SHA.test(head)) throw new Error('the pull request has no readable head');
   const comments = Array.isArray(pr.comments) ? pr.comments : [];
   const out = [judge(CONTEXT.route, () => routeDecision(pr)), judge(CONTEXT.gate, () => gateDecision(comments, head))];
   // Hold 2 is checked on slices, as the removed route checked it; the release candidate is not lens-gated.
-  if (pr.baseRefName === INTEGRATION) out.push(judge(CONTEXT.lens, () => lensDecision(comments, head, paths(), history)));
+  if (pr.baseRefName === INTEGRATION) out.push(judge(CONTEXT.lens, () => lensDecision(comments, head, paths(), history, repoClass())));
   return out;
 }
 
@@ -355,6 +405,8 @@ export function main(o) {
     pr,
     paths: () => nulNames(run(exec, 'git', ['diff', '--no-renames', '--name-only', '-z', 'origin/' + pr.baseRefName + '...' + head])),
     history: gitHistory(exec, pr.baseRefName),
+    // Read from the base and head trees the fetch above brought in; nothing is checked out.
+    repoClass: () => classifyRepo(exec, pr.baseRefName, head),
   });
   for (const s of statuses) {
     lines.push(s.context + ' ' + s.state + ': ' + s.description);
