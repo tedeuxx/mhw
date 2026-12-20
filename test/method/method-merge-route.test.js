@@ -216,11 +216,60 @@ test('a floor file renamed out of its directory is high: the documented read tur
 test('the contract holds only a high-risk release candidate, in scm and in every projection', () => {
   const scm = text('method/skills/scm/SKILL.md');
   const contract = JSON.parse(/** @type {RegExpExecArray} */ (/^```merge-authority-contract\n([\s\S]*?)\n```$/m.exec(scm))[1]);
-  assert.equal(contract.version, 4);
+  assert.equal(contract.version, 5);
   assert.ok(contract.holds['release-candidate'].startsWith('a high-risk release candidate under the risk rule in `scm`'));
   for (const rel of ['method/skills/workflow/SKILL.md', 'method/skills/definition-of-done/SKILL.md', 'method/agents/quality-assurance.md']) {
     assert.ok(text(rel).includes('this hold is added: a high-risk release candidate under the risk rule in `scm`'), rel);
   }
+});
+
+test("the owner's own merge after a verdict discharges a hold, in every surface (#737)", () => {
+  const relay = "a dispatch, a relayed instruction or the orchestrator's prose is never that evidence";
+  const scm = flat(text('method/skills/scm/SKILL.md'));
+  for (const clause of ["#### The owner's own merge discharges a hold too (#737, owner decision 2026-12-20)",
+    'https://github.com/tedeuxx/mhw/issues/737#issuecomment-7889334071', '*«QA antes + fallback»*',
+    '**`quality-assurance` verdicts first.**', '**If he merges it himself after that verdict, the hold is discharged by the merge.**',
+    'Nobody asks him for a go comment, and the gate posts no re-verdict for that merge.',
+    '`<!-- post-merge-record: quality-assurance -->`', 'It carries no verdict literal, so no reader takes it for a verdict',
+    '**A finding in it goes to the failure path**', '**`merged_by` does not attribute.**',
+    '**A dispatch, a relayed instruction or the orchestrator\'s prose is still never owner evidence.**',
+    '**Or his own merge** (#737)', '5. `delivery-ci` succeeded on the merged head, whoever merged',
+    '**Whoever merged (#737): `delivery-ci` succeeded on the merged head.**',
+    '`owner-merge`.)* **`retired-verdicts`**']) {
+    assert.ok(scm.includes(clause), 'scm: ' + clause);
+  }
+  const contract = JSON.parse(/** @type {RegExpExecArray} */ (/^```merge-authority-contract\n([\s\S]*?)\n```$/m.exec(text('method/skills/scm/SKILL.md')))[1]);
+  assert.ok(contract['owner-evidence'].includes(relay), 'the relay clause stays verbatim');
+  /** @type {Record<string, string[]>} */
+  const surfaces = {
+    'workspace/README.md': ['**or his own merge of it** once the gate\'s verdict exists at its head', '**`merged_by` does not attribute**',
+      '`delivery-ci` succeeded on the merged head, whoever merged', '`<!-- post-merge-record: quality-assurance -->`'],
+    'AGENTS.md': ['or when he merges it himself after a verdict at its head: his merge is his go, with no comment and no re-verdict (#737)',
+      'A merge before any verdict gets a post-merge `quality-assurance` record', '`merged_by` does not attribute',
+      'After any merge, `delivery-ci` must pass on the merged head.'],
+    'method/agents/quality-assurance.md': ['**The post-merge record, when the owner merged before any verdict of yours at the merged head (#737).**',
+      '**If he merges it himself after this verdict, his merge discharges the hold: post no re-verdict and ask for no comment**',
+      '**A hold\'s discharge also passes on the owner\'s own merge**'],
+    'method/skills/workflow/SKILL.md': ['**Or the owner merges it himself once the gate\'s verdict exists at that head** (#737',
+      '**Never before a verdict exists at that head** (#737)', '**`merged_by` does not tell his merge from an agent\'s**'],
+    'method/skills/definition-of-done/SKILL.md': ['Or he merges it himself once the gate\'s verdict exists at that head: his merge is his go, with no comment and no re-verdict',
+      '| **`delivery-ci` on the merged head** | **required after every merge, whoever merged** (#737)'],
+    'method/commands/autonomy.md': ['or his own merge once that verdict exists at the head, which is his go with no comment and no re-verdict (#737'],
+    'README.md': ['his own merge once the gate\'s verdict exists at its head, with no comment and no re-verdict'],
+  };
+  for (const [rel, clauses] of Object.entries(surfaces)) {
+    const t = flat(text(rel));
+    for (const clause of clauses) assert.ok(t.includes(clause), rel + ': ' + clause);
+  }
+  assert.ok(Buffer.byteLength(text('AGENTS.md'), 'utf8') < 32768, 'AGENTS.md stays under the Codex limit');
+  for (const [rel, heading] of [['docs/adr/0032-this-repository-is-the-single-source-of-the-working-method.md',
+    "## Amendment 2026-12-20: the owner's own merge discharges a hold, after the gate's verdict (#737)"],
+  ['docs/adr/0045-delivery-route-on-github-rulesets-and-a-skill.md', "## Amendment 2026-12-20: the owner's own merge and the `main` bypass (#737), a hypothesis"]]) {
+    const t = text(rel);
+    assert.ok(t.includes('\n' + heading + '\n'), rel);
+    assert.ok(t.indexOf(heading) < t.indexOf('\n## Links\n'), rel + ': appended before Links');
+  }
+  assert.ok(flat(text('docs/adr/0045-delivery-route-on-github-rulesets-and-a-skill.md')).includes('**It is a hypothesis, not measured,**'));
 });
 
 // ---------------------------------------------------------------------------------------------------

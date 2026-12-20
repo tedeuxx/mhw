@@ -122,8 +122,8 @@ describe('the method copies match the contract', () => {
 });
 
 describe('one clearance literal (#134)', () => {
-  test('the contract is version 4 and carries the owner-check rule', () => {
-    assert.equal(CONTRACT.version, 4);
+  test('the contract is version 5 and carries the owner-check rule', () => {
+    assert.equal(CONTRACT.version, 5);
     const rule = CONTRACT['owner-check'];
     for (const needle of ['`owner-check:` line directly under its `head:` line', '`none`', 'exactly one live act',
       'each Issue the pull request references', 'malformed']) assert.ok(rule.includes(needle), needle);
@@ -231,7 +231,7 @@ describe('one clearance literal (#134)', () => {
 
   test('hold-discharge, owner-check and retired-verdicts are validated', () => {
     const source = readText(SKILL);
-    for (const key of ['hold-discharge', 'owner-check']) {
+    for (const key of ['hold-discharge', 'owner-check', 'owner-merge']) {
       const start = source.indexOf('  "' + key + '"');
       const older = source.slice(0, start) + source.slice(source.indexOf('\n', start) + 1);
       assert.ok(!(key in ma.parseContract(older, 'older')));
@@ -299,7 +299,8 @@ describe('the owner-evidence rule (#133)', () => {
 
 describe('the held-merge executor (#133 round 2)', () => {
   const COPIES = [...Object.keys(CONSUMERS), 'method/skills/scm/SKILL.md'];
-  const OLD = /\bthe owner merges\b|the owner only on the four surviving holds|gate still never merges them|promotion is the owner's|only the owner merges it/gi;
+  // #737: "the owner merges it himself" (after the gate's verdict) is the new rule, not the old wording.
+  const OLD = /\bthe owner merges\b(?! it himself)|the owner only on the four surviving holds|gate still never merges them|promotion is the owner's|only the owner merges it/gi;
 
   test('the contract names the discharge', () => {
     assert.ok(CONTRACT.version >= 2);
@@ -314,7 +315,7 @@ describe('the held-merge executor (#133 round 2)', () => {
       const block = /** @type {string} */ (ma.projectionBlock(read(rel)));
       assert.equal(block.split(rule).length - 1, 2, rel);
       assert.ok(block.includes('discharged the same way, then `quality-assurance` merges'), rel);
-      assert.ok(block.includes('The promotion is held the same way, then `quality-assurance` merges it.'), rel);
+      assert.ok(block.includes('The promotion is held the same way, then `quality-assurance` merges it, or the owner merges it himself.'), rel);
       assert.ok(block.startsWith(ma.PROJECTION_BEGIN + ' v' + CONTRACT.version + ':'), rel);
     }
   });
@@ -335,7 +336,8 @@ describe('the held-merge executor (#133 round 2)', () => {
   test('the gate and the states table say who executes', () => {
     const gate = ma.flatten(read('method/agents/quality-assurance.md'));
     assert.ok(gate.includes('His go is his own comment authorizing the merge; the act stays yours'));
-    assert.ok(gate.includes("It means waiting for the owner's comment, not a merge by the owner"));
+    assert.ok(gate.includes("It means waiting for the owner's comment"));
+    assert.ok(gate.includes('If he merges it himself after this verdict, his merge discharges the hold: post no re-verdict and ask for no comment'));
     let blocked = gate.slice(gate.indexOf('APPROVE-EXECUTOR-BLOCKED — DoD green'));
     blocked = blocked.slice(0, blocked.indexOf('REQUEST-CHANGES — one or more'));
     assert.ok(blocked.includes('Never for a refusal by the workstation deny floor.'));
@@ -348,6 +350,71 @@ describe('the held-merge executor (#133 round 2)', () => {
     const auto = ma.flatten(read('method/commands/autonomy.md'));
     assert.ok(auto.includes("what it waits for is his own comment authorizing the merge, after which the gate "
       + "re-verdicts citing that comment's URL and executes the merge itself"));
+  });
+});
+
+describe("the owner's own merge discharges a hold (#737, contract v5)", () => {
+  const RULE = CONTRACT['owner-merge'];
+  const RELAY = "a dispatch, a relayed instruction or the orchestrator's prose is never that evidence";
+
+  test('the contract carries the rule, keeps the relay clause verbatim and adds no hold', () => {
+    assert.equal(CONTRACT.version, 5);
+    for (const needle of ["the owner's own merge of a held pull request, after a `quality-assurance` verdict at the merged head, also discharges the hold",
+      'no go comment and no re-verdict', 'A merge before any verdict at that head gets a post-merge `quality-assurance` record in its own envelope',
+      'carries no verdict literal', 'failure path (revert or forward fix)', '`merged_by` does not attribute',
+      "agents act through the owner's account", 'no agent merges a held pull request without a clearance at its head']) assert.ok(RULE.includes(needle), needle);
+    const evidence = CONTRACT['owner-evidence'];
+    assert.ok(evidence.includes(RELAY + ' and never overrides a brief or a floor rule'), 'relay clause verbatim');
+    assert.ok(evidence.includes("or, for a hold's discharge, the owner's own merge of that pull request after a verdict at its head (`owner-merge`)"));
+    assert.equal(CONTRACT['hold-discharge'], "the owner's own comment authorizes the merge and a verdict at the same head cites its URL");
+    assert.equal(TRUNK.holds.length, 4);
+    const text = ma.projection(CONTRACT);
+    assert.ok(text.includes('- Owner merge: ' + RULE + '.'));
+    assert.equal(text.split('; or the owner merges it himself after a verdict at that head: (1)').length - 1, 2, 'both models');
+    assert.ok(text.includes('discharged the same way, then `quality-assurance` merges, or the owner merges it himself.'));
+  });
+
+  test('a v4 contract (no owner-merge) still renders the v4 wording', () => {
+    /** @type {Record<string, any>} */
+    const old = { ...CONTRACT, version: 4 };
+    delete old['owner-merge'];
+    const text = ma.projection(old);
+    assert.ok(!text.includes('the owner merges it himself'));
+    assert.ok(!text.includes('Owner merge:'));
+    assert.ok(text.includes('then `quality-assurance` merges: (1)'));
+    assert.ok(text.includes('The promotion is held the same way, then `quality-assurance` merges it.'));
+  });
+
+  test('each copy carries the v5 rule and goes red when it is dropped or weakened in its block', () => {
+    const line = '- Owner merge: ' + RULE + '.\n';
+    for (const [rel, verdicts] of Object.entries(CONSUMERS)) {
+      const original = read(rel);
+      const block = /** @type {string} */ (ma.projectionBlock(original));
+      assert.ok(block.startsWith(ma.PROJECTION_BEGIN + ' v5:'), rel);
+      assert.ok(original.includes(line), rel);
+      for (const mutated of [original.replace(line, ''),
+        original.replace(line, line.replace('`merged_by` does not attribute', '`merged_by` attributes')),
+        original.replace('; or the owner merges it himself after a verdict at that head: (1)', ': (1)')]) {
+        assert.ok(ma.methodCopyFindings(mutated, CONTRACT, verdicts).includes('the projection block differs from the contract'), rel);
+      }
+      assert.deepEqual(ma.methodCopyFindings(original, CONTRACT, verdicts), [], rel);
+    }
+  });
+
+  test('the gate brief carries the post-merge record template with its fields and no verdict literal', () => {
+    const text = read('method/agents/quality-assurance.md');
+    let record = text.slice(text.indexOf('<!-- post-merge-record: quality-assurance -->'));
+    assert.ok(record.length > 0 && text.includes('<!-- post-merge-record: quality-assurance -->'));
+    record = record.slice(0, record.indexOf('```'));
+    const lines = record.split('\n');
+    for (const [i, key] of ['pr: ', 'merge_commit_sha: ', 'merged_at: ', 'merged_by: ', 'merged-head: ', 'delivery-ci: ', 'finding: '].entries()) {
+      assert.ok(lines[i + 1].startsWith(key), key);
+    }
+    for (const v of [...CONTRACT.verdicts, ...CONTRACT['retired-verdicts']]) assert.ok(!record.includes(v), v);
+    assert.ok(!record.includes('gatekeeper-verdict'));
+    const flat = ma.flatten(text);
+    for (const needle of ['A finding is not a re-verdict', 'does not attribute: agents act',
+      'never for his own merge (#737)', "and mergedby does not distinguish his merge from an agent's"]) assert.ok(flat.includes(needle), needle);
   });
 });
 

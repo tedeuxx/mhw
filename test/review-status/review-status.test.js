@@ -119,6 +119,20 @@ test('newest trusted gate verdict wins; an untrusted or quoted one never counts'
   }
 });
 
+test('a post-merge record (#737) is never read as a gate verdict or a lens marker', () => {
+  const record = raw(['<!-- post-merge-record: quality-assurance -->', 'pr: https://example.invalid/o/r/pull/1',
+    'merge_commit_sha: ' + OLD, 'merged_at: 2026-12-20T15:06:36Z', 'merged_by: o', 'merged-head: ' + HEAD,
+    'delivery-ci: success', 'finding: none'].join('\n'));
+  refuses(() => r.gateDecision([record], HEAD), 'pending', /^no quality-assurance gatekeeper-verdict/);
+  assert.equal(r.gateDecision([gate(), record], HEAD), 'APPROVE-AND-MERGE at this head', 'it does not withdraw a clearance');
+  refuses(() => r.gateDecision([gate({ literal: 'APPROVE-PENDING-HUMAN' }), record], HEAD), 'failure', /does not authorize/);
+  assert.equal(r.newestLens([record]), null);
+  // The brief's own template is the one these fields come from.
+  const brief = fs.readFileSync(path.join(ROOT, 'method', 'agents', 'quality-assurance.md'), 'utf8');
+  assert.ok(brief.includes('\n<!-- post-merge-record: quality-assurance -->\n'));
+  assert.ok(!'<!-- post-merge-record: quality-assurance -->'.startsWith(r.GATE_PREFIX));
+});
+
 test('the harness-engineer status: no harness path needs no lens', () => {
   assert.match(r.lensDecision([], HEAD, ['src/x.js', 'docs/a.md'], history(), 'consumer'), /no harness path changed/);
 });

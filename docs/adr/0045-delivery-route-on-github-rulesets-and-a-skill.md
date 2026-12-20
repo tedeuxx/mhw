@@ -179,6 +179,20 @@ the declaration against its schema and against each weakening (`test/review-stat
 **Not applied** to any repository, **not run** by GitHub on any real pull request, and the
 `integration_id` pin, `allowed_merge_methods` and the bypass behaviour are *documented*, not measured.
 
+## Amendment 2026-12-20: the owner's own merge and the `main` bypass (#737), a hypothesis
+
+Since #737 (ADR-0032's amendment of the same date) the owner's own merge of a held pull request, after
+the gate's verdict at its head, discharges the hold. On a high-risk release candidate that verdict is
+`APPROVE-PENDING-HUMAN`, so `review/quality-assurance` is not green when he merges. Once the rulesets in
+`global/github-repo-settings.json` are applied, his merge into `main` can then pass only through the
+`main` ruleset's one bypass, the repository admin role in `pull_request` mode, and the agents' token,
+acting through his account, holds the same role. **It is a hypothesis, not measured,** that a REST merge
+(`gh api repos/O/R/pulls/N/merge -X PUT`) passes that bypass without a flag, as the web merge button does
+for an admin; the rulesets are not applied, so nothing has exercised it. If it does, the ruleset does not
+tell his merge from an agent's, and the instruction that no agent merges a held pull request without a
+clearance at its head stays the only line between them. Measuring it is the first held release after the
+rulesets are applied.
+
 ## Links
 
 - [Issue #591](https://github.com/tedeuxx/mhw/issues/591); the PRD's section 5 and open question 3

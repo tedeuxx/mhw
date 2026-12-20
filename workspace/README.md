@@ -18,7 +18,9 @@ The owner's rule (2026-10-05, Issue #60): *"os agentes mergeiam no rc/next, só 
   7.)* `quality-assurance` merges it too. **A low-risk candidate merges on its own**, under the same
   written criteria as a slice; **a high-risk one waits for the owner's go**: his own comment
   authorizing the merge, whose URL the gate's verdict at the same head cites before `quality-assurance`
-  executes it (#133). High risk is `semver:major`, or a change to the deny floor, the hooks, the global
+  executes it (#133), **or his own merge of it** once the gate's verdict exists at its head: that merge
+  is his go, and nobody asks him for a comment or posts a re-verdict (#737, owner decision 2026-12-20,
+  https://github.com/tedeuxx/mhw/issues/737#issuecomment-7889334071). High risk is `semver:major`, or a change to the deny floor, the hooks, the global
   brief, the admin installer or the merge route itself, as the `scm` skill's rule states and
   `node .github/scripts/release-risk.js` computes; what it cannot compute is high. After that merge, the
   install and the fresh-session canary are his.
@@ -81,7 +83,8 @@ pending; a pause for questions publishes nothing.
    `semver-label` (on both bases since #591), Sonar and three review statuses, plus a pull request,
    merge commits only and an up-to-date head (a stale or conflicting head is refused). The skill's
    steps hold the rest: no other check pending or failed (`gh pr checks`), a clean merge state read and
-   named, and the owner's go on a high-risk release candidate. Then one command, a real merge commit
+   named, and the owner's go on a high-risk release candidate (his cited comment, or his own merge after
+   a verdict at that head, #737). Then one command, a real merge commit
    pinned to the head that was reviewed:
 
    ```
@@ -267,6 +270,18 @@ docker (`CONTAINER_RUNTIME`).
    (`delivery-ci`, `scan`, `semver-label`, Sonar, `docs-baseline`). Only the most recent run of each
    check on the head counts, and a Sonar check not yet registered is pending, not permission to race
    ahead of analysis.
+
+   **Or the owner merges it himself (#737).** Once a `quality-assurance` verdict exists at the release
+   candidate's head (`APPROVE-PENDING-HUMAN` on a high-risk one), the go is handed to him as one line,
+   the act and the full URL. If he merges it himself, that merge is his go: no comment is asked and no
+   re-verdict is posted. If he merges before any verdict exists at the merged head, `quality-assurance`
+   posts a post-merge record on the PR in its own envelope (`<!-- post-merge-record: quality-assurance
+   -->`, never a verdict literal, so `review/quality-assurance` does not read it), citing the PR URL,
+   `merge_commit_sha`, `merged_at`, `merged_by`, the merged head and `delivery-ci`'s conclusion on it; a
+   finding in it goes to the failure path (revert or forward fix). **`merged_by` does not attribute**:
+   agents act through the owner's account, so his merge and an agent's are the same on every public
+   field. What separates them is the instruction that no agent merges a held PR without a clearance at
+   its head. *An instruction; nothing reads it.*
 3. `version-main` bumps with the Node script `src/commands/release-bump.js` (~~bump-my-version~~ until
    #473), atomically pushes the bump commit and numeric tag, and
    creates a published GitHub Release in the same CI job. Tag-triggered downstream workflows are not
@@ -283,7 +298,8 @@ docker (`CONTAINER_RUNTIME`).
 4. Prove the release as the skill's *After the merge* says (~~`./mhw delivery verify --pr NUMBER`~~,
    struck 2026-11-23, #591): the PR is merged, the newest version workflow run for its head succeeded,
    and the latest release is published, stable, newer than the version before the merge, and contains
-   the merge commit. Report the release link only then; a network or auth failure is pending, never
+   the merge commit, and `delivery-ci` succeeded on the merged head, whoever merged (#737: on #736 the
+   merge preceded `delivery-ci`'s finish by thirteen minutes). Report the release link only then; a network or auth failure is pending, never
    success.
 
 A slice never goes straight to `main`: `review/route` is red on any PR into `main` whose head branch
@@ -301,7 +317,7 @@ the lens status under its old name would hold every slice at "expected". Until t
 `scm` skill's conditions are the whole check; GitHub reported `main` unprotected when
 the removed command was written. The evaluator is tested against synthetic payloads only; no real PR
 has exercised it yet. Nothing mechanical stops an agent from merging a high-risk release candidate
-without the owner's go: that rule, and the risk classification it rests on, are instructions. No background watcher, detached agent or scheduler is
+without the owner's go, nor tells his own merge from an agent's (`merged_by` does not attribute, #737): that rule, and the risk classification it rests on, are instructions. No background watcher, detached agent or scheduler is
 installed.
 
 If CI fails, fix the failure, push and let fresh checks run. If publishing fails **after** a tag was

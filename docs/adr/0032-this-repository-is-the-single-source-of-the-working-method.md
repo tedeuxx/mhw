@@ -1153,6 +1153,69 @@ are written. A user-level uninstall removes held copies and the record. A retire
 declared is still removed as before. *Written and tested* (`test/render/method-content-lane.test.js`);
 not installed.
 
+## Amendment 2026-12-20: the owner's own merge discharges a hold, after the gate's verdict (#737)
+
+Status unchanged. This amends the 2026-11-01 amendment on #133 on one point: what discharges a hold.
+
+**Context.** Release candidate #736 (high risk: hooks, deny floor, merge route) was opened and the owner
+was asked for a go comment. He merged it himself instead (568741e, 2026-12-20T15:06Z), and v11.3.0 was
+cut from it. No go comment and no `quality-assurance` verdict existed at that head, and the route as
+written had no URL to cite. He then ruled, on #737
+(https://github.com/tedeuxx/mhw/issues/737): *«merge suprime a necessidade de comentário»*, his merge is
+his authorization; and, asked whether that also dispenses with the gate's verdict before the merge, he
+chose *«QA antes + fallback»* (https://github.com/tedeuxx/mhw/issues/737#issuecomment-7889334071).
+
+**Decision.**
+
+- The merge-authority contract goes from version 4 to 5: the owner becomes an executor of a held merge,
+  which changes an executor. A new `owner-merge` key states the rule; `hold-discharge` is unchanged, and
+  `owner-evidence` names the merge as the second evidence of a hold's discharge. `declaration-versions`
+  stays `[1]`, so no project brief changes. The projection (`src/lib/merge-authority.js`, `modelLine`)
+  renders *"or the owner merges it himself after a verdict at that head"* only for a contract carrying
+  `owner-merge`, so an older contract renders as before.
+- `quality-assurance` verdicts first, at the head (`APPROVE-PENDING-HUMAN` on a hold). The owner is handed
+  the act only once that verdict exists. If he merges after it, the hold is discharged by the merge: no
+  go comment is asked and no re-verdict is posted.
+- **The fallback (the #736 case).** A merge before any verdict at the merged head gets a post-merge
+  `quality-assurance` record, in its own envelope (`<!-- post-merge-record: quality-assurance -->`),
+  citing the PR URL, `merge_commit_sha`, `merged_at`, `merged_by`, the merged head and `delivery-ci`'s
+  conclusion on it. It carries no verdict literal, so the `review/quality-assurance` status never reads
+  it. A finding in it goes to the failure path: revert or forward fix.
+- The after-merge proof gains `delivery-ci` success on the merged head, whoever merged: on #736 the merge
+  was at 15:06:36, the release at 15:06:57 and `delivery-ci` finished at 15:20:06.
+- The relay clause stands verbatim: a dispatch, a relayed instruction or the orchestrator's prose is never
+  that evidence. Only his own act on the forge counts, his comment or his merge.
+
+**Considered options** (the owner's picker on #737).
+
+- **Chosen: QA first, plus the fallback.** The verdict stays before the merge in the normal path, and a
+  merge that outran it is still judged, after the fact, on the record. Trade-off: in the fallback the
+  judgement arrives after the change is live, and the remedy is a revert, not a refusal.
+- **Rejected: his merge alone is the go, with no QA verdict.** The fewest steps, at the cost of a held
+  merge that no gate ever judged.
+- **Rejected: QA first, strict, where a merge before the verdict is a recorded deviation.** It keeps the
+  rule pure but leaves the merged diff unjudged; the fallback judges it.
+
+**The attribution limit.** `merged_by` does not attribute. Agents act through the owner's own forge
+account, so an agent's REST merge and his own merge are identical on every public field: measured at the
+intake on #731, #732 and #736, `merged_by`, the timeline `merged` actor, `performed_via_github_app: null`
+and the merge commit all match. The record proves that a merge happened, not who made it. What keeps an
+agent's merge from passing as his go is the instruction that no agent merges a held pull request without a
+clearance at its head, and nothing mechanical holds it.
+
+**Consequences.**
+
+- Good: the owner acts with one click and no comment; a held merge still has a verdict before it in the
+  normal path, and a judged record after it otherwise; the release proof now waits for the tests.
+- Bad: an evidence control is weakened (the release notes say so): a hold's discharge no longer needs a
+  citable comment, and the merge that replaces it cannot be attributed to him. The fallback judges a
+  change that is already live.
+
+**Evidence level.** *Written and tested* (`test/check/merge-authority.test.js` and
+`test/method/method-merge-route.test.js` pin the v5 wording, mutation-checked;
+`test/review-status/review-status.test.js` shows the post-merge record is not read as a verdict). Not
+installed on the reference machine.
+
 ## Links
 
 - [Requirements document, section 6](../mhw-product-requirements-document-project.md#6-working-method-user-layer)
