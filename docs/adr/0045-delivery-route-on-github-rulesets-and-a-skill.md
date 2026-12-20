@@ -76,6 +76,16 @@ posts on the head the forge reports at run time, not on the commit of the event 
 | `review/quality-assurance` | the newest trusted comment opening with `<!-- gatekeeper-verdict`, in the strict four-line header, names this head and says `APPROVE-AND-MERGE`, with an `owner-check:` line 4 | pending when none is posted or it names another head; failure when it refuses or is malformed |
 | `review/agents-lead` (`rc/next` only) | no harness path in the diff from the merge base, or the newest lens marker is `the lens is CLOSED` at this head, or at an earlier commit that carries forward by (a), (b) and (c) | pending when absent or not carried; failure when open at this head or malformed |
 
+*(Amended 2026-12-20, #719: "harness path" in the `review/agents-lead` row, now `review/harness-engineer`,
+is the gate's hold 2 class for the repository, on both the first check and carry-forward (c). Until then
+the status applied the consuming-repository list everywhere, so in this method repository a `method/**`
+or `test/**` slice read "no harness path changed" while hold 2 required the marker. The script classifies
+the repository as hold 2 does, from `method/agents/quality-assurance.md` or `.claude-plugin/plugin.json`
+at the root, read with `git ls-tree` at the base and at the head; a method repository gets the
+exclusion-list class, a consuming one the harness-path list, and an unreadable classification the union,
+with nothing carrying. A test pins the script's classes to the brief's selectors. Option rejected:
+narrowing hold 2 to the status's list, which loosens the gate.)*
+
 The header formats, the newest-wins rule, the fence and preamble rules and the carry-forward conditions
 are unchanged from the command, and its verdict and lens cases moved to `test/review-status/`. A moved
 head has no status until the next run, so a required status is head-scoped by construction. The
