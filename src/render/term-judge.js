@@ -16,6 +16,10 @@
 //   {"ok": true} let it through, and an answer that is not that JSON let it through too (fail open). What a
 //   real model answers for a real prompt is NOT measured: that is a model call on the owner's account.
 // - Best effort. A term can pass, and a common word can be flagged.
+// - Calibrated by #717: the prompt says the owner's own process vocabulary and repository content is not
+//   third-party material, after the judge blocked a subagent hand-back that held only loop vocabulary. What a
+//   real model answers is measured only by the manual fixture eval, test/eval/term-judge/run.js, as a rate
+//   over several runs. RE-RUN IT whenever JUDGE_PROMPT or JUDGE_MODEL changes (its header says how).
 // - Codex parses a prompt hook and skips it; Kiro's "Agent Prompt" only adds context. Neither gets one.
 //
 // node: modules only (none needed).
@@ -33,7 +37,13 @@ export const JUDGE_PROMPT = JUDGE_ID + '. Decide whether the user prompt below m
   + 'customers, internal code names, internal tooling or terminology, internal metrics, unreleased plans, '
   + 'code or documents), a colleague named in a work context, or health data about a person. A well-known '
   + 'public company or product named as public knowledge, the user himself, and ordinary technical words '
-  + 'are not third-party material: answer ok true. Secrets and fixed formats (keys, e-mail addresses, '
+  + 'are not third-party material: answer ok true. The prompt may be the user\'s own words or a message '
+  + 'between AI agents working for him (a subagent\'s report, a dispatch, a review verdict). The user\'s own '
+  + 'work is not third-party material either: his own process and project vocabulary (sprints, milestones, '
+  + 'Issues, pull requests, estimates, reviews, releases), his own repositories, their file paths, code and '
+  + 'tooling, and plans for his own projects, when nothing in the prompt ties them to an employer or client. '
+  + 'Words such as internal, unreleased, plan or tooling do not make material third-party on their own; '
+  + 'only the tie to an employer or client, a colleague or health data does. Secrets and fixed formats (keys, e-mail addresses, '
   + 'identity numbers) are checked elsewhere; ignore them here. In reason, give only the category '
   + '(employer or client, colleague, health) and ask the user to rephrase in abstract terms and resend; '
   + 'never quote, repeat or hint at the matched words. Hook input: $ARGUMENTS';
