@@ -4,7 +4,9 @@
 // quality-assurance verdict and of the harness-engineer lens marker, with the same carry-forward rule, but its
 // answer is a commit status on the pull request's head instead of a merge. node: modules only.
 //
-//   review-status.js                 in a workflow: read the event, evaluate, post the statuses
+//   review-status.js                 in a workflow: read the event, evaluate, post the statuses. The events
+//                                    are workflow_run (a completed `tests` or `pr-edited` run; the pull request is
+//                                    resolved from it, Issue #720) and issue_comment, and both run main's copy
 //   review-status.js --pr N --dry-run  from a checkout: evaluate the same way and print, post nothing
 //
 // It posts three statuses on the head commit the forge reports for the pull request, never on the commit
@@ -347,8 +349,9 @@ export function gitHistory(exec, base) {
 }
 
 /**
- * The repository and pull request a run is about: from --pr in a dry run, else from the event payload.
- * @param {Options} o @returns {{ repo: string, number: string, dryRun: boolean } | null}
+ * The repository and pull request a run is about: from --pr in a dry run, else from the event payload. A
+ * workflow_run event carries the run instead of a number; main() resolves it (resolveRun).
+ * @param {Options} o @returns {{ repo: string, number: string, dryRun: boolean, run?: Record<string, any> } | null}
  */
 export function target(o) {
   const dryRun = o.argv.includes('--dry-run');
@@ -362,6 +365,8 @@ export function target(o) {
   const file = o.env.GITHUB_EVENT_PATH;
   if (!file) throw new Error('no --pr and no GITHUB_EVENT_PATH');
   const event = JSON.parse((o.readEvent || ((f) => fs.readFileSync(f, 'utf8')))(file));
+  // workflow_run (Issue #720): the pull request is resolved from the run in main(), which can call the API.
+  if (isDict(event.workflow_run)) return { repo, number: '', dryRun, run: event.workflow_run };
   if (isDict(event.pull_request)) return { repo, number: String(event.pull_request.number), dryRun };
   // issue_comment: only a comment on a pull request is a review event.
   if (isDict(event.issue) && isDict(event.issue.pull_request)) return { repo, number: String(event.issue.number), dryRun };
@@ -377,6 +382,44 @@ function originRepo(exec) {
 }
 
 /**
+ * The open same-repository pull requests a completed `tests` run is about (Issue #720). The run's own
+ * `pull_requests[]` first; GitHub leaves it empty for a pull request from another repository and sometimes
+ * otherwise, so then `GET commits/{head_sha}/pulls`. Only a pull request whose head is the run's head_sha and
+ * whose head repository is this one is returned. An empty list means: post nothing.
+ * @param {ToolRunner} exec @param {string} repo @param {Record<string, any>} wr
+ * @returns {{ numbers: string[], why: string }}
+ */
+export function resolveRun(exec, repo, wr) {
+  const sha = wr.head_sha;
+  if (typeof sha !== 'string' || !SHA.test(sha)) return { numbers: [], why: 'the workflow run has no readable head_sha' };
+  if (wr.event !== 'pull_request') return { numbers: [], why: 'the workflow run was not for a pull request' };
+  /** @param {unknown} n */
+  const num = (n) => (Number.isInteger(n) && /** @type {number} */ (n) > 0 ? String(n) : null);
+  const listed = Array.isArray(wr.pull_requests) ? wr.pull_requests : [];
+  /** @type {string[]} */
+  let numbers = [];
+  for (const p of listed) {
+    if (!isDict(p) || !isDict(p.head) || p.head.sha !== sha) continue;
+    // The payload names repositories by id and API url; same repository means the head's is the base's.
+    if (!isDict(p.head.repo) || !isDict(p.base) || !isDict(p.base.repo) || p.head.repo.id !== p.base.repo.id) continue;
+    const n = num(p.number);
+    if (n) numbers.push(n);
+  }
+  if (!numbers.length) {
+    const found = JSON.parse(run(exec, 'gh', ['api', 'repos/' + repo + '/commits/' + sha + '/pulls']));
+    if (!Array.isArray(found)) throw new Error('the commit pulls read is not a list');
+    for (const p of found) {
+      if (!isDict(p) || p.state !== 'open' || !isDict(p.head) || p.head.sha !== sha) continue;
+      if (!isDict(p.head.repo) || p.head.repo.full_name !== repo) continue;
+      const n = num(p.number);
+      if (n) numbers.push(n);
+    }
+  }
+  numbers = [...new Set(numbers)];
+  return { numbers, why: numbers.length ? '' : 'no open pull request of this repository has head ' + sha };
+}
+
+/**
  * One run. Returns the exit code and the lines it printed.
  * @param {Options} o @returns {{ code: number, lines: string[] }}
  */
@@ -388,11 +431,37 @@ export function main(o) {
   if (t === null) return { code: 0, lines: ['not a pull request event; nothing to judge'] };
   const repo = t.repo || originRepo(exec);
   if (!REPO.test(repo)) throw new Error('not a repository name');
+  if (!t.run) return judgePr(o, exec, repo, t.number, t.dryRun, null);
+  const { numbers, why } = resolveRun(exec, repo, t.run);
+  if (!numbers.length) return { code: 0, lines: [why + '; nothing to judge'] };
+  let code = 0;
+  for (const n of numbers) {
+    const res = judgePr(o, exec, repo, n, t.dryRun, t.run.head_sha);
+    code = Math.max(code, res.code);
+    lines.push(...res.lines);
+  }
+  return { code, lines };
+}
+
+/**
+ * Judge one pull request and post its statuses. `expect` is a workflow_run's head_sha: the run judges only
+ * that head, and only for a pull request from this repository; otherwise it posts nothing.
+ * @param {Options} o @param {ToolRunner} exec @param {string} repo @param {string} number @param {boolean} dryRun
+ * @param {string | null} expect @returns {{ code: number, lines: string[] }}
+ */
+function judgePr(o, exec, repo, number, dryRun, expect) {
+  /** @type {string[]} */
+  const lines = [];
+  const t = { number, dryRun };
   const pr = JSON.parse(run(exec, 'gh', ['pr', 'view', t.number, '--repo', repo, '--json',
     'headRefOid,headRefName,baseRefName,isCrossRepository,state,comments']));
   if (!isDict(pr)) throw new Error('the pull request view is not an object');
   if (pr.state !== 'OPEN') return { code: 0, lines: ['PR #' + t.number + ' is ' + pr.state + '; nothing to judge'] };
   if (!BASES.includes(pr.baseRefName)) return { code: 0, lines: ['PR #' + t.number + ' targets another base; nothing to judge'] };
+  if (expect !== null) {
+    if (pr.isCrossRepository !== false) return { code: 0, lines: ['PR #' + t.number + ' comes from another repository; nothing to judge'] };
+    if (pr.headRefOid !== expect) return { code: 0, lines: ['PR #' + t.number + ' moved past ' + expect + '; its own run judges the new head'] };
+  }
   const head = String(pr.headRefOid);
   if (!SHA.test(head)) throw new Error('the pull request has no readable head');
   // Objects only: the head's commits are fetched to read the history, never checked out or run.

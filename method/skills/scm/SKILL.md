@@ -302,7 +302,7 @@ That is the runner trade-off the allow list already accepts for a repository scr
     "hooks": ["src/hooks/", "src/render/term-judge.js", "src/commands/install-user.js"],
     "global brief": ["global/AGENTS.md", "overlay/AGENTS.md", "overlay/desktop-instructions.md"],
     "admin installer": ["src/commands/install-admin.js", "src/lib/admin-paths.js"],
-    "merge route": ["method/skills/scm/SKILL.md", ".github/scripts/release-risk.js", "method/skills/workflow/SKILL.md", "method/skills/definition-of-done/SKILL.md", "method/agents/quality-assurance.md", "src/lib/merge-authority.js", ".github/workflows/review-status.yml", ".github/scripts/review-status.js", ".github/workflows/semver-label.yml", "workspace/README.md"]
+    "merge route": ["method/skills/scm/SKILL.md", ".github/scripts/release-risk.js", "method/skills/workflow/SKILL.md", "method/skills/definition-of-done/SKILL.md", "method/agents/quality-assurance.md", "src/lib/merge-authority.js", ".github/workflows/review-status.yml", ".github/workflows/pr-edited.yml", ".github/scripts/review-status.js", ".github/workflows/semver-label.yml", "workspace/README.md"]
   },
   "load-closure-of": ["src/hooks/", "src/render/allow-list.js", "src/render/gh-api.js", "src/render/kiro-permissions.js", "src/render/settings-merge.js", "src/render/floor-report.js", "src/render/term-judge.js"]
 }
@@ -763,8 +763,9 @@ its decision record (ADR-0045 there). They are not restated here.
     record (the contract's `owner-merge`).
 
 **When a status is missing although the comment is there.** The statuses are posted by a workflow that
-runs from the base branch on a push and from the default branch on a comment. Until that workflow is on
-the base and default branches, or when a run failed, re-run the newest `review-status` run for the head
+~~runs from the base branch on a push and from the default branch on a comment. Until that workflow is on
+the base and default branches~~ runs from the default branch when a pull request's `tests` run completes,
+when its `pr-edited` run completes (an edit, a retarget of its base above all), and on a comment (#720). Until that workflow is on the default branch, or when a run failed, re-run the newest `review-status` run for the head
 (`gh run list --workflow review-status.yml --repo OWNER/REPO`, then `gh run rerun ID --repo OWNER/REPO`).
 Where the repository carries the evaluator, its dry run prints the same three decisions and posts
 nothing: `node .github/scripts/review-status.js --pr N --dry-run` from a checkout. **Until the rulesets

@@ -168,12 +168,24 @@ pending; a pause for questions publishes nothing.
    double quote counts as a harness path. The release candidate gets no `review/harness-engineer`: the
    removed command did not gate it either.
 
-   **When the workflow runs, and which copy.** It runs on `pull_request_target` (a push, an edit, a
+   **When the workflow runs, and which copy.** ~~It runs on `pull_request_target` (a push, an edit, a
    reopen) from the **base** branch's copy and on `issue_comment` from the **default** branch's copy
    (`main`), so a PR can never change the evaluator that judges it; nothing from the PR is checked
    out or run. A status is posted on the head the forge reports at run time, so a moved head has no
    status until the next run: head-scoped by construction. Consequence: comment events act only once
-   the workflow is on `main`, and push events only once it is on the base. Until then, after a verdict
+   the workflow is on `main`, and push events only once it is on the base.~~ *(Struck 2026-12-20, #720:
+   every `pull_request_target` run ended in `startup_failure`, cause not read; ADR-0045's amendment of
+   that date.)* It runs on `workflow_run`, when the `tests` run of a pull request completes (a push, an
+   opening, a reopen) or its `pr-edited` run completes (an edit, a retarget of the base above all:
+   `pr-edited.yml` runs no test and exists only to start this one), and on `issue_comment`, both from the **default** branch's copy (`main`), so a
+   PR can never change the evaluator that judges it; nothing from the PR is checked out or run. A
+   `workflow_run` posts only while the run's commit is still the PR's head, and only for a PR from this
+   repository; otherwise it posts nothing. A status is posted on the head the forge reports at run
+   time, so a moved head has no status until the next run: head-scoped by construction. A retarget keeps
+   the head, so its old status stands until the `pr-edited` run completes and the route is judged
+   against the new base. Consequence:
+   both events act only once the workflow is on `main`, so a push refreshes the statuses only after
+   the release that carries this trigger. Until then, after a verdict
    is posted, re-run the newest `review-status` run for the head (`gh run rerun ID`), or run the
    evaluator's dry run from a checkout, which prints the same decisions and posts nothing:
    `node .github/scripts/review-status.js --pr N --dry-run`.
