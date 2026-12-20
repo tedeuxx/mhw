@@ -515,17 +515,24 @@ scanned. It is still no general email allow list. ~~A commit message the command
 such as `git commit -F <file>` when the commit and the push share one call, remains the residual hole,
 tracked in [#725](https://github.com/tedeuxx/mhw/issues/725).~~
 
-*Amended 2026-12-20 ([#725](https://github.com/tedeuxx/mhw/issues/725)):* the `PreToolUse(Bash)` check
-now refuses a call that both creates a commit (`commit`, `merge`, `am`, `cherry-pick`, `revert`,
+*Amended 2026-12-20 ([#725](https://github.com/tedeuxx/mhw/issues/725), option B, the owner's
+[choice](https://github.com/tedeuxx/mhw/issues/725#issuecomment-7877840494)):* the `PreToolUse(Bash)`
+check now refuses a call that both creates a commit (`commit`, `merge`, `am`, `cherry-pick`, `revert`,
 `commit-tree`) and sends it out (`git push`, `gh pr create`), before any git read, and tells the agent
-to split it: commit in one call, push in the next, where the push scans the new commit. That closes the
+to split it: commit in one call, push in the next, where the push scans the new commit. Two readings
+decide it: the parsed command words, which see through env and wrapper prefixes and Codex's argv form,
+and a text reading of a literal commit then `git push` or `gh pr create`, which catches `sh -c`,
+`bash -lc`, `eval`, `$(…)` and backticks. That closes the
 residual hole struck above, and it means a `git commit -m` beside a push no longer reaches the command
 scan, so the #724 exemption applies there no more; it still applies to a message the scan does read
 beside an outbound act, such as `git tag -a -m … && git push`. A commit alone has no outbound act and
 is not scanned until its push. The residuals are the verbs `rebase`, `pull`, `stash`, `tag` and
-`notes`, a git alias, a variable as the program word, a wrapper, function or script that names neither
-act in the command text, and a push from the owner's own terminal. *Written and tested* by calling the
-exported functions; not probed in a session.
+`notes`, a git alias (`git ci`, or `git -c alias.p=push p`), a variable as the program word, a wrapper,
+function or script that names neither act in the command text, and a push from the owner's own
+terminal. It over-refuses on the safe side: a commit message that quotes a literal `git push`, a
+`merge`, `cherry-pick` or `revert` that creates no commit, and a text search for `git commit` beside a
+push each cost one extra call, or a message moved to `git commit -F <file>`. *Written and tested* by
+calling the exported functions; not probed in a session.
 
 ## Amendment 2026-10-10: implementing decision 9 (owner-action queue)
 
