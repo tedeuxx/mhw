@@ -209,35 +209,37 @@ The source of truth for every layer lives here, versioned; what is installed on 
 
 - There is **no session-type intake**. A session starts on the owner's first prompt, with no picker
   and no startup hook. In his words: *"eu removeria. achei que traz mais problemas do que solucao."*
-  (This replaces the 2026-10-02 workspace session contract; ADR-0021, 2026-10-05 amendment.)
+  (Replaces the 2026-10-02 session contract; ADR-0021, 2026-10-05 amendment.)
 - **`quality-assurance` merges slices into `rc/next` and the release candidate into `main`; only a
-  high-risk release candidate waits for the owner** (PRD revision 5, decisions 2, 3, 6 and 7; #699).
-  His rule of 2026-10-05 (*"os agentes mergeiam no rc/next, só o RC espera mim"*) held every release
-  candidate; since 2026-12-19 a low-risk one merges on its own. A slice PR targets `rc/next` and merges,
-  with a real merge commit, once its checks and the review gate (and any lens the change requires) pass
-  at its current head, on the written criteria only (DoR, DoD, the Issue). A release candidate is high
-  risk on `semver:major` or a change to the deny floor, the hooks, the global brief, the admin installer
-  or the merge route, as the `scm` skill states and `node .github/scripts/release-risk.js` computes;
-  what it cannot compute is high. A high-risk one merges only once the verdict cites the URL of his own
-  comment giving the go. An unmet criterion is rework of the same Issue on the same PR (decision 32),
-  and every owner act is asked with its full URL (decision 31). The install and canary after a release
-  are his. A pause for questions publishes nothing.
+  high-risk release candidate waits for the owner** (PRD revision 5, decisions 2, 3, 6 and 7; #699). His
+  rule of 2026-10-05 (*"os agentes mergeiam no rc/next, só o RC espera mim"*) held every release
+  candidate; since 2026-12-19 a low-risk one merges on its own. A slice PR into `rc/next` merges, with a
+  real merge commit, once its checks, the review gate and any lens the change requires pass at its
+  current head, on the written criteria only (DoR, DoD, the Issue). A release candidate is high risk on
+  `semver:major` or a change to the deny floor, the hooks, the global brief, the admin installer or the
+  merge route, per the `scm` skill and `node .github/scripts/release-risk.js`; what it cannot compute is
+  high. A high-risk one merges only once the verdict cites the URL of his own comment giving the go, or
+  he merges it himself while the newest verdict is `APPROVE-PENDING-HUMAN` (#737; the fallback is in
+  `scm`). An unmet criterion is rework of the same Issue on the same PR (decision 32), and every owner
+  act is asked with its full URL (decision 31). The install and canary after a release are his. A pause
+  for questions publishes nothing.
 - Follow `workspace/README.md` and `workspace/session-policy.json`. The route is GitHub's own protection
-  plus the `scm` method skill ([ADR-0045](docs/adr/0045-delivery-route-on-github-rulesets-and-a-skill.md);
-  `mhw delivery` left the CLI at #591). The rulesets in `global/github-repo-settings.json` require, on
-  `rc/next` and `main`, `delivery-ci`, `scan`, `docs-baseline`, `semver-label`, Sonar, `review/route`
-  and `review/quality-assurance`, and on `rc/next` also `review/harness-engineer`, a pull request, merge
+  plus the `scm` method skill
+  ([ADR-0045](docs/adr/0045-delivery-route-on-github-rulesets-and-a-skill.md); `mhw delivery` left the
+  CLI at #591). The rulesets in `global/github-repo-settings.json` require, on `rc/next` and `main`,
+  `delivery-ci`, `scan`, `docs-baseline`, `semver-label`, Sonar, `review/route` and
+  `review/quality-assurance`, and on `rc/next` also `review/harness-engineer`, a pull request, merge
   commits only and an up-to-date head. `.github/workflows/review-status.yml` posts the three `review/`
   statuses from the strict-header verdict comments: a `quality-assurance` verdict approving that exact
-  head and, on harness paths, the `harness-engineer` lens (named `agents-lead` until #699) CLOSED at that
-  head or carried forward to it (templates in `workspace/README.md`); a PR into `main` from any branch
-  but `rc/next` is refused. The executor merges with `gh pr merge N --merge --match-head-commit SHA`, or,
-  in a cloud session where that is refused, `gh api repos/O/R/pulls/N/merge -X PUT -f merge_method=merge
-  -f sha=SHA` (ADR-0070, 2026-12-19). The rulesets are *written and tested*, **not applied** (an
-  `owner-action` Issue), so until then the skill's conditions are the whole check, and the high-risk
-  rule is an instruction nothing enforces. Never announce a release complete before the skill's
-  after-merge proof holds (a successful version workflow and a newer published SemVer release containing
-  the merge); report a blocker instead of calling local commits a delivery.
+  head and, on harness paths, the `harness-engineer` lens CLOSED at that head or carried forward to it
+  (templates in `workspace/README.md`); a PR into `main` from any branch but `rc/next` is refused. The
+  executor merges with `gh pr merge N --merge --match-head-commit SHA`, or, where a cloud session
+  refuses that, `gh api repos/O/R/pulls/N/merge -X PUT -f merge_method=merge -f sha=SHA` (ADR-0070,
+  2026-12-19). The rulesets are *written and tested*, **not applied** (an `owner-action` Issue), so
+  until then the skill's conditions are the whole check, and the high-risk rule is an instruction
+  nothing enforces. Never announce a release complete before the skill's after-merge proof holds (a
+  successful version workflow, a newer published SemVer release containing the merge, and `delivery-ci`
+  green on the merged head); report a blocker instead of calling local commits a delivery.
 
 - **Cloud, no mhw**: no `mhw` on PATH, no `managed-by` in `~/.claude/CLAUDE.md`? Run
   `./mhw status --summary`, propose its `fix:`.

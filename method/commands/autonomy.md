@@ -510,7 +510,10 @@ loop's to fix without involving him.
 ~~act~~ step is the owner's: **`APPROVE-PENDING-HUMAN`**, posted when one of the four surviving holds fired or a
 criterion resting on his authorization has no cited comment URL (the contract's evidence rule, #133;
 not a hold) — what it waits for is his own comment authorizing the merge, after which the gate
-re-verdicts citing that comment's URL and executes the merge itself (#133, owner decision 2026-11-01) —
+re-verdicts citing that comment's URL and executes the merge itself (#133, owner decision 2026-11-01),
+or his own merge while that verdict is the newest at the head, which is his go with no comment and no
+re-verdict (#737, owner decision 2026-12-20; a merge with no such verdict gets a post-merge `quality-assurance`
+record, and whoever merged, `delivery-ci` must succeed on the merged head) —
 and
 **`APPROVE-EXECUTOR-BLOCKED`**, posted when the gate cleared the diff and could not execute the merge —
 the decision made, only the act outstanding.

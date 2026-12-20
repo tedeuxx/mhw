@@ -221,7 +221,7 @@ sections 1 to 3, and the mission and rules for agents working here in [`AGENTS.m
 flowchart LR
   W1["Idea"] --> W2["Requirements document"] --> W3["Issues"] --> W4["Build, gate, merge into rc/next"] --> W5{"Release candidate risk"}
   W5 -- low --> W7["quality-assurance merges into main"]
-  W5 -- high --> W8["The owner's go, cited"] --> W7
+  W5 -- high --> W8["The owner's go: a cited comment, or his merge"] --> W7
   W7 --> W6["Install and canary"]
   classDef owner fill:#CFE3F2,stroke:#0072B2,stroke-width:2px,color:#1d2228
   classDef agents fill:#CDEDE2,stroke:#009E73,stroke-width:2px,color:#1d2228
@@ -229,7 +229,7 @@ flowchart LR
   class W4,W5,W7 agents
 ```
 
-*Read left to right. Blue: the owner decides or acts. Green: the agents build, gate and merge each slice into `rc/next`, and `quality-assurance` merges the release candidate `rc/next` → `main` too (#699, PRD revision 5, decisions 2, 3 and 6). ~~The release candidate waits for the owner's explicit go~~ Only a high-risk candidate (`semver:major`, or a change to the deny floor, the hooks, the global brief, the admin installer or the merge route, computed by `node .github/scripts/release-risk.js`) waits for his go, cited by URL. The install and canary after a release are his.*
+*Read left to right. Blue: the owner decides or acts. Green: the agents build, gate and merge each slice into `rc/next`, and `quality-assurance` merges the release candidate `rc/next` → `main` too (#699, PRD revision 5, decisions 2, 3 and 6). ~~The release candidate waits for the owner's explicit go~~ Only a high-risk candidate (`semver:major`, or a change to the deny floor, the hooks, the global brief, the admin installer or the merge route, computed by `node .github/scripts/release-risk.js`) waits for his go: ~~cited by URL~~ his own comment, cited by URL, or, since #737, his own merge while the gate's newest verdict at its head is `APPROVE-PENDING-HUMAN`, with no comment and no re-verdict. The install and canary after a release are his.*
 
 ## Current state
 
