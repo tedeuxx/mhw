@@ -78,6 +78,15 @@ const SPLIT_VALUE = [
   ['--work-tree "x y" push', `bash -c 'git commit -F msg && git --work-tree "x y" push'`],
   ['-C "$HOME/a b" commit', `bash -c 'git -C "$HOME/a b" commit -F msg && git push'`],
   ['-C "$HOME/a b" push', `bash -c 'git commit -F msg && git -C "$HOME/a b" push'`],
+  // A cut value that itself holds a verb word must not stand in for the real verb (QA round 3).
+  ['-C "x push" commit', `bash -c 'git -C "x push" commit -m y && git push'`],
+  ['-C "x commit" push', `bash -c 'git commit -m y && git -C "x commit" push'`],
+  ['-c user.name="push x" commit', `bash -c 'git -c user.name="push x" commit -m y && git push'`],
+  ['-c user.name="commit x" push', `bash -c 'git commit -m y && git -c user.name="commit x" push'`],
+  ['--work-tree "x push y" commit', `bash -c 'git --work-tree "x push y" commit -m y && git push'`],
+  ['--git-dir "x commit" push', `bash -c 'git commit -m y && git --git-dir "x commit" push'`],
+  // The span ends at the next git word: the cut value before it and the push after it are read apart.
+  ['-C "a b" commit, then git status, then push', `bash -c 'git -C "a b" commit -m y; git status; git push'`],
 ];
 
 test('#725: the text fallback reads the verb past a quoted global-option value that the split cut (table)', () => {
@@ -90,6 +99,9 @@ test('#725: the text fallback reads the verb past a quoted global-option value t
   // Only past a value-taking option, and only up to the next git or gh word: a commit alone whose message
   // says "push", and a non-commit verb before a push, stay as they were.
   assert.equal(mentionsCommitThenPush(`bash -c 'git -C "a b" commit -m "feat: push notifications"'`), false);
+  assert.equal(mentionsCommitThenPush(`bash -c 'git -C /r commit -m "feat: push notifications"'`), false);
+  assert.equal(mentionsCommitThenPush(`bash -c 'git -C "x push" commit -m y'`), false);
+  assert.equal(mentionsCommitThenPush(`bash -c 'git -C "a b" status && git push'`), false);
   assert.equal(mentionsCommitThenPush(`bash -c 'git checkout am && git push'`), false);
 });
 

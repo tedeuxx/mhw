@@ -529,9 +529,11 @@ beside an outbound act, such as `git tag -a -m … && git push`. A commit alone 
 is not scanned until its push. The residuals are the verbs `rebase`, `pull`, `stash`, `tag` and
 `notes`, a git alias (`git ci`, or `git -c alias.p=push p`), a variable as the program word, a wrapper,
 function or script that commits and pushes without naming both in the command text, and a push from the owner's own
-terminal. It over-refuses on the safe side: a commit message that quotes a literal `git push`, a
-`merge`, `cherry-pick` or `revert` that creates no commit, and a text search for `git commit` beside a
-push each cost one extra call, or a message moved to `git commit -F <file>`. *Written and tested* by
+terminal. It over-refuses on the safe side, for example: a commit message that quotes a literal
+`git push`, a `merge`, `cherry-pick` or `revert` that creates no commit, a text search for `git commit`
+beside a push, and, in the text after a value-taking git option, a commit verb or `push` read anywhere
+before the next `git` word, because a quoted value is cut into words there. Each costs one extra call,
+or a message moved to `git commit -F <file>`. *Written and tested* by
 calling the exported functions; not probed in a session.
 
 ## Amendment 2026-10-10: implementing decision 9 (owner-action queue)

@@ -360,7 +360,21 @@ export function mentionsCommitThenPush(text) {
     const prog = path.basename(w[i]);
     let next = i + 1;
     if (prog === 'git') {
-      const j = fallbackGitVerbIndex(w, i);
+      const j = gitSubcommandIndex(w, i);
+      if (w.slice(i + 1, j).some((x) => GIT_VALUE.has(x))) {
+        // A value-taking option was skipped, and the split may have cut its quoted value (`-C "x push"`) into
+        // several words, so the verb's position is unknown. Read the whole span up to the next git or gh word:
+        // a push in it after an earlier commit refuses, and a commit verb in it counts as a commit for a later
+        // span. A push in the same span as the commit does not refuse, so a commit alone whose message says
+        // "push" still passes (#725, QA round 3).
+        let end = j;
+        while (end < w.length && !['git', 'gh'].includes(path.basename(w[end]))) end++;
+        const span = w.slice(j, end);
+        if (committed && span.includes('push')) return true;
+        if (span.some((x) => COMMIT_VERBS.has(x))) committed = true;
+        i = end;
+        continue;
+      }
       if (COMMIT_VERBS.has(w[j])) committed = true;
       else if (committed && w[j] === 'push') return true;
       next = Math.max(next, j);
@@ -372,25 +386,6 @@ export function mentionsCommitThenPush(text) {
     i = next;
   }
   return false;
-}
-
-/**
- * The verb index the text fallback reads for the git word at i. The split at blanks and quotes cuts a quoted
- * global-option value (`-C "a b"`, `-c user.name="A B"`) into several words, so the word gitSubcommandIndex
- * lands on can be the value's tail. When a value-taking option was skipped and that word is neither a
- * commit verb nor push, the first commit verb or push before the next git or gh word is the verb (#725).
- * @param {string[]} w @param {number} i the index of the git word
- */
-function fallbackGitVerbIndex(w, i) {
-  const j = gitSubcommandIndex(w, i);
-  const isVerb = (/** @type {string} */ x) => COMMIT_VERBS.has(x) || x === 'push';
-  if (isVerb(w[j]) || !w.slice(i + 1, j).some((x) => GIT_VALUE.has(x))) return j;
-  for (let k = j; k < w.length; k++) {
-    const b = path.basename(w[k]);
-    if (b === 'git' || b === 'gh') break;
-    if (isVerb(w[k])) return k;
-  }
-  return j;
 }
 
 /** The index of the subcommand word of `gh [options] <sub>`. @param {string[]} words @param {number} i the index of the gh word */
