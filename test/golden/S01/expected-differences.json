@@ -458,5 +458,15 @@
       "deny-subpath pulls/*/merge"
     ],
     "why": "#699 (ADR-0070's ratified 2026-12-19 amendment, decision 30): global/gh-api.conf drops the merge sub-path deny, so the Claude Code settings lose Bash(gh api repos/*/pulls/*/merge*) and a merge spelled endpoint first in a named repository is allowed; the Codex rules and the Kiro agent render no merge rule either way and are unchanged. Compared by kind and mode only while the base's gh-api.conf still holds the deny line; test/render/gh-api.test.js holds the merge-allowed and review-denied rows, mutation-checked."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "pattern-check/src/hooks/pattern-check\\.js$",
+    "whenBaseLacksLine": [
+      "src/hooks/pattern-check.js",
+      "export function withoutCommandAttribution(command) {"
+    ],
+    "why": "#724: the fixed-pattern check exempts the exact attribution address on a Co-Authored-By: line in a command's text, so the installed copy of the script differs from a base without that function. Compared by kind and mode only while the base's script lacks it; it expires once the change merges. test/hooks/pattern-check.test.js holds the behaviour, mutation-checked."
   }
 ]
