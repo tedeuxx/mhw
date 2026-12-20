@@ -23,6 +23,9 @@
 //       no-reply address of the attribution trailer excepted). A finding blocks the call on every harness:
 //       exit 2, the findings on stderr, never the matched text. A check that could not run blocks too
 //       (fail closed): the outbound act is the boundary, and the owner can still push from his own terminal.
+//       A call that both creates a commit (git commit, merge, am, cherry-pick, revert, commit-tree) and pushes
+//       (git push or gh pr create) is refused before any check, with a notice to split it into two calls:
+//       the new commit does not exist yet when the hook reads what the push would send (#725, option B).
 //       The 20 s deadline holds for what can be interrupted: each git call gets the time left as its
 //       timeout and is killed at it, a --body-file that is not a regular file or is over max_bytes is
 //       refused unread, and a pass that arrives after the deadline is turned into a block. The core's own
@@ -68,6 +71,9 @@ export const NOTICES = Object.freeze({
     + 'follow-up commit, which still sends the first), then run the command again.',
   notice_outbound_error: 'Outbound check (ADR-0035 decision 7): the check could not run ({error}), so this command '
     + 'was NOT run. Run it from your own terminal if you have checked it yourself.',
+  notice_outbound_split: 'Outbound check (ADR-0035 decision 7): this command creates a commit and pushes in one call, '
+    + 'so the new commit cannot be checked before it is sent. It was NOT run. Split it: run the commit in one call, '
+    + 'then the push (or gh pr create) in the next.',
 });
 const DEFAULTS = Object.freeze({ ...core.DEFAULTS, ...NOTICES });
 
@@ -305,6 +311,64 @@ export function mentionsInOrder(text, seq) {
     }
   }
   return false;
+}
+
+// The git subcommands that create a commit (#725, option B). A commit made and pushed in the same call does
+// not exist yet when this hook reads what the push would send, so such a call is refused and the agent is
+// told to split it. Not here, and stated in the README: rebase, pull, stash, tag and notes; a git alias
+// (`git ci`); a wrapper or script file that commits and pushes without naming both in the command text.
+export const COMMIT_VERBS = new Set(['commit', 'merge', 'am', 'cherry-pick', 'revert', 'commit-tree']);
+
+/** The index of the subcommand word of `git [options] <sub>` (past -C, -c and the other global options). @param {string[]} words @param {number} i the index of the git word */
+function gitSubcommandIndex(words, i) {
+  let j = i + 1;
+  while (j < words.length && words[j].startsWith('-')) j += GIT_VALUE.has(words[j]) ? 2 : 1;
+  return j;
+}
+
+/** True when a command the word reading sees is `git [options] <a COMMIT_VERBS subcommand>`. @param {string} text */
+export function createsCommit(text) {
+  return simpleCommands(text).some((cmd) => {
+    const i = programIndex(cmd);
+    return path.basename(cmd[i] || '') === 'git' && COMMIT_VERBS.has(cmd[gitSubcommandIndex(cmd, i)]);
+  });
+}
+
+/**
+ * The text-level fallback (#725): a `git <commit verb>` followed, later in the text, by a `git push` or a
+ * `gh pr create`, read over the whole text (newlines included) as words split at blanks, quotes and shell
+ * punctuation. It sees what the word reading does not: `sh -c '...'`, `bash -lc "..."`, $(...), backticks
+ * and eval. One linear pass (the scan resumes at the subcommand). It can over-trigger (`git push` quoted in
+ * a commit message): the cost is one extra call.
+ * @param {string} text
+ */
+export function mentionsCommitThenPush(text) {
+  const w = text.split(/[\s'"`;&|()$\\]+/);
+  let committed = false;
+  for (let i = 0; i < w.length; i++) {
+    const prog = path.basename(w[i]);
+    if (prog === 'git') {
+      const j = gitSubcommandIndex(w, i);
+      if (COMMIT_VERBS.has(w[j])) committed = true;
+      else if (committed && w[j] === 'push') return true;
+      i = Math.max(i, j - 1);
+    } else if (prog === 'gh' && committed) {
+      let j = i + 1;
+      while (j < w.length && w[j].startsWith('-')) j += GH_VALUE.has(w[j]) ? 2 : 1;
+      if (w[j] === 'pr' && w[j + 1] === 'create') return true;
+      i = Math.max(i, j - 1);
+    }
+  }
+  return false;
+}
+
+/**
+ * True when one call both creates a commit and pushes (#725): a commit verb and an outbound act the word
+ * reading found, in any order, or the text-level commit-then-push fallback.
+ * @param {string} text @param {Action[]} acts the outbound acts actionsOf found in text
+ */
+export function commitAndPush(text, acts) {
+  return (acts.length > 0 && createsCommit(text)) || mentionsCommitThenPush(text);
 }
 
 /** Where the program word is: past every leading VAR=value and wrapper (env -i, command -p, ...). @param {string[]} cmd */
@@ -640,6 +704,8 @@ export function preToolCheck(conf, raw, env, deadlineAt = Date.now() + DEADLINE_
   } catch (e) {
     return block(notice(conf, 'notice_outbound_error', { error: errorClass(e) }));
   }
+  // Refused before any reading (#725): the commit this call would create cannot be checked yet.
+  if (commitAndPush(command, acts)) return block(notice(conf, 'notice_outbound_split'));
   if (!acts.length) return pass;
   try {
     const cats = blocked(conf);
