@@ -251,9 +251,9 @@ test("the owner's own merge after a verdict discharges a hold, in every surface 
     'workspace/README.md': ['**or his own merge of it** while the gate\'s newest verdict at its head is `APPROVE-PENDING-HUMAN`',
       'If he merges with no such verdict at the merged head (none, `REQUEST-CHANGES` or a malformed one), the merge discharges nothing', '**`merged_by` does not attribute**',
       '`delivery-ci` succeeded on the merged head, whoever merged', '`<!-- post-merge-record: quality-assurance -->`'],
-    'AGENTS.md': ['or when he merges it himself while the newest verdict at its head is `APPROVE-PENDING-HUMAN`: his merge is his go, with no comment and no re-verdict (#737)',
-      'A merge with no such verdict gets a post-merge `quality-assurance` record', '`merged_by` does not attribute',
-      'After any merge, `delivery-ci` must pass on the merged head.'],
+    // Condensed to fit the carriers test's 30,000-byte bound with CRLF (Windows checkout); scm carries the detail.
+    'AGENTS.md': ['or he merges it himself while the newest verdict is `APPROVE-PENDING-HUMAN` (#737; the fallback is in `scm`).',
+      'and `delivery-ci` green on the merged head);'],
     'method/agents/quality-assurance.md': ['**The post-merge record, when the owner merged with no `APPROVE-PENDING-HUMAN` as your newest verdict at the merged head (#737)**: no verdict of yours at that head, a `REQUEST-CHANGES`, or a malformed one. That merge discharged nothing.',
       '**If he merges it himself while this verdict is your newest at that head, his merge discharges the hold: post no re-verdict and ask for no comment**',
       'Carry the `closes:` line on this verdict too: the Issue close after his merge reads it.',
@@ -269,7 +269,9 @@ test("the owner's own merge after a verdict discharges a hold, in every surface 
     const t = flat(text(rel));
     for (const clause of clauses) assert.ok(t.includes(clause), rel + ': ' + clause);
   }
-  assert.ok(Buffer.byteLength(text('AGENTS.md'), 'utf8') < 32768, 'AGENTS.md stays under the Codex limit');
+  // With LF; a CRLF checkout adds one byte per line, and test/delivery/carriers.test.js bounds that at 30,000.
+  const agents = text('AGENTS.md');
+  assert.ok(Buffer.byteLength(agents, 'utf8') + agents.split('\n').length - 1 <= 30000, 'AGENTS.md fits the carriers bound even with CRLF');
   for (const [rel, heading] of [['docs/adr/0032-this-repository-is-the-single-source-of-the-working-method.md',
     "## Amendment 2026-12-20: the owner's own merge discharges a hold, after the gate's verdict (#737)"],
   ['docs/adr/0045-delivery-route-on-github-rulesets-and-a-skill.md', "## Amendment 2026-12-20: the owner's own merge and the `main` bypass (#737), a hypothesis"]]) {

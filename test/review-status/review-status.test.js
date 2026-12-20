@@ -129,7 +129,7 @@ test('a post-merge record (#737) is never read as a gate verdict or a lens marke
   assert.equal(r.newestLens([record]), null);
   // The brief's own template is the one these fields come from.
   const brief = fs.readFileSync(path.join(ROOT, 'method', 'agents', 'quality-assurance.md'), 'utf8');
-  assert.ok(brief.includes('\n<!-- post-merge-record: quality-assurance -->\n'));
+  assert.match(brief, /^<!-- post-merge-record: quality-assurance -->\r?$/m, 'CRLF-safe: a Windows checkout has CRLF');
   assert.ok(!'<!-- post-merge-record: quality-assurance -->'.startsWith(r.GATE_PREFIX));
 });
 
