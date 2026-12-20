@@ -24,6 +24,7 @@ import { deriveStamp, parseFloor } from '../lib/user-layer.js';
 import { termLeftovers } from '../lib/term-leftovers.js';
 import { harnesses, remote, WINDOWS_HOOKS_NOTE } from '../lib/environment.js';
 import { journaled } from '../lib/journal.js';
+import { adminInstalled, adminDropin } from '../lib/readers/admin.js';
 // In process since #596 (ADR-0057): `mhw profile` and `mhw chrome-debugging` left the CLI.
 import { run as profileRun } from './profile.js';
 import { main as chromeMain } from '../render/chrome-debugging.js';
@@ -69,7 +70,12 @@ The owner runs it through mhw install, update and uninstall; this is their inter
                                     an --overlay argument wins over it
   mhw install-user --hooks=managed  the hooks run from the admin layer (mhw install-admin, ADR-0025): remove
                                     this project's hook entries from the user settings and its Codex hooks.json
-                                    instead of writing them (default --hooks=user)
+                                    instead of writing them
+  mhw install-user --hooks=user     the hooks are registered in the user layer
+                                    Default, with no --hooks=: managed when a stamped admin layer of ours is
+                                    installed under the admin root (--managed-root, else /), user otherwise,
+                                    as mhw install, update and check choose it (#714); --check and --dry-run
+                                    print the mode in use and where it came from on a HOOKS line
   --managed-root=DIR                read the admin layer under DIR instead of / (tests only); this step never
                                     writes the admin layer, it only reports which layer carries the deny floor
   --shell-rc=FILE                   one more shell start-up file to clean of the retired paste wrapper's block
@@ -278,7 +284,7 @@ export const jsonBody = (s) => s.replaceAll('\\', '\\\\').replaceAll('"', '\\"')
 
 /**
  * @typedef {{
- *   env: Env, io: Io, home: string, mode: string, hooksMode: string, methodOptin: boolean, project: string, overlay: string,
+ *   env: Env, io: Io, home: string, mode: string, hooksMode: string, hooksSource: string, methodOptin: boolean, project: string, overlay: string,
  *   managedRoot: string, shellRc: string, scriptDir: string, repoRoot: string, dataDir: string, stamp: string,
  *   work: string, status: number, paths: Record<string, string>, brief: Buffer, briefSha: string, briefFrom: string,
  *   floor: string, floorFrom: string, floorClaude: string, floorCodex: string, floorCodexWords: string[],
@@ -351,11 +357,11 @@ export function pathsOf(home, env) {
 /**
  * The command line, as install.sh read it. A usage error is [2, message]; --help is [0, USAGE].
  * @param {string[]} argv @param {Env} env @param {string} repoRoot
- * @returns {{ mode: string, hooksMode: string, methodOptin: boolean, project: string, overlay: string, managedRoot: string, shellRc: string } | [number, string]}
+ * @returns {{ mode: string, hooksMode: string, hooksSource: string, methodOptin: boolean, project: string, overlay: string, managedRoot: string, shellRc: string } | [number, string]}
  */
 export function parseArgs(argv, env, repoRoot) {
   let mode = 'install';
-  let hooksMode = 'user';
+  let hooksMode = ''; // '' until a --hooks= names it; hooksModeOf then derives it (#714)
   let methodOptin = false;
   let project = '';
   let overlay = repoRoot + '/overlay';
@@ -386,7 +392,26 @@ export function parseArgs(argv, env, repoRoot) {
   // the renderer run by hand with --mode=uninstall --project=DIR still removes them (#576, lens A2).
   if (project && mode === 'uninstall') return [2, '--project does not combine with --uninstall: a project\'s carriers are its own'];
   if (project) methodOptin = true;
-  return { mode, hooksMode, methodOptin, project, overlay, managedRoot, shellRc };
+  const hooks = hooksModeOf(hooksMode, managedRoot, env);
+  return { mode, hooksMode: hooks.mode, hooksSource: hooks.source, methodOptin, project, overlay, managedRoot, shellRc };
+}
+
+/**
+ * The hooks mode in use and where it came from (#714). An explicit --hooks= wins. Without one the mode follows
+ * the admin layer the way every caller already chose it (install, update, check, status): managed when our
+ * stamped drop-in is there, user otherwise. Run directly with a user-mode default, --check reported a false
+ * DRIFT on a machine with the admin layer, and an install wrote the hook entries next to the admin ones. The
+ * root is --managed-root when given, so a test never reads the host's /etc; else what adminInstalled reads.
+ * @param {string} flag '' when no --hooks= was given @param {string} root --managed-root, or '' @param {Env} env
+ * @returns {{ mode: string, source: string }}
+ */
+export function hooksModeOf(flag, root, env) {
+  if (flag) return { mode: flag, source: '--hooks=' + flag };
+  const at = root ? { ...env, WORKSTATION_MANAGED_ROOT: root } : env;
+  const dropin = adminDropin(at);
+  return adminInstalled(at)
+    ? { mode: 'managed', source: 'derived: the admin layer is installed (' + dropin + ')' }
+    : { mode: 'user', source: 'derived: no installed admin layer (' + dropin + ')' };
 }
 
 /** current_version of .bumpversion.toml (every matching line, as sed -n ...p prints them), or ''. @param {string} root */
@@ -1325,6 +1350,8 @@ export function run(ctx) {
     return ctx.status;
   }
   say(ctx, 'SOURCE  ' + ctx.stamp);
+  // The mode decides what the settings and Codex targets must hold, so a check or dry run says which it used.
+  if (ctx.mode !== 'install') say(ctx, 'HOOKS   ' + ctx.hooksMode + ' (' + ctx.hooksSource + ')');
   processTarget(ctx, 'plain', p.claudeBrief);
   harnessTarget(ctx, 'codex', 'plain', p.codexBrief);
   harnessTarget(ctx, 'kiro', 'kiro', p.kiroBrief);

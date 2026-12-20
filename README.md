@@ -436,7 +436,10 @@ user layer, `src/commands/install-user.js`; it was `global/install.sh` until
 [#496](https://github.com/tedeuxx/mhw/issues/496)) stay as the internals
 ([#67](https://github.com/tedeuxx/mhw/issues/67)). ~~With `mhw profile` (the profile compiler `install-user`
 runs before writing) and `mhw chrome-debugging` (the Chrome toggle it runs) since #596.~~ *(Struck the same
-day, #596: both run in process inside `install-user` and have no command.)* Each takes its script's flags and exit codes, and runs on
+day, #596: both run in process inside `install-user` and have no command.)* Run with no `--hooks=`,
+`mhw install-user` takes the hooks mode `mhw install` would pass: managed when our stamped admin layer is
+installed, user otherwise; its `--check` and `--dry-run` print that mode and its source on a `HOOKS` line
+([#714](https://github.com/tedeuxx/mhw/issues/714)). Each takes its script's flags and exit codes, and runs on
 the node that runs mhw. The admin layer's prompt hook names that node by absolute path; on Homebrew or nvm it
 is owner-writable, which the owner accepted (#536); its lock is open, with three options, in
 [ADR-0050](docs/adr/0050-one-node-runtime.md): `mhw install-admin` names its ownership, and

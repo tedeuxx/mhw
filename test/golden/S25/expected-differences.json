@@ -273,5 +273,12 @@
     "pattern": "<the Chrome remote-debugging step>\\n",
     "replace": "",
     "why": "#596 (ADR-0057, the owner's ruling «Remover agora»): until #596 the Chrome toggle ran as a child of MHW_NODE, here /usr/bin/true, which exits 0 and prints nothing, so the recorded transcript has no line for the step. In process it runs, finds no Chrome Local State in the throwaway HOME and prints its SKIP line. Applied after the entry above folds that line to its placeholder: the placeholder is taken out in this scenario only, so every other line, and the exit code, is still compared."
+  },
+  {
+    "name": "#714: check and dry run name the hooks mode in use and its source",
+    "stream": "stdout",
+    "pattern": "HOOKS   [^\\n]*\\n",
+    "replace": "",
+    "why": "#714 (fix A, the owner's decision on the Issue): with no --hooks= flag, install-user derives the hooks mode from the admin layer under --managed-root, and --check and --dry-run print one HOOKS line naming the mode in use and where it came from. The transcripts were recorded before the line existed, so it is taken out of both sides; every other line is still compared. test/install/install-user.test.js (14b) holds the line and the derivation."
   }
 ]
