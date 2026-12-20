@@ -5,8 +5,8 @@
 // answer is a commit status on the pull request's head instead of a merge. node: modules only.
 //
 //   review-status.js                 in a workflow: read the event, evaluate, post the statuses. The events
-//                                    are workflow_run (a completed `tests` run; the pull request is resolved
-//                                    from it, Issue #720) and issue_comment, and both run main's copy
+//                                    are workflow_run (a completed `tests` or `pr-edited` run; the pull request is
+//                                    resolved from it, Issue #720) and issue_comment, and both run main's copy
 //   review-status.js --pr N --dry-run  from a checkout: evaluate the same way and print, post nothing
 //
 // It posts three statuses on the head commit the forge reports for the pull request, never on the commit

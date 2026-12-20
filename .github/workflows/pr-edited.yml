@@ -1,0 +1,25 @@
+# A trigger, nothing else (Issue #720). review-status.yml re-judges a pull request when a `tests` run of it
+# completes, and `tests` does not run when a pull request is only edited. Retargeting a slice from rc/next to
+# main is such an edit: without this workflow the head kept the review/route success it earned against the
+# old base until the next push or comment. This workflow runs on that edit, and its completed run is a
+# workflow_run that review-status.yml (main's copy) follows, so the route is judged again against the new
+# base. It checks nothing out, reads no secret, uses no action and holds no permission; the pull request's
+# copy of this file is the one that runs, so it must stay unable to do anything but finish.
+# test/review-status/review-status.test.js pins this shape and the name review-status.yml follows.
+name: pr-edited
+
+on:
+  pull_request:
+    branches: [main, rc/next]
+    types: [edited]
+
+permissions: {}
+
+jobs:
+  pr-edited:
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    permissions: {}
+    steps:
+      - name: Hand the edit to review-status
+        run: 'true'

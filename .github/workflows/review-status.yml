@@ -4,7 +4,8 @@
 #
 # Which copy of the evaluator runs is the point of the triggers, and it is never the pull request's:
 #   workflow_run    the workflow and script of the DEFAULT branch (main), once the `tests` run of a pull
-#                   request has completed, whatever its conclusion (Issue #720)
+#                   request has completed, whatever its conclusion, or the `pr-edited` run of an edit,
+#                   which starts no `tests` run: a retarget of its base above all (Issue #720)
 #   issue_comment   the workflow and script of the DEFAULT branch (main)
 # So a pull request cannot change the evaluator that judges it. Nothing from the pull request is checked
 # out or run: the checkout below is the default branch, and the pull request's commits are fetched as
@@ -19,7 +20,7 @@ name: review-status
 
 on:
   workflow_run:
-    workflows: [tests]
+    workflows: [tests, pr-edited]
     types: [completed]
   issue_comment:
     types: [created, edited, deleted]

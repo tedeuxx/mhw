@@ -218,7 +218,12 @@ no startup-failure reason. Measurements on
 **Decision** (the owner, 2026-12-20, option B, «Trocar o trigger», "switch the trigger";
 [record](https://github.com/tedeuxx/mhw/issues/720#issuecomment-7894377115)): the workflow triggers on
 `workflow_run` of `tests` (`completed`, whatever the conclusion) and on `issue_comment`;
-`pull_request_target` is removed. The evaluator resolves the pull request from the run's
+`pull_request_target` is removed. A second workflow, `pr-edited.yml`, runs on `pull_request` `edited`
+into `main` and `rc/next` and does nothing else: it runs no test, checks nothing out, uses no action and
+holds no permission. `review-status.yml` follows its `workflow_run` too (`workflows: [tests, pr-edited]`),
+so an edit that starts no `tests` run, a retarget of the base above all, is judged again (the owner,
+2026-12-20, «Workflow leve no edited», on the QA finding B1 of
+[PR #740](https://github.com/tedeuxx/mhw/pull/740#issuecomment-7894795620)). The evaluator resolves the pull request from the run's
 `pull_requests[]`, or from `GET commits/{head_sha}/pulls` when that is empty, and posts only when the
 pull request is open, comes from this repository, and its head is still the run's `head_sha`. A stale
 run, a run with no pull request and a pull request from another repository post nothing. The statuses'
@@ -226,7 +231,10 @@ reading, their trust model and the carry-forward rule are unchanged.
 
 **Which copy runs.** Both events run the **default** branch's copy, so a pull request still cannot change
 the evaluator that judges it, and nothing from it is checked out or run (its commits are fetched as
-objects, as before). `test/review-status/review-status.test.js` pins the triggers, the default-branch
+objects, as before). `pr-edited.yml` is a `pull_request` workflow, so the pull request's own copy of it
+runs, and it runs nothing: one `true` step, no checkout, no action, no secret, `permissions: {}`.
+`test/review-status/review-status.test.js` pins that shape and the name `review-status.yml` follows, the
+triggers, the default-branch
 checkout and the absence of any checkout of the head.
 
 **Consequences.**
@@ -238,9 +246,17 @@ checkout and the absence of any checkout of the head.
   or a re-run is still the only refresh, on both bases.
 - Bad: a change to `review-status.js` on `rc/next` is still exercised only once released; the removed
   trigger would have run the base's copy on `rc/next`, but it never started.
-- Bad: an edit that only retargets a pull request's base, or marks it ready, starts no `tests` run, so
-  it refreshes nothing until the next push or comment. A status is head-scoped, so this leaves a head
-  without a status (blocked), never a false pass.
+- Good: an edit, a retarget of the base included, starts the `pr-edited` run, and its `workflow_run`
+  judges the route again against the new base, so a slice retargeted from `rc/next` to `main` gets
+  `review/route` failure. Without it the slice kept the success it earned against `rc/next`: a status
+  belongs to the commit, not to the base, so this was a false pass, not a missing status (the QA finding
+  B1 on #740).
+- Bad: until that run completes, the old status stands; the window is one short run, not until the next
+  push. What still refreshes nothing until the next push or comment: marking a draft ready, which changes
+  nothing the evaluator reads (the head, the base, the head repository, the state and the comments); a
+  retarget to a base other than `main` or `rc/next`, which no ruleset reads; and an edit to a pull
+  request whose own copy lacks `pr-edited.yml`, because a `pull_request` workflow runs the copy in the
+  pull request's merge commit (a change to that file is a harness diff, so the lens and the gate read it).
 - Bad: the statuses arrive after the `tests` run, not at once; a pull request from another repository
   gets no review status at all (`review/route` used to fail it), which still leaves it unmergeable,
   since the rulesets require the status.

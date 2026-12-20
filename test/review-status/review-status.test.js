@@ -520,7 +520,7 @@ test('the workflow runs the default branch copy of the evaluator, never the pull
   // The Windows runners check out with core.autocrlf=true, so the file may carry CRLF; read it as LF.
   const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'review-status.yml'), 'utf8').replaceAll('\r\n', '\n');
   const live = wf.split('\n').filter((l) => !l.trimStart().startsWith('#')).join('\n');
-  assert.match(live, /^on:\n {2}workflow_run:\n {4}workflows: \[tests\]\n {4}types: \[completed\]\n/m);
+  assert.match(live, /^on:\n {2}workflow_run:\n {4}workflows: \[tests, pr-edited\]\n {4}types: \[completed\]\n/m);
   assert.match(live, /^ {2}issue_comment:\n {4}types: \[created, edited, deleted\]$/m);
   const triggers = [...live.split('\npermissions:')[0].matchAll(/^ {2}([a-z_]+):/gm)].map((m) => m[1]);
   assert.deepEqual(triggers, ['workflow_run', 'issue_comment'], 'no pull_request or pull_request_target trigger');
@@ -543,6 +543,44 @@ test('the workflow runs the default branch copy of the evaluator, never the pull
   // The script fetches the head as objects into a review ref and never checks one out.
   const src = fs.readFileSync(path.join(ROOT, '.github', 'scripts', 'review-status.js'), 'utf8');
   assert.ok(!/'(checkout|switch|worktree|restore)'/.test(src), 'the evaluator runs no git checkout');
+});
+
+test('a retarget re-judges the route: a pr-edited workflow_run of a slice now based on main posts route failure (#720, QA B1)', () => {
+  // The slice earned review/route success against rc/next; the edit moved its base to main and kept the head.
+  const same = { id: 1, url: 'https://api.example.invalid/repos/o/r', name: 'r' };
+  const event = wrEvent({ prs: [{ number: 7, head: { ref: 'loop/1', sha: HEAD, repo: same }, base: { ref: 'main', sha: BASE_SHA, repo: same } }] });
+  event.workflow_run.name = 'pr-edited';
+  const fake = fakeExec({ pr: { headRefOid: HEAD, headRefName: 'loop/1', baseRefName: 'main', isCrossRepository: false, state: 'OPEN', comments: [gate()] } });
+  const res = runEvent(event, fake);
+  assert.equal(res.code, 1, 'a failure status exits 1: ' + res.lines.join('\n'));
+  const p = posts(fake.calls).filter((c) => c[2] === '--method');
+  const route = p.find((c) => field(c, 'context') === 'review/route');
+  assert.ok(route, res.lines.join('\n'));
+  assert.equal(route[4], 'repos/o/r/statuses/' + HEAD);
+  assert.equal(field(route, 'state'), 'failure');
+  // resolveRun reads only the run's event and head, never which workflow ran: an edit run resolves as a tests run does.
+  assert.deepEqual(r.resolveRun(() => { throw new Error('no API call needed'); }, 'o/r', event.workflow_run), { numbers: ['7'], why: '' });
+});
+
+test('pr-edited.yml is a bare trigger: only pull_request edited, no permission, no checkout, no action, no secret (#720)', () => {
+  const read = (/** @type {string} */ f) => fs.readFileSync(path.join(ROOT, '.github', 'workflows', f), 'utf8').replaceAll('\r\n', '\n');
+  const wf = read('pr-edited.yml');
+  const live = wf.split('\n').filter((l) => !l.trimStart().startsWith('#')).join('\n');
+  assert.match(live, /^on:\n {2}pull_request:\n {4}branches: \[main, rc\/next\]\n {4}types: \[edited\]\n\n/m);
+  const triggers = [...live.split('\npermissions:')[0].matchAll(/^ {2}([a-z_]+):/gm)].map((m) => m[1]);
+  assert.deepEqual(triggers, ['pull_request'], 'one trigger');
+  assert.match(live, /^permissions: \{\}$/m);
+  // Every permissions key, top level and job, is the empty map.
+  assert.deepEqual([...live.matchAll(/^\s*permissions:(.*)$/gm)].map((m) => m[1].trim()), ['{}', '{}']);
+  assert.ok(!/\buses:|checkout|secrets\.|github\.token|GITHUB_TOKEN|\benv:|\$\{\{/.test(live), 'no action, checkout, secret, token, env or expression');
+  assert.deepEqual([...live.matchAll(/^\s*(?:- )?run: (.*)$/gm)].map((m) => m[1]), ["'true'"], 'one step, and it only finishes');
+  assert.match(live, /^ {4}timeout-minutes: 1$/m);
+  // review-status follows both workflows by their exact name: fields.
+  const name = (/** @type {string} */ text) => /^name: (\S+)$/m.exec(text)?.[1];
+  const rs = read('review-status.yml');
+  const list = /^ {4}workflows: \[([^\]]*)\]$/m.exec(rs)?.[1].split(', ');
+  assert.deepEqual(list, [name(read('tests.yml')), name(wf)]);
+  assert.deepEqual(list, ['tests', 'pr-edited']);
 });
 
 test('the merge-authority literals the status accepts are the contract\'s', () => {
