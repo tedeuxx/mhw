@@ -18,8 +18,8 @@ The owner's rule (2026-10-05, Issue #60): *"os agentes mergeiam no rc/next, só 
   7.)* `quality-assurance` merges it too. **A low-risk candidate merges on its own**, under the same
   written criteria as a slice; **a high-risk one waits for the owner's go**: his own comment
   authorizing the merge, whose URL the gate's verdict at the same head cites before `quality-assurance`
-  executes it (#133), **or his own merge of it** once the gate's verdict exists at its head: that merge
-  is his go, and nobody asks him for a comment or posts a re-verdict (#737, owner decision 2026-12-20,
+  executes it (#133), **or his own merge of it** while the gate's newest verdict at its head is
+  `APPROVE-PENDING-HUMAN`: that merge is his go, and nobody asks him for a comment or posts a re-verdict (#737, owner decision 2026-12-20,
   https://github.com/tedeuxx/mhw/issues/737#issuecomment-7889334071). High risk is `semver:major`, or a change to the deny floor, the hooks, the global
   brief, the admin installer or the merge route itself, as the `scm` skill's rule states and
   `node .github/scripts/release-risk.js` computes; what it cannot compute is high. After that merge, the
@@ -83,8 +83,8 @@ pending; a pause for questions publishes nothing.
    `semver-label` (on both bases since #591), Sonar and three review statuses, plus a pull request,
    merge commits only and an up-to-date head (a stale or conflicting head is refused). The skill's
    steps hold the rest: no other check pending or failed (`gh pr checks`), a clean merge state read and
-   named, and the owner's go on a high-risk release candidate (his cited comment, or his own merge after
-   a verdict at that head, #737). Then one command, a real merge commit
+   named, and the owner's go on a high-risk release candidate (his cited comment, or his own merge while
+   the newest verdict at that head is `APPROVE-PENDING-HUMAN`, #737). Then one command, a real merge commit
    pinned to the head that was reviewed:
 
    ```
@@ -271,11 +271,12 @@ docker (`CONTAINER_RUNTIME`).
    check on the head counts, and a Sonar check not yet registered is pending, not permission to race
    ahead of analysis.
 
-   **Or the owner merges it himself (#737).** Once a `quality-assurance` verdict exists at the release
-   candidate's head (`APPROVE-PENDING-HUMAN` on a high-risk one), the go is handed to him as one line,
-   the act and the full URL. If he merges it himself, that merge is his go: no comment is asked and no
-   re-verdict is posted. If he merges before any verdict exists at the merged head, `quality-assurance`
-   posts a post-merge record on the PR in its own envelope (`<!-- post-merge-record: quality-assurance
+   **Or the owner merges it himself (#737).** Once the newest `quality-assurance` verdict at the
+   release candidate's head is `APPROVE-PENDING-HUMAN`, the go is handed to him as one line, the act
+   and the full URL. If he merges it himself while that is still the newest verdict at the merged head,
+   that merge is his go: no comment is asked and no re-verdict is posted, and the proof cites that
+   verdict's URL. If he merges with no such verdict at the merged head (none, `REQUEST-CHANGES` or a
+   malformed one), the merge discharges nothing, and `quality-assurance` posts a post-merge record on the PR in its own envelope (`<!-- post-merge-record: quality-assurance
    -->`, never a verdict literal, so `review/quality-assurance` does not read it), citing the PR URL,
    `merge_commit_sha`, `merged_at`, `merged_by`, the merged head and `delivery-ci`'s conclusion on it; a
    finding in it goes to the failure path (revert or forward fix). **`merged_by` does not attribute**:

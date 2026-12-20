@@ -219,9 +219,10 @@ The source of truth for every layer lives here, versioned; what is installed on 
   risk on `semver:major` or a change to the deny floor, the hooks, the global brief, the admin installer
   or the merge route, as the `scm` skill states and `node .github/scripts/release-risk.js` computes;
   what it cannot compute is high. A high-risk one merges only once the verdict cites the URL of his own
-  comment giving the go, or when he merges it himself after a verdict at its head: his merge is his go,
-  with no comment and no re-verdict (#737). A merge before any verdict gets a post-merge
-  `quality-assurance` record; a finding there is reverted or fixed forward. `merged_by` does not
+  comment giving the go, or when he merges it himself while the newest verdict at its head is
+  `APPROVE-PENDING-HUMAN`: his merge is his go, with no comment and no re-verdict (#737). A merge with
+  no such verdict gets a post-merge `quality-assurance` record; a finding there is reverted or fixed
+  forward. `merged_by` does not
   attribute: agents act through his account. After any merge, `delivery-ci` must pass on the merged
   head. An unmet criterion is rework of the same Issue on the same PR (decision 32),
   and every owner act is asked with its full URL (decision 31). The install and canary after a release

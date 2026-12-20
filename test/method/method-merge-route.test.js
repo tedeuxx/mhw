@@ -228,7 +228,13 @@ test("the owner's own merge after a verdict discharges a hold, in every surface 
   const scm = flat(text('method/skills/scm/SKILL.md'));
   for (const clause of ["#### The owner's own merge discharges a hold too (#737, owner decision 2026-12-20)",
     'https://github.com/tedeuxx/mhw/issues/737#issuecomment-7889334071', '*«QA antes + fallback»*',
-    '**`quality-assurance` verdicts first.**', '**If he merges it himself after that verdict, the hold is discharged by the merge.**',
+    '**`quality-assurance` verdicts first.**',
+    '**If he merges it himself while the newest `quality-assurance` verdict at the merged head is `APPROVE-PENDING-HUMAN`, the hold is discharged by the merge.**',
+    '**If he merges with no such verdict at the merged head (the fallback): none, `REQUEST-CHANGES`, or a malformed one,** the merge discharges nothing',
+    '**When the owner merged a held pull request himself (#737)**, there is no clearance to cite.',
+    '**the URL of the newest `quality-assurance` verdict at the merged head, when it is `APPROVE-PENDING-HUMAN`**',
+    '**otherwise the URL of the post-merge record**',
+    'read it from the newest `APPROVE-PENDING-HUMAN` verdict at the merged head instead, or, in the fallback, from the post-merge record.',
     'Nobody asks him for a go comment, and the gate posts no re-verdict for that merge.',
     '`<!-- post-merge-record: quality-assurance -->`', 'It carries no verdict literal, so no reader takes it for a verdict',
     '**A finding in it goes to the failure path**', '**`merged_by` does not attribute.**',
@@ -242,20 +248,22 @@ test("the owner's own merge after a verdict discharges a hold, in every surface 
   assert.ok(contract['owner-evidence'].includes(relay), 'the relay clause stays verbatim');
   /** @type {Record<string, string[]>} */
   const surfaces = {
-    'workspace/README.md': ['**or his own merge of it** once the gate\'s verdict exists at its head', '**`merged_by` does not attribute**',
+    'workspace/README.md': ['**or his own merge of it** while the gate\'s newest verdict at its head is `APPROVE-PENDING-HUMAN`',
+      'If he merges with no such verdict at the merged head (none, `REQUEST-CHANGES` or a malformed one), the merge discharges nothing', '**`merged_by` does not attribute**',
       '`delivery-ci` succeeded on the merged head, whoever merged', '`<!-- post-merge-record: quality-assurance -->`'],
-    'AGENTS.md': ['or when he merges it himself after a verdict at its head: his merge is his go, with no comment and no re-verdict (#737)',
-      'A merge before any verdict gets a post-merge `quality-assurance` record', '`merged_by` does not attribute',
+    'AGENTS.md': ['or when he merges it himself while the newest verdict at its head is `APPROVE-PENDING-HUMAN`: his merge is his go, with no comment and no re-verdict (#737)',
+      'A merge with no such verdict gets a post-merge `quality-assurance` record', '`merged_by` does not attribute',
       'After any merge, `delivery-ci` must pass on the merged head.'],
-    'method/agents/quality-assurance.md': ['**The post-merge record, when the owner merged before any verdict of yours at the merged head (#737).**',
-      '**If he merges it himself after this verdict, his merge discharges the hold: post no re-verdict and ask for no comment**',
+    'method/agents/quality-assurance.md': ['**The post-merge record, when the owner merged with no `APPROVE-PENDING-HUMAN` as your newest verdict at the merged head (#737)**: no verdict of yours at that head, a `REQUEST-CHANGES`, or a malformed one. That merge discharged nothing.',
+      '**If he merges it himself while this verdict is your newest at that head, his merge discharges the hold: post no re-verdict and ask for no comment**',
+      'Carry the `closes:` line on this verdict too: the Issue close after his merge reads it.',
       '**A hold\'s discharge also passes on the owner\'s own merge**'],
-    'method/skills/workflow/SKILL.md': ['**Or the owner merges it himself once the gate\'s verdict exists at that head** (#737',
-      '**Never before a verdict exists at that head** (#737)', '**`merged_by` does not tell his merge from an agent\'s**'],
-    'method/skills/definition-of-done/SKILL.md': ['Or he merges it himself once the gate\'s verdict exists at that head: his merge is his go, with no comment and no re-verdict',
+    'method/skills/workflow/SKILL.md': ['**Or the owner merges it himself while the gate\'s newest verdict at that head is `APPROVE-PENDING-HUMAN`** (#737',
+      '**Never unless the newest verdict at that head is `APPROVE-PENDING-HUMAN`** (#737)', '**`merged_by` does not tell his merge from an agent\'s**'],
+    'method/skills/definition-of-done/SKILL.md': ['Or he merges it himself while the gate\'s newest verdict at that head is `APPROVE-PENDING-HUMAN`: his merge is his go, with no comment and no re-verdict',
       '| **`delivery-ci` on the merged head** | **required after every merge, whoever merged** (#737)'],
-    'method/commands/autonomy.md': ['or his own merge once that verdict exists at the head, which is his go with no comment and no re-verdict (#737'],
-    'README.md': ['his own merge once the gate\'s verdict exists at its head, with no comment and no re-verdict'],
+    'method/commands/autonomy.md': ['or his own merge while that verdict is the newest at the head, which is his go with no comment and no re-verdict (#737'],
+    'README.md': ['his own merge while the gate\'s newest verdict at its head is `APPROVE-PENDING-HUMAN`, with no comment and no re-verdict'],
   };
   for (const [rel, clauses] of Object.entries(surfaces)) {
     const t = flat(text(rel));
@@ -270,6 +278,7 @@ test("the owner's own merge after a verdict discharges a hold, in every surface 
     assert.ok(t.indexOf(heading) < t.indexOf('\n## Links\n'), rel + ': appended before Links');
   }
   assert.ok(flat(text('docs/adr/0045-delivery-route-on-github-rulesets-and-a-skill.md')).includes('**It is a hypothesis, not measured,**'));
+  assert.ok(flat(text('docs/adr/0032-this-repository-is-the-single-source-of-the-working-method.md')).includes('**the owner\'s merge discharges a hold only while the newest `quality-assurance` verdict at the merged head is `APPROVE-PENDING-HUMAN`.**'));
 });
 
 // ---------------------------------------------------------------------------------------------------

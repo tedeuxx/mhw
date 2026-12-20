@@ -229,7 +229,7 @@ flowchart LR
   class W4,W5,W7 agents
 ```
 
-*Read left to right. Blue: the owner decides or acts. Green: the agents build, gate and merge each slice into `rc/next`, and `quality-assurance` merges the release candidate `rc/next` → `main` too (#699, PRD revision 5, decisions 2, 3 and 6). ~~The release candidate waits for the owner's explicit go~~ Only a high-risk candidate (`semver:major`, or a change to the deny floor, the hooks, the global brief, the admin installer or the merge route, computed by `node .github/scripts/release-risk.js`) waits for his go: ~~cited by URL~~ his own comment, cited by URL, or, since #737, his own merge once the gate's verdict exists at its head, with no comment and no re-verdict. The install and canary after a release are his.*
+*Read left to right. Blue: the owner decides or acts. Green: the agents build, gate and merge each slice into `rc/next`, and `quality-assurance` merges the release candidate `rc/next` → `main` too (#699, PRD revision 5, decisions 2, 3 and 6). ~~The release candidate waits for the owner's explicit go~~ Only a high-risk candidate (`semver:major`, or a change to the deny floor, the hooks, the global brief, the admin installer or the merge route, computed by `node .github/scripts/release-risk.js`) waits for his go: ~~cited by URL~~ his own comment, cited by URL, or, since #737, his own merge while the gate's newest verdict at its head is `APPROVE-PENDING-HUMAN`, with no comment and no re-verdict. The install and canary after a release are his.*
 
 ## Current state
 

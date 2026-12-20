@@ -1171,12 +1171,12 @@ chose *«QA antes + fallback»* (https://github.com/tedeuxx/mhw/issues/737#issue
   which changes an executor. A new `owner-merge` key states the rule; `hold-discharge` is unchanged, and
   `owner-evidence` names the merge as the second evidence of a hold's discharge. `declaration-versions`
   stays `[1]`, so no project brief changes. The projection (`src/lib/merge-authority.js`, `modelLine`)
-  renders *"or the owner merges it himself after a verdict at that head"* only for a contract carrying
+  renders ~~*"or the owner merges it himself after a verdict at that head"*~~ the owner as an executor (wording corrected below) only for a contract carrying
   `owner-merge`, so an older contract renders as before.
 - `quality-assurance` verdicts first, at the head (`APPROVE-PENDING-HUMAN` on a hold). The owner is handed
-  the act only once that verdict exists. If he merges after it, the hold is discharged by the merge: no
+  the act only once that verdict exists. ~~If he merges after it~~ If he merges while it is the newest verdict at that head (corrected below), the hold is discharged by the merge: no
   go comment is asked and no re-verdict is posted.
-- **The fallback (the #736 case).** A merge before any verdict at the merged head gets a post-merge
+- **The fallback (the #736 case).** ~~A merge before any verdict at the merged head~~ A merge with no such verdict at the merged head (corrected below) gets a post-merge
   `quality-assurance` record, in its own envelope (`<!-- post-merge-record: quality-assurance -->`),
   citing the PR URL, `merge_commit_sha`, `merged_at`, `merged_by`, the merged head and `delivery-ci`'s
   conclusion on it. It carries no verdict literal, so the `review/quality-assurance` status never reads
@@ -1210,6 +1210,20 @@ clearance at its head, and nothing mechanical holds it.
 - Bad: an evidence control is weakened (the release notes say so): a hold's discharge no longer needs a
   citable comment, and the merge that replaces it cannot be attributed to him. The fallback judges a
   change that is already live.
+
+**Correction, 2026-12-20, from the harness lens on PR #738**
+(https://github.com/tedeuxx/mhw/pull/738#issuecomment-7889884529). As first written, `owner-merge` was
+satisfied by *any* `quality-assurance` verdict at the merged head, `REQUEST-CHANGES` included, and such a
+merge reached no failure path. The rule is narrowed: **the owner's merge discharges a hold only while the
+newest `quality-assurance` verdict at the merged head is `APPROVE-PENDING-HUMAN`.** A merge with no such
+verdict there (none, `REQUEST-CHANGES` or a malformed one) discharges nothing and gets the post-merge
+record, whose finding goes to the failure path. `modelLine` now renders *"or the owner merges it himself
+while the newest verdict at that head is `APPROVE-PENDING-HUMAN`"*, taking the literal from the model's
+`on-hold`. `owner-evidence` reads correctly before and after the merge: before it, without the URL the
+verdict is `APPROVE-PENDING-HUMAN`; after a merge that discharged nothing, the post-merge record judges
+it, never a new verdict. The `APPROVE-PENDING-HUMAN` verdict and the post-merge record (only when it finds
+nothing) carry a `closes:` line, which the Issue close after an owner merge reads, and *After the merge*
+in `scm` cites that verdict's URL, or the record's, with the merge commit and `merged_at`.
 
 **Evidence level.** *Written and tested* (`test/check/merge-authority.test.js` and
 `test/method/method-merge-route.test.js` pin the v5 wording, mutation-checked;

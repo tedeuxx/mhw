@@ -233,7 +233,8 @@ export function parseContract(text, where = 'the contract') {
 /**
  * One model's projection line. #133 (contract v2): a hold is discharged by the owner's cited comment, then
  * the named actor merges; a contract without hold-discharge (v1) renders the v1 wording unchanged. #737
- * (contract v5): with owner-merge, the owner's own merge after a verdict at that head discharges it too; a
+ * (contract v5): with owner-merge, the owner's own merge discharges it too while the newest verdict at that
+ * head is the on-hold literal; a
  * contract without owner-merge (v2 to v4) renders its wording unchanged.
  * @param {string} name @param {any} m @param {Contract} c
  */
@@ -241,7 +242,9 @@ function modelLine(name, m, c) {
   const holdList = pyList(m.holds, name);
   const holds = holdList.map((h, i) => '(' + (i + 1) + ') ' + pyStr(c.holds[/** @type {string} */ (h)])).join('; ');
   const discharge = c['hold-discharge'];
-  const ownerMerge = discharge && c['owner-merge'] ? '; or the owner merges it himself after a verdict at that head' : '';
+  const ownerMerge = discharge && c['owner-merge']
+    ? '; or the owner merges it himself while the newest verdict at that head is `' + pyStr(m['on-hold']) + '`'
+    : '';
   const held = discharge
     ? '`' + pyStr(m['on-hold']) + '` until ' + pyStr(discharge) + ', then `' + pyStr(m['hold-executor']) + '` merges' + ownerMerge
     : '`' + pyStr(m['on-hold']) + '`, the ' + pyStr(m['hold-executor']) + ' merges';

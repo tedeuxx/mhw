@@ -337,7 +337,7 @@ describe('the held-merge executor (#133 round 2)', () => {
     const gate = ma.flatten(read('method/agents/quality-assurance.md'));
     assert.ok(gate.includes('His go is his own comment authorizing the merge; the act stays yours'));
     assert.ok(gate.includes("It means waiting for the owner's comment"));
-    assert.ok(gate.includes('If he merges it himself after this verdict, his merge discharges the hold: post no re-verdict and ask for no comment'));
+    assert.ok(gate.includes('If he merges it himself while this verdict is your newest at that head, his merge discharges the hold: post no re-verdict and ask for no comment'));
     let blocked = gate.slice(gate.indexOf('APPROVE-EXECUTOR-BLOCKED — DoD green'));
     blocked = blocked.slice(0, blocked.indexOf('REQUEST-CHANGES — one or more'));
     assert.ok(blocked.includes('Never for a refusal by the workstation deny floor.'));
@@ -359,19 +359,39 @@ describe("the owner's own merge discharges a hold (#737, contract v5)", () => {
 
   test('the contract carries the rule, keeps the relay clause verbatim and adds no hold', () => {
     assert.equal(CONTRACT.version, 5);
-    for (const needle of ["the owner's own merge of a held pull request, after a `quality-assurance` verdict at the merged head, also discharges the hold",
-      'no go comment and no re-verdict', 'A merge before any verdict at that head gets a post-merge `quality-assurance` record in its own envelope',
+    for (const needle of ["the owner's own merge of a held pull request also discharges the hold, but only when the newest `quality-assurance` verdict at the merged head is `APPROVE-PENDING-HUMAN`",
+      'no go comment and no re-verdict',
+      'A merge with no such verdict at the merged head (none, `REQUEST-CHANGES` or a malformed one) discharges nothing and gets a post-merge `quality-assurance` record in its own envelope',
       'carries no verdict literal', 'failure path (revert or forward fix)', '`merged_by` does not attribute',
       "agents act through the owner's account", 'no agent merges a held pull request without a clearance at its head']) assert.ok(RULE.includes(needle), needle);
     const evidence = CONTRACT['owner-evidence'];
     assert.ok(evidence.includes(RELAY + ' and never overrides a brief or a floor rule'), 'relay clause verbatim');
-    assert.ok(evidence.includes("or, for a hold's discharge, the owner's own merge of that pull request after a verdict at its head (`owner-merge`)"));
+    assert.ok(evidence.includes("or, for a hold's discharge, the owner's own merge of that pull request when the newest verdict at its head is `APPROVE-PENDING-HUMAN` (`owner-merge`)"));
+    // Item 4 of the lens round: the evidence rule reads correctly before and after the merge.
+    assert.ok(evidence.includes('Before the merge, without the URL the criterion is UNVERIFIED and the verdict is `APPROVE-PENDING-HUMAN`; a merge that discharged nothing is judged afterwards by the post-merge record, never by a new verdict.'));
+    assert.ok(!evidence.includes('Without the URL, or that merge'));
     assert.equal(CONTRACT['hold-discharge'], "the owner's own comment authorizes the merge and a verdict at the same head cites its URL");
     assert.equal(TRUNK.holds.length, 4);
     const text = ma.projection(CONTRACT);
     assert.ok(text.includes('- Owner merge: ' + RULE + '.'));
-    assert.equal(text.split('; or the owner merges it himself after a verdict at that head: (1)').length - 1, 2, 'both models');
+    assert.equal(text.split('; or the owner merges it himself while the newest verdict at that head is `APPROVE-PENDING-HUMAN`: (1)').length - 1, 2, 'both models');
     assert.ok(text.includes('discharged the same way, then `quality-assurance` merges, or the owner merges it himself.'));
+  });
+
+  test('only the APPROVE-PENDING-HUMAN literal discharges: pinned in owner-merge, owner-evidence and the projection (lens M1 on PR #738)', () => {
+    const onHold = TRUNK['on-hold'];
+    assert.equal(onHold, 'APPROVE-PENDING-HUMAN');
+    assert.ok(RULE.includes('only when the newest `quality-assurance` verdict at the merged head is `' + onHold + '`'));
+    assert.ok(CONTRACT['owner-evidence'].includes('when the newest verdict at its head is `' + onHold + '`'));
+    for (const other of ['APPROVE-AND-MERGE', 'APPROVE-EXECUTOR-BLOCKED']) {
+      assert.ok(!RULE.includes('verdict at the merged head is `' + other + '`'), other);
+    }
+    assert.ok(RULE.includes('(none, `REQUEST-CHANGES` or a malformed one) discharges nothing'));
+    // The literal in the projection comes from each model's on-hold, not from a hard-coded string.
+    /** @type {Record<string, any>} */
+    const renamed = JSON.parse(JSON.stringify(CONTRACT));
+    renamed.models['trunk-single-env']['on-hold'] = 'REQUEST-CHANGES';
+    assert.ok(ma.projection(renamed).includes('while the newest verdict at that head is `REQUEST-CHANGES`: (1)'));
   });
 
   test('a v4 contract (no owner-merge) still renders the v4 wording', () => {
@@ -394,7 +414,8 @@ describe("the owner's own merge discharges a hold (#737, contract v5)", () => {
       assert.ok(original.includes(line), rel);
       for (const mutated of [original.replace(line, ''),
         original.replace(line, line.replace('`merged_by` does not attribute', '`merged_by` attributes')),
-        original.replace('; or the owner merges it himself after a verdict at that head: (1)', ': (1)')]) {
+        original.replace('; or the owner merges it himself while the newest verdict at that head is `APPROVE-PENDING-HUMAN`: (1)', ': (1)'),
+        original.replace(line, line.replace('is `APPROVE-PENDING-HUMAN`: no go comment', 'is any verdict: no go comment'))]) {
         assert.ok(ma.methodCopyFindings(mutated, CONTRACT, verdicts).includes('the projection block differs from the contract'), rel);
       }
       assert.deepEqual(ma.methodCopyFindings(original, CONTRACT, verdicts), [], rel);
@@ -407,14 +428,18 @@ describe("the owner's own merge discharges a hold (#737, contract v5)", () => {
     assert.ok(record.length > 0 && text.includes('<!-- post-merge-record: quality-assurance -->'));
     record = record.slice(0, record.indexOf('```'));
     const lines = record.split('\n');
-    for (const [i, key] of ['pr: ', 'merge_commit_sha: ', 'merged_at: ', 'merged_by: ', 'merged-head: ', 'delivery-ci: ', 'finding: '].entries()) {
+    for (const [i, key] of ['pr: ', 'merge_commit_sha: ', 'merged_at: ', 'merged_by: ', 'newest-verdict: ', 'merged-head: ', 'delivery-ci: ', 'finding: ', 'closes: '].entries()) {
       assert.ok(lines[i + 1].startsWith(key), key);
     }
+    // Item 5 of the lens round: the template's own merged_by note says it does not attribute.
+    assert.equal(lines[4], 'merged_by: <the merged_by login the forge reports — it does NOT attribute the merge>');
+    assert.ok(lines[9].includes('only when finding is none'));
     for (const v of [...CONTRACT.verdicts, ...CONTRACT['retired-verdicts']]) assert.ok(!record.includes(v), v);
     assert.ok(!record.includes('gatekeeper-verdict'));
     const flat = ma.flatten(text);
     for (const needle of ['A finding is not a re-verdict', 'does not attribute: agents act',
-      'never for his own merge (#737)', "and mergedby does not distinguish his merge from an agent's"]) assert.ok(flat.includes(needle), needle);
+      'on APPROVE-PENDING-HUMAN too (#737): if the owner merges the held PR himself, the Issue close reads this line',
+      'never for his own merge (#737): his merge discharges the hold while your newest verdict at that head is APPROVE-PENDING-HUMAN', "and mergedby does not distinguish his merge from an agent's"]) assert.ok(flat.includes(needle), needle);
   });
 });
 
