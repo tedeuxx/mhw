@@ -24,8 +24,8 @@
 //       exit 2, the findings on stderr, never the matched text. A check that could not run blocks too
 //       (fail closed): the outbound act is the boundary, and the owner can still push from his own terminal.
 //       A call that both creates a commit (git commit, merge, am, cherry-pick, revert, commit-tree) and pushes
-//       (git push or gh pr create) is refused before any check, with a notice to split it into two calls:
-//       the new commit does not exist yet when the hook reads what the push would send (#725, option B).
+//       (git push or gh pr create) is refused before any git read, with a notice to split it into two calls:
+//       the hook cannot see a commit made in the same call when it reads what the push would send (#725, option B).
 //       The 20 s deadline holds for what can be interrupted: each git call gets the time left as its
 //       timeout and is killed at it, a --body-file that is not a regular file or is over max_bytes is
 //       refused unread, and a pass that arrives after the deadline is turned into a block. The core's own
@@ -72,8 +72,8 @@ export const NOTICES = Object.freeze({
   notice_outbound_error: 'Outbound check (ADR-0035 decision 7): the check could not run ({error}), so this command '
     + 'was NOT run. Run it from your own terminal if you have checked it yourself.',
   notice_outbound_split: 'Outbound check (ADR-0035 decision 7): this command creates a commit and pushes in one call, '
-    + 'so the new commit cannot be checked before it is sent. It was NOT run. Split it: run the commit in one call, '
-    + 'then the push (or gh pr create) in the next.',
+    + 'and the hook cannot see a commit made in the same call, so it cannot check it before it is sent. It was NOT run. '
+    + 'Split it: run the commit in one call, then the push (or gh pr create) in the next.',
 });
 const DEFAULTS = Object.freeze({ ...core.DEFAULTS, ...NOTICES });
 
@@ -272,11 +272,26 @@ const GH_VALUE = new Set(['-R', '--repo', '--hostname']);
 
 /**
  * The outbound acts in one command text: `git ... push` (each -C applied in order, relative to cwd) and
- * `gh ... pr create`.
+ * `gh ... pr create`, plus one textual fallback act when the word reading found none.
+ * @param {string} text @param {string} cwd @param {Action[]} [parsed] parsedActionsOf(text, cwd), when already read
+ * @returns {Action[]}
+ */
+export function actionsOf(text, cwd, parsed = parsedActionsOf(text, cwd)) {
+  const acts = [...parsed];
+  // A push or pull request the word reading did not see (inside $(...), backticks, eval, sh -c):
+  // check this directory's outgoing commits anyway. Over-triggering costs one check; missing one costs a leak.
+  if (!acts.length && (mentionsInOrder(text, ['git', 'push']) || mentionsInOrder(text, ['gh', 'pr', 'create']))) {
+    acts.push({ kind: 'push', dir: cwd, gitDir: null, args: [] });
+  }
+  return acts;
+}
+
+/**
+ * The outbound acts the word reading parses in one command text, without actionsOf's textual fallback act.
  * @param {string} text @param {string} cwd
  * @returns {Action[]}
  */
-export function actionsOf(text, cwd) {
+export function parsedActionsOf(text, cwd) {
   /** @type {Action[]} */
   const acts = [];
   for (const cmd of simpleCommands(text)) {
@@ -285,11 +300,6 @@ export function actionsOf(text, cwd) {
     const read = Object.hasOwn(READERS, prog) ? READERS[/** @type {'git' | 'gh'} */ (prog)] : null;
     const act = read ? read(cmd, i, cwd) : null;
     if (act) acts.push(act);
-  }
-  // A push or pull request the word reading above did not see (inside $(...), backticks, eval, sh -c):
-  // check this directory's outgoing commits anyway. Over-triggering costs one check; missing one costs a leak.
-  if (!acts.length && (mentionsInOrder(text, ['git', 'push']) || mentionsInOrder(text, ['gh', 'pr', 'create']))) {
-    acts.push({ kind: 'push', dir: cwd, gitDir: null, args: [] });
   }
   return acts;
 }
@@ -345,30 +355,41 @@ export function createsCommit(text) {
 export function mentionsCommitThenPush(text) {
   const w = text.split(/[\s'"`;&|()$\\]+/);
   let committed = false;
-  for (let i = 0; i < w.length; i++) {
+  let i = 0;
+  while (i < w.length) {
     const prog = path.basename(w[i]);
+    let next = i + 1;
     if (prog === 'git') {
       const j = gitSubcommandIndex(w, i);
       if (COMMIT_VERBS.has(w[j])) committed = true;
       else if (committed && w[j] === 'push') return true;
-      i = Math.max(i, j - 1);
+      next = Math.max(next, j);
     } else if (prog === 'gh' && committed) {
-      let j = i + 1;
-      while (j < w.length && w[j].startsWith('-')) j += GH_VALUE.has(w[j]) ? 2 : 1;
+      const j = ghSubcommandIndex(w, i);
       if (w[j] === 'pr' && w[j + 1] === 'create') return true;
-      i = Math.max(i, j - 1);
+      next = Math.max(next, j);
     }
+    i = next;
   }
   return false;
 }
 
+/** The index of the subcommand word of `gh [options] <sub>`. @param {string[]} words @param {number} i the index of the gh word */
+function ghSubcommandIndex(words, i) {
+  let j = i + 1;
+  while (j < words.length && words[j].startsWith('-')) j += GH_VALUE.has(words[j]) ? 2 : 1;
+  return j;
+}
+
 /**
  * True when one call both creates a commit and pushes (#725): a commit verb and an outbound act the word
- * reading found, in any order, or the text-level commit-then-push fallback.
- * @param {string} text @param {Action[]} acts the outbound acts actionsOf found in text
+ * reading parsed, in any order, or the text-level commit-then-push fallback. `parsed` must be the acts of
+ * parsedActionsOf, never actionsOf's textual fallback act: that act fires on the words `git` and `push` on
+ * one line, so a commit whose message says "push" would be refused although it pushes nothing.
+ * @param {string} text @param {Action[]} parsed the outbound acts parsedActionsOf found in text
  */
-export function commitAndPush(text, acts) {
-  return (acts.length > 0 && createsCommit(text)) || mentionsCommitThenPush(text);
+export function commitAndPush(text, parsed) {
+  return (parsed.length > 0 && createsCommit(text)) || mentionsCommitThenPush(text);
 }
 
 /** Where the program word is: past every leading VAR=value and wrapper (env -i, command -p, ...). @param {string[]} cmd */
@@ -698,14 +719,16 @@ export function preToolCheck(conf, raw, env, deadlineAt = Date.now() + DEADLINE_
   const command = typeof rawCmd === 'string' ? rawCmd : Array.isArray(rawCmd) && rawCmd.every((w) => typeof w === 'string') ? rawCmd.join(' ') : null;
   if (command === null) return pass; // not a shell command: nothing to check
   const cwd = typeof payload.cwd === 'string' && path.isAbsolute(payload.cwd) ? payload.cwd : process.cwd();
+  let parsed;
   let acts;
   try {
-    acts = actionsOf(command, cwd);
+    parsed = parsedActionsOf(command, cwd);
+    acts = actionsOf(command, cwd, parsed);
   } catch (e) {
     return block(notice(conf, 'notice_outbound_error', { error: errorClass(e) }));
   }
   // Refused before any reading (#725): the commit this call would create cannot be checked yet.
-  if (commitAndPush(command, acts)) return block(notice(conf, 'notice_outbound_split'));
+  if (commitAndPush(command, parsed)) return block(notice(conf, 'notice_outbound_split'));
   if (!acts.length) return pass;
   try {
     const cats = blocked(conf);

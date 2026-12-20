@@ -12,6 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { J } from '../clean/corpus.js';
 import { which } from '../helpers/home.js';
+import { fixtureGit, fixtureRepo } from '../helpers/fixture-git.js';
 import { Readable } from 'node:stream';
 import { simpleCommands, actionsOf, pushRevisions, bodyFiles, addedBlocks, patchPath, headerPath, run } from '../../src/hooks/pattern-check.js';
 
@@ -171,39 +172,9 @@ test('the patch reader cuts trailing tabs in linear time (no backtracking on att
 
 // ------------------------------------------------------------------------------------------- outbound
 
-/** git in repo, with the global and system configuration off and fixed identities. @param {string} repo @param {string[]} args */
-function g(repo, args) {
-  const p = spawnSync(/** @type {string} */ (GIT), ['-C', repo, ...args], {
-    encoding: 'utf8',
-    env: {
-      PATH: process.env.PATH || '', HOME: path.join(BASE, 'nohome'), GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1',
-      GIT_AUTHOR_NAME: 'Fixture', GIT_AUTHOR_EMAIL: J('fixture', '@', 'example.com'), GIT_COMMITTER_NAME: 'Fixture',
-      GIT_COMMITTER_EMAIL: J('fixture', '@', 'example.com'),
-    },
-  });
-  assert.equal(p.status, 0, p.stderr);
-  return p.stdout;
-}
-
-/**
- * A repository with one commit already on its remote-tracking ref, then the given unpushed commits.
- * @param {string} name @param {Array<{ file?: string, text?: string, message: string }>} unpushed
- */
-function repo(name, unpushed) {
-  const r = path.join(BASE, name);
-  fs.mkdirSync(r);
-  g(r, ['init', '-q', '-b', 'main']);
-  fs.writeFileSync(path.join(r, 'README.md'), 'start\n');
-  g(r, ['add', '.']);
-  g(r, ['commit', '-q', '-m', 'start']);
-  g(r, ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
-  for (const [i, c] of unpushed.entries()) {
-    fs.writeFileSync(path.join(r, c.file || 'f' + i + '.txt'), c.text ?? 'line ' + i + '\n');
-    g(r, ['add', '.']);
-    g(r, ['commit', '-q', '-m', c.message]);
-  }
-  return r;
-}
+const g = fixtureGit(GIT || 'git', path.join(BASE, 'nohome'));
+/** @param {string} name @param {Array<{ file?: string, text?: string, message: string }>} unpushed */
+const repo = (name, unpushed) => fixtureRepo(g, BASE, name, unpushed);
 
 /** The pre-tool payload of one harness for a command run in cwd. @param {string} harness @param {string} command @param {string} cwd */
 function toolPayload(harness, command, cwd) {

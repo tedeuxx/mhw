@@ -465,7 +465,7 @@
     "pattern": "pattern-check/src/hooks/pattern-check\\.js$",
     "whenBaseLacksLine": [
       "src/hooks/pattern-check.js",
-      "export function commitAndPush(text, acts) {"
+      "export function commitAndPush(text, parsed) {"
     ],
     "why": "#725 (option B): the fixed-pattern check refuses a call that both creates a commit and pushes, so the installed copy of src/hooks/pattern-check.js differs. Compared by kind and mode only while the base's script lacks commitAndPush; test/hooks/pattern-check-split.test.js holds the behaviour, mutation-checked."
   }

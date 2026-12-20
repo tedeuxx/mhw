@@ -7,10 +7,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { J } from '../clean/corpus.js';
 import { which } from '../helpers/home.js';
-import { preToolCheck, loadConfig, actionsOf, createsCommit, mentionsCommitThenPush, commitAndPush, COMMIT_VERBS } from '../../src/hooks/pattern-check.js';
+import { fixtureGit, fixtureRepo } from '../helpers/fixture-git.js';
+import { preToolCheck, loadConfig, actionsOf, parsedActionsOf, createsCommit, mentionsCommitThenPush, commitAndPush, COMMIT_VERBS } from '../../src/hooks/pattern-check.js';
 
 const GIT = which('git');
 const EMAIL = J('synthetic.person', '@', 'fixture-mail.dev');
@@ -70,9 +70,14 @@ test('#725: the readings, one by one: parsed, text fallback, and what is neither
   assert.equal(mentionsCommitThenPush("sh -c 'git commit -m x && git push'"), true);
   assert.equal(mentionsCommitThenPush('git push && git commit -m x'), false, 'the text fallback reads commit-then-push only');
   assert.equal(mentionsCommitThenPush('git log --grep merge && git push'), false, 'a verb as an argument is not a subcommand');
-  assert.equal(commitAndPush('git commit -m x', actionsOf('git commit -m x', BASE)), false);
-  assert.equal(commitAndPush('git push', actionsOf('git push', BASE)), false);
-  assert.equal(commitAndPush('git status && git push', actionsOf('git status && git push', BASE)), false);
+  assert.equal(commitAndPush('git commit -m x', parsedActionsOf('git commit -m x', BASE)), false);
+  assert.equal(commitAndPush('git push', parsedActionsOf('git push', BASE)), false);
+  assert.equal(commitAndPush('git status && git push', parsedActionsOf('git status && git push', BASE)), false);
+  // The textual fallback act is actionsOf's, not the word reading's (F1 on PR #732).
+  const msg = 'git commit -m "feat: push notifications"';
+  assert.equal(actionsOf(msg, BASE).length, 1, 'actionsOf still adds its textual fallback act');
+  assert.deepEqual(parsedActionsOf(msg, BASE), []);
+  assert.equal(commitAndPush(msg, parsedActionsOf(msg, BASE)), false);
 });
 
 test('#725: a commit alone and a non-push command still pass (no outbound act)', () => {
@@ -81,30 +86,26 @@ test('#725: a commit alone and a non-push command still pass (no outbound act)',
   }
 });
 
-/** git in repo, with the global and system configuration off and fixed identities. @param {string} repo @param {string[]} args */
-function g(repo, args) {
-  const p = spawnSync(/** @type {string} */ (GIT), ['-C', repo, ...args], {
-    encoding: 'utf8',
-    env: {
-      PATH: process.env.PATH || '', HOME: path.join(BASE, 'nohome'), GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1',
-      GIT_AUTHOR_NAME: 'Fixture', GIT_AUTHOR_EMAIL: J('fixture', '@', 'example.com'), GIT_COMMITTER_NAME: 'Fixture',
-      GIT_COMMITTER_EMAIL: J('fixture', '@', 'example.com'),
-    },
-  });
-  assert.equal(p.status, 0, p.stderr);
-  return p.stdout;
-}
+const g = fixtureGit(GIT || 'git', path.join(BASE, 'nohome'));
 
 const skipGit = (!GIT && 'git is not on PATH') || (process.platform === 'win32' && 'Windows carries no hook (#588)');
 
+// F1 on PR #732: a commit-only call whose message holds the word "push" pushes nothing. actionsOf's textual
+// fallback act still makes the hook read this directory's outgoing commits (pre-#725 behaviour, hence a clean
+// repository here), but it must not count as a push for the split refusal.
+test('#725: a commit alone whose message says "push" is not refused as commit-and-push', { skip: skipGit }, () => {
+  const r = fixtureRepo(g, BASE, 'push-in-message');
+  for (const command of [
+    'git commit -m "feat: push notifications"',
+    'git commit -m "docs: the pre-push hook"',
+    "git commit -F - <<'EOF'\nfix: the git hook no longer blocks a push\n\nNothing is sent.\nEOF",
+  ]) {
+    assert.deepEqual(check(command, r), { stdout: '', stderr: '', code: 0 }, command);
+  }
+});
+
 test('#725: two separate calls keep today\'s behaviour: the commit passes, the push reads the new commit', { skip: skipGit }, () => {
-  const r = path.join(BASE, 'two-calls');
-  fs.mkdirSync(r);
-  g(r, ['init', '-q', '-b', 'main']);
-  fs.writeFileSync(path.join(r, 'README.md'), 'start\n');
-  g(r, ['add', '.']);
-  g(r, ['commit', '-q', '-m', 'start']);
-  g(r, ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
+  const r = fixtureRepo(g, BASE, 'two-calls');
   fs.writeFileSync(path.join(r, 'msg.txt'), 'fix\n\nreported by ' + EMAIL + '\n');
   // Call 1: the commit. Not an outbound act, so it passes.
   assert.deepEqual(check('git commit -F msg.txt', r), { stdout: '', stderr: '', code: 0 });
@@ -118,12 +119,6 @@ test('#725: two separate calls keep today\'s behaviour: the commit passes, the p
   assert.doesNotMatch(push.stderr, SPLIT);
   assert.ok(!push.stderr.includes(EMAIL));
   // A clean history pushes as before.
-  const clean = path.join(BASE, 'clean');
-  fs.mkdirSync(clean);
-  g(clean, ['init', '-q', '-b', 'main']);
-  fs.writeFileSync(path.join(clean, 'README.md'), 'start\n');
-  g(clean, ['add', '.']);
-  g(clean, ['commit', '-q', '-m', 'start']);
-  g(clean, ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
+  const clean = fixtureRepo(g, BASE, 'clean');
   assert.deepEqual(check('git push', clean), { stdout: '', stderr: '', code: 0 });
 });
