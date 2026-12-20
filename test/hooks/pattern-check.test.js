@@ -14,7 +14,7 @@ import { J } from '../clean/corpus.js';
 import { which } from '../helpers/home.js';
 import { fixtureGit, fixtureRepo } from '../helpers/fixture-git.js';
 import { Readable } from 'node:stream';
-import { simpleCommands, actionsOf, pushRevisions, bodyFiles, addedBlocks, patchPath, headerPath, run } from '../../src/hooks/pattern-check.js';
+import { simpleCommands, actionsOf, pushRevisions, bodyFiles, addedBlocks, patchPath, headerPath, run, withoutCommandAttribution, preToolCheck, loadConfig } from '../../src/hooks/pattern-check.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SCRIPT = path.join(ROOT, 'src', 'hooks', 'pattern-check.js');
@@ -261,6 +261,70 @@ test('pre-tool: a check that cannot run blocks the outbound act (fail closed) an
   const bad = hook(['pre-tool', '--harness', 'claude'], 'not json');
   assert.equal(bad.code, 2);
   assert.match(bad.stderr, /could not run/);
+});
+
+// ------------------------------------------------------------------------------------------- the trailer in a command (#724)
+
+// The attribution trailer typed inline (-m, a heredoc, bash -lc) beside git push: only the exact listed address,
+// on a line that starts with Co-Authored-By:, inside <…>, followed by a quote, a ) or the end of the line, is
+// exempt. Called directly (exported functions), never through an installed hook.
+const VENDOR2 = J('noreply', '@', 'openai.com');
+const TRAILER = 'Co-Authored-By: Claude Opus 5.5 <' + VENDOR + '>';
+
+test('#724: withoutCommandAttribution cuts only the exact address token, and only in the trailer shape', () => {
+  const cut = 'Co-Authored-By: Claude Opus 5.5 <>';
+  /** @type {Array<[string, string]>} accepted: [command, expected text] */
+  const accepted = [
+    ['git commit -m "feat: x\n\n' + TRAILER + '" && git push', 'git commit -m "feat: x\n\n' + cut + '" && git push'],
+    ["bash -lc 'git commit -m \"x\n\n" + TRAILER + "\" && git push'", "bash -lc 'git commit -m \"x\n\n" + cut + "\" && git push'"],
+    ["git commit -F - <<'EOF'\nfeat: x\n\n" + TRAILER + '\nEOF\ngit push', "git commit -F - <<'EOF'\nfeat: x\n\n" + cut + '\nEOF\ngit push'],
+    ['x\n' + TRAILER + ')', 'x\n' + cut + ')'],
+    ['x\n' + TRAILER + " \t'", 'x\n' + cut + " \t'"],
+    ['x\nco-authored-by: Codex <' + VENDOR2 + '>"', 'x\nco-authored-by: Codex <>"'],
+  ];
+  for (const [cmd, want] of accepted) assert.equal(withoutCommandAttribution(cmd), want, JSON.stringify(cmd));
+  // Not the trailer shape, or not the exact token: the text is unchanged, so the address is still scanned.
+  const unchanged = [
+    'git commit -m "' + TRAILER + '"', // not at the start of a line
+    'x\n ' + TRAILER, // indented
+    'x\nCo-Authored-By: <' + VENDOR + '>', // no name
+    'x\nCo-Authored-By:  \t <' + VENDOR + '>', // a blank name
+    'x\nCo-Authored-By: C <x' + VENDOR + '>', // a prefix on the token
+    'x\nCo-Authored-By: C <' + VENDOR + '.evil.dev>', // a suffix on the token
+    'x\nCo-Authored-By: C <' + VENDOR + '> and more', // text after the address
+    'x\nCo-Authored-By: C <' + VENDOR + '>x', // a character after >
+    'x\nCo-Authored-By: C <' + EMAIL + '>', // another address
+    'x\nSigned-off-by: C <' + VENDOR + '>', // another trailer
+    'x\nCo-Authored-By C <' + VENDOR + '>', // no colon
+  ];
+  for (const cmd of unchanged) assert.equal(withoutCommandAttribution(cmd), cmd, JSON.stringify(cmd));
+});
+
+test('#724: preToolCheck passes the inline trailer beside git push and still refuses any real address', { skip: skipGit }, () => {
+  const r = repo('trailer-inline', [{ message: 'clean' }]);
+  const conf = loadConfig(null, {});
+  const env = { PATH: process.env.PATH || '', HOME: path.join(BASE, 'nohome'), GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
+  /** @param {string} command */
+  const check = (command) => preToolCheck(conf, Buffer.from(JSON.stringify(toolPayload('claude', command, r))), env);
+  const pass = { stdout: '', stderr: '', code: 0 };
+  // -m, a heredoc and bash -lc, each with git push in the same call.
+  assert.deepEqual(check('git commit -m "feat: x\n\n' + TRAILER + '" && git push'), pass);
+  assert.deepEqual(check("git commit -F - <<'EOF'\nfeat: x\n\n" + TRAILER + '\nEOF\ngit push'), pass);
+  assert.deepEqual(check("bash -lc 'git commit -m \"feat: x\n\n" + TRAILER + "\" && git push'"), pass);
+  /** @type {Array<[string, RegExp]>} refused: [command, where the finding is] */
+  const refused = [
+    ['git commit -m "feat: x\n\nCo-Authored-By: ' + EMAIL + ' <' + VENDOR + '>" && git push', /command:3: email/], // the name part
+    ['git commit -m "feat: x\n\nCo-Authored-By: C <' + EMAIL + '>" && git push', /command:3: email/],
+    ['git commit -m "feat: x ' + EMAIL + '\n\n' + TRAILER + '" && git push', /command:1: email/],
+    ['git commit -m "feat: x\n\nCo-Authored-By: C <x' + VENDOR + '>" && git push', /command:3: email/],
+    ['git commit -m "' + TRAILER + '" && git push', /command:1: email/],
+  ];
+  for (const [cmd, where] of refused) {
+    const out = check(cmd);
+    assert.equal(out.code, 2, JSON.stringify(cmd));
+    assert.match(out.stderr, where);
+    assert.ok(!out.stderr.includes(EMAIL) && !out.stderr.includes(VENDOR));
+  }
 });
 
 // ------------------------------------------------------------------------------------------- the deadline

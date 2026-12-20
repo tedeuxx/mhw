@@ -469,6 +469,21 @@ export function withoutAttributionTrailer(message) {
   return message.replace(ATTRIBUTION_TRAILER, (whole, name) => (core.strip(name) ? whole.slice(0, 'co-authored-by:'.length + name.length) : whole));
 }
 
+// The same trailer as it stands in a command's text (#724): an -m argument, a heredoc or a bash -lc string,
+// where a quote or a ) may follow the address on its line. Only the address token itself is exempt.
+const COMMAND_ATTRIBUTION = new RegExp(String.raw`(?<![^\n])(` + core.ci('co-authored-by') + String.raw`:([^<>\n]*)<)(?:`
+  + ATTRIBUTION_ADDRESSES.map((a) => a.replaceAll('.', String.raw`\.`)).join('|') + String.raw`)(?=>[ \t]*(?:["')]|(?![^\n])))`, 'gu');
+
+/**
+ * The command text with only the vendor address cut from each attribution trailer line: a line that starts
+ * with Co-Authored-By:, carries a non-empty name, then exactly a listed address inside <…>, followed by a
+ * quote, a ) or the end of the line. The name, and everything else in the command, is still scanned.
+ * @param {string} command
+ */
+export function withoutCommandAttribution(command) {
+  return command.replace(COMMAND_ATTRIBUTION, (whole, head, name) => (core.strip(name) ? head : whole));
+}
+
 /**
  * The revisions a push names: each refspec's source (a leading + dropped; an empty source deletes and sends
  * nothing), --all/--branches/--mirror/--tags as git rev-list reads them, or HEAD when none is named.
@@ -734,7 +749,7 @@ export function preToolCheck(conf, raw, env, deadlineAt = Date.now() + DEADLINE_
     const cats = blocked(conf);
     const limit = core.pyInt(conf.max_bytes);
     /** @type {Array<[string, string, number]>} */
-    const found = located(command, cats).map(([line, cat, len]) => /** @type {[string, string, number]} */ (['command:' + line, cat, len]));
+    const found = located(withoutCommandAttribution(command), cats).map(([line, cat, len]) => /** @type {[string, string, number]} */ (['command:' + line, cat, len]));
     const g = gitOnPath(env);
     if (!g) throw new core.PyError('GitNotFound');
     const ctx = { git: g, env, limit, cats, deadlineAt };

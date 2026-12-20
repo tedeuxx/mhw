@@ -494,16 +494,26 @@ the paste filter still treats the address as it did. The same address elsewhere 
 another trailer, or in a file or a commit's added lines is still reported, and so is a
 `Co-Authored-By` line with a different or lookalike address.*
 *Corrected 2026-10-10 (#120 review round 3): the struck sentence exempted the whole line, so the name
-field was never scanned, and a credential, an email or a CPF placed there was not reported. In the
-commit-message path only, the name is scanned; only the vendor no-reply address in that trailer is
+field was never scanned, and a credential, an email or a CPF placed there was not reported. ~~In the
+commit-message path only,~~ the name is scanned; only the vendor no-reply address in that trailer is
 exempt. The key and the name stay in the scanned text, the line count is kept, and the exact trailer
 still gives no finding.*
 
 *Amended 2026-10-18 (#200): the required attribution can come from either installed agent vendor.
-The same exact, commit-message-only exception now also recognises OpenAI's vendor no-reply address in
+The same exact, ~~commit-message-only~~ exception now also recognises OpenAI's vendor no-reply address in
 a `Co-Authored-By` trailer. Both addresses remain findings in the subject, body, another trailer or a
 file, and the attribution name remains scanned. This changes no detector and creates no general email
 allow list.*
+
+*Amended 2026-12-20 ([#724](https://github.com/tedeuxx/mhw/issues/724)):* the same two vendor
+addresses are also exempt in the command text the `PreToolUse(Bash)` check scans, such as a
+`git commit -m` argument, a heredoc or a `bash -lc` string. Only the address itself is exempt, and only
+on a line that starts with `Co-Authored-By:` (the key in any case) and carries a non-blank name, then
+exactly one of the two addresses inside `<…>`, followed by optional spaces or tabs and then a quote, a
+`)` or the end of the line. The name and everything else on the line and in the command are still
+scanned. It is still no general email allow list. A commit message the command text does not carry,
+such as `git commit -F <file>` when the commit and the push share one call, remains the residual hole,
+tracked in [#725](https://github.com/tedeuxx/mhw/issues/725).
 
 ## Amendment 2026-10-10: implementing decision 9 (owner-action queue)
 
