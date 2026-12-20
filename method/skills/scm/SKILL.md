@@ -763,8 +763,9 @@ its decision record (ADR-0045 there). They are not restated here.
     record (the contract's `owner-merge`).
 
 **When a status is missing although the comment is there.** The statuses are posted by a workflow that
-runs from the base branch on a push and from the default branch on a comment. Until that workflow is on
-the base and default branches, or when a run failed, re-run the newest `review-status` run for the head
+~~runs from the base branch on a push and from the default branch on a comment. Until that workflow is on
+the base and default branches~~ runs from the default branch when a pull request's `tests` run completes
+and on a comment (#720). Until that workflow is on the default branch, or when a run failed, re-run the newest `review-status` run for the head
 (`gh run list --workflow review-status.yml --repo OWNER/REPO`, then `gh run rerun ID --repo OWNER/REPO`).
 Where the repository carries the evaluator, its dry run prints the same three decisions and posts
 nothing: `node .github/scripts/review-status.js --pr N --dry-run` from a checkout. **Until the rulesets

@@ -42,7 +42,8 @@ ruleset can require.
 
 1. **A workflow reads the newest strict-header verdict comment and posts a commit status on the PR's
    head; a ruleset requires it (chosen).** `.github/workflows/review-status.yml` runs
-   `.github/scripts/review-status.js` on `pull_request_target` and `issue_comment`, and posts
+   `.github/scripts/review-status.js` on ~~`pull_request_target`~~ `workflow_run` of `tests` (#720, the
+   amendment of 2026-12-20 below) and `issue_comment`, and posts
    `review/route`, `review/quality-assurance` and (into `rc/next`) `review/agents-lead`. The reading is
    the removed command's, case for case. Trade-off: a commit status is writable by more than the
    reviewer (see *Trust model*), and comment events run the default branch's copy, so the mechanism
@@ -55,8 +56,9 @@ ruleset can require.
    reviews could not be posted at all; it would also discard the head and `owner-check:` lines the
    merge-authority contract requires.
 4. **A `pull_request` trigger, so the statuses update on the PR's own copy.** Rejected: the PR's copy
-   could be edited to post success; `pull_request_target` and `issue_comment` run the base and default
-   branch copies, which only a reviewed merge changes.
+   could be edited to post success; ~~`pull_request_target` and `issue_comment` run the base and default
+   branch copies~~ `workflow_run` and `issue_comment` run the default branch's copy (#720), which only a
+   reviewed merge changes.
 5. **Keep `mhw delivery` and add the rulesets beside it.** Rejected by the owner's ruling: the CLI's
    purpose is distribution.
 
@@ -139,8 +141,9 @@ merge, with its version workflow green).
   `MEMBER` or `COLLABORATOR`: anyone with write access. Every persona posts through the owner's
   account, so a green status says *a trusted account posted a well-formed verdict naming this head*,
   never *this persona reviewed it*. That is the limit the command and the plugin's merge floor had.
-- **Through the evaluator.** Only a merged change alters it: `pull_request_target` runs the base
-  branch's copy and `issue_comment` the default branch's. A pull request's own edits to it do not run.
+- **Through the evaluator.** Only a merged change alters it: ~~`pull_request_target` runs the base
+  branch's copy and `issue_comment` the default branch's~~ `workflow_run` and `issue_comment` both run
+  the default branch's copy (#720). A pull request's own edits to it do not run.
 - **Directly, as a status.** The rulesets pin each workflow status to the GitHub Actions app. That
   refuses a status written with a personal token (GitHub documents the pin; it is not measured here),
   and the workstation's deny floor also refuses the `gh api --method POST` prefix to agents. It does
@@ -164,6 +167,8 @@ access who means to get past them: the same level the command had, now held wher
 - Bad: until the owner applies the rulesets, nothing requires any status, so the skill's conditions are
   the whole check, held by instruction; the removed command at least refused when it was run.
 - Bad: comment events act only once the workflow is on `main`, and push events once it is on the base.
+  *(Amended 2026-12-20, #720: push events now arrive as `workflow_run`, which also acts only once the
+  workflow is on `main`.)*
   Until then the executor re-runs the workflow or runs the evaluator's dry run.
 - Bad: *no other check failed* and the owner's go on the release candidate are instructions.
 - Bad: removing `mhw delivery` is a break of the public interface: `semver:major`.
@@ -192,6 +197,53 @@ for an admin; the rulesets are not applied, so nothing has exercised it. If it d
 tell his merge from an agent's, and the instruction that no agent merges a held pull request without a
 clearance at its head stays the only line between them. Measuring it is the first held release after the
 rulesets are applied.
+
+## Amendment 2026-12-20: `workflow_run` replaces `pull_request_target` (#720)
+
+**What happened.** Every `pull_request_target` run of `review-status.yml` ended in `startup_failure`:
+59 recorded from 2026-12-13 to 2026-12-19, and the last 100 at the owner's decision, for pull requests
+into `rc/next` and into `main` alike, none successful. Each had 0 jobs, and its logs endpoint returns
+404; the owner opened one ([run 50666647265](https://github.com/tedeuxx/mhw/actions/runs/50666647265))
+and the page shows no message. The same file's `issue_comment` runs, with the same action pins,
+succeed. So the three statuses came only from comments, ran `main`'s copy, and a push left the new
+head with none until someone commented.
+
+**The cause is a hypothesis:** a repository or account Actions setting that applies to
+`pull_request_target` only. It is not read: from a cloud session the repository's Actions policy
+endpoint returns 403, and GitHub shows no startup-failure reason. Measurements on
+[#720](https://github.com/tedeuxx/mhw/issues/720).
+
+**Decision** (the owner, 2026-12-20, option B, «Trocar o trigger», "switch the trigger";
+[record](https://github.com/tedeuxx/mhw/issues/720#issuecomment-7894377115)): the workflow triggers on
+`workflow_run` of `tests` (`completed`, whatever the conclusion) and on `issue_comment`;
+`pull_request_target` is removed. The evaluator resolves the pull request from the run's
+`pull_requests[]`, or from `GET commits/{head_sha}/pulls` when that is empty, and posts only when the
+pull request is open, comes from this repository, and its head is still the run's `head_sha`. A stale
+run, a run with no pull request and a pull request from another repository post nothing. The statuses'
+reading, their trust model and the carry-forward rule are unchanged.
+
+**Which copy runs.** Both events run the **default** branch's copy, so a pull request still cannot change
+the evaluator that judges it, and nothing from it is checked out or run (its commits are fetched as
+objects, as before). `test/review-status/review-status.test.js` pins the triggers, the default-branch
+checkout and the absence of any checkout of the head.
+
+**Consequences.**
+
+- Good: a push refreshes the statuses once its `tests` run completes, with no comment.
+- Bad: like `issue_comment`, `workflow_run` acts only once this workflow is on `main`, so the change
+  takes effect only after the release candidate merges. The canary (a push into a slice refreshes the
+  three statuses with no comment) comes after that, and is recorded on #720 then. Until then a comment
+  or a re-run is still the only refresh, on both bases.
+- Bad: a change to `review-status.js` on `rc/next` is still exercised only once released; the removed
+  trigger would have run the base's copy on `rc/next`, but it never started.
+- Bad: an edit that only retargets a pull request's base, or marks it ready, starts no `tests` run, so
+  it refreshes nothing until the next push or comment. A status is head-scoped, so this leaves a head
+  without a status (blocked), never a false pass.
+- Bad: the statuses arrive after the `tests` run, not at once; a pull request from another repository
+  gets no review status at all (`review/route` used to fail it), which still leaves it unmergeable,
+  since the rulesets require the status.
+
+*Evidence level:* written and tested against synthetic `workflow_run` payloads; **not run** by GitHub.
 
 ## Links
 

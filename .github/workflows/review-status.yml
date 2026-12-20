@@ -3,40 +3,44 @@
 # .github/scripts/review-status.js. The rulesets in global/github-repo-settings.json require them.
 #
 # Which copy of the evaluator runs is the point of the triggers, and it is never the pull request's:
-#   pull_request_target  the workflow and script of the BASE branch (rc/next or main)
-#   issue_comment        the workflow and script of the DEFAULT branch (main)
+#   workflow_run    the workflow and script of the DEFAULT branch (main), once the `tests` run of a pull
+#                   request has completed, whatever its conclusion (Issue #720)
+#   issue_comment   the workflow and script of the DEFAULT branch (main)
 # So a pull request cannot change the evaluator that judges it. Nothing from the pull request is checked
-# out or run: its commits are fetched as objects, to read the history the lens carry-forward needs.
-# Consequence (stated in ADR-0045): comment events act only once this file is on main, and push events
-# only once it is on the base branch. Until then, re-run the latest run of this workflow for the head
-# (`gh run rerun`) after a verdict is posted, or use the evaluator's dry run (method skill
-# scm).
+# out or run: the checkout below is the default branch, and the pull request's commits are fetched as
+# objects, to read the history the lens carry-forward needs. A workflow_run judges the run's head_sha only
+# while it is still the pull request's head, and only for a pull request from this repository.
+# pull_request_target was removed at #720: every one of its runs ended in startup_failure, with no message
+# (cause: a hypothesis, an Actions setting that applies to that event only; recorded in ADR-0045).
+# Consequence (stated in ADR-0045): both events act only once this file is on main. Until then, re-run the
+# latest run of this workflow for the head (`gh run rerun`) after a verdict is posted, or use the
+# evaluator's dry run (method skill scm).
 name: review-status
 
 on:
-  pull_request_target:
-    branches: [main, rc/next]
-    types: [opened, reopened, synchronize, edited, ready_for_review]
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
   issue_comment:
     types: [created, edited, deleted]
 
 permissions: {}
 
 concurrency:
-  group: review-status-${{ github.event.pull_request.number || github.event.issue.number }}
+  group: review-status-${{ github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.head_sha || github.event.issue.number }}
   cancel-in-progress: false
 
 jobs:
   review-status:
-    # A comment on an Issue is not a review event.
-    if: github.event_name == 'pull_request_target' || github.event.issue.pull_request
+    # A comment on an Issue is not a review event; a tests run not started by a pull request is not either.
+    if: (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request') || github.event.issue.pull_request
     runs-on: ubuntu-latest
     permissions:
       contents: read
       pull-requests: read
       statuses: write
     steps:
-      # actions/checkout v6.1.0 (same pin as tests.yml): the base or default branch, never the PR head.
+      # actions/checkout v6.1.0 (same pin as tests.yml): the default branch, never the PR head.
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
