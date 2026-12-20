@@ -298,7 +298,8 @@ refused. `overlay/allow-list.conf` carries the entry, so it renders
 every runner.
 
 What it costs, stated: like every runner, the rule runs whatever file sits at that relative path in the
-current directory, so an edit to the script in a working tree runs with no prompt. The `:*` suffix lets
+current directory, together with the two modules it imports (`src/lib/gh.js` and `src/lib/run.js`),
+so an edit to any of them in a working tree runs with no prompt. The `:*` suffix lets
 the script's own arguments through; an option meant for `node` itself must come before the path, which
 the rule does not match. `NODE_OPTIONS=… node …` is an environment prefix, which the rule does not match
 either. The matching is checked by `test/render/allow-list.test.js` against a word-prefix model of
