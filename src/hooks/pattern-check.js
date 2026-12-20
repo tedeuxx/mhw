@@ -23,6 +23,9 @@
 //       no-reply address of the attribution trailer excepted). A finding blocks the call on every harness:
 //       exit 2, the findings on stderr, never the matched text. A check that could not run blocks too
 //       (fail closed): the outbound act is the boundary, and the owner can still push from his own terminal.
+//       A call that both creates a commit (git commit, merge, am, cherry-pick, revert, commit-tree) and pushes
+//       (git push or gh pr create) is refused before any git read, with a notice to split it into two calls:
+//       the hook cannot see a commit made in the same call when it reads what the push would send (#725, option B).
 //       The 20 s deadline holds for what can be interrupted: each git call gets the time left as its
 //       timeout and is killed at it, a --body-file that is not a regular file or is over max_bytes is
 //       refused unread, and a pass that arrives after the deadline is turned into a block. The core's own
@@ -68,6 +71,9 @@ export const NOTICES = Object.freeze({
     + 'follow-up commit, which still sends the first), then run the command again.',
   notice_outbound_error: 'Outbound check (ADR-0035 decision 7): the check could not run ({error}), so this command '
     + 'was NOT run. Run it from your own terminal if you have checked it yourself.',
+  notice_outbound_split: 'Outbound check (ADR-0035 decision 7): this command creates a commit and pushes in one call, '
+    + 'and the hook cannot see a commit made in the same call, so it cannot check it before it is sent. It was NOT run. '
+    + 'Split it: run the commit in one call, then the push (or gh pr create) in the next.',
 });
 const DEFAULTS = Object.freeze({ ...core.DEFAULTS, ...NOTICES });
 
@@ -266,11 +272,26 @@ const GH_VALUE = new Set(['-R', '--repo', '--hostname']);
 
 /**
  * The outbound acts in one command text: `git ... push` (each -C applied in order, relative to cwd) and
- * `gh ... pr create`.
+ * `gh ... pr create`, plus one textual fallback act when the word reading found none.
+ * @param {string} text @param {string} cwd @param {Action[]} [parsed] parsedActionsOf(text, cwd), when already read
+ * @returns {Action[]}
+ */
+export function actionsOf(text, cwd, parsed = parsedActionsOf(text, cwd)) {
+  const acts = [...parsed];
+  // A push or pull request the word reading did not see (inside $(...), backticks, eval, sh -c):
+  // check this directory's outgoing commits anyway. Over-triggering costs one check; missing one costs a leak.
+  if (!acts.length && (mentionsInOrder(text, ['git', 'push']) || mentionsInOrder(text, ['gh', 'pr', 'create']))) {
+    acts.push({ kind: 'push', dir: cwd, gitDir: null, args: [] });
+  }
+  return acts;
+}
+
+/**
+ * The outbound acts the word reading parses in one command text, without actionsOf's textual fallback act.
  * @param {string} text @param {string} cwd
  * @returns {Action[]}
  */
-export function actionsOf(text, cwd) {
+export function parsedActionsOf(text, cwd) {
   /** @type {Action[]} */
   const acts = [];
   for (const cmd of simpleCommands(text)) {
@@ -279,11 +300,6 @@ export function actionsOf(text, cwd) {
     const read = Object.hasOwn(READERS, prog) ? READERS[/** @type {'git' | 'gh'} */ (prog)] : null;
     const act = read ? read(cmd, i, cwd) : null;
     if (act) acts.push(act);
-  }
-  // A push or pull request the word reading above did not see (inside $(...), backticks, eval, sh -c):
-  // check this directory's outgoing commits anyway. Over-triggering costs one check; missing one costs a leak.
-  if (!acts.length && (mentionsInOrder(text, ['git', 'push']) || mentionsInOrder(text, ['gh', 'pr', 'create']))) {
-    acts.push({ kind: 'push', dir: cwd, gitDir: null, args: [] });
   }
   return acts;
 }
@@ -305,6 +321,89 @@ export function mentionsInOrder(text, seq) {
     }
   }
   return false;
+}
+
+// The git subcommands that create a commit (#725, option B). A commit made and pushed in the same call does
+// not exist yet when this hook reads what the push would send, so such a call is refused and the agent is
+// told to split it. Not here, and stated in the README: rebase, pull, stash, tag and notes; a git alias
+// (`git ci`); a wrapper or script file that commits and pushes without naming both in the command text.
+export const COMMIT_VERBS = new Set(['commit', 'merge', 'am', 'cherry-pick', 'revert', 'commit-tree']);
+
+/** The index of the subcommand word of `git [options] <sub>` (past -C, -c and the other global options). @param {string[]} words @param {number} i the index of the git word */
+function gitSubcommandIndex(words, i) {
+  let j = i + 1;
+  while (j < words.length && words[j].startsWith('-')) j += GIT_VALUE.has(words[j]) ? 2 : 1;
+  return j;
+}
+
+/** True when a command the word reading sees is `git [options] <a COMMIT_VERBS subcommand>`. @param {string} text */
+export function createsCommit(text) {
+  return simpleCommands(text).some((cmd) => {
+    const i = programIndex(cmd);
+    return path.basename(cmd[i] || '') === 'git' && COMMIT_VERBS.has(cmd[gitSubcommandIndex(cmd, i)]);
+  });
+}
+
+/**
+ * The text-level fallback (#725): a `git <commit verb>` followed, later in the text, by a `git push` or a
+ * `gh pr create`, read over the whole text (newlines included) as words split at blanks, quotes and shell
+ * punctuation. It sees what the word reading does not: `sh -c '...'`, `bash -lc "..."`, $(...), backticks
+ * and eval. One linear pass (the scan resumes at the subcommand). It can over-trigger (`git push` quoted in
+ * a commit message): the cost is one extra call.
+ * @param {string} text
+ */
+export function mentionsCommitThenPush(text) {
+  const w = text.split(/[\s'"`;&|()$\\]+/);
+  let committed = false;
+  let i = 0;
+  while (i < w.length) {
+    const prog = path.basename(w[i]);
+    let next = i + 1;
+    if (prog === 'git') {
+      const j = gitSubcommandIndex(w, i);
+      if (w.slice(i + 1, j).some((x) => GIT_VALUE.has(x) || (x.includes('=') && GIT_VALUE.has(x.slice(0, x.indexOf('=')))))) {
+        // A value-taking option was skipped, and the split may have cut its quoted value (`-C "x push"`) into
+        // several words, so the verb's position is unknown. Read the whole span up to the next git or gh word:
+        // a push in it after an earlier commit refuses, and a commit verb in it counts as a commit for a later
+        // span. A push in the same span as the commit does not refuse, so a commit alone whose message says
+        // "push" still passes (#725, QA round 3).
+        let end = j;
+        while (end < w.length && !['git', 'gh'].includes(path.basename(w[end]))) end++;
+        const span = w.slice(j, end);
+        if (committed && span.includes('push')) return true;
+        if (span.some((x) => COMMIT_VERBS.has(x))) committed = true;
+        i = end;
+        continue;
+      }
+      if (COMMIT_VERBS.has(w[j])) committed = true;
+      else if (committed && w[j] === 'push') return true;
+      next = Math.max(next, j);
+    } else if (prog === 'gh' && committed) {
+      const j = ghSubcommandIndex(w, i);
+      if (w[j] === 'pr' && w[j + 1] === 'create') return true;
+      next = Math.max(next, j);
+    }
+    i = next;
+  }
+  return false;
+}
+
+/** The index of the subcommand word of `gh [options] <sub>`. @param {string[]} words @param {number} i the index of the gh word */
+function ghSubcommandIndex(words, i) {
+  let j = i + 1;
+  while (j < words.length && words[j].startsWith('-')) j += GH_VALUE.has(words[j]) ? 2 : 1;
+  return j;
+}
+
+/**
+ * True when one call both creates a commit and pushes (#725): a commit verb and an outbound act the word
+ * reading parsed, in any order, or the text-level commit-then-push fallback. `parsed` must be the acts of
+ * parsedActionsOf, never actionsOf's textual fallback act: that act fires on the words `git` and `push` on
+ * one line, so a commit whose message says "push" would be refused although it pushes nothing.
+ * @param {string} text @param {Action[]} parsed the outbound acts parsedActionsOf found in text
+ */
+export function commitAndPush(text, parsed) {
+  return (parsed.length > 0 && createsCommit(text)) || mentionsCommitThenPush(text);
 }
 
 /** Where the program word is: past every leading VAR=value and wrapper (env -i, command -p, ...). @param {string[]} cmd */
@@ -382,6 +481,21 @@ const PUSH_VALUE = new Set(['--repo', '--receive-pack', '--exec', '-o', '--push-
 /** The message with only the vendor address of each attribution trailer cut, as the outbound scan reads it. @param {string} message */
 export function withoutAttributionTrailer(message) {
   return message.replace(ATTRIBUTION_TRAILER, (whole, name) => (core.strip(name) ? whole.slice(0, 'co-authored-by:'.length + name.length) : whole));
+}
+
+// The same trailer as it stands in a command's text (#724): an -m argument, a heredoc or a bash -lc string,
+// where a quote or a ) may follow the address on its line. Only the address token itself is exempt.
+const COMMAND_ATTRIBUTION = new RegExp(String.raw`(?<![^\n])(` + core.ci('co-authored-by') + String.raw`:([^<>\n]*)<)(?:`
+  + ATTRIBUTION_ADDRESSES.map((a) => a.replaceAll('.', String.raw`\.`)).join('|') + String.raw`)(?=>[ \t]*(?:["')]|(?![^\n])))`, 'gu');
+
+/**
+ * The command text with only the vendor address cut from each attribution trailer line: a line that starts
+ * with Co-Authored-By:, carries a non-empty name, then exactly a listed address inside <…>, followed by a
+ * quote, a ) or the end of the line. The name, and everything else in the command, is still scanned.
+ * @param {string} command
+ */
+export function withoutCommandAttribution(command) {
+  return command.replace(COMMAND_ATTRIBUTION, (whole, head, name) => (core.strip(name) ? head : whole));
 }
 
 /**
@@ -634,18 +748,22 @@ export function preToolCheck(conf, raw, env, deadlineAt = Date.now() + DEADLINE_
   const command = typeof rawCmd === 'string' ? rawCmd : Array.isArray(rawCmd) && rawCmd.every((w) => typeof w === 'string') ? rawCmd.join(' ') : null;
   if (command === null) return pass; // not a shell command: nothing to check
   const cwd = typeof payload.cwd === 'string' && path.isAbsolute(payload.cwd) ? payload.cwd : process.cwd();
+  let parsed;
   let acts;
   try {
-    acts = actionsOf(command, cwd);
+    parsed = parsedActionsOf(command, cwd);
+    acts = actionsOf(command, cwd, parsed);
   } catch (e) {
     return block(notice(conf, 'notice_outbound_error', { error: errorClass(e) }));
   }
+  // Refused before any git read (#725): the commit this call would create cannot be checked yet.
+  if (commitAndPush(command, parsed)) return block(notice(conf, 'notice_outbound_split'));
   if (!acts.length) return pass;
   try {
     const cats = blocked(conf);
     const limit = core.pyInt(conf.max_bytes);
     /** @type {Array<[string, string, number]>} */
-    const found = located(command, cats).map(([line, cat, len]) => /** @type {[string, string, number]} */ (['command:' + line, cat, len]));
+    const found = located(withoutCommandAttribution(command), cats).map(([line, cat, len]) => /** @type {[string, string, number]} */ (['command:' + line, cat, len]));
     const g = gitOnPath(env);
     if (!g) throw new core.PyError('GitNotFound');
     const ctx = { git: g, env, limit, cats, deadlineAt };
