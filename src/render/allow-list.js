@@ -59,6 +59,8 @@ export const ALLOW_OWN_KEY = 'personal-multi-harness-workstation-configuration-o
 export const ALLOW_PROFILE = 'workstation';
 const PROG = 'allow-list.js';
 const KINDS = new Set(['cmd', 'runner', 'route', 'deny']);
+// The one node script a runner may name (Issue #727): the scm skill's release risk computation.
+export const NODE_RUNNER = 'node .github/scripts/release-risk.js';
 
 // A shell, an interpreter or a dispatcher runs anything it is handed: an allow on one is an allow on
 // everything, and an agent able to edit this list would grant itself the world.
@@ -168,11 +170,17 @@ function kindWhy(f, w) {
 
 /**
  * A runner names ONE repository script, by relative path, through sh, bash or python3, with no option
- * but -B or -I: an exact suite, never the interpreter (ADR-0031, owner 2026-10-05).
+ * but -B or -I: an exact suite, never the interpreter (ADR-0031, owner 2026-10-05). Through node it names
+ * only NODE_RUNNER (Issue #727).
  * @param {string[]} f
  */
 function runnerWhy(f) {
   if (f[0] !== 'wide') return 'a runner runs repository code, so it belongs to the wide tier only';
+  // node is a closed set of one (Issue #727, owner's option A): the release candidate's risk script, spelled
+  // exactly as the scm skill names it, with no option. Any other node script, or an option, stays refused.
+  if (f[2] === 'node') {
+    return f.slice(2).join(' ') === NODE_RUNNER ? '' : 'a node runner names only "' + NODE_RUNNER + '", with no option';
+  }
   if (!['sh', 'bash', 'python3'].includes(f[2])) return 'a runner starts with sh, bash or python3';
   if (!runnerPath(f.at(-1) ?? '')) return 'a runner ends with one relative .sh or .py script path';
   return f.slice(3, -1).every((x) => x === '-B' || x === '-I') ? '' : 'a runner takes no option but -B or -I';
