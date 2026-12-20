@@ -122,9 +122,16 @@ pending; a pause for questions publishes nothing.
    owner-check: none
    ```
 
-   When the diff from the merge base touches a harness path (`.claude/`, `.codex/`, `.github/`,
-   `.agents/`, `.kiro/`, `AGENTS.md`, `CLAUDE.md`, at any depth), `harness-engineer` must also open a
-   comment with these three lines. Lines 1 and 2 are the plugin's required marker shape. **Line 3
+   When the diff from the merge base touches a harness path, `harness-engineer` must also open a
+   comment with these three lines. Which paths are harness paths is the gate's hold 2 class for the
+   repository (#719; hold 2 in `method/agents/quality-assurance.md`). A **method repository** carries
+   `method/agents/quality-assurance.md` or `.claude-plugin/plugin.json` at its root, read with
+   `git ls-tree` at the base and at the head (as objects, never checked out or run); there every path is
+   a harness path except `docs/`, `powers/`, `README.md`, `VERSION`, `.bumpversion.toml` and `LICENSE`,
+   so this repository's `method/**` and `test/**` owe the lens. A **consuming repository** carries
+   neither; there the harness paths are `.claude/`, `.codex/`, `.github/`, `.agents/`, `.kiro/`,
+   `AGENTS.md` and `CLAUDE.md`, at any depth. When either read fails, the repository is unclassified and
+   the status applies the union of both classes. A test pins these classes to the brief's selectors. Lines 1 and 2 are the plugin's required marker shape. **Line 3
    is this repository's contract, not the plugin's:** the plugin brief asks the lens to say
    `the lens is CLOSED` in those words but fixes no position, so a marker that follows only the
    plugin brief is refused here (fail closed) until line 3 is exactly that sentence. Any other
@@ -146,7 +153,8 @@ pending; a pause for questions publishes nothing.
    - **(a)** that commit is an ancestor of the head (`git merge-base --is-ancestor`);
    - **(b)** its merge-bases with `origin/rc/next` (`git merge-base --all`, compared as a set) equal
      the head's, so the base did not move under it;
-   - **(c)** the diff from that commit to the head touches no harness path (the list above).
+   - **(c)** the diff from that commit to the head touches no harness path of the repository's class
+     (above); in an unclassified repository nothing carries, as in hold 2.
 
    Only the newest lens marker is considered. It is selected as the `quality-assurance` brief selects
    it: the newest trusted comment that does not open with the gate's envelope and has a line opening
