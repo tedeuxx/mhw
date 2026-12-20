@@ -85,6 +85,13 @@ const SPLIT_VALUE = [
   ['-c user.name="commit x" push', `bash -c 'git commit -m y && git -c user.name="commit x" push'`],
   ['--work-tree "x push y" commit', `bash -c 'git --work-tree "x push y" commit -m y && git push'`],
   ['--git-dir "x commit" push', `bash -c 'git commit -m y && git --git-dir "x commit" push'`],
+  // The attached long form: the split leaves `--git-dir=` as its own word (lens round 3).
+  ['--git-dir="x y" commit', `bash -c 'git --git-dir="x y" commit -F m && git push'`],
+  ['--git-dir="x y" push', `bash -c 'git commit -F m && git --git-dir="x y" push'`],
+  ['--work-tree="x y" commit', `bash -c 'git --work-tree="x y" commit -F m && git push'`],
+  ['--work-tree="x y" push', `bash -c 'git commit -F m && git --work-tree="x y" push'`],
+  ['--git-dir=x\\ y commit', "bash -c 'git --git-dir=x\\ y commit -F m && git push'"],
+  ['--git-dir="x push" commit', `bash -c 'git --git-dir="x push" commit -F m && git push'`],
   // The span ends at the next git word: the cut value before it and the push after it are read apart.
   ['-C "a b" commit, then git status, then push', `bash -c 'git -C "a b" commit -m y; git status; git push'`],
 ];

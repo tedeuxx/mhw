@@ -361,7 +361,7 @@ export function mentionsCommitThenPush(text) {
     let next = i + 1;
     if (prog === 'git') {
       const j = gitSubcommandIndex(w, i);
-      if (w.slice(i + 1, j).some((x) => GIT_VALUE.has(x))) {
+      if (w.slice(i + 1, j).some((x) => GIT_VALUE.has(x) || (x.includes('=') && GIT_VALUE.has(x.slice(0, x.indexOf('=')))))) {
         // A value-taking option was skipped, and the split may have cut its quoted value (`-C "x push"`) into
         // several words, so the verb's position is unknown. Read the whole span up to the next git or gh word:
         // a push in it after an earlier commit refuses, and a commit verb in it counts as a commit for a later
