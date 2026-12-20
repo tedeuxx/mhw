@@ -12,6 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { which, harnessPath } from '../helpers/home.js';
 import { patternCmd } from '../../src/commands/install-user.js';
+import { adminDropin } from '../../src/lib/readers/admin.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const MHW = path.join(ROOT, 'bin', 'mhw.js');
@@ -879,6 +880,58 @@ test('14. --hooks=managed: the user layer drops every hook entry of ours and the
   assert.equal(inst(h, ['--check']).code, 1);
 });
 
+test('14b. #714: with no --hooks=, the mode follows the admin layer under --managed-root; an explicit --hooks= wins', { skip }, () => {
+  const h = dir('home-derived');
+  // A stamped admin drop-in under one throwaway root (what adminInstalled reads), an unstamped one under a
+  // second, and nothing under a third: the host's /etc is never read.
+  const stamped = dir('admin-stamped');
+  const legacy = dir('admin-legacy');
+  const none = dir('admin-none');
+  /** @type {Array<[string, object]>} */
+  const dropins = [[stamped, { [NAME]: MARKER + '; release: v0.0.0; commit: abc; do not edit' }], [legacy, {}]];
+  for (const [root, doc] of dropins) {
+    const f = adminDropin({ WORKSTATION_MANAGED_ROOT: root });
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.writeFileSync(f, JSON.stringify(doc) + '\n');
+  }
+  const at = (/** @type {string} */ root) => '--managed-root=' + root;
+  const line = (/** @type {string} */ mode, /** @type {string} */ why) => new RegExp('^HOOKS   ' + mode + ' \\(' + why + '\\)$', 'm');
+  const dropin = (/** @type {string} */ root) => esc(adminDropin({ WORKSTATION_MANAGED_ROOT: root }));
+  // Admin installed: a plain install writes no hook entry of ours in the user layer and no Codex hooks.json.
+  let r = inst(h, [at(stamped)]);
+  assert.equal(r.code, 0, r.out);
+  const s = h + '/.claude/settings.json';
+  assert.equal(pours(s), 0);
+  assert.ok(!exists(h + '/.codex/hooks.json'));
+  assert.doesNotMatch(r.out, /^HOOKS /m); // the line is for check and dry run only
+  // ... and a check with no flag reports OK, naming the derived mode and its source.
+  r = inst(h, ['--check', at(stamped)]);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, line('managed', 'derived: the admin layer is installed \\(' + dropin(stamped) + '\\)'));
+  r = inst(h, ['--dry-run', at(stamped)]);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, line('managed', 'derived: the admin layer is installed \\(' + dropin(stamped) + '\\)'));
+  // An explicit --hooks=user wins over the admin layer: the user layer is then missing its hook entries.
+  r = inst(h, ['--check', '--hooks=user', at(stamped)]);
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, line('user', '--hooks=user'));
+  // No admin layer, or an unstamped one: user mode, as before #714, so the same tree drifts.
+  for (const root of [none, legacy]) {
+    r = inst(h, ['--check', at(root)]);
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, line('user', 'derived: no installed admin layer \\(' + dropin(root) + '\\)'));
+  }
+  // An explicit --hooks=managed wins with no admin layer.
+  r = inst(h, ['--check', '--hooks=managed', at(none)]);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, line('managed', '--hooks=managed'));
+  // With no admin layer a plain install writes the user-level hooks, as before.
+  r = inst(h, [at(none)]);
+  assert.equal(r.code, 0, r.out);
+  assert.equal(pours(s), 1);
+  assert.ok(exists(h + '/.codex/hooks.json'));
+});
+
 /** The release and commit of a file's stamp (settings: our key). @param {string} f */
 function stampIn(f) {
   const text = f.endsWith('/settings.json') ? String(json(f)[NAME] ?? '') : (/** @type {string} */ (read(f)).split('\n').find((l) => l.includes(MARKER)) ?? '');
@@ -980,8 +1033,14 @@ test('16. --check reports which layer carries the deny floor; the report never c
   const sha = /--sha256=([0-9a-f]*)/.exec(line)?.[1];
   const apply = spawnSync(process.execPath, [...mgr, '--apply=' + stage, '--sha256=' + sha, '--root=' + mr], { encoding: 'utf8', env: { PATH: process.env.PATH || '', TMPDIR: tmp, LANG: 'C' } });
   assert.equal(apply.status, 0, apply.stdout + apply.stderr);
+  // #714: with the admin layer installed, a check with no --hooks= reads the user layer in managed mode, so the
+  // user-mode hook entries the first install wrote are drift until a flagless install takes them out.
   r = inst(hf, ['--check', '--managed-root=' + mr]);
-  assert.equal(r.code, 0);
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /^HOOKS {3}managed \(derived: the admin layer is installed /m);
+  assert.equal(inst(hf, ['--managed-root=' + mr]).code, 0);
+  r = inst(hf, ['--check', '--managed-root=' + mr]);
+  assert.equal(r.code, 0, r.out);
   assert.ok(r.out.includes('admin layer ' + FLOOR_RULES + '/' + FLOOR_RULES + ' rules'));
   assert.ok(r.out.includes('admin requirements ' + FLOOR_CMDS + '/' + FLOOR_CMDS + ' prefix rules'));
   assert.match(r.out, /^FLOOR {3}carried by: the admin layer/m);

@@ -269,5 +269,16 @@
     "head": "(?<=contract \\(?)v4(?=\\))",
     "replace": "v<the contract version>",
     "why": "#698 (PRD revision 5, decisions 3 and 6): the contract's release-candidate hold now applies only to a high-risk release candidate under the risk rule in scm, which changes a hold, so the contract's version moves from 3 to 4 and every PROJECT line that prints it (OK (contract v4), the installed contract (v4)) differs from the recorded base by that digit only."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "head": "(?:  \\| )?HOOKS   [^\\n]*\\n",
+    "replace": "",
+    "why": "#714 (fix A, the owner's decision on the Issue): install-user --check now prints one HOOKS line naming the hooks mode in use and where it came from, and mhw check relays install-user's check output, so the line appears in its stdout too. The transcripts were recorded before the line existed, so it is taken out of the head side only (the base never carries it); every other line is still compared. test/install/install-user.test.js (14b) holds the line and the derivation."
   }
 ]
