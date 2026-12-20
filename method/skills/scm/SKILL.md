@@ -287,7 +287,7 @@ an inference, not a measurement. Codex and Kiro carry no rule for it (Kiro rende
 and a narrow-tier Claude Code install has none either, so there it asks. Where it is refused, report
 that and do not route around it. **What the entry costs:** it runs whatever file is at that relative
 path in the current directory, with no prompt, together with the two modules it imports
-(`src/lib/gh.js` and `src/lib/run.js`), so an edit to any of them in a working tree runs unreviewed.
+(two modules under `src/lib/`), so an edit to any of them in a working tree runs unreviewed.
 That is the runner trade-off the allow list already accepts for a repository script
 (ADR-0031 of the workstation repository).
 
