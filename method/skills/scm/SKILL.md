@@ -273,6 +273,24 @@ root that names nothing, a relative import that resolves to no file, a file it c
 label given, or a git failure each print `release-risk: high` with the reason. Paste its output into
 the verdict; a classification written without it is a finding.
 
+**An agent runs it, and on Claude Code it is pre-authorised (#727, the owner's option A).** The
+workstation allow list carries one entry for it, `wide runner node .github/scripts/release-risk.js` in
+`overlay/allow-list.conf`, rendered as `Bash(node .github/scripts/release-risk.js:*)` into the Claude
+Code user settings, in the wide tier only. The installer accepts no other `node` script and no option
+before the path; the arguments above follow the path, so they reach the script, not `node`. **Run it as
+its own Bash call, never chained with other commands.** On 2026-12-20, in a Claude Code cloud session in
+auto mode, the script alone ran, and a call that chained it with `;` after forge, `git fetch` and
+`git log` reads, and piped `git log` through `wc -l` and the script through `tail -8`, was refused. The
+forge, `git fetch` and `git log` elements matched allow rules there; `wc`, `tail` and `node` did not, so
+the script is the likeliest refused element, not the only candidate, and that it caused the refusal is
+an inference, not a measurement. Codex and Kiro carry no rule for it (Kiro renders the narrow tier only),
+and a narrow-tier Claude Code install has none either, so there it asks. Where it is refused, report
+that and do not route around it. **What the entry costs:** it runs whatever file is at that relative
+path in the current directory, with no prompt, together with the two modules it imports
+(two modules under `src/lib/`), so an edit to any of them in a working tree runs unreviewed.
+That is the runner trade-off the allow list already accepts for a repository script
+(ADR-0031 of the workstation repository).
+
 ```release-risk-rule
 {
   "rule": "release-risk",
