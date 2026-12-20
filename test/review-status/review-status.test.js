@@ -6,7 +6,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 import * as r from '../../.github/scripts/review-status.js';
+import { toolRunner } from '../../src/lib/gh.js';
+import { tempDir } from '../helpers/method-home.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const HEAD = 'a'.repeat(40);
@@ -42,7 +45,7 @@ function refuses(f, state, why) {
   assert.throws(f, (e) => e instanceof r.Refusal && e.state === state && why.test(e.message));
 }
 
-test('the harness-path predicate, table-driven, at any depth', () => {
+test('the consuming-repository class: the harness-path list, table-driven, at any depth', () => {
   assert.deepEqual([...r.HARNESS_DIRS].sort(), ['.agents', '.claude', '.codex', '.github', '.kiro']);
   assert.deepEqual([...r.HARNESS_FILES].sort(), ['AGENTS.md', 'CLAUDE.md']);
   /** @type {Array<[string, boolean]>} */
@@ -53,7 +56,32 @@ test('the harness-path predicate, table-driven, at any depth', () => {
     ['docs/adr/0001-x.md', false], ['global/a.sh', false], ['docs/CLAUDE.md.bak', false],
     ['x.claude/a', false], ['AGENTS.mdx', false], ['.claude', false], ['.github', false], ['', false],
   ];
-  for (const [p, harness] of table) assert.equal(r.harnessPaths([p]).length === 1, harness, p);
+  for (const [p, harness] of table) assert.equal(r.harnessPaths([p], 'consumer').length === 1, harness, p);
+});
+
+test('the method-repository class: every path except the exclusion list (#719, hold 2)', () => {
+  /** @type {Array<[string, boolean]>} */
+  const table = [
+    ['method/agents/quality-assurance.md', true], ['test/review-status/x.test.js', true], ['src/lib/gh.js', true],
+    ['global/deny-floor.conf', true], ['.claude-plugin/plugin.json', true], ['package.json', true],
+    ['".github/d\\303\\251.yml"', true], ['docs2/x.md', true], ['a/README.md', true], ['README.md.bak', true],
+    ['docs/adr/0045-x.md', false], ['powers/x/plugin.json', false], ['README.md', false], ['VERSION', false],
+    ['.bumpversion.toml', false], ['LICENSE', false], ['', false],
+  ];
+  for (const [p, harness] of table) assert.equal(r.harnessPaths([p], 'method').length === 1, harness, p);
+});
+
+test('an unclassified repository applies the union of both classes, the default included', () => {
+  /** @type {Array<[string, boolean]>} */
+  const table = [
+    ['docs/CLAUDE.md', true], ['docs/.github/x', true], ['method/x.md', true], ['.kiro/a', true],
+    ['docs/adr/x.md', false], ['powers/a', false], ['README.md', false], ['LICENSE', false],
+  ];
+  for (const [p, harness] of table) {
+    assert.equal(r.harnessPaths([p], 'unclassified').length === 1, harness, p);
+    assert.equal(r.harnessPaths([p]).length === 1, harness, p + ' (no class given)');
+    assert.equal(r.harnessPaths([p], 'bogus').length === 1, harness, p + ' (an unknown class)');
+  }
 });
 
 test('the quality-assurance status: APPROVE-AND-MERGE at this head, in the strict header, is success', () => {
@@ -92,7 +120,7 @@ test('newest trusted gate verdict wins; an untrusted or quoted one never counts'
 });
 
 test('the harness-engineer status: no harness path needs no lens', () => {
-  assert.match(r.lensDecision([], HEAD, ['src/x.js', 'docs/a.md'], history()), /no harness path changed/);
+  assert.match(r.lensDecision([], HEAD, ['src/x.js', 'docs/a.md'], history(), 'consumer'), /no harness path changed/);
 });
 
 test('the harness-engineer status: CLOSED at this head, OPEN, absent, malformed', () => {
@@ -117,15 +145,127 @@ test('the harness-engineer status: CLOSED at this head, OPEN, absent, malformed'
 test('carry-forward: a CLOSED lens at an earlier commit is success only when (a), (b) and (c) hold', () => {
   const paths = ['.github/workflows/x.yml'];
   const old = [lens({ commit: OLD })];
-  assert.match(r.lensDecision(old, HEAD, paths, history()), /^the lens is CLOSED at b{12} and carries forward$/);
-  refuses(() => r.lensDecision(old, HEAD, paths, history({ ancestor: 1 })), 'pending', /\(a\) its commit is not an ancestor/);
-  refuses(() => r.lensDecision(old, HEAD, paths, history({ ancestor: 128 })), 'pending', /\(a\) its commit cannot be read/);
-  refuses(() => r.lensDecision(old, HEAD, paths, history({ markerBase: 'f'.repeat(40) })), 'pending', /\(b\) the merge-base with rc\/next moved/);
+  const C = 'consumer';
+  assert.match(r.lensDecision(old, HEAD, paths, history(), C), /^the lens is CLOSED at b{12} and carries forward$/);
+  refuses(() => r.lensDecision(old, HEAD, paths, history({ ancestor: 1 }), C), 'pending', /\(a\) its commit is not an ancestor/);
+  refuses(() => r.lensDecision(old, HEAD, paths, history({ ancestor: 128 }), C), 'pending', /\(a\) its commit cannot be read/);
+  refuses(() => r.lensDecision(old, HEAD, paths, history({ markerBase: 'f'.repeat(40) }), C), 'pending', /\(b\) the merge-base with rc\/next moved/);
   for (const p of ['.github/workflows/tests.yml', 'AGENTS.md', 'method/.agents/x', '"docs/\\303.md"']) {
-    refuses(() => r.lensDecision(old, HEAD, paths, history({ delta: ['src/x.js', p] })), 'pending', /\(c\) the delta since its commit touches a harness path/);
+    refuses(() => r.lensDecision(old, HEAD, paths, history({ delta: ['src/x.js', p] }), C), 'pending', /\(c\) the delta since its commit touches a harness path/);
   }
-  refuses(() => r.lensDecision([lens({ commit: OLD, state: 'the lens is OPEN' })], HEAD, paths, history()), 'pending',
+  refuses(() => r.lensDecision([lens({ commit: OLD, state: 'the lens is OPEN' })], HEAD, paths, history(), C), 'pending',
     /does not name the current head/);
+});
+
+test('carry-forward (c) uses the repository\'s class; an unclassified repository carries nothing (#719)', () => {
+  const old = [lens({ commit: OLD })];
+  const paths = ['.github/workflows/x.yml'];
+  // A method/** or test/** delta carries in a consuming repository and not in a method repository.
+  for (const p of ['method/agents/quality-assurance.md', 'test/x.test.js', '.claude-plugin/plugin.json']) {
+    assert.match(r.lensDecision(old, HEAD, paths, history({ delta: [p] }), 'consumer'), /carries forward$/, p);
+    refuses(() => r.lensDecision(old, HEAD, paths, history({ delta: [p] }), 'method'), 'pending',
+      new RegExp('\\(c\\) the delta since its commit touches a harness path: ' + p.replace(/[.]/g, '\\.')));
+  }
+  assert.match(r.lensDecision(old, HEAD, paths, history({ delta: ['docs/a.md', 'README.md', 'VERSION'] }), 'method'), /carries forward$/);
+  for (const cls of ['unclassified', undefined]) {
+    refuses(() => r.lensDecision(old, HEAD, paths, history({ delta: ['docs/a.md'] }), cls), 'pending', /\(c\) the repository is unclassified/);
+  }
+  // At this head an unclassified repository still clears: carrying is what it cannot do.
+  assert.equal(r.lensDecision([lens()], HEAD, paths, history(), 'unclassified'), 'the lens is CLOSED at this head');
+});
+
+test('the first check uses the repository\'s class: method/** owes the lens in a method repository only (#719)', () => {
+  const paths = ['method/agents/quality-assurance.md', 'test/x.test.js'];
+  assert.match(r.lensDecision([], HEAD, paths, history(), 'consumer'), /^no harness path changed \(consumer class\)/);
+  refuses(() => r.lensDecision([], HEAD, paths, history(), 'method'), 'pending', /no harness-engineer lens marker/);
+  refuses(() => r.lensDecision([], HEAD, paths, history(), 'unclassified'), 'pending', /no harness-engineer lens marker/);
+  refuses(() => r.lensDecision([], HEAD, ['docs/CLAUDE.md'], history(), 'unclassified'), 'pending', /no harness-engineer lens marker/);
+  assert.match(r.lensDecision([], HEAD, ['docs/CLAUDE.md'], history(), 'method'), /^no harness path changed \(method class\)/);
+});
+
+/** Hold 2's lines in the brief, trimmed. */
+const holdLines = () => fs.readFileSync(path.join(ROOT, 'method', 'agents', 'quality-assurance.md'), 'utf8')
+  .replaceAll('\r\n', '\n').split('\n').map((l) => l.trim());
+
+test('the script\'s classes are pinned to the brief\'s hold 2 selectors (#719)', () => {
+  const lines = holdLines();
+  // The method class: every `grep -vE '…'` in the brief is the script's exclusion, character for character.
+  const excl = lines.flatMap((l) => [...l.matchAll(/grep -vE '([^']+)'/g)].map((m) => m[1]));
+  assert.ok(excl.length >= 2, 'the brief states the exclusion selector');
+  for (const e of excl) assert.equal(e, r.METHOD_EXCLUDED, 'the brief\'s exclusion selector and the script\'s');
+  // The detection paths: both `ls-tree` calls name exactly the script's markers, in order.
+  const calls = lines.filter((l) => /^git -C <repo> ls-tree --name-only \S+ -- /.test(l));
+  assert.equal(calls.length, 2, calls.join('\n'));
+  for (const c of calls) assert.deepEqual(c.split(' -- ')[1].split(' '), [...r.METHOD_MARKERS], c);
+  assert.ok(calls[0].includes(' origin/<base> ') && calls[1].includes(' <headRefOid> '), 'read at the base and at the head');
+  // The consuming class: the brief's harness-path selector names the script's files and a subset of its
+  // directories; the script adds only workspace/README.md's two, so it is never looser than the brief.
+  const sel = lines.find((l) => l.startsWith("| grep -E '(^|/)(\\.claude"));
+  assert.ok(sel, 'the consuming selector is in the brief');
+  const m = /^\| grep -E '\(\^\|\/\)\(([^)]+)\)\/\|\(\^\|\/\)\(([^)]+)\)\\\.md\$'$/.exec(sel);
+  assert.ok(m, sel);
+  const dirs = m[1].split('|').map((d) => d.replace(/^\\/, ''));
+  const files = m[2].split('|').map((f) => f + '.md');
+  assert.deepEqual(files.sort(), [...r.HARNESS_FILES].sort());
+  for (const d of dirs) assert.ok(r.HARNESS_DIRS.has(d), d + ' is in the script\'s consuming class');
+  assert.deepEqual([...r.HARNESS_DIRS].filter((d) => !dirs.includes(d)).sort(), ['.agents', '.kiro']);
+  // And the brief's own regexes agree with the predicate on a probe table.
+  const exclusion = new RegExp(excl[0]);
+  const consumer = new RegExp(sel.slice("| grep -E '".length, -1));
+  for (const p of ['method/a.md', 'docs/a.md', 'powers/x', 'README.md', 'a/README.md', 'VERSION', 'LICENSE', '.bumpversion.toml',
+    'AGENTS.md', 'x/CLAUDE.md', '.github/w.yml', 'a/.claude/s.json', '.codex/h.json', 'src/x.js', 'docs/CLAUDE.md']) {
+    assert.equal(r.harnessPaths([p], 'method').length === 1, !exclusion.test(p), 'method ' + p);
+    if (consumer.test(p)) assert.equal(r.harnessPaths([p], 'consumer').length, 1, 'consumer ' + p);
+  }
+});
+
+/** @param {string[]} args @param {string} cwd */
+function git(args, cwd) {
+  const env = { PATH: process.env.PATH || '', GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_AUTHOR_NAME: 't',
+    GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.invalid' };
+  const res = spawnSync('git', ['-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8', env });
+  assert.equal(res.status, 0, args.join(' ') + ': ' + res.stderr);
+  return res.stdout.trim();
+}
+
+test('classifyRepo reads hold 2\'s two root paths at the base and at the head, in real repositories', () => {
+  /** @param {string[]} baseFiles @param {string[]} headFiles */
+  const repo = (baseFiles, headFiles) => {
+    const dir = tempDir('rs719');
+    git(['init', '-q', '-b', 'rc/next'], dir);
+    const put = (/** @type {string[]} */ files, /** @type {string} */ msg) => {
+      for (const f of files) {
+        fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+        fs.writeFileSync(path.join(dir, f), msg + '\n');
+      }
+      git(['add', '-A'], dir);
+      git(['commit', '-q', '--allow-empty', '-m', msg], dir);
+      return git(['rev-parse', 'HEAD'], dir);
+    };
+    const base = put(['README.md', ...baseFiles], 'base');
+    git(['update-ref', 'refs/remotes/origin/rc/next', base], dir);
+    git(['checkout', '-q', '-b', 'slice'], dir);
+    for (const f of baseFiles) if (!headFiles.includes(f)) git(['rm', '-q', f], dir);
+    const head = put(['src/x.js', ...headFiles], 'head');
+    return { exec: toolRunner(dir, process.env, process.platform), head };
+  };
+  const QA = 'method/agents/quality-assurance.md';
+  const PJ = '.claude-plugin/plugin.json';
+  /** @type {Array<[string[], string[], string]>} */
+  const table = [
+    [[QA], [QA], 'method'], [[PJ], [PJ], 'method'], [[QA], [], 'method'], [[], [PJ], 'method'],
+    [[], [], 'consumer'], [['x/' + QA, 'apps/' + PJ], ['x/' + QA, 'apps/' + PJ], 'consumer'],
+  ];
+  for (const [b, h, want] of table) {
+    const { exec, head } = repo(b, h);
+    assert.equal(r.classifyRepo(exec, 'rc/next', head), want, JSON.stringify([b, h]));
+  }
+  const { exec, head } = repo([], []);
+  assert.equal(r.classifyRepo(exec, 'nosuchbase', head), 'unclassified', 'an unreadable base');
+  assert.equal(r.classifyRepo(exec, 'rc/next', 'c'.repeat(40)), 'unclassified', 'an unreadable head');
+  /** @type {import('../../src/lib/gh.js').ToolRunner} */
+  const missing = () => ({ code: 2, stdout: '', stderr: '', error: new Error('git was not found') });
+  assert.equal(r.classifyRepo(missing, 'rc/next', head), 'unclassified', 'no git');
 });
 
 test('the merge-base sets are compared as sets: git\'s order never decides limb (b)', () => {
@@ -157,8 +297,10 @@ test('the route status: slices into rc/next from their own branch, main only fro
 
 test('evaluate: three statuses on a slice, two on the release candidate (no lens there, as before)', () => {
   const slice = { headRefOid: HEAD, baseRefName: 'rc/next', headRefName: 'loop/1', isCrossRepository: false, comments: [gate()] };
-  const s = r.evaluate({ pr: slice, paths: () => ['src/x.js'], history: history() });
+  const s = r.evaluate({ pr: slice, paths: () => ['src/x.js'], history: history(), repoClass: () => 'consumer' });
   assert.deepEqual(s.map((x) => [x.context, x.state]), [['review/route', 'success'], ['review/quality-assurance', 'success'], ['review/harness-engineer', 'success']]);
+  const u = r.evaluate({ pr: slice, paths: () => ['src/x.js'], history: history() });
+  assert.equal(u[2].state, 'pending', 'no class given is unclassified: the union, so src/x.js owes the lens');
   let read = false;
   const rc = r.evaluate({ pr: { ...slice, baseRefName: 'main', headRefName: 'rc/next' }, paths: () => { read = true; return []; }, history: history() });
   assert.deepEqual(rc.map((x) => x.context), ['review/route', 'review/quality-assurance']);
@@ -171,7 +313,8 @@ test('evaluate: three statuses on a slice, two on the release candidate (no lens
 
 /**
  * A synthetic gh and git for main(): calls are recorded; the PR view and the fetched head are set here.
- * @param {{ pr?: Record<string, any>, fetched?: string, changed?: string[] }} [o]
+ * @param {{ pr?: Record<string, any>, fetched?: string, changed?: string[], lsTree?: number | string }} [o]
+ *   lsTree: what `git ls-tree` prints (a string, exit 0) or its exit code; consumer (prints nothing) by default
  */
 function fakeExec(o = {}) {
   /** @type {string[][]} */
@@ -187,6 +330,10 @@ function fakeExec(o = {}) {
     if (tool === 'git' && args[0] === 'rev-parse') return ok((o.fetched ?? pr.headRefOid) + '\n');
     if (tool === 'git' && args[0] === 'diff') return ok((o.changed ?? ['src/x.js']).map((p) => p + '\0').join(''));
     if (tool === 'git' && args[0] === 'merge-base') return args[1] === '--is-ancestor' ? { code: 0, stdout: '', stderr: '' } : ok(BASE_SHA + '\n');
+    if (tool === 'git' && args[0] === 'ls-tree') {
+      const t = o.lsTree ?? '';
+      return typeof t === 'number' ? { code: t, stdout: '', stderr: '' } : ok(t);
+    }
     if (tool === 'git' && args[0] === 'remote') return ok('https://github.com/o/r.git\n');
     return { code: 1, stdout: '', stderr: '' };
   };
@@ -248,6 +395,25 @@ test('a head that moved while it was read gets no status; the next event judges 
   const res = runEvent({ pull_request: { number: 7 } }, fake);
   assert.equal(res.code, 1);
   assert.deepEqual(posts(fake.calls), []);
+});
+
+test('main classifies the repository from the base and the head it fetched, and never checks one out (#719)', () => {
+  const method = fakeExec({ changed: ['method/agents/x.md'], lsTree: 'method/agents/quality-assurance.md\n' });
+  assert.equal(runEvent({ pull_request: { number: 7 } }, method).code, 1, 'method/** owes the lens in a method repository');
+  assert.equal(field(posts(method.calls)[2], 'state'), 'pending');
+  const ls = method.calls.filter((c) => c[1] === 'ls-tree');
+  assert.deepEqual(ls.map((c) => c[3]), ['origin/rc/next', HEAD], 'read at the base and at the head');
+  for (const c of ls) assert.deepEqual(c.slice(4), ['--', ...r.METHOD_MARKERS]);
+  const fetchAt = method.calls.findIndex((c) => c[1] === 'fetch');
+  assert.ok(method.calls.findIndex((c) => c[1] === 'ls-tree') > fetchAt, 'classified after the fetch');
+  assert.ok(!method.calls.some((c) => ['checkout', 'switch', 'worktree', 'restore'].includes(c[1])));
+  const consumer = fakeExec({ changed: ['method/agents/x.md'] });
+  assert.equal(runEvent({ pull_request: { number: 7 } }, consumer).code, 0, 'the same path owes nothing in a consuming repository');
+  const unreadable = fakeExec({ changed: ['method/agents/x.md'], lsTree: 128 });
+  assert.equal(runEvent({ pull_request: { number: 7 } }, unreadable).code, 1, 'unclassified: the union');
+  const rc = fakeExec({ pr: { headRefOid: HEAD, headRefName: 'rc/next', baseRefName: 'main', isCrossRepository: false, state: 'OPEN', comments: [gate()] } });
+  runEvent({ pull_request: { number: 7 } }, rc);
+  assert.ok(!rc.calls.some((c) => c[1] === 'ls-tree'), 'the release candidate is not lens-gated, so it is not classified');
 });
 
 test('the dry run judges from a checkout and posts nothing', () => {
