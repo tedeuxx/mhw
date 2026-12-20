@@ -507,7 +507,7 @@ allow list.*
 
 *Amended 2026-12-20 ([#724](https://github.com/tedeuxx/mhw/issues/724)):* the same two vendor
 addresses are also exempt in the command text the `PreToolUse(Bash)` check scans, such as a
-~~`git commit -m` argument,~~ a `git tag -a -m` argument, a heredoc or a `bash -lc` string. Only the address itself is exempt, and only
+~~`git commit -m` argument,~~ a heredoc or a `bash -lc` string. Only the address itself is exempt, and only
 on a line that starts with `Co-Authored-By:` (the key in any case) and carries a non-blank name, then
 exactly one of the two addresses inside `<…>`, followed by optional spaces or tabs and then a quote, a
 `)` or the end of the line. The name and everything else on the line and in the command are still
@@ -528,7 +528,7 @@ scan, so the #724 exemption applies there no more; it still applies to a message
 beside an outbound act, such as `git tag -a -m … && git push`. A commit alone has no outbound act and
 is not scanned until its push. The residuals are the verbs `rebase`, `pull`, `stash`, `tag` and
 `notes`, a git alias (`git ci`, or `git -c alias.p=push p`), a variable as the program word, a wrapper,
-function or script that names neither act in the command text, and a push from the owner's own
+function or script that commits and pushes without naming both in the command text, and a push from the owner's own
 terminal. It over-refuses on the safe side: a commit message that quotes a literal `git push`, a
 `merge`, `cherry-pick` or `revert` that creates no commit, and a text search for `git commit` beside a
 push each cost one extra call, or a message moved to `git commit -F <file>`. *Written and tested* by
