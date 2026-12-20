@@ -327,8 +327,9 @@ test('evaluate: three statuses on a slice, two on the release candidate (no lens
 
 /**
  * A synthetic gh and git for main(): calls are recorded; the PR view and the fetched head are set here.
- * @param {{ pr?: Record<string, any>, fetched?: string, changed?: string[], lsTree?: number | string }} [o]
+ * @param {{ pr?: Record<string, any>, fetched?: string, changed?: string[], lsTree?: number | string, pulls?: unknown[] }} [o]
  *   lsTree: what `git ls-tree` prints (a string, exit 0) or its exit code; consumer (prints nothing) by default
+ *   pulls: what `gh api repos/o/r/commits/<sha>/pulls` returns (a workflow_run with no pull_requests[])
  */
 function fakeExec(o = {}) {
   /** @type {string[][]} */
@@ -339,6 +340,7 @@ function fakeExec(o = {}) {
     calls.push([tool, ...args]);
     const ok = (/** @type {string} */ stdout) => ({ code: 0, stdout, stderr: '' });
     if (tool === 'gh' && args[0] === 'pr') return ok(JSON.stringify(pr));
+    if (tool === 'gh' && args[0] === 'api' && /^repos\/o\/r\/commits\/[0-9a-f]{40}\/pulls$/.test(args[1])) return ok(JSON.stringify(o.pulls ?? []));
     if (tool === 'gh' && args[0] === 'api') return ok('{}');
     if (tool === 'git' && args[0] === 'fetch') return ok('');
     if (tool === 'git' && args[0] === 'rev-parse') return ok((o.fetched ?? pr.headRefOid) + '\n');
@@ -369,7 +371,7 @@ const field = (call, key) => {
   return at < 0 ? undefined : call[at].slice(key.length + 1);
 };
 
-test('a pull_request_target event posts each status on the head the forge reports, not the event commit', () => {
+test('a pull_request payload (a dry run\'s shape; no trigger delivers it since #720) posts each status on the head the forge reports, not the event commit', () => {
   const fake = fakeExec();
   const res = runEvent({ pull_request: { number: 7, head: { sha: OLD } } }, fake);
   assert.equal(res.code, 0, res.lines.join('\n'));
@@ -444,20 +446,141 @@ test('the dry run judges from a checkout and posts nothing', () => {
   assert.throws(() => r.main({ argv: ['--pr', '0'], cwd: ROOT, exec: fake.exec, env: {} }), /--pr needs/);
 });
 
-test('the workflow runs the base or default branch copy of the evaluator, never the pull request\'s', () => {
+/**
+ * A completed `tests` run for a pull request, as the workflow_run payload carries it (Issue #720).
+ * @param {{ sha?: string, prs?: unknown[], event?: string }} [o]
+ */
+function wrEvent(o = {}) {
+  const same = { id: 1, url: 'https://api.example.invalid/repos/o/r', name: 'r' };
+  return { workflow_run: { name: 'tests', event: o.event ?? 'pull_request', conclusion: 'success', head_sha: o.sha ?? HEAD,
+    pull_requests: o.prs ?? [{ number: 7, head: { ref: 'loop/1', sha: o.sha ?? HEAD, repo: same }, base: { ref: 'rc/next', sha: BASE_SHA, repo: same } }] } };
+}
+/** @param {string} sha @param {string} repo */
+const commitPull = (sha, repo, number = 7, state = 'open') => ({ number, state, head: { sha, repo: { full_name: repo } }, base: { repo: { full_name: 'o/r' } } });
+
+test('a workflow_run of tests posts the three statuses on the pull request head it names (#720)', () => {
+  const fake = fakeExec();
+  const res = runEvent(wrEvent(), fake);
+  assert.equal(res.code, 0, res.lines.join('\n'));
+  const p = posts(fake.calls).filter((c) => c[2] === '--method');
+  assert.deepEqual(p.map((c) => field(c, 'context')), ['review/route', 'review/quality-assurance', 'review/harness-engineer']);
+  for (const c of p) assert.equal(c[4], 'repos/o/r/statuses/' + HEAD);
+  assert.deepEqual(fake.calls.find((c) => c[1] === 'pr')?.slice(0, 4), ['gh', 'pr', 'view', '7']);
+  assert.ok(!fake.calls.some((c) => c[1] === 'api' && String(c[2]).includes('/commits/')), 'pull_requests[] was enough');
+  // An empty pull_requests[] falls back to the commit's pull requests.
+  const fallback = fakeExec({ pulls: [commitPull(HEAD, 'o/r')] });
+  assert.equal(runEvent(wrEvent({ prs: [] }), fallback).code, 0);
+  assert.ok(fallback.calls.some((c) => c[1] === 'api' && c[2] === 'repos/o/r/commits/' + HEAD + '/pulls'));
+  assert.equal(posts(fallback.calls).filter((c) => c[2] === '--method').length, 3);
+});
+
+test('a workflow_run whose head_sha is no longer the pull request head posts nothing (#720)', () => {
+  const fake = fakeExec();
+  const res = runEvent(wrEvent({ sha: OLD }), fake);
+  assert.equal(res.code, 0);
+  assert.deepEqual(posts(fake.calls), [], res.lines.join('\n'));
+  assert.match(res.lines.join('\n'), /moved past/);
+  assert.ok(!fake.calls.some((c) => c[1] === 'fetch'), 'nothing is fetched for a stale run');
+});
+
+test('a workflow_run with no pull request posts nothing (#720)', () => {
+  const none = fakeExec();
+  const res = runEvent(wrEvent({ prs: [] }), none);
+  assert.equal(res.code, 0);
+  assert.deepEqual(posts(none.calls).filter((c) => c[2] === '--method'), []);
+  assert.ok(!none.calls.some((c) => c[1] === 'pr'), 'no pull request is viewed');
+  const closed = fakeExec({ pulls: [commitPull(HEAD, 'o/r', 7, 'closed')] });
+  runEvent(wrEvent({ prs: [] }), closed);
+  assert.ok(!closed.calls.some((c) => c[1] === 'pr'));
+  const push = fakeExec();
+  runEvent(wrEvent({ event: 'push' }), push);
+  assert.deepEqual(push.calls, [], 'a tests run not started by a pull request reads nothing');
+  const bad = fakeExec();
+  runEvent(wrEvent({ sha: 'not-a-sha' }), bad);
+  assert.deepEqual(bad.calls, []);
+});
+
+test('a workflow_run for a pull request from another repository posts nothing (#720)', () => {
+  const fork = { id: 2, url: 'https://api.example.invalid/repos/x/r', name: 'r' };
+  const same = { id: 1, url: 'https://api.example.invalid/repos/o/r', name: 'r' };
+  // Listed in pull_requests[] with a foreign head repository: ignored; the commit lookup finds only the fork's.
+  const listed = fakeExec({ pulls: [commitPull(HEAD, 'x/r')] });
+  runEvent(wrEvent({ prs: [{ number: 7, head: { sha: HEAD, repo: fork }, base: { repo: same } }] }), listed);
+  assert.deepEqual(posts(listed.calls).filter((c) => c[2] === '--method'), []);
+  assert.ok(!listed.calls.some((c) => c[1] === 'pr'));
+  // The forge says the pull request is cross-repository although the payload did not: nothing either.
+  const view = fakeExec({ pr: { headRefOid: HEAD, headRefName: 'loop/1', baseRefName: 'rc/next', isCrossRepository: true, state: 'OPEN', comments: [gate()] } });
+  const res = runEvent(wrEvent(), view);
+  assert.equal(res.code, 0);
+  assert.deepEqual(posts(view.calls), []);
+  assert.match(res.lines.join('\n'), /another repository/);
+});
+
+test('the workflow runs the default branch copy of the evaluator, never the pull request\'s (#720)', () => {
   // The Windows runners check out with core.autocrlf=true, so the file may carry CRLF; read it as LF.
   const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'review-status.yml'), 'utf8').replaceAll('\r\n', '\n');
   const live = wf.split('\n').filter((l) => !l.trimStart().startsWith('#')).join('\n');
-  assert.match(live, /^on:\n {2}pull_request_target:\n {4}branches: \[main, rc\/next\]\n/m);
+  assert.match(live, /^on:\n {2}workflow_run:\n {4}workflows: \[tests, pr-edited\]\n {4}types: \[completed\]\n/m);
   assert.match(live, /^ {2}issue_comment:\n {4}types: \[created, edited, deleted\]$/m);
-  assert.ok(!/^ {2}pull_request:/m.test(live), 'a pull_request trigger would run the PR\'s own copy');
-  assert.ok(!/\bref:/.test(live), 'the checkout never names the PR head');
-  assert.ok(!live.includes('github.event.pull_request.head'), 'nothing from the PR head is used');
+  const triggers = [...live.split('\npermissions:')[0].matchAll(/^ {2}([a-z_]+):/gm)].map((m) => m[1]);
+  assert.deepEqual(triggers, ['workflow_run', 'issue_comment'], 'no pull_request or pull_request_target trigger');
+  assert.ok(!wf.includes('pull_request_target:'), 'pull_request_target never started (#720)');
+  // The tests workflow this one follows is named exactly so.
+  const tests = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'tests.yml'), 'utf8').replaceAll('\r\n', '\n');
+  assert.match(tests, /^name: tests$/m);
+  // Nothing from the pull request head is checked out or run.
+  assert.ok(!/\bref:/.test(live), 'the checkout never names a ref, so it is the default branch');
+  assert.ok(!/github\.event\.(pull_request\.head|workflow_run\.head_(branch|repository|commit))/.test(live), 'nothing from the PR head is used');
+  assert.deepEqual(live.split('\n').filter((l) => l.includes('head_sha')).map((l) => l.trim().split(':')[0]), ['group'],
+    'the head_sha only names the concurrency group, and never reaches a step');
+  assert.equal((live.match(/- uses: actions\/checkout@/g) || []).length, 1, 'one checkout');
   assert.match(live, /^permissions: \{\}$/m);
   assert.match(live, / {6}statuses: write\n/);
-  assert.ok(!/contents: write|pull-requests: write|id-token/.test(live));
+  assert.ok(!/contents: write|pull-requests: write|id-token|actions: write/.test(live));
+  assert.match(live, /if: \(github\.event_name == 'workflow_run' && github\.event\.workflow_run\.event == 'pull_request'\) \|\| github\.event\.issue\.pull_request$/m);
   assert.match(live, /run: node \.github\/scripts\/review-status\.js$/m);
   for (const u of live.match(/- uses: \S+/g) || []) assert.match(u, /@[0-9a-f]{40}$/, u);
+  // The script fetches the head as objects into a review ref and never checks one out.
+  const src = fs.readFileSync(path.join(ROOT, '.github', 'scripts', 'review-status.js'), 'utf8');
+  assert.ok(!/'(checkout|switch|worktree|restore)'/.test(src), 'the evaluator runs no git checkout');
+});
+
+test('a retarget re-judges the route: a pr-edited workflow_run of a slice now based on main posts route failure (#720, QA B1)', () => {
+  // The slice earned review/route success against rc/next; the edit moved its base to main and kept the head.
+  const same = { id: 1, url: 'https://api.example.invalid/repos/o/r', name: 'r' };
+  const event = wrEvent({ prs: [{ number: 7, head: { ref: 'loop/1', sha: HEAD, repo: same }, base: { ref: 'main', sha: BASE_SHA, repo: same } }] });
+  event.workflow_run.name = 'pr-edited';
+  const fake = fakeExec({ pr: { headRefOid: HEAD, headRefName: 'loop/1', baseRefName: 'main', isCrossRepository: false, state: 'OPEN', comments: [gate()] } });
+  const res = runEvent(event, fake);
+  assert.equal(res.code, 1, 'a failure status exits 1: ' + res.lines.join('\n'));
+  const p = posts(fake.calls).filter((c) => c[2] === '--method');
+  const route = p.find((c) => field(c, 'context') === 'review/route');
+  assert.ok(route, res.lines.join('\n'));
+  assert.equal(route[4], 'repos/o/r/statuses/' + HEAD);
+  assert.equal(field(route, 'state'), 'failure');
+  // resolveRun reads only the run's event and head, never which workflow ran: an edit run resolves as a tests run does.
+  assert.deepEqual(r.resolveRun(() => { throw new Error('no API call needed'); }, 'o/r', event.workflow_run), { numbers: ['7'], why: '' });
+});
+
+test('pr-edited.yml is a bare trigger: only pull_request edited, no permission, no checkout, no action, no secret (#720)', () => {
+  const read = (/** @type {string} */ f) => fs.readFileSync(path.join(ROOT, '.github', 'workflows', f), 'utf8').replaceAll('\r\n', '\n');
+  const wf = read('pr-edited.yml');
+  const live = wf.split('\n').filter((l) => !l.trimStart().startsWith('#')).join('\n');
+  assert.match(live, /^on:\n {2}pull_request:\n {4}branches: \[main, rc\/next\]\n {4}types: \[edited\]\n\n/m);
+  const triggers = [...live.split('\npermissions:')[0].matchAll(/^ {2}([a-z_]+):/gm)].map((m) => m[1]);
+  assert.deepEqual(triggers, ['pull_request'], 'one trigger');
+  assert.match(live, /^permissions: \{\}$/m);
+  // Every permissions key, top level and job, is the empty map.
+  assert.deepEqual([...live.matchAll(/^\s*permissions:(.*)$/gm)].map((m) => m[1].trim()), ['{}', '{}']);
+  assert.ok(!/\buses:|checkout|secrets\.|github\.token|GITHUB_TOKEN|\benv:|\$\{\{/.test(live), 'no action, checkout, secret, token, env or expression');
+  assert.deepEqual([...live.matchAll(/^\s*(?:- )?run: (.*)$/gm)].map((m) => m[1]), ["'true'"], 'one step, and it only finishes');
+  assert.match(live, /^ {4}timeout-minutes: 1$/m);
+  // review-status follows both workflows by their exact name: fields.
+  const name = (/** @type {string} */ text) => /^name: (\S+)$/m.exec(text)?.[1];
+  const rs = read('review-status.yml');
+  const list = /^ {4}workflows: \[([^\]]*)\]$/m.exec(rs)?.[1].split(', ');
+  assert.deepEqual(list, [name(read('tests.yml')), name(wf)]);
+  assert.deepEqual(list, ['tests', 'pr-edited']);
 });
 
 test('the merge-authority literals the status accepts are the contract\'s', () => {
