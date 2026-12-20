@@ -209,8 +209,10 @@ succeed. So the three statuses came only from comments, ran `main`'s copy, and a
 head with none until someone commented.
 
 **The cause is a hypothesis:** a repository or account Actions setting that applies to
-`pull_request_target` only. It is not read: from a cloud session the repository's Actions policy
-endpoint returns 403, and GitHub shows no startup-failure reason. Measurements on
+`pull_request_target` only. It is not read: from a cloud session the egress proxy refuses the
+Actions policy path ("Access to this GitHub Actions path is not permitted through this proxy"), not
+GitHub, so the owner can read the policy from his own machine to test the hypothesis; and GitHub shows
+no startup-failure reason. Measurements on
 [#720](https://github.com/tedeuxx/mhw/issues/720).
 
 **Decision** (the owner, 2026-12-20, option B, «Trocar o trigger», "switch the trigger";
