@@ -177,12 +177,12 @@ function load(text, where) {
 }
 
 /**
- * Optional keys (#133, #134): a copy installed before the evidence, discharge or owner-check rule still
- * parses; a present key must be well formed.
+ * Optional keys (#133, #134, #737): a copy installed before the evidence, discharge, owner-check or
+ * owner-merge rule still parses; a present key must be well formed.
  * @param {Contract} c @param {string} where
  */
 function checkOptional(c, where) {
-  for (const key of ['owner-evidence', 'hold-discharge', 'owner-check']) {
+  for (const key of ['owner-evidence', 'hold-discharge', 'owner-check', 'owner-merge']) {
     if (Object.hasOwn(c, key) && (typeof c[key] !== 'string' || !pyStrip(c[key]))) {
       throw new ContractError(where + ': ' + key + ' must be a non-empty string');
     }
@@ -232,15 +232,21 @@ export function parseContract(text, where = 'the contract') {
 
 /**
  * One model's projection line. #133 (contract v2): a hold is discharged by the owner's cited comment, then
- * the named actor merges; a contract without hold-discharge (v1) renders the v1 wording unchanged.
+ * the named actor merges; a contract without hold-discharge (v1) renders the v1 wording unchanged. #737
+ * (contract v5): with owner-merge, the owner's own merge discharges it too while the newest verdict at that
+ * head is the on-hold literal; a
+ * contract without owner-merge (v2 to v4) renders its wording unchanged.
  * @param {string} name @param {any} m @param {Contract} c
  */
 function modelLine(name, m, c) {
   const holdList = pyList(m.holds, name);
   const holds = holdList.map((h, i) => '(' + (i + 1) + ') ' + pyStr(c.holds[/** @type {string} */ (h)])).join('; ');
   const discharge = c['hold-discharge'];
+  const ownerMerge = discharge && c['owner-merge']
+    ? '; or the owner merges it himself while the newest verdict at that head is `' + pyStr(m['on-hold']) + '`'
+    : '';
   const held = discharge
-    ? '`' + pyStr(m['on-hold']) + '` until ' + pyStr(discharge) + ', then `' + pyStr(m['hold-executor']) + '` merges'
+    ? '`' + pyStr(m['on-hold']) + '` until ' + pyStr(discharge) + ', then `' + pyStr(m['hold-executor']) + '` merges' + ownerMerge
     : '`' + pyStr(m['on-hold']) + '`, the ' + pyStr(m['hold-executor']) + ' merges';
   let line = '- `' + name + '`: `' + pyStr(m.executor) + '` merges what it clears; safe class -> `' + pyStr(m.safe)
     + '`; boundary class -> `' + pyStr(m.boundary) + '`; ' + holdList.length + ' holds -> ' + held + ': ' + holds
@@ -248,13 +254,15 @@ function modelLine(name, m, c) {
     + pyStr(m.changes) + '`.';
   if (Object.hasOwn(m, 'promotion-executor')) {
     line += discharge
-      ? ' The promotion is held the same way, then `' + pyStr(m['promotion-executor']) + '` merges it.'
+      ? ' The promotion is held the same way, then `' + pyStr(m['promotion-executor']) + '` merges it'
+        + (ownerMerge ? ', or the owner merges it himself.' : '.')
       : ' The promotion is the ' + pyStr(m['promotion-executor']) + "'s.";
   }
   const variant = m['with-integration-branch'];
   if (isDict(variant) && Object.keys(variant).length) {
     const vheld = discharge
       ? '`' + pyStr(m['on-hold']) + '`, discharged the same way, then `' + pyStr(variant['promotion-executor']) + '` merges'
+        + (ownerMerge ? ', or the owner merges it himself' : '')
       : '`' + pyStr(m['on-hold']) + '`, the ' + pyStr(variant['promotion-executor']) + ' merges';
     line += ' With a declared integration branch, slices merge into it under this rule, and '
       + (variant.holds.length > 1 ? 'these holds are added' : 'this hold is added') + ': '
@@ -273,6 +281,7 @@ export function projection(c, skill = SKILL) {
   for (const name of Object.keys(c.models)) out.push(modelLine(name, c.models[name], c));
   if (c['owner-evidence']) out.push('- Owner-dependent criteria: ' + pyStr(c['owner-evidence']) + '.');
   if (c['owner-check']) out.push('- Owner check: ' + pyStr(c['owner-check']) + '.');
+  if (c['owner-merge']) out.push('- Owner merge: ' + pyStr(c['owner-merge']) + '.');
   const retired = c['retired-verdicts'];
   if (Array.isArray(retired) && retired.length) {
     out.push('- Retired verdicts, refused by every reader: ' + retired.map((v) => '`' + v + '`').join(', ') + '.');

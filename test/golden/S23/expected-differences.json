@@ -266,9 +266,9 @@
       "*"
     ],
     "base": "(?<=contract \\(?)v3(?=\\))",
-    "head": "(?<=contract \\(?)v4(?=\\))",
+    "head": "(?<=contract \\(?)v5(?=\\))",
     "replace": "v<the contract version>",
-    "why": "#698 (PRD revision 5, decisions 3 and 6): the contract's release-candidate hold now applies only to a high-risk release candidate under the risk rule in scm, which changes a hold, so the contract's version moves from 3 to 4 and every PROJECT line that prints it (OK (contract v4), the installed contract (v4)) differs from the recorded base by that digit only."
+    "why": "#698 (PRD revision 5, decisions 3 and 6): the contract's release-candidate hold now applies only to a high-risk release candidate under the risk rule in scm, which changes a hold, so the contract's version moves from 3 to 4 and every PROJECT line that prints it (OK (contract v4), the installed contract (v4)) differs from the recorded base by that digit only. #737 adds the owner-merge executor, which moves the version from 4 to 5 the same way."
   },
   {
     "case": [

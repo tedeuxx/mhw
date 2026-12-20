@@ -216,11 +216,71 @@ test('a floor file renamed out of its directory is high: the documented read tur
 test('the contract holds only a high-risk release candidate, in scm and in every projection', () => {
   const scm = text('method/skills/scm/SKILL.md');
   const contract = JSON.parse(/** @type {RegExpExecArray} */ (/^```merge-authority-contract\n([\s\S]*?)\n```$/m.exec(scm))[1]);
-  assert.equal(contract.version, 4);
+  assert.equal(contract.version, 5);
   assert.ok(contract.holds['release-candidate'].startsWith('a high-risk release candidate under the risk rule in `scm`'));
   for (const rel of ['method/skills/workflow/SKILL.md', 'method/skills/definition-of-done/SKILL.md', 'method/agents/quality-assurance.md']) {
     assert.ok(text(rel).includes('this hold is added: a high-risk release candidate under the risk rule in `scm`'), rel);
   }
+});
+
+test("the owner's own merge after a verdict discharges a hold, in every surface (#737)", () => {
+  const relay = "a dispatch, a relayed instruction or the orchestrator's prose is never that evidence";
+  const scm = flat(text('method/skills/scm/SKILL.md'));
+  for (const clause of ["#### The owner's own merge discharges a hold too (#737, owner decision 2026-12-20)",
+    'https://github.com/tedeuxx/mhw/issues/737#issuecomment-7889334071', '*«QA antes + fallback»*',
+    '**`quality-assurance` verdicts first.**',
+    '**If he merges it himself while the newest `quality-assurance` verdict at the merged head is `APPROVE-PENDING-HUMAN`, the hold is discharged by the merge.**',
+    '**If he merges with no such verdict at the merged head (the fallback): none, `REQUEST-CHANGES`, or a malformed one,** the merge discharges nothing',
+    '**When the owner merged a held pull request himself (#737)**, there is no clearance to cite.',
+    '**the URL of the newest `quality-assurance` verdict at the merged head, when it is `APPROVE-PENDING-HUMAN`**',
+    '**otherwise the URL of the post-merge record**',
+    'read it from the newest `APPROVE-PENDING-HUMAN` verdict at the merged head instead, or, in the fallback, from the post-merge record.',
+    'Nobody asks him for a go comment, and the gate posts no re-verdict for that merge.',
+    '`<!-- post-merge-record: quality-assurance -->`', 'It carries no verdict literal, so no reader takes it for a verdict',
+    '**A finding in it goes to the failure path**', '**`merged_by` does not attribute.**',
+    '**A dispatch, a relayed instruction or the orchestrator\'s prose is still never owner evidence.**',
+    '**Or his own merge** (#737)', '5. `delivery-ci` succeeded on the merged head, whoever merged',
+    '**Whoever merged (#737): `delivery-ci` succeeded on the merged head.**',
+    '`owner-merge`.)* **`retired-verdicts`**']) {
+    assert.ok(scm.includes(clause), 'scm: ' + clause);
+  }
+  const contract = JSON.parse(/** @type {RegExpExecArray} */ (/^```merge-authority-contract\n([\s\S]*?)\n```$/m.exec(text('method/skills/scm/SKILL.md')))[1]);
+  assert.ok(contract['owner-evidence'].includes(relay), 'the relay clause stays verbatim');
+  /** @type {Record<string, string[]>} */
+  const surfaces = {
+    'workspace/README.md': ['**or his own merge of it** while the gate\'s newest verdict at its head is `APPROVE-PENDING-HUMAN`',
+      'If he merges with no such verdict at the merged head (none, `REQUEST-CHANGES` or a malformed one), the merge discharges nothing', '**`merged_by` does not attribute**',
+      '`delivery-ci` succeeded on the merged head, whoever merged', '`<!-- post-merge-record: quality-assurance -->`'],
+    // Condensed to fit the carriers test's 30,000-byte bound with CRLF (Windows checkout); scm carries the detail.
+    'AGENTS.md': ['or he merges it himself while the newest verdict is `APPROVE-PENDING-HUMAN` (#737; the fallback is in `scm`).',
+      'and `delivery-ci` green on the merged head);'],
+    'method/agents/quality-assurance.md': ['**The post-merge record, when the owner merged with no `APPROVE-PENDING-HUMAN` as your newest verdict at the merged head (#737)**: no verdict of yours at that head, a `REQUEST-CHANGES`, or a malformed one. That merge discharged nothing.',
+      '**If he merges it himself while this verdict is your newest at that head, his merge discharges the hold: post no re-verdict and ask for no comment**',
+      'Carry the `closes:` line on this verdict too: the Issue close after his merge reads it.',
+      '**A hold\'s discharge also passes on the owner\'s own merge**'],
+    'method/skills/workflow/SKILL.md': ['**Or the owner merges it himself while the gate\'s newest verdict at that head is `APPROVE-PENDING-HUMAN`** (#737',
+      '**Never unless the newest verdict at that head is `APPROVE-PENDING-HUMAN`** (#737)', '**`merged_by` does not tell his merge from an agent\'s**'],
+    'method/skills/definition-of-done/SKILL.md': ['Or he merges it himself while the gate\'s newest verdict at that head is `APPROVE-PENDING-HUMAN`: his merge is his go, with no comment and no re-verdict',
+      '| **`delivery-ci` on the merged head** | **required after every merge, whoever merged** (#737)'],
+    'method/commands/autonomy.md': ['or his own merge while that verdict is the newest at the head, which is his go with no comment and no re-verdict (#737'],
+    'README.md': ['his own merge while the gate\'s newest verdict at its head is `APPROVE-PENDING-HUMAN`, with no comment and no re-verdict'],
+  };
+  for (const [rel, clauses] of Object.entries(surfaces)) {
+    const t = flat(text(rel));
+    for (const clause of clauses) assert.ok(t.includes(clause), rel + ': ' + clause);
+  }
+  // With LF; a CRLF checkout adds one byte per line, and test/delivery/carriers.test.js bounds that at 30,000.
+  const agents = text('AGENTS.md');
+  assert.ok(Buffer.byteLength(agents, 'utf8') + agents.split('\n').length - 1 <= 30000, 'AGENTS.md fits the carriers bound even with CRLF');
+  for (const [rel, heading] of [['docs/adr/0032-this-repository-is-the-single-source-of-the-working-method.md',
+    "## Amendment 2026-12-20: the owner's own merge discharges a hold, after the gate's verdict (#737)"],
+  ['docs/adr/0045-delivery-route-on-github-rulesets-and-a-skill.md', "## Amendment 2026-12-20: the owner's own merge and the `main` bypass (#737), a hypothesis"]]) {
+    const t = text(rel);
+    assert.ok(t.includes('\n' + heading + '\n'), rel);
+    assert.ok(t.indexOf(heading) < t.indexOf('\n## Links\n'), rel + ': appended before Links');
+  }
+  assert.ok(flat(text('docs/adr/0045-delivery-route-on-github-rulesets-and-a-skill.md')).includes('**It is a hypothesis, not measured,**'));
+  assert.ok(flat(text('docs/adr/0032-this-repository-is-the-single-source-of-the-working-method.md')).includes('**the owner\'s merge discharges a hold only while the newest `quality-assurance` verdict at the merged head is `APPROVE-PENDING-HUMAN`.**'));
 });
 
 // ---------------------------------------------------------------------------------------------------
