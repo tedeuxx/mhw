@@ -37,7 +37,9 @@ export const CATEGORY_ORDER = Object.freeze(['employer-client-term', 'credential
 // fixed-pattern check does not run.
 /**
  * The fixed-format categories (#588, CLI native baseline PRD section 6): found by a pattern alone, no term
- * list and no judgement. src/hooks/pattern-check.js checks these; the term categories stay with the model.
+ * list and no judgement. src/hooks/pattern-check.js checks these; ~~the term categories stay with the
+ * model~~ since #733 its prompt mode also blocks the owner's listed terms (employer-client-term and
+ * colleague-name, outside this set), and any other term is the agent's judgement through the brief.
  */
 export const FIXED_CATEGORIES = Object.freeze(['credential', 'email', 'payment-card', 'cpf', 'cnpj', 'phone']);
 const REPORT_ONLY_DEFAULT = ['postal-address', 'contract-value'];

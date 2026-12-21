@@ -15,7 +15,13 @@
 ## Context and problem
 
 ADR-0047 retired the hashed term lists and let a model judge each prompt on Claude Code, through a
-`prompt`-type hook. In use the judge was too sensitive: it blocked prompts that carried only the owner's
+`prompt`-type hook. **The main reason to retire it is the hook's own objective**, which the owner stated
+on 2026-12-20 ([#733](https://github.com/tedeuxx/mhw/issues/733)): *«o objetivo do hook era não trazer
+dados confidenciais ou sensíveis para inferência no prompt»* (the hook exists to keep confidential or
+sensitive data out of inference), and *«o hook só faz sentido previnir inferencia»* (a hook only makes
+sense to prevent inference). The judge sent the prompt to a model (`claude-haiku-5-5`) to decide, so the
+data reached inference before any block: it could not meet that objective. A local match decides with no
+model call. In use the judge was also too sensitive: it blocked prompts that carried only the owner's
 own name and the loop's own vocabulary, and #717's calibration of its prompt did not stop that. A blocked
 prompt the owner cannot explain is false friction.
 
@@ -45,8 +51,9 @@ answered below rather than ignored.
    The fixed-pattern check's prompt mode (`src/hooks/pattern-check.js`, #588) reads it and blocks a prompt
    carrying a listed term. Trade-off: it catches only what he listed, and the variable reaches every tool
    subprocess, so an agent could print it (see Consequences).
-2. **The list as an argument on the hook command** (`--terms`). Rejected by the owner: the hook command
-   is written by install, so the list would be rendered into a file install owns and rewrites.
+2. **The list as an argument on the hook command** (`--terms`). Not chosen: the owner chose the settings
+   `env` over it and gave no reason against it. Its trade-off, the agents' reading: the hook command is
+   written by install, so the list would sit in an entry install owns and rewrites.
 3. **Remove the judge and keep no list at all.** Rejected by the owner: some protection is better than
    none, and the brief's instruction alone was already in place.
 4. **Keep the model judge, recalibrated.** Rejected: #717 recalibrated it and it still blocked the owner's
@@ -103,7 +110,10 @@ Bad, stated as gaps rather than hidden:
 - **Cloud sessions.** The list is empty there unless the environment's own variables carry it, which
   stores the terms with the vendor: the owner's call.
 - **Material on the machine.** The list is third-party material in plain text in the owner's own settings
-  file. ADR-0047 removed hashed lists for that reason; the owner chose to keep a short local list anyway.
+  file, and in every backup install keeps of that file: `settings.json.pmhwc-backup` (0600) beside it
+  holds the same `env` list, so a term deleted from the settings stays in the backup until an install
+  that writes the file replaces it, or the owner deletes the backup. A dry run prints a diff of the file
+  with every `env` value masked (`src/lib/env-mask.js`), so the list is not shown there. ADR-0047 removed hashed lists for that reason; the owner chose to keep a short local list anyway.
 
 ## What this replaced
 

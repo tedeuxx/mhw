@@ -94,5 +94,5 @@ test('every sentence placing the term check or the pattern hook carries its OS s
   const brief = fs.readFileSync(path.join(ROOT, 'global', 'AGENTS.md'), 'utf8').replace(/\s+/g, ' ');
   assert.match(brief, /lets a prompt through when it cannot run/, 'the brief states fail open');
   assert.match(brief, /never print or quote any value of the settings `env`/, 'the brief keeps the term list out of inference (#733)');
-  assert.match(brief, /Codex, Kiro, the desktop apps and Windows have no such hook/);
+  assert.match(brief, /Codex, Kiro, the desktop apps and Windows have no carrier for the list checked/);
 });

@@ -12,7 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { which } from '../helpers/home.js';
 import { fixtureGit, fixtureRepo } from '../helpers/fixture-git.js';
-import { termsOf, termSpans, promptCheck, loadConfig } from '../../src/hooks/pattern-check.js';
+import { termsOf, termSpans, promptCheck, loadConfig, TERM_CATEGORIES } from '../../src/hooks/pattern-check.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SCRIPT = path.join(ROOT, 'src', 'hooks', 'pattern-check.js');
@@ -120,4 +120,13 @@ test('#733: the pre-tool mode reads no term: a push whose commit carries a liste
   const r = fixtureRepo(g, BASE, 'term-push', [{ file: 'notes.txt', text: 'Examplecorp Holdings and Ana\n', message: 'notes on Ana' }]);
   const payload = { session_id: 's', hook_event_name: 'PreToolUse', cwd: r, tool_name: 'Bash', tool_input: { command: 'git push origin main', description: 'd' } };
   assert.deepEqual(hook(['pre-tool', '--harness', 'claude'], payload, LIST), PASS);
+});
+
+test('#733: a listed term carries exactly one of the two term categories, by its full or its short name', () => {
+  assert.deepEqual(Object.entries(TERM_CATEGORIES).sort(), [
+    ['colleague', 'colleague-name'], ['colleague-name', 'colleague-name'],
+    ['employer-client', 'employer-client-term'], ['employer-client-term', 'employer-client-term']]);
+  assert.ok(Object.isFrozen(TERM_CATEGORIES));
+  // The heuristic and fixed categories are not term categories: such an entry is skipped.
+  for (const name of ['health', 'email', 'credential', 'phone', 'employer', 'client']) assert.deepEqual(termsOf(name + '=Ana'), [], name);
 });

@@ -1,9 +1,12 @@
 // The fixed-pattern check (#588, slice 2a of the CLI native baseline PRD, sections 5 and 6; ADR-0033 and
 // ADR-0035 decision 7, 2026-11-23 amendments). A script `mhw install` installs as a file, beside a copy of
 // the cleaning core it imports (../lib/clean.js, ../lib/clean-unicode.js), and that each agent harness runs
-// from a NATIVE command hook. No hook command names `mhw`. It checks the fixed-format categories only
+// from a NATIVE command hook. No hook command names `mhw`. ~~It checks the fixed-format categories only
 // (FIXED_CATEGORIES: credentials, e-mail addresses, card and identity numbers, phone numbers); the term
-// categories are the model's since `mhw hook prompt` left the CLI (#600; PRD section 6).
+// categories are the model's since `mhw hook prompt` left the CLI (#600; PRD section 6).~~ It checks the
+// fixed-format categories (FIXED_CATEGORIES: credentials, e-mail addresses, card and identity numbers,
+// phone numbers) and, in its prompt mode only, the owner's listed terms below; any other term is left to
+// the agent's judgement through the global brief.
 // Since #733 (ADR-0072) the prompt mode also blocks the owner's own listed terms, read from MHW_BLOCK_TERMS
 // (`category=term;category=term`, see termsOf): case- and accent-insensitive, whole words, never printed.
 // The pre-tool mode reads no term. The heuristic colleague and health patterns stay off.

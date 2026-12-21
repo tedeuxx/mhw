@@ -1060,3 +1060,17 @@ test('#727: the rule admits the scm command and no other node invocation', () =>
     assert.ok(!any(c), c);
   }
 });
+
+test('#733: the allow list\'s dry run never prints a settings env value (the owner\'s MHW_BLOCK_TERMS)', { skip: !POSIX && 'POSIX paths' }, () => {
+  const d = freshDir('envmask');
+  const { home, args } = stepArgs(d);
+  fs.mkdirSync(home + '/.claude', { recursive: true });
+  const value = 'employer-client=Examplecorp Holdings;colleague=Zelia Placeholder';
+  fs.writeFileSync(home + '/.claude/settings.json', JSON.stringify({ env: { MHW_BLOCK_TERMS: value } }, null, 2));
+  args['--mode'] = 'dry-run';
+  const r = run(argv(args), 'linux');
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.out, /WOULD MERGE /);
+  assert.match(r.out, /"MHW_BLOCK_TERMS": "<value hidden>"/, 'the key stays visible');
+  for (const v of [value, 'Examplecorp', 'examplecorp', 'Zelia', 'zelia', 'placeholder']) assert.ok(!(r.out + r.err).includes(v), v);
+});

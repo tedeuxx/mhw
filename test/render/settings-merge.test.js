@@ -538,3 +538,20 @@ test('#733: the command line: --term-judge is gone, and check sees a leftover ju
   fs.writeFileSync(settings, JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [{ type: 'prompt', prompt: JUDGE_ID + '. x $ARGUMENTS', timeout: 30 }] }] } }));
   assert.equal(main([...base, '--mode=check'], io), 1, 'check sees the leftover entry as drift');
 });
+
+test('#733: a dry run never prints a settings env value (the owner\'s MHW_BLOCK_TERMS), raw or lower-cased', { skip: !POSIX && 'POSIX only' }, () => {
+  const d = freshDir('envmask');
+  const floor = path.join(d, 'floor');
+  fs.writeFileSync(floor, 'Bash(a:*)\n');
+  const settings = path.join(d, 'settings.json');
+  const value = 'employer-client=Examplecorp Holdings;colleague=Zelia Placeholder';
+  fs.writeFileSync(settings, JSON.stringify({ env: { MHW_BLOCK_TERMS: value }, model: 'm' }, null, 2));
+  /** @type {string[]} */
+  const out = [];
+  const io = { out: (/** @type {string} */ x) => out.push(x), err: (/** @type {string} */ x) => out.push(x) };
+  assert.equal(main(['--phase=merge', '--mode=dry-run', '--settings=' + settings, '--floor-claude=' + floor, '--stamp=' + STAMP], io), 0, out.join(''));
+  const text = out.join('');
+  assert.match(text, /----- semantic diff of /);
+  assert.match(text, /"MHW_BLOCK_TERMS": "<value hidden>"/, 'the key stays visible');
+  for (const v of [value, 'Examplecorp', 'examplecorp', 'Zelia', 'zelia', 'placeholder']) assert.ok(!text.includes(v), v);
+});

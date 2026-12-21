@@ -38,6 +38,7 @@ import { keyOptions } from '../lib/key-options.js';
 import { privateCopy } from '../lib/private-copy.js';
 import { classify, stringify, compact, equal, typeOf, JqNumber } from '../lib/jq-json.js';
 import { unifiedHunks } from '../lib/unified-diff.js';
+import { maskedEnv } from '../lib/env-mask.js';
 import { journaled } from '../lib/journal.js';
 
 /** @typedef {import('../lib/jq-json.js').JqValue} JqValue */
@@ -544,7 +545,12 @@ export function mergeStep(ctx) {
   }
   const text = stringify(want, { indent: 4 }) + '\n';
   if (mode === 'check') return checkLine(ctx, { settings, has, restamp, haveStamp, missing });
-  if (mode === 'dry-run') return dryRun(ctx, { settings, has, missing, text, before, after });
+  if (mode === 'dry-run') {
+    // #733: the diff's context would print the settings `env`, where the owner keeps MHW_BLOCK_TERMS; every
+    // env value is masked in what is shown (the comparison above uses the real values).
+    const [mb, ma] = maskedEnv(cur, want, equal);
+    return dryRun(ctx, { settings, has, missing, text, before: semantic(mb), after: semantic(ma) });
+  }
   write(ctx, settings, has, text);
 }
 

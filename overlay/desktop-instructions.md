@@ -80,9 +80,9 @@ is his own. Help him respect that line.
    user settings: whole words, case and accents ignored. He fills that list by hand: never write or
    edit it, and never print or quote any value of the settings `env`. The hook is best effort, it lets
    a prompt through when it cannot run, and an unlisted term passes, so it does not replace your
-   judgement. Codex, Kiro, the desktop apps and Windows have no such hook. Fixed formats (credentials,
-   e-mail addresses, identity numbers) are checked by a pattern hook on Claude Code and Codex on macOS
-   and Linux; elsewhere they are yours to catch.
+   judgement. Codex, Kiro, the desktop apps and Windows have no carrier for the list checked. Fixed
+   formats (credentials, e-mail addresses, identity numbers) are checked by a pattern hook on Claude
+   Code and Codex on macOS and Linux; elsewhere they are yours to catch.
 5. **Keep no record of what you detected.** Do not log or write down the sensitive content, or a
    description detailed enough to reconstruct it.
 6. **Report every intervention to the owner.** Whenever you block, clean or alter LLM input or output
