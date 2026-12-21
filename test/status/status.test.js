@@ -889,7 +889,7 @@ describe('the owner-action count: read with gh, read-only; not read (<reason>) a
   const g = stubGh('owner');
   /** @param {Record<string, string>} stub @param {number} [timeout] */
   const read = (stub, timeout) => oa.read({ gh: g.gh, timeout, env: { PATH: '/usr/bin:/bin', STUB_LOG: g.log, STUB_ISSUES: '', ...stub } });
-  const LIST = 'api --paginate repos/tedeuxx/mhw/issues?labels=owner-action&state=open&per_page=100 --jq .[]|select(.pull_request|not)|.number';
+  const LIST = 'api --paginate repos/tedeuxx/mhw/issues?labels=owner-action&state=open&per_page=100 --jq if type=="array" then .[]|select(.pull_request|not)|.number else error("not a list") end';
   const ABSENT = { STUB_LABEL: '{"message":"Not Found","status":"404"}', STUB_LABEL_CODE: '1', STUB_LABEL_ERR: 'gh: Not Found (HTTP 404)' };
   const calls = () => (fs.existsSync(g.log) ? fs.readFileSync(g.log, 'utf8').split('\n').filter(Boolean) : []);
   test('a count above zero reads open issues with the label only', () => {

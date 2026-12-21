@@ -97,9 +97,10 @@ function readOrThrow(o) {
   const timeout = o.timeout ?? TIMEOUT;
   const gh = o.gh || onPath('gh', env);
   if (!gh) return [null, 'gh not found'];
-  // The issues endpoint lists pull requests too; only an issue carries no pull_request key.
+  // The issues endpoint lists pull requests too; only an issue carries no pull_request key. A body that is
+  // not a list makes gh fail: `.[]` on an empty object would print nothing and read as zero.
   let r = ghRun(gh, ['api', '--paginate', 'repos/' + REPO + '/issues?labels=' + LABEL + '&state=open&per_page=100',
-    '--jq', '.[]|select(.pull_request|not)|.number'], timeout, env);
+    '--jq', 'if type=="array" then .[]|select(.pull_request|not)|.number else error("not a list") end'], timeout, env);
   if (typeof r === 'string') return [null, r];
   let [code, out, err] = r;
   if (code !== 0) return [null, failure(code, err)];

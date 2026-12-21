@@ -218,6 +218,9 @@ describe('/need-me', () => {
     assert.deepEqual([...new Set([...queue.matchAll(/--repo (\S+)/g)].map((m) => m[1]))], [repo]);
     assert.equal((queue.match(/--repo /g) || []).length, 2);
     assert.ok(flat.includes('--label ' + label + ' '));
+    // A cloud session refuses both commands; the REST list named for it reads the same queue (#680).
+    assert.ok(queue.includes("gh api 'repos/" + repo + '/issues?labels=' + label + "&state=open&per_page=100' --paginate"));
+    assert.ok(queue.includes('call the queue empty only when the status line reads `0 open`'));
   });
   test('writes only the record', () => {
     const never = body.split('## What this command never does')[1];

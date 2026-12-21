@@ -45,8 +45,11 @@ Read the minimum, scoped to this session; never the whole backlog.
    repository does not have also prints `[]` and exits 0. So when the list is empty, confirm the label
    exists with `gh label list --repo tedeuxx/mhw --limit 1000 --json name`. If `owner-action` is not
    among the names, or either call fails, say the queue was **not read** and why. Never report it as
-   empty. These are the same two read-only calls `mhw status` makes, in that order (its reader is
-   Node since #493).
+   empty. `mhw status` makes the same two checks in the same order, but over REST (`gh api`, #680). **In a
+   Claude Code cloud session the two commands above are refused** (GraphQL, HTTP 403). There, list the
+   items with `gh api 'repos/tedeuxx/mhw/issues?labels=owner-action&state=open&per_page=100' --paginate`,
+   leave out every entry that has a `pull_request` key, and call the queue empty only when the status
+   line reads `0 open`.
 
 Then filter: drop what is yours to decide (above), and drop what is already answered on the tracker.
 An answer given only in this conversation counts as an answer, and you record it (below) before you

@@ -1092,14 +1092,18 @@ Claude Code cloud session refuses (HTTP 403, measured 2026-12-21), so `mhw statu
 `owner actions: not read (gh exited 1)`. `gh api` (REST) is served there and on a workstation alike.
 
 - **The count:** `gh api --paginate 'repos/tedeuxx/mhw/issues?labels=owner-action&state=open&per_page=100'
-  --jq '.[]|select(.pull_request|not)|.number'`. The endpoint lists pull requests too, so they are filtered
-  out. Every output line must be a number; anything else is `not read (gh output not understood)`.
+  --jq 'if type=="array" then .[]|select(.pull_request|not)|.number else error("not a list") end'`.
+  The endpoint lists pull requests too, so they are filtered out. A body that is not a list makes gh fail,
+  so it is `not read`. Every output line must be a number; anything else is `not read (gh output not
+  understood)`.
 - **The label, only when the count is zero:** `gh api repos/tedeuxx/mhw/labels/owner-action --jq .name`. An
   absent label still lists nothing with exit 0 (measured over REST, 2026-12-21), so the second call stays.
   Its HTTP 404 reads as `label owner-action absent`; any other failure keeps its own reason.
-- **No limit of 1000 any more**, so "1000 or more" is gone. gh follows the pages itself. A proxy that drops
-  the page links would show at most the first 100: an undercount, never a 0. *Not measured*; the queue
-  holds a handful of Issues.
+- **No limit of 1000 any more**, so "1000 or more" is gone. gh follows the pages itself, through the
+  cloud session's proxy too (measured with one item per page). A proxy that dropped the page links would
+  show only the Issues among the first 100 items: an undercount, and a 0 only if all 100 were pull requests.
+- **`/need-me`** (`method/commands/need-me.md`) names the REST list for a cloud session, where its two `gh`
+  commands are refused.
 - **Evidence level.** *Written and tested* with a stand-in gh, and run once from the branch's checkout in a
   Claude Code cloud session, where both views read `4 open`. *Not installed* anywhere: it reaches a session
   with the next release.
