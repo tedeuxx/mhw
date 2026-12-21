@@ -284,13 +284,13 @@ export function nodeOwnership(n) {
 
 /**
  * [ok, text] for what an earlier install left of the term lists (#589): the salt and the hashed lists that
- * `mhw add-term` wrote. Nothing reads them since #589 (terms are judged by the model), so a leftover is not a
+ * `mhw add-term` wrote. Nothing reads them since #589 (no hashed list; since #733 the owner's own terms are the plain MHW_BLOCK_TERMS), so a leftover is not a
  * gap in a check: it is a file install removes. ok is false while one is there, so the summary names it.
  * @param {Env} env
  * @returns {[boolean, string]}
  */
 export function termListsState(env) {
   const left = termLeftovers(pathlibJoin(dataDir(env), ['local-overlay']));
-  if (!left.length) return [true, 'none (terms are judged by the model since #589)'];
+  if (!left.length) return [true, 'none (no hashed term list since #589)'];
   return [false, left.join(', ') + ': left by an earlier install, no longer read (#589); mhw install moves them aside'];
 }

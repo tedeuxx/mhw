@@ -785,7 +785,7 @@ test('12b. #488: an install over an earlier release retires the Python core; #58
   const want = hookCmd('claude', data(h) + '/clipboard.conf');
   assert.equal(json(h + '/.claude/settings.json').hooks.UserPromptSubmit.flatMap((/** @type {any} */ g) => g.hooks).filter((/** @type {any} */ y) => y.command === want).length, 1);
   assert.doesNotMatch(r.out, /Keychain salt|add-term/);
-  assert.match(r.out, /^REMOVED .*local-overlay\/clipboard-terms \(a term list or its salt from an earlier install, no longer read/m);
+  assert.match(r.out, /^REMOVED .*local-overlay\/clipboard-terms \(a hashed term list or its salt from an earlier install, no longer read/m);
   assert.ok(!exists(data(h) + '/local-overlay/clipboard-terms'));
   assert.ok(!exists(data(h) + '/local-overlay/clipboard-salt'));
 });
@@ -805,7 +805,7 @@ test('12c. #589: a term list and salt an earlier install left: check names them,
   fs.writeFileSync(lo + '/owner-file.txt', '{}\n');
   const check = inst(h, ['--check']);
   assert.equal(check.code, 1, check.out);
-  for (const f of left) assert.match(check.out, new RegExp('^STALE {3}' + (lo + '/' + f).replaceAll('.', '\\.') + ': a term list or its salt', 'm'));
+  for (const f of left) assert.match(check.out, new RegExp('^STALE {3}' + (lo + '/' + f).replaceAll('.', '\\.') + ': a hashed term list or its salt', 'm'));
   const dry = inst(h, ['--dry-run']);
   assert.match(dry.out, /^WOULD REMOVE .*clipboard-salt \(/m);
   for (const f of left) assert.ok(exists(lo + '/' + f) && !exists(lo + '/' + f + '.pmhwc-backup'), 'dry-run moved ' + f);
@@ -813,7 +813,7 @@ test('12c. #589: a term list and salt an earlier install left: check names them,
   assert.equal(r.code, 0, r.out);
   for (const f of left) {
     const bak = lo + '/' + f + '.pmhwc-backup';
-    assert.ok(r.out.includes('REMOVED ' + lo + '/' + f + ' (a term list or its salt from an earlier install, no longer read (#589: terms are judged by the model); backup kept as '
+    assert.ok(r.out.includes('REMOVED ' + lo + '/' + f + ' (a hashed term list or its salt from an earlier install, no longer read (#589; since #733 a listed term lives in MHW_BLOCK_TERMS); backup kept as '
       + bak + ', 0600: delete it when you no longer need it)'), f);
     assert.ok(!exists(lo + '/' + f), f + ' is still there');
     assert.equal(fs.statSync(bak).mode & 0o777, 0o600, f + ': the backup is 0600');
@@ -826,14 +826,14 @@ test('12c. #589: a term list and salt an earlier install left: check names them,
   assert.equal(fs.readFileSync(lo + '/clipboard-salt.pmhwc-backup', 'utf8'), 'cd'.repeat(32) + '\n', 'the first backup was overwritten');
   fs.rmSync(lo + '/clipboard-salt.pmhwc-backup.1');
   assert.equal(inst(h, ['--check']).code, 0, 'check is clean once they are moved aside');
-  assert.doesNotMatch(inst(h).out, /a term list or its salt/, 'a second install has nothing to move');
+  assert.doesNotMatch(inst(h).out, /a hashed term list or its salt/, 'a second install has nothing to move');
   // Uninstall moves them aside too, and the directory goes when nothing else is left in it.
   plant();
   fs.rmSync(lo + '/owner-file.txt');
   for (const f of left) fs.rmSync(lo + '/' + f + '.pmhwc-backup');
   const u = inst(h, ['--uninstall']);
   for (const f of left) {
-    assert.match(u.out, new RegExp('^REMOVED ' + (lo + '/' + f).replaceAll('.', '\\.') + ' \\(a term list', 'm'));
+    assert.match(u.out, new RegExp('^REMOVED ' + (lo + '/' + f).replaceAll('.', '\\.') + ' \\(a hashed term list', 'm'));
     assert.ok(exists(lo + '/' + f + '.pmhwc-backup'), f + ': uninstall kept a backup');
   }
   for (const f of left) fs.rmSync(lo + '/' + f + '.pmhwc-backup');

@@ -12,8 +12,10 @@
 // UserPromptSubmit entry in Claude Code's settings, found by JUDGE_ID in its prompt text. It is taken out of
 // the settings document the same way (each golden's expected-differences.json names it), and
 // test/hooks/pattern-check-install.test.js and test/render/settings-merge.test.js hold the entry itself.
+// #733 (ADR-0072) retired that check: install places it no more and removes one an earlier install left;
+// JUDGE_ID now lives in src/render/settings-merge.js, and the strip still finds a leftover entry by it.
 import { parse, stringify } from '../../src/lib/jq-json.js';
-import { JUDGE_ID } from '../../src/render/term-judge.js';
+import { JUDGE_ID } from '../../src/render/settings-merge.js';
 
 const ID = '/pattern-check.js" ';
 

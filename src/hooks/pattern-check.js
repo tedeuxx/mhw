@@ -1,9 +1,15 @@
 // The fixed-pattern check (#588, slice 2a of the CLI native baseline PRD, sections 5 and 6; ADR-0033 and
 // ADR-0035 decision 7, 2026-11-23 amendments). A script `mhw install` installs as a file, beside a copy of
 // the cleaning core it imports (../lib/clean.js, ../lib/clean-unicode.js), and that each agent harness runs
-// from a NATIVE command hook. No hook command names `mhw`. It checks the fixed-format categories only
+// from a NATIVE command hook. No hook command names `mhw`. ~~It checks the fixed-format categories only
 // (FIXED_CATEGORIES: credentials, e-mail addresses, card and identity numbers, phone numbers); the term
-// categories are the model's since `mhw hook prompt` left the CLI (#600; PRD section 6).
+// categories are the model's since `mhw hook prompt` left the CLI (#600; PRD section 6).~~ It checks the
+// fixed-format categories (FIXED_CATEGORIES: credentials, e-mail addresses, card and identity numbers,
+// phone numbers) and, in its prompt mode only, the owner's listed terms below; any other term is left to
+// the agent's judgement through the global brief.
+// Since #733 (ADR-0072) the prompt mode also blocks the owner's own listed terms, read from MHW_BLOCK_TERMS
+// (`category=term;category=term`, see termsOf): case- and accent-insensitive, whole words, never printed.
+// The pre-tool mode reads no term. The heuristic colleague and health patterns stay off.
 //
 //   node pattern-check.js prompt   --harness claude|codex|kiro [--config FILE]
 //       Before each prompt (UserPromptSubmit). A finding blocks the prompt and shows a redacted copy, in the
@@ -141,14 +147,70 @@ export function payloadOf(raw) {
   return /** @type {Record<string, unknown>} */ (v);
 }
 
+// --------------------------------------------------------------------------------------- listed terms
+
+/**
+ * The categories a listed term may carry (#733, ADR-0072), by the name written before the `=`: the category
+ * itself, or its short form. Any other name makes the entry malformed, and it is skipped.
+ */
+export const TERM_CATEGORIES = Object.freeze({
+  'employer-client-term': 'employer-client-term', 'employer-client': 'employer-client-term',
+  'colleague-name': 'colleague-name', colleague: 'colleague-name',
+});
+
+/**
+ * The owner's listed terms (#733, ADR-0072), from MHW_BLOCK_TERMS: `category=term;category=term`. Each entry
+ * splits on its first `=`; the category is trimmed and lower-cased, and the term becomes its normalised word
+ * sequence (the core's tokens: NFKD, case folded, letters and digits). An entry with no `=`, an unknown
+ * category or a term with no word is skipped. Unset or empty lists nothing: no default ships, and install
+ * never writes the variable. The terms are never printed.
+ * @param {string | undefined} value
+ * @returns {Array<{ category: string, words: string[] }>}
+ */
+export function termsOf(value) {
+  if (typeof value !== 'string') return [];
+  /** @type {Array<{ category: string, words: string[] }>} */
+  const out = [];
+  for (const entry of value.split(';')) {
+    const eq = entry.indexOf('=');
+    if (eq < 0) continue;
+    const name = entry.slice(0, eq).trim().toLowerCase();
+    const category = Object.hasOwn(TERM_CATEGORIES, name) ? /** @type {Record<string, string>} */ (TERM_CATEGORIES)[name] : null;
+    const words = core.tokens(entry.slice(eq + 1)).map((t) => t[2]);
+    if (category && words.length) out.push({ category, words });
+  }
+  return out;
+}
+
+/**
+ * The listed terms in text, as spans: each term's word sequence against consecutive words of the text, so
+ * a term matches whole words only, whatever their case or accents ("ana" never matches inside "banana").
+ * @param {string} text @param {Array<{ category: string, words: string[] }>} terms
+ * @returns {Array<[number, number, string]>}
+ */
+export function termSpans(text, terms) {
+  if (!terms.length) return [];
+  const toks = core.tokens(text);
+  /** @type {Array<[number, number, string]>} */
+  const spans = [];
+  for (const { category, words } of terms) {
+    for (let i = 0; i + words.length <= toks.length; i++) {
+      if (words.every((w, j) => toks[i + j][2] === w)) spans.push([toks[i][0], toks[i + words.length - 1][1], category]);
+    }
+  }
+  return spans;
+}
+
 // --------------------------------------------------------------------------------------- prompt
 
 /**
- * What the prompt hook writes for one payload.
+ * What the prompt hook writes for one payload. A listed term (#733) blocks whatever block_categories says:
+ * the owner listed it on purpose.
  * @param {Record<string, string>} conf @param {string} harness @param {Buffer} raw
+ * @param {Array<{ category: string, words: string[] }>} [terms] the owner's listed terms (termsOf)
  * @returns {{ stdout: string, stderr: string, code: number }}
  */
-export function promptCheck(conf, harness, raw) {
+export function promptCheck(conf, harness, raw, terms = []) {
   /** @param {string} msg */
   const warnOut = (msg) => (harness === 'kiro' ? { stdout: '', stderr: msg + '\n', code: 0 } : { stdout: asciiJson({ systemMessage: msg }) + '\n', stderr: '', code: 0 });
   try {
@@ -157,7 +219,7 @@ export function promptCheck(conf, harness, raw) {
     const prompt = payloadOf(raw).prompt;
     if (typeof prompt !== 'string') throw new core.PyError('ValueError');
     if (Buffer.byteLength(prompt, 'utf8') > max) return warnOut(notice(conf, 'notice_too_large', { max: conf.max_bytes }));
-    const spans = fixedSpans(prompt, blocked(conf));
+    const spans = [...fixedSpans(prompt, blocked(conf)), ...termSpans(prompt, terms)];
     if (!spans.length) return { stdout: '', stderr: '', code: 0 };
     const cleaned = core.sanitise(prompt, spans);
     const chars = [...cleaned].length;
@@ -864,7 +926,7 @@ export async function run(argv, env, io = {}) {
     } catch (e) {
       return failed(errorClass(e));
     }
-    if (mode === 'prompt') return promptCheck(c, h, raw);
+    if (mode === 'prompt') return promptCheck(c, h, raw, termsOf(env.MHW_BLOCK_TERMS));
     const r = preToolCheck(c, raw, env, deadlineAt);
     // Synchronous work past the deadline (the core's patterns on a long text) cannot be interrupted; an
     // answer that comes in late is not trusted as a pass.

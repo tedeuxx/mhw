@@ -41,8 +41,8 @@
     {
       "id": "term-check",
       "layer": "user",
-      "paths": ["src/render/term-judge.js", "src/lib/term-leftovers.js"],
-      "gap": "Claude Code on macOS and Linux only: a prompt-type UserPromptSubmit hook in the user settings, best effort and fail open; Codex parses a prompt hook and skips it, Kiro has no blocking judge, so both have the global brief only; not rendered into the admin layer (ADR-0047, ~~proposed~~ accepted 2026-11-24)."
+      "paths": ["src/hooks/pattern-check.js", "src/lib/term-leftovers.js"],
+      "gap": "Claude Code on macOS and Linux only: the fixed-pattern check's prompt hook blocks a term the owner listed by hand in MHW_BLOCK_TERMS, in the env of his Claude Code user settings (whole words, case and accents ignored), best effort and fail open; no list ships and install never writes one; the model judge (ADR-0047) is retired; Codex and Kiro have no checked carrier for the list, so both have the global brief only; settings env reaches tool subprocesses, so the list is kept out of inference by instruction only (ADR-0072, proposed)."
     },
     {
       "id": "outbound-scan",

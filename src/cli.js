@@ -27,8 +27,8 @@
 // .github/scripts/outbound-scan.js. Both words are unknown subcommands like any other. `mhw worklog` (#476)
 // left at #594 (section 5 too): the worklog method skill records the event from each agent harness's own
 // usage data, and the contract stays method/scripts/worklog-contract/event.schema.json.
-// `mhw add-term` left the CLI at #589 (the same section): third-party terms are judged by the model, with no
-// term list and no salt, so `add-term` is an unknown subcommand too.
+// `mhw add-term` left the CLI at #589 (the same section): no hashed term list and no salt (since #733 the
+// owner lists his own terms by hand in MHW_BLOCK_TERMS), so `add-term` is an unknown subcommand too.
 // `mhw launch-line` (#476), `mhw funnel-review` (#478) and `mhw onboard` (#523) left at #599 (the same
 // section): /handoff writes the launch command itself or uses the harness's native resume, the
 // funnel-review skill writes the report with each figure citing its source, and onboarding is the

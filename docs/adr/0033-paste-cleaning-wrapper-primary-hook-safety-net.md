@@ -1,6 +1,6 @@
 # ADR-0033: Paste cleaning: the wrapper cleans first, the prompt hook is the safety net
 
-- **Status:** ~~proposed~~ accepted, **superseded** (the term part by [ADR-0047](0047-third-party-terms-judged-by-the-model.md), #589; the wrapper part by its 2026-11-24 amendment, #590; see the last two amendments below) (accepted 2026-11-17, the owner's ratification recorded on [Issue #24](https://github.com/tedeuxx/mhw/issues/24#issuecomment-6962031588); see the amendment "2026-11-17: accepted" below). The requirement is the owner's (accepted, carried from ADR-0011); the choice
+- **Status:** ~~proposed~~ accepted, **superseded** (the term part by [ADR-0047](0047-third-party-terms-judged-by-the-model.md), #589, whose own term mechanism is in turn superseded by [ADR-0072](0072-listed-terms-matched-locally-the-model-judge-retired.md), #733, proposed; the wrapper part by its 2026-11-24 amendment, #590; see the last two amendments below) (accepted 2026-11-17, the owner's ratification recorded on [Issue #24](https://github.com/tedeuxx/mhw/issues/24#issuecomment-6962031588); see the amendment "2026-11-17: accepted" below). The requirement is the owner's (accepted, carried from ADR-0011); the choice
   of the wrapper as primary and the hook as safety net is his decision on #58 (2026-10-05). ~~The
   mechanism details below await ratification.~~
 - **Date:** 2026-10-05
@@ -495,3 +495,12 @@ dated residual on that node moves there and stays open for the owner.
 
 - ADR-0011 (superseded; the history). ADR-0005 (no log). ADR-0008 (no persistence). ADR-0025 (admin
   layer). ADR-0028 (OS privilege only). Requirements document, sections 4 and 4a.
+
+## Amendment 2026-12-20: listed terms return, plain and local ([#733](https://github.com/tedeuxx/mhw/issues/733), proposed)
+
+The term part this record carried, the hashed lists and `add-term`, stays removed (ADR-0047). ADR-0047's
+model judge is retired by [ADR-0072](0072-listed-terms-matched-locally-the-model-judge-retired.md): the
+owner's own terms are a plain list he writes by hand in `MHW_BLOCK_TERMS`, in the `env` of his Claude Code
+user settings, and the fixed-pattern check's prompt mode blocks a listed term (whole words, case and
+accents ignored), on Claude Code only. In this record, read as struck: ~~"no term is stored in plain
+text"~~ for that list, which is the owner's own choice; no list is hashed, salted or rendered by install.

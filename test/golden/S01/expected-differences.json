@@ -478,5 +478,12 @@
       "export function commitAndPush(text, parsed) {"
     ],
     "why": "#725 (option B): the fixed-pattern check refuses a call that both creates a commit and pushes, so the installed copy of src/hooks/pattern-check.js differs. Compared by kind and mode only while the base's script lacks commitAndPush; test/hooks/pattern-check-split.test.js holds the behaviour, mutation-checked."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.claude/settings\\.json$|^\\.claude/CLAUDE\\.md$|^\\.codex/AGENTS\\.md$|^\\.kiro/steering/workstation-global-brief\\.md$|^\\.local/share/personal-multi-harness-workstation-configuration/clipboard\\.conf$|pattern-check/src/lib/clean\\.js$|pattern-check/src/hooks/pattern-check\\.js$",
+    "whenBaseHas": "src/render/term-judge.js",
+    "why": "#733 (ADR-0072): the model term judge is retired, so the settings lose its prompt-type UserPromptSubmit entry, the three rendered global briefs carry rule 4's new sentence on the owner's MHW_BLOCK_TERMS list, the installed fixed-pattern check (src/hooks/pattern-check.js) matches that list in its prompt mode, the installed cleaning core (src/lib/clean.js) changes only a comment, and the installed clipboard.conf changes only a comment. Those files are compared by kind and mode only in the live arm while the base still ships src/render/term-judge.js; test/hooks/pattern-check-terms.test.js, test/hooks/pattern-check-install.test.js and test/render/settings-merge.test.js hold the behaviour, and the brief is the source file itself."
   }
 ]
