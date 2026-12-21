@@ -23,7 +23,7 @@ reaches the environment only when the owner pastes it there.
 
 Paste this block into the environment's setup script field in claude.ai/code (environment settings). It
 holds no secret and no term. The last line is the same one install line as everywhere (#581); the lines
-before it only put Node.js 26 first on PATH.
+before it put Node.js 26 and `mhw` on the session PATH.
 
 <!-- cloud-setup-script -->
 ```sh
@@ -40,7 +40,7 @@ if ! "$N/bin/node" --version 2>/dev/null | grep -q '^v26\.'; then
   mkdir -p "$N" && tar -xzf "$T/$F" -C "$N" --strip-components=1 && rm -rf "$T"
 fi
 mkdir -p "$HOME/.local/bin"
-ln -sf "$N/bin/node" "$N/bin/npm" "$N/bin/npx" "$HOME/.local/bin/"
+ln -sf "$N/bin/node" "$N/bin/npm" "$N/bin/npx" "$N/bin/mhw" "$HOME/.local/bin/"
 export PATH="$HOME/.local/bin:$PATH"
 npx -y 'github:tedeuxx/mhw#semver:>=11.4.0' install --yes --method
 ```
@@ -53,7 +53,7 @@ What each part does:
 | `/opt/node26`, skipped when it already holds a v26 | the VM's Node.js is v22 (measured, #680); the package declares `engines.node >=26`. The newest v26 from nodejs.org, so a Node 26 patch arrives with the next fresh container |
 | `SHASUMS256.txt` and `sha256sum -c` | the archive is checked against the checksum list served beside it. Both come from nodejs.org over TLS, so this catches a damaged download, not a compromised origin; the signed list (`SHASUMS256.txt.asc`) is not checked |
 | `uname -m` | the archive for the VM's CPU (`x64` or `arm64`) |
-| links in `$HOME/.local/bin` | that directory comes before `/opt/node22/bin` on the session's PATH (observed, #711), so a session finds Node 26. They are made **before** the install, so the hook commands the install writes name the same node a later `mhw status` finds ([#712](https://github.com/tedeuxx/mhw/issues/712)) |
+| links in `$HOME/.local/bin` | that directory comes before `/opt/node22/bin` on the session's PATH (observed, #711), so a session finds Node 26 and `mhw`. They are made **before** the install, so the hook commands the install writes name the same node a later `mhw status` finds ([#712](https://github.com/tedeuxx/mhw/issues/712)). The `mhw` link dangles until the install's `npm install -g` writes `$N/bin/mhw`, then resolves: `$N/bin` itself is not on the session PATH, so without it a session has no `mhw` ([#713](https://github.com/tedeuxx/mhw/issues/713)) |
 | `export PATH=...` | the install itself runs on Node 26 |
 | `npx -y` | runs mhw from npx's cache without asking npx's own install question |
 | `'github:tedeuxx/mhw#semver:>=11.4.0'` | the newest release tag from that floor on, resolved again at each run. The owner chose *"Always the latest"* (PRD section 3 item 2). It names a release tag, never a branch, so it never takes unreviewed work. The single quotes stop the shell from reading `>` as a redirection. Raise the floor to each new release: a changed script clears the cached setup ([ADR-0071](../adr/0071-a-cloud-session-proposes-its-own-setup-script-at-the-latest-release.md)); `mhw status` names the floor in its `fix:` |

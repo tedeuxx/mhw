@@ -1000,13 +1000,14 @@ describe('the latest release: read with gh api, compared with the installed one,
   });
   test('the fix: the setup script in the cloud, the update command or the install line locally, nothing when current', () => {
     const script = "npx -y 'github:tedeuxx/mhw#semver:>=11.1.0' install --yes --method";
-    for (const state of ['behind', 'absent']) {
-      const cloud = lr.fixText(state, 'v11.1.0', { remote: true, cmd: 'mhw' });
-      assert.ok(cloud.startsWith('cloud: in the environment setup script, set the install line to `' + script + '`'), cloud);
-      assert.ok(cloud.includes('keep the Node.js 26 lines before it'), cloud);
-      assert.ok(cloud.includes('docs/runbooks/cloud-environment.md'), cloud);
-      assert.ok(cloud.includes('clears the cached setup'));
-    }
+    const runbook = 'https://github.com/tedeuxx/mhw/blob/main/docs/runbooks/cloud-environment.md';
+    const behind = lr.fixText('behind', 'v11.1.0', { remote: true, cmd: 'mhw' });
+    assert.ok(behind.startsWith('cloud: in the environment setup script, set the install line to `' + script + '`'), behind);
+    assert.ok(behind.includes('keep the lines before it that put Node.js 26 and mhw on PATH (' + runbook + ')'), behind);
+    // With no mhw there may be no script at all (#711): the whole runbook block, not the install line alone.
+    const absent = lr.fixText('absent', 'v11.1.0', { remote: true, cmd: 'mhw' });
+    assert.ok(absent.startsWith('cloud: set the environment setup script to the block in ' + runbook + ', with its install line `' + script + '`'), absent);
+    for (const cloud of [behind, absent]) assert.ok(cloud.includes('clears the cached setup'), cloud);
     assert.equal(lr.fixText('behind', 'v11.1.0', { remote: false, cmd: './mhw' }), 'run `./mhw update`');
     assert.equal(lr.fixText('absent', 'v11.1.0', { remote: false, cmd: 'mhw' }), 'run `' + script + '`');
     for (const state of ['current', 'not a release', 'not read']) assert.equal(lr.fixText(state, 'v11.1.0', { remote: true, cmd: 'mhw' }), '');

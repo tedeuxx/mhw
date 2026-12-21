@@ -176,9 +176,14 @@ Parts are merged into the integration branch `rc/next` (*written and tested*); n
 - **Claude Code cloud sessions**, set up by mhw itself
   ([cloud requirements](docs/mhw-product-requirements-document-cloud-environments.md),
   [#580](https://github.com/tedeuxx/mhw/issues/580) to [#582](https://github.com/tedeuxx/mhw/issues/582)).
-  The environment's setup script is the one install line, documented in the
+  ~~The environment's setup script is the one install line, documented in the
   [cloud environment runbook](docs/runbooks/cloud-environment.md) with its canary
-  ([#581](https://github.com/tedeuxx/mhw/issues/581)); written, not yet run in a cloud VM.
+  ([#581](https://github.com/tedeuxx/mhw/issues/581)); written, not yet run in a cloud VM.~~ *(Amended
+  2026-12-21, [#711](https://github.com/tedeuxx/mhw/issues/711):)* The environment's setup script, in the
+  [cloud environment runbook](docs/runbooks/cloud-environment.md) with its canary (#581), installs
+  Node.js 26 and links `node` and `mhw` onto the session PATH, then runs the one install line. The install
+  line has run in the `Code` environment on every release since v11.1.0 (installed, measured in fresh
+  sessions); the block as written here ran once in a throwaway Ubuntu container.
 
 The per-control record, per agent harness, operating system and evidence level, is
 [Current state](#current-state) below.

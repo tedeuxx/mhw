@@ -87,7 +87,12 @@ export function fixText(state, tag, where) {
   if ((state !== 'behind' && state !== 'absent') || tag === null) return '';
   const install = "npx -y 'github:" + REPO + '#semver:>=' + tag.slice(1) + "' install --yes --method";
   if (where.remote) {
-    return 'cloud: in the environment setup script, set the install line to `' + install + '` and keep the Node.js 26 lines before it (docs/runbooks/cloud-environment.md; a changed script clears the cached setup; the next session starts on ' + tag + ')';
+    const runbook = 'https://github.com/' + REPO + '/blob/main/docs/runbooks/cloud-environment.md';
+    const tail = ' (a changed script clears the cached setup; the next session starts on ' + tag + ')';
+    if (state === 'absent') {
+      return 'cloud: set the environment setup script to the block in ' + runbook + ', with its install line `' + install + '`' + tail;
+    }
+    return 'cloud: in the environment setup script, set the install line to `' + install + '` and keep the lines before it that put Node.js 26 and mhw on PATH (' + runbook + ')' + tail;
   }
   return state === 'absent' ? 'run `' + install + '`' : 'run `' + where.cmd + ' update`';
 }

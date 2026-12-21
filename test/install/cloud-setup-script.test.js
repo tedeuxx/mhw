@@ -70,7 +70,7 @@ test('the install line is an npx line that mhw install accepts, with --yes and -
   assert.ok(Number(m[2]) >= FIRST_NPX_MAJOR, 'no release before the npx route: ' + spec);
 });
 
-test('Node.js 26 is downloaded, checked and first on PATH before the install line (#711)', () => {
+test('Node.js 26 is downloaded, checked and first on PATH, and mhw linked onto it, before the install line (#711, #713)', () => {
   const lines = setupLines(fs.readFileSync(RUNBOOK, 'utf8'));
   const before = lines.slice(0, installIndex(lines));
   assert.equal(lines[0], 'set -eu', 'a failed step stops the script');
@@ -80,6 +80,7 @@ test('Node.js 26 is downloaded, checked and first on PATH before the install lin
   has(/SHASUMS256\.txt/, 'the checksum list');
   has(/sha256sum -c/, 'the archive is checked against it');
   has(/^ln -sf "\$N\/bin\/node" .*"\$HOME\/\.local\/bin\/"$/, 'node linked into ~/.local/bin, ahead of the VM node on PATH');
+  has(/^ln -sf "\$N\/bin\/node" .*"\$N\/bin\/mhw" "\$HOME\/\.local\/bin\/"$/, 'mhw linked into ~/.local/bin: npm -g writes it to $N/bin, which is not on the session PATH (#713)');
   has(/^export PATH="\$HOME\/\.local\/bin:\$PATH"$/, 'the install itself runs on Node.js 26');
 });
 
