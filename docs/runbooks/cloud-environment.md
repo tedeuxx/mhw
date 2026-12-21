@@ -7,27 +7,56 @@ decided that it is the same one install line as everywhere, documented and not g
 [cloud environments PRD](../mhw-product-requirements-document-cloud-environments.md). Detection:
 [ADR-0051](../adr/0051-install-detects-the-machine-it-runs-on.md) ([#580](https://github.com/tedeuxx/mhw/issues/580)).
 
-**Evidence level.** This runbook is *written*. The line below has **not run in a cloud VM**. It works only
+**Evidence level.** ~~This runbook is *written*. The line below has **not run in a cloud VM**. It works only
 from v11, which is **not released**: v11 is the first release with the npx route
 ([#584](https://github.com/tedeuxx/mhw/issues/584)) and with machine detection (#580). Until v11 is
-released, the line fails (see *The release it takes*).
+released, the line fails (see *The release it takes*).~~ *(Amended 2026-12-21, [#711](https://github.com/tedeuxx/mhw/issues/711):)*
+v11 is released, and the install line has run in the `Code` environment on every release since v11.1.0
+([#680](https://github.com/tedeuxx/mhw/issues/680)). The VM's own Node.js is v22, older than the
+package's `engines.node >=26`, so `mhw status` reported `NODE FAIL`. The script below installs Node.js 26
+before the install line. The owner put an equivalent script in the environment on 2026-12-19, and a fresh
+session on it showed `NODE ok node v26.15.1` (*installed in a fresh container, measured once*, #711).
+This block is the repository's copy: it is *written and run once in a throwaway Ubuntu container*, and it
+reaches the environment only when the owner pastes it there.
 
 ## The setup script
 
-Paste this one line into the environment's setup script field in claude.ai/code (environment settings).
-The line holds no secret and no term.
+Paste this block into the environment's setup script field in claude.ai/code (environment settings). It
+holds no secret and no term. The last line is the same one install line as everywhere (#581); the lines
+before it only put Node.js 26 first on PATH.
 
 <!-- cloud-setup-script -->
 ```sh
-npx -y 'github:tedeuxx/mhw#semver:>=11.0.0' install --yes --method
+set -eu
+N=/opt/node26
+if ! "$N/bin/node" --version 2>/dev/null | grep -q '^v26\.'; then
+  A=$(uname -m | sed 's/^x86_64$/x64/; s/^aarch64$/arm64/')
+  U=https://nodejs.org/dist/latest-v26.x
+  T=$(mktemp -d)
+  curl -fsSL -o "$T/SHASUMS256.txt" "$U/SHASUMS256.txt"
+  F=$(grep -o "node-v26\.[0-9.]*-linux-$A\.tar\.gz" "$T/SHASUMS256.txt" | head -n 1)
+  curl -fsSL -o "$T/$F" "$U/$F"
+  (cd "$T" && grep "  $F\$" SHASUMS256.txt | sha256sum -c -)
+  mkdir -p "$N" && tar -xzf "$T/$F" -C "$N" --strip-components=1 && rm -rf "$T"
+fi
+mkdir -p "$HOME/.local/bin"
+ln -sf "$N/bin/node" "$N/bin/npm" "$N/bin/npx" "$HOME/.local/bin/"
+export PATH="$HOME/.local/bin:$PATH"
+npx -y 'github:tedeuxx/mhw#semver:>=11.4.0' install --yes --method
 ```
 
 What each part does:
 
 | Part | Why |
 | --- | --- |
+| `set -eu` | a failed download, a checksum mismatch or a failed install stops the script, so the environment shows the error instead of starting a session on the wrong Node |
+| `/opt/node26`, skipped when it already holds a v26 | the VM's Node.js is v22 (measured, #680); the package declares `engines.node >=26`. The newest v26 from nodejs.org, so a Node 26 patch arrives with the next fresh container |
+| `SHASUMS256.txt` and `sha256sum -c` | the archive is checked against the checksum list served beside it. Both come from nodejs.org over TLS, so this catches a damaged download, not a compromised origin; the signed list (`SHASUMS256.txt.asc`) is not checked |
+| `uname -m` | the archive for the VM's CPU (`x64` or `arm64`) |
+| links in `$HOME/.local/bin` | that directory comes before `/opt/node22/bin` on the session's PATH (observed, #711), so a session finds Node 26. They are made **before** the install, so the hook commands the install writes name the same node a later `mhw status` finds ([#712](https://github.com/tedeuxx/mhw/issues/712)) |
+| `export PATH=...` | the install itself runs on Node 26 |
 | `npx -y` | runs mhw from npx's cache without asking npx's own install question |
-| `'github:tedeuxx/mhw#semver:>=11.0.0'` | the newest release tag from v11.0.0 on, resolved again at each run. The owner chose *"Always the latest"* (PRD section 3 item 2). It names a release tag, never a branch, so it never takes unreviewed work: a release exists only after the owner's go on the release candidate. The single quotes stop the shell from reading `>` as a redirection |
+| `'github:tedeuxx/mhw#semver:>=11.4.0'` | the newest release tag from that floor on, resolved again at each run. The owner chose *"Always the latest"* (PRD section 3 item 2). It names a release tag, never a branch, so it never takes unreviewed work. The single quotes stop the shell from reading `>` as a redirection. Raise the floor to each new release: a changed script clears the cached setup ([ADR-0071](../adr/0071-a-cloud-session-proposes-its-own-setup-script-at-the-latest-release.md)); `mhw status` names the floor in its `fix:` |
 | `install` | the one install command (#584) |
 | `--yes` | the setup script has no terminal. Without `--yes`, `install` changes nothing (PRD section 7, question 7) |
 | `--method` | the working method (agents, skills, commands), so a cloud session has the same skills as a local one (the owner, 2026-11-23: the same baseline, rules, hooks and skills) |
@@ -69,8 +98,9 @@ Not known until the canary runs:
 
 - **Network.** Whether the default *Limited* network level reaches GitHub (the tag lookup and the archive
   download) and the npm registry, or the environment needs allowed domains (PRD section 7, question 1).
-- **Node.js.** The package declares Node.js 26 or later (`engines`). npm only warns below that, and the
-  npx route was measured on Node 25.9.0 only. The VM's Node version is not known.
+- ~~**Node.js.** The package declares Node.js 26 or later (`engines`). npm only warns below that, and the
+  npx route was measured on Node 25.9.0 only. The VM's Node version is not known.~~ *(Amended
+  2026-12-21, #711: the VM's Node.js is v22.23.5, measured; the script above installs Node.js 26.)*
 - **Time.** Whether the script finishes inside the roughly five-minute threshold (PRD section 7,
   question 4).
 - **`mhw check`** lists the Codex CLI as a prerequisite, so in the VM it exits non-zero on that section
@@ -78,7 +108,7 @@ Not known until the canary runs:
 
 ## The canary (the owner's act)
 
-Run it once v11 is released, in a fresh environment, with the line above as its setup script and the
+Run it once v11 is released, in a fresh environment, with the script above as its setup script and the
 network level left at *Limited*. Use nothing real: the credential below is synthetic, an AWS-shaped
 access key id that belongs to no account.
 
@@ -123,5 +153,5 @@ node --version
 
 ## Undo
 
-Delete the line from the environment's setup script. The next session starts from a fresh VM without mhw
+Delete the script from the environment's setup script. The next session starts from a fresh VM without mhw
 (the environment's cache expires, or rebuilds when the script changes).

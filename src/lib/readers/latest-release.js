@@ -76,7 +76,9 @@ export function verdict(installed, latest) {
  * The one fix for a workstation behind or without mhw, by where it runs. In a Claude Code cloud VM the
  * running session cannot be updated in place: the next session starts from the environment's setup
  * script, whose result is cached until the script itself changes (*documented*), so the fix is a new
- * script naming the latest release as its floor. Locally it is the update command.
+ * script naming the latest release as its floor. Only the install line changes: the lines before it put
+ * Node.js 26 first on PATH (Issue #711), and a script cut down to the install line alone would drop them.
+ * Locally it is the update command.
  * @param {string} state verdict().state
  * @param {string | null} tag the latest release
  * @param {{ remote: boolean, cmd: string }} where
@@ -85,7 +87,7 @@ export function fixText(state, tag, where) {
   if ((state !== 'behind' && state !== 'absent') || tag === null) return '';
   const install = "npx -y 'github:" + REPO + '#semver:>=' + tag.slice(1) + "' install --yes --method";
   if (where.remote) {
-    return 'cloud: set the environment setup script to `' + install + '` (a changed script clears the cached setup; the next session starts on ' + tag + ')';
+    return 'cloud: in the environment setup script, set the install line to `' + install + '` and keep the Node.js 26 lines before it (docs/runbooks/cloud-environment.md; a changed script clears the cached setup; the next session starts on ' + tag + ')';
   }
   return state === 'absent' ? 'run `' + install + '`' : 'run `' + where.cmd + ' update`';
 }

@@ -1002,7 +1002,9 @@ describe('the latest release: read with gh api, compared with the installed one,
     const script = "npx -y 'github:tedeuxx/mhw#semver:>=11.1.0' install --yes --method";
     for (const state of ['behind', 'absent']) {
       const cloud = lr.fixText(state, 'v11.1.0', { remote: true, cmd: 'mhw' });
-      assert.ok(cloud.startsWith('cloud: set the environment setup script to `' + script + '`'), cloud);
+      assert.ok(cloud.startsWith('cloud: in the environment setup script, set the install line to `' + script + '`'), cloud);
+      assert.ok(cloud.includes('keep the Node.js 26 lines before it'), cloud);
+      assert.ok(cloud.includes('docs/runbooks/cloud-environment.md'), cloud);
       assert.ok(cloud.includes('clears the cached setup'));
     }
     assert.equal(lr.fixText('behind', 'v11.1.0', { remote: false, cmd: './mhw' }), 'run `./mhw update`');
