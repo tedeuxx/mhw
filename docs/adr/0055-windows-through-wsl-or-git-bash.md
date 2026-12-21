@@ -74,8 +74,10 @@ Option 1.
 
 ## Consequences
 
-- Good: one user-layer installer. Windows under Git Bash gains `uninstall`, the allow list and the Claude
-  Code term check (`prompt`-type, no node or script), which the native path did not carry.
+- Good: one user-layer installer. Windows under Git Bash gains `uninstall`, the allow list ~~and the Claude
+  Code term check (`prompt`-type, no node or script)~~, which the native path did not carry. *(Amended
+  2026-12-20, #733: the `prompt`-type term check is retired by ADR-0072; a listed term is matched by the
+  fixed-pattern check's prompt hook, which Git Bash does not register.)*
 - Good: the PowerShell step, the last `shell: pwsh` in this repository's workflows, is gone.
 - Bad: a user who ran `mhw install` from PowerShell or cmd has no supported route; the same code runs there
   (it is the same Windows node as under Git Bash), but only Git Bash is measured.
@@ -103,7 +105,8 @@ removed (ADR-0035's 2026-10-18 amendment).
   Windows installer they name (`install.ps1`, then `mhw install-windows`) is removed; Windows runs
   `mhw install-user` under WSL or Git Bash.
 - [ADR-0047](0047-third-party-terms-judged-by-the-model.md): "`mhw install-windows` installs no hook" no
-  longer applies; under Git Bash install places the `prompt`-type term check too (written, not measured).
+  longer applies; ~~under Git Bash install places the `prompt`-type term check too (written, not measured)~~
+  *(struck 2026-12-20, #733: that check is retired by [ADR-0072](0072-listed-terms-matched-locally-the-model-judge-retired.md); install now removes an earlier entry instead)*.
 - [ADR-0053](0053-install-records-every-write-in-a-journal.md): Windows is no longer "never reached"; under
   Git Bash `mhw install` is the journaled install.
 

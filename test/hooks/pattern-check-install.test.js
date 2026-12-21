@@ -13,7 +13,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { J } from '../clean/corpus.js';
 import { which } from '../helpers/home.js';
-import { JUDGE_PROMPT } from '../../src/render/term-judge.js';
+import { JUDGE_ID } from '../../src/render/settings-merge.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const NAME = 'personal-multi-harness-workstation-configuration';
@@ -108,15 +108,15 @@ test('install writes each harness\'s hook entries at the installed script; the i
     kiro: kiro.hooks.filter((/** @type {any} */ h) => h.trigger === 'UserPromptSubmit').map((/** @type {any} */ h) => h.action.command) };
   const everything = [JSON.stringify(settings), JSON.stringify(codex), JSON.stringify(kiro)].join('\n');
   for (const gone of ['hook prompt', 'hook-entry', 'hook-prompt', 'defer-to-paste-filter', 'bin/mhw.js']) assert.ok(!everything.includes(gone), 'a rendered hook names ' + gone);
-  // #589: the third-party term check is one `prompt`-type UserPromptSubmit entry, on Claude Code only, in a
-  // group of its own; Codex parses a prompt hook and skips it, and Kiro has none, so neither gets one.
-  // QA A1: the judge names a small model; without the field Claude Code asked the session's main model.
-  assert.deepEqual(promptHooksOf(settings, 'UserPromptSubmit'), [{ type: 'prompt', prompt: JUDGE_PROMPT, model: 'claude-haiku-5-5', timeout: 30 }]);
-  assert.ok(settings.hooks.UserPromptSubmit.some((/** @type {any} */ g) => g.hooks.length === 1 && g.hooks[0].type === 'prompt' && !('matcher' in g)));
+  // ~~#589: the third-party term check is one `prompt`-type UserPromptSubmit entry, on Claude Code only.~~
+  // #733 (ADR-0072): the model judge is retired, so no harness gets a `prompt`-type hook, and install never
+  // writes the owner's term list: MHW_BLOCK_TERMS is his to fill by hand in the settings `env`.
+  assert.deepEqual(promptHooksOf(settings, 'UserPromptSubmit'), []);
   assert.deepEqual(promptHooksOf(settings, 'PreToolUse'), []);
+  assert.ok(!JSON.stringify(settings).includes('MHW_BLOCK_TERMS'), 'install never writes the term list');
   assert.deepEqual([...promptHooksOf(codex, 'UserPromptSubmit'), ...promptHooksOf(codex, 'PreToolUse')], [], 'codex: no prompt hook');
   assert.ok(!kiro.hooks.some((/** @type {any} */ h) => h.action?.type !== 'command'), 'kiro: command hooks only');
-  assert.ok(!everything.replace(JSON.stringify(JUDGE_PROMPT), '').includes('third-party term check'), 'the term check is rendered once, on Claude Code');
+  assert.ok(!everything.includes(JUDGE_ID) && !everything.includes('third-party term check'), 'the retired term check is rendered nowhere');
   assert.ok(!fs.existsSync(path.join(home, '.kiro', 'hooks', NAME + '-paste-filter.json')), 'the retired Kiro hook file was written');
 
   const dirty = repo('dirty', 'key ' + TOKEN + '\n');
@@ -164,7 +164,9 @@ test('install over a home an earlier release set up removes every `mhw hook prom
     + '" "' + path.join(ROOT, 'bin', 'mhw.js') + '" hook prompt --harness ' + h + ' --config "' + path.join(data, 'clipboard.conf') + "\" || exit 0'";
   const owner = { type: 'command', command: '/bin/echo the owner own hook' };
   fs.mkdirSync(path.join(home, '.claude'), { recursive: true });
-  fs.writeFileSync(path.join(home, '.claude', 'settings.json'), JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [owner, { type: 'command', command: old('claude'), timeout: 30 }] }] } }, null, 2) + '\n');
+  // #733: the retired term check's `prompt`-type entry an earlier install placed (#589) leaves too.
+  const judge = { type: 'prompt', prompt: JUDGE_ID + '. an earlier wording $ARGUMENTS', model: 'claude-haiku-5-5', timeout: 30 };
+  fs.writeFileSync(path.join(home, '.claude', 'settings.json'), JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [owner, { type: 'command', command: old('claude'), timeout: 30 }] }, { hooks: [judge] }] } }, null, 2) + '\n');
   fs.mkdirSync(path.join(home, '.codex'), { recursive: true });
   fs.writeFileSync(path.join(home, '.codex', 'hooks.json'), JSON.stringify({ description: 'managed-by: ' + NAME + '; old', hooks: { UserPromptSubmit: [{ hooks: [{ type: 'command', command: old('codex') }] }] } }, null, 2) + '\n');
   const oldKiro = path.join(home, '.kiro', 'hooks', NAME + '-paste-filter.json');
@@ -181,6 +183,8 @@ test('install over a home an earlier release set up removes every `mhw hook prom
   const settings = JSON.parse(fs.readFileSync(path.join(home, '.claude', 'settings.json'), 'utf8'));
   const codex = JSON.parse(fs.readFileSync(path.join(home, '.codex', 'hooks.json'), 'utf8'));
   for (const doc of [settings, codex]) assert.ok(!JSON.stringify(doc).includes('hook prompt'), JSON.stringify(doc.hooks));
+  assert.ok(!JSON.stringify(settings).includes(JUDGE_ID), 'install removes the retired term check (#733)');
+  assert.deepEqual(promptHooksOf(settings, 'UserPromptSubmit'), []);
   assert.ok(commandsOf(settings, 'UserPromptSubmit').includes(owner.command), "the owner's own hook is kept");
   assert.equal(install(home, ['--check']).code, 0, 'check is clean after the upgrade');
 });

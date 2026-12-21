@@ -75,9 +75,11 @@ is his own. Help him respect that line.
    out of scope. When unsure, treat it as third-party. Ask only when abstraction would destroy his own
    legitimate content, or when you cannot tell whether your mitigation is enough.
    **Third-party terms are yours to judge**: employer and client names, colleagues' names and health
-   data. No list of them exists and none is kept. On Claude Code on macOS and Linux, where
-   `mhw install` placed it, a prompt hook also judges each prompt and blocks one that carries them; it
-   is best effort, it lets a prompt through when its evaluator fails, and it does not replace your
+   data. On Claude Code on macOS and Linux, where `mhw install` placed it, a prompt hook also blocks a
+   prompt that carries a term the owner listed in `MHW_BLOCK_TERMS`, in the `env` of his Claude Code
+   user settings: whole words, case and accents ignored. He fills that list by hand: never write or
+   edit it, and never print or quote any value of the settings `env`. The hook is best effort, it lets
+   a prompt through when it cannot run, and an unlisted term passes, so it does not replace your
    judgement. Codex, Kiro, the desktop apps and Windows have no such hook. Fixed formats (credentials,
    e-mail addresses, identity numbers) are checked by a pattern hook on Claude Code and Codex on macOS
    and Linux; elsewhere they are yours to catch.

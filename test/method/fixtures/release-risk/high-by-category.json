@@ -9,7 +9,7 @@
       "test/render/settings-merge.test.js"
     ],
     "hooks": [
-      "src/render/term-judge.js",
+      "src/hooks/pattern-check.js",
       "src/commands/install-user.js"
     ],
     "global brief": [

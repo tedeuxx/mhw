@@ -28,10 +28,13 @@ import {
 export const PROJECT = 'personal-multi-harness-workstation-configuration';
 export const CATEGORY_ORDER = Object.freeze(['employer-client-term', 'credential', 'email', 'payment-card', 'cpf', 'cnpj',
   'phone', 'postal-address', 'contract-value', 'health', 'colleague-name']);
-// employer-client-term stays a category name, so a block_categories setting that names it still reads, but
-// nothing produces it since #589: third-party terms are judged by the model (the global brief, and on Claude
-// Code a prompt hook), never matched against a list. The term lists, their salt and `mhw add-term` are gone;
-// health and colleague-name keep their pattern half.
+// employer-client-term stays a category name, so a block_categories setting that names it still reads. ~~Nothing
+// produces it since #589: third-party terms are judged by the model (the global brief, and on Claude Code a
+// prompt hook), never matched against a list.~~ Since #733 (ADR-0072) the fixed-pattern check's prompt mode
+// produces it, and colleague-name, for the owner's own MHW_BLOCK_TERMS list (src/hooks/pattern-check.js,
+// termsOf and termSpans, which reuse tokens() below); the model judge is retired. The hashed term lists,
+// their salt and `mhw add-term` stay gone; health and colleague-name keep their pattern half, which the
+// fixed-pattern check does not run.
 /**
  * The fixed-format categories (#588, CLI native baseline PRD section 6): found by a pattern alone, no term
  * list and no judgement. src/hooks/pattern-check.js checks these; the term categories stay with the model.

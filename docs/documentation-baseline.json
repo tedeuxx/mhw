@@ -114,15 +114,14 @@
     {
       "id": "term-check",
       "code": [
-        "src/render/term-judge.js",
         "src/lib/term-leftovers.js",
         "test/clipboard/terms-removed.test.js",
-        "test/eval/term-judge/**",
-        "test/eval/term-judge-eval.test.js"
+        "test/hooks/pattern-check-terms.test.js"
       ],
       "docs": [
         "README.md",
-        "docs/adr/0047-*.md"
+        "docs/adr/0047-*.md",
+        "docs/adr/0072-*.md"
       ]
     },
     {

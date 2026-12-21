@@ -280,5 +280,40 @@
     "pattern": "HOOKS   [^\\n]*\\n",
     "replace": "",
     "why": "#714 (fix A, the owner's decision on the Issue): with no --hooks= flag, install-user derives the hooks mode from the admin layer under --managed-root, and --check and --dry-run print one HOOKS line naming the mode in use and where it came from. The transcripts were recorded before the line existed, so it is taken out of both sides; every other line is still compared. test/install/install-user.test.js (14b) holds the line and the derivation."
+  },
+  {
+    "name": "#733: the retired term check's entry is gone, and the leftover notice names hashed lists",
+    "case": "dry-run-fresh",
+    "stream": "stdout",
+    "pattern": null,
+    "why": "#733 (ADR-0072): the model term judge is retired, so install merges no prompt-type UserPromptSubmit entry and removes one an earlier install left, and the notice for an earlier install's hashed term list names it as hashed and no longer says terms are judged by the model. With no entry of ours left in the settings document, test/helpers/s588.js no longer rewrites it, so its sha256 and a dry run's semantic diff change; the runs of this scenario that changed were recorded again at this slice's head (only the runs that differed after the declared folds). test/hooks/pattern-check-install.test.js and test/render/settings-merge.test.js hold the removal."
+  },
+  {
+    "name": "#733: the retired term check's entry is gone, and the leftover notice names hashed lists",
+    "case": "hooks-managed-and-method",
+    "stream": "stdout",
+    "pattern": null,
+    "why": "#733 (ADR-0072): the model term judge is retired, so install merges no prompt-type UserPromptSubmit entry and removes one an earlier install left, and the notice for an earlier install's hashed term list names it as hashed and no longer says terms are judged by the model. With no entry of ours left in the settings document, test/helpers/s588.js no longer rewrites it, so its sha256 and a dry run's semantic diff change; the runs of this scenario that changed were recorded again at this slice's head (only the runs that differed after the declared folds). test/hooks/pattern-check-install.test.js and test/render/settings-merge.test.js hold the removal."
+  },
+  {
+    "name": "#733: the retired term check's entry is gone, and the leftover notice names hashed lists",
+    "case": "quote-in-data-dir",
+    "stream": "stdout",
+    "pattern": null,
+    "why": "#733 (ADR-0072): the model term judge is retired, so install merges no prompt-type UserPromptSubmit entry and removes one an earlier install left, and the notice for an earlier install's hashed term list names it as hashed and no longer says terms are judged by the model. With no entry of ours left in the settings document, test/helpers/s588.js no longer rewrites it, so its sha256 and a dry run's semantic diff change; the runs of this scenario that changed were recorded again at this slice's head (only the runs that differed after the declared folds). test/hooks/pattern-check-install.test.js and test/render/settings-merge.test.js hold the removal."
+  },
+  {
+    "name": "#733: the retired term check's entry is gone, and the leftover notice names hashed lists",
+    "case": "retirements",
+    "stream": "stdout",
+    "pattern": null,
+    "why": "#733 (ADR-0072): the model term judge is retired, so install merges no prompt-type UserPromptSubmit entry and removes one an earlier install left, and the notice for an earlier install's hashed term list names it as hashed and no longer says terms are judged by the model. With no entry of ours left in the settings document, test/helpers/s588.js no longer rewrites it, so its sha256 and a dry run's semantic diff change; the runs of this scenario that changed were recorded again at this slice's head (only the runs that differed after the declared folds). test/hooks/pattern-check-install.test.js and test/render/settings-merge.test.js hold the removal."
+  },
+  {
+    "name": "#733: the retired term check's entry is gone, and the leftover notice names hashed lists",
+    "case": "settings-owner",
+    "stream": "stdout",
+    "pattern": null,
+    "why": "#733 (ADR-0072): the model term judge is retired, so install merges no prompt-type UserPromptSubmit entry and removes one an earlier install left, and the notice for an earlier install's hashed term list names it as hashed and no longer says terms are judged by the model. With no entry of ours left in the settings document, test/helpers/s588.js no longer rewrites it, so its sha256 and a dry run's semantic diff change; the runs of this scenario that changed were recorded again at this slice's head (only the runs that differed after the declared folds). test/hooks/pattern-check-install.test.js and test/render/settings-merge.test.js hold the removal."
   }
 ]
