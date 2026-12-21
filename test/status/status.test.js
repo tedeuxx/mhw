@@ -852,14 +852,15 @@ describe('the command', () => {
 // real gh, never the network. `exec sleep` so a timeout kills the process holding the pipes.
 const STUB_GH = `#!/bin/sh
 printf '%s\\n' "$*" >> "$STUB_LOG"
-case "$1" in
-  issue) [ -n "$STUB_SLEEP" ] && exec sleep "$STUB_SLEEP"
+case "$*" in
+  api*/issues\\?*) [ -n "$STUB_SLEEP" ] && exec sleep "$STUB_SLEEP"
          [ -n "$STUB_ERR" ] && printf '%s\\n' "$STUB_ERR" >&2
          [ -n "$STUB_DEPTH" ] && { head -c "$STUB_DEPTH" /dev/zero | tr '\\0' '['; exit 0; }
-         [ -n "$STUB_BYTES" ] && { printf '\\377\\376[]'; exit 0; }
+         [ -n "$STUB_BYTES" ] && { printf '\\377\\376'; exit 0; }
          printf '%s' "$STUB_ISSUES"; exit "\${STUB_CODE:-0}" ;;
-  label) printf '%s' "\${STUB_LABELS:-[]}"; exit "\${STUB_LABEL_CODE:-0}" ;;
-  api) [ -n "$STUB_SLEEP" ] && exec sleep "$STUB_SLEEP"
+  api*/labels/*) [ -n "$STUB_LABEL_ERR" ] && printf '%s\\n' "$STUB_LABEL_ERR" >&2
+         printf '%s' "$STUB_LABEL"; exit "\${STUB_LABEL_CODE:-0}" ;;
+  api*/releases/latest*) [ -n "$STUB_SLEEP" ] && exec sleep "$STUB_SLEEP"
        [ -n "$STUB_ERR" ] && printf '%s\\n' "$STUB_ERR" >&2
        printf '%s\\n' "$STUB_LATEST"; exit "\${STUB_CODE:-0}" ;;
 esac
@@ -888,19 +889,21 @@ describe('the owner-action count: read with gh, read-only; not read (<reason>) a
   const g = stubGh('owner');
   /** @param {Record<string, string>} stub @param {number} [timeout] */
   const read = (stub, timeout) => oa.read({ gh: g.gh, timeout, env: { PATH: '/usr/bin:/bin', STUB_LOG: g.log, STUB_ISSUES: '', ...stub } });
+  const LIST = 'api --paginate repos/tedeuxx/mhw/issues?labels=owner-action&state=open&per_page=100 --jq if type=="array" then .[]|select(.pull_request|not)|.number else error("not a list") end';
+  const ABSENT = { STUB_LABEL: '{"message":"Not Found","status":"404"}', STUB_LABEL_CODE: '1', STUB_LABEL_ERR: 'gh: Not Found (HTTP 404)' };
   const calls = () => (fs.existsSync(g.log) ? fs.readFileSync(g.log, 'utf8').split('\n').filter(Boolean) : []);
   test('a count above zero reads open issues with the label only', () => {
-    const r = read({ STUB_ISSUES: '[{"number":1},{"number":7},{"number":9}]' });
+    const r = read({ STUB_ISSUES: '1\n7\n9\n' });
     assert.deepEqual(r, [3, '']);
     assert.equal(oa.text(r), '3 open');
-    assert.deepEqual(calls(), ['issue list --repo tedeuxx/mhw --label owner-action --state open --limit 1000 --json number']);
+    assert.deepEqual(calls(), [LIST]);
   });
   test('zero only after the label is confirmed; an absent label is not a zero', () => {
-    const r = read({ STUB_ISSUES: '[]', STUB_LABELS: '[{"name":"loop"},{"name":"owner-action"}]' });
+    const r = read({ STUB_LABEL: 'owner-action\n' });
     assert.deepEqual(r, [0, '']);
     assert.equal(oa.text(r), '0 open');
-    assert.equal(calls()[1], 'label list --repo tedeuxx/mhw --limit 1000 --json name');
-    assert.equal(oa.text(read({ STUB_ISSUES: '[]', STUB_LABELS: '[{"name":"owner-actions"},{"name":"loop"}]' })), 'not read (label owner-action absent in tedeuxx/mhw)');
+    assert.deepEqual(calls(), [LIST, 'api repos/tedeuxx/mhw/labels/owner-action --jq .name']);
+    assert.equal(oa.text(read(ABSENT)), 'not read (label owner-action absent in tedeuxx/mhw)');
   });
   test('gh missing from PATH', () => {
     assert.equal(oa.text(oa.read({ env: { PATH: path.join(g.dir, 'nothing') } })), 'not read (gh not found)');
@@ -909,13 +912,17 @@ describe('the owner-action count: read with gh, read-only; not read (<reason>) a
   test('gh errors are classified, never printed', () => {
     for (const [stub, reason] of /** @type {Array<[Record<string, string>, string]>} */ ([
       [{ STUB_CODE: '4', STUB_ERR: 'To get started with GitHub CLI, please run: gh auth login' }, 'gh not authenticated'],
-      [{ STUB_CODE: '1', STUB_ERR: 'HTTP 401: Bad credentials (https://api.github.com/graphql)' }, 'gh not authenticated'],
+      [{ STUB_CODE: '1', STUB_ERR: 'HTTP 401: Bad credentials (https://api.github.com/repos)' }, 'gh not authenticated'],
       [{ STUB_CODE: '1', STUB_ERR: 'error connecting to api.github.com' }, 'offline, GitHub unreachable'],
       [{ STUB_CODE: '1', STUB_ERR: 'secret-ish detail' }, 'gh exited 1'],
       [{ STUB_ISSUES: 'not json' }, 'gh output not understood'],
       [{ STUB_ISSUES: '{"number": 1}' }, 'gh output not understood'],
       [{ STUB_ISSUES: '[1]' }, 'gh output not understood'],
-      [{ STUB_ISSUES: '[]', STUB_LABEL_CODE: '1' }, 'gh exited 1'],
+      [{ STUB_ISSUES: '1\nnull\n' }, 'gh output not understood'],
+      [{ STUB_CODE: '1', STUB_ERR: 'gh: Not Found (HTTP 404)' }, 'gh exited 1'],
+      [{ STUB_LABEL_CODE: '1' }, 'gh exited 1'],
+      [{ STUB_LABEL: 'owner-actions' }, 'gh output not understood'],
+      [{}, 'gh output not understood'],
       [{ STUB_BYTES: '1' }, 'gh output not understood'],
       [{ STUB_DEPTH: '1000000' }, 'gh output not understood']])) {
       const r = read(stub);
@@ -924,11 +931,10 @@ describe('the owner-action count: read with gh, read-only; not read (<reason>) a
       assert.ok(!oa.text(r).includes('secret-ish'));
     }
   });
-  test('the timeout is bounded; an unrunnable gh; the limit says or more', () => {
+  test('the timeout is bounded; an unrunnable gh; an unknown reason', () => {
     assert.equal(oa.text(read({ STUB_SLEEP: '5' }, 0.5)), 'not read (gh timed out after 0.5s)');
     fs.chmodSync(g.gh, 0o644);
-    assert.equal(oa.text(read({ STUB_ISSUES: '[]' })), 'not read (gh could not run)');
-    assert.equal(oa.text([oa.LIMIT, '']), '1000 or more open');
+    assert.equal(oa.text(read({})), 'not read (gh could not run)');
     assert.equal(oa.text([null, '']), 'not read (unknown)');
   });
   test('both views show it, and a not read never shows a zero', () => {
