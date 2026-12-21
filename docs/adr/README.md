@@ -203,5 +203,5 @@ Each is raised one at a time, when a slice reaches it.
 | [0069](0069-firewall-layers-in-the-container-read-only-mount-and-a-copy-at-each-start.md) | The firewall layers in the container, a read-only host mount and a copy at each start | accepted |
 | [0070](0070-agents-may-make-the-tracker-acts-through-gh-api.md) | Agents may make the tracker acts through `gh api`; merges stay the owner's | accepted |
 | [0071](0071-a-cloud-session-proposes-its-own-setup-script-at-the-latest-release.md) | A cloud session proposes its own setup script at the latest release | accepted |
-| [0072](0072-listed-terms-matched-locally-the-model-judge-retired.md) | Listed third-party terms are matched locally on Claude Code; the model judge is retired | proposed |
+| [0072](0072-listed-terms-matched-locally-the-model-judge-retired.md) | Listed third-party terms are matched locally on Claude Code; the model judge is retired | accepted |
 <!-- adr-index:end -->

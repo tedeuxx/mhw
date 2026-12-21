@@ -1,6 +1,6 @@
 # ADR-0033: Paste cleaning: the wrapper cleans first, the prompt hook is the safety net
 
-- **Status:** ~~proposed~~ accepted, **superseded** (the term part by [ADR-0047](0047-third-party-terms-judged-by-the-model.md), #589, whose own term mechanism is in turn superseded by [ADR-0072](0072-listed-terms-matched-locally-the-model-judge-retired.md), #733, proposed; the wrapper part by its 2026-11-24 amendment, #590; see the last two amendments below) (accepted 2026-11-17, the owner's ratification recorded on [Issue #24](https://github.com/tedeuxx/mhw/issues/24#issuecomment-6962031588); see the amendment "2026-11-17: accepted" below). The requirement is the owner's (accepted, carried from ADR-0011); the choice
+- **Status:** ~~proposed~~ accepted, **superseded** (the term part by [ADR-0047](0047-third-party-terms-judged-by-the-model.md), #589, whose own term mechanism is in turn superseded by [ADR-0072](0072-listed-terms-matched-locally-the-model-judge-retired.md), #733, ~~proposed~~ accepted; the wrapper part by its 2026-11-24 amendment, #590; see the last two amendments below) (accepted 2026-11-17, the owner's ratification recorded on [Issue #24](https://github.com/tedeuxx/mhw/issues/24#issuecomment-6962031588); see the amendment "2026-11-17: accepted" below). The requirement is the owner's (accepted, carried from ADR-0011); the choice
   of the wrapper as primary and the hook as safety net is his decision on #58 (2026-10-05). ~~The
   mechanism details below await ratification.~~
 - **Date:** 2026-10-05
