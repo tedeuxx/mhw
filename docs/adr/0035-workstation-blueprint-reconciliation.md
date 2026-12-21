@@ -548,9 +548,10 @@ of adding a line, so the summary keeps its ten-line bound. The logic is its own 
 `global/owner_actions.py`; `global/workstation.py` only imports it, stores the text in the gathered
 facts and prints it.
 
-**3. How it is read.** Read-only: `gh issue list --repo tedeuxx/mhw --label owner-action --state open
+**3. How it is read.** Read-only: ~~`gh issue list --repo tedeuxx/mhw --label owner-action --state open
 --limit 1000 --json number`, counted in Python. `--limit` is set because gh pages at 30 by default; a
-count at 1000 shows as "1000 or more". Each gh call is bounded by a 5-second timeout. The repository and
+count at 1000 shows as "1000 or more".~~ *(Struck 2026-12-21, #680: read over REST; the amendment of that
+date, below.)* Each gh call is bounded by a 5-second timeout. The repository and
 label are constants, not an overlay value.
 
 **4. Never a false 0.** When the count cannot be read the view says `not read (<reason>)`, and status
@@ -558,8 +559,8 @@ still exits 0. The reasons: gh not found, gh could not run, gh timed out, gh not
 measured with gh 2.93.0; or an HTTP 401 in gh's error text, not measured), offline, gh exited N, output not understood. gh's own error
 text is classified and never printed. **An absent label is also "not read":** `gh issue list` with a
 label that does not exist prints `[]` and exits 0 (measured), which would read as 0. So a 0 is shown
-only after a second read-only call, `gh label list --limit 1000 --json name`, finds the label by exact
-name. `gh label list --search` was not used: right after creation it did not find the new label
+only after a second read-only call, ~~`gh label list --limit 1000 --json name`,~~ *(REST since
+2026-12-21, #680)* finds the label by exact name. `gh label list --search` was not used: right after creation it did not find the new label
 (measured).
 
 **5. Declared limits.**
@@ -568,7 +569,8 @@ name. `gh label list --search` was not used: right after creation it did not fin
   action only the owner can take.
 - `mhw status` now makes one or two network calls, so it can wait up to 10 seconds when GitHub is slow
   to answer. A machine with no gh, or with gh not logged in, answers at once.
-- Pull requests carrying the label are not counted: `gh issue list` lists Issues only.
+- Pull requests carrying the label are not counted: ~~`gh issue list` lists Issues only~~ *(since
+  2026-12-21, #680)* the REST list includes them and the reader filters them out.
 - ~~On Windows, `mhw status` runs `install.ps1`'s check, which does not show the count.~~ *(Amended
   2026-12-06, below: the same status view under WSL or Git Bash.)*
 
@@ -1081,3 +1083,23 @@ owner's decision; the details below are the agents' and await his ratification a
 [ADR-0055](0055-windows-through-wsl-or-git-bash.md) removes the native Windows installer (`install.ps1`,
 then `mhw install-windows`). Windows runs the same `mhw install-user` as macOS and Linux, under WSL or Git
 Bash. What the 2026-10-11 Windows parity amendment gave Windows (the model pins and the retired-allow removal) now comes from that one installer, and that amendment's item 1 is struck; under Git Bash the installer registers no fixed-pattern hook (one `NOTE` line says so), and the model pins your overlay sets are written but not measured there. The sentences struck above describe the native path until #606.
+
+## Amendment 2026-12-21: decision 9 is read over REST ([#680](https://github.com/tedeuxx/mhw/issues/680))
+
+Decision 9 is unchanged: the same label, repository, two views and rule that a count nobody read is never
+a 0. Only the calls behind it change. `gh issue list` and `gh label list` use GitHub's GraphQL API, which a
+Claude Code cloud session refuses (HTTP 403, measured 2026-12-21), so `mhw status` there always said
+`owner actions: not read (gh exited 1)`. `gh api` (REST) is served there and on a workstation alike.
+
+- **The count:** `gh api --paginate 'repos/tedeuxx/mhw/issues?labels=owner-action&state=open&per_page=100'
+  --jq '.[]|select(.pull_request|not)|.number'`. The endpoint lists pull requests too, so they are filtered
+  out. Every output line must be a number; anything else is `not read (gh output not understood)`.
+- **The label, only when the count is zero:** `gh api repos/tedeuxx/mhw/labels/owner-action --jq .name`. An
+  absent label still lists nothing with exit 0 (measured over REST, 2026-12-21), so the second call stays.
+  Its HTTP 404 reads as `label owner-action absent`; any other failure keeps its own reason.
+- **No limit of 1000 any more**, so "1000 or more" is gone. gh follows the pages itself. A proxy that drops
+  the page links would show at most the first 100: an undercount, never a 0. *Not measured*; the queue
+  holds a handful of Issues.
+- **Evidence level.** *Written and tested* with a stand-in gh, and run once from the branch's checkout in a
+  Claude Code cloud session, where both views read `4 open`. *Not installed* anywhere: it reaches a session
+  with the next release.

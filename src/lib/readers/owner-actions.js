@@ -2,7 +2,9 @@
 // how many OPEN issues in the mhw repository carry the `owner-action` label, for `mhw status` and
 // `mhw status --summary`.
 //
-// Read-only: `gh issue list`, and `gh label list` only when the count is zero. Each call is bounded by a
+// Read-only and REST, through `gh api` (#680): a Claude Code cloud session refuses gh's GraphQL commands
+// (`gh issue list` and `gh label list` among them) and serves `gh api`. One call lists the open issues with
+// the label; a second confirms the label exists, only when the count is zero. Each call is bounded by a
 // timeout. When the count cannot be read (gh missing, not authenticated, offline, timed out, output not
 // understood, or the label itself absent) the answer is "not read (<reason>)", never a 0: a false 0 would
 // tell the owner his queue is empty when nobody looked. gh's own error text is classified, never printed.
@@ -10,12 +12,10 @@
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { onPath } from '../onpath.js';
-import { loads, isDict } from '../py.js';
 
 export const REPO = 'tedeuxx/mhw';
 export const LABEL = 'owner-action';
 export const TIMEOUT = 5; // seconds, per gh call
-export const LIMIT = 1000; // gh issue list pages at 30 by default; a count at the limit is shown as "or more"
 export const AUTH_EXIT = 4; // gh's documented exit code for "authentication required" (measured with gh 2.93.0)
 
 /** @typedef {Record<string, string | undefined>} Env */
@@ -76,22 +76,10 @@ export function failure(code, err) {
   return 'gh exited ' + code;
 }
 
-/** The list of JSON objects gh printed, or null when it is not that. @param {string} out */
-function names(out) {
-  let data;
-  try {
-    data = loads(out);
-  } catch {
-    return null;
-  }
-  if (!Array.isArray(data) || !data.every((x) => isDict(x))) return null;
-  return /** @type {Array<Record<string, unknown>>} */ (data);
-}
-
 /**
  * [count, reason]. count is a number when read, else null and reason says why. Never throws: `mhw status`
- * must exit 0 whatever gh does. Anything not classified (for example output nested deep enough to
- * exhaust the parser) reads as "gh output not understood"; the error text is never shown.
+ * must exit 0 whatever gh does. Anything not classified reads as "gh output not understood"; the error
+ * text is never shown.
  * @param {{ gh?: string | null, timeout?: number, env?: Env }} [o]
  * @returns {Result}
  */
@@ -109,22 +97,22 @@ function readOrThrow(o) {
   const timeout = o.timeout ?? TIMEOUT;
   const gh = o.gh || onPath('gh', env);
   if (!gh) return [null, 'gh not found'];
-  let r = ghRun(gh, ['issue', 'list', '--repo', REPO, '--label', LABEL, '--state', 'open',
-    '--limit', String(LIMIT), '--json', 'number'], timeout, env);
+  // The issues endpoint lists pull requests too; only an issue carries no pull_request key.
+  let r = ghRun(gh, ['api', '--paginate', 'repos/' + REPO + '/issues?labels=' + LABEL + '&state=open&per_page=100',
+    '--jq', '.[]|select(.pull_request|not)|.number'], timeout, env);
   if (typeof r === 'string') return [null, r];
   let [code, out, err] = r;
   if (code !== 0) return [null, failure(code, err)];
-  const issues = names(out);
-  if (issues === null) return [null, 'gh output not understood'];
-  if (issues.length) return [issues.length, ''];
-  // An absent label also lists nothing, with exit 0 (measured): confirm it exists before saying 0.
-  r = ghRun(gh, ['label', 'list', '--repo', REPO, '--limit', String(LIMIT), '--json', 'name'], timeout, env);
+  const lines = out.split('\n').filter(Boolean);
+  if (!lines.every((l) => /^\d+$/.test(l))) return [null, 'gh output not understood'];
+  if (lines.length) return [lines.length, ''];
+  // An absent label also lists nothing, with exit 0 (measured): confirm it exists before saying 0. A 404
+  // here means the label, not the repository: the call above has just read that repository.
+  r = ghRun(gh, ['api', 'repos/' + REPO + '/labels/' + LABEL, '--jq', '.name'], timeout, env);
   if (typeof r === 'string') return [null, r];
   [code, out, err] = r;
-  if (code !== 0) return [null, failure(code, err)];
-  const labels = names(out);
-  if (labels === null) return [null, 'gh output not understood'];
-  if (!labels.some((x) => x.name === LABEL)) return [null, 'label ' + LABEL + ' absent in ' + REPO];
+  if (code !== 0) return [null, err.includes('HTTP 404') ? 'label ' + LABEL + ' absent in ' + REPO : failure(code, err)];
+  if (out.trim() !== LABEL) return [null, 'gh output not understood'];
   return [0, ''];
 }
 
@@ -135,5 +123,5 @@ function readOrThrow(o) {
 export function text(result) {
   const [count, reason] = result;
   if (count === null) return 'not read (' + (reason || 'unknown') + ')';
-  return count >= LIMIT ? LIMIT + ' or more open' : count + ' open';
+  return count + ' open';
 }
