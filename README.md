@@ -182,8 +182,10 @@ Parts are merged into the integration branch `rc/next` (*written and tested*); n
   2026-12-21, [#711](https://github.com/tedeuxx/mhw/issues/711):)* The environment's setup script, in the
   [cloud environment runbook](docs/runbooks/cloud-environment.md) with its canary (#581), installs
   Node.js 26 and links `node` and `mhw` onto the session PATH, then runs the one install line. The install
-  line has run in the `Code` environment on every release since v11.1.0 (installed, measured in fresh
-  sessions); the block as written here ran once in a throwaway Ubuntu container.
+  line ran in the `Code` environment on v11.1.0, v11.2.0 and v11.4.0 (installed, recorded from fresh
+  sessions on [#680](https://github.com/tedeuxx/mhw/issues/680) and #711). The block as written here is
+  not in the environment yet; it ran once in a throwaway Ubuntu container and once in a cloud VM, with
+  throwaway directories.
 
 The per-control record, per agent harness, operating system and evidence level, is
 [Current state](#current-state) below.

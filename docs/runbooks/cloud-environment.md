@@ -11,13 +11,14 @@ decided that it is the same one install line as everywhere, documented and not g
 from v11, which is **not released**: v11 is the first release with the npx route
 ([#584](https://github.com/tedeuxx/mhw/issues/584)) and with machine detection (#580). Until v11 is
 released, the line fails (see *The release it takes*).~~ *(Amended 2026-12-21, [#711](https://github.com/tedeuxx/mhw/issues/711):)*
-v11 is released, and the install line has run in the `Code` environment on every release since v11.1.0
-([#680](https://github.com/tedeuxx/mhw/issues/680)). The VM's own Node.js is v22, older than the
+v11 is released, and the install line ran in the `Code` environment on v11.1.0, v11.2.0 and v11.4.0
+(fresh sessions recorded on [#680](https://github.com/tedeuxx/mhw/issues/680) and #711). The VM's own Node.js is v22, older than the
 package's `engines.node >=26`, so `mhw status` reported `NODE FAIL`. The script below installs Node.js 26
 before the install line. The owner put an equivalent script in the environment on 2026-12-19, and a fresh
 session on it showed `NODE ok node v26.15.1` (*installed in a fresh container, measured once*, #711).
-This block is the repository's copy: it is *written and run once in a throwaway Ubuntu container*, and it
-reaches the environment only when the owner pastes it there.
+This block is the repository's copy: it is *written*, and *run once in a throwaway Ubuntu container and
+once in a cloud VM with throwaway directories* (#711). It reaches the environment only when the owner
+puts it there.
 
 ## The setup script
 
@@ -67,7 +68,8 @@ What each part does:
   same way npx does): `github:tedeuxx/mhw#semver:>=10.0.0` resolved to `mhw@10.1.1`, the newest release.
 - **Measured the same day, while no v11 tag exists:** `#semver:>=11.0.0` resolves nothing, and npm then
   fails with a misleading git error (`Permission denied (publickey)` on an `ssh://git@github.com` URL). So
-  before v11 is released, the setup script fails. It does not install an older release.
+  ~~before v11 is released, the setup script fails~~ *(v11 is released; amended 2026-12-21, #711)* a floor
+  with no release behind it makes the setup script fail. It does not install an older release.
 - The release that ran is in the installed package's archive stamp, the same source #584's next steps
   pin from: `cat "$(npm root -g)/mhw/.workstation-archive"` (its `describe:` line names the tag).
   `mhw status` shows the same release.
@@ -85,7 +87,7 @@ copy's `mhw install --yes --method` (#584). The installed copy detects the machi
 
 | Layer | What install does in the VM (target; not run) | Evidence |
 | --- | --- | --- |
-| `mhw` on PATH (`npm install -g`) | installed | npx route measured once on macOS (#584); not on Linux, not in a VM |
+| `mhw` on PATH (`npm install -g`) | installed | npx route measured once on macOS (#584)~~; not on Linux, not in a VM~~ and in fresh cloud sessions (#680, #711; amended 2026-12-21) |
 | Global brief (`/root/.claude/CLAUDE.md`) | installed | written and tested in throwaway HOMEs (#580). A brief written there was loaded, measured once by the 2026-11-23 canary file (PRD section 2) |
 | User layer (`/root/.claude/settings.json`): deny floor, allow list, model defaults, the fixed-pattern check's hooks | installed | written and tested in throwaway HOMEs (#580, #588). A deny rule written there denied its command, measured once (PRD section 2) |
 | Managed layer (`/etc/claude-code/managed-settings.d`) | installed directly, with no `sudo`, because the process is root | the root branch is tested only as unit cases; no test runs as root (ADR-0051). A managed deny in `/etc/claude-code/managed-settings.json` denied its command, measured once (PRD section 2); a drop-in under `managed-settings.d`, where install writes, is not measured in a VM |
@@ -108,7 +110,7 @@ Not known until the canary runs:
 
 ## The canary (the owner's act)
 
-Run it once v11 is released, in a fresh environment, with the script above as its setup script and the
+~~Run it once v11 is released, in~~ v11 is released *(amended 2026-12-21, #711)*: run it in a fresh environment, with the script above as its setup script and the
 network level left at *Limited*. Use nothing real: the credential below is synthetic, an AWS-shaped
 access key id that belongs to no account.
 
