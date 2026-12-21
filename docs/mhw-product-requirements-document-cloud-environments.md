@@ -98,9 +98,14 @@ flowchart LR
    [ADR-0047](adr/0047-third-party-terms-judged-by-the-model.md): no term list and no salt exist, so there
    is nothing to carry into the VM. Third-party terms are judged by the model there as everywhere: the
    global brief, and the Claude Code `prompt`-type hook that `mhw install` ~~`--cloud`~~ renders with the rest of
-   the user layer. The cloud carries the fixed-pattern check (#588) and that hook, with no term variable.
+   the user layer. The cloud carries the fixed-pattern check (#588) ~~and that hook~~, with no term variable.
    The owner's choice is recorded here as made; the CLI native baseline PRD's section 7 is what removed its
    object.)*
+   *(Amended 2026-12-20, [#733](https://github.com/tedeuxx/mhw/issues/733),
+   [ADR-0072](adr/0072-listed-terms-matched-locally-the-model-judge-retired.md): the `prompt`-type hook
+   named above is retired, so the clause naming it is read as struck. The fixed-pattern check reads the
+   owner's listed terms from `MHW_BLOCK_TERMS`, which is empty in a cloud session unless the
+   environment's own variables carry it, and that stores the terms with the vendor: the owner's call.)*
 5. **`mhw status`** run inside the session reports what is installed there, at its real evidence level.
    *(Built 2026-12-05, #580: its runtime line names a Claude Code cloud VM, and the brief count names an
    absent harness instead of counting it as missing.)*

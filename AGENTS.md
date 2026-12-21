@@ -78,9 +78,10 @@ harness sees it.~~ *Struck 2026-11-24 ([#590](https://github.com/tedeuxx/mhw/iss
 reversed "tem que ser limpo sozinho" with* **«Só hook no envio»** *(only the hook on submit). There is no
 paste wrapper: nothing cleans a paste when it is pasted.* A pasted credential or other fixed-format
 finding is caught only when the prompt is **submitted**, by a prompt hook on Claude Code and Codex:
-~~in a session the wrapper did not start,~~ it blocks such a prompt and shows a redacted copy, which the
+it blocks such a prompt and shows a redacted copy, which the
 owner resends *(since #600 the fixed-pattern check, an installed script, in every session; no hook command
-names `mhw`, and `mhw hook prompt` left the CLI)*. **Kiro CLI has no paste protection:** Kiro CLI V3 does not
+names `mhw`, and `mhw hook prompt` left the CLI)*; on Claude Code also a term listed in `MHW_BLOCK_TERMS`
+(#733). **Kiro CLI has no paste protection:** Kiro CLI V3 does not
 block on a prompt-submit hook (measured once on #588), so a pasted secret reaches the model there
 ([ADR-0047](docs/adr/0047-third-party-terms-judged-by-the-model.md), 2026-11-24 amendment;
 [ADR-0033](docs/adr/0033-paste-cleaning-wrapper-primary-hook-safety-net.md), ~~proposed~~ accepted 2026-11-17; it supersedes
@@ -339,7 +340,7 @@ journal of #550, after one `y` (*written and tested*, not installed).
   rules are kept, and the previous file is backed up 0600. *Written and tested* in throwaway homes;
   **not installed** on the reference machine; not *enforced-measured* in any Kiro build. Kiro CLI 2.x
   is the default engine~~, and sessions started through the paste wrapper run on it~~ (no paste wrapper
-  since #590); it does not read the file. The IDE has ~~no paste wrapper,~~ no prompt hook, no model default and no allow list (it
+  since #590); it does not read the file. The IDE has no prompt hook, no model default and no allow list (it
   ignores the CLI agent `workstation.json`). The IDE bundle reads a root-owned admin file,
   `managed-settings.json`, as its `administration` scope. That is *read from the bundle*: ~~nothing is
   rendered there and nothing is measured, and Kiro CLI V3 was not checked. Rendering the floor there is

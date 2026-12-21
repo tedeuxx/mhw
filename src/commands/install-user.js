@@ -900,10 +900,9 @@ export function mergeSettings(ctx) {
       args.push('--pattern-tool-cmd=' + patternCmd('claude', 'pre-tool', ctx.wrapNode, ctx.paths.patternScript, ctx.paths.clipConfDest));
     }
   }
-  // #589: the third-party term check, a `prompt`-type hook Claude Code runs itself (no node, no script), so it
-  // is placed whatever the paste filter's node and in either hooks mode; the admin layer carries none (ADR-0047).
-  // patternOff (the S20 goldens' step driver) predates it too.
-  if (!ctx.patternOff) args.push('--term-judge=on');
+  // ~~#589: the third-party term check, a `prompt`-type hook Claude Code runs itself~~ (struck #733, ADR-0072:
+  // the model judge is retired; the merge always removes an earlier install's entry, and listed terms are
+  // matched by the fixed-pattern check's prompt mode from MHW_BLOCK_TERMS, which install never writes).
   const rc = runNode(ctx, /** @type {string} */ (ctx.allowNode), args);
   if (rc === 0) return;
   if (ctx.mode === 'check' && rc === 1) raise(ctx, 1);
@@ -1219,7 +1218,8 @@ export function asideNotice(f, r, what) {
 
 /**
  * The term lists and their salt (#589): `mhw add-term` and every reader of them are removed, and third-party
- * terms are judged by the model (the brief, and on Claude Code a prompt hook). What an earlier install left
+ * terms are judged by the agent (the brief) and, on Claude Code since #733, matched against the owner's own
+ * MHW_BLOCK_TERMS in settings `env`, a plain list nothing hashes (ADR-0072). What an earlier install left
  * in <data dir>/local-overlay is moved aside, on install and on uninstall alike: each file becomes a 0600
  * <file>.pmhwc-backup beside it, named in the notice, and the directory goes when nothing else is in it.
  * --check names each as STALE (drift); --dry-run says what install would do. The files' content is never
@@ -1228,7 +1228,7 @@ export function asideNotice(f, r, what) {
  */
 export function termListsStep(ctx) {
   const lo = ctx.dataDir + '/local-overlay';
-  const what = 'a term list or its salt from an earlier install, no longer read (#589: terms are judged by the model)';
+  const what = 'a hashed term list or its salt from an earlier install, no longer read (#589; since #733 a listed term lives in MHW_BLOCK_TERMS)';
   for (const f of termLeftovers(lo)) {
     if (ctx.mode === 'check') {
       say(ctx, 'STALE   ' + f + ': ' + what + '; install moves it aside');

@@ -614,7 +614,7 @@ describe('the hooks reader', () => {
   // moves it aside, in both views, and never read (only its presence counts).
   const lists = () => path.join(data, 'local-overlay');
   test('term lists: none left is ok', () => {
-    assert.deepEqual(termListsState(env), [true, 'none (terms are judged by the model since #589)']);
+    assert.deepEqual(termListsState(env), [true, 'none (no hashed term list since #589)']);
     write(path.join(lists(), 'mcp-servers.json'), '{}');
     assert.equal(termListsState(env)[0], true, 'another file of the local overlay is not a leftover');
   });

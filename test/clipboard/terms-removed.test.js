@@ -1,5 +1,6 @@
-// #589 (CLI native baseline PRD, section 5): third-party terms are judged by the model, so `mhw add-term`,
-// the hashed term lists and their salt are removed. `add-term` is an unknown subcommand, and no shipped
+// #589 (CLI native baseline PRD, section 5): `mhw add-term`, the hashed term lists and their salt are
+// removed. (Since #733, ADR-0072, the owner's own terms are a plain list in MHW_BLOCK_TERMS, read by the
+// fixed-pattern check's prompt mode with no hash and no salt; that reader is not what this sweep looks for.) `add-term` is an unknown subcommand, and no shipped
 // code reads a term list or a salt. The sweep runs over the tracked JavaScript of the npm package and the CI
 // scripts (bin/, src/, .github/scripts/), and it is calibrated: its patterns are first shown to match the
 // readers the base revision carried, so a dead pattern cannot pass silently.
@@ -71,7 +72,7 @@ test('`mhw add-term` is an unknown subcommand', () => {
 // QA B1 on PR #614: every sentence that says where the term check or the pattern hook applies carries its OS
 // scope, because Windows (before #606, `mhw install-windows`) installed no hook. Table-driven: one
 // row per file, the sentences found by what they claim, each held to "macOS and Linux".
-const SCOPED = /\b(?:a prompt hook also judges|checked by a pattern hook|The hook, Claude Code only|a `prompt`-type hook\s+install renders)/;
+const SCOPED = /\b(?:a prompt hook also judges|a prompt hook also blocks|checked by a pattern hook|The hook, Claude Code only|a `prompt`-type hook\s+install renders)/;
 /** [file, how to read its text] */
 const COVERAGE_SITES = /** @type {Array<[string, (t: string) => string]>} */ ([
   ['global/AGENTS.md', (t) => t],
@@ -91,6 +92,7 @@ test('every sentence placing the term check or the pattern hook carries its OS s
     for (const s of claims) assert.match(s, /macOS and Linux/, file + ': ' + s.slice(0, 160));
   }
   const brief = fs.readFileSync(path.join(ROOT, 'global', 'AGENTS.md'), 'utf8').replace(/\s+/g, ' ');
-  assert.match(brief, /lets a prompt through when its evaluator fails/, 'the brief states fail open');
-  assert.match(brief, /Codex, Kiro, the desktop apps and Windows have no such hook/);
+  assert.match(brief, /lets a prompt through when it cannot run/, 'the brief states fail open');
+  assert.match(brief, /never print or quote any value of the settings `env`/, 'the brief keeps the term list out of inference (#733)');
+  assert.match(brief, /Codex, Kiro, the desktop apps and Windows have no carrier for the list checked/);
 });

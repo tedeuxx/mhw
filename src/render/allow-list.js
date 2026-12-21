@@ -40,6 +40,7 @@ import { keyOptions } from '../lib/key-options.js';
 import { privateCopy } from '../lib/private-copy.js';
 import { parse as parseJson, classify, stringify, equal, contains, alt, get, codepointCompare } from '../lib/jq-json.js';
 import { unifiedHunks } from '../lib/unified-diff.js';
+import { maskedEnv } from '../lib/env-mask.js';
 import * as ghApi from './gh-api.js';
 import { journaled } from '../lib/journal.js';
 import { adminSupported, NO_ADMIN_HERE } from '../lib/environment.js';
@@ -683,7 +684,9 @@ function claudeStep(ctx, parsed, tier) {
   } else if (mode === 'dry-run') {
     ctx.out('WOULD MERGE ' + settings + ': the ' + tier + ' allow list (' + nAllow + ' rules) and permission mode ' + modeNow + '\n');
     const s = (/** @type {JqValue} */ v) => stringify(v, { indent: 2, sortKeys: true }) + '\n';
-    ctx.out(unifiedHunks(s(cur), s(want)));
+    // #733: never print a settings `env` value (the owner's MHW_BLOCK_TERMS lives there).
+    const [mc, mw] = maskedEnv(cur, want, equal);
+    ctx.out(unifiedHunks(s(mc), s(mw)));
   } else {
     fs.mkdirSync(path.dirname(settings), { recursive: true });
     replaceFile(settings, indent4(want), has);

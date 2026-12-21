@@ -87,7 +87,7 @@ confirmation; a failure can still leave a partial install until then.)*
 | Today | Destination | Owner's words |
 | --- | --- | --- |
 | `scan` | A harness hook installed once, before every outbound act (push, pull request, publication); the detectors stay an internal engine; CI calls the engine directly; brief rule 8 is removed | *"You should not depend on calling the CLI to implement this mechanism."* |
-| `add-term` and term lists | None: third-party terms are judged by the model (section 6) | *"I never thought of keeping this based on a list of values."* |
+| `add-term` and term lists | None: third-party terms are judged by the model (section 6) *(amended 2026-12-20, #733, ADR-0072: the model judge is retired; on Claude Code the owner keeps a plain list by hand in `MHW_BLOCK_TERMS`, never written by install)* | *"I never thought of keeping this based on a list of values."* |
 | `hook prompt` | Native hooks, with fallback (section 6) | *"I find it an antipattern given our strategy of native components."* |
 | `paste-wrapper` | Removed; the hook on submit blocks and shows a redacted copy | Chose *"only hook on submit"* |
 | `delivery merge\|verify` | GitHub rulesets require the checks and the quality-assurance verdict (as a status check) on `rc/next` and `main`; a skill conducts the flow | Chose *"GitHub + skill"*; *"it makes no sense not to be via harness"* |
@@ -118,7 +118,13 @@ kiro.dev/docs/hooks):
 The owner chose **native with fallback**:
 
 - **Third-party terms** (employer, client, colleague, health): judged by the model through the brief and,
-  on Claude Code, a `prompt`-type hook. Best effort: a term can pass, and a common word can be flagged.
+  ~~on Claude Code, a `prompt`-type hook. Best effort: a term can pass, and a common word can be flagged.~~
+  *(Amended 2026-12-20, [#733](https://github.com/tedeuxx/mhw/issues/733),
+  [ADR-0072](adr/0072-listed-terms-matched-locally-the-model-judge-retired.md): the `prompt`-type hook
+  blocked the owner's own vocabulary and is retired. On Claude Code the fixed-pattern check's prompt hook
+  blocks a term the owner listed by hand in `MHW_BLOCK_TERMS`, in the `env` of his user settings: whole
+  words, case and accents ignored, never a false block on an unlisted word. Best effort: an unlisted term
+  passes.)*
 - **Fixed-format patterns** (credentials, e-mail addresses, identity numbers): a small script installed
   as a file, no CLI subcommand, run by a command hook in all three harnesses, before the prompt and
   before `git push` / `gh pr create`.

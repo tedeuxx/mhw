@@ -5,7 +5,6 @@
 //
 //   node src/render/settings-merge.js --phase=merge --mode=install|check|dry-run --settings=FILE
 //        --floor-claude=FILE --stamp=STAMP [--paste-cmd=COMMAND] [--pattern-prompt-cmd=COMMAND --pattern-tool-cmd=COMMAND]
-//        [--term-judge=on]
 //   node src/render/settings-merge.js --phase=uninstall --settings=FILE --floor-claude=FILE
 //
 // --floor-claude is the rendered floor, one Claude Code rule per line (install.sh's $floor_claude).
@@ -14,8 +13,11 @@
 // so mhw install-user never passes it and an earlier install's entry is removed). An entry of a removed hook (the HITL picker guard,
 // the restart guard) is always removed. --pattern-prompt-cmd and --pattern-tool-cmd are the fixed-pattern
 // check's two entries (#588): UserPromptSubmit, and PreToolUse on the Bash tool; without them they are removed.
-// --term-judge=on places the third-party term check (#589): a `prompt`-type UserPromptSubmit entry whose text
-// is src/render/term-judge.js's JUDGE_PROMPT, found again by JUDGE_ID in that text; without it, it is removed.
+// ~~--term-judge=on places the third-party term check (#589): a `prompt`-type UserPromptSubmit entry whose text
+// is src/render/term-judge.js's JUDGE_PROMPT, found again by JUDGE_ID in that text; without it, it is removed.~~
+// Since #733 (ADR-0072) the model judge is retired and the flag is gone: an earlier install's `prompt`-type
+// entry, found by JUDGE_ID in its text, is always removed. Listed terms are matched by the fixed-pattern
+// check's prompt mode instead (src/hooks/pattern-check.js, MHW_BLOCK_TERMS).
 //
 // The file is never replaced: every other key, hook and permission rule is kept in its place, no existing
 // deny entry is removed but one this installer recorded as its own floor rule that has since left the
@@ -36,7 +38,7 @@ import { keyOptions } from '../lib/key-options.js';
 import { privateCopy } from '../lib/private-copy.js';
 import { classify, stringify, compact, equal, typeOf, JqNumber } from '../lib/jq-json.js';
 import { unifiedHunks } from '../lib/unified-diff.js';
-import { JUDGE_ID, JUDGE_MODEL, JUDGE_PROMPT, JUDGE_TIMEOUT } from './term-judge.js';
+import { maskedEnv } from '../lib/env-mask.js';
 import { journaled } from '../lib/journal.js';
 
 /** @typedef {import('../lib/jq-json.js').JqValue} JqValue */
@@ -97,6 +99,13 @@ function commandText(h) {
   if (c === null || c === false) return '';
   return typeof c === 'string' ? c : compact(c);
 }
+
+/**
+ * What marked the retired third-party term check's entry as ours (#589): a `prompt`-type UserPromptSubmit
+ * hook whose text began with this string. The judge is retired (#733, ADR-0072); the id stays so install and
+ * uninstall find and remove an entry an earlier install left.
+ */
+export const JUDGE_ID = 'mhw third-party term check (#589)';
 
 /** A prompt hook's text (#589), "" for any other entry. @param {JqValue} h */
 function promptText(h) {
@@ -208,15 +217,6 @@ export function pasteGroup(cmd) {
 }
 
 /**
- * The third-party term check's group (#589): {hooks: [{type: "prompt", prompt: JUDGE_PROMPT, model: JUDGE_MODEL, timeout: 30}]}.
- */
-export function judgeGroup() {
-  const hook = new Map(/** @type {Array<[string, JqValue]>} */ ([['type', 'prompt'], ['prompt', JUDGE_PROMPT], ['model', JUDGE_MODEL],
-    ['timeout', new JqNumber(String(JUDGE_TIMEOUT))]]));
-  return new Map(/** @type {Array<[string, JqValue]>} */ ([['hooks', [hook]]]));
-}
-
-/**
  * The fixed-pattern check's PreToolUse group (#588): on the Bash tool only, the one that runs git push and
  * gh pr create. @param {string} cmd
  */
@@ -260,10 +260,9 @@ export function stampValue(stamp) {
  * @param {JqValue} paste the paste filter's group, or null
  * @param {string} stamp
  * @param {{ prompt: JqValue, tool: JqValue }} [pattern] the fixed-pattern check's two groups (#588), or nulls
- * @param {JqValue} [judge] the third-party term check's group (#589), or null
  * @returns {JqObject}
  */
-export function merged(doc, floor, paste, stamp, pattern = { prompt: null, tool: null }, judge = null) {
+export function merged(doc, floor, paste, stamp, pattern = { prompt: null, tool: null }) {
   const perms = doc.get('permissions') ?? null;
   const dRaw = perms instanceof Map ? alt(perms.get('deny') ?? null, []) : [];
   const d0 = Array.isArray(dRaw) ? dRaw : [];
@@ -283,7 +282,7 @@ export function merged(doc, floor, paste, stamp, pattern = { prompt: null, tool:
   out = withoutOldPaste(out);
   out = place(out, 'UserPromptSubmit', PASTE_ID, paste);
   out = place(out, 'UserPromptSubmit', PATTERN_ID, pattern.prompt);
-  out = place(out, 'UserPromptSubmit', JUDGE_ID, judge);
+  out = place(out, 'UserPromptSubmit', JUDGE_ID, null); // #733: the retired judge's entry always leaves
   out = place(out, 'PreToolUse', PATTERN_ID, pattern.tool);
   out = withoutEmptiedPreToolUse(doc, out);
   out = place(out, 'SessionStart', RESTART_ID, null);
@@ -524,7 +523,7 @@ export function mergeStep(ctx) {
   if (cur === null) return;
   let want;
   try {
-    want = merged(cur, floor, paste, stamp, pattern, ctx.opts['--term-judge'] === 'on' ? judgeGroup() : null);
+    want = merged(cur, floor, paste, stamp, pattern);
   } catch (e) {
     if (!(e instanceof JqError)) throw e;
     ctx.err('REFUSE  ' + settings + ': its hooks or permissions section has an unexpected shape; left untouched\n');
@@ -546,7 +545,12 @@ export function mergeStep(ctx) {
   }
   const text = stringify(want, { indent: 4 }) + '\n';
   if (mode === 'check') return checkLine(ctx, { settings, has, restamp, haveStamp, missing });
-  if (mode === 'dry-run') return dryRun(ctx, { settings, has, missing, text, before, after });
+  if (mode === 'dry-run') {
+    // #733: the diff's context would print the settings `env`, where the owner keeps MHW_BLOCK_TERMS; every
+    // env value is masked in what is shown (the comparison above uses the real values).
+    const [mb, ma] = maskedEnv(cur, want, equal);
+    return dryRun(ctx, { settings, has, missing, text, before: semantic(mb), after: semantic(ma) });
+  }
   write(ctx, settings, has, text);
 }
 
@@ -588,8 +592,7 @@ export function uninstallStep(ctx) {
 
 // ---- The command line ----------------------------------------------------------------------------------
 
-const OPTIONS = new Set(['--phase', '--mode', '--settings', '--floor-claude', '--stamp', '--paste-cmd', '--pattern-prompt-cmd', '--pattern-tool-cmd',
-  '--term-judge']);
+const OPTIONS = new Set(['--phase', '--mode', '--settings', '--floor-claude', '--stamp', '--paste-cmd', '--pattern-prompt-cmd', '--pattern-tool-cmd']);
 const USAGE = 'usage: ' + PROG + ' --phase=merge --mode=install|check|dry-run --settings=FILE --floor-claude=FILE --stamp=STAMP [--paste-cmd=COMMAND]\n'
   + '       ' + PROG + ' --phase=uninstall --settings=FILE --floor-claude=FILE\n';
 

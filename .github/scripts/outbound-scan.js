@@ -29,8 +29,9 @@
 // It informs and never blocks: exit 0 with or without findings. Exit 2 means the scan could not run.
 // Every category is reported, whatever block_categories says. Patterns only: since #589 no term list and no
 // salt exist, so employer and client terms, and the term half of health and colleague-name, are not
-// matched here. Third-party terms are judged by the model (the global brief, and on Claude Code a prompt
-// hook); this script cannot judge them, and says nothing about them. Reads files and git objects; writes
+// matched here. Third-party terms are judged through the global brief (and, since #733, on Claude Code the
+// owner's own MHW_BLOCK_TERMS list, read by the prompt hook only); this script reads no term, and says
+// nothing about them. Reads files and git objects; writes
 // nothing. node: modules only.
 import fs from 'node:fs';
 import path from 'node:path';

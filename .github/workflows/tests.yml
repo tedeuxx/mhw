@@ -177,7 +177,7 @@ jobs:
       # #487 (S16 of #470) ran the paste wrapper's parity and live relay arms here, through the vendored
       # node-pty; #590 removed the wrapper, its pty library and node-pty-linux.yml, and the steps with them.
       # #488 (S17 of #470) ran add-term on a real pty here; #589 removed add-term, the term lists and the salt
-      # (third-party terms are judged by the model), and the step with them.
+      # (#733: the owner's own terms are a plain list in MHW_BLOCK_TERMS now), and the step with them.
 
   # Issue #472: the git install route of ADR-0034 (`npm install -g github:...` is a git dependency to
   # npm), through git+file:// of a commit made from this checkout, into a throwaway prefix, cache and
@@ -362,7 +362,8 @@ jobs:
       # ADR-0011, the paste filter: its prompt hook was Node since #488 (S17 of #470), src/commands/hook-prompt.js,
       # until #600 removed it; the fixed-pattern check (src/hooks/pattern-check.js, #588) is the prompt hook
       # now, with its suites in test/hooks/. add-term and its suites, the term lists and the salt left with #589;
-      # the third-party term check is a Claude Code prompt hook (src/render/term-judge.js, test/render/).
+      # the model term judge of #589 was retired by #733 (ADR-0072): the fixed-pattern check's prompt mode
+      # blocks the owner's listed terms (MHW_BLOCK_TERMS), test/hooks/pattern-check-terms.test.js.
       # ADR-0017: the MCP renderer is Node since #484 (S13 of #470), src/render/mcp.js; its suites,
       # test/render/mcp.test.js and test/render/mcp-golden.test.js, run in the node job on all three OSes, on
       # the Node security stub; the one real-binary arm runs in the node job on macOS only, by opt-in.

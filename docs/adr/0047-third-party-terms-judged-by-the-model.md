@@ -5,6 +5,9 @@
   [CLI native baseline PRD](../mhw-product-requirements-document-cli-native-baseline.md), sections 5 and 6;
   the mechanism below is the agents'~~, for his ratification at the release candidate~~). Its 2026-11-24
   amendment for the paste wrapper ([#590](https://github.com/tedeuxx/mhw/issues/590)) is proposed, for his ratification at the release candidate.
+  *Amended 2026-12-20 ([#733](https://github.com/tedeuxx/mhw/issues/733)):* its term part, the model judge
+  and "no term list is kept", is superseded by [ADR-0072](0072-listed-terms-matched-locally-the-model-judge-retired.md)
+  (proposed); its removal of the hashed lists, the salt and `mhw add-term` stands.
 - **Date:** 2026-11-24
 - **Deciders:** the owner (written by agents-lead)
 - **Supersedes:** the term part of [ADR-0033](0033-paste-cleaning-wrapper-primary-hook-safety-net.md):
@@ -314,3 +317,14 @@ not as absent. Two precisions on the text above: hooks are disabled through `--s
 {"disableAllHooks":true}`, and managed settings still apply, so "every hook disabled" holds where no
 managed layer registers one; and the runner also names a Claude Code release that changes the prompt-hook
 system prompt as a reason to re-run.
+
+## Amendment 2026-12-20: the judge is retired; listed terms are matched locally ([#733](https://github.com/tedeuxx/mhw/issues/733), proposed)
+
+The model judge was too sensitive: it blocked prompts carrying only the owner's own name and the loop's
+vocabulary. The owner chose a local list over it (*«Trocar por lista local»*), carried in the `env` of
+his Claude Code user settings (*«env do settings»*), on the steer that the hook must never create false
+friction. [ADR-0072](0072-listed-terms-matched-locally-the-model-judge-retired.md) records the decision.
+In this record, read as struck: ~~option 1's `prompt`-type hook and the pinned small model~~,
+~~"no list of them exists and none is kept"~~, and the evidence clauses about the judge. Install removes
+an entry an earlier install left. Still in force: no hashed list, no salt, no `mhw add-term`, and the
+removal of a leftover list or salt with a 0600 backup.
