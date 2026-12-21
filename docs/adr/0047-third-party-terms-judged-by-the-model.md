@@ -7,7 +7,7 @@
   amendment for the paste wrapper ([#590](https://github.com/tedeuxx/mhw/issues/590)) is proposed, for his ratification at the release candidate.
   *Amended 2026-12-20 ([#733](https://github.com/tedeuxx/mhw/issues/733)):* its term part, the model judge
   and "no term list is kept", is superseded by [ADR-0072](0072-listed-terms-matched-locally-the-model-judge-retired.md)
-  (proposed); its removal of the hashed lists, the salt and `mhw add-term` stands.
+  ~~(proposed)~~ (accepted 2026-12-21); its removal of the hashed lists, the salt and `mhw add-term` stands.
 - **Date:** 2026-11-24
 - **Deciders:** the owner (written by agents-lead)
 - **Supersedes:** the term part of [ADR-0033](0033-paste-cleaning-wrapper-primary-hook-safety-net.md):
@@ -318,7 +318,7 @@ not as absent. Two precisions on the text above: hooks are disabled through `--s
 managed layer registers one; and the runner also names a Claude Code release that changes the prompt-hook
 system prompt as a reason to re-run.
 
-## Amendment 2026-12-20: the judge is retired; listed terms are matched locally ([#733](https://github.com/tedeuxx/mhw/issues/733), proposed)
+## Amendment 2026-12-20: the judge is retired; listed terms are matched locally ([#733](https://github.com/tedeuxx/mhw/issues/733), ~~proposed~~ accepted 2026-12-21)
 
 The model judge was too sensitive: it blocked prompts carrying only the owner's own name and the loop's
 vocabulary. The owner chose a local list over it (*«Trocar por lista local»*), carried in the `env` of

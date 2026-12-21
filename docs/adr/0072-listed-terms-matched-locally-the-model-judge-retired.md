@@ -1,6 +1,7 @@
 # ADR-0072: Listed third-party terms are matched locally on Claude Code; the model judge is retired
 
-- **Status:** proposed, for the owner's ratification at the release candidate
+- **Status:** ~~proposed, for the owner's ratification at the release candidate~~ accepted 2026-12-21, ratified by
+  the owner ([«ratifico a ADR-0072»](https://github.com/tedeuxx/mhw/issues/733#issuecomment-7912353637))
 - **Deciders:** the owner, who chose the local list over the model judge and its carrier on 2026-12-20
   ([#733](https://github.com/tedeuxx/mhw/issues/733),
   [intake and decisions](https://github.com/tedeuxx/mhw/issues/733#issuecomment-7896955804)); written by
