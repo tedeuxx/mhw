@@ -496,7 +496,7 @@ dated residual on that node moves there and stays open for the owner.
 - ADR-0011 (superseded; the history). ADR-0005 (no log). ADR-0008 (no persistence). ADR-0025 (admin
   layer). ADR-0028 (OS privilege only). Requirements document, sections 4 and 4a.
 
-## Amendment 2026-12-20: listed terms return, plain and local ([#733](https://github.com/tedeuxx/mhw/issues/733), proposed)
+## Amendment 2026-12-20: listed terms return, plain and local ([#733](https://github.com/tedeuxx/mhw/issues/733), ~~proposed~~ accepted 2026-12-21)
 
 The term part this record carried, the hashed lists and `add-term`, stays removed (ADR-0047). ADR-0047's
 model judge is retired by [ADR-0072](0072-listed-terms-matched-locally-the-model-judge-retired.md): the
