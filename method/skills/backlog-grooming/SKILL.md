@@ -157,8 +157,9 @@ Open the record's pull request with its *Ruling* filled. It goes through the nor
 ### 8 · Hand off to sprint-planning
 
 Say the handoff in one line the owner can answer: run sprint planning for `<iteration title>` over the
-repositories in `loop-mode-repos`. He asks for it in words; `/sprint-planning` is not a name he types. **This command creates no milestone and admits nothing to one**; composing the
-sprint is that rite's, confirmed by the owner there.
+repositories in `loop-mode-repos`. He asks for it in words; `/sprint-planning` is not a name he types.
+**This command creates no milestone and admits nothing to one**; composing the sprint is that rite's,
+confirmed by the owner there.
 
 ## What this command never does
 

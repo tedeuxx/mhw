@@ -299,7 +299,7 @@ describe('rites', () => {
       assert.ok(front.split('\n').includes('user-invocable: false'), name);
       // The iteration still reaches the rite: the description says the request names it.
       assert.match(front, /^description: ".* iteration (title|being composed), named in the request/m, name);
-      assert.doesNotMatch(flatten(body), /typed after|the owner types|typed fallback|Invoke it by name/i, name);
+      assert.doesNotMatch(flatten(front + body), /typed after|the owner types (it|`)|typed fallback|Invoke it by name/i, name);
       assert.ok(!body.includes('$ARGUMENTS'), name);
       assert.ok(flatten(body).includes('> `/' + name + '` does nothing.') || flatten(body).includes('`/' + name + '` does nothing.'), name);
       for (const [h, p] of Object.entries(skillCarriers(r.home.root, name))) assert.ok(head(p).includes('name: ' + JSON.stringify(name)), name + ' ' + h);

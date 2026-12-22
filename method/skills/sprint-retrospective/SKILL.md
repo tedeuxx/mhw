@@ -1,6 +1,6 @@
 ---
 name: "sprint-retrospective"
-description: "Run the iteration retrospective as a rite — consult each persona that ran, one at a time and in isolation, on what should change in how we work, each reasoning from its own artifacts rather than from memory. Use when the drain reports its entry snapshot exhausted, or when the owner types it against an iteration that was worked by hand. Produces a proposal he rules on at planning, never an Issue and never a change. It takes an optional iteration title, named in the request; without one it uses the active iteration."
+description: "Run the iteration retrospective as a rite — consult each persona that ran, one at a time and in isolation, on what should change in how we work, each reasoning from its own artifacts rather than from memory. Use when the drain reports its entry snapshot exhausted, or when the owner asks for it against an iteration that was worked by hand. Produces a proposal he rules on at planning, never an Issue and never a change. It takes an optional iteration title, named in the request; without one it uses the active iteration."
 user-invocable: false
 purpose: "give the closing of an iteration an object, so improvement stops being invented by the one role that saw the whole iteration and is therefore the least able to see its own bias in the list it produces"
 ---

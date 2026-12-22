@@ -184,7 +184,7 @@
     "case": "help",
     "stream": "stdout",
     "pattern": "    \\./mhw install --method {14}also render the working method \\(method/\\); off by default until\\n {42}the plugin cutover \\(#63, #64\\), kept current once installed",
-    "replace": "    ./mhw install --method              also install the working method (method/: agents, skills, commands);\n                                          once installed, every install and update keeps it current",
+    "replace": "    ./mhw install --method              also install the working method (method/: agents and skills);\n                                          once installed, every install and update keeps it current",
     "why": "The help rewrite of #596 (CLI v11 10/10, ADR-0057; section 4 of the CLI native baseline PRD), the owner's calls on the help: fix the --method text, because the plugin cutover it waited for is done (#130): the option installs the working method the first time, and once it is installed every install and update keeps it current. No behaviour changes. Applied on the original's side, after the entries above, so the new text is compared; every other line is compared unchanged."
   },
   {
@@ -349,5 +349,16 @@
     "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/session/(?:launcher\\.js|Containerfile)$",
     "whenBaseHas": "src/render/kiro-permissions.js",
     "why": "#756: the session launcher and its image carry Claude Code only. Compared by kind and mode only while the base still holds src/render/kiro-permissions.js; test/session/ holds the behaviour."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "\\(method/: agents, skills, commands\\);",
+    "replace": "(method/: agents and skills);",
+    "whenBaseHasLine": [
+      "src/commands/usage.js",
+      "  '    ./mhw install --method              also install the working method (method/: agents, skills, commands);',"
+    ],
+    "why": "#757: the method has no commands/ directory; each of the owner's commands is a skill, so the help line names agents and skills. Applied only while the base still prints the old line."
   }
 ]

@@ -120,7 +120,7 @@ jobs:
         run: node --test test/ci/skills-structural-check.test.js
 
   # #758 (ADR-0075, PRD decision 59 layer 2): Claude Code's own `claude plugin validate --strict` over the
-  # method's skills, agents and commands, on the latest version npm serves. That version is not pinned, by the
+  # method's skills and agents, on the latest version npm serves. That version is not pinned, by the
   # owner's decision, so the job is the narrow one: a read-only token that is not left in the checkout, no
   # secret, no install script, and no later step of ours. On every run the script also plants defects and prints
   # which ones the validator refuses (ok) and which it does not (gap); a red run says whether the
@@ -137,7 +137,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 26.13.1
-      - name: the latest Claude Code accepts the method's skills, agents and commands
+      - name: the latest Claude Code accepts the method's skills and agents
         run: node .github/scripts/native-validation.js
 
   # Issue #472 (S01 of #470): the Node CLI base. On the Active LTS line engines.node names (D11; 26 since

@@ -10,8 +10,9 @@
 //                    is stale;
 //   either           exit 2 when a source cannot be read: a skill whose front matter does not parse or
 //                    declares no user-invocable; a command that has no one-line purpose, or has no example
-//                    starting with `/<name>`; a glossary without exactly one "## Owner words" and one "## Loop terms" section, each holding a four-column table;
-//                    or a tour file without exactly one begin and one end marker, in that order.
+//                    starting with `/<name>`; a glossary without exactly one "## Owner words" and one
+//                    "## Loop terms" section, each holding a four-column table; or a tour file
+//                    without exactly one begin and one end marker, in that order.
 // DIR defaults to the method source (method/).
 //
 // What it reads, and nothing else:

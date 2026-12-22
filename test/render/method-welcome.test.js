@@ -74,7 +74,7 @@ test('one card per owner command, each with its purpose and a one-line example',
   assert.deepEqual([...cards].sort(), commandNames().sort());
   assert.ok(cards.includes('welcome') && cards.length >= 10, cards.join(','));
   for (const name of cards) {
-    const { purpose, example } = cardOf(name, fs.readFileSync(path.join(SOURCE, 'skills', name, 'SKILL.md'), 'utf8'));
+    const { purpose, example } = /** @type {NonNullable<ReturnType<typeof cardOf>>} */ (cardOf(name, fs.readFileSync(path.join(SOURCE, 'skills', name, 'SKILL.md'), 'utf8')));
     const card = text.split('### `/' + name + '`\n')[1].split('\n### ')[0];
     assert.ok(card.includes('**What it is for:** ' + purpose), name);
     assert.ok(card.includes('**Example:** `' + example + '`\n'), name);
