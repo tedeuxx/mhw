@@ -22,7 +22,7 @@ after(() => fs.rmSync(BASE, { recursive: true, force: true }));
 const AGENT = 'probe-install';
 const SKILL = 'probe-install-skill';
 
-/** A throwaway machine with codex and kiro-cli stubs on PATH, so no harness is skipped. @param {string} label */
+/** A throwaway machine with codex and kiro-cli stubs on PATH: install renders nothing for either, even there. @param {string} label */
 function machine(label) {
   const dir = path.join(BASE, label);
   const m = { dir, home: path.join(dir, 'home'), root: path.join(dir, 'root'), bin: path.join(dir, 'bin'), tmp: path.join(dir, 'tmp'),
@@ -50,22 +50,19 @@ function mhw(args, env, cwd = BASE) {
   return { code: r.status, out: (r.stdout || '') + (r.stderr || '') };
 }
 
-/** The project carriers of the probe agent and skill, one per harness. @param {string} proj */
+/** The project carriers of the probe agent and skill. @param {string} proj */
 const carriers = (proj) => [
   path.join(proj, '.claude', 'agents', AGENT + '.md'),
-  path.join(proj, '.codex', 'agents', AGENT + '.toml'),
-  path.join(proj, '.kiro', 'agents', AGENT + '.json'),
   path.join(proj, '.claude', 'skills', SKILL, 'SKILL.md'),
-  path.join(proj, '.agents', 'skills', SKILL, 'SKILL.md'),
-  path.join(proj, '.kiro', 'skills', SKILL, 'SKILL.md'),
 ];
 
-test('install-user --project renders the project carriers of all three harnesses, and opts in to the method', { skip }, () => {
+test('install-user --project renders the Claude Code carriers of the project alone, and opts in to the method', { skip }, () => {
   const m = machine('user');
   // No --method: naming a project is the opt-in, or the renderer would write neither level.
   const r = mhw(['install-user', '--managed-root=' + m.root, '--project=' + m.proj], envOf(m));
   assert.equal(r.code, 0, r.out);
   for (const f of carriers(m.proj)) assert.ok(fs.existsSync(f), f + ' missing\n' + r.out);
+  for (const d of ['.codex', '.kiro', '.agents']) assert.ok(!fs.existsSync(path.join(m.proj, d)), d + ' in the project');
   assert.match(r.out, /PROJECT installed: 1 agents, 1 skills from \.mhw\/method\//);
   assert.ok(fs.existsSync(path.join(m.home, '.claude', 'agents', 'tech-lead.md')), 'the user-level method is rendered beside it');
   // Its check covers the project carriers: a hand edit there is drift.
@@ -136,6 +133,7 @@ test('mhw install hands --project to the user layer and to its check, and names 
   assert.equal(code, 0, text);
   assert.ok(text.includes('Project ' + proj + ': render its own agents and skills'), text);
   assert.ok(text.includes('install the working method at user level, as --method does'), text);
+  assert.match(text, /A Codex or Kiro file an earlier release rendered there, no longer supported, is removed: a copy is kept outside the project\. One you changed stays and is named, but only when this machine still has mhw's record of writing it; without that record it goes too, and your text is in the copy/);
   const user = calls.filter((a) => a.includes('install-user'));
   const installs = user.filter((a) => !a.includes('--check'));
   const checks = user.filter((a) => a.includes('--check'));

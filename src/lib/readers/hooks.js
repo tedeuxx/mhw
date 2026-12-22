@@ -4,10 +4,8 @@
 // node: modules only.
 import fs from 'node:fs';
 import path from 'node:path';
-import { NAME, MARKER, darwin, managedRoot, pathOf, pathlibJoin, inHome, codexHome, exists, isFile, readJson,
-  readText, get, truthy, isDict } from './common.js';
-import { adminDropin, codexRequirements } from './admin.js';
-import { pyStr } from '../py.js';
+import { NAME, pathlibJoin, inHome, isFile, readJson, get, truthy, isDict } from './common.js';
+import { adminDropin } from './admin.js';
 import { termLeftovers } from '../term-leftovers.js';
 
 /** @typedef {import('./common.js').Env} Env */
@@ -71,11 +69,6 @@ export function pasteOk(cmds) {
 }
 // The restart guard was removed (ADR-0028); a v2 admin layer still registers it (Issue #52).
 export const RESTART = 'restart_guard.py';
-// The fixed-pattern check's Kiro CLI V3 hook file (#588), the prompt hook there since #600; the file that ran
-// `mhw hook prompt` until then is named while it is still there.
-export const KIRO_HOOK = NAME + '-pattern-check.json';
-export const OLD_KIRO_HOOK = NAME + '-paste-filter.json';
-
 /** @param {string} harness */
 export const restartLeftover = (harness) => 'removed restart guard still registered (' + harness + ')';
 
@@ -109,47 +102,11 @@ export function commands(doc, event) {
 const restartRegistered = (doc) => ['SessionStart', 'PreToolUse'].some((e) => commands(doc, e).some((c) => c.includes(RESTART)));
 
 /**
- * [label or null, read state] for Kiro CLI V3's user-level hook file, ~/.kiro/hooks/<KIRO_HOOK>.
- * present: managed, and among its hooks a UserPromptSubmit command running the installed check in its kiro
- * mode (the file also carries the check's PreToolUse hook);
- * modified: the file is there but is not that; absent: null. Present is not loaded (Kiro runs it only
- * in a trusted workspace, on the V3 engine).
- * @param {Env} env
- * @param {string} data
- * @returns {[string | null, string]}
- */
-export function kiroHookState(env, data) {
-  const p = inHome(env, '.kiro', 'hooks', KIRO_HOOK);
-  if (!exists(p)) return [null, 'absent'];
-  const [doc, state] = readJson(p);
-  if (state === 'not read') return ['fixed-pattern check (Kiro CLI V3, modified: not JSON)', state];
-  const hooks = get(doc, 'hooks');
-  const ours = Array.isArray(hooks) ? hooks.filter((h) => isDict(h)) : [];
-  const first = ours.find((h) => ['UserPromptSubmit', 'promptSubmit'].includes(/** @type {string} */ (get(h, 'trigger')))) || ours[0];
-  const action = get(first, 'action');
-  /** @param {unknown} v */
-  const str = (v) => pyStr(v === undefined ? '' : v);
-  const good = isDict(doc) && get(doc, 'version') === 'v1' && ours.length >= 1
-    && str(get(first, 'description')).includes(MARKER)
-    && ['UserPromptSubmit', 'promptSubmit'].includes(/** @type {string} */ (get(first, 'trigger')))
-    && isDict(action) && get(action, 'type') === 'command'
-    && pasteOk([str(get(action, 'command'))])
-    && str(get(action, 'command')).includes('--harness kiro');
-  void data;
-  const fail = isDict(action) ? pasteFail([str(get(action, 'command'))], 'Kiro CLI V3') : null;
-  if (!good && fail) return [fail, state];
-  return [good ? 'fixed-pattern check (Kiro CLI V3)' : 'fixed-pattern check (Kiro CLI V3, modified)', state];
-}
-
-/**
  * {layer: [found] | 'not read'} for the user and admin layers.
  * @param {Env} env
  * @returns {Record<string, string[] | string>}
  */
 export function readHooks(env) {
-  const data = dataDir(env);
-  const adminBin = pathOf(managedRoot(env) + (darwin() ? '/Library/Application Support/' + NAME + '/bin' : '/etc/' + NAME + '/bin'));
-  void adminBin;
   /** @type {Record<string, string[] | string>} */
   const result = {};
 
@@ -165,19 +122,6 @@ export function readHooks(env) {
   if (failC) found.push(failC);
   if (commands(doc, 'UserPromptSubmit').some((c) => c.includes(OLD_PASTE))) found.push(oldPasteLeftover('Claude Code'));
   if (hookPromptRegistered(commands(doc, 'UserPromptSubmit'))) found.push(hookPromptLeftover('Claude Code'));
-  [doc, state] = readJson(pathlibJoin(codexHome(env), ['hooks.json']));
-  unread ||= state === 'not read';
-  if (restartRegistered(doc)) found.push(restartLeftover('Codex'));
-  if (pasteOk(commands(doc, 'UserPromptSubmit'))) found.push('fixed-pattern check (Codex)');
-  const failX = pasteFail(commands(doc, 'UserPromptSubmit'), 'Codex');
-  if (failX) found.push(failX);
-  if (commands(doc, 'UserPromptSubmit').some((c) => c.includes(OLD_PASTE))) found.push(oldPasteLeftover('Codex'));
-  if (hookPromptRegistered(commands(doc, 'UserPromptSubmit'))) found.push(hookPromptLeftover('Codex'));
-  const [kiro, kstate] = kiroHookState(env, data);
-  unread ||= kstate === 'not read';
-  if (kiro) found.push(kiro);
-  const oldKiro = readText(inHome(env, '.kiro', 'hooks', OLD_KIRO_HOOK));
-  if (oldKiro !== null && oldKiro.includes(MARKER)) found.push(hookPromptLeftover('Kiro CLI V3'));
   result.user = unread && !found.length ? 'not read' : [...found, ...(unread ? ['a file not read'] : [])];
 
   found = [];
@@ -191,28 +135,6 @@ export function readHooks(env) {
   if (failAC) found.push(failAC);
   if (commands(doc, 'UserPromptSubmit').some((c) => c.includes(OLD_PASTE))) found.push(oldPasteLeftover('Claude Code'));
   if (hookPromptRegistered(commands(doc, 'UserPromptSubmit'))) found.push(hookPromptLeftover('Claude Code'));
-  const req = codexRequirements(env);
-  let text = '';
-  if (exists(req)) {
-    const t = readText(req);
-    if (t === null) unread = true;
-    else text = t;
-  }
-  /** @type {string[]} */
-  const codexCmds = [];
-  for (const m of text.matchAll(/^command = ("(?:[^"\\]|\\.)*")$/gm)) {
-    try {
-      codexCmds.push(JSON.parse(m[1]));
-    } catch {
-      // not a TOML basic string JSON can read: not ours
-    }
-  }
-  if (text.includes(MARKER) && text.includes('[[hooks.UserPromptSubmit') && pasteOk(codexCmds)) found.push('fixed-pattern check (Codex)');
-  const failA = text.includes(MARKER) ? pasteFail(codexCmds, 'Codex') : null;
-  if (failA) found.push(failA);
-  if (text.includes(MARKER) && text.includes(OLD_PASTE)) found.push(oldPasteLeftover('Codex'));
-  if (text.includes(MARKER) && hookPromptRegistered(codexCmds)) found.push(hookPromptLeftover('Codex'));
-  if (text.includes(MARKER) && text.includes(RESTART)) found.push(restartLeftover('Codex'));
   result.admin = unread && !found.length ? 'not read' : [...found, ...(unread ? ['a file not read'] : [])];
   return result;
 }
@@ -238,7 +160,7 @@ export function hooksText(found) {
 export function hookNodeText(env) {
   /** @type {string[]} */
   const cmds = [];
-  for (const p of [adminDropin(env), inHome(env, '.claude', 'settings.json'), pathlibJoin(codexHome(env), ['hooks.json'])]) {
+  for (const p of [adminDropin(env), inHome(env, '.claude', 'settings.json')]) {
     cmds.push(...commands(readJson(p)[0], 'UserPromptSubmit'));
   }
   /** @type {string[]} */

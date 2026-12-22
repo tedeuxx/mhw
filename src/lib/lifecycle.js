@@ -24,6 +24,7 @@ import { leadingWord } from './readers/admin.js';
 import { runAbsolute } from './run.js';
 import { isRoot, WINDOWS_HOOKS_NOTE } from './environment.js';
 import { JOURNAL_NOTE } from './journal.js';
+import { LINKED } from './retired.js';
 
 /** @typedef {import('./readers/common.js').Env} Env */
 /** @typedef {{ out: (text: string) => void, err: (text: string) => void, tty?: boolean }} Io */
@@ -39,8 +40,10 @@ export const NODE = process.execPath;
 export const MHW_JS = path.join(ROOT, 'bin', 'mhw.js');
 /** `node MHW_JS install-admin` is the admin-layer installer (#496); global/install-managed.sh until then. */
 export const ADMIN = [MHW_JS, 'install-admin'];
-export const FRESH = 'Open new Claude Code, Codex and Kiro sessions: a session already running keeps its old settings.';
+export const FRESH = 'Open new Claude Code sessions: a session already running keeps its old settings.';
 const PROBLEM = ['REFUSE', 'STALE', 'DRIFT', 'MISSING'];
+// What the Codex and Kiro cleanup did, and what it left for the owner (src/render/retired-harnesses.js).
+const RETIREMENT = ['RETIRED', 'LEFT'];
 
 /** The standard output and error of this process, written synchronously so they interleave with children's. */
 export const STDIO = /** @type {Io} */ ({
@@ -76,15 +79,16 @@ export function nextSteps(steps, env, io) {
 }
 
 /**
- * The installers' lines: all of them with --verbose; otherwise the problems, and every CHANGED line,
+ * The installers' lines: all of them with --verbose; otherwise the problems, the retirement, and every CHANGED line,
  * which names a setting of the owner's that install replaced or removed, old -> new (Issue #145).
  * @param {string[]} lines @param {boolean} verbose @param {Io} io
  */
 export function show(lines, verbose, io) {
   for (const line of lines) {
     // A step that could not append to the write journal (#550) says so whatever --verbose, and so does the
-    // declared hook gap on Windows outside WSL (#606, lens B1 on PR #650).
-    if (verbose || leadingWord(line, PROBLEM) || line.startsWith('CHANGED ') || line.startsWith(JOURNAL_NOTE) || line === WINDOWS_HOOKS_NOTE) io.out('    ' + line + '\n');
+    // declared hook gap on Windows outside WSL (#606, lens B1 on PR #650), and the files the cleanup leaves to
+    // Claude Code because of a link (#756).
+    if (verbose || leadingWord(line, [...PROBLEM, ...RETIREMENT]) || line.startsWith('CHANGED ') || line.startsWith(JOURNAL_NOTE) || line.startsWith('NOTE    ' + LINKED) || line === WINDOWS_HOOKS_NOTE) io.out('    ' + line + '\n');
   }
 }
 
@@ -189,24 +193,6 @@ export function adminAccess(asking, env, io, root = isRoot()) {
   io.out('The system-wide protections live in folders only an administrator can change, so that no agent\n');
   io.out('session can switch them off. sudo asks for your password now; mhw uses it for that step only.\n');
   return true;
-}
-
-/**
- * The owner's own acts that the user-layer installer names in its output, as plain next steps (Issue #113).
- * @param {string[]} lines
- */
-export function ownerSteps(lines) {
-  /** @type {string[]} */
-  const steps = [];
-  lines.forEach((line) => {
-    // Until #590 a step here repeated the installer's 'automatic paste cleaning' NOTE (no start-up file chosen
-    // for the paste wrapper's block, Issue #145). The wrapper is removed and install only takes that block out,
-    // so the installer prints no such line and the owner has no line to add.
-    if (line.startsWith('RESTART REQUIRED') && line.includes('/hooks')) {
-      steps.push('In Codex, approve the mhw hooks once: type /hooks in a new session.');
-    }
-  });
-  return steps;
 }
 
 /** Sleep without the event loop. @param {number} ms */

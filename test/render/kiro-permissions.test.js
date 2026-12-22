@@ -434,6 +434,45 @@ test('lock: install waits for a lock released in time', async () => {
   assert.ok(out.includes('MERGED'), out);
 });
 
+/** withKiroLock with mkdir answering EPERM for the lock the first `times` times. @param {import('node:test').TestContext} t @param {string} platform @param {number} times */
+function lockUnderEperm(t, platform, times) {
+  const h = fresh();
+  ownerFile(h);
+  const eperm = Object.assign(new Error('EPERM: operation not permitted, mkdir'), { code: 'EPERM' });
+  const real = fs.mkdirSync;
+  let calls = 0;
+  t.mock.method(fs, 'mkdirSync', (/** @type {string} */ p, /** @type {any} */ o) => {
+    if (!String(p).endsWith('.lock')) return real(p, o);
+    calls++;
+    if (calls <= times) throw eperm;
+    return real(p, o);
+  });
+  const c = kp.context({ env: h.env, out: () => {}, err: () => {}, platform });
+  const take = () => kp.withKiroLock(h.path, c, () => 'ran');
+  return { h, eperm, take, calls: () => calls };
+}
+
+test('lock: on Windows an EPERM from mkdir is waited out like a held lock', (t) => {
+  const l = lockUnderEperm(t, 'win32', 2);
+  assert.equal(l.take(), 'ran');
+  assert.equal(l.calls(), 3);
+  assert.ok(!fs.existsSync(l.h.lock)); // released
+});
+
+test('lock: on Windows an EPERM that lasts ends in that error at the deadline, not in "is held"', (t) => {
+  const l = lockUnderEperm(t, 'win32', Infinity);
+  const from = performance.now();
+  assert.throws(l.take, (e) => e === l.eperm);
+  assert.ok(performance.now() - from >= kp.LOCK_WAIT);
+  assert.ok(l.calls() > 1);
+});
+
+test('lock: elsewhere an EPERM from mkdir is thrown at once', (t) => {
+  const l = lockUnderEperm(t, 'linux', Infinity);
+  assert.throws(l.take, (e) => e === l.eperm);
+  assert.equal(l.calls(), 1);
+});
+
 test('install: a new stamp reads STAMP', () => {
   const h = fresh();
   runMode(h, 'install');

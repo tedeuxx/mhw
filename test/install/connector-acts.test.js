@@ -51,11 +51,6 @@ test('the drop-in carries permissions.ask and autoMode exactly as the source hol
   assert.deepEqual(Object.keys(source()).sort(), ['ask', 'autoMode'], 'every key of the source is rendered');
 });
 
-test('the Codex and Kiro admin documents hold nothing of the connector acts', { skip: SKIP }, () => {
-  // Their bytes against the revision before this change were compared by hand; here, that none of it leaks in.
-  for (const f of [t.codex, t.kiro]) assert.ok(!/mcp__|autoMode|\$defaults|soft_deny|hard_deny|"ask"/.test(fs.readFileSync(f, 'utf8')), f);
-});
-
 const REFUSED = /** @type {Array<[string, (d: any) => void]>} */ ([
   ['a soft_deny without "$defaults"', (d) => d.autoMode.soft_deny.shift()],
   ['a hard_deny without "$defaults"', (d) => d.autoMode.hard_deny.shift()],
@@ -78,7 +73,7 @@ const REFUSED = /** @type {Array<[string, (d: any) => void]>} */ ([
 for (const [what, change] of REFUSED) {
   test('validation refuses ' + what, { skip: SKIP }, () => {
     const v = fs.mkdtempSync(path.join(base, 'validate-'));
-    for (const f of ['claude.json', 'requirements.toml', 'kiro.json']) fs.copyFileSync(path.join(stage, f), path.join(v, f));
+    fs.copyFileSync(path.join(stage, 'claude.json'), path.join(v, 'claude.json'));
     assert.equal(validate(v), true, 'the untouched stage validates');
     const d = JSON.parse(fs.readFileSync(path.join(v, 'claude.json'), 'utf8'));
     change(d);
@@ -89,7 +84,7 @@ for (const [what, change] of REFUSED) {
 
 test('moving a prose rule to the other list needs no code: the document still validates', { skip: SKIP }, () => {
   const v = fs.mkdtempSync(path.join(base, 'tier-'));
-  for (const f of ['claude.json', 'requirements.toml', 'kiro.json']) fs.copyFileSync(path.join(stage, f), path.join(v, f));
+  fs.copyFileSync(path.join(stage, 'claude.json'), path.join(v, 'claude.json'));
   const d = JSON.parse(fs.readFileSync(path.join(v, 'claude.json'), 'utf8'));
   d.autoMode.hard_deny.push(d.autoMode.soft_deny.pop());
   fs.writeFileSync(path.join(v, 'claude.json'), JSON.stringify(d));

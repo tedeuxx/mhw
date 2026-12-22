@@ -6,7 +6,7 @@
 //   node src/render/model-defaults.js --mode=install|check|dry-run|uninstall [--stamp="release: R; commit: C"]
 //                                     [--policy=FILE|none] [--home=DIR] [--skip=codex,kiro]
 //
-// --skip names agent harnesses mhw install found absent (Issue #580, src/lib/environment.js): their file is
+// --skip names the agent harnesses mhw no longer supports: their file is
 // neither read nor written, and their record entry is kept as it is.
 //
 // The policy is one versioned file, overlay/model-defaults.json (the owner's values: model IDs depend on
@@ -404,7 +404,8 @@ export class NativeFile {
   /**
    * @param {string} harness
    * @param {string} file
-   * @param {{ platform?: string, env?: Record<string, string | undefined>, seams?: Seams }} [opts]
+   * @param {{ platform?: string, env?: Record<string, string | undefined>, seams?: Seams, text?: string }} [opts]
+   *   text: the content to read instead of the file's (newlines as \n)
    */
   constructor(harness, file, opts = {}) {
     this.fmt = HARNESSES[harness].fmt;
@@ -417,7 +418,7 @@ export class NativeFile {
     this.doc = null;
     /** @type {string[]} */
     this.lines = [];
-    const text = this.exists ? readText(file) : '';
+    const text = opts.text ?? (this.exists ? readText(file) : '');
     if (this.fmt === 'toml') {
       this.lines = splitLines(text);
     } else {
@@ -541,7 +542,7 @@ export function readRecord(file) {
  * @param {Record<string, unknown>} entries
  * @param {string} stamp
  */
-function recordText(entries, stamp) {
+export function recordText(entries, stamp) {
   const doc = {
     'managed-by': MARKER_ID + '; source: ' + SOURCE + '; ' + stamp + '; do not edit, re-run the installer',
     note: 'The session-start model and effort keys this project set, per file, and under "replaced" the value '
@@ -731,7 +732,6 @@ export function run(argv, opts = {}) {
   const roots = [h, ...(env.CODEX_HOME ? [pyPath(env.CODEX_HOME, platform)] : [])];
   for (const { harness, file, want, rec, replaced } of plan(policy, record, target, platform)) {
     if (skip.has(harness)) {
-      say('SKIP    ' + file + ': ' + (harness === 'codex' ? 'Codex' : 'Kiro') + ' not found on this machine (model defaults ' + harness + ')');
       if (Object.keys(rec).length) setRecord(file, entry(harness, rec, replaced));
       continue;
     }

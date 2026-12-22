@@ -1,5 +1,9 @@
 # Runbook: the Kiro CLI V3 prompt hook canary
 
+**Retired ([#756](https://github.com/tedeuxx/mhw/issues/756)).** mhw no longer supports Kiro: install writes no
+Kiro hook and removes the one an earlier release wrote. This page is kept only for a machine still on an earlier
+release, and goes with the Kiro code.
+
 The owner's act, after he installs a release that carries
 [#455](https://github.com/tedeuxx/mhw/issues/455), in a fresh terminal (the restart rule,
 [ADR-0022](../adr/0022-restart-after-active-customization-changes.md)). Step 0 needs no Kiro and no

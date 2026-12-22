@@ -382,29 +382,6 @@ test('a settings step that exits 1 outside --check (node\'s exit for an uncaught
   assert.doesNotMatch(c.err, /^REFUSE  the allow list/m);
 });
 
-test('no Codex or Kiro allow list beside a refused Codex or Kiro floor', { skip: !POSIX && 'POSIX only' }, () => {
-  const codex = freshDir('codex-floor');
-  const rules = path.join(codex, 'home', '.codex', 'rules', 'workstation-deny-floor.rules');
-  fs.mkdirSync(path.dirname(rules), { recursive: true });
-  fs.writeFileSync(rules, 'prefix_rule(pattern=["mine"], decision="forbidden")\n');
-  let r = installer(codex, []);
-  assert.match(r.err, /^REFUSE  .*workstation-deny-floor\.rules: exists and is NOT managed/m);
-  assert.match(r.err, /^REFUSE  the Codex allow list: its deny floor was not written/m);
-  const h = path.join(codex, 'home');
-  assert.ok(!fs.existsSync(h + '/.codex/rules/workstation-allow-list.rules') && !fs.existsSync(h + '/.codex/workstation.config.toml'));
-  assert.ok(fs.existsSync(h + '/.kiro/agents/workstation.json'), 'the Kiro allow agent still lands beside its floor');
-  assert.ok(fs.readFileSync(settingsOf(codex), 'utf8').includes('"' + ALLOW_KEY + '"'), 'the Claude allow list lands beside its floor');
-  const kiro = freshDir('kiro-floor');
-  const yaml = path.join(kiro, 'home', '.kiro', 'settings', 'permissions.yaml');
-  fs.mkdirSync(path.dirname(yaml), { recursive: true });
-  fs.writeFileSync(yaml, 'rules: [unclosed\n');
-  r = installer(kiro, []);
-  assert.match(r.out + r.err, /^REFUSE  .*permissions\.yaml/m, r.out);
-  assert.match(r.err, /^REFUSE  the Kiro allow list: its deny floor was not written/m);
-  assert.ok(!fs.existsSync(path.join(kiro, 'home', '.kiro', 'agents', 'workstation.json')));
-  assert.ok(fs.existsSync(path.join(kiro, 'home', '.codex', 'rules', 'workstation-allow-list.rules')), 'the Codex allow list still lands beside its floor');
-});
-
 test('the FLOOR report, every carried-by branch and every count, on a partial or foreign layer (QA B2)', () => {
   const dir = freshDir('carried');
   const floorClaude = path.join(dir, 'floor.claude');

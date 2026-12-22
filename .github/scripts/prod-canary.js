@@ -20,14 +20,12 @@
 //
 //   0. the installed package carries no .py, .sh or .ps1 file, but those --legacy names (the files a later
 //      slice of #470 still has to retire), and every --legacy name is still carried (a stale one is red);
-//   1. the deny floor rendered into the three agent harness carriers (Claude Code settings.json, the Codex
-//      rules file, Kiro permissions.yaml), and into the admin layer under the throwaway root, equals what
-//      global/deny-floor.conf plus overlay/deny-floor.conf in --source say it must be;
-//   2. the installed prompt hook (the fixed-pattern check's prompt half since #600; it was `mhw hook prompt`),
-//      run as the harness runs it, blocks a synthetic credential-shaped prompt and passes a clean one, with the
-//      paste-wrapper marker unset and SET (Claude Code and Codex); Kiro CLI V3's user-level hook file (the
-//      check's own, #588) exists in the V3 shape, and its prompt command blocks the same prompt with exit 2,
-//      the redacted copy on stderr and nothing on stdout, with the marker SET as well;
+//   1. the deny floor rendered into Claude Code's settings.json, and into the admin layer under the
+//      throwaway root, equals what global/deny-floor.conf plus overlay/deny-floor.conf in --source say it
+//      must be; and Codex and Kiro hold nothing of mhw: the owner's own files there are as he left them,
+//      no other file is beside them but a backup, and no admin file of theirs exists;
+//   2. the installed prompt hook (the fixed-pattern check's prompt half), run as the harness runs it, blocks
+//      a synthetic credential-shaped prompt and passes a clean one, with the paste-wrapper marker unset and SET;
 //   3. `mhw status` and `mhw check` exit 0;
 //   4. `mhw uninstall --yes` restores every file the owner had, removes the admin layer, and leaves no
 //      floor rule, brief or data directory of mhw behind.
@@ -65,10 +63,6 @@ const FLOOR_FILES = ['global/deny-floor.conf', 'overlay/deny-floor.conf']; // in
 const MAX_BUFFER = 256 * 1024 * 1024;
 // The file kinds one runtime retires (#470): none may be in the installed package.
 const RETIRED_KINDS = ['.py', '.sh', '.ps1'];
-// install.sh's start fallback for Kiro (paste_wrap, PR #536 lens B3; mhw install-user's pasteWrap since #503):
-// test/ci/prod-canary.test.js holds it to that function.
-export const KIRO_NOTICE = 'Paste filter (ADR-0033): internal error (HookStartError); this prompt was NOT checked.';
-
 /** @type {string[]} */
 const failures = [];
 
@@ -301,12 +295,6 @@ function dataMode(raw) {
   return mode | 0o600;
 }
 
-/** set.add into the set stored under key, creating it. @param {Record<string, Set<string>>} sets @param {string} key @param {string} value */
-function addTo(sets, key, value) {
-  if (!sets[key]) sets[key] = new Set();
-  sets[key].add(value);
-}
-
 // --- pack ------------------------------------------------------------------------------------------------
 
 /**
@@ -385,27 +373,18 @@ function floorEntries(source) {
 }
 
 /**
- * @typedef {{ claude: Set<string>, codex: string[][], kiro: Record<'shell' | 'fs_read' | 'fs_write', Set<string>> }} Expected
+ * @typedef {{ claude: Set<string> }} Expected
  * @param {Array<[string, string[]]>} entries
  * @returns {Expected}
  */
 function expected(entries) {
   /** @type {Expected} */
-  const e = { claude: new Set(), codex: [], kiro: { shell: new Set(), fs_read: new Set(), fs_write: new Set() } };
+  const e = { claude: new Set() };
   for (const [kind, words] of entries) {
     const w = words.join(' ');
-    if (kind === 'cmd') {
-      e.claude.add('Bash(' + w + ':*)');
-      e.codex.push([...words]);
-      e.kiro.shell.add(w + ' *');
-    } else if (kind === 'glob') {
-      e.claude.add('Bash(' + w + ')');
-      e.kiro.shell.add(w);
-    } else {
-      e.claude.add('Read(' + w + ')').add('Edit(' + w + ')');
-      e.kiro.fs_read.add(w);
-      e.kiro.fs_write.add(w);
-    }
+    if (kind === 'cmd') e.claude.add('Bash(' + w + ':*)');
+    else if (kind === 'glob') e.claude.add('Bash(' + w + ')');
+    else e.claude.add('Read(' + w + ')').add('Edit(' + w + ')');
   }
   return e;
 }
@@ -422,81 +401,6 @@ const isFile = (p) => {
     return false;
   }
 };
-
-/** @param {string} p @returns {unknown[]} */
-function codexRules(p) {
-  const pre = 'prefix_rule(pattern=';
-  const post = ', decision="forbidden")';
-  const pats = [];
-  for (const line of splitLines(fs.readFileSync(p, 'utf8'))) {
-    const s = pyStrip(line);
-    if (s.length < pre.length + post.length + 2 || !s.startsWith(pre) || !s.endsWith(post)) continue;
-    const mid = s.slice(pre.length, s.length - post.length);
-    if (mid.startsWith('[') && mid.endsWith(']')) pats.push(JSON.parse(mid));
-  }
-  return pats;
-}
-
-/** -> [prefix rule patterns, hook commands] from the admin requirements.toml mhw writes. @param {string} p */
-function codexRequirements(p) {
-  const pats = [];
-  const hooks = [];
-  for (const line of splitLines(fs.readFileSync(p, 'utf8'))) {
-    const s = pyStrip(line);
-    if (s.startsWith('{ pattern = [') && s.includes('decision = "forbidden"')) {
-      pats.push([...s.split('], decision')[0].matchAll(/\{ token = "([^"]*)" \}/g)].map((m) => m[1]));
-    }
-    const pre = 'command = ';
-    if (s.startsWith(pre + '"') && s.endsWith('"') && s.length >= pre.length + 2) hooks.push(JSON.parse(s.slice(pre.length)));
-  }
-  return { pats, hooks };
-}
-
-/** -> {capability: set(patterns)} over the deny rules of a permissions.yaml in the subset mhw writes. @param {string} p */
-function kiroYaml(p) {
-  /** @type {Record<string, Set<string>>} */
-  const res = {};
-  /** @type {string | null} */
-  let cap = null;
-  /** @type {string | null} */
-  let effect = null;
-  let inMatch = false;
-  for (const line of splitLines(fs.readFileSync(p, 'utf8'))) {
-    const s = pyStrip(line);
-    if (!s || s.startsWith('#')) continue;
-    let m = /^- capability: "([^"]*)"$/.exec(s);
-    if (m) {
-      [cap, effect, inMatch] = [m[1], null, false];
-      continue;
-    }
-    m = /^effect: "([^"]*)"$/.exec(s);
-    if (m) {
-      effect = m[1];
-      continue;
-    }
-    if (s === 'match:' || s === 'exclude:') {
-      inMatch = s === 'match:';
-      continue;
-    }
-    if (s.startsWith('- "') && s.endsWith('"') && s.length >= 4 && inMatch && cap && effect === 'deny') {
-      addTo(res, cap, String(JSON.parse(s.slice(2))));
-    }
-  }
-  return res;
-}
-
-/** @param {string} p */
-function kiroManaged(p) {
-  /** @type {Record<string, Set<string>>} */
-  const res = {};
-  for (const r of /** @type {unknown[]} */ (get(readJson(p), 'rules', []))) {
-    if (get(r, 'effect', null) === 'deny') {
-      const cap = String(/** @type {Record<string, unknown>} */ (r).capability);
-      for (const x of strings(get(r, 'match', []))) addTo(res, cap, x);
-    }
-  }
-  return res;
-}
 
 /** Python's ordering of Path objects: by their parts. @param {string} a @param {string} b */
 function cmpPath(a, b) {
@@ -660,23 +564,15 @@ function checkPackage(box, legacy) {
   }
 }
 
-/**
- * The Kiro hook command install.sh must render, from its inner command (paste_wrap's start fallback).
- * @param {string} inner
- */
-export function kiroHookCommand(inner) {
-  return "/bin/sh -c '" + inner + ' || { [ $? -eq 2 ] && exit 2; printf "' + String.raw`%s\n` + '" "' + KIRO_NOTICE + "\" >&2; exit 2; }'";
-}
-
 /** "missing [...]; extra [...]" between two sets, ten of each at most. @param {Set<string>} want @param {Set<string>} got */
 const missingExtra = (want, got) => 'missing ' + pyRepr(sorted(minus(want, got)).slice(0, 10)) + '; extra ' + pyRepr(sorted(minus(got, want)).slice(0, 10));
 
 /** @param {unknown} doc a settings document @returns {Set<string>} its permissions.deny */
 const denyOf = (doc) => new Set(strings(get(get(doc, 'permissions', {}), 'deny', [])));
 
-/** 1, user level: the three carriers in HOME. @param {Box} box @param {Expected} exp */
+/** 1, user level: the Claude Code carrier in HOME. @param {Box} box @param {Expected} exp */
 function checkUserCarriers(box, exp) {
-  const { claude, codex, kiro } = exp;
+  const { claude } = exp;
   const s = readJson(path.join(box.home, CLAUDE_SETTINGS));
   const deny = denyOf(s);
   const owned = new Set(strings(get(s, NAME + '-owned-deny', [])));
@@ -684,51 +580,41 @@ function checkUserCarriers(box, exp) {
     'missing: ' + pyRepr(sorted(minus(claude, deny)).slice(0, 10)));
   check(sameSet(owned, claude), 'Claude Code: the rules mhw records as its floor are exactly the floor', missingExtra(claude, owned));
   check(deny.has(OWNER_DENY), "Claude Code: the owner's own deny rule is kept");
-  const rules = path.join(box.home, '.codex', 'rules', 'workstation-deny-floor.rules');
-  const got = isFile(rules) ? codexRules(rules) : [];
-  const has = (/** @type {unknown[]} */ list, /** @type {unknown} */ c) => list.some((x) => JSON.stringify(x) === JSON.stringify(c));
-  check(JSON.stringify(got) === JSON.stringify(codex), "Codex user rules file equals the floor's " + codex.length + ' cmd entries',
-    'got ' + got.length + ' rules; first missing: ' + pyRepr(codex.filter((c) => !has(got, c)).slice(0, 5)));
-  const k = kiroYaml(path.join(box.home, '.kiro', 'settings', 'permissions.yaml'));
-  const caps = capsOf(kiro);
-  const kmine = Object.fromEntries(caps.map((c) => [c, minus(k[c] ?? new Set(), new Set([OWNER_KIRO]))]));
-  check(caps.every((c) => sameSet(kmine[c], kiro[c])), 'Kiro user permissions.yaml equals the floor (' + kiro.shell.size + ' shell, '
-    + kiro.fs_read.size + ' fs_read, ' + kiro.fs_write.size + ' fs_write)',
-    'missing ' + pyRepr(Object.fromEntries(caps.map((c) => [c, sorted(minus(kiro[c], kmine[c])).slice(0, 5)]))));
-  check((k.shell ?? new Set()).has(OWNER_KIRO), "Kiro: the owner's own deny rule is kept");
 }
 
-/** @param {Expected['kiro']} kiro */
-const capsOf = (kiro) => /** @type {Array<'shell' | 'fs_read' | 'fs_write'>} */ (Object.keys(kiro));
+/** Where Codex and Kiro keep their user configuration, relative to HOME. */
+const UNSUPPORTED = ['.codex/', '.kiro/', '.agents/'];
 
 /**
- * 1, admin level: the three documents under the throwaway root (never /Library or /etc here), and the
- * Claude Code and Codex prompt hook commands they name.
+ * 1, Codex and Kiro: install writes nothing for them, and over an earlier release takes out what that one wrote.
+ * @param {Box} box @param {Map<string, string>} before
+ */
+function checkUnsupported(box, before) {
+  const theirs = (/** @type {Iterable<string>} */ files) => [...files].filter((r) => UNSUPPORTED.some((d) => r.startsWith(d)));
+  const now = snapshot(box.home);
+  const changed = theirs(before.keys()).filter((r) => now.get(r) !== before.get(r));
+  const extra = theirs(now.keys()).filter((r) => !before.has(r) && !r.includes('.pmhwc-'));
+  check(!changed.length && !extra.length, "Codex and Kiro: the owner's own files are as he left them and no file of mhw is there",
+    'changed: ' + pyRepr(changed) + '; mhw: ' + pyRepr(extra.slice(0, 10)));
+  const admin = [...rglob(box.root, 'codex/requirements.toml'), ...rglob(box.root, 'managed-settings.json')
+    .filter((p) => path.basename(path.dirname(p)).toLowerCase() === 'kiro')];
+  check(!admin.length, 'Codex and Kiro: no admin file of mhw in the throwaway root', 'found: ' + pyRepr(admin));
+}
+
+/**
+ * 1, admin level: the Claude Code document under the throwaway root (never /Library or /etc here), and the
+ * prompt hook commands it names.
  * @param {Box} box @param {Expected} exp
  * @returns {Record<string, string[]>}
  */
 function checkAdmin(box, exp) {
-  const { claude, codex, kiro } = exp;
+  const { claude } = exp;
   /** @type {Record<string, string[]>} */
   const hooks = {};
   const drop = one(rglob(box.root, 'managed-settings.d/50-' + NAME + '.json'), 'Claude Code admin drop-in');
   if (drop) {
     const md = denyOf(readJson(drop));
     check(sameSet(md, claude), 'Claude Code admin drop-in (throwaway root) equals the floor', missingExtra(claude, md));
-  }
-  const req = one(rglob(box.root, 'codex/requirements.toml'), 'Codex admin requirements.toml');
-  if (req) {
-    const r = codexRequirements(req);
-    hooks.codex = r.hooks.map(String).filter(pasteFilterOnly);
-    check(JSON.stringify(r.pats) === JSON.stringify(codex), 'Codex admin requirements.toml (throwaway root) equals the floor',
-      'got ' + r.pats.length + ' prefix rules');
-  }
-  // macOS: <root>/Library/Application Support/Kiro/; Linux: <root>/etc/kiro/.
-  const km = one(rglob(box.root, 'managed-settings.json').filter((p) => ['Kiro', 'kiro'].includes(path.basename(path.dirname(p)))),
-    'Kiro admin managed-settings.json');
-  if (km) {
-    const g = kiroManaged(km);
-    check(capsOf(kiro).every((c) => sameSet(g[c] ?? new Set(), kiro[c])), 'Kiro admin managed-settings.json (throwaway root) equals the floor');
   }
   if (drop) hooks.claude = claudeHooks(readJson(drop)).filter(pasteFilterOnly);
   return hooks;
@@ -755,52 +641,15 @@ function claudeHooks(doc) {
 }
 
 /**
- * Kiro CLI V3's hook file: user level, the V3 shape read from the kas 2.35.2 bundle. Since #600 it is the
- * fixed-pattern check's own file (#588), whose prompt entry is the prompt hook; the paste filter's file that
- * ran `mhw hook prompt` (Issue #455) is retired and must be absent. Returns the one command to run, which is
- * the expected string, never one read from the file.
- * @param {Box} box
- * @returns {string[]}
- */
-function checkKiroHookFile(box) {
-  const kh = path.join(box.home, '.kiro', 'hooks', NAME + '-pattern-check.json');
-  const kdoc = isFile(kh) ? readJson(kh) : {};
-  const all = /** @type {unknown[]} */ (Array.isArray(get(kdoc, 'hooks', null)) ? get(kdoc, 'hooks', []) : []);
-  const kentries = all.filter((e) => get(e, 'trigger', null) === 'UserPromptSubmit');
-  const desc = kentries.length === 1 ? get(kentries[0], 'description', '') : '';
-  check(isFile(kh) && get(kdoc, 'version', null) === 'v1' && kentries.length === 1
-    && (typeof desc === 'string' ? desc : pyRepr(desc)).includes('managed-by: ' + NAME),
-  'Kiro: the user-level hook file is rendered in the V3 shape', kh);
-  check(!isFile(path.join(box.home, '.kiro', 'hooks', NAME + '-paste-filter.json')), 'Kiro: the retired paste-filter hook file is absent (#600)');
-  // The command is compared with the one install.sh must render for this HOME, and only that expected
-  // string is run: a command read from a file is never executed as given.
-  const data = path.join(box.home, '.local', 'share', NAME);
-  // #600: the fixed-pattern check's installed script (#588) on the node install found first on PATH (the tools
-  // directory), by absolute path, with NODE_OPTIONS, NODE_ICU_DATA, NODE_PATH and NODE_COMPILE_CACHE cleared.
-  const node = path.join(path.dirname(box.d), 'tools', 'node');
-  const script = path.join(data, 'pattern-check', 'src', 'hooks', 'pattern-check.js');
-  const inner = '/usr/bin/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE "' + node + '" "' + script
-    + '" prompt --harness kiro --config "' + path.join(data, 'clipboard.conf') + '"';
-  const want = kiroHookCommand(inner);
-  /** @param {unknown} e */
-  const action = (e) => get(e, 'action', null);
-  const commands = kentries.filter((e) => isDict(action(e)) && get(action(e), 'type', null) === 'command')
-    .map((e) => get(action(e), 'command', null));
-  const ok = commands.length === 1 && commands[0] === want;
-  check(ok, 'Kiro: the hook file runs the installed core in kiro mode', 'got ' + pyRepr(commands.slice(0, 2)));
-  return ok ? [want] : [];
-}
-
-/**
  * @param {Box} box
  * @param {Expected} exp
+ * @param {Map<string, string>} before HOME before mhw arrived
  * @returns {Record<string, string[]>}
  */
-function checkFloor(box, exp) {
+function checkFloor(box, exp, before) {
   checkUserCarriers(box, exp);
-  const hooks = checkAdmin(box, exp);
-  hooks.kiro = checkKiroHookFile(box);
-  return hooks;
+  checkUnsupported(box, before);
+  return checkAdmin(box, exp);
 }
 
 /**
@@ -808,7 +657,7 @@ function checkFloor(box, exp) {
  *   dirty: string, clean: string, fakeKey: string }} HookRig
  */
 
-/** The decision of a Claude Code or Codex hook answer, or null. @param {string} stdout */
+/** The decision of a hook answer, or null. @param {string} stdout */
 function decisionOf(stdout) {
   /** @type {unknown} */
   let parsed = {};
@@ -820,7 +669,7 @@ function decisionOf(stdout) {
   return isDict(parsed) ? parsed.decision ?? null : null;
 }
 
-/** 2, Claude Code or Codex: block the dirty prompt, pass the clean one, and block it under the marker too. @param {string} harness @param {string[]} cmds @param {HookRig} rig */
+/** 2: block the dirty prompt, pass the clean one, and block it under the marker too. @param {string} harness @param {string[]} cmds @param {HookRig} rig */
 function checkJsonHook(harness, cmds, rig) {
   if (!check(cmds.length === 1, harness + ': exactly one installed prompt hook', 'found ' + cmds.length)) return;
   check(!(MARKER in rig.env), harness + ': the paste-wrapper marker is unset for the hook');
@@ -836,25 +685,6 @@ function checkJsonHook(harness, cmds, rig) {
   // typed. (Until then `mhw hook prompt` let such a session's prompts through, and this was a calibration.)
   p = rig.fire(cmds[0], rig.dirty, { ...rig.env, [MARKER]: '1' });
   check(p.returncode === 0 && decisionOf(p.stdout) === 'block' && !p.stdout.includes(rig.fakeKey), harness + ': with the wrapper marker set the hook still blocks');
-}
-
-/**
- * 2, Kiro's protocol (read from the bundle): exit 2 blocks with stderr as the reason; on exit 0 stdout is
- * appended to the model's prompt. On V3 the wrapper cleans pastes but never checks typed text, so the
- * marker must NOT silence it.
- * @param {string[]} cmds @param {HookRig} rig
- */
-function checkKiroHook(cmds, rig) {
-  if (!check(cmds.length === 1, 'kiro: exactly one installed prompt hook', 'found ' + cmds.length)) return;
-  for (const [label, environ] of /** @type {Array<[string, Record<string, string>]>} */ ([['marker unset', rig.env], ['marker set', { ...rig.env, [MARKER]: '1' }]])) {
-    const p = rig.fire(cmds[0], rig.dirty, environ);
-    check(p.returncode === 2 && p.stdout === '' && p.stderr.includes('[REDACTED:credential]') && !p.stderr.includes(rig.fakeKey),
-      'kiro (' + label + '): the installed hook blocks with exit 2, a redacted copy on stderr, nothing on stdout',
-      'exit ' + p.returncode + ', stdout ' + pyRepr(head(p.stdout, 200)));
-  }
-  const p = rig.fire(cmds[0], rig.clean, rig.env);
-  check(p.returncode === 0 && p.stdout === '', 'kiro: the installed hook passes a clean prompt',
-    'exit ' + p.returncode + ', stdout ' + pyRepr(head(p.stdout, 300)));
 }
 
 /**
@@ -874,14 +704,13 @@ function checkHook(box, hooks) {
       input: JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt }), env: environ, cwd, timeout: 60_000,
     }),
   };
-  for (const harness of ['claude', 'codex']) checkJsonHook(harness, hooks[harness] || [], rig);
-  checkKiroHook(hooks.kiro || [], rig);
+  checkJsonHook('claude', hooks.claude || [], rig);
 }
 
 const PROBLEM = /^(REFUSE|STALE|DRIFT|MISSING|FAIL)\s/;
-// The required prerequisites a throwaway workstation cannot have: the agent harness CLIs (a live,
+// The required prerequisites a throwaway workstation cannot have: the agent harness CLI (a live,
 // signed-in harness is outside this canary) and gh. global/prerequisites.json marks them required.
-const NOT_HERE = new Set(['claude', 'codex', 'github']);
+const NOT_HERE = new Set(['claude', 'github']);
 
 /** @param {Box} box */
 function checkCli(box) {
@@ -937,12 +766,15 @@ function jsonEqual(a, b) {
 /** A run file of the install's write journal, relative to HOME (#550): ~/.local/state/<project>/journal/<start>-<pid>.jsonl. */
 export const JOURNAL_RUN = /^\.local\/state\/personal-multi-harness-workstation-configuration\/journal\/[0-9]{8}T[0-9]{9}Z-[0-9]+\.jsonl$/;
 
+/** A copy kept from before mhw left Codex and Kiro, relative to HOME or to the admin root. */
+export const KEPT_COPY = /(^|\/)personal-multi-harness-workstation-configuration\/retired-harnesses\/\d+\//;
+
 /**
  * A file uninstall may leave in HOME, relative to it: a backup, a run file of the write journal, or an empty
  * document. @param {string} rel @param {string} home
  */
 export function setAside(rel, home) {
-  return rel.includes('.pmhwc-') || JOURNAL_RUN.test(rel) || emptyDoc(path.join(home, rel));
+  return rel.includes('.pmhwc-') || KEPT_COPY.test(rel) || JOURNAL_RUN.test(rel) || emptyDoc(path.join(home, rel));
 }
 
 /**
@@ -971,7 +803,7 @@ function checkUninstall(box, before, seeded, exp) {
   const leftover = [...after.keys()].filter((r) => !before.has(r) && !setAside(r, box.home));
   check(!leftover.length, "uninstall leaves no file of mhw in HOME (backups, the install's write journal and empty documents aside)",
     'left: ' + pyRepr(leftover));
-  const rootLeft = [...snapshot(box.root).keys()];
+  const rootLeft = [...snapshot(box.root).keys()].filter((r) => !KEPT_COPY.test(r));
   check(!rootLeft.length, 'uninstall removes the admin layer from the throwaway root', 'left: ' + pyRepr(rootLeft.slice(0, 10)));
   const s = readJson(path.join(box.home, CLAUDE_SETTINGS));
   const deny = new Set(strings(get(get(s, 'permissions', {}), 'deny', [])));
@@ -1008,7 +840,7 @@ function cmdRun(a) {
     check(text.includes('commit: ' + a.commit), 'the installed package is the head ' + head(a.commit, 12), pyStrip(text));
   }
   checkPackage(box, legacy);
-  checkHook(box, checkFloor(box, exp));
+  checkHook(box, checkFloor(box, exp, before));
   checkCli(box);
   checkUninstall(box, before, seeded, exp);
   out('==> ' + label + ': ' + failures.length + ' failure(s)' + (failures.length ? ': ' + failures.join('; ') : ''));

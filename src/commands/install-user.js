@@ -1,8 +1,8 @@
 // `mhw install-user`: the user-layer installer, moved from global/install.sh by #503 (S25 of #470). It
-// renders the global brief to each harness, installs the user-level deny floor (Kiro's too, ADR-0036) and
-// the paste filter at the harness-CLI prompt (ADR-0010, ADR-0016, ADR-0033), renders the inner-loop allow
-// list (allow-list.conf; ADR-0031: wide only while the admin deny floor is complete), and sets each
-// harness's session-start default model and effort from overlay/model-defaults.json (ADR-0007, ADR-0035).
+// renders the global brief for Claude Code, installs the user-level deny floor and the fixed-pattern check at
+// the prompt (ADR-0010, ADR-0016), renders the inner-loop allow list (allow-list.conf; ADR-0031: wide only
+// while the admin deny floor is complete), and sets the session-start default model and effort from
+// overlay/model-defaults.json (ADR-0007, ADR-0035). It removes what earlier releases wrote for Codex and Kiro.
 // The brief, the managed files, the retirements and the modes run in this process; each renderer of
 // src/render runs as its own node process, by absolute path, with the arguments and exit-code reading
 // install.sh gave it. The profile compiler and the Chrome toggle run in this process since #596 (ADR-0057;
@@ -22,7 +22,7 @@ import { onPath } from '../lib/onpath.js';
 import { runAbsolute } from '../lib/run.js';
 import { deriveStamp, parseFloor } from '../lib/user-layer.js';
 import { termLeftovers } from '../lib/term-leftovers.js';
-import { harnesses, remote, WINDOWS_HOOKS_NOTE } from '../lib/environment.js';
+import { remote, WINDOWS_HOOKS_NOTE } from '../lib/environment.js';
 import { journaled } from '../lib/journal.js';
 import { adminInstalled, adminDropin } from '../lib/readers/admin.js';
 // In process since #596 (ADR-0057): `mhw profile` and `mhw chrome-debugging` left the CLI.
@@ -53,10 +53,11 @@ export const SESSION_FILES = Object.freeze([
   ['src/session/pre-push.js', 'pre-push.js'], ['global/container/Containerfile', 'Containerfile'],
 ]);
 
-export const USAGE = `Render the global brief to each harness, install the user-level deny floor (Kiro's too, ADR-0036), and
-install the paste filter at the harness-CLI prompt (ADR-0010, ADR-0016, ADR-0033), render the inner-loop
-allow list (allow-list.conf; ADR-0031: wide only while the admin deny floor is complete), and set each
-harness's session-start default model and effort from overlay/model-defaults.json (ADR-0007, ADR-0035).
+export const USAGE = `Render the global brief for Claude Code, install the user-level deny floor and the fixed-pattern check at
+the prompt (ADR-0010, ADR-0016), render the inner-loop allow list (allow-list.conf; ADR-0031: wide only
+while the admin deny floor is complete), and set the session-start default model and effort from
+overlay/model-defaults.json (ADR-0007, ADR-0035). Codex and Kiro are not supported: nothing is written for
+them, and what an earlier release installed for them is removed (a 0600 copy is kept).
 The owner runs it through mhw install, update and uninstall; this is their internal step.
 
   mhw install-user                  install or update every managed target
@@ -69,8 +70,7 @@ The owner runs it through mhw install, update and uninstall; this is their inter
                                     WORKSTATION_OVERLAY=DIR|none in the environment sets the same default;
                                     an --overlay argument wins over it
   mhw install-user --hooks=managed  the hooks run from the admin layer (mhw install-admin, ADR-0025): remove
-                                    this project's hook entries from the user settings and its Codex hooks.json
-                                    instead of writing them
+                                    this project's hook entries from the user settings instead of writing them
   mhw install-user --hooks=user     the hooks are registered in the user layer
                                     Default, with no --hooks=: managed when a stamped admin layer of ours is
                                     installed under the admin root (--managed-root, else /), user otherwise,
@@ -83,8 +83,8 @@ The owner runs it through mhw install, update and uninstall; this is their inter
                                     and from \${ZDOTDIR:-~}/.zshrc, ~/.bashrc, ~/.bash_profile and ~/.bash_login,
                                     keeping a backup; nothing is ever added. --shell-rc=none names no extra file.
   --method                          opt-in (Issue #61): render the working method (method/) too
-  --project=DIR                     also render DIR/.mhw/method/{agents,skills} into DIR's own carriers for
-                                    Claude Code, Codex and Kiro, before any user-level copy is removed (#576);
+  --project=DIR                     also render DIR/.mhw/method/{agents,skills} into DIR's own Claude Code
+                                    files, before any user-level copy is removed (#576);
                                     it opts in to the working method, as --method does
 
 Exit codes: 0 ok · 1 drift, stamp or missing (--check) · 2 usage, invalid floor entry or missing dependency ·
@@ -289,9 +289,8 @@ export const jsonBody = (s) => s.replaceAll('\\', '\\\\').replaceAll('"', '\\"')
  *   work: string, status: number, paths: Record<string, string>, brief: Buffer, briefSha: string, briefFrom: string,
  *   floor: string, floorFrom: string, floorClaude: string, floorCodex: string, floorCodexWords: string[],
  *   clipConf: Buffer, allowNode: string | null, allowWhy: string, settingsWhy: string, mergeRefused: boolean,
- *   codexFloorRefused: boolean, kiroFloorRefused: boolean, pasteOk: boolean, wrapNode: string, wrapRefused: boolean,
- *   processRefused: boolean, cmd: string, uname?: string, patternOff?: boolean, legacyPasteCmd?: string,
- *   absent?: Array<{ harness: string, why: string }>, remote?: boolean
+ *   pasteOk: boolean, wrapNode: string, wrapRefused: boolean,
+ *   processRefused: boolean, cmd: string, uname?: string, patternOff?: boolean, legacyPasteCmd?: string, remote?: boolean
  * }} Ctx
  */
 
@@ -475,10 +474,9 @@ export function prepare(argv, env, io, repoRoot = ROOT) {
   /** @type {Ctx} */
   const ctx = /** @type {Ctx} */ (/** @type {unknown} */ ({
     env, io, home, ...a, scriptDir, repoRoot, dataDir: paths.dataDir, stamp, work, status: 0, paths,
-    cmd: env.MHW_CMD || './mhw', mergeRefused: false, codexFloorRefused: false, kiroFloorRefused: false,
+    cmd: env.MHW_CMD || './mhw', mergeRefused: false,
     processRefused: false,
-    // What this machine carries (Issue #580): the optional harnesses found absent, and a Claude Code cloud VM.
-    absent: harnesses(env, home).absent, remote: remote(env),
+    remote: remote(env),
   }));
   try {
     const code = prepareTargets(ctx, src, floorSrc, clipConfSrc);
@@ -803,29 +801,18 @@ function removeJson(dir) {
 
 // ------------------------------------------------------------------------------------------- the steps
 
-const HARNESS_NAME = /** @type {Record<string, string>} */ ({ codex: 'Codex', kiro: 'Kiro' });
-
-/** Why an optional harness reads as absent on this machine (Issue #580), or '' when it is present. @param {Ctx} ctx @param {string} h */
-export function absentWhy(ctx, h) {
-  return (ctx.absent || []).find((a) => a.harness === h)?.why || '';
-}
-
-/** The absent harnesses' ids, comma-separated, for a renderer's --skip or --absent. @param {Ctx} ctx */
-function absentList(ctx) {
-  return (ctx.absent || []).map((a) => a.harness).join(',');
-}
+/** The harnesses mhw no longer supports, for a renderer's --skip or --absent: nothing of theirs is written or checked. */
+const UNSUPPORTED = 'codex,kiro';
 
 /**
- * processTarget, unless the target's harness is absent here (Issue #580): then one SKIP line, nothing written,
- * and --check asks nothing of it.
- * @param {Ctx} ctx @param {string} harness codex|kiro @param {string} kind @param {string} dest
+ * What earlier releases installed for Codex and Kiro (src/render/retired-harnesses.js): install and uninstall clear it, --check
+ * says in one line whether something is left. It runs first, so the owner's values are back before any other step.
+ * @param {Ctx} ctx
  */
-function harnessTarget(ctx, harness, kind, dest) {
-  const why = absentWhy(ctx, harness);
-  if (why) {
-    ctx.processRefused = false;
-    say(ctx, 'SKIP    ' + dest + ': ' + HARNESS_NAME[harness] + ' not found on this machine (' + why + ')');
-  } else processTarget(ctx, kind, dest);
+export function retiredStep(ctx) {
+  const node = stepNode(ctx, 'the Codex and Kiro cleanup', 'the Codex and Kiro cleanup: node (26 or later) is required');
+  if (node) raise(ctx, runNode(ctx, node, [ctx.scriptDir + '/../src/render/retired-harnesses.js', '--mode=' + ctx.mode,
+    ...(ctx.project ? ['--project=' + ctx.project] : [])]));
 }
 
 /**
@@ -921,8 +908,7 @@ export function mergeSettings(ctx) {
  */
 export function uninstallUser(ctx) {
   const p = ctx.paths;
-  for (const dest of [p.claudeBrief, p.codexBrief, p.kiroBrief, p.hookDest, p.hookConfDest, p.codexRules, p.clipDest, p.clipConfDest,
-    p.codexHooks, p.kiroHook, p.kiroPattern, ...patternDests(p), ...sessionDests(p), p.wrapDest, p.snippetDest, p.restartDest, p.glassDest, p.glasscmdDest,
+  for (const dest of [p.claudeBrief, p.hookDest, p.hookConfDest, p.clipDest, p.clipConfDest, ...patternDests(p), ...sessionDests(p), p.wrapDest, p.snippetDest, p.restartDest, p.glassDest, p.glasscmdDest,
     p.clipPlist]) {
     if (isFile(dest) && isManaged(dest)) {
       rmF(dest);
@@ -945,6 +931,9 @@ export function uninstallUser(ctx) {
     say(ctx, 'REMOVED ' + stages + ' (container session stages; the login volumes mhw-login-claude, mhw-login-codex, mhw-login-kiro and mhw-login-gh are left)');
   }
   if (rmdir(p.sessionDir)) say(ctx, 'REMOVED ' + p.sessionDir + ' (empty)');
+  if (isDir(ctx.dataDir + '/retired-harnesses')) {
+    say(ctx, 'NOTE    ' + ctx.dataDir + '/retired-harnesses kept: 0600 copies of the Codex and Kiro files mhw removed; delete it when you no longer need it');
+  }
   if (rmdir(ctx.dataDir)) say(ctx, 'REMOVED ' + ctx.dataDir + ' (empty)');
   if (isFile(p.kiroHook + '.pmhwc-backup')) {
     say(ctx, 'NOTE    ' + p.kiroHook + '.pmhwc-backup kept (a 0600 copy of a hook file install replaced; Kiro does not load it)');
@@ -997,7 +986,7 @@ export function methodStep(ctx) {
   // The project target (#576): the renderer writes the project carriers before any user-level removal, so a
   // moved agent stays dispatchable by name. Project carriers are never skipped: they serve every machine.
   if (ctx.project) args.push('--project=' + ctx.project);
-  if (ctx.mode !== 'uninstall' && absentList(ctx)) args.push('--skip=' + absentList(ctx));
+  args.push('--skip=' + UNSUPPORTED);
   raise(ctx, runNode(ctx, node, args));
 }
 
@@ -1010,28 +999,8 @@ export function modelsStep(ctx) {
   const node = stepNode(ctx, 'the session-start model defaults', 'the session-start model defaults: node (26 or later) is required');
   if (!node) return;
   const policy = ctx.overlay && isFile(ctx.overlay + '/model-defaults.json') ? ctx.overlay + '/model-defaults.json' : 'none';
-  const skip = ctx.mode === 'uninstall' || !absentList(ctx) ? [] : ['--skip=' + absentList(ctx)];
-  raise(ctx, runNode(ctx, node, [ctx.scriptDir + '/../src/render/model-defaults.js', '--mode=' + ctx.mode, '--stamp=' + ctx.stamp, '--policy=' + policy, ...skip]));
-}
-
-/**
- * The deny floor for Kiro IDE and Kiro CLI V3 (ADR-0036, Issue #144): src/render/kiro-permissions.js (#482).
- * The Kiro allow agent is not written beside a floor that was not (#491): any exit but 0, outside --check.
- * @param {Ctx} ctx
- */
-export function kiroStep(ctx) {
-  const why = ctx.mode === 'uninstall' ? '' : absentWhy(ctx, 'kiro');
-  if (why) {
-    say(ctx, 'SKIP    the Kiro deny floor: Kiro not found on this machine (' + why + ')');
-    return;
-  }
-  ctx.kiroFloorRefused = true; // until the renderer says otherwise
-  const node = stepNode(ctx, 'the Kiro deny floor', 'the Kiro deny floor: node (26 or later) is required');
-  if (!node) return;
-  const rc = runNode(ctx, node, [ctx.scriptDir + '/../src/render/kiro-permissions.js', '--mode=' + ctx.mode, '--stamp=' + ctx.stamp,
-    '--floor=' + ctx.floor, '--floor-from=' + ctx.floorFrom]);
-  raise(ctx, rc);
-  if (rc === 0 || ctx.mode === 'check') ctx.kiroFloorRefused = false;
+  raise(ctx, runNode(ctx, node, [ctx.scriptDir + '/../src/render/model-defaults.js', '--mode=' + ctx.mode, '--stamp=' + ctx.stamp, '--policy=' + policy,
+    '--skip=' + UNSUPPORTED]));
 }
 
 /**
@@ -1043,7 +1012,8 @@ export function mcpStep(ctx) {
   const node = stepNode(ctx, 'the MCP servers', 'the policy MCP servers and the MCP active set: node (26 or later) is required');
   if (!node) return;
   for (const which of ['--policy', '--active']) {
-    raise(ctx, runNode(ctx, node, [ctx.scriptDir + '/../src/render/mcp.js', which, '--mode=' + ctx.mode, '--stamp=' + ctx.stamp]));
+    raise(ctx, runNode(ctx, node, [ctx.scriptDir + '/../src/render/mcp.js', which, '--mode=' + ctx.mode, '--stamp=' + ctx.stamp,
+      '--skip=' + UNSUPPORTED]));
   }
 }
 
@@ -1058,8 +1028,7 @@ export function chromeStep(ctx) {
 }
 
 /**
- * The allow-list step (ADR-0031): Claude Code permissions.allow and defaultMode, the Codex rules and profile,
- * and the Kiro agent (src/render/allow-list.js). An allow list never lands without the deny floor beside it.
+ * The allow-list step (ADR-0031): Claude Code permissions.allow and defaultMode (src/render/allow-list.js). An allow list never lands without the deny floor beside it.
  * With the baseline's gh api rule set in every tier, and the hand-kept "Bash(gh api:*)" deny retired with a
  * backup (#593, ADR-0048).
  * @param {Ctx} ctx
@@ -1076,20 +1045,15 @@ export function allowStep(ctx) {
     raise(ctx, 2);
     return;
   }
-  const refused = [];
-  if (ctx.mode !== 'check') {
-    if (ctx.codexFloorRefused) refused.push('codex');
-    if (ctx.kiroFloorRefused) refused.push('kiro');
-  }
   raise(ctx, runNode(ctx, /** @type {string} */ (ctx.allowNode), [ctx.scriptDir + '/../src/render/allow-list.js', '--phase=step',
     '--mode=' + ctx.mode, '--stamp=' + ctx.stamp, '--source=' + ctx.scriptDir + '/allow-list.conf', '--overlay=' + ctx.overlay,
     '--retired=' + ctx.scriptDir + '/allow-retired.conf', '--floor-codex=' + ctx.floorCodex, '--floor-claude=' + ctx.floorClaude,
     '--managed-root=' + (ctx.managedRoot || '/'), '--settings=' + ctx.paths.settings, '--home=' + ctx.home,
-    '--codex-home=' + (ctx.env.CODEX_HOME || ''), '--repo-root=' + ctx.repoRoot, '--cmd=' + ctx.cmd, '--refused-floor=' + refused.join(','),
+    '--codex-home=' + (ctx.env.CODEX_HOME || ''), '--repo-root=' + ctx.repoRoot, '--cmd=' + ctx.cmd,
     // #593 (ADR-0048): the baseline's gh api rule set, and the retirement of the hand-kept "Bash(gh api:*)",
     // whenever its source is beside the others (a tree assembled from older frozen sources has none).
     ...(fs.existsSync(ctx.scriptDir + '/gh-api.conf') ? ['--gh-api=' + ctx.scriptDir + '/gh-api.conf'] : []),
-    ...(absentList(ctx) ? ['--absent=' + absentList(ctx)] : [])]));
+    '--absent=' + UNSUPPORTED]));
 }
 
 /**
@@ -1117,7 +1081,7 @@ export function allowUninstall(ctx) {
     return;
   }
   const rc = runNode(ctx, /** @type {string} */ (ctx.allowNode), [ctx.scriptDir + '/../src/render/allow-list.js', '--phase=uninstall',
-    '--settings=' + p.settings, '--home=' + ctx.home, '--codex-home=' + (ctx.env.CODEX_HOME || '')]);
+    '--settings=' + p.settings, '--home=' + ctx.home, '--codex-home=' + (ctx.env.CODEX_HOME || ''), '--absent=' + UNSUPPORTED]);
   if (rc !== 0) {
     warn(ctx, 'REFUSE  uninstall: the allow-list step failed (exit ' + rc + '), and the deny floor must not leave from beside its allow rules; '
       + 'nothing else uninstalled. Fix ' + p.settings + ' (or move it aside) and re-run');
@@ -1139,7 +1103,7 @@ export function reportFloor(ctx) {
   raise(ctx, runNode(ctx, /** @type {string} */ (ctx.allowNode), [ctx.scriptDir + '/../src/render/floor-report.js', '--settings=' + ctx.paths.settings,
     '--floor-claude=' + ctx.floorClaude, '--floor-codex=' + ctx.floorCodex, '--floor=' + ctx.floor, '--floor-from=' + ctx.floorFrom,
     '--stamp=' + ctx.stamp, '--codex-rules=' + ctx.paths.codexRules, '--managed-root=' + ctx.managedRoot, '--cmd=' + ctx.cmd,
-    ...(absentList(ctx) ? ['--absent=' + absentList(ctx)] : [])]));
+    '--absent=' + UNSUPPORTED]));
 }
 
 /**
@@ -1253,15 +1217,14 @@ export function patternDests(p) {
 
 /**
  * The fixed-pattern check (#588): its script and the core it imports, copied under the data directory (each
- * stamped), and its Kiro hook file. Claude Code's entries go into settings.json (mergeSettings) and Codex's
- * into hooks.json; under --hooks=managed those two come from the admin layer, which carries its own copy.
+ * stamped). Its hook entries go into settings.json (mergeSettings); under --hooks=managed they come from the
+ * admin layer, which carries its own copy.
  * @param {Ctx} ctx
  */
 function patternFiles(ctx) {
   const p = ctx.paths;
   processTarget(ctx, 'patpkg', p.patternDir + '/package.json');
   for (const f of PATTERN_FILES) processTarget(ctx, 'patfile:' + f, p.patternDir + '/' + f);
-  harnessTarget(ctx, 'kiro', 'kiropattern', p.kiroPattern);
 }
 
 /** The session launcher's installed files (#620), package.json first. @param {Record<string, string>} p */
@@ -1281,7 +1244,7 @@ function sessionFiles(ctx) {
 }
 
 /**
- * The paste filter's files: the Codex hooks (user mode only) and the fixed-pattern check's, then the retired
+ * The fixed-pattern check's files, then the retired
  * paste wrapper's: its Python copy (#487) and its shell snippet (#590), which goes whatever the node. The
  * start-up block that sourced the snippet is startupStep's, run from run().
  * @param {Ctx} ctx
@@ -1291,16 +1254,10 @@ function pasteFiles(ctx) {
   const snippet = "the paste wrapper's shell snippet, removed (#590: a pasted credential is caught by the hook on submit)";
   if (!ctx.pasteOk) {
     if (process.platform !== 'win32') raise(ctx, 2);
-    say(ctx, 'SKIP    ' + p.codexHooks + ': the paste filter cannot run here (see the ' + (process.platform === 'win32' ? 'NOTE' : 'REFUSE') + ' line above)');
-    say(ctx, 'SKIP    ' + p.patternDir + ' and ' + p.kiroPattern + ': the fixed-pattern check cannot run here either (#588)');
+    say(ctx, 'SKIP    ' + p.patternDir + ': the fixed-pattern check cannot run here (see the ' + (process.platform === 'win32' ? 'NOTE' : 'REFUSE') + ' line above)');
     retire(ctx, p.snippetDest, snippet);
     return;
   }
-  if (ctx.hooksMode === 'user') harnessTarget(ctx, 'codex', 'codexhooks', p.codexHooks);
-  else retire(ctx, p.codexHooks, 'the user-level Codex hooks, now registered in the admin layer (ADR-0025)');
-  // The Kiro hook file that ran `mhw hook prompt` (#455), retired with that command (#600); the fixed-pattern
-  // check's own Kiro file carries the prompt half there.
-  retire(ctx, p.kiroHook, 'the Kiro prompt hook that ran mhw hook prompt, removed (#600)');
   patternFiles(ctx);
   retire(ctx, p.wrapDest, 'the Python paste wrapper, replaced by mhw paste-wrapper (Node, #487)');
   retire(ctx, p.snippetDest, snippet);
@@ -1338,10 +1295,10 @@ export function run(ctx) {
   const p = ctx.paths;
   if (ctx.mode === 'uninstall') {
     allowUninstall(ctx);
+    retiredStep(ctx); // the same cleanup as an install, with its judgement and its copies: the steps below skip both harnesses
     modelsStep(ctx);
     mcpStep(ctx);
     chromeStep(ctx);
-    kiroStep(ctx);
     startupStep(ctx); // before uninstallUser, which removes the data directory once it is empty
     termListsStep(ctx); // before uninstallUser, for the same reason (#589)
     uninstallUser(ctx);
@@ -1350,19 +1307,16 @@ export function run(ctx) {
     return ctx.status;
   }
   say(ctx, 'SOURCE  ' + ctx.stamp);
-  // The mode decides what the settings and Codex targets must hold, so a check or dry run says which it used.
+  // The mode decides what the settings must hold, so a check or dry run says which it used.
   if (ctx.mode !== 'install') say(ctx, 'HOOKS   ' + ctx.hooksMode + ' (' + ctx.hooksSource + ')');
+  retiredStep(ctx);
   processTarget(ctx, 'plain', p.claudeBrief);
-  harnessTarget(ctx, 'codex', 'plain', p.codexBrief);
-  harnessTarget(ctx, 'kiro', 'kiro', p.kiroBrief);
   retire(ctx, p.hookDest, 'the removed HITL picker guard (ADR-0013, 2026-10-05 amendment)');
   retire(ctx, p.hookConfDest, "the removed HITL picker guard's limits (ADR-0013, 2026-10-05 amendment)");
   retire(ctx, p.glassDest, 'the removed breaking-glass switch module (ADR-0028)');
   retire(ctx, p.glasscmdDest, 'the removed /breaking-glass command (ADR-0028)');
   retire(ctx, p.restartDest, 'the removed restart guard (ADR-0028)');
   restartState(ctx);
-  harnessTarget(ctx, 'codex', 'codexrules', p.codexRules);
-  ctx.codexFloorRefused = ctx.processRefused; // the Codex allow list is not written beside a refused floor (#491)
   retire(ctx, p.clipDest, 'the Python prompt hook core, replaced by mhw hook prompt (Node, #488; removed by #600)');
   processTarget(ctx, 'clipconf', p.clipConfDest);
   termListsStep(ctx);
@@ -1371,7 +1325,6 @@ export function run(ctx) {
   startupStep(ctx); // the retired paste wrapper's start-up block leaves every start-up file (#590)
   plist(ctx);
   mergeSettings(ctx);
-  kiroStep(ctx);
   mcpStep(ctx);
   chromeStep(ctx);
   modelsStep(ctx);
@@ -1379,14 +1332,7 @@ export function run(ctx) {
   methodStep(ctx);
   reportFloor(ctx);
   if (ctx.mode === 'install') {
-    const absentCodex = absentWhy(ctx, 'codex') !== '';
-    const names = ['Claude Code', ...(absentCodex ? [] : ['Codex']), ...(absentWhy(ctx, 'kiro') ? [] : ['Kiro'])];
-    const list = names.length === 3 ? 'Claude Code, Codex and Kiro' : names.join(' and ');
-    // The /hooks clause only when a Codex hook is ours to trust: none where the hooks are not registered (a
-    // Windows node, #606, or a refused node), so install never sends the owner to approve a hook that is not there.
-    const codexHook = !absentCodex && ctx.pasteOk;
-    say(ctx, 'RESTART REQUIRED: open fresh ' + list + ' sessions before further work'
-      + (codexHook ? '; Codex hook trust remains an owner action in /hooks.' : '.'));
+    say(ctx, 'RESTART REQUIRED: open fresh Claude Code sessions before further work.');
   }
   return ctx.status;
 }

@@ -1,7 +1,7 @@
 // mhw install detects the machine it runs on (Issue #580; the owner's decision of 2026-12-05, "Detectar
 // sozinho"): no option, the same command on a laptop and in a Claude Code cloud VM. End to end against a
 // throwaway HOME and admin root (WORKSTATION_MANAGED_ROOT, so no sudo runs), with CLAUDE_CODE_REMOTE=true and
-// a PATH that holds only node, /usr/bin and /bin, plus a stub codex where a case says so. Root itself cannot
+// a PATH that holds only node, /usr/bin and /bin, plus stub codex and kiro-cli programs where a case says so. Root itself cannot
 // be taken in a test; the root branches of src/lib/lifecycle.js are held by their own cases below.
 // POSIX only: the user-layer installer is macOS and Linux.
 import { test, after } from 'node:test';
@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { harnesses, remote, isRoot } from '../../src/lib/environment.js';
+import { remote, isRoot } from '../../src/lib/environment.js';
 import { asRoot, adminAccess, SUDO } from '../../src/lib/lifecycle.js';
 import { planLines } from '../../src/commands/install.js';
 
@@ -62,7 +62,7 @@ const RC = ['.bashrc', '.zshrc', '.bash_profile', '.bash_login', '.profile'];
 const BRIEF_HEAD = fs.readFileSync(path.join(ROOT, 'global', 'AGENTS.md'), 'utf8').split('\n')[0];
 const FLOOR_RULE = 'Bash(git reset --hard:*)';
 
-test('a cloud VM with no Codex and no Kiro: install, no flag, writes the Claude Code layers and nothing else', { skip }, () => {
+test('a cloud VM: install, no flag, writes the Claude Code layers and nothing else', { skip }, () => {
   const m = machine('cloud');
   const env = envOf(m, { CLAUDE_CODE_REMOTE: 'true' });
   const r = mhw(['install', '--yes'], env);
@@ -78,10 +78,8 @@ test('a cloud VM with no Codex and no Kiro: install, no flag, writes the Claude 
   // The managed layer: the Claude Code drop-in, with the same floor.
   const drop = JSON.parse(fs.readFileSync(path.join(adminDir(m.root), '50-' + NAME + '.json'), 'utf8'));
   assert.ok(drop.permissions.deny.includes(FLOOR_RULE), 'the admin deny floor is installed');
-  // Nothing for Codex or Kiro in the user layer, and no shell start-up file.
-  assert.deepEqual(files(path.join(m.home, '.codex')), [], 'no Codex file');
-  assert.deepEqual(files(path.join(m.home, '.kiro')), [], 'no Kiro file');
-  assert.deepEqual(files(path.join(m.home, '.agents')), [], 'no Codex skill file');
+  // Nothing for Codex or Kiro, not even their directories, and no shell start-up file.
+  for (const d of ['.codex', '.kiro', '.agents']) assert.ok(!fs.existsSync(path.join(m.home, d)), 'no ~/' + d);
   for (const rc of RC) assert.ok(!fs.existsSync(path.join(m.home, rc)), rc + ' is not written');
   // The plan named Claude Code alone, and the next step too.
   assert.match(r.out, /Your settings in Claude Code: /);
@@ -93,12 +91,13 @@ test('a cloud VM with no Codex and no Kiro: install, no flag, writes the Claude 
   assert.match(s.out, /runtime {10}Claude Code cloud VM \(CLAUDE_CODE_REMOTE=true\)/);
   assert.match(s.out, /layers {11}managed: installed · user: installed/);
   assert.match(s.out, /check {12}matches this checkout/);
-  assert.match(s.out, /brief: installed in 1\/1 agent harness\(es\) found \(an instruction\); Codex, Kiro not found on this machine/);
+  assert.match(s.out, /brief: installed \(an instruction\)/);
+  assert.doesNotMatch(s.out + r.out, /Codex|Kiro/, 'neither harness is named: nothing of mhw is left in either');
   assert.match(s.out, /policy: matches/);
-  assert.match(s.out, /deny floor: the admin layer;/, 'an absent Codex does not make the floor incomplete');
+  assert.match(s.out, /deny floor: the admin layer;/);
 
-  // The user layer's own check agrees: an absent harness is not drift. (mhw check also runs the
-  // prerequisites, which list Codex and gh as required, so it is not the witness here.)
+  // The user layer's own check agrees. (mhw check also runs the prerequisites, which list gh as required, so
+  // it is not the witness here.)
   const c = mhw(['install-user', '--check', '--hooks=managed', '--managed-root=' + m.root], env);
   assert.equal(c.code, 0, c.out);
 });
@@ -118,62 +117,33 @@ test('a cloud VM leaves a shell start-up file alone, even one holding the retire
   assert.notEqual(fs.readFileSync(path.join(c.home, '.bashrc'), 'utf8'), text, 'off the cloud the block is removed');
 });
 
-test('the working method, opted in, skips the absent harnesses\' carriers', { skip }, () => {
-  const m = machine('cloud-method');
-  const r = mhw(['install-user', '--method', '--overlay=none', '--managed-root=' + m.root], envOf(m, { CLAUDE_CODE_REMOTE: 'true' }));
+test('Codex and Kiro on the machine, with the method opted in: install writes nothing for either', { skip }, () => {
+  const m = machine('both-present', ['codex', 'kiro-cli']);
+  for (const d of ['.codex', '.kiro']) fs.mkdirSync(path.join(m.home, d));
+  fs.writeFileSync(path.join(m.home, '.codex', 'config.toml'), 'model = "mine"\n');
+  const r = mhw(['install', '--yes', '--method'], envOf(m));
   assert.equal(r.code, 0, r.out);
   assert.ok(files(path.join(m.home, '.claude', 'skills')).length > 0, 'the Claude Code method is rendered');
-  for (const d of ['.codex', '.kiro', '.agents']) assert.deepEqual(files(path.join(m.home, d)), [], 'no ' + d + ' file');
+  assert.deepEqual(files(path.join(m.home, '.codex')), ['config.toml'], 'the owner\'s own file, alone');
+  assert.equal(fs.readFileSync(path.join(m.home, '.codex', 'config.toml'), 'utf8'), 'model = "mine"\n');
+  assert.deepEqual(files(path.join(m.home, '.kiro')), []);
+  assert.ok(!fs.existsSync(path.join(m.home, '.agents')));
+  assert.deepEqual(files(m.root).filter((f) => /codex|kiro/i.test(f)), [], 'no admin file for either');
+  assert.match(r.out, /Your settings in Claude Code: /);
+  // Neither directory is a finding of the check, and neither harness is a floor to complete.
+  const c = mhw(['install-user', '--check', '--method', '--managed-root=' + m.root], envOf(m));
+  assert.equal(c.code, 0, c.out);
+  assert.doesNotMatch(c.out, /^FLOOR +(Codex|Kiro)/m);
 });
 
-test('with no admin layer, an absent Codex leaves the user layer complete in the FLOOR report', { skip }, () => {
+test('with no admin layer, Claude Code alone completes the user layer in the FLOOR report', { skip }, () => {
   const m = machine('cloud-user-floor');
   const r = mhw(['install-user', '--overlay=none', '--managed-root=' + m.root], envOf(m, { CLAUDE_CODE_REMOTE: 'true' }));
   assert.equal(r.code, 0, r.out);
-  assert.match(r.out, /FLOOR {3}Codex: not found on this machine/);
-  assert.match(r.out, /FLOOR {3}Kiro: not found on this machine/);
   assert.match(r.out, /FLOOR {3}carried by: the user layer only;/, 'not "NO complete layer"');
 });
 
-test('a harness on PATH is configured: codex present, Kiro absent', { skip }, () => {
-  const m = machine('codex-only', ['codex']);
-  const r = mhw(['install', '--yes'], envOf(m, { CLAUDE_CODE_REMOTE: 'true' }));
-  assert.equal(r.code, 0, r.out);
-  // hooks.json is the admin layer's here (--hooks=managed, ADR-0025).
-  for (const f of ['AGENTS.md', 'rules/workstation-deny-floor.rules', 'rules/workstation-allow-list.rules', 'config.toml']) {
-    assert.ok(fs.existsSync(path.join(m.home, '.codex', f)), 'Codex ' + f + ' is written');
-  }
-  assert.deepEqual(files(path.join(m.home, '.kiro')), [], 'no Kiro file');
-  assert.match(r.out, /Your settings in Claude Code and Codex: /);
-});
-
-test('a harness directory alone counts as present: ~/.kiro without kiro on PATH', { skip }, () => {
-  const m = machine('kiro-dir');
-  fs.mkdirSync(path.join(m.home, '.kiro'));
-  const r = mhw(['install-user', '--overlay=none', '--managed-root=' + m.root], envOf(m));
-  assert.equal(r.code, 0, r.out);
-  assert.ok(fs.existsSync(path.join(m.home, '.kiro', 'steering', 'workstation-global-brief.md')));
-  assert.ok(fs.existsSync(path.join(m.home, '.kiro', 'settings', 'permissions.yaml')));
-  assert.deepEqual(files(path.join(m.home, '.codex')), [], 'no Codex file');
-});
-
-test('a harness installed after mhw is reported, never silent: check names its files MISSING', { skip }, () => {
-  const m = machine('late-codex');
-  const env = envOf(m);
-  assert.equal(mhw(['install-user', '--overlay=none', '--managed-root=' + m.root], env).code, 0);
-  fs.mkdirSync(path.join(m.home, '.codex'));
-  const c = mhw(['install-user', '--check', '--overlay=none', '--managed-root=' + m.root], env);
-  assert.equal(c.code, 1, c.out);
-  assert.match(c.out, /MISSING .*\.codex\/AGENTS\.md/);
-});
-
-test('detection: programs and directories, each alone', { skip }, () => {
-  const m = machine('detect', ['kiro-cli']);
-  const env = { PATH: m.bin, HOME: m.home };
-  assert.deepEqual(harnesses(env, m.home).present, ['kiro']);
-  assert.deepEqual(harnesses(env, m.home).absent.map((a) => a.harness), ['codex']);
-  assert.deepEqual(harnesses({ ...env, CODEX_HOME: m.bin }, m.home).present, ['codex', 'kiro'], 'CODEX_HOME as a directory');
-  assert.deepEqual(harnesses({ PATH: '', HOME: m.home }, m.home).present, []);
+test('detection: the cloud VM and root', () => {
   assert.equal(remote({ CLAUDE_CODE_REMOTE: 'true' }), true);
   assert.equal(remote({ CLAUDE_CODE_REMOTE: '1' }), false);
   assert.equal(remote({}), false);
@@ -191,6 +161,6 @@ test('as root the admin step runs directly, with no sudo and no terminal', () =>
   assert.match(said, /runs as root here/);
   assert.equal(adminAccess(false, env, io, false), false, 'no terminal, not root: it does not');
   const plan = { user: 0, admin: /** @type {'absent'} */ ('absent'), admin_count: 0 };
-  assert.match(planLines(plan, 'Claude Code', true)[0], /as root: no password needed/);
-  assert.match(planLines(plan, 'Claude Code', false)[0], /needs your administrator password/);
+  assert.match(planLines(plan, true)[0], /as root: no password needed/);
+  assert.match(planLines(plan, false)[0], /needs your administrator password/);
 });

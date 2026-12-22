@@ -7,9 +7,10 @@
 //   node src/render/method.js --mode=install|check|dry-run|uninstall [--stamp="release: R; commit: C"]
 //                             [--source=DIR] [--home=DIR] [--opt-in] [--project=DIR]
 //
-// --skip=codex,kiro names agent harnesses mhw install found absent (Issue #580, src/lib/environment.js): their
-// carriers are neither written nor checked (Codex: CODEX_HOME and ~/.agents; Kiro: ~/.kiro). Uninstall
-// ignores it and removes every file of ours.
+// --skip=codex,kiro names the agent harnesses mhw no longer supports: their user
+// carriers, and a project's, are neither written, checked nor removed here, uninstall included (Codex: CODEX_HOME
+// and ~/.agents; Kiro: ~/.kiro): src/render/retired-harnesses.js clears them, with a copy of each file. Run by
+// hand without it, uninstall removes every file of ours, with no copy.
 //
 // --project=DIR also renders DIR/.mhw/method/{agents,skills} into DIR's project carriers, first: see
 // "The project target" below (#576).
@@ -781,6 +782,23 @@ function skippedRoots(ctx) {
   return [...(skip.includes('codex') ? [h.codex, h.agents] : []), ...(skip.includes('kiro') ? [h.kiro] : [])];
 }
 
+/** The same directories inside a project: nothing is rendered or removed there; retired-harnesses.js clears what an earlier install rendered. @param {Ctx} ctx @param {string} project */
+function unsupported(ctx, project) {
+  const c = projectCarriers(project, ctx.platform);
+  const skip = ctx.skip || [];
+  return [...(skip.includes('codex') ? [c.codex, c.agents] : []), ...(skip.includes('kiro') ? [c.kiro] : [])];
+}
+
+/**
+ * Whether a Claude Code skill is a link of the owner's into one of those directories: retired-harnesses.js keeps the
+ * file it leads to, so it is not removed here either. mhw makes no links. An agent is a file, so its parent is the
+ * whole agents directory, and a link there says nothing about the one agent.
+ * @param {string} file @param {string[]} roots @param {string} platform
+ */
+function linkedInto(file, roots, platform) {
+  return basename(file, platform) === 'SKILL.md' && isLink(parentOf(file, platform)) && roots.some((r) => isUnder(real(r), real(file), platform));
+}
+
 /** Whether p is under a skipped harness's carrier. @param {Ctx} ctx @param {string} p */
 function skippedFile(ctx, p) {
   return skippedRoots(ctx).some((r) => isUnder(r, p, ctx.platform));
@@ -1091,6 +1109,26 @@ function remove(file, ctx, stops = null) {
 }
 
 /**
+ * Why a project cannot be a target, or null: its carriers would be the user-level ones, or lie outside it.
+ * @param {string} project absolute @param {Ctx} ctx @returns {string | null}
+ */
+export function projectRefusal(project, ctx) {
+  const { platform } = ctx;
+  // Real paths, not text (lens on PR #602): HOME/sub/.., a symbolic link to HOME, or a carrier that is a
+  // link out of the project would otherwise write project files into the user carriers.
+  const h = homes(ctx);
+  if (within(real(project), real(parentOf(h.claude, platform)))) {
+    return 'method_render: --project must not be the home directory or contain it: its carriers would be the user-level ones';
+  }
+  const userRoots = [h.claude, h.codex, h.agents, h.kiro].map(real);
+  const carriers = Object.values(projectCarriers(project, platform));
+  if (carriers.map(real).some((r) => userRoots.includes(r))) return 'method_render: --project carriers resolve to the user-level ones';
+  const dirs = carriers.flatMap((d) => [d, join(platform, d, 'agents'), join(platform, d, 'skills')]);
+  const out = escapes(project, [...dirs, ...projectCandidates(project, platform)]);
+  return out === null ? null : 'REFUSE  ' + out + ': resolves outside the project ' + project + '; nothing of the project was written';
+}
+
+/**
  * @param {string[]} argv
  * @param {{ env?: Record<string, string | undefined>, cwd?: string, platform?: string,
  *   out?: (s: string) => void, err?: (s: string) => void }} [opts]
@@ -1137,43 +1175,24 @@ export function run(argv, opts = {}) {
       warn('method_render: --project must name an existing directory');
       return 2;
     }
-    // Real paths, not text (lens on PR #602): HOME/sub/.., a symbolic link to HOME, or a carrier that is a
-    // link out of the project would otherwise write project files into the user carriers.
-    const h = homes(ctx);
-    const rp = real(project);
-    const rh = real(parentOf(h.claude, platform));
-    if (within(rp, rh)) {
-      warn('method_render: --project must not be the home directory or contain it: its carriers would be the user-level ones');
-      return 2;
-    }
-    const userRoots = [h.claude, h.codex, h.agents, h.kiro].map(real);
-    const projectRoots = Object.values(projectCarriers(project, platform)).map(real);
-    if (projectRoots.some((r) => userRoots.includes(r))) {
-      warn('method_render: --project carriers resolve to the user-level ones');
+    const refused = projectRefusal(project, ctx);
+    if (refused) {
+      warn(refused);
       return 2;
     }
   }
   const st = { status: 0 };
-  if (project !== null) {
-    const c = projectCarriers(project, platform);
-    const dirs = [c.claude, c.codex, c.agents, c.kiro].flatMap((d) => [d, join(platform, d, 'agents'), join(platform, d, 'skills')]);
-    const out = escapes(project, [...dirs, ...projectCandidates(project, platform)]);
-    if (out !== null) {
-      warn('REFUSE  ' + out + ': resolves outside the project ' + project + '; nothing of the project was written');
-      return 2;
-    }
-  }
   if (mode === 'uninstall' && project !== null) {
     const stops = Object.values(projectCarriers(project, platform));
     for (const file of projectCandidates(project, platform)) {
+      if (unsupported(ctx, project).some((r) => isUnder(r, file, platform)) || linkedInto(file, unsupported(ctx, project), platform)) continue;
       remove(file, ctx, stops);
       say('REMOVED ' + file);
     }
   }
   if (mode === 'uninstall') {
-    ctx.skip = [];
     for (const file of candidateFiles(ctx)) {
-      if (ours(file, null)) {
+      if (ours(file, null) && !linkedInto(file, skippedRoots(ctx), platform)) {
         remove(file, ctx);
         say('REMOVED ' + file);
       }
@@ -1216,7 +1235,8 @@ export function run(argv, opts = {}) {
       const psrc = load(join(platform, project, ...PROJECT_PREFIX.slice(0, -1).split('/')), PROJECT_PREFIX.slice(0, -1), platform,
         { prefix: PROJECT_PREFIX, external: src.skills, project: true });
       Object.assign(projectCounts, { agents: psrc.agents.size, skills: psrc.skills.size });
-      projectWanted = projectTargets(psrc, src.skills, stamp, project, platform);
+      projectWanted = projectTargets(psrc, src.skills, stamp, project, platform)
+        .filter(([f]) => !unsupported(ctx, project).some((r) => isUnder(r, f, platform)));
       projectAgents = new Set(psrc.agents.keys());
     }
     wanted = targets(src, loadDocuments(source, platform), stamp, ctx);
@@ -1244,21 +1264,23 @@ export function run(argv, opts = {}) {
     for (const t of projectWanted) processTarget(pst, mode, t, stamp, say, warn, platform);
     const pkeep = new Set(projectWanted.map((t) => key(t[0], platform)));
     const stops = Object.values(projectCarriers(project, platform));
+    const why = ' (no longer in ' + PROJECT_PREFIX + ')';
     for (const file of projectCandidates(project, platform)) {
-      if (pkeep.has(key(file, platform))) continue;
+      if (pkeep.has(key(file, platform)) || unsupported(ctx, project).some((r) => isUnder(r, file, platform))) continue;
+      if (linkedInto(file, unsupported(ctx, project), platform)) continue;
       if (mode === 'check') {
         say('STALE   ' + file + ': rendered by an earlier project source; install removes it');
         pst.status = Math.max(pst.status, 1);
       } else if (mode === 'dry-run') {
-        say('WOULD REMOVE ' + file + ' (no longer in ' + PROJECT_PREFIX + ')');
+        say('WOULD REMOVE ' + file + why);
       } else {
         remove(file, ctx, stops);
-        say('REMOVED ' + file + ' (no longer in ' + PROJECT_PREFIX + ')');
+        say('REMOVED ' + file + why);
       }
     }
     holdRemovals = pst.status >= 3;
     st.status = Math.max(st.status, pst.status);
-    if (projectCounts.agents) {
+    if (projectCounts.agents && !(ctx.skip || []).includes('codex')) {
       const t = codexTrust(project, ctx);
       if (t.trusted) {
         for (let i = holds.length - 1; i >= 0; i--) if (holds[i].project === project) holds.splice(i, 1);
@@ -1303,7 +1325,7 @@ export function run(argv, opts = {}) {
   for (const t of wanted) processTarget(st, mode, t, stamp, say, warn, platform);
   const keep = new Set(wanted.map((t) => key(t[0], platform)));
   for (const file of candidateFiles(ctx)) {
-    if (keep.has(key(file, platform)) || !ours(file, null)) continue;
+    if (keep.has(key(file, platform)) || !ours(file, null) || linkedInto(file, skippedRoots(ctx), platform)) continue;
     if (holdRemovals && mode !== 'check' && mode !== 'dry-run') {
       say('HELD    ' + file + ': a project file was refused, so this user-level copy stays until the project copy is in place');
       continue;
@@ -1335,13 +1357,13 @@ export function run(argv, opts = {}) {
     if (JSON.stringify(live) !== JSON.stringify(movesBefore)) writeMoves(ctx, live, say);
   }
   say('METHOD  installed: ' + counts.agents + ' agents, ' + counts.skills + ' skills, ' + counts.commands + ' commands from method/ into '
-    + 'Claude Code (agents, skills, commands), '
-    + 'Codex (custom agents without a tool list, skills; commands as skills with implicit invocation off) '
-    + 'and Kiro (agents, skills; commands as skills); the documents its rites name in ' + homes(ctx).scripts
+    + 'Claude Code (agents, skills, commands)'
+    + ((ctx.skip || []).length ? '' : ', Codex (custom agents without a tool list, skills; commands as skills with implicit invocation off) '
+      + 'and Kiro (agents, skills; commands as skills)') + '; the documents its rites name in ' + homes(ctx).scripts
     + ' (no scripts: the rites run mhw commands)');
   if (project !== null) {
     say('PROJECT installed: ' + projectCounts.agents + ' agents, ' + projectCounts.skills + ' skills from ' + PROJECT_PREFIX + ' into '
-      + project + ' (.claude, .codex and .agents, .kiro); commands stay user level');
+      + project + ((ctx.skip || []).length ? ' (.claude)' : ' (.claude, .codex and .agents, .kiro)') + '; commands stay user level');
   }
   return st.status;
 }

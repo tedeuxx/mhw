@@ -28,6 +28,7 @@ import { SCENARIOS } from './cases.js';
 import { patternPath, stripFile, stripOutput } from '../helpers/s588.js';
 import { sessionPath, stripSession } from '../helpers/s620.js';
 import { stripWrapper } from '../helpers/s590.js';
+import { stripRetired } from '../helpers/s756.js';
 import { harnessStubs } from '../helpers/home.js';
 
 const SLICE = 'S25';
@@ -179,7 +180,9 @@ test('golden: mhw install-user matches the transcripts recorded from install.sh'
   for (const sc of SCENARIOS) {
     const want = readGolden(SLICE, 'transcripts/' + sc.name + (sc.declared ? '.node.json' : '.json'));
     // #590: the paste wrapper's snippet and start-up block, taken out of both sides (test/helpers/s590.js).
-    assert.deepEqual(fold(stripWrapper(runScenario(sc, ROOT, 'node')), sc.name), fold(stripWrapper(want), sc.name), sc.name);
+    // #756: Codex and Kiro, taken out of both sides (test/helpers/s756.js).
+    const kept = (/** @type {ReturnType<typeof runScenario>} */ runs) => stripRetired(fold(stripWrapper(runs), sc.name));
+    assert.deepEqual(kept(runScenario(sc, ROOT, 'node')), kept(want), sc.name);
   }
 });
 

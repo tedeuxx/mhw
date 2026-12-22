@@ -45,6 +45,7 @@ harness on his personal workstation (a Mac mini), and it is expressed as that wo
 configuration. It exists to protect him, as a private individual, from **individual, civil and
 intellectual-property risk** arising from his personal activity tied to his public professional persona.
 
+*Since #756 mhw installs its controls for Claude Code only; Codex and Kiro are retired (ADR-0074, proposed).*
 It covers **every agent surface of both vendor families**, not only the CLIs: Claude Code, the Claude
 desktop app including Cowork and its local MCP/extension config, Codex (CLI and app), the ChatGPT
 desktop app's agentic "work" surfaces, and Kiro IDE and Kiro CLI
@@ -77,11 +78,11 @@ employer or client reference, a credential or personal data in a bracketed paste
 harness sees it.~~ *Struck 2026-11-24 ([#590](https://github.com/tedeuxx/mhw/issues/590)): the owner
 reversed "tem que ser limpo sozinho" with* **«Só hook no envio»** *(only the hook on submit). There is no
 paste wrapper: nothing cleans a paste when it is pasted.* A pasted credential or other fixed-format
-finding is caught only when the prompt is **submitted**, by a prompt hook on Claude Code and Codex:
+finding is caught only when the prompt is **submitted**, by a prompt hook on Claude Code (and on Codex until #756):
 it blocks such a prompt and shows a redacted copy, which the
 owner resends *(since #600 the fixed-pattern check, an installed script, in every session; no hook command
 names `mhw`, and `mhw hook prompt` left the CLI)*; on Claude Code also a term listed in `MHW_BLOCK_TERMS`
-(#733). **Kiro CLI has no paste protection:** Kiro CLI V3 does not
+(#733). **Codex (since #756) and Kiro CLI have no paste protection:** Kiro CLI V3 does not
 block on a prompt-submit hook (measured once on #588), so a pasted secret reaches the model there
 ([ADR-0047](docs/adr/0047-third-party-terms-judged-by-the-model.md), 2026-11-24 amendment;
 [ADR-0033](docs/adr/0033-paste-cleaning-wrapper-primary-hook-safety-net.md), ~~proposed~~ accepted 2026-11-17; it supersedes
@@ -197,7 +198,7 @@ public-professional scope**:
 | Corporate layer | Equivalent here |
 | --- | --- |
 | Organisation policy (MDM / managed settings, non-overridable) | The owner's **personal policy floor** — protections no project, plugin or session may weaken |
-| User preferences | Global per-harness user config (`~/.claude`, `~/.codex`, `~/.kiro`) |
+| User preferences | Global per-harness user config (`~/.claude`) |
 | Project / repository config | Each repository's own harness config (e.g. `tadeumendonca-io`) — must sit **inside** the floor |
 | Local overrides | Per-clone, untracked, never a place where a protection is relaxed |
 
@@ -254,7 +255,7 @@ The source of truth for every layer lives here, versioned; what is installed on 
   2026-10-11). Do not add a
   `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md`, not even an `@AGENTS.md` bridge: any one of them
   makes Claude Code ignore `AGENTS.md` (measured, 2.1.296). Keep `AGENTS.md` under 32,768 bytes, where
-  Codex truncates it. `mhw status` names both cases; it is a check you run, not a hook. The user-level
+  Codex truncates it. `mhw status` names the first case only (since #756); it is a check you run, not a hook. The user-level
   brief stays `~/.claude/CLAUDE.md`.
 - **A control is reported at its real evidence level**: written, installed, loaded, enforced — four
   different claims. Never state the stronger one on evidence for the weaker.
@@ -334,26 +335,12 @@ journal of #550, after one `y` (*written and tested*, not installed).
   actions only the owner can take are Issues in mhw labelled `owner-action`, and `mhw status` shows
   their open count, or `not read` with a reason, never a false 0. *Written and tested*; **not
   installed** on the reference machine. Not shown on Windows.
-- **Kiro deny floor** ([ADR-0036](docs/adr/0036-kiro-shared-deny-floor-permissions-yaml.md),
-  [#144](https://github.com/tedeuxx/mhw/issues/144)): `mhw install` merges the same deny floor into
-  `~/.kiro/settings/permissions.yaml`, which Kiro IDE and Kiro CLI V3 read (*documented*). The owner's
-  rules are kept, and the previous file is backed up 0600. *Written and tested* in throwaway homes;
-  **not installed** on the reference machine; not *enforced-measured* in any Kiro build. Kiro CLI 2.x
-  is the default engine~~, and sessions started through the paste wrapper run on it~~ (no paste wrapper
-  since #590); it does not read the file. The IDE has no prompt hook, no model default and no allow list (it
-  ignores the CLI agent `workstation.json`). The IDE bundle reads a root-owned admin file,
-  `managed-settings.json`, as its `administration` scope. That is *read from the bundle*: ~~nothing is
-  rendered there and nothing is measured, and Kiro CLI V3 was not checked. Rendering the floor there is
-  an open option for the owner.~~ *Amended 2026-10-11 (owner's decision):* `install-managed.sh` (`mhw install-admin` since #496) renders
-  the floor there too, and the user file stays as the fallback. The Kiro CLI V3 engine reads the same
-  file (*read from its bundle*). *Written and tested* in a throwaway root; not installed; not measured.
-  The Kiro agent now carries the V3 form beside the 2.0 fields~~, and on the V3 engine the paste wrapper
-  cleans nothing, because that engine does not enable bracketed paste (*observed* 2026-10-11)~~.
-  *Amended 2026-11-08 ([#455](https://github.com/tedeuxx/mhw/issues/455),
-  [#463](https://github.com/tedeuxx/mhw/pull/463)):* ~~on Kiro CLI 3.1.0 (V3) the wrapper cleaned a
-  synthetic paste (*measured* once); it does not check typed text.~~ *(Struck 2026-11-24, #590: the wrapper
-  is removed, and Kiro CLI has no paste protection.)* ~~Windows does not render the Kiro floor.~~ *Amended 2026-10-11:*
-  `install.ps1` renders it too (*written and CI-tested*; Kiro on Windows not measured). *Amended 2026-11-21
+- **Codex and Kiro are retired** ([#756](https://github.com/tedeuxx/mhw/issues/756),
+  [ADR-0074](docs/adr/0074-codex-and-kiro-are-retired-and-their-files-cleaned.md), *proposed*): `mhw install`
+  writes nothing for either and removes what an earlier release wrote. Every statement here about their
+  floor, hooks, brief, pins or MCP entries holds only for a machine still on an earlier release. *Written and
+  tested*; **not installed** on the reference machine. The renderers go in #756's second pull request.
+- **Windows.** *Amended 2026-11-21
   ([#497](https://github.com/tedeuxx/mhw/issues/497)):* `install.ps1` is deleted; on Windows `mhw install`,
   `check` and `status` run `mhw install-windows`, the same steps in Node (*written and CI-tested*)~~, and the
   paste wrapper there stays *not measured* (D7)~~ (no paste wrapper since #590). *Amended 2026-12-06

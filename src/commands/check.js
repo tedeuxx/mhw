@@ -24,9 +24,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { managedRoot, homeOf, resolvePath, runLines } from '../lib/readers/common.js';
-import { adminInstalled, adminPresent, adminReport, connectorActsLine } from '../lib/readers/admin.js';
+import { adminInstalled, adminPresent, adminReport, connectorActsLine, issues } from '../lib/readers/admin.js';
 import { runAbsolute } from '../lib/run.js';
 import { ROOT, words, npmNotes, stampIn, briefPaths, validOverlay, OVERLAY_ENV } from './status.js';
+import { isLeftover } from '../lib/retired.js';
 import * as prerequisites from '../lib/prerequisites.js';
 import { checkProject } from '../lib/merge-authority.js';
 // A cycle with verify.js, which imports userCheck from here: neither module uses the other at load time.
@@ -106,7 +107,9 @@ export function check(o, env, cwd, out) {
       // Every admin layer of ours, stamped or from an earlier release (Issue #52), read-only.
       const [acode, alines] = runLines(...adminCheck(['--check'], env), env);
       const W = words();
-      for (const l of [...alines, ...adminReport(alines, acode, 'ADMIN   ', { source: W.source, next: W.adminNext })]) out(l);
+      // Its own STALE line already names the Codex and Kiro leftovers and the command that clears them.
+      const rest = alines.filter((l) => !isLeftover(l));
+      for (const l of [...alines, ...adminReport(rest, rest.length === alines.length || issues(rest) ? acode : 0, 'ADMIN   ', { source: W.source, next: W.adminNext })]) out(l);
       code = Math.max(code, acode);
     }
     out(connectorActsLine(ROOT, env, words().adminNext));

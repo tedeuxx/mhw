@@ -1025,9 +1025,12 @@ export function step(ctx, parsed) {
   const tier = adminState(ctx);
   const cmd = ctx.opts['--cmd'] || './mhw';
   const stamp = ctx.opts['--stamp'];
-  if (tier.claude === 'narrow' || tier.codex === 'narrow') {
+  // A harness mhw no longer supports (--absent): nothing is written for it, and its tier decides nothing.
+  const absent = (ctx.opts['--absent'] || '').split(',').filter(Boolean);
+  const noCodex = absent.includes('codex');
+  if (tier.claude === 'narrow' || (!noCodex && tier.codex === 'narrow')) {
     // #606 (lens B6 on PR #650): on a Windows node there is no admin layer to install, so no password to ask for.
-    ctx.out('RISK    admin deny floor incomplete (Claude Code: ' + tier.claude + ', Codex: ' + tier.codex + ' tier): an allow list without the admin barrier is limited to reading; '
+    ctx.out('RISK    admin deny floor incomplete (Claude Code: ' + tier.claude + (noCodex ? '' : ', Codex: ' + tier.codex) + ' tier): an allow list without the admin barrier is limited to reading; '
       + (adminSupported() ? cmd + ' install (it asks for your administrator password once) widens it' : NO_ADMIN_HERE) + '\n');
   }
   if (!jqOnlySettings(ctx)) {
@@ -1043,23 +1046,17 @@ export function step(ctx, parsed) {
     ctx.err('REFUSE  the ' + name + ' allow list: its deny floor was not written (see above), and an allow list never lands without it; nothing written for ' + name + '\n');
     raise(ctx, 2);
   };
-  // A harness mhw install found absent (Issue #580, src/lib/environment.js) gets nothing, and that is no refusal.
-  const absent = (ctx.opts['--absent'] || '').split(',').filter(Boolean);
-  const skip = (/** @type {string} */ name, /** @type {string[]} */ files) => {
-    for (const f of files) ctx.out('SKIP    ' + f + ': ' + name + ' not found on this machine (the ' + name + ' allow list)\n');
-  };
-  if (absent.includes('codex')) skip('Codex', [t.rules, t.profile]);
-  else if (refused.includes('codex')) without('Codex');
-  else {
+  if (!noCodex && refused.includes('codex')) without('Codex');
+  else if (!noCodex) {
     const gh = ghRules(ctx);
     place(ctx, codexRules(parsed, tier.codex, stamp, gh), t.rules, wide ? codexRules(parsed, 'narrow', stamp, gh) : null);
     place(ctx, codexProfile(tier.codex, stamp), t.profile, wide ? codexProfile('narrow', stamp) : null);
   }
-  if (absent.includes('kiro')) skip('Kiro', [t.kiro]);
-  else if (refused.includes('kiro')) without('Kiro');
-  else place(ctx, kiroAgent(parsed, stamp, ghRules(ctx)), t.kiro, null);
-  ctx.out('ALLOW   Claude Code: ' + tier.claude + ' tier · Codex: ' + tier.codex + ' tier, profile ' + ALLOW_PROFILE
-    + ' · Kiro: narrow tier, agent workstation (Kiro CLI 2.x reads no deny floor; the floor is in permissions.yaml, IDE and CLI V3, ADR-0036)\n');
+  const noKiro = absent.includes('kiro');
+  if (!noKiro && refused.includes('kiro')) without('Kiro');
+  else if (!noKiro) place(ctx, kiroAgent(parsed, stamp, ghRules(ctx)), t.kiro, null);
+  ctx.out('ALLOW   Claude Code: ' + tier.claude + ' tier' + (noCodex ? '' : ' · Codex: ' + tier.codex + ' tier, profile ' + ALLOW_PROFILE)
+    + (noKiro ? '' : ' · Kiro: narrow tier, agent workstation (Kiro CLI 2.x reads no deny floor; the floor is in permissions.yaml, IDE and CLI V3, ADR-0036)') + '\n');
 }
 
 /** Uninstall: our files go, and only the allow rules and permission mode this installer added leave settings.json. @param {Ctx} ctx */
@@ -1068,7 +1065,9 @@ export function uninstall(ctx) {
   // deny floor stays beside whatever allow rules the file holds (PR #519 QA B1, lens A3).
   if (jqOnlySettings(ctx)) return;
   const t = targets(ctx);
-  for (const u of [t.rules, t.profile, t.kiro]) {
+  // --absent: a harness's files are the retirement's to judge (src/render/retired-harnesses.js).
+  const absent = new Set((ctx.opts['--absent'] || '').split(','));
+  for (const u of [...(absent.has('codex') ? [] : [t.rules, t.profile]), ...(absent.has('kiro') ? [] : [t.kiro])]) {
     if (isFile(u) && managed(u)) {
       journaled('remove', u, () => fs.rmSync(u, { force: true }));
       ctx.out('REMOVED ' + u + '\n');

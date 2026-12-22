@@ -59,6 +59,7 @@ const LOOPBACK_HOST = '127.0.0.1';
 // from the declaration. Agent harnesses get --version only: nothing here can reach a model.
 /** @type {Record<string, { version?: string[], path?: string[] }>} */
 export const COMMANDS = Object.freeze({
+  // codex and kiro-cli: mhw declares neither, but a declaration of the owner's own may still name them.
   claude: { version: ['--version'] }, codex: { version: ['--version'] },
   'kiro-cli': { version: ['--version'] }, gh: { version: ['--version'] },
   git: { version: ['--version'] }, jq: { version: ['--version'] },

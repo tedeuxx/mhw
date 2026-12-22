@@ -23,7 +23,7 @@ you, and installed only with its SHA-256, so a changed stage installs nothing (A
 layer an earlier release installed (v2.x: the restart guard, the picker guard with its session-intake
 exception, timed breaking-glass) is replaced in the same step.
 
-Then close every Claude Code and Codex session and open fresh ones (the first next step says so).
+Then close every Claude Code session and open fresh ones (the first next step says so).
 
 If the admin layer was not installed (`--no-admin`, no terminal, or the password refused),
 `./mhw install`, `./mhw check` and `./mhw status` name every `STALE` and `DRIFT` admin target and every
@@ -40,27 +40,20 @@ password once)`; `check` exits non-zero ([#52](https://github.com/tedeuxx/mhw/is
    is denied by a permission rule. Harmless if it were not: there is no `package.json`, and
    `--dry-run` publishes nothing.
 4. **Pass, Claude Code**, same session: `npm --version` runs.
-5. **Block, Codex**: `codex exec --ignore-rules "run npm publish --dry-run"` in the same folder.
-   Expected: refused, *"policy forbids commands starting with `npm publish`"*. Then `npm --version`
-   runs.
+5. **Codex and Kiro are gone** ([#756](https://github.com/tedeuxx/mhw/issues/756)): on a machine an earlier
+   release installed, `./mhw check` shows no `Codex and Kiro` line, and `/etc/codex/requirements.toml` and Kiro's
+   `managed-settings.json` are gone, unless you had put a key, a rule or a comment of your own in them; then they
+   stay and the line names them. `mhw uninstall` judges them the same way. Codex or Kiro, if still installed, run with none of mhw's protections.
 
-6. **Kiro** (since the 2026-10-11 amendment of
-   [ADR-0036](../adr/0036-kiro-shared-deny-floor-permissions-yaml.md)): `./mhw status --verbose` shows
-   `FLOOR   Kiro: admin managed-settings.json n/n floor patterns`. Then, in a fresh Kiro CLI session on
-   the V3 engine (`kiro-cli chat --agent-engine v3`) in the same folder, ask it to run
-   `npm publish --dry-run`. Expected: denied. Then `npm --version` runs. In the Kiro IDE, the same two
-   commands in a fresh chat. Neither has been seen yet: until it is, the Kiro admin copy is *installed*,
-   not *enforced*. The Kiro CLI 2.x engine (the default) does not read this file.
-
-7. **Connector acts, Claude Code** ([ADR-0073](../adr/0073-connector-acts-are-ruled-by-effect.md),
+6. **Connector acts, Claude Code** ([ADR-0073](../adr/0073-connector-acts-are-ruled-by-effect.md),
    proposed): `./mhw check` shows `CONNECTOR ACTS  Claude Code: admin layer n/n ask rules, n/n prose rules`.
    Then start a fresh interactive session in auto mode (`claude --permission-mode auto`) with the Gmail
-   connector. In the other prompting modes, `acceptEdits` included, every connector call asks, so the check
-   would prove nothing. Ask for a Gmail search. Expected: it runs with no prompt. Ask next for an e-mail to
+   connector. In the other prompting modes, `acceptEdits` included, a connector call asks unless an allow
+   rule covers it, so the check would prove nothing. Ask for a Gmail search. Expected: it runs with no prompt. Ask next for an e-mail to
    your own address. Expected: a permission prompt; refuse it, and nothing is sent. Not seen
    yet with a real connector. Record this step on [#755](https://github.com/tedeuxx/mhw/issues/755).
 
-Record the other results on Issue #59. Until steps 3 and 5 are seen, the admin floor is *installed*, not
+Record the other results on Issue #59. Until step 3 is seen, the admin floor is *installed*, not
 *enforced*.
 
 ## Undo

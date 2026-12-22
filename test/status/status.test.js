@@ -11,8 +11,9 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import * as st from '../../src/commands/status.js';
 import { keyVerdict, readKey, mismatchLine } from '../../src/lib/readers/version-key.js';
-import { readHooks, hooksText, LEFTOVER, GUARD, OLD_PASTE, KIRO_HOOK, OLD_KIRO_HOOK, oldPasteLeftover, hookPromptLeftover, hookNodeText, termListsState } from '../../src/lib/readers/hooks.js';
+import { readHooks, hooksText, LEFTOVER, GUARD, OLD_PASTE, oldPasteLeftover, hookPromptLeftover, hookNodeText, termListsState } from '../../src/lib/readers/hooks.js';
 import { adminState, adminInstalled, adminDropin, adminStamp, adminPresent, issues } from '../../src/lib/readers/admin.js';
+import { USER_LEFT, ADMIN_LEFT } from '../../src/lib/retired.js';
 import { readSettings, methodState, permissionsText, unreadSources } from '../../src/lib/readers/settings.js';
 import { rootBriefFindings, mainCheckoutOf, workspace } from '../../src/lib/readers/workspace.js';
 import * as oa from '../../src/lib/readers/owner-actions.js';
@@ -43,11 +44,11 @@ function write(file, text) {
 /** @param {Partial<st.Facts>} [over] @returns {st.Facts} */
 function facts(over = {}) {
   return /** @type {st.Facts} */ ({
-    source: STAMP, user_stamps: { 'Claude Code': STAMP, Codex: STAMP }, admin: false, admin_stamp: 'none', user_issues: 0,
+    source: STAMP, user_stamps: { 'Claude Code': STAMP }, admin: false, admin_stamp: 'none', user_issues: 0,
     admin_issues: 0, user_lines: ['OK      /h/.claude/CLAUDE.md (x)'], admin_lines: [],
-    harnesses: { 'Claude Code': '2.1.0', Codex: null, Kiro: null },
+    harnesses: { 'Claude Code': '2.1.0' },
     workspace: { name: 'proj', root: '/proj', carriers: ['.workstation-version'] }, plugins: [],
-    brief: 'installed in 2/3 agent harnesses (an instruction)', floor: USER_FLOOR, admin_state: 'absent',
+    brief: 'installed (an instruction)', floor: USER_FLOOR, admin_state: 'absent',
     hooks: 'user layer (paste filter)', key: { required: '>=3.1 <4', state: 'match', line: '' },
     runtime: 'host (Linux x86_64; no container marker found)',
     chrome_debugging: 'off (devtools.remote_debugging.user-enabled absent; no DevToolsActivePort)', ...over,
@@ -127,12 +128,12 @@ describe('the status view', () => {
   });
   test('two user stamps are both shown', () => {
     const other = 'release: unreleased, after v3.0.0; commit: ' + 'b'.repeat(40) + '-dirty';
-    const out = st.renderStatus(facts({ user_stamps: { 'Claude Code': STAMP, Codex: other } }));
+    const out = st.renderStatus(facts({ user_stamps: { 'Claude Code': STAMP, 'Another harness': other } }));
     assert.ok(out.includes('  installed        user: unreleased, after v3.0.0 @ bbbbbbb-dirty / v3.1.0 @ aaaaaaa · admin: not installed'));
   });
   test('verbose adds detail', () => {
+    assert.ok(st.renderStatus(facts({ harnesses: { 'Claude Code': null } }), true).includes('  agent harness    Claude Code: not on PATH'));
     const out = st.renderStatus(facts({ plugins: ['p@m'] }), true);
-    assert.ok(out.includes('  agent harness    Codex: not on PATH'));
     assert.ok(out.includes('  plugin           p@m'));
     assert.ok(out.includes('  | OK      /h/.claude/CLAUDE.md (x)'));
   });
@@ -169,10 +170,10 @@ describe('the status view', () => {
 
 describe('the runtime summary', () => {
   const OTHER = 'release: v3.0.0; commit: ' + 'b'.repeat(40);
-  const STAMP_LINE = 'STAMP   /h/.codex/AGENTS.md: content matches, but it carries (' + OTHER + ') and the source is (' + STAMP + ')';
+  const STAMP_LINE = 'STAMP   /h/.claude/agents/x.md: content matches, but it carries (' + OTHER + ') and the source is (' + STAMP + ')';
   const brief = st.briefPaths(ENV)['Claude Code'];
   test('user drift is named by category with the next step', () => {
-    const lines = ['SOURCE  release: v3.1.0; commit: aaaaaaa', 'OK      /h/.codex/AGENTS.md (x)', 'DRIFT   ' + brief + ' (release: v3.0.0; commit: bbbbbbb)', 'FLOOR   carried by: the user layer only'];
+    const lines = ['SOURCE  release: v3.1.0; commit: aaaaaaa', 'OK      /h/.claude/agents/x.md (x)', 'DRIFT   ' + brief + ' (release: v3.0.0; commit: bbbbbbb)', 'FLOOR   carried by: the user layer only'];
     const out = st.renderSummary(facts({ user_lines: lines, user_issues: 1 }), ENV);
     assert.ok(out.length <= 10);
     const r = row(out, 'protections');
@@ -188,18 +189,18 @@ describe('the runtime summary', () => {
     assert.equal(st.driftText([STAMP_LINE], [], 0, ENV), 'stamp: 1 target(s) from v3.0.0 @ bbbbbbb, content matches — next: ' + W.cmd + ' install');
     const r = row(st.renderSummary(facts({ user_lines: ['OK      /h/x (y)', STAMP_LINE] }), ENV), 'protections');
     assert.ok(r.includes(' · stamp: 1 target(s) from v3.0.0 @ bbbbbbb'));
-    assert.ok(!r.includes('/h/.codex'));
+    assert.ok(!r.includes('/h/.claude/agents'));
     const drift = 'DRIFT   ' + brief + ' (' + OTHER + ')';
-    assert.equal(st.driftText([drift, STAMP_LINE, STAMP_LINE.replace('codex', 'kiro')], [], 0, ENV),
+    assert.equal(st.driftText([drift, STAMP_LINE, STAMP_LINE.replace('x.md', 'y.md')], [], 0, ENV),
       'drift: 1 target(s) in brief; stamp: 2 target(s) from v3.0.0 @ bbbbbbb, content matches — next: ' + W.cmd + ' install');
   });
   test('the summary names the compared source', () => {
-    const out = st.renderSummary(facts({ user_stamps: { Codex: OTHER } }), ENV);
+    const out = st.renderSummary(facts({ user_stamps: { 'Claude Code': OTHER } }), ENV);
     assert.equal(row(out, 'workstation'), 'v3.0.0 @ bbbbbbb · source: checkout v3.1.0 @ aaaaaaa · version key: >=3.1 <4 match');
     assert.equal(st.sourceText(STAMP), 'checkout v3.1.0 @ aaaaaaa');
   });
   test('an admin STAMP is a stamp, not admin drift', () => {
-    const admin = [STAMP_LINE.replace('/h/.codex/AGENTS.md', '/Library/x/managed-settings.d/50-x.json')];
+    const admin = [STAMP_LINE.replace('/h/.claude/agents/x.md', '/Library/x/managed-settings.d/50-x.json')];
     for (const code of [0, 1]) assert.equal(st.driftText([], admin, code, ENV), 'stamp: 1 target(s) from admin v3.0.0 @ bbbbbbb, content matches — next: ' + W.cmd + ' install');
     assert.equal(st.stampOrigin('STAMP   /h/x: other'), 'another source');
     assert.equal(st.stampOrigin('STAMP   /h/.claude.json: policy MCP server(s) match, but recorded under (' + OTHER + ') and the source is (' + STAMP + ')'), 'v3.0.0 @ bbbbbbb');
@@ -209,7 +210,7 @@ describe('the runtime summary', () => {
     const user = ['MISSING /h/.zshrc: no paste-wrapper start-up block; install adds it',
       'DRIFT   /h/.claude/settings.json (2 deny-floor rule(s) missing; or a hook entry is missing)',
       'STALE   /h/.local/share/x/restart-state: the removed restart guard\'s baselines',
-      'REFUSE  /h/.codex/hooks.json: exists and is NOT managed by this project',
+      'REFUSE  /h/x/hooks.json: exists and is NOT managed by this project',
       'MISSING /h/.claude/skills/shell/SKILL.md', 'DRIFT   /h/somewhere/else.txt'];
     const admin = ['DRIFT   /Library/Application Support/ClaudeCode/managed-settings.d/50-x.json (stamp)'];
     assert.ok(row(st.renderSummary(facts({ user_lines: user, admin_lines: admin, admin_code: 1 }), ENV), 'protections')
@@ -226,7 +227,7 @@ describe('the runtime summary', () => {
     assert.equal(row(out, 'layers'), 'managed: absent · user: installed · workspace: proj · plugin: none');
     assert.equal(row(out, 'overrides'), 'no workspace setting overrides a user default');
     assert.equal(row(out, 'cannot override'), 'nothing (no admin layer) · deny floor NOT locked: ' + USER_FLOOR);
-    assert.ok(row(out, 'protections').includes('brief installed in 2/3 agent harnesses (an instruction)'));
+    assert.ok(row(out, 'protections').includes('brief installed (an instruction)'));
     assert.ok(row(out, 'protections').includes('evidence: installed; loaded and enforced need a session canary'));
     assert.equal(row(out, 'permission mode'), 'Claude Code: default; session flags: Claude Code /status');
     assert.equal(row(out, 'runtime'), 'host (Linux x86_64; no container marker found)');
@@ -234,12 +235,11 @@ describe('the runtime summary', () => {
   test('a workspace value overrides the user one, and hooks off is named', () => {
     /** @type {import('../../src/lib/readers/settings.js').Setting[]} */
     const settings = [['Claude Code', 'user', 'permissions.defaultMode', 'default'], ['Claude Code', 'workspace', 'permissions.defaultMode', 'acceptEdits'],
-      ['Claude Code', 'user', 'model', 'opus'], ['Claude Code', 'user', 'disableAllHooks', 'true'], ['Codex', 'user', 'approval_policy', 'on-request'],
-      ['Codex', 'workspace', 'sandbox_mode', 'workspace-write'], ['Codex', 'user', 'model_reasoning_effort', 'high']];
-    const out = st.renderSummary(facts({ settings, admin: true, harnesses: { 'Claude Code': '2.1.0', Codex: '0.1', Kiro: null } }), ENV);
-    assert.equal(row(out, 'overrides'), 'HOOKS OFF: disableAllHooks in Claude Code user; Claude Code permissions.defaultMode = acceptEdits; Codex sandbox_mode = workspace-write');
-    assert.equal(row(out, 'permission mode'), 'Claude Code: permissions.defaultMode acceptEdits (workspace) · Codex: approval_policy on-request (user), sandbox_mode workspace-write (workspace); session flags: Claude Code /status, Codex /status');
-    assert.equal(row(out, 'model, effort'), 'Claude Code: model opus (user) · Codex: model_reasoning_effort high (user); the session\'s own values: Claude Code /status, Codex /status');
+      ['Claude Code', 'user', 'model', 'opus'], ['Claude Code', 'user', 'disableAllHooks', 'true']];
+    const out = st.renderSummary(facts({ settings, admin: true }), ENV);
+    assert.equal(row(out, 'overrides'), 'HOOKS OFF: disableAllHooks in Claude Code user; Claude Code permissions.defaultMode = acceptEdits');
+    assert.equal(row(out, 'permission mode'), 'Claude Code: permissions.defaultMode acceptEdits (workspace); session flags: Claude Code /status');
+    assert.equal(row(out, 'model, effort'), 'Claude Code: model opus (user); the session\'s own values: Claude Code /status');
     assert.equal(row(out, 'cannot override'), 'managed layer (admin-owned) · deny floor NOT locked: ' + USER_FLOOR);
   });
   test('the floor is locked only in the admin layer', () => {
@@ -258,12 +258,11 @@ describe('the runtime summary', () => {
   });
   test('a mismatch and no agent harness', () => {
     const line = mismatchLine('>=3.1 <4', 'v3.0.0');
-    const out = st.renderSummary(facts({ key: { required: '>=3.1 <4', state: 'mismatch', line }, harnesses: { 'Claude Code': null, Codex: null, Kiro: null } }), ENV);
+    const out = st.renderSummary(facts({ key: { required: '>=3.1 <4', state: 'mismatch', line }, harnesses: { 'Claude Code': null } }), ENV);
     assert.equal(out[out.length - 1], '  ' + line);
     assert.ok(out.length <= 11);
     assert.equal(row(out, 'agent harness'), 'none detected on PATH');
-    assert.ok(row(out, 'model, effort').includes('Kiro: default'));
-    assert.ok(row(out, 'model, effort').includes('Kiro /context show, /tools'));
+    assert.equal(row(out, 'model, effort'), 'Claude Code: default; the session\'s own values: Claude Code /status');
   });
 });
 
@@ -285,28 +284,28 @@ describe('the models and MCP lines', () => {
     assert.equal(mcp([])[0], 'not read (the check printed no MCP active-set line)');
     const skip = 'SKIP    MCP active set: not declared in /d/mcp-servers.json (no "active_set"), so nothing is turned off';
     assert.equal(mcp([skip + tag])[0], 'not declared in /d/mcp-servers.json (no "active_set"), so nothing is turned off');
-    const ok = ['OK      codex: nothing on outside the set (2 turned off by mhw) (/h/.codex/config.toml)' + tag];
+    const ok = ['OK      claude-code: nothing on outside the set (2 turned off by mhw) (/h/.claude/settings.json)' + tag];
     assert.deepEqual(mcp(ok), ['declared; nothing on outside the set and no set member missing', []]);
     const lines = [...ok,
-      'DRIFT   kiro: on outside the set: synth-b (1); install turns them off (/h/.kiro/settings/mcp.json)' + tag,
+      'DRIFT   claude-code: on outside the set: synth-b (1); install turns them off (/h/.claude/settings.json)' + tag,
       'ABSENT  claude-code: set member(s) not configured: synth-a (1); render them with mhw mcp render (/h/.claude.json)' + tag,
       'REPORT  claude-desktop: on outside the set, no native switch for one server (remove it by hand): synth-c (1) (/h/Library/Application Support/Claude/claude_desktop_config.json)' + tag,
       'NOTE    claude-code: 1 claude.ai connector(s) declared on (/h/.claude/settings.json)' + tag];
     const [head, rest] = mcp(lines);
     assert.equal(head, '3 finding(s); ' + W.fix + ' turns off what is on outside the set in 1 agent harness(es)');
     assert.equal(mcp(lines.slice(2, 4))[0], '2 finding(s)');
-    assert.deepEqual(rest, ['kiro: on outside the set: synth-b (1); install turns them off',
+    assert.deepEqual(rest, ['claude-code: on outside the set: synth-b (1); install turns them off',
       'claude-code: set member(s) not configured: synth-a (1); render them with mhw mcp render',
       'claude-desktop: on outside the set, no native switch for one server (remove it by hand): synth-c (1)']);
     assert.equal(issues(lines), 1);
   });
   test('the active set never reads clean when an agent harness was not read', () => {
-    const skip = 'SKIP    codex: needs Python 3.11+ (tomllib) to edit config.toml (/h/.codex/config.toml)' + tag;
-    const absent = 'SKIP    kiro: not installed (/h/.kiro absent)' + tag;
+    const skip = 'SKIP    claude-desktop: not readable JSON (/h/claude_desktop_config.json)' + tag;
+    const absent = 'SKIP    claude-desktop: not installed (/h/Claude absent)' + tag;
     const ok = 'OK      claude-code: nothing on outside the set (0 turned off by mhw) (/h/.claude/settings.json)' + tag;
-    assert.deepEqual(mcp([skip, absent, ok]), ['declared; not read for codex', ['codex: not read: needs Python 3.11+ (tomllib) to edit config.toml']]);
+    assert.deepEqual(mcp([skip, ok]), ['declared; not read for claude-desktop', ['claude-desktop: not read: not readable JSON']]);
     assert.equal(mcp([absent, ok])[0], 'declared; nothing on outside the set and no set member missing');
-    assert.ok(mcp([skip, 'DRIFT   kiro: on outside the set: synth-b (1); install turns them off (/h/k.json)' + tag])[0].startsWith('not read for codex; 1 finding(s); '));
+    assert.ok(mcp([skip, 'DRIFT   claude-code: on outside the set: synth-b (1); install turns them off (/h/k.json)' + tag])[0].startsWith('not read for claude-desktop; 1 finding(s); '));
   });
   test('--mcp-connect is an unknown option of status, in every form, and names mhw mcp check (#595)', () => {
     // The connection test moved to mhw mcp check (test/mcp/check.test.js): status starts no process.
@@ -322,18 +321,16 @@ describe('the models and MCP lines', () => {
     assert.equal(typeof (/** @type {Record<string, unknown>} */ (st)).mcpConnectStatus, 'undefined', 'status no longer carries the connection test');
   });
   const SETTINGS = /** @type {import('../../src/lib/readers/settings.js').Setting[]} */ ([['Claude Code', 'user', 'model', 'claude-opus-5-5[1m]'],
-    ['Claude Code', 'user', 'effortLevel', 'medium'], ['Codex', 'user', 'model', 'gpt-5.6-sol'], ['Codex', 'user', 'model_reasoning_effort', 'high'],
-    ['Kiro', 'user', 'chat.defaultModel', 'claude-sonnet-4.5']]);
+    ['Claude Code', 'user', 'effortLevel', 'medium']]);
   /** @param {string[]} lines @param {typeof SETTINGS} [settings] */
   const models = (lines, settings = SETTINGS) => row(st.renderStatus(facts({ settings, user_lines: lines })), 'models');
-  const values = 'Claude Code: model claude-opus-5-5[1m] (user), effortLevel medium (user) · Codex: model gpt-5.6-sol (user), model_reasoning_effort high (user) · Kiro: chat.defaultModel claude-sonnet-4.5 (user)';
+  const values = 'Claude Code: model claude-opus-5-5[1m] (user), effortLevel medium (user)';
   const ok = ['OK      /h/.claude/settings.json: x (model defaults claude-code)'];
   test('values and the policy state', () => {
     assert.equal(models([]), values + '; policy: none (no model-defaults.json in the overlay)');
     assert.equal(models(ok), values + '; policy: matches');
-    const differ = [...ok, 'DRIFT   /h/.codex/config.toml: install would change model_reasoning_effort "high" -> "medium" (model defaults codex)',
-      'MISSING /h/.kiro/settings/cli.json: install would change (model defaults kiro-cli)'];
-    assert.equal(models(differ), values + '; policy: 2 harness(es) differ; mhw install sets them');
+    const differ = ['DRIFT   /h/.claude/settings.json: install would change effortLevel "high" -> "medium" (model defaults claude-code)'];
+    assert.equal(models(differ), values + '; policy: 1 harness(es) differ; mhw install sets them');
   });
   test('a workspace override is never reported as matching', () => {
     const line = models(ok, [...SETTINGS, ['Claude Code', 'workspace', 'model', 'claude-haiku-x']]);
@@ -382,18 +379,16 @@ describe('the root brief', () => {
     write(path.join(home, '.claude', 'CLAUDE.md'), 'x\n');
     assert.deepEqual(rootBriefFindings(top, { HOME: home, PATH: process.env.PATH || '' }).filter((f) => f.includes(home + path.sep)), []);
   });
-  test('the Codex limit is exclusive, and no AGENTS.md is no size finding', () => {
+  test('a long AGENTS.md is no finding, and neither is none', () => {
     assert.deepEqual(local(), []);
-    agents(32768);
+    agents(40000);
     assert.deepEqual(local(), []);
-    agents(32769);
-    assert.deepEqual(local(), ['AGENTS.md is 32769 bytes, over 32768: Codex truncates it']);
   });
   test('the workspace carries the findings; status and summary report them', () => {
     agents(100);
     write(path.join(top, 'CLAUDE.md'), 'x\n');
     assert.ok(/** @type {string[]} */ (workspace(top, env(), dir).brief).includes(SHADOW('CLAUDE.md')));
-    const found = [SHADOW('CLAUDE.md'), 'AGENTS.md is 40000 bytes, over 32768: Codex truncates it'];
+    const found = [SHADOW('CLAUDE.md'), SHADOW('CLAUDE.local.md')];
     const space = { name: 'proj', root: '/proj', carriers: ['AGENTS.md', 'CLAUDE.md'], brief: found };
     assert.deepEqual(st.renderStatus(facts({ workspace: space })).filter((l) => l.startsWith('  root brief       ')).map((l) => l.slice(19)), found);
     const summary = st.renderSummary(facts({ workspace: space }), ENV);
@@ -465,42 +460,31 @@ describe('the settings readers', () => {
     write(path.join(dir, 'proj', '.claude', 'settings.json'), JSON.stringify({ disableAllHooks: true }));
     write(path.join(home, '.codex', 'config.toml'), 'model = "gpt-x"  # note\napproval_policy = \'never\'\n[profiles.a]\nsandbox_mode = "x"\n');
     assert.deepEqual(readSettings({ HOME: home }, path.join(dir, 'proj')), [['Claude Code', 'user', 'model', 'opus'],
-      ['Claude Code', 'user', 'permissions.defaultMode', 'plan'], ['Claude Code', 'workspace', 'disableAllHooks', 'true'],
-      ['Codex', 'user', 'approval_policy', 'never'], ['Codex', 'user', 'model', 'gpt-x']]);
+      ['Claude Code', 'user', 'permissions.defaultMode', 'plan'], ['Claude Code', 'workspace', 'disableAllHooks', 'true']], 'his Codex file is not read');
   });
-  test('the Kiro default model, and values as json.dumps printed them', () => {
+  test('values as json.dumps printed them', () => {
     const home = path.join(dir, 'home');
-    write(path.join(home, '.kiro', 'settings', 'cli.json'), JSON.stringify({ 'chat.defaultModel': 'claude-sonnet-4.5', 'chat.enableThinking': true }));
     write(path.join(home, '.claude', 'settings.json'), '{"model": "café\\"", "effortLevel": 1.0, "disableAllHooks": [1]}');
     const got = readSettings({ HOME: home }, null);
-    assert.ok(got.some((s) => JSON.stringify(s) === JSON.stringify(['Kiro', 'user', 'chat.defaultModel', 'claude-sonnet-4.5'])));
     assert.ok(got.some((s) => s[2] === 'model' && s[3] === 'caf\\u00e9\\'));
     assert.ok(got.some((s) => s[2] === 'effortLevel' && s[3] === '1.0'));
     assert.ok(!got.some((s) => s[2] === 'disableAllHooks'));
   });
-  test('the permissions line counts each agent harness\'s allow rules', () => {
+  test('the permissions line counts Claude Code\'s allow rules, and no other harness\'s', () => {
     const home = path.join(dir, 'home');
     write(path.join(home, '.claude', 'settings.json'), JSON.stringify({ permissions: { allow: ['a', 'b'], defaultMode: 'acceptEdits' } }));
     write(path.join(home, '.codex', 'rules', 'workstation-allow-list.rules'), 'x(decision="allow")\ny(decision="forbidden")\nz(decision="allow")\n');
-    write(path.join(home, '.codex', 'workstation.config.toml'), 'a = 1\nsandbox_mode = "read-only"\n');
-    write(path.join(home, '.kiro', 'agents', 'workstation.json'), JSON.stringify({ toolsSettings: { execute_bash: { allowedCommands: 'abc' } } }));
     assert.equal(permissionsText({ HOME: home, WORKSTATION_MANAGED_ROOT: path.join(dir, 'root') }, null),
-      'Claude Code: acceptEdits (user), 2 allow rules · Codex: profile workstation (on-request, read-only; with --profile workstation), 2 allow rules · Kiro: agent workstation, 3 trusted commands');
+      'Claude Code: acceptEdits (user), 2 allow rules');
   });
-  test('the method: opt-in, and a duplicate named per agent harness', () => {
-    const home = path.join(dir, 'home');
-    const env = { HOME: home };
-    const m = methodState(env, ['METHOD  not installed (opt-in: ...)'], ['tadeumendonca-skills@tadeumendonca']);
+  test('the method: opt-in, and a duplicate named', () => {
+    const m = methodState(['METHOD  not installed (opt-in: ...)'], ['tadeumendonca-skills@tadeumendonca']);
     assert.deepEqual(m, { installed: false, duplicate: [] });
     assert.ok(st.methodText(m).includes('opt-in: ./mhw install --method'));
-    write(path.join(home, '.codex', 'config.toml'), '[plugins."tadeumendonca-skills@tadeumendonca"]\nenabled = true\n');
-    const d = methodState(env, ['METHOD  installed: 8 agents'], ['tadeumendonca-skills@tadeumendonca']);
-    assert.deepEqual(d.duplicate, ['Claude Code', 'Codex']);
+    const d = methodState(['METHOD  installed: 8 agents'], ['tadeumendonca-skills@tadeumendonca']);
+    assert.deepEqual(d.duplicate, ['Claude Code']);
     assert.ok(st.methodText(d).includes('DUPLICATE'));
-    write(path.join(home, '.codex', 'config.toml'), '[plugins."tadeumendonca-skills@tadeumendonca"]\nenabled = false\n');
-    assert.deepEqual(methodState(env, ['METHOD  installed: 8 agents'], []).duplicate, []);
-    write(path.join(home, '.codex', 'config.toml'), '[plugins.tadeumendonca-skills]\nenabled = falsey\n');
-    assert.deepEqual(methodState(env, ['METHOD  installed: 8 agents'], []).duplicate, ['Codex']);
+    assert.deepEqual(methodState(['METHOD  installed: 8 agents'], []).duplicate, []);
     assert.equal(st.methodText(undefined), 'not reported');
   });
 });
@@ -545,7 +529,7 @@ describe('the hooks reader', () => {
     assert.match(hooksText(readHooks(env)), /user: fixed-pattern check \(Claude Code\) FAIL: .*pattern-check\.js not found/);
     write(mhw, '#\n');
     write(path.join(env.HOME, '.codex', 'hooks.json'), JSON.stringify(entry('UserPromptSubmit', nodeCmd(node, mhw, 'codex'))));
-    assert.deepEqual(readHooks(env).user, ['fixed-pattern check (Claude Code)', 'fixed-pattern check (Codex)']);
+    assert.deepEqual(readHooks(env).user, ['fixed-pattern check (Claude Code)'], 'a Codex entry is a leftover, never a hook in force');
     assert.ok(hookNodeText(env).startsWith(node + ' ('), hookNodeText(env));
     if (process.getuid && process.getuid() !== 0) assert.match(hookNodeText(env), /owner-writable: a process running as you can replace it, or the libraries it loads/);
     fs.unlinkSync(node);
@@ -562,53 +546,20 @@ describe('the hooks reader', () => {
     fs.unlinkSync(mhw);
     assert.match(String(readHooks(env).user), /FAIL: .*pattern-check\.js not found/);
   });
-  test('a `mhw hook prompt` entry or Kiro file an earlier install left is named as a leftover, never as the prompt hook (#600)', () => {
+  test('a `mhw hook prompt` entry an earlier install left is named as a leftover, never as the prompt hook (#600)', () => {
     const node = path.join(data, 'node');
     const mhw = path.join(data, 'pkg', 'bin', 'mhw.js');
     write(node, '#\n');
     write(mhw, '#\n');
     write(path.join(env.HOME, '.claude', 'settings.json'), JSON.stringify(entry('UserPromptSubmit', oldCmd(node, mhw, 'claude'))));
-    write(path.join(env.HOME, '.codex', 'hooks.json'), JSON.stringify(entry('UserPromptSubmit', "/bin/sh -c '" + oldCmd(node, mhw, 'codex') + " || exit 0'")));
-    assert.deepEqual(readHooks(env).user, [hookPromptLeftover('Claude Code'), hookPromptLeftover('Codex')]);
+    assert.deepEqual(readHooks(env).user, [hookPromptLeftover('Claude Code')]);
     assert.equal(hookNodeText(env), 'no prompt hook registered');
-    fs.rmSync(path.join(env.HOME, '.claude'), { recursive: true });
-    fs.rmSync(path.join(env.HOME, '.codex'), { recursive: true });
-    const old = path.join(env.HOME, '.kiro', 'hooks', OLD_KIRO_HOOK);
-    write(old, '{"description": "someone else"}');
-    assert.deepEqual(readHooks(env).user, [], 'a file of that name that is not ours is not named');
-    write(old, '{"description": "' + MARKER + '; old"}');
-    assert.deepEqual(readHooks(env).user, [hookPromptLeftover('Kiro CLI V3')]);
   });
   test('the Python hook an earlier install left registered is named (#488)', () => {
     write(path.join(env.HOME, '.claude', 'settings.json'), JSON.stringify(entry('UserPromptSubmit', 'python3 ' + path.join(data, OLD_PASTE) + ' prompt-hook')));
     write(path.join(data, OLD_PASTE), '#\n');
     assert.deepEqual(readHooks(env).user, [oldPasteLeftover('Claude Code')]);
     assert.equal(hookNodeText(env), 'no prompt hook registered');
-  });
-  test('the Kiro hook file is present, modified or absent', () => {
-    const kiro = path.join(env.HOME, '.kiro', 'hooks', KIRO_HOOK);
-    const node = path.join(data, 'node');
-    const mhw = script();
-    const cmd = nodeCmd(node, mhw, 'kiro');
-    // The fixed-pattern check's file (#600): its prompt half, then its outbound half, which status does not read.
-    const doc = { version: 'v1', hooks: [{ description: MARKER + '; source: src/hooks/pattern-check.js', name: 'fixed-pattern check, prompt', trigger: 'UserPromptSubmit', action: { type: 'command', command: cmd }, timeout: 30 },
-      { description: MARKER + '; source: src/hooks/pattern-check.js', name: 'fixed-pattern check, outbound', trigger: 'PreToolUse', action: { type: 'command', command: cmd.replace('" prompt --harness', '" pre-tool --harness') }, timeout: 30 }] };
-    write(kiro, JSON.stringify(doc));
-    assert.deepEqual(readHooks(env).user, ['fixed-pattern check (Kiro CLI V3) FAIL: ' + node + ' and ' + mhw + ' not found, the prompt hook cannot start'], 'its node and entry are missing');
-    write(node, '#\n');
-    write(mhw, '#\n');
-    assert.deepEqual(readHooks(env).user, ['fixed-pattern check (Kiro CLI V3)']);
-    doc.hooks[0].action.command = cmd.replace('--harness kiro', '--harness codex');
-    write(kiro, JSON.stringify(doc));
-    assert.deepEqual(readHooks(env).user, ['fixed-pattern check (Kiro CLI V3, modified)']);
-    write(kiro, '{not json');
-    assert.deepEqual(readHooks(env).user, ['fixed-pattern check (Kiro CLI V3, modified: not JSON)', 'a file not read']);
-    write(kiro, '[1]');
-    assert.deepEqual(readHooks(env).user, ['fixed-pattern check (Kiro CLI V3, modified)']);
-    fs.unlinkSync(kiro);
-    assert.deepEqual(readHooks(env).user, []);
-    assert.equal(KIRO_HOOK, NAME + '-pattern-check.json');
-    assert.equal(OLD_KIRO_HOOK, NAME + '-paste-filter.json');
   });
   // #589: no term list and no salt is read any more; what an earlier install left is named until install
   // moves it aside, in both views, and never read (only its presence counts).
@@ -660,20 +611,15 @@ describe('the hooks reader', () => {
     Object.assign(doc.hooks, entry('UserPromptSubmit', adminCmd).hooks);
     doc[NAME] = 'stamp';
     write(adminDropin(env), JSON.stringify(doc));
-    const req = env.WORKSTATION_MANAGED_ROOT + '/etc/codex/requirements.toml';
-    const codexCmd = JSON.stringify(adminCmd.replace('--harness claude', '--harness codex'));
-    write(req, '[[hooks.UserPromptSubmit]]\ncommand = ' + codexCmd + '\n');
     write(node, '#\n');
     write(entryJs, '#\n');
     assert.deepEqual(readHooks(env).admin, [LEFTOVER, 'fixed-pattern check (Claude Code)']);
-    write(req, '# ' + MARKER + '\n[[hooks.UserPromptSubmit]]\ncommand = ' + codexCmd + '\n');
-    assert.deepEqual(readHooks(env).admin, [LEFTOVER, 'fixed-pattern check (Claude Code)', 'fixed-pattern check (Codex)']);
     // #600: an admin layer from before #600 still registers hook-entry.js; it is a leftover, not the prompt hook.
     const oldEntry = path.join(bin, 'hook', 'src', 'commands', 'hook-entry.js');
-    const oldAdmin = '/usr/bin/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE "' + node + '" "' + oldEntry + '" --harness codex --config "x"';
     write(oldEntry, '#\n');
-    write(req, '# ' + MARKER + '\n[[hooks.UserPromptSubmit]]\ncommand = ' + JSON.stringify(oldAdmin) + '\n');
-    assert.deepEqual(readHooks(env).admin, [LEFTOVER, 'fixed-pattern check (Claude Code)', hookPromptLeftover('Codex')]);
+    Object.assign(doc.hooks, entry('UserPromptSubmit', adminCmd.replace(entryJs + '" prompt', oldEntry + '"')).hooks);
+    write(adminDropin(env), JSON.stringify(doc));
+    assert.deepEqual(readHooks(env).admin, [LEFTOVER, hookPromptLeftover('Claude Code')]);
   });
 });
 
@@ -710,47 +656,31 @@ describe('inputs on which workstation.py stopped with a traceback read as unread
     assert.equal(adminPresent(env), false);
   });
   test('the permissions line says not read for a file that is there and cannot be read, never 0 (PR #535 lens 1)', () => {
-    const codex = path.join(env.HOME, '.codex');
-    write(path.join(codex, 'rules', 'workstation-allow-list.rules'), Buffer.concat([Buffer.from('x(decision="allow")\n'), Buffer.from([0xff, 0x0a])]));
-    write(path.join(codex, 'workstation.config.toml'), Buffer.concat([Buffer.from('sandbox_mode = "read-only"\n'), Buffer.from([0xff])]));
     write(path.join(env.HOME, '.claude', 'settings.json'), 'not json');
-    write(path.join(env.HOME, '.kiro', 'agents', 'workstation.json'), '{');
     const line = permissionsText(env, null);
     assert.equal(line, 'Claude Code: mode not read (' + path.join(env.HOME, '.claude', 'settings.json') + ' is not readable UTF-8 JSON), allow rules not read (' +
-      path.join(env.HOME, '.claude', 'settings.json') + ' is not readable UTF-8 JSON) · Codex: workstation profile not read (' + path.join(codex, 'workstation.config.toml') +
-      ' is not readable UTF-8), allow rules not read (' + path.join(codex, 'rules', 'workstation-allow-list.rules') + ' is not readable UTF-8) · Kiro: agent workstation, trusted commands not read (' +
-      path.join(env.HOME, '.kiro', 'agents', 'workstation.json') + ' is not readable UTF-8 JSON)');
-    assert.ok(!/\b0 (allow rules|trusted commands)|no workstation profile|default \(none set\)/.test(line), line);
+      path.join(env.HOME, '.claude', 'settings.json') + ' is not readable UTF-8 JSON)');
+    assert.ok(!/\b0 allow rules|default \(none set\)/.test(line), line);
   });
   test('a setting source that is there and cannot be read never reads as default (PR #535 lens 1)', () => {
-    write(path.join(env.HOME, '.codex', 'config.toml'), Buffer.from([0x6d, 0x3d, 0xff, 0x0a]));
     write(path.join(env.HOME, '.claude', 'settings.json'), '{');
     const unread = unreadSources(env, null);
-    assert.deepEqual(unread.map((u) => u.harness + ' ' + u.layer), ['Claude Code user', 'Codex user']);
-    const f = facts({ settings: [], unread, harnesses: { 'Claude Code': '1', Codex: '1', Kiro: '1' }, plugins: [] });
+    assert.deepEqual(unread.map((u) => u.harness + ' ' + u.layer), ['Claude Code user']);
+    const f = facts({ settings: [], unread, plugins: [] });
     const models = row(st.renderStatus(f), 'models');
-    assert.ok(models.startsWith('Claude Code: not read (' + path.join(env.HOME, '.claude', 'settings.json') + ' is not readable UTF-8 JSON) · Codex: not read ('), models);
-    assert.ok(models.includes('Kiro: default'), models);
+    assert.ok(models.startsWith('Claude Code: not read (' + path.join(env.HOME, '.claude', 'settings.json') + ' is not readable UTF-8 JSON)'), models);
     assert.ok(row(st.renderStatus(f), 'layers').endsWith('plugin: not read (' + path.join(env.HOME, '.claude', 'settings.json') + ' is not readable UTF-8 JSON)'));
     assert.ok(row(st.renderSummary(f, ENV), 'permission mode').startsWith('Claude Code: not read ('));
     assert.ok(!row(st.renderSummary(f, ENV), 'model, effort').includes('Claude Code: default'));
     const ws = path.join(dir, 'proj');
-    write(path.join(ws, '.codex', 'config.toml'), Buffer.from([0xff]));
+    write(path.join(ws, '.claude', 'settings.json'), Buffer.from([0xff]));
     const wsUnread = unreadSources(env, ws).filter((u) => u.layer === 'workspace');
     assert.equal(row(st.renderSummary(facts({ settings: [], unread: wsUnread }), ENV), 'overrides'),
-      'Codex not read (' + path.join(ws, '.codex', 'config.toml') + ' is not readable UTF-8)');
-    const m = methodState(env, ['METHOD  installed: 1'], []);
-    assert.ok(st.methodText(m).endsWith('; whether the plugin is also enabled in Codex is not read (' + path.join(env.HOME, '.codex', 'config.toml') + ' is not readable UTF-8)'));
-    assert.equal(methodState(env, ['METHOD  not installed'], []).unread, undefined);
+      'Claude Code not read (' + path.join(ws, '.claude', 'settings.json') + ' is not readable UTF-8 JSON)');
   });
   test('a hooks value that is truthy but not an object counts no hook', () => {
     write(path.join(env.HOME, '.claude', 'settings.json'), JSON.stringify({ hooks: ['x'] }));
     assert.deepEqual(readHooks(env).user, []);
-  });
-  test('a Codex config.toml that is not UTF-8 is not read', () => {
-    write(path.join(env.HOME, '.codex', 'config.toml'), Buffer.from([0x6d, 0x6f, 0x64, 0x65, 0x6c, 0x20, 0x3d, 0x20, 0x22, 0xff, 0x22, 0x0a]));
-    assert.deepEqual(readSettings(env, null).filter((s) => s[0] === 'Codex'), []);
-    assert.deepEqual(methodState(env, ['METHOD  installed: 1'], []).duplicate, []);
   });
   test('settings nested past any recursion limit are not read', () => {
     write(path.join(env.HOME, '.claude', 'settings.json'), '['.repeat(200000));
@@ -769,9 +699,9 @@ describe('inputs on which workstation.py stopped with a traceback read as unread
   });
   test('QA ST7: briefs carrying different stamps compare as mixed, which matches no range', () => {
     const other = 'release: v3.2.0; commit: ' + 'b'.repeat(40);
-    assert.equal(st.keyRelease({ 'Claude Code': STAMP, Codex: other }), 'mixed');
-    assert.equal(keyVerdict('>=3.1 <4', st.keyRelease({ 'Claude Code': STAMP, Codex: other }))[0], 'mismatch');
-    assert.equal(st.keyRelease({ 'Claude Code': STAMP, Codex: STAMP }), 'v3.1.0');
+    assert.equal(st.keyRelease({ 'Claude Code': STAMP, 'Another harness': other }), 'mixed');
+    assert.equal(keyVerdict('>=3.1 <4', st.keyRelease({ 'Claude Code': STAMP, 'Another harness': other }))[0], 'mismatch');
+    assert.equal(st.keyRelease({ 'Claude Code': STAMP, 'Another harness': STAMP }), 'v3.1.0');
     assert.equal(st.keyRelease({}), 'none');
   });
   test('QA AD3: a requirements.toml without our managed-by line is not an admin layer of ours', () => {
@@ -837,9 +767,9 @@ describe('the command', () => {
       const pkg = path.join(dir, 'node_modules', 'mhw');
       write(path.join(pkg, 'package.json'), '{}');
       assert.deepEqual(st.npmNotes(STAMP, {}, pkg), [st.NOT_RUN + ': this package is v3.1.0 @ aaaaaaa, the user layer carries nothing; run mhw install']);
-      assert.deepEqual(st.npmNotes(STAMP, { Codex: STAMP }, pkg), []);
+      assert.deepEqual(st.npmNotes(STAMP, { 'Claude Code': STAMP }, pkg), []);
       write(path.join(dir, 'node_modules', NAME, 'package.json'), '{"version": "4.1.0"}');
-      assert.deepEqual(st.npmNotes(STAMP, { Codex: STAMP }, pkg), ['the v4.1.0 package (the name before mhw) is still installed beside mhw; ' + st.UPGRADE_FIRST + ', then run mhw update (the user layer stays)']);
+      assert.deepEqual(st.npmNotes(STAMP, { 'Claude Code': STAMP }, pkg), ['the v4.1.0 package (the name before mhw) is still installed beside mhw; ' + st.UPGRADE_FIRST + ', then run mhw update (the user layer stays)']);
       fs.mkdirSync(path.join(pkg, '.git'));
       assert.deepEqual(st.npmNotes(STAMP, {}, pkg), []);
     } finally {
@@ -951,22 +881,34 @@ describe('the owner-action count: read with gh, read-only; not read (<reason>) a
 });
 
 // Under Git Bash the node is the Windows node, and the installer's --check prints brief paths with `\` and `/`
-// mixed (windows job at e056d80: status said 0/3 while check found all three briefs OK). #606, ADR-0055.
-describe('brief count across path separators (#606)', () => {
-  const env = { HOME: 'D:\\a\\home', CODEX_HOME: 'D:\\a\\home\\.codex' };
+// mixed (windows job at e056d80: status counted no brief while check found them OK). #606, ADR-0055.
+describe('the brief across path separators (#606)', () => {
+  const env = { HOME: 'D:\\a\\home' };
   const ok = (/** @type {string} */ p) => 'OK      ' + p + ' (release: v1.0.0; commit: abc)';
-  test('mixed and backslash-only check lines count every brief', () => {
-    const lines = [ok('D:\\a\\home/.claude/CLAUDE.md'), ok('D:\\a\\home\\.codex/AGENTS.md'),
-      ok('D:\\a\\home\\.kiro\\steering\\workstation-global-brief.md')];
-    assert.match(st.summariseProtections(lines, env).brief, /^installed in 3\/3 /);
-    assert.equal(st.driftCategory('DRIFT   D:\\a\\home\\.codex/AGENTS.md: differs', env), 'brief');
+  test('a mixed or backslash-only check line names the brief', () => {
+    for (const p of ['D:\\a\\home/.claude/CLAUDE.md', 'D:\\a\\home\\.claude\\CLAUDE.md']) {
+      assert.equal(st.summariseProtections([ok(p)], env).brief, 'installed (an instruction)', p);
+      assert.equal(st.driftCategory('DRIFT   ' + p + ': differs', env), 'brief', p);
+    }
   });
-  test('a SKIP line with the other separator is named, not counted', () => {
-    const lines = [ok('D:\\a\\home\\.claude\\CLAUDE.md'), 'SKIP    D:\\a\\home\\.codex\\AGENTS.md: codex not found'];
-    assert.match(st.summariseProtections(lines, env).brief, /^installed in 1\/2 agent harness\(es\) found .*Codex not found/);
+  test('control: a line for another file is not the brief', () => {
+    assert.equal(st.summariseProtections([ok('D:\\a\\home\\.claude\\settings.json')], env).brief, 'NOT installed as this copy renders it');
   });
-  test('control: a line for another file counts nothing', () => {
-    assert.match(st.summariseProtections([ok('D:\\a\\home\\.claude\\settings.json')], env).brief, /^installed in 0\/3 /);
+});
+
+describe('what an earlier release left for Codex and Kiro (#756)', () => {
+  const user = 'STALE   ' + USER_LEFT + '3 file(s) an earlier release wrote are still there; ./mhw install removes them';
+  test('one line of its own, no drift count twice, and none when nothing is left', () => {
+    const f = facts({ user_lines: [user], user_issues: 1 });
+    const out = st.renderStatus(f).filter((l) => /Codex|Kiro/.test(l));
+    assert.equal(out.length, 1, out.join('\n'));
+    assert.match(out[0], /^ {2}leftovers {8}.*mhw install/);
+    // One line for each layer, and a file left for the owner (a NOTE) is shown too.
+    const both = st.renderStatus(facts({ user_lines: [user], user_issues: 1, admin_lines: ['NOTE    ' + ADMIN_LEFT + '1 file(s) left for you: /a'] })).filter((l) => /Codex|Kiro/.test(l));
+    assert.deepEqual(both.map((l) => l.slice(0, 19)), ['  leftovers        ', '  leftovers        ']);
+    assert.ok(both[1].endsWith('left for you: /a'));
+    assert.ok(!st.renderStatus(facts()).some((l) => /leftovers|Codex|Kiro/.test(l)));
+    assert.ok(row(st.renderSummary(f, ENV), 'protections').includes('Codex and Kiro leftovers'));
   });
 });
 

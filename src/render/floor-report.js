@@ -6,7 +6,7 @@
 //   node src/render/floor-report.js --settings=FILE --floor-claude=FILE --floor-codex=FILE --floor=FILE
 //        --stamp=STAMP --codex-rules=FILE [--floor-from=TEXT] [--managed-root=DIR] [--cmd=TEXT] [--absent=codex,kiro]
 //
-// --absent names the agent harnesses mhw install found absent (Issue #580): their line says so, and the user
+// --absent names the agent harnesses mhw no longer supports: they have no line, and the user
 // layer is complete without their rules file.
 //
 // The Kiro lines are src/render/kiro-permissions.js --mode=report, run in this process between the Codex
@@ -103,19 +103,17 @@ export function report(o, io) {
   const codexAbsent = absent.includes('codex');
   const codexUser = isFile(rules) && isManaged(textOf(rules)) ? 'present' : 'absent';
   io.out('FLOOR   Claude Code: user layer ' + nUser + '/' + nWant + ' rules' + user.note + '; admin layer ' + nAdmin + '/' + nWant + ' rules' + admin.note + '\n');
-  if (codexAbsent) io.out('FLOOR   Codex: not found on this machine, so no user rules file; admin requirements ' + nCodexAdmin + '/' + nCodex + ' prefix rules\n');
-  else io.out('FLOOR   Codex: user rules file ' + codexUser + '; admin requirements ' + nCodexAdmin + '/' + nCodex + ' prefix rules\n');
+  if (!codexAbsent) io.out('FLOOR   Codex: user rules file ' + codexUser + '; admin requirements ' + nCodexAdmin + '/' + nCodex + ' prefix rules\n');
   const kiroArgs = ['--mode=report', '--stamp=' + o['--stamp'], '--floor=' + o['--floor']];
   if (o['--floor-from']) kiroArgs.push('--floor-from=' + o['--floor-from']);
   kiroArgs.push('--admin=' + mKiro);
   let code = 0;
-  if (absent.includes('kiro')) io.out('FLOOR   Kiro: not found on this machine, so no user permissions.yaml\n');
-  else code = kiroMain(kiroArgs, { out: io.out, err: io.err, ...(io.env ? { env: io.env } : {}) });
-  if (nAdmin === nWant && nCodexAdmin === nCodex) {
+  if (!absent.includes('kiro')) code = kiroMain(kiroArgs, { out: io.out, err: io.err, ...(io.env ? { env: io.env } : {}) });
+  if (nAdmin === nWant && (codexAbsent || nCodexAdmin === nCodex)) {
     io.out('FLOOR   carried by: the admin layer; the user copy stays as a fallback until it is retired (ADR-0016)\n');
   } else if (nUser !== nWant || (codexUser !== 'present' && !codexAbsent)) {
     io.out('FLOOR   carried by: NO complete layer; run ' + cmd + ' install\n');
-  } else if (nAdmin > 0 || nCodexAdmin > 0) {
+  } else if (nAdmin > 0 || (!codexAbsent && nCodexAdmin > 0)) {
     io.out('FLOOR   carried by: the user layer; the admin copy is INCOMPLETE (run ' + cmd + ' install)\n');
   } else {
     // #606: no admin copy to install on a Windows node.

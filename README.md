@@ -1,21 +1,18 @@
-# mhw: one governance baseline for every agent harness
+# mhw: one governance baseline for your agent harness
 
-You work with Claude Code, Codex or Kiro, and each one is configured on its own: its own instructions,
+You work with Claude Code, and every machine and project configures it on its own: its own instructions,
 its own permissions, its own idea of what an agent may run. The agents work with your credentials and
 read whatever you paste, so one misconfigured session can push a client's code to a public repository,
 send a colleague's personal data to a model, or run a command you cannot undo. And every new project
 starts that configuration again.
 
-mhw installs **one baseline** into all three, from one versioned source, using each agent harness's
-own native configuration:
+mhw installs **one baseline** into Claude Code, from one versioned source, using its own native
+configuration:
 
-- **One set of rules and protections, rendered into each agent harness**: a deny floor for
-  irreversible commands, a prompt check for credentials and personal data, and one set of
-  instructions. What each one enforces differs: Kiro CLI 2.x, its default engine, reads neither deny
-  floor and runs no prompt check (neither measured), and on Kiro CLI V3 the prompt check does not
-  block (measured once, kiro-cli 3.5.0). In v10.1.1 Windows gets no admin floor, no prompt check and no
-  allow list. On `rc/next` Windows means WSL, which is Linux, or Git Bash, which gets the user layer with
-  its allow list but no admin floor and no fixed-pattern prompt check
+- **One set of rules and protections**: a deny floor for irreversible commands, a prompt check for
+  credentials and personal data, and one set of instructions. In v10.1.1 Windows gets no admin floor, no
+  prompt check and no allow list. On `rc/next` Windows means WSL, which is Linux, or Git Bash, which gets
+  the user layer with its allow list but no admin floor and no fixed-pattern prompt check
   ([#606](https://github.com/tedeuxx/mhw/issues/606)).
   [Current state](#current-state) gives each case.
 - **Controls live only where something enforces them**: in the agent harness's own rules or in a
@@ -26,9 +23,15 @@ own native configuration:
   `AGENTS.md`. With the admin layer installed (macOS and Linux), the floor sits in managed settings a
   project cannot override (vendor documentation, not measured). With `--no-admin`, and always on
   Windows outside WSL, only the user layer is there, and
-  Claude Code's `--setting-sources project` drops it (measured) while Codex's `--ignore-rules` skips
-  it. Either way it is a prefix floor, not a wall.
+  Claude Code's `--setting-sources project` drops it (measured). Either way it is a prefix floor, not a
+  wall.
 - **The same working method everywhere**: agents, skills and delivery rules, installed once.
+
+**Codex and Kiro are no longer supported** ([#756](https://github.com/tedeuxx/mhw/issues/756),
+[ADR-0074](docs/adr/0074-codex-and-kiro-are-retired-and-their-files-cleaned.md), proposed): on `rc/next`
+`mhw install` writes nothing for either, and removes what an earlier release wrote.
+[What happens to those files](#codex-and-kiro-what-the-next-install-removes) has the detail. **If you still
+run Codex or Kiro after that install, they have none of mhw's protections.**
 
 The long-term goal is the governance order of an AI-native company (organisation policy, company
 baseline, project, local), applied first to one developer.
@@ -39,8 +42,8 @@ shows it) or *enforced* (it refused or cleaned a real input).
 
 ## Who it is for
 
-- **Today: a developer who works with agentic command-line tools**: Claude Code, Codex and Kiro, on
-  macOS or Linux, and on Windows with fewer controls (the user-level brief, deny floor, model pins and
+- **Today: a developer who works with agentic command-line tools**: Claude Code (Codex and Kiro too, up to
+  the last release before #756), on macOS or Linux, and on Windows with fewer controls (the user-level brief, deny floor, model pins and
   method only). On `rc/next`, Windows means WSL, which is Linux, or Git Bash, with the user layer and no
   fixed-pattern prompt check ([#606](https://github.com/tedeuxx/mhw/issues/606)). This page is written for you.
 - **Next, not supported yet: administrative and knowledge workers** using Claude Cowork, ChatGPT's
@@ -87,13 +90,12 @@ Windows are in [Install in detail](#install-in-detail).
    the same check as `mhw check`; on `rc/next` it is the same status view under WSL or Git Bash (#606).
    ~~`mhw verify` (macOS and Linux)~~ `mhw check --verify` (`mhw verify` until
    [#596](https://github.com/tedeuxx/mhw/issues/596), the owner's ruling: the CLI keeps six public commands;
-   [ADR-0057](docs/adr/0057-the-cli-only-distributes-six-public-commands.md)) then measures what needs no person, one line per check: the Codex brief
-   and deny floor up to *loaded*, and each installed prompt hook run on a test credential. For each item it
-   cannot measure it prints the one manual step. It writes nothing in HOME: the Codex probes run in a private
-   temporary directory outside HOME, removed before it returns. It does not replace steps 2 and 3.
+   [ADR-0057](docs/adr/0057-the-cli-only-distributes-six-public-commands.md)) then measures what needs no person, one line per check: the installed
+   prompt hook run on a test credential. For each item it cannot measure it prints the one manual step. It
+   writes nothing in HOME. It does not replace steps 2 and 3.
 2. Open a **fresh** session (a configuration change is not read by a session that is already running).
-3. Ask the agent to run `sudo -n true`. With the deny floor loaded, Claude Code and Codex refuse it.
-   The command changes nothing either way. On Kiro, which engine reads the floor is in the table below.
+3. Ask the agent to run `sudo -n true`. With the deny floor loaded, Claude Code refuses it.
+   The command changes nothing either way.
    Windows is not measured.
 
 `mhw status` reports what is installed; only step 3 shows a rule is enforced in your session.
@@ -101,7 +103,7 @@ Windows are in [Install in detail](#install-in-detail).
 ## What it puts on your machine
 
 This list is **v10.1.1**, the release the install line above installs today. What v11 removes or
-moves is in the next section.
+moves is in the next section, and its Codex and Kiro parts are gone on `rc/next` (#756).
 
 - **The global brief**, the same instructions for every session: `~/.claude/CLAUDE.md`,
   `~/.codex/AGENTS.md` and `~/.kiro/steering/workstation-global-brief.md` (macOS, Linux and Windows).
@@ -156,8 +158,7 @@ Parts are merged into the integration branch `rc/next` (*written and tested*); n
   the write journal of [#550](https://github.com/tedeuxx/mhw/issues/550). `mhw mcp check` already replaced
   `status --mcp-connect` on `rc/next` ([#595](https://github.com/tedeuxx/mhw/issues/595)).
 - **Runtime checks move into native carriers**: fixed-pattern checks run from an installed script by
-  Claude Code's, Codex's and Kiro CLI V3's own hooks on macOS and Linux (on Kiro V3 the prompt half does
-  not block, measured once) ([#588](https://github.com/tedeuxx/mhw/issues/588)), third-party terms
+  Claude Code's own hooks on macOS and Linux ([#588](https://github.com/tedeuxx/mhw/issues/588)), third-party terms
   judged by the model instead of term lists, through the brief and, ~~on Claude Code on macOS and Linux, a
   prompt hook~~ ([#589](https://github.com/tedeuxx/mhw/issues/589); since [#733](https://github.com/tedeuxx/mhw/issues/733)
   the model hook is retired and, on Claude Code on macOS and Linux, the fixed-pattern check blocks the terms
@@ -168,6 +169,8 @@ Parts are merged into the integration branch `rc/next` (*written and tested*); n
 - **Delivery moves to the forge**: the merge route on GitHub rulesets and a skill
   ([#591](https://github.com/tedeuxx/mhw/issues/591)), and the delivery gates as a reusable GitHub
   Action a project references ([#592](https://github.com/tedeuxx/mhw/issues/592)).
+- **Codex and Kiro are retired**: install writes nothing for them and cleans up after earlier releases
+  ([#756](https://github.com/tedeuxx/mhw/issues/756)).
 - **Windows means WSL or Git Bash**: the native Windows installer, `mhw install-windows`, is removed and
   Windows runs the same commands as macOS and Linux; under Git Bash no fixed-pattern hook is registered
   ([#606](https://github.com/tedeuxx/mhw/issues/606), [ADR-0055](docs/adr/0055-windows-through-wsl-or-git-bash.md)).
@@ -199,7 +202,7 @@ block-beta
   L4["Project: settings, AGENTS.md, CI workflows · project contributors"]
   L3["Baseline: rules, skills, method, reusable delivery gates · mhw release"]
   L2["Policy floor: deny floor, prompt check · administrator only"]
-  L1["Built-in defaults: Claude Code · Codex · Kiro · vendor"]
+  L1["Built-in defaults: Claude Code · vendor"]
   classDef admin fill:#F9D8C4,stroke:#D55E00,stroke-width:2px,color:#1d2228
   classDef project fill:#CDEDE2,stroke:#009E73,stroke-width:2px,color:#1d2228
   classDef user fill:#CFE3F2,stroke:#0072B2,stroke-width:2px,color:#1d2228
@@ -214,11 +217,11 @@ block-beta
 *Read bottom-up. Grey dashed: vendor. Orange: administrator only. Blue: the owner or machine user
 (the baseline changes only by an mhw release). Green: project contributors. The admin layer exists on
 macOS and Linux only. The deny floor is also installed at user level. The prompt check (macOS and Linux;
-none on Windows outside WSL) is in the admin layer for Claude Code and Codex when there is one and at user level
-otherwise; Kiro's prompt-check hook file is always at user level. With `--no-admin`, and on Windows outside WSL, no
+none on Windows outside WSL) is in the admin layer when there is one and at user level
+otherwise. With `--no-admin`, and on Windows outside WSL, no
 control has an administrator-only copy.*
 
-With the admin layer (macOS and Linux), the floor sits in each agent harness's managed layer: changing it needs `sudo`, and `sudo` is denied
+With the admin layer (macOS and Linux), the floor sits in Claude Code's managed layer: changing it needs `sudo`, and `sudo` is denied
 to agents. Hard locks are kept for irreversible or third-party harm only; everything else is taught
 through instructions and native settings. The reasons are in the
 [CLI native baseline requirements](docs/mhw-product-requirements-document-cli-native-baseline.md),
@@ -259,6 +262,12 @@ no layer is complete; 83 targets drift; next step `./mhw install`. That is the *
 `mhw status` reports it; which targets drift is not itemised there, and loading and enforcement were
 not canaried. This snapshot supersedes older blanket `not installed` wording in individual rows for
 user-layer artifacts, while those rows retain the last control-specific load/enforcement measurement.
+
+**The Codex and Kiro columns are history since [#756](https://github.com/tedeuxx/mhw/issues/756).** They
+record what earlier releases wrote and measured, and hold for a machine still on one of them. From #756 on,
+every cell in those two columns reads *not written*: install creates no file for either, and removes what an
+earlier release left. The renderers that wrote those files are still in the source, unused by install, until
+the second pull request of #756 deletes them.
 
 | Word | Meaning |
 | --- | --- |
@@ -321,8 +330,57 @@ user-layer artifacts, while those rows retain the last control-specific load/enf
 Outside mechanical reach, on every row: the desktop apps' chat surfaces, Windows beyond the brief, the
 deny floor, the method and the #145 install steps, files read by path, pasted images, ~~and sessions not started through the
 wrapper~~ and, since [#590](https://github.com/tedeuxx/mhw/issues/590) removed the paste wrapper, any paste
-before it is submitted (on Kiro CLI, even after). Every protection that is an instruction is best effort: whether a model follows it is not
+before it is submitted (on Codex and Kiro, even after). Every protection that is an instruction is best effort: whether a model follows it is not
 measured.
+
+## Codex and Kiro: what the next install removes
+
+*Written and tested* against homes written by the real v11.4.0, in throwaway directories; not run on the
+reference machine and not on macOS.
+
+`mhw install` over an earlier release removes, for both harnesses (`mhw uninstall` does the same, by the same rules):
+
+- **your user files**: the global brief, the deny floor and allow rules, the hook files, the model pins, the
+  method's agents, skills and prompts, the MCP entries mhw wrote, and mhw's own ownership records;
+- **the system-wide files**: `/etc/codex/requirements.toml` and Kiro's `managed-settings.json`, under the same
+  single confirmation and password as the rest of the admin layer. Their copies are in
+  `/Library/Application Support/personal-multi-harness-workstation-configuration/retired-harnesses/<n>/` (Linux:
+  `/etc/personal-multi-harness-workstation-configuration/retired-harnesses/<n>/`), readable only by root.
+
+In a file you share with mhw (`config.toml`, `permissions.yaml`, `mcp.json`, `cli.json`), only the entries on mhw's
+record go; your settings stay, and so does an MCP server you or Codex added inside mhw's block of `config.toml`.
+Your comments stay too, with one exception: in `permissions.yaml` mhw's rules go as whole lines, and a comment you
+wrote at the end of one goes with it. A key you added inside a server mhw wrote goes with that server; the output
+names it. Both are in the copy. A model mhw had replaced comes back, unless you changed it since. A `CODEX_HOME` you
+used at an earlier install is cleaned too, when it is inside your home; outside it, mhw names it and the command to
+run. Each removed or changed user file is first copied to
+`~/.local/share/personal-multi-harness-workstation-configuration/retired-harnesses/<n>/`, readable only by you; no
+existing copy is overwritten.
+
+mhw **leaves and names** a file it cannot be sure about: one edited since mhw wrote it, a symbolic link, one it
+cannot parse, one it did not write, or a mhw skill or agent you copied under another name.
+A skill or agent file Claude Code reaches through a link into one of these directories is Claude Code's own: this
+cleanup only names it, and mhw may update or remove it with Claude Code's other files. mhw overwrites and removes the
+skills and agents it installed for Claude Code, edited or not, without a copy.
+
+**In a project**, `mhw install --project=DIR` removes what an earlier release rendered from `DIR/.mhw/method/` into
+the project's own `.codex`, `.agents` and `.kiro`, by the same rules: each file is copied first to the user
+directory above, never into the project, and named; one you changed stays and is named, when this machine still has
+mhw's record of writing it. Without that record (an install more than 20 runs ago, or a project that came with a
+clone) it goes too: its line says an edit cannot be told, and your text is in the copy. Claude Code's files in the
+project are not part of this. Run it once for each such project: nothing else cleans or reports a project's files,
+`mhw uninstall`, `mhw check` and `mhw status` included.
+
+Some edits it cannot see, and they go with mhw's content. When mhw no longer has a record of what it wrote in a
+file, the file goes even if you edited it, and the output names the file. A value you changed, or an `env` entry you
+added, inside a server mhw wrote goes without being named, and so does a pattern you added inside one of mhw's own
+system-wide deny rules. In every case your text is in the copy.
+
+While something is left, `mhw check` and `mhw status` each print one line for your files and one for the system-wide
+files, naming what is left for you. For your files the line gives the command that clears it once you have resolved
+it. mhw never removes a system-wide file it left for you: the line says to delete it, or to take your content out and
+install again. With `--no-admin` the system-wide files stay and are named. A run that
+stops part-way is offered for rollback by the next `mhw install`, like any other.
 
 ## Install in detail
 
@@ -500,14 +558,13 @@ mhw runs the same commands there as on macOS and Linux, with no Windows-native i
 
 - **WSL** is Linux, so everything in this README for Linux applies, the fixed-pattern hooks and the admin
   layer included. The Ubuntu CI runners stand in for it; no WSL distribution is started in CI (not measured).
-- **Git Bash** runs the Windows node. `mhw install` writes the user layer: the briefs, the deny floor (Kiro's
-  `permissions.yaml` included), the session-start model and effort, the allow list and, with `--method`, the
+- **Git Bash** runs the Windows node. `mhw install` writes the user layer: the briefs, the deny floor, the session-start model and effort, the allow list and, with `--method`, the
   working method. It registers **no fixed-pattern hook** there and says so in one `NOTE` line: the hooks'
   command lines need POSIX paths the Windows node cannot name, so a pasted credential is not caught on
   submit under Git Bash; use WSL for that. There is no admin layer on Windows outside WSL. The windows CI
   job measures, on a Windows runner under Git Bash with a throwaway HOME and no agent harness installed:
   `install --yes --method` (the briefs, the deny floor, the allow list and the method written), `check`,
-  `status` (the three briefs counted) and `uninstall`. ~~`verify`~~ `check --verify` (since #596) prints one `prompt hooks` line saying the
+  `status` (the brief found) and `uninstall`. ~~`verify`~~ `check --verify` (since #596) prints one `prompt hooks` line saying the
   prompt-hook items do not apply there, with no `/hooks` step; that line is asserted, its other items are
   not. Not measured there: the model pins (the job runs with no overlay) and `update`.
 
@@ -528,10 +585,8 @@ of your shell.~~ *Struck 2026-11-24 ([#590](https://github.com/tedeuxx/mhw/issue
 paste wrapper and nothing cleans a paste when you paste it.** The owner reversed *"it has to be cleaned on
 its own"* (*"tem que ser limpo sozinho"*) with *"only the hook on submit"* (*«Só hook no envio»*). A pasted
 credential, e-mail address, card, CPF, CNPJ or phone number is caught only when you **submit** the prompt,
-by the fixed-pattern check's prompt hook on Claude Code and Codex: it blocks the prompt and shows a
-redacted copy, which you resend. **Kiro CLI gets no paste protection at all:** Kiro CLI V3 does not block on
-a prompt-submit hook's exit 2 (measured once on kiro-cli 3.5.0, #588; Kiro passes the message to the model
-as a note), so a pasted secret reaches the model there. `mhw paste-wrapper` is an unknown subcommand, and
+by the fixed-pattern check's prompt hook on Claude Code: it blocks the prompt and shows a redacted copy,
+which you resend. **Codex and Kiro get no paste protection at all** since #756. `mhw paste-wrapper` is an unknown subcommand, and
 the pty library it ran on is no longer shipped. `mhw install` no longer writes the snippet or a shell
 start-up block: on a HOME an earlier install left them in, it removes the snippet and takes the block out of
 `~/.zshrc` (`$ZDOTDIR/.zshrc` when set inside your home directory), `~/.bashrc`, `~/.bash_profile` and

@@ -98,13 +98,11 @@ function mhw(name, platform, runs) {
   });
 }
 
-// Lens B1 and B6 on PR #650: the NOTE reaches the owner without --verbose, no step sends him to approve a
-// Codex hook that was not written, and nothing offers an admin layer (or its password) that Windows lacks.
-test('mhw install and status under Git Bash: the NOTE shown, no /hooks step, no admin layer offered', { skip }, () => {
+// Lens B1 and B6 on PR #650: the NOTE reaches the owner without --verbose, and nothing offers an admin layer (or its password) that Windows lacks.
+test('mhw install and status under Git Bash: the NOTE shown, no admin layer offered', { skip }, () => {
   const [inst, st] = mhw('win32-cli', 'win32', [['install', '--yes', '--overlay=none'], ['status', '--overlay=none']]);
   assert.equal(inst.code, 0, inst.text);
   assert.ok(inst.text.includes('    ' + WINDOWS_HOOKS_NOTE + '\n'), inst.text);
-  assert.ok(!/(?:in|type) \/hooks/.test(inst.text), inst.text);
   assert.equal(st.code, 0, st.text);
   for (const t of [inst.text, st.text]) {
     assert.ok(!t.includes('administrator password'), t);
@@ -113,12 +111,11 @@ test('mhw install and status under Git Bash: the NOTE shown, no /hooks step, no 
   assert.match(st.text, /no admin layer on Windows outside WSL/);
 });
 
-test('control: on this platform install keeps the /hooks step and the admin offer, and prints no NOTE', { skip }, () => {
+test('control: on this platform install keeps the admin offer, and prints no NOTE', { skip }, () => {
   assert.ok(adminSupported());
   assert.ok(!adminSupported('win32'));
   const [inst, st] = mhw('posix-cli', null, [['install', '--yes', '--no-admin', '--overlay=none'], ['status', '--overlay=none']]);
   assert.equal(inst.code, 0, inst.text);
   assert.ok(!inst.text.includes(WINDOWS_HOOKS_NOTE), inst.text);
-  assert.ok(/type \/hooks/.test(inst.text), inst.text);
   assert.ok(st.text.includes('administrator password'), st.text);
 });

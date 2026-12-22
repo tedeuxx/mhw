@@ -434,9 +434,10 @@ function pyTruthy(v) {
 
 /**
  * -> exit code: 1 when a set member fails, 0 otherwise (an undeclared set has nothing to check).
- * @param {ActiveSet} aset @param {number} timeout seconds @param {Ctx} ctx @returns {Promise<number>}
+ * @param {ActiveSet} aset @param {number} timeout seconds @param {Ctx} ctx @param {string[]} [skip] surfaces not checked
+ * @returns {Promise<number>}
  */
-export async function connect(aset, timeout, ctx) {
+export async function connect(aset, timeout, ctx, skip = []) {
   if (ctx.platform === 'win32') {
     ctx.out('SKIP    MCP connect: not available on Windows ' + TAG + '\n');
     return 0;
@@ -446,7 +447,7 @@ export async function connect(aset, timeout, ctx) {
     return 0;
   }
   let status = 0;
-  for (const surface of SURFACES) {
+  for (const surface of SURFACES.filter((s) => !skip.includes(s))) {
     const servers = configured(surface, ctx);
     if (servers === null) {
       ctx.out('SKIP    ' + surface + ': its configuration could not be read ' + TAG + '\n');

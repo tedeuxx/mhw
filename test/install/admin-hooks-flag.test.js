@@ -57,9 +57,7 @@ test('install-admin renders a stage on a host whose admin layer is installed (--
   assert.equal(p.status, 0, out);
   const staged = /^STAGED {2}(\S+) /m.exec(p.stdout);
   assert.ok(staged, out);
-  // The stage's own hook files: the Claude Code prompt entry and the Codex hooks.json the child rendered in
-  // user mode, which a managed-mode child leaves out.
+  // The prompt entry the child rendered in user mode, which a managed-mode child leaves out.
   const settings = fs.readFileSync(path.join(staged[1], 'home', '.claude', 'settings.json'), 'utf8');
   assert.match(settings, /pattern-check\.js\\*" prompt --harness claude/);
-  assert.ok(fs.existsSync(path.join(staged[1], 'home', '.codex', 'hooks.json')), 'the child rendered the Codex hooks.json');
 });

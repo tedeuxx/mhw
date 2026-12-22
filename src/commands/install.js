@@ -25,19 +25,20 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { adminInstalled, adminPresent } from '../lib/readers/admin.js';
+import { adminInstalled, adminPresent, retiredAdminPresent } from '../lib/readers/admin.js';
 import { homeOf } from '../lib/readers/common.js';
-import { harnesses, isRoot, adminSupported } from '../lib/environment.js';
+import { isRoot, adminSupported } from '../lib/environment.js';
 import { managedRoot } from '../lib/readers/common.js';
 import {
   NODE, FRESH, capture, installArgs, managedArgs, issues, isProblem, show, heading, nextSteps, styled, interactive,
-  confirm, askYes, askKey, adminAccess, adminApply, ownerSteps, passThrough, uxFlags,
+  confirm, askYes, askKey, adminAccess, adminApply, passThrough, uxFlags,
 } from '../lib/lifecycle.js';
 import { readRecord, recordDir, recordPath, recordText, fromEnv, DEFAULT, MODE_ENV, RUNTIME_ENV } from '../session/record.js';
 import { wordsOf } from './status.js';
 import { ROOT, packageVersion, packageName, npxCopy } from '../lib/package.js';
 import { npmBinary } from './update.js';
 import { targets as adminTargets, FILES as ADMIN_FILES, LEGACY as ADMIN_LEGACY } from '../lib/admin-paths.js';
+import { USER_LEFT } from '../lib/retired.js';
 import { JOURNAL_ENV, openRun, closeRun, journaled, incompleteRun } from '../lib/journal.js';
 import { planRollback, applyRollback, recordRollback, pidAlive, journalOwnerOk } from '../lib/rollback.js';
 
@@ -50,7 +51,7 @@ export const DECLINED_ENV = 'MHW_ROLLBACK_DECLINED';
 /** @typedef {import('../lib/readers/common.js').Env} Env */
 /** @typedef {import('../lib/lifecycle.js').Io} Io */
 /** @typedef {import('../lib/lifecycle.js').Runner} Runner */
-/** @typedef {{ user: number, admin: 'skipped' | 'absent' | 'current' | 'differs', admin_count: number }} Plan */
+/** @typedef {{ user: number, admin: 'skipped' | 'absent' | 'current' | 'differs', admin_count: number, retired?: string }} Plan retired: how many Codex and Kiro files are cleaned, in words */
 
 /** installSteps' code for a run whose user layer is in place and whose admin layer was not asked for (no terminal). */
 const PARTLY = -1;
@@ -73,7 +74,9 @@ export function installPlan(adminWanted, userWanted, env, run = capture) {
   const plan = { user: 0, admin: 'skipped', admin_count: 0 };
   if (userWanted) {
     const [code, lines] = run(NODE, installArgs(['--check', '--hooks=' + hooksMode(env)], env), env);
-    plan.user = issues(lines) || (code ? 1 : 0);
+    const retired = lines.find((l) => l.startsWith('STALE   ' + USER_LEFT));
+    plan.user = issues(lines.filter((l) => l !== retired)) || (code && !retired ? 1 : 0);
+    if (retired) plan.retired = /^\d+ file\(s\)/.exec(retired.slice(('STALE   ' + USER_LEFT).length))?.[0] || 'some files';
   }
   if (adminWanted && adminSupported()) {
     if (!adminPresent(env)) {
@@ -87,28 +90,32 @@ export function installPlan(adminWanted, userWanted, env, run = capture) {
   return plan;
 }
 
+/**
+ * With --no-admin, the step that says the system-wide Codex and Kiro files are still there; [] otherwise.
+ * @param {Env} env @param {boolean} noAdmin @param {string} cmd
+ */
+function retiredStep(env, noAdmin, cmd) {
+  if (!noAdmin || !adminSupported() || !retiredAdminPresent(env)) return [];
+  return ['System-wide files mhw installed for Codex or Kiro, no longer supported, are still there. Run `' + cmd
+    + ' install` without --no-admin to remove them (one that holds content of yours stays, and is named); it asks for your administrator password.'];
+}
+
 /** The line the npx route adds to the plan (Issue #584). @param {string} version */
 export const commandLine = (version) => 'The mhw command: install mhw ' + version.replace(/^v+/, '') + ' with npm, so `mhw` stays on PATH (no password needed)';
 
 /**
- * The agent harnesses this install configures, in words (Issue #580): Claude Code, and Codex and Kiro when found.
- * @param {Env} env
- */
-export function harnessWords(env) {
-  const present = harnesses(env, homeOf(env)).present;
-  const names = ['Claude Code', ...(present.includes('codex') ? ['Codex'] : []), ...(present.includes('kiro') ? ['Kiro'] : [])];
-  return names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
-}
-
-/**
- * @param {Plan} plan @param {string} [names] the agent harnesses configured, in words
+ * @param {Plan} plan
  * @param {boolean} [root] this process runs as root (Issue #580): the admin layer needs no password
  */
-export function planLines(plan, names = 'Claude Code, Codex and Kiro', root = false) {
+export function planLines(plan, root = false) {
   const how = root ? '(as root: no password needed)' : '(needs your administrator password, once)';
   /** @type {string[]} */
   const out = [];
-  if (plan.user) out.push('Your settings in ' + names + ': ' + plan.user + ' file(s) to write (no password needed)');
+  if (plan.user) out.push('Your settings in Claude Code: ' + plan.user + ' file(s) to write (no password needed)');
+  if (plan.retired) {
+    out.push('Codex and Kiro, no longer supported: remove what mhw installed for them (' + plan.retired + '; a copy of each is kept; your own '
+      + 'content stays where mhw can tell it from its own, and is in the copy where it cannot). If you still use either, mhw no longer protects it');
+  }
   if (plan.admin === 'absent') {
     out.push('System-wide protections that no session can switch off: install them ' + how);
   } else if (plan.admin === 'differs') {
@@ -225,11 +232,13 @@ export function install(o, env, io, t = {}) {
     if (rolled === 'declined') declined = stopped.file;
   }
   const plan = installPlan(!noAdmin, !adminOnly, env, run);
-  const changes = planLines(plan, harnessWords(env), !managedRoot(env) && isRoot());
+  const changes = planLines(plan, !managedRoot(env) && isRoot());
   if (npx) changes.unshift(commandLine(version));
   if (project) {
     changes.push('Project ' + project + ': render its own agents and skills (.mhw/method/) into its carriers, '
-      + 'and install the working method at user level, as --method does');
+      + 'and install the working method at user level, as --method does. A Codex or Kiro file an earlier release rendered there, no longer '
+      + 'supported, is removed: a copy is kept outside the project. One you changed stays and is named, but only when this machine still '
+      + 'has mhw\'s record of writing it; without that record it goes too, and your text is in the copy');
   }
   // #620: the session-mode record, when absent or when scripted answers differ from it. The npx copy names no
   // file: the installed mhw it runs writes the record in its own overlay.
@@ -237,7 +246,7 @@ export function install(o, env, io, t = {}) {
   if (sp && sp.line) changes.push(npx ? 'Session mode: record the default (host or container) and the container runtime' : sp.line);
   if (!changes.length && !method) {
     heading(w.npm ? 'mhw ' + version.replace(/^v+/, '') + ' is already installed and up to date' : 'This workstation already matches this checkout', env, io);
-    nextSteps(['Run `' + cmd + ' status` to see what is installed.'], env, io);
+    nextSteps([...retiredStep(env, noAdmin, cmd), 'Run `' + cmd + ' status` to see what is installed.'], env, io);
     return 0;
   }
   heading(w.npm ? 'mhw ' + version.replace(/^v+/, '') + ' will change this workstation:' : 'mhw will change this workstation from this checkout:', env, io);
@@ -400,8 +409,6 @@ function installSteps(o, plan, cmd, asking, env, io, run, access, session = null
   const failed = [];
   /** @type {string[]} */
   const steps = [];
-  /** @type {string[]} */
-  let owner = [];
   let pending = false;
   if (plan.admin === 'absent' || plan.admin === 'differs') {
     if ((access || adminAccess)(asking, env, io)) {
@@ -420,7 +427,6 @@ function installSteps(o, plan, cmd, asking, env, io, run, access, session = null
     const [code, lines] = run(NODE, installArgs(['--hooks=' + hooksMode(env), ...(method ? ['--method'] : []), ...projectArgs], env), env);
     show(lines, verbose, io);
     if (code !== 0) failed.push('Your settings (exit ' + code + '; `' + cmd + ' install --verbose` shows why)');
-    owner = ownerSteps(lines);
     if (session) {
       const w = writeSession(session.file, session.record, env);
       io.out(w.line + '\n');
@@ -450,7 +456,7 @@ function installSteps(o, plan, cmd, asking, env, io, run, access, session = null
   } else {
     io.out(styled('32;1', 'Installation successful!', env, io) + '\n');
   }
-  steps.push(FRESH.replace('Claude Code, Codex and Kiro', harnessWords(env)), ...owner, 'Run `' + cmd + ' status` to see what is installed.');
+  steps.push(...retiredStep(env, noAdmin, cmd), FRESH, 'Run `' + cmd + ' status` to see what is installed.');
   if (!o.adminOnly) steps.push('Start a session on the host or in a container with `node ' + launcherPath(env) + '` (--help).');
   nextSteps(steps, env, io);
   if (failed.length) return 1;

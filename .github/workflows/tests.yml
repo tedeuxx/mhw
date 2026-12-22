@@ -421,7 +421,7 @@ jobs:
   # Issue #452, ADR-0015 2026-11-08 amendment (~~proposed~~ accepted 2026-11-18, #506): the PROD
   # install canary. mhw's PROD is the owner's own install, so this installs the npm package packed
   # from the exact PR head the way GitHub serves a tag (git archive, then npm pack), fresh and as an upgrade from the latest published tag,
-  # then checks it: the deny floor in the Claude Code, Codex and Kiro carriers (and the admin layer, in
+  # then checks it: the deny floor in the Claude Code carrier (and the admin layer, in
   # a throwaway root) equals deny-floor.conf; the installed prompt hook blocks a synthetic credential and
   # passes a clean prompt with the paste-wrapper marker unset; mhw status and check; uninstall restores.
   # Linux: a clean container whose image is pinned by digest (the convention of
@@ -544,9 +544,8 @@ jobs:
           (cd "$t/src" && npm pack --pack-destination "$t" --cache "$t/cache") || fail 'npm pack'
           tgz=$(ls "$t"/*.tgz | head -n 1)
           home=$(cygpath -w "$t/home")
-          export HOME="$home" USERPROFILE="$home" CODEX_HOME="$home\.codex"
-          unset XDG_DATA_HOME MHW_NODE
-          mkdir -p "$t/home/.codex" "$t/home/.kiro"
+          export HOME="$home" USERPROFILE="$home"
+          unset XDG_DATA_HOME MHW_NODE CODEX_HOME
           cd "$RUNNER_TEMP"
           npm install -g --offline --foreground-scripts --prefix "$(cygpath -w "$t/prefix")" --cache "$t/cache" "$tgz" || fail 'npm install -g'
           pkg="$t/prefix/node_modules/mhw"
@@ -562,40 +561,41 @@ jobs:
           inst=$("$mhw" install --yes --method --overlay=none 2>&1); rc=$?
           printf '%s\n' "$inst"
           [ "$rc" = 0 ] || fail "mhw install exited $rc"
-          # The declared hook gap is shown without --verbose, and no step sends the owner to trust a Codex hook
-          # that was not written (lens B1 on PR #650).
+          # The declared hook gap is shown without --verbose, and no step sends the owner to a
+          # hook approval (lens B1 on PR #650).
           printf '%s\n' "$inst" | grep -q "^    NOTE    the fixed-pattern check's hooks are not registered on Windows outside WSL" || fail 'install: no NOTE line'
-          if printf '%s\n' "$inst" | grep -q -E '(in|type) /hooks'; then fail 'install: a /hooks step with no Codex hook written'; fi
+          if printf '%s\n' "$inst" | grep -q -E '(in|type) /hooks'; then fail 'install: a /hooks step'; fi
+          if [ -e "$t/home/.codex" ] || [ -e "$t/home/.kiro" ]; then fail 'install wrote for Codex or Kiro (#756)'; fi
           if printf '%s\n' "$inst" | grep -q 'administrator password'; then fail 'install: offers an admin layer Windows lacks'; fi
           ls "$t/home/.claude/skills" | grep -q . || fail 'install --method: no skill under ~/.claude/skills'
           ls "$t/home/.claude/agents" | grep -q . || fail 'install --method: no agent under ~/.claude/agents'
           head -n 1 "$t/home/.claude/CLAUDE.md" | grep -q "; commit: $sha;" || fail 'mhw install did not install the stamped brief'
           grep -q '"deny"' "$t/home/.claude/settings.json" || fail 'no deny floor in the Claude Code settings'
           if grep -q 'pattern-check.js' "$t/home/.claude/settings.json"; then fail 'a fixed-pattern hook was registered outside WSL'; fi
-          # check also reads the prerequisites; the runner has no claude or codex, two required items, so it
-          # exits 1 on those alone. Every other problem line (a target missing, drifted, stale or refused)
+          # check also reads the prerequisites; the runner has no claude, a required item, so it
+          # exits 1 on that alone. Every other problem line (a target missing, drifted, stale or refused)
           # still fails the step.
           ck=$("$mhw" check --overlay=none 2>&1); rc=$?
           printf '%s\n' "$ck"
-          bad=$(printf '%s\n' "$ck" | grep -E '^(MISSING|DRIFT|STALE|REFUSE|STAMP|UNMANAGED|FAIL) ' | grep -v -E '^MISSING (claude|codex) \[required\]: missing')
+          bad=$(printf '%s\n' "$ck" | grep -E '^(MISSING|DRIFT|STALE|REFUSE|STAMP|UNMANAGED|FAIL) ' | grep -v -E '^MISSING claude \[required\]: missing')
           [ -z "$bad" ] || fail "mhw check: $bad"
-          printf '%s\n' "$ck" | grep -q '^PREREQ  2 required item(s) missing' || fail 'mhw check: not the two missing harnesses alone'
-          [ "$rc" = 1 ] || fail "mhw check exited $rc, want 1 (the runner has no claude or codex)"
+          printf '%s\n' "$ck" | grep -q '^PREREQ  1 required item(s) missing' || fail 'mhw check: not the missing harness alone'
+          [ "$rc" = 1 ] || fail "mhw check exited $rc, want 1 (the runner has no claude)"
           st=$("$mhw" status --overlay=none); rc=$?
           printf '%s\n' "$st"
           [ "$rc" = 0 ] || fail "mhw status exited $rc"
           if printf '%s\n' "$st" | grep -q -E 'administrator password|install the admin copy'; then fail 'status: offers an admin layer Windows lacks'; fi
           printf '%s\n' "$st" | head -n 1 | grep -q '^NODE    ' || fail 'status: no NODE line first'
           printf '%s\n' "$st" | grep -q 'hooks registered: admin: none · user: none' || fail 'status: the hooks line'
-          # check found the three briefs OK; status counts them across the mixed \ and / of a Windows node (lens S1 on PR #650).
-          printf '%s\n' "$st" | grep -q 'brief: installed in 3/3 agent harnesses' || fail 'status: not brief installed in 3/3'
+          # check found the brief OK; status reads it across the mixed \ and / of a Windows node (lens S1 on PR #650).
+          printf '%s\n' "$st" | grep -q 'brief: installed (an instruction)' || fail 'status: not brief installed'
           # check --verify (mhw verify until #596) with the same overlay choice as install; on a Windows node the prompt-hook items are one line and
           # no MANUAL step sends anyone to /hooks (lens on PR #650). Its exit is reported, not asserted.
           vf=$("$mhw" check --verify --overlay=none 2>&1); rc=$?
           printf '%s\n' "$vf"
           echo "verify exited $rc (reported, not asserted: it measures the harnesses on the runner)"
           printf '%s\n' "$vf" | grep -q '^CHECK   prompt hooks .*do not apply: install registers no fixed-pattern hook on Windows outside WSL' || fail 'verify: no prompt-hooks line'
-          if printf '%s\n' "$vf" | grep -q -E '^(CHECK|MANUAL)  +prompt hook (claude|codex|kiro)|(in|type|run) /hooks'; then fail 'verify: a prompt-hook item or a /hooks step on Windows outside WSL'; fi
+          if printf '%s\n' "$vf" | grep -q -E '^(CHECK|MANUAL)  +prompt hook claude|(in|type|run) /hooks'; then fail 'verify: a prompt-hook item or a /hooks step on Windows outside WSL'; fi
           un=$("$mhw" uninstall --yes 2>&1); rc=$?
           printf '%s\n' "$un"
           [ "$rc" = 0 ] || fail "mhw uninstall exited $rc"

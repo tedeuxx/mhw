@@ -92,12 +92,11 @@ is removed since [#590](https://github.com/tedeuxx/mhw/issues/590); there is not
 
 Save a sanitized handoff before applying active customization. After installation, open a new
 session in each affected harness; restart desktop applications when needed. Do not continue work
-in a session that still has the old configuration. Codex hook trust remains an owner action in
-`/hooks`. ~~On macOS and Linux, `mhw verify`~~ `mhw check --verify` (`mhw verify` until #596) first measures what needs no person and prints the
+in a session that still has the old configuration. ~~On macOS and Linux, `mhw verify`~~ `mhw check --verify` (`mhw verify` until #596) first measures what needs no person and prints the
 manual step for each item it cannot measure (#429). Then follow the disposable fresh-session canary in
 [ADR-0022](adr/0022-restart-after-active-customization-changes.md) before claiming enforcement.
-The macOS/Linux installer registers restart hooks for Claude Code and Codex. Kiro, Windows and
-desktop routes without verified native hooks retain the same rule as instructions only.
+The rule is an instruction on every route; no hook enforces it. mhw configures Claude Code only: it writes
+nothing for Codex or Kiro and removes what an earlier release wrote (#756).
 
 ## Current limits and updates
 

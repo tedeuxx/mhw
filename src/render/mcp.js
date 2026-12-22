@@ -1462,13 +1462,18 @@ export function loadManifestDoc(ctx) {
   return /** @type {Map<string, any>} */ (m);
 }
 
-/** @param {Map<string, any>} doc @param {Ctx} ctx */
-export function writeManifest(doc, ctx) {
+/** The manifest's text. @param {Map<string, any>} doc */
+export function manifestText(doc) {
   const out = dict([['version', 1]]);
   for (const key of MANIFEST_KEYS) {
     if (truthy(get(doc, key)) || key === 'surfaces' || key === 'stamps') out.set(key, get(doc, key, dict()));
   }
-  atomicWrite(manifestPath(ctx), dumps(out, { indent: 2, sortKeys: false, ensureAscii: true }) + '\n', false, BACKUP, ctx);
+  return dumps(out, { indent: 2, sortKeys: false, ensureAscii: true }) + '\n';
+}
+
+/** @param {Map<string, any>} doc @param {Ctx} ctx */
+export function writeManifest(doc, ctx) {
+  atomicWrite(manifestPath(ctx), manifestText(doc), false, BACKUP, ctx);
 }
 
 /** A dict of str -> list[str] as a plain record. @param {unknown} d @returns {Record<string, string[]>} */
@@ -1723,8 +1728,9 @@ export function policyCodexText(oldText, want) {
 /**
  * Render, check, preview or remove the policy servers in each surface they name -> exit code.
  * @param {string} mode @param {string | null} stamp @param {Ctx} ctx @param {string} [file]
+ * @param {string[]} [skip] surfaces neither written nor checked; what the manifest records of them stays
  */
-export function renderPolicy(mode, stamp, ctx, file = POLICY_SRC) {
+export function renderPolicy(mode, stamp, ctx, file = POLICY_SRC, skip = []) {
   if (ctx.platform === 'win32') {
     ctx.out('SKIP    policy MCP servers (ADR-0038): not rendered on Windows\n');
     return 0;
@@ -1735,7 +1741,7 @@ export function renderPolicy(mode, stamp, ctx, file = POLICY_SRC) {
   const pol = dict(entries(get(mdoc, 'policy', dict())));
   const pstamps = dict(entries(get(mdoc, 'policy_stamps', dict())));
   let status = 0;
-  for (const surface of SURFACES) {
+  for (const surface of SURFACES.filter((s) => !skip.includes(s))) {
     const want = mode === 'uninstall' ? dict() : desired(doc, surface, null);
     const before = pol.get(surface) || [];
     if (!want.size && !before.length) continue;
@@ -2022,12 +2028,15 @@ async function activeMain(argv, ctx) {
   let source = null;
   /** @type {number | null} */
   let timeout = null;
+  /** @type {string[]} */
+  let skip = [];
   for (const a of argv) {
     if (a === '--active') continue;
     if (['--mode=install', '--mode=check', '--mode=dry-run', '--mode=uninstall', '--mode=connect'].includes(a)) mode = a.slice(7);
     else if (/^--timeout=[1-9]\d{0,3}$/.test(a)) timeout = Number(a.slice(10));
     else if (a.startsWith('--stamp=') && a.length > 8) stamp = a.slice(8);
     else if (a.startsWith('--source=') && a.length > 9) source = a.slice(9);
+    else if (skipArg(a)) skip = /** @type {string[]} */ (skipArg(a));
     else {
       ctx.err('usage: mhw mcp render --active --mode=install|check|dry-run|uninstall|connect [--stamp=S] '
         + '[--source=FILE] [--timeout=SECONDS, connect only]\n');
@@ -2043,9 +2052,9 @@ async function activeMain(argv, ctx) {
   try {
     if (mode === 'connect') {
       const { connect, DEFAULT_TIMEOUT } = await import('../commands/mcp-connect.js');
-      return await connect(active.loadSet(mode, source, ctx), timeout || DEFAULT_TIMEOUT, ctx);
+      return await connect(active.loadSet(mode, source, ctx), timeout || DEFAULT_TIMEOUT, ctx, skip);
     }
-    return active.activeRun(mode, stamp, source, ctx);
+    return active.activeRun(mode, stamp, source, ctx, skip);
   } catch (e) {
     if (!(e instanceof Refuse)) throw e;
     ctx.err(e.message + '\n');
@@ -2053,21 +2062,30 @@ async function activeMain(argv, ctx) {
   }
 }
 
+/** The surfaces a --skip=a,b argument names, or null when it is not one. @param {string} arg */
+function skipArg(arg) {
+  const names = arg.startsWith('--skip=') ? arg.slice(7).split(',') : [];
+  return names.length && names.every((n) => /** @type {readonly string[]} */ (SURFACES).includes(n)) ? names : null;
+}
+
 /** @param {string[]} argv @param {Ctx} ctx */
 function policyMain(argv, ctx) {
   let mode = 'install';
   let stamp = null;
+  /** @type {string[]} */
+  let skip = [];
   for (const a of argv) {
     if (a === '--policy') continue;
     if (['--mode=install', '--mode=check', '--mode=dry-run', '--mode=uninstall'].includes(a)) mode = a.slice(7);
     else if (a.startsWith('--stamp=') && a.length > 8) stamp = a.slice(8);
+    else if (skipArg(a)) skip = /** @type {string[]} */ (skipArg(a));
     else {
       ctx.err('usage: mhw mcp render --policy --mode=install|check|dry-run|uninstall [--stamp=S]\n');
       return 2;
     }
   }
   try {
-    return renderPolicy(mode, stamp, ctx);
+    return renderPolicy(mode, stamp, ctx, POLICY_SRC, skip);
   } catch (e) {
     if (!(e instanceof Refuse)) throw e;
     ctx.err(e.message + '\n');
