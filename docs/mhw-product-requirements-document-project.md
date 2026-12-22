@@ -11,8 +11,9 @@ One versioned source for how every agent harness behaves on the owner's devices.
   cloud-session interview (section 0a) and replaces the delivery route of section 3b. **Approved by the
   owner on 2026-12-19** ("yes, I approve the PRD"), in the same session; the ADR amendments it names
   (ADR-0015, ADR-0058, ADR-0070) are ratified separately.
-  **Revision 6 (proposed, 2026-12-22)** narrows the product to Claude, cloud first (section 0b). It
-  awaits the owner's approval.
+  **Revision 6 (2026-12-22)** narrows the product to Claude, cloud first (section 0b). **Approved by the
+  owner on 2026-12-22** ("I approve revision 6, open the PR and cut the Issues"), in the session that
+  held the interview; the decision records it names are ratified separately.
 - **Source:** the setup review on [#52](https://github.com/tedeuxx/mhw/issues/52),
   the owner interview on [#54](https://github.com/tedeuxx/mhw/issues/54),
   and the slices [#55](https://github.com/tedeuxx/mhw/issues/55)
@@ -163,12 +164,12 @@ flowchart LR
 None from this interview. Decision 0′ leaves the mission text in `AGENTS.md` unchanged; the product
 statement that names the loop is the owner's to approve with this revision.
 
-## 0b. Revision 6: Claude only, cloud first (proposed, 2026-12-22)
+## 0b. Revision 6: Claude only, cloud first (2026-12-22)
 
-**Status: proposed.** Written from an interview with the owner on 2026-12-21 and 2026-12-22, held in a
-Claude Code cloud session. Nothing below is built. Until he approves it, revision 5 stands. Once
-approved, this section wins over any other section of this document that contradicts it; those sections,
-listed at the end, are corrected by the slices.
+**Status: approved by the owner, 2026-12-22.** Written from an interview with him on 2026-12-21 and
+2026-12-22, held in a Claude Code cloud session. Nothing below is built yet. This section wins over any
+other section of this document that contradicts it; those sections, listed at the end, are corrected by
+the slices.
 
 **Why.** Claude is the only subscription he intends to keep paying for, and he works mostly from the
 desktop app, a tablet and a phone, in cloud sessions rather than local ones. The mission does not
