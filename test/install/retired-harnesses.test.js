@@ -473,6 +473,14 @@ test('a config.toml the cleanup refuses is left whole by every step of uninstall
   assert.equal(read(H('.codex/config.toml')), toml);
 });
 
+test('mhw mcp render --mode=uninstall leaves both harnesses\' files to install and uninstall', { skip }, () => {
+  fresh();
+  const files = [H('.codex/config.toml'), H('.kiro/settings/mcp.json')];
+  const was = files.map(read);
+  for (const kind of ['--policy', '--active']) assert.equal(mhw('mcp', 'render', kind, '--mode=uninstall').code, 0);
+  assert.deepEqual(files.map(read), was);
+});
+
 test('uninstall keeps a copy of each admin file it removes', { skip }, () => {
   fresh();
   const was = read(adminFiles.codex);
