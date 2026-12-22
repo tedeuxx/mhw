@@ -2,6 +2,8 @@
 // Claude Code drop-in, our admin directory and the Codex requirements file live, whether one is present,
 // and what the admin installer's --check said about it (`mhw install-admin`; global/install-managed.sh until #496). mhw check, install, update and uninstall use the
 // same readers since #494 and #495 (S23, S24), when workstation.py's own copy went. node: modules only.
+import fs from 'node:fs';
+import path from 'node:path';
 import { NAME, MARKER, darwin, managedRoot, pathOf, exists, readJson, readText, baseName, isDict, unreadable } from './common.js';
 import { isPyWs, loads } from '../py.js';
 import { readTextPy } from '../clean.js';
@@ -90,6 +92,41 @@ export function adminStamp(env) {
   if (typeof value !== 'string') return 'none';
   const m = /; (release: [^;]*; commit: [^;]*);/.exec(value);
   return m ? m[1] : 'none';
+}
+
+/**
+ * global/connector-acts.json of this copy: the rules for connector acts, their one source.
+ * @param {string} root the package or checkout root
+ * @returns {{ ask: string[], autoMode: Record<string, string[]> }}
+ */
+export function connectorActsSource(root) {
+  return JSON.parse(fs.readFileSync(path.join(root, 'global', 'connector-acts.json'), 'utf8'));
+}
+
+/**
+ * The CONNECTOR ACTS line of mhw check: how many of the source's rules the installed Claude Code drop-in
+ * carries. A report, never a status change: the admin --check fails on a drop-in that drifted, and no user-layer
+ * copy exists, so without the admin layer nothing covers them.
+ * @param {string} root the package or checkout root @param {Env} env @param {string} next the way to install it
+ */
+export function connectorActsLine(root, env, next) {
+  const head = 'CONNECTOR ACTS  Claude Code: ';
+  const state = adminState(env);
+  if (state === 'absent') return head + 'admin layer NOT INSTALLED, and no user layer carries them; ' + next;
+  if (state === 'unreadable') return head + 'admin layer not read; ' + next;
+  const src = connectorActsSource(root);
+  const doc = /** @type {any} */ (readJson(adminDropin(env))[0]);
+  /** @param {unknown} have @param {string[]} want */
+  const carried = (have, want) => want.filter((r) => Array.isArray(have) && have.includes(r)).length;
+  const n = [carried(doc.permissions?.ask, src.ask), 0];
+  const want = [src.ask.length, 0];
+  for (const [list, rules] of Object.entries(src.autoMode)) {
+    const prose = rules.filter((r) => r !== '$defaults');
+    n[1] += carried(doc.autoMode?.[list], prose);
+    want[1] += prose.length;
+  }
+  return head + 'admin layer ' + n[0] + '/' + want[0] + ' ask rules, ' + n[1] + '/' + want[1] + ' prose rules'
+    + (n[0] === want[0] && n[1] === want[1] ? '' : '; ' + next);
 }
 
 // Files an earlier release's admin layer installed for controls this release removed, by the name of the

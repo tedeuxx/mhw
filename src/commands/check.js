@@ -16,14 +16,15 @@
 // Read-only. It runs `mhw install-user --check` on this node (global/install.sh until #503; its lines go
 // straight to this process's stdout and stderr) and, when an admin layer of ours is on disk,
 // `mhw install-admin --check` on this node (global/install-managed.sh until #496), and names
-// what differs there. The validated --overlay reaches the installers and the prerequisites through
+// what differs there. The CONNECTOR ACTS line then says how many of global/connector-acts.json's rules the
+// admin layer carries (ADR-0073). The validated --overlay reaches the installers and the prerequisites through
 // WORKSTATION_OVERLAY, never their argv. The exit code is the largest of the sections'. One route on
 // every OS since #606 (ADR-0055): Windows runs it under WSL or Git Bash (`mhw install-windows --check` until
 // then). node: modules only.
 import fs from 'node:fs';
 import path from 'node:path';
 import { managedRoot, homeOf, resolvePath, runLines } from '../lib/readers/common.js';
-import { adminInstalled, adminPresent, adminReport } from '../lib/readers/admin.js';
+import { adminInstalled, adminPresent, adminReport, connectorActsLine } from '../lib/readers/admin.js';
 import { runAbsolute } from '../lib/run.js';
 import { ROOT, words, npmNotes, stampIn, briefPaths, validOverlay, OVERLAY_ENV } from './status.js';
 import * as prerequisites from '../lib/prerequisites.js';
@@ -108,6 +109,7 @@ export function check(o, env, cwd, out) {
       for (const l of [...alines, ...adminReport(alines, acode, 'ADMIN   ', { source: W.source, next: W.adminNext })]) out(l);
       code = Math.max(code, acode);
     }
+    out(connectorActsLine(ROOT, env, words().adminNext));
     if (words().npm) {
       /** @type {Record<string, string>} */
       const stamps = {};

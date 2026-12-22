@@ -26,6 +26,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readGolden, writeGolden, goldenPath, UPDATE } from '../helpers/golden.js';
 import { patternPath, stripFile, stripOutput } from '../helpers/s588.js';
+import { parse as jqParse, stringify as jqStringify } from '../../src/lib/jq-json.js';
 import { baseRevision, assertTranscriptInventory } from '../helpers/install-golden.js';
 import { extractRevision, normalise } from '../helpers/parity.js';
 import { which } from '../helpers/home.js';
@@ -58,7 +59,25 @@ function assemble(source, dest, shell) {
   // also places the session launcher and the container definition; the definition is not in the frozen inputs,
   // so it is the checkout's own. Nothing of it reaches the admin targets this golden compares.
   if (fs.existsSync(path.join(source, 'global', 'container'))) fs.cpSync(path.join(source, 'global', 'container'), path.join(dest, 'global', 'container'), { recursive: true });
+  // #755: the connector acts are not in the frozen inputs either, so they are the checkout's own; adminTree
+  // takes them out of the drop-in again.
+  const acts = path.join(source, 'global', 'connector-acts.json');
+  if (fs.existsSync(acts)) fs.copyFileSync(acts, path.join(dest, 'global', 'connector-acts.json'));
   if (shell) fs.copyFileSync(path.join(source, 'global', 'install-managed.sh'), path.join(dest, 'global', 'install-managed.sh'));
+}
+
+/**
+ * #755: the Claude Code drop-in without the connector acts (permissions.ask and autoMode), which these goldens
+ * predate; expected-differences.json declares it and test/install/connector-acts.test.js holds them. Every
+ * other byte is still compared, through the recorded hash.
+ * @param {string} label @param {string} text
+ */
+function stripConnectorActs(label, text) {
+  if (!label.startsWith('<CLAUDE_DIR>/') || !text.includes('"autoMode"')) return text;
+  const doc = /** @type {Map<string, any>} */ (jqParse(text));
+  doc.delete('autoMode');
+  doc.get('permissions').delete('ask');
+  return jqStringify(/** @type {any} */ (doc)) + '\n';
 }
 
 /**
@@ -83,7 +102,7 @@ function adminTree(t, treeDir, norm) {
         out.push({ path: r, kind: 'dir', mode, data: '' });
         walk(p, r);
       } else {
-        const text = stripFile(r, fs.readFileSync(p, 'utf8'));
+        const text = stripConnectorActs(r, stripFile(r, fs.readFileSync(p, 'utf8')));
         const m = /^<BASE>\/bin\/hook\/(src\/.+\.js)$/.exec(r);
         const nl = text.indexOf('\n');
         if (m && nl > 0 && text.slice(nl + 1) === fs.readFileSync(path.join(treeDir, m[1]), 'utf8')) {

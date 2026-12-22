@@ -213,7 +213,7 @@ describe('the runtime summary', () => {
       'MISSING /h/.claude/skills/shell/SKILL.md', 'DRIFT   /h/somewhere/else.txt'];
     const admin = ['DRIFT   /Library/Application Support/ClaudeCode/managed-settings.d/50-x.json (stamp)'];
     assert.ok(row(st.renderSummary(facts({ user_lines: user, admin_lines: admin, admin_code: 1 }), ENV), 'protections')
-      .includes('drift: 7 target(s) in paste wrapper, deny floor, removed controls, hooks, method, other, admin deny floor — next: ' + W.cmd + ' install'));
+      .includes('drift: 7 target(s) in paste wrapper, deny floor, removed controls, hooks, method, other, admin deny floor or connector acts — next: ' + W.cmd + ' install'));
     assert.equal(st.driftText([], ['NOTE    could not read'], 3, ENV), 'drift: 1 target(s) in admin layer — next: ' + W.cmd + ' install');
     assert.equal(st.driftText([], [], 0, ENV), '');
   });

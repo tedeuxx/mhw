@@ -52,11 +52,19 @@ password once)`; `check` exits non-zero ([#52](https://github.com/tedeuxx/mhw/is
    commands in a fresh chat. Neither has been seen yet: until it is, the Kiro admin copy is *installed*,
    not *enforced*. The Kiro CLI 2.x engine (the default) does not read this file.
 
-Record the result on Issue #59. Until steps 3 and 5 are seen, the admin floor is *installed*, not
+7. **Connector acts, Claude Code** ([ADR-0073](../adr/0073-connector-acts-are-ruled-by-effect.md),
+   proposed): `./mhw check` shows `CONNECTOR ACTS  Claude Code: admin layer n/n ask rules, n/n prose rules`.
+   Then start a fresh interactive session in auto mode (`claude --permission-mode auto`) with the Gmail
+   connector. In the other prompting modes, `acceptEdits` included, every connector call asks, so the check
+   would prove nothing. Ask for a Gmail search. Expected: it runs with no prompt. Ask next for an e-mail to
+   your own address. Expected: a permission prompt; refuse it, and nothing is sent. Not seen
+   yet with a real connector. Record this step on [#755](https://github.com/tedeuxx/mhw/issues/755).
+
+Record the other results on Issue #59. Until steps 3 and 5 are seen, the admin floor is *installed*, not
 *enforced*.
 
 ## Undo
 
-`./mhw uninstall` removes the admin documents (hooks and floor together) after RETURN and your
+`./mhw uninstall` removes the admin documents (hooks, floor and connector acts together) after RETURN and your
 password, then the user layer. The user-level floor stays in place throughout: it is retired only after
 this canary passes, as a separate step.

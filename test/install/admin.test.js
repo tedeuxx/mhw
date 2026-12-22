@@ -106,7 +106,7 @@ test('mhw status flags an owner-writable node in the installed admin hook', { sk
 
 test('the Claude Code drop-in registers the fixed-pattern check from the admin bin, and no other hook; no HITL guard, no mhw hook prompt', { skip: SKIP }, () => {
   const d = JSON.parse(fs.readFileSync(t.claude, 'utf8'));
-  assert.deepEqual(Object.keys(d).sort(), ['hooks', 'permissions', NAME].sort());
+  assert.deepEqual(Object.keys(d).sort(), ['hooks', 'permissions', 'autoMode', NAME].sort()); // autoMode: test/install/connector-acts.test.js
   // #588: the fixed-pattern check before the prompt, and before the Bash tool.
   assert.deepEqual(Object.keys(d.hooks), ['UserPromptSubmit', 'PreToolUse']);
   for (const ev of ['UserPromptSubmit', 'PreToolUse']) {
