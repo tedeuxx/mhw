@@ -1,7 +1,7 @@
 // Throwaway homes for the working-method renderer's suites (#489, S18 of #470): test/render/method.test.js
 // and test/render/method-commands.test.js, the node:test forms of the deleted method_render_test.py and
 // method_commands_test.py. The renderer runs in this process (src/render/method.js run()) with an
-// environment naming only the home, so no real HOME, CODEX_HOME or XDG_DATA_HOME is read or written.
+// environment naming only the home, so no real HOME or XDG_DATA_HOME is read or written.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -101,9 +101,8 @@ export function fieldsOf(file) {
   return splitFrontMatter(read(file), path.basename(file)).fields;
 }
 
-/** The managed-by line of a rendered file (Kiro JSON: its prompt's first line). @param {string} file */
+/** The managed-by line of a rendered file. @param {string} file */
 export function markerLine(file) {
-  if (file.endsWith('.json')) return String(JSON.parse(read(file)).prompt).split('\n', 1)[0];
   return read(file).split('\n').slice(0, 5).find((l) => l.includes(MARKER)) || '';
 }
 

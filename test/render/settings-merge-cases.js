@@ -34,8 +34,6 @@ const settings = (text) => ({ write: S, text });
 const PASTE = '/usr/bin/python3 /old/' + NAME + '/clipboard_guard.py prompt-hook';
 const GUARD = '/old/path/' + NAME + '/hitl-escalation-guard.sh';
 const RESTART = '/usr/bin/python3 /old/' + NAME + '/restart_guard.py';
-/** The codex rules file of ours, as process codexrules leaves it: the marker is all the report reads. */
-const CODEX_RULES = { write: 'H/.codex/rules/workstation-deny-floor.rules', text: '# ' + MARKER + '; source: global/deny-floor.conf; ' + STAMP + '; do not edit\n' };
 
 // install.test.sh case 6: an owner's file, escaped slashes, a floor rule already present, a foreign rule.
 const OWNER = '{\n    "model" : "some-model",\n    "enabledPlugins" : { "a@b" : true },\n'
@@ -123,14 +121,11 @@ export const SCENARIOS = [
   { name: 'settings-a-dangling-link', setup: [{ symlink: S, to: '../nowhere.json' }], runs: [check, install] },
   { name: 'stale-backup-kept-note', setup: [{ write: S + '.pmhwc-backup', text: 'old\n' }], runs: [install] },
   // The floor report: user layer only, admin complete, admin incomplete, none, and the admin file unreadable.
-  { name: 'report-user-only', setup: [CODEX_RULES], runs: [install, report] },
-  { name: 'report-admin-complete', admin: 'full', setup: [CODEX_RULES], runs: [install, report] },
+  { name: 'report-user-only', runs: [install, report] },
+  { name: 'report-admin-complete', admin: 'full', runs: [install, report] },
   { name: 'report-admin-complete-no-user', admin: 'full', runs: [report] },
-  { name: 'report-admin-incomplete', admin: 'claude-missing', setup: [CODEX_RULES], runs: [install, report] },
-  { name: 'report-admin-codex-only', admin: 'codex', setup: [CODEX_RULES], runs: [install, report] },
-  { name: 'report-admin-not-json', admin: 'claude-bad', setup: [CODEX_RULES], runs: [install, report] },
-  { name: 'report-codex-unmanaged', admin: 'codex-unmanaged', setup: [{ write: 'H/.codex/rules/workstation-deny-floor.rules', text: 'prefix_rule(pattern=["x"])\n' }],
-    runs: [install, report] },
+  { name: 'report-admin-incomplete', admin: 'claude-missing', runs: [install, report] },
+  { name: 'report-admin-not-json', admin: 'claude-bad', runs: [install, report] },
   { name: 'report-none', runs: [report] },
   { name: 'report-odd-deny', setup: [settings('{"permissions": {"deny": ["Bash(sudo:*)", "Bash(sudo:*)", ["Bash(sudo:*)"], [], 5, {"a": 1}]}}\n')], runs: [report] },
   // Declared (expected-differences.json): what the shell acted on or emptied and the Node step refuses.

@@ -261,7 +261,7 @@ jobs:
                  change it there, not here. The weekly tadeumendonca-skills sprint adapts and releases it.
                  ## What changes in the plugin
                  One bullet per plugin carrier the demand touches: agents (agents/), skills (skills/),
-                 commands (commands/), manifests (.claude-plugin/), powers (powers/, the Kiro export) and
+                 commands (commands/), manifests (.claude-plugin/), powers (powers/) and
                  hooks (hooks/). Say what changes in each. Omit carriers it does not touch.
                  ## Acceptance criteria
                  A checklist (- [ ]) of observable outcomes stated or directly implied by the mhw Issue.

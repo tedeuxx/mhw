@@ -194,11 +194,11 @@ untrusted workspace opens no session; see the amendment "the Kiro canary results
 | engines and surfaces | the V3 engine reads it | the 2.x engine (`--v2`) and Kiro IDE: hypothesis, they do not (scenario H) |
 
 **The measurement** is the owner's canary, after the install, in a fresh session, trusted and untrusted
-workspace: [docs/runbooks/kiro-v3-prompt-hook-canary.md](../runbooks/kiro-v3-prompt-hook-canary.md).
+workspace: [docs/runbooks/kiro-v3-prompt-hook-canary.md](https://github.com/tedeuxx/mhw/blob/14a04b8b4dd5b877cade61fb107e01999bcdf407/docs/runbooks/kiro-v3-prompt-hook-canary.md).
 
 ## Amendment 2026-11-08: the Kiro canary results (Issues #455 and #462)
 
-The owner ran [the canary runbook](../runbooks/kiro-v3-prompt-hook-canary.md) after installing v10.1.0
+The owner ran [the canary runbook](https://github.com/tedeuxx/mhw/blob/14a04b8b4dd5b877cade61fb107e01999bcdf407/docs/runbooks/kiro-v3-prompt-hook-canary.md) after installing v10.1.0
 (RC #461), on `kiro-cli` 3.1.0 with kas 2.35.2, synthetic payload only (#455). An agent then probed the
 installed hook command directly (#462). Each result at its evidence level:
 

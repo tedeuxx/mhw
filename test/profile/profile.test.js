@@ -95,7 +95,7 @@ test('missing fields, booleans, integers and bounds are each refused', () => {
     (d) => { d.desktop = { notifications: 'all' }; },
     (d) => { d.desktop = {}; },
     (d) => { d.surfaces = []; },
-    (d) => { d.surfaces = ['codex', 'codex']; },
+    (d) => { d.surfaces = ['claude-code', 'claude-code']; },
     (d) => { d.surfaces = [{}]; },
   ];
   for (const m of mutations) {
@@ -105,6 +105,18 @@ test('missing fields, booleans, integers and bounds are each refused', () => {
   }
 });
 
+test('a profile naming a retired agent harness still loads, without it; one naming no other is refused', () => {
+  const dir = workdir();
+  const planned = (/** @type {string[]} */ surfaces) => {
+    fs.writeFileSync(path.join(dir, 'profile.json'), JSON.stringify({ ...doc(), surfaces }));
+    return cli(dir, ['plan', '--source', 'profile.json']);
+  };
+  const r = planned(['codex', 'claude-code', 'kiro-cli']);
+  assert.equal(r.code, 0, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout).surfaces.map((/** @type {any} */ s) => s.surface), ['claude-code']);
+  assert.equal(planned(['codex']).code, 2);
+});
+
 test('plan is read-only and claims no installation', () => {
   const dir = workdir();
   const before = fs.readdirSync(dir);
@@ -112,7 +124,7 @@ test('plan is read-only and claims no installation', () => {
   assert.equal(r.code, 0, r.stderr);
   const report = JSON.parse(r.stdout);
   assert.deepEqual(fs.readdirSync(dir), before);
-  assert.equal(report.surfaces.length, 4);
+  assert.equal(report.surfaces.length, 2);
   assert.ok(report.surfaces.every((/** @type {any} */ s) => s.runtime_verification === 'not-performed'));
   assert.equal(report.limits.financial_authorization, 'not-granted');
   assert.ok(report.limits.native_model_and_effort.includes('not-written'));

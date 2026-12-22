@@ -1,8 +1,9 @@
 // The S18 golden cases (#489, S18 of #470): what the deleted global/method/method_render.py did, on a small
-// synthetic method source and throwaway homes, so the Node renderer is held to it after the deletion.
+// synthetic method source and throwaway homes, so the Node renderer is held to it after the
+// deletion (Claude Code only since #756).
 // The fixture exercises every source form the renderer reads: quoted and plain scalars, lists, an
 // argument hint, a purpose, tools as a list and as a comma list, an MCP grant narrowed by exclusions, a
-// skill preload, {{agent-harness}} in a command body, {{method-scripts}} naming a document (and one
+// skill preload, {{method-scripts}} naming a document (and one
 // document no body names), non-ASCII text, and two names whose sort differs by path part and by string
 // (zeta, zeta-two). Every value is synthetic.
 //
@@ -42,7 +43,7 @@ export const FIXTURE = {
     '---',
     '',
     '',
-    'This copy is for {{agent-harness}}. Read $ARGUMENTS.',
+    'Read $ARGUMENTS.',
     '',
     '## What this command never does',
     '',
@@ -92,21 +93,13 @@ export const FIXTURE = {
 
 /** A stamped file an earlier version rendered, in its own format. */
 const md = (/** @type {string} */ src) => '---\n# ' + MARK + '; source: ' + src + '; ' + OTHER + '; do not edit, re-run the installer\nname: "old"\n---\nold body\n';
-const yaml = (/** @type {string} */ src) => '# ' + MARK + '; source: ' + src + '; ' + OTHER + '; do not edit, re-run the installer\npolicy:\n  allow_implicit_invocation: false\n';
-const json = (/** @type {string} */ src) => JSON.stringify({ name: 'old', prompt: '<!-- ' + MARK + '; source: ' + src + '; ' + OTHER + '; do not edit -->\n\nold' }, null, 2) + '\n';
 const script = (/** @type {string} */ src) => '#!/usr/bin/env python3\n# ' + MARK + '; source: ' + src + '; ' + OTHER + '; do not edit, re-run the installer\nprint("old")\n';
 
-/** Every file an earlier method left in the three agent harnesses' carriers and the scripts directory. */
+/** Every file an earlier method left in Claude Code's carriers and the scripts directory. */
 const STALE = [
   { write: '{HOME}/.claude/agents/retired-persona.md', text: md('method/agents/retired-persona.md') },
   { write: '{HOME}/.claude/commands/old-command.md', text: md('method/commands/old-command.md') },
   { write: '{HOME}/.claude/skills/old-skill/SKILL.md', text: md('method/skills/old-skill/SKILL.md') },
-  { write: '{HOME}/.agents/skills/old-skill/SKILL.md', text: md('method/skills/old-skill/SKILL.md') },
-  { write: '{HOME}/.agents/skills/old-command/SKILL.md', text: md('method/commands/old-command.md') },
-  { write: '{HOME}/.agents/skills/old-command/agents/openai.yaml', text: yaml('method/commands/old-command.md') },
-  { write: '{HOME}/.codex/agents/retired-persona.toml', text: '# ' + MARK + '; source: method/agents/retired-persona.md; ' + OTHER + '; do not edit, re-run the installer\nname = "retired_persona"\n' },
-  { write: '{HOME}/.kiro/agents/retired-persona.json', text: json('method/agents/retired-persona.md') },
-  { write: '{HOME}/.kiro/skills/old-skill/SKILL.md', text: md('method/skills/old-skill/SKILL.md') },
   // The scripts an earlier version installed (#170): one per kind it shipped, plus a document no rite names.
   { write: '{HOME}/' + DATA + '/milestone-read.py', text: script('method/scripts/milestone-read.py') },
   { write: '{HOME}/' + DATA + '/funnel-review.sh', text: '#!/bin/sh\n# ' + MARK + '; source: method/scripts/funnel-review.sh; ' + OTHER + '; do not edit, re-run the installer\necho old\n' },
@@ -117,8 +110,6 @@ const STALE = [
 const NOT_OURS = [
   { write: '{HOME}/.claude/commands/breaking-glass.md', text: '<!-- ' + MARK + '; source: global/x; ' + STAMP + ' -->\n' },
   { write: '{HOME}/.claude/skills/owner-skill/SKILL.md', text: '---\nname: owner-skill\n---\n' },
-  { write: '{HOME}/.kiro/agents/owner.json', text: '{"prompt": "mine"}\n' },
-  { write: '{HOME}/.kiro/agents/list.json', text: '[1, 2]\n' },
   { write: '{HOME}/' + DATA + '/owner-notes.txt', text: 'mine\n' },
 ];
 
@@ -128,9 +119,6 @@ const ALIAS_FILES = Object.entries(ALIASES).flatMap(([alias, target]) => {
   const text = '---\n# ' + MARK + '; source: ' + src + '; ' + OTHER + '; do not edit, re-run the installer\nname: "' + alias + '"\ndescription: "Deprecated name of ' + target + '."\n---\nold body\n';
   return [
     { write: '{HOME}/.claude/commands/' + alias + '.md', text },
-    { write: '{HOME}/.agents/skills/' + alias + '/SKILL.md', text },
-    { write: '{HOME}/.agents/skills/' + alias + '/agents/openai.yaml', text: yaml(src) },
-    { write: '{HOME}/.kiro/skills/' + alias + '/SKILL.md', text },
   ];
 });
 
@@ -143,8 +131,6 @@ const INVALID = [
   ['unknown-field-skill', [{ edit: '{SRC}/skills/zeta/SKILL.md', from: '\n---\nZeta', to: '\ncolour: blue\nzz-top: x\n---\nZeta' }]],
   ['unknown-field-agent', [{ edit: '{SRC}/agents/builder.md', from: 'purpose: build\n', to: 'purpose: build\ncolour: blue\n' }]],
   ['agent-without-tools', [{ edit: '{SRC}/agents/builder.md', from: 'tools: Read, Grep, Glob, Write, Edit, Bash\n', to: '' }]],
-  ['harness-token-in-a-skill', [{ edit: '{SRC}/skills/zeta/SKILL.md', from: 'Zeta body.', to: 'Zeta {{agent-harness}} body.' }]],
-  ['harness-token-in-an-agent', [{ edit: '{SRC}/agents/looker.md', from: 'Looker body.', to: 'Looker {{agent-harness}}.' }]],
   ['script-token-naming-nothing', [{ edit: '{SRC}/commands/listy.md', from: 'Listy body', to: 'Run `python3 {{method-scripts}}/nope.py`. Listy body' }]],
   ['script-token-naming-an-unnamed-depth', [{ edit: '{SRC}/skills/zeta/SKILL.md', from: 'Zeta body.', to: 'See {{method-scripts}}/a/b/c.md.' }]],
   ['document-not-markdown', [{ write: '{SRC}/scripts/alpha-contract/data.json', text: '{}\n' }, { edit: '{SRC}/skills/zeta/SKILL.md', from: 'Zeta body.', to: 'See {{method-scripts}}/alpha-contract/data.json.' }]],
@@ -158,7 +144,6 @@ const INVALID = [
   ['skill-name-mismatch', [{ edit: '{SRC}/skills/zeta/SKILL.md', from: 'name: zeta\n', to: 'name: zed\n' }]],
   ['command-name-mismatch', [{ edit: '{SRC}/commands/listy.md', from: 'name: listy\n', to: 'name: Listy\n' }]],
   ['agent-name-mismatch', [{ edit: '{SRC}/agents/looker.md', from: 'name: looker\n', to: 'name: "looker2"\n' }]],
-  ['tool-without-kiro-mapping', [{ edit: '{SRC}/agents/builder.md', from: 'Edit, Bash', to: 'Edit, Bash, NotebookEdit' }]],
   ['invalid-tool-name', [{ edit: '{SRC}/agents/builder.md', from: 'Edit, Bash', to: "Edit, Bash, it's" }]],
   ['disallowed-of-an-ungranted-server', [{ edit: '{SRC}/agents/browser.md', from: 'mcp__chrome-devtools__fill', to: 'mcp__other__fill' }]],
   ['disallowed-not-an-mcp-tool', [{ edit: '{SRC}/agents/browser.md', from: 'mcp__chrome-devtools__fill', to: 'Bash' }]],
@@ -169,7 +154,7 @@ const INVALID = [
   ['blank-description', [{ edit: '{SRC}/commands/listy.md', from: 'description: A command whose hint and purpose are lists.', to: 'description: "   "' }]],
   ['multi-line-description', [{ edit: '{SRC}/skills/zeta/SKILL.md', from: 'description: Zeta: an unquoted description with a colon.', to: 'description: "two\\nlines"' }]],
   ['description-over-the-limit', [{ edit: '{SRC}/skills/zeta/SKILL.md', from: 'description: Zeta: an unquoted description with a colon.', to: 'description: ' + 'é'.repeat(1025) }]],
-  ['command-description-over-the-limit', [{ edit: '{SRC}/commands/listy.md', from: 'description: A command whose hint and purpose are lists.', to: 'description: ' + 'x'.repeat(980) }]],
+  ['command-description-over-the-limit', [{ edit: '{SRC}/commands/listy.md', from: 'description: A command whose hint and purpose are lists.', to: 'description: ' + 'x'.repeat(1025) }]],
   ['no-commands', [{ rm: '{SRC}/commands/run-it.md' }, { rm: '{SRC}/commands/listy.md' }]],
   ['byte-order-mark', [{ bytes: '{SRC}/skills/zeta/SKILL.md', hex: 'efbbbf2d2d2d0a6e616d653a207a6574610a6465736372697074696f6e3a20640a2d2d2d0a780a' }]],
 ];
@@ -194,16 +179,15 @@ export const CASES = [
     steps: [
       { run: 'install' },
       { edit: '{HOME}/.claude/agents/builder.md', from: STAMP, to: OTHER },
-      { edit: '{HOME}/.kiro/agents/builder.json', from: '"read"', to: '"web"' },
-      { edit: '{HOME}/.kiro/agents/browser.json', from: STAMP, to: OTHER },
-      { edit: '{HOME}/.codex/agents/looker.toml', from: 'Looker body.', to: 'Looker edited.' },
-      { rm: '{HOME}/.agents/skills/zeta/SKILL.md' },
+      { edit: '{HOME}/.claude/agents/browser.md', from: STAMP, to: OTHER },
+      { edit: '{HOME}/.claude/agents/looker.md', from: 'Looker body.', to: 'Looker edited.' },
+      { rm: '{HOME}/.claude/skills/zeta/SKILL.md' },
       { rm: '{HOME}/' + DATA + '/alpha-contract/README.md' },
       { run: 'check' }, { run: 'dry-run' }, { run: 'install' }, { run: 'check' },
     ],
   },
   {
-    name: 'stale-across-three-harnesses-and-old-scripts',
+    name: 'stale-carriers-and-old-scripts',
     steps: [
       { run: 'install' }, ...STALE, ...NOT_OURS,
       { run: 'check' }, { run: 'dry-run' }, { run: 'install' }, { run: 'check' },
@@ -216,7 +200,6 @@ export const CASES = [
       { run: 'install' },
       { write: '{HOME}/.claude/agents/.hidden.md', text: md('method/agents/hidden.md') },
       { write: '{HOME}/.claude/skills/.hidden/SKILL.md', text: md('method/skills/hidden/SKILL.md') },
-      { write: '{HOME}/.kiro/agents/.json', text: json('method/agents/x.md') },
       { write: '{HOME}/.claude/commands/.md', text: md('method/commands/x.md') },
       { write: '{HOME}/' + DATA + '/.old.py', text: script('method/scripts/.old.py') },
       { run: 'check' }, { run: 'install' },
@@ -224,7 +207,7 @@ export const CASES = [
   },
   {
     name: 'stale-without-a-method-install-and-without-opt-in',
-    steps: [...STALE.slice(9), { run: 'check', optIn: false }, { run: 'install', optIn: false }, { run: 'check', optIn: false }],
+    steps: [...STALE.slice(3), { run: 'check', optIn: false }, { run: 'install', optIn: false }, { run: 'check', optIn: false }],
   },
   {
     name: 'retired-aliases-are-removed-and-an-unstamped-copy-kept',
@@ -246,7 +229,7 @@ export const CASES = [
     name: 'unmanaged-files-are-refused-and-kept',
     steps: [
       { write: '{HOME}/.claude/agents/builder.md', text: "owner's own agent\n" },
-      { mkdir: '{HOME}/.kiro/agents/looker.json' },
+      { mkdir: '{HOME}/.claude/agents/looker.md' },
       { bytes: '{HOME}/.claude/commands/run-it.md', hex: 'ff fe 00 0a'.replaceAll(' ', '') },
       { run: 'install' }, { run: 'check' }, { run: 'dry-run' },
     ],
@@ -255,8 +238,8 @@ export const CASES = [
     name: 'a-symbolic-link-at-a-target-is-refused',
     posix: true,
     steps: [
-      { write: '{BASE}/elsewhere.toml', text: '# ' + MARK + '; source: method/agents/builder.md; ' + STAMP + '\n' },
-      { symlink: '{HOME}/.codex/agents/builder.toml', target: '{BASE}/elsewhere.toml' },
+      { write: '{BASE}/elsewhere.md', text: '# ' + MARK + '; source: method/agents/builder.md; ' + STAMP + '\n' },
+      { symlink: '{HOME}/.claude/agents/builder.md', target: '{BASE}/elsewhere.md' },
       { symlink: '{HOME}/.claude/agents/looker.md', target: '{BASE}/nowhere.md' },
       { run: 'install' }, { run: 'check' },
     ],
@@ -317,19 +300,19 @@ export const CASES = [
     ],
   },
   {
-    name: 'the-home-argument-codex-home-and-xdg-data-home',
+    name: 'the-home-argument-and-xdg-data-home',
     steps: [
       { run: 'install', home: '{BASE}/other' },
-      { run: 'install', env: { CODEX_HOME: '{BASE}/codex-elsewhere', XDG_DATA_HOME: '{BASE}/xdg' } },
-      { run: 'install', home: '{BASE}/third', env: { CODEX_HOME: '{BASE}/codex-third', XDG_DATA_HOME: '{BASE}/xdg' } },
-      { run: 'check', env: { CODEX_HOME: '{BASE}/codex-elsewhere', XDG_DATA_HOME: '{BASE}/xdg' } },
-      { run: 'uninstall', args: ['--mode=uninstall'], env: { CODEX_HOME: '{BASE}/codex-elsewhere', XDG_DATA_HOME: '{BASE}/xdg' } },
+      { run: 'install', env: { XDG_DATA_HOME: '{BASE}/xdg' } },
+      { run: 'install', home: '{BASE}/third', env: { XDG_DATA_HOME: '{BASE}/xdg' } },
+      { run: 'check', env: { XDG_DATA_HOME: '{BASE}/xdg' } },
+      { run: 'uninstall', args: ['--mode=uninstall'], env: { XDG_DATA_HOME: '{BASE}/xdg' } },
       { run: 'install', env: { HOME: '' }, home: '{BASE}/fourth' },
       { run: 'install', env: { MHW_CMD: 'mhw' }, optIn: false, home: '{BASE}/fifth' },
     ],
   },
   {
-    name: 'a-home-path-with-characters-a-uri-encodes',
+    name: 'a-home-path-with-spaces-quotes-and-non-ascii',
     // On Windows the normaliser stops at the quote and spaces of this home, so its separators stay \.
     posix: true,
     steps: [
@@ -347,9 +330,6 @@ export const CASES = [
     steps: [
       { run: 'install' },
       { bytes: '{HOME}/.claude/agents/binary.md', hex: 'ff00ff0a' },
-      { bytes: '{HOME}/.kiro/agents/binary.json', hex: '7b22ff227d0a' },
-      { write: '{HOME}/.kiro/agents/nan.json', text: '{"prompt": "<!-- ' + MARK + '; source: method/agents/nan.md; ' + OTHER + ' -->", "n": NaN}\n' },
-      { write: '{HOME}/.kiro/agents/prompt-not-text.json', text: '{"prompt": ["<!-- ' + MARK + '; source: method/x -->"]}\n' },
       { write: '{HOME}/.claude/agents/deep-marker.md', text: '1\n2\n3\n4\n5\n# ' + MARK + '; source: method/agents/deep-marker.md\n' },
       { run: 'check' }, { run: 'install' },
     ],

@@ -10,8 +10,14 @@ export const ADMIN_LEFT = 'Codex and Kiro admin files: ';
 export const PROJECT_LEFT = 'Codex and Kiro project files: ';
 
 /** The start of the NOTE that names the files Claude Code reaches through a link; install and uninstall always show it. */
-export const LINKED = 'A link makes these files Claude Code\'s too, so mhw does not remove them here; it may update or remove them '
-  + 'with Claude Code\'s other files, edited or not, without a copy: ';
+export const LINKED = 'A link puts these files in Claude Code\'s directories, so mhw does not remove them here; it may update or remove '
+  + 'the ones Claude Code uses with its other files, edited or not, without a copy: ';
+
+/** Where earlier releases rendered the working method for Codex (agents, then skills) and Kiro, under the home or a project. */
+export const RETIRED_DIRS = ['.codex', '.agents', '.kiro'];
+
+/** What an overlay written for an earlier release may still call them; an entry with one of these names is ignored. */
+export const RETIRED_NAMES = ['codex', 'kiro', 'kiro-cli'];
 
 /** Whether a --check line is about those leftovers. @param {string} line */
 export const isLeftover = (line) => /^(STALE|NOTE) /.test(line) && [USER_LEFT, ADMIN_LEFT].some((w) => line.slice(8).startsWith(w));

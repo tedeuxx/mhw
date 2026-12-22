@@ -24,7 +24,7 @@ skills:
 > the **deny floor** (native deny rules by command prefix — force-push, `git reset --hard`, recursive `rm`, `git clean -f`,
 > the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods spelled before the endpoint (since mhw#593 a user-level rule set, not the floor), `gh repo delete`/`archive`/`rename`, releases and
 > package publishing, `terraform apply`/`destroy`, `sudo`), and **each agent's own tool list**, which is
-> native in Claude Code and Kiro and an instruction in Codex. The session checks that replaced the
+> native in Claude Code. The session checks that replaced the
 > plugin's reporting hooks are in `workflow`, *Session-start and end-of-turn checks*.
 
 <!--
@@ -54,8 +54,7 @@ skills:
   posted is not an artifact: you will be re-dispatched for a public-safe one, never paraphrased.
 
   What IS native: your tool list. Your browser grant (`mcp__chrome-devtools`) excludes the
-  input-carrying tools through `disallowedTools` in Claude Code and `excludedTools` in Kiro; in Codex,
-  which has no tool list, that limit is an instruction too.
+  input-carrying tools through `disallowedTools`.
 -->
 
 <!--
@@ -104,13 +103,8 @@ of letters, digits and `. _ / : = , @ % + -`, one space between arguments, and n
 `--o`. **`gh api` is not on the list**: a milestone's description (the order of record) is handed to
 you, and if it was not, say so in *What I could not see*.
 
-**How each agent harness holds that list, and where you differ from `scrum-master`:**
-
-| agent harness | what holds the list |
-|---|---|
-| Kiro | your agent file narrows the shell natively, the same CLI 2.x `allowedCommands` with `denyByDefault` and V3 `permissions` block (documented; **no Kiro build ran them**) |
-| Claude Code | **nothing narrows it** (measured: an agent `Bash(<prefix>:*)` entry is not honoured, ADR-0052); the list is an instruction |
-| Codex | **nothing narrows it either, and here you differ**: you hold `Write`, so you do not get the read-only sandbox `scrum-master` keeps, and the list is an instruction |
+**What holds that list: nothing mechanical.** Claude Code does not honour a `Bash(<prefix>:*)` entry in an
+agent's tool list (measured), so the list is an instruction.
 
 **What you never run, whatever the spelling:** anything outside the list that creates, edits, comments
 on, labels, assigns, closes, reopens, merges or deletes an Issue, a pull request, a milestone, a branch
@@ -741,8 +735,7 @@ narrows it *(since mhw#224 D8)*, and it does not close it:
   narrows where it goes.)*
 - your tool list allows you the browser's tools **except** the input-carrying ones:
   `evaluate_script`, `fill`, `fill_form`, `type_text`, `upload_file`, `handle_dialog` and `drag` are
-  excluded natively (`disallowedTools` in Claude Code, `excludedTools` in Kiro; an instruction in
-  Codex). The plugin's `mcp-guard.sh` that held this does not run in this method (the plugin mirror still registers it). Those are the input-carrying tools, and none of them is needed to look at a page.
+  excluded natively (`disallowedTools`). The plugin's `mcp-guard.sh` that held this does not run in this method (the plugin mirror still registers it). Those are the input-carrying tools, and none of them is needed to look at a page.
 
 **Everything else is denied to you by name**, including the social-network, mail and file-store MCP
 servers configured on this machine, which act irreversibly and in public in the owner's name. **If you are ever
@@ -1020,8 +1013,7 @@ always. A project rule cannot widen your veto and cannot give you a merge.
 
 **Evidence level: an instruction.** Nothing checks that you read the project's brief, and whether a
 dispatched subagent receives a project's root brief on its own was observed once on Claude Code
-2.1.337 in a session rooted in the repository; not measured for other session roots, on Codex or on
-Kiro. The orchestrator's dispatch should name the rule when it wants that half.
+2.1.337 in a session rooted in the repository; not measured for other session roots. The orchestrator's dispatch should name the rule when it wants that half.
 
 ---
 
@@ -1350,8 +1342,7 @@ written selection record naming who acts next, which nothing in this loop produc
 at all** — it cannot post, edit, dispatch, label or file — so it enlarges no capability surface, which
 is the argument the #375 intake made against it and the reason it does not reach the profile that
 shipped.~~ **Struck 2026-12-05 (#437, ADR-0052): it reads the tracker itself through a shell limited to
-reads** — narrowed natively on Kiro, in a read-only sandbox on Codex, and on Claude Code by instruction
-only, so there it can mechanically post, label or file. That is the #375 objection returning; the owner
+reads** by instruction only, so it can mechanically post, label or file. That is the #375 objection returning; the owner
 ruled *read-only*, then the middle path ([ruling](https://github.com/tedeuxx/mhw/issues/437#issuecomment-7445285588)). It still dispatches nobody and
 writes nothing by its brief.
 

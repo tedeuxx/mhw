@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { writeFileAtomic, backupBeside, writeWithBackup, BACKUP_SUFFIX } from '../../src/lib/fsx.js';
 import { readJson, writeJson, stringifyJson } from '../../src/lib/json.js';
-import { readToml, writeToml, parseToml, stringifyToml } from '../../src/lib/toml.js';
+import { parseToml } from '../../src/lib/toml.js';
 
 const POSIX = process.platform !== 'win32';
 
@@ -85,7 +85,7 @@ test('JSON: a missing file reads as the fallback, a malformed one throws with it
   assert.equal(fs.readFileSync(f + BACKUP_SUFFIX, 'utf8'), '{"a": ', 'the malformed file was kept as the backup');
 }));
 
-test('TOML: the shapes the Codex config carries parse and round-trip (pure-JS library)', () => inTemp((dir) => {
+test('TOML: the shapes the cleanup of a Codex config reads parse (pure-JS library)', () => {
   const text = [
     'model = "example-model"',
     'model_reasoning_effort = "medium"',
@@ -104,11 +104,5 @@ test('TOML: the shapes the Codex config carries parse and round-trip (pure-JS li
   assert.equal(v.model, 'example-model');
   assert.deepEqual(v.mcp_servers.example.args, ['--flag', 'value with spaces']);
   assert.equal(v.hooks.UserPromptSubmit[0].timeout, 5);
-  const f = path.join(dir, 'config.toml');
-  assert.equal(readToml(f), null);
-  writeToml(f, v);
-  assert.deepEqual(readToml(f), v);
-  assert.ok(stringifyToml(v).endsWith('\n'));
-  fs.writeFileSync(f, 'model = \n');
-  assert.throws(() => readToml(f), (e) => e instanceof Error && e.message.startsWith(f + ': not valid TOML'));
-}));
+  assert.throws(() => parseToml('model = \n'));
+});

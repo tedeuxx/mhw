@@ -26,11 +26,6 @@ export function inHome(env, ...parts) {
   return pathlibJoin(homeOf(env), parts);
 }
 
-/** $CODEX_HOME, or ~/.codex when it is unset or empty. @param {Env} env */
-export function codexHome(env) {
-  return env.CODEX_HOME ? pathlibJoin(env.CODEX_HOME, []) : inHome(env, '.codex');
-}
-
 /** WORKSTATION_MANAGED_ROOT (tests and probes only), or ''. @param {Env} env */
 export function managedRoot(env) {
   return env.WORKSTATION_MANAGED_ROOT || '';

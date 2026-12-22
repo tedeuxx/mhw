@@ -96,9 +96,7 @@ copy's `mhw install --yes --method` (#584). The installed copy detects the machi
 | Global brief (`/root/.claude/CLAUDE.md`) | installed | written and tested in throwaway HOMEs (#580). A brief written there was loaded, measured once by the 2026-11-23 canary file (PRD section 2) |
 | User layer (`/root/.claude/settings.json`): deny floor, allow list, model defaults, the fixed-pattern check's hooks | installed | written and tested in throwaway HOMEs (#580, #588). A deny rule written there denied its command, measured once (PRD section 2) |
 | Managed layer (`/etc/claude-code/managed-settings.d`) | installed directly, with no `sudo`, because the process is root | the root branch is tested only as unit cases; no test runs as root (ADR-0051). A managed deny in `/etc/claude-code/managed-settings.json` denied its command, measured once (PRD section 2); ~~a drop-in under `managed-settings.d`, where install writes, is not measured in a VM~~ the drop-in under `managed-settings.d`, where install writes, denied `sudo true` in a cloud VM even with a user-layer allow, measured once (2026-12-17, [#582](https://github.com/tedeuxx/mhw/issues/582)) |
-| Codex and Kiro admin documents | not written, and one an earlier release left is removed (#756) | written and tested in a throwaway root; not run in a VM |
 | The working method | installed (`--method`) | written and tested in throwaway HOMEs; ~~not run in a VM~~ installed in a fresh cloud session (v11.2.0, #680); loading not measured |
-| Codex and Kiro user layers | not written (#756) | written and tested in throwaway HOMEs |
 | Shell start-up file | not read and not changed when `CLAUDE_CODE_REMOTE=true` | whether that variable is set while the setup script runs is not measured (PRD section 7, question 5). If it is not, the step only removes a block a fresh VM does not hold |
 
 ~~Not known until the canary runs:~~ Open or partly measured *(amended 2026-12-21, #711)*:
@@ -114,8 +112,7 @@ copy's `mhw install --yes --method` (#584). The installed copy detects the machi
   question 4).~~ The install line alone took 10.4 s with a warm npx cache (2026-12-17, #582). The whole
   block, Node.js download included, took 14 s in a cloud VM with throwaway directories (#711). A run as
   the environment's own setup script is not timed.
-- **`mhw check`** no longer lists the Codex CLI as a prerequisite (#756), which was the one section that made it
-  exit non-zero in the VM (ADR-0051). Its exit code there since is not measured.
+- **`mhw check`** has no measured exit code in the VM.
 
 ## The canary (the owner's act)
 

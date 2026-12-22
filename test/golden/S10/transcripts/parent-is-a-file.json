@@ -1,0 +1,29 @@
+{
+  "name": "parent-is-a-file",
+  "runs": [
+    {
+      "code": 3,
+      "stdout": "REFUSE  <BASE>/home/.claude/settings.json: the backup or the write failed (FileExistsError); left untouched (model defaults claude-code)\n",
+      "stderr": "",
+      "tree": [
+        {
+          "path": "home",
+          "kind": "dir",
+          "mode": "755"
+        },
+        {
+          "path": "home/.claude",
+          "kind": "file",
+          "mode": "644",
+          "text": "a file"
+        },
+        {
+          "path": "policy.json",
+          "kind": "file",
+          "mode": "644",
+          "text": "{\"version\":1,\"claude-code\":{\"model\":\"claude-opus-5-5[1m]\",\"effort\":\"medium\"}}"
+        }
+      ]
+    }
+  ]
+}

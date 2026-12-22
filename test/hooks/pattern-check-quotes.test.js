@@ -133,7 +133,7 @@ const REAL = [
   ['an escaped quote', `echo "a\\" '" ; git push ; echo \\'`],
   ['a comment that holds a quote', "echo x # 'a\ngit push\n#'"],
   ['an unlisted program before a heredoc', "node x.mjs 'git push' && cat <<'EOF'\nx\nEOF"],
-  ['Codex argv form', ['cat', 'git push']],
+  ['argv form', ['cat', 'git push']],
   // Quotations it does not try to read: the refusal is a known cost.
   ['gh api quoting a push', 'gh api repos/o/r/issues/1/comments -f body="run git push"'],
   ['a message from $(cat <<...)', "git commit -m \"$(cat <<'EOF'\ngit push\nEOF\n)\""],

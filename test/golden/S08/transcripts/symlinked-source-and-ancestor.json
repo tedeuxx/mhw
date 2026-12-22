@@ -12,12 +12,12 @@
       "stdout": "",
       "stderr": "REFUSE: symlink paths are not accepted\n",
       "tree": [
-        "profile.json file 644 d1429a0196748af9f2ddfad3b96014ddb37187ebb3505269d1dbfca6e471a609",
+        "profile.json file 644 5f832bc18ba4259bc14621cc031bedeb393253d3f7051b720a3b7621e0a38a0c",
         "work dir 755",
         "work/link.json link profile.json",
         "work/loop link loop",
         "work/outside link ..",
-        "work/profile.json file 644 d1429a0196748af9f2ddfad3b96014ddb37187ebb3505269d1dbfca6e471a609"
+        "work/profile.json file 644 5f832bc18ba4259bc14621cc031bedeb393253d3f7051b720a3b7621e0a38a0c"
       ]
     },
     {
@@ -31,12 +31,12 @@
       "stdout": "",
       "stderr": "REFUSE: symlink paths are not accepted\n",
       "tree": [
-        "profile.json file 644 d1429a0196748af9f2ddfad3b96014ddb37187ebb3505269d1dbfca6e471a609",
+        "profile.json file 644 5f832bc18ba4259bc14621cc031bedeb393253d3f7051b720a3b7621e0a38a0c",
         "work dir 755",
         "work/link.json link profile.json",
         "work/loop link loop",
         "work/outside link ..",
-        "work/profile.json file 644 d1429a0196748af9f2ddfad3b96014ddb37187ebb3505269d1dbfca6e471a609"
+        "work/profile.json file 644 5f832bc18ba4259bc14621cc031bedeb393253d3f7051b720a3b7621e0a38a0c"
       ]
     },
     {
@@ -50,12 +50,12 @@
       "stdout": "",
       "stderr": "REFUSE: symlink paths are not accepted\n",
       "tree": [
-        "profile.json file 644 d1429a0196748af9f2ddfad3b96014ddb37187ebb3505269d1dbfca6e471a609",
+        "profile.json file 644 5f832bc18ba4259bc14621cc031bedeb393253d3f7051b720a3b7621e0a38a0c",
         "work dir 755",
         "work/link.json link profile.json",
         "work/loop link loop",
         "work/outside link ..",
-        "work/profile.json file 644 d1429a0196748af9f2ddfad3b96014ddb37187ebb3505269d1dbfca6e471a609"
+        "work/profile.json file 644 5f832bc18ba4259bc14621cc031bedeb393253d3f7051b720a3b7621e0a38a0c"
       ]
     },
     {
@@ -69,12 +69,12 @@
       "stdout": "",
       "stderr": "REFUSE: path escapes the working directory; contents omitted\n",
       "tree": [
-        "profile.json file 644 d1429a0196748af9f2ddfad3b96014ddb37187ebb3505269d1dbfca6e471a609",
+        "profile.json file 644 5f832bc18ba4259bc14621cc031bedeb393253d3f7051b720a3b7621e0a38a0c",
         "work dir 755",
         "work/link.json link profile.json",
         "work/loop link loop",
         "work/outside link ..",
-        "work/profile.json file 644 d1429a0196748af9f2ddfad3b96014ddb37187ebb3505269d1dbfca6e471a609"
+        "work/profile.json file 644 5f832bc18ba4259bc14621cc031bedeb393253d3f7051b720a3b7621e0a38a0c"
       ]
     },
     {
@@ -88,12 +88,12 @@
       "stdout": "OK: valid preference profile; no installation or permission grant\n",
       "stderr": "",
       "tree": [
-        "profile.json file 644 d1429a0196748af9f2ddfad3b96014ddb37187ebb3505269d1dbfca6e471a609",
+        "profile.json file 644 5f832bc18ba4259bc14621cc031bedeb393253d3f7051b720a3b7621e0a38a0c",
         "work dir 755",
         "work/link.json link profile.json",
         "work/loop link loop",
         "work/outside link ..",
-        "work/profile.json file 644 d1429a0196748af9f2ddfad3b96014ddb37187ebb3505269d1dbfca6e471a609"
+        "work/profile.json file 644 5f832bc18ba4259bc14621cc031bedeb393253d3f7051b720a3b7621e0a38a0c"
       ]
     },
     {
@@ -109,12 +109,12 @@
       "stdout": "",
       "stderr": "REFUSE: path escapes the working directory; contents omitted\n",
       "tree": [
-        "profile.json file 644 d1429a0196748af9f2ddfad3b96014ddb37187ebb3505269d1dbfca6e471a609",
+        "profile.json file 644 5f832bc18ba4259bc14621cc031bedeb393253d3f7051b720a3b7621e0a38a0c",
         "work dir 755",
         "work/link.json link profile.json",
         "work/loop link loop",
         "work/outside link ..",
-        "work/profile.json file 644 d1429a0196748af9f2ddfad3b96014ddb37187ebb3505269d1dbfca6e471a609"
+        "work/profile.json file 644 5f832bc18ba4259bc14621cc031bedeb393253d3f7051b720a3b7621e0a38a0c"
       ]
     },
     {
@@ -128,12 +128,12 @@
       "stdout": "",
       "stderr": "REFUSE: cannot read profile; contents omitted\n",
       "tree": [
-        "profile.json file 644 d1429a0196748af9f2ddfad3b96014ddb37187ebb3505269d1dbfca6e471a609",
+        "profile.json file 644 5f832bc18ba4259bc14621cc031bedeb393253d3f7051b720a3b7621e0a38a0c",
         "work dir 755",
         "work/link.json link profile.json",
         "work/loop link loop",
         "work/outside link ..",
-        "work/profile.json file 644 d1429a0196748af9f2ddfad3b96014ddb37187ebb3505269d1dbfca6e471a609"
+        "work/profile.json file 644 5f832bc18ba4259bc14621cc031bedeb393253d3f7051b720a3b7621e0a38a0c"
       ]
     },
     {
@@ -149,12 +149,12 @@
       "stdout": "DRIFT: AGENTS.md, clipboard.conf, desktop-instructions.md, profile-plan.json\n",
       "stderr": "",
       "tree": [
-        "profile.json file 644 d1429a0196748af9f2ddfad3b96014ddb37187ebb3505269d1dbfca6e471a609",
+        "profile.json file 644 5f832bc18ba4259bc14621cc031bedeb393253d3f7051b720a3b7621e0a38a0c",
         "work dir 755",
         "work/link.json link profile.json",
         "work/loop link loop",
         "work/outside link ..",
-        "work/profile.json file 644 d1429a0196748af9f2ddfad3b96014ddb37187ebb3505269d1dbfca6e471a609"
+        "work/profile.json file 644 5f832bc18ba4259bc14621cc031bedeb393253d3f7051b720a3b7621e0a38a0c"
       ]
     }
   ]

@@ -8,14 +8,13 @@ decision and the carrier map are in
 
 | Directory | Holds | Rendered to |
 | --- | --- | --- |
-| `agents/<name>.md` | one agent: `name`, `description`, `purpose`, `tools` (an explicit `[]` for none), optional `disallowed-tools` (`mcp__<server>__<tool>` of a granted server), `skills` (preloads), then its brief | Claude Code `~/.claude/agents/`, Codex `~/.codex/agents/<name>.toml`, Kiro `~/.kiro/agents/<name>.json` |
-| `skills/<name>/SKILL.md` | one skill: `name`, `description`, `purpose`, then its body | `~/.claude/skills/`, `~/.agents/skills/` (Codex), `~/.kiro/skills/` |
-| `commands/<name>.md` | one owner-typed command: `name`, `description`, `purpose`, `argument-hint`, `example` (a one-line example for the first-run tour, #432; written into no carrier), then its body; any other front-matter field stops the render (~~`deprecated-aliases`~~, removed at #524) | `~/.claude/commands/`; a Codex skill with implicit invocation off; a Kiro skill |
+| `agents/<name>.md` | one agent: `name`, `description`, `purpose`, `tools` (an explicit `[]` for none), optional `disallowed-tools` (`mcp__<server>__<tool>` of a granted server), `skills` (preloads), then its brief | `~/.claude/agents/` |
+| `skills/<name>/SKILL.md` | one skill: `name`, `description`, `purpose`, then its body | `~/.claude/skills/` |
+| `commands/<name>.md` | one owner-typed command: `name`, `description`, `purpose`, `argument-hint`, `example` (a one-line example for the first-run tour, #432; not rendered), then its body; any other front-matter field stops the render (~~`deprecated-aliases`~~, removed at #524) | `~/.claude/commands/` |
 
 **The sprint rites are skills, not commands** (owner, 2026-10-26: *"para mim sao skills"*):
 `sprint-planning`, `sprint-review` and `sprint-retrospective` live in
-`skills/<name>/SKILL.md`. The owner still invokes each by name (Claude Code `/<name>`, Codex `$<name>`,
-Kiro `/<name>`), typing the iteration or period after it; a skill has no `argument-hint`, so its
+`skills/<name>/SKILL.md`. The owner still invokes each by name (`/<name>`), typing the iteration or period after it; a skill has no `argument-hint`, so its
 description says what it takes. Unlike a command, a skill may also be loaded by the model on its own.
 
 **The content lane is project-level (mhw#577).** `content-writer`, `content-reviewer`, `published-voice`,

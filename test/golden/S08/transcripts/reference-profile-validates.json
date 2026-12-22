@@ -12,7 +12,7 @@
       "stdout": "OK: valid preference profile; no installation or permission grant\n",
       "stderr": "",
       "tree": [
-        "profile.json file 644 5264f2e40532798ffa17cce5dff577d93a434b54aaa2765f70dfd3564951aa35"
+        "profile.json file 644 53a1330b048e57b9e56325dca9e04071ad5f9ddfac713855c55df5b4e13227fe"
       ]
     }
   ]

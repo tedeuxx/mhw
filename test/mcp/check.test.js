@@ -25,13 +25,13 @@ after(() => box.cleanup());
 const { mkHome, writeSource, cleanEnv } = mcpHomes(box.dir, RENDER);
 /** @param {string[]} args @param {Record<string, string>} env */
 const mhw = (args, env) => spawnSync(NODE, [MHW, ...args], { env, cwd: box.dir, encoding: 'utf8', timeout: 120000 });
-// Codex, Claude Code and Kiro, and the Claude desktop app where it is published (macOS here).
-const SURFACES = process.platform === 'darwin' ? 4 : 3;
+// Claude Code, and the Claude desktop app where it is published (macOS here).
+const SURFACES = process.platform === 'darwin' ? 2 : 1;
 
 test('the connection lines show a name and a result only, under one heading', () => {
   const t = ' (MCP connect)';
-  assert.deepEqual(K.mcpConnectLines(['OK      codex: s-a: ok' + t, 'FAIL    kiro: s-b: fail: timeout' + t, 'an untagged line'], 1),
-    ['  mcp connect      codex: s-a: ok', MCP_INDENT + 'kiro: s-b: fail: timeout']);
+  assert.deepEqual(K.mcpConnectLines(['OK      claude-code: s-a: ok' + t, 'FAIL    claude-desktop: s-b: fail: timeout' + t, 'an untagged line'], 1),
+    ['  mcp connect      claude-code: s-a: ok', MCP_INDENT + 'claude-desktop: s-b: fail: timeout']);
   assert.ok(K.mcpConnectLines([], 2)[0].startsWith('  mcp connect      no result (exit 2)'));
 });
 

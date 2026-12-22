@@ -86,7 +86,6 @@
         "test/helpers/s31*.js",
         "test/helpers/s31-fixture/**",
         "test/golden/S31/**",
-        ".kiro/**",
         ".workstation-version"
       ],
       "docs": [

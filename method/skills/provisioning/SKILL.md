@@ -29,7 +29,7 @@ validate, an inspection plan.
   holds on which the gate never merges without the owner (`/definition-of-done`): the merge applies, and a
   revert does not recover a destroyed resource.
 - **On this workstation the floor is native**: the deny floor (`global/deny-floor.conf`, ADR-0016)
-  denies the apply and destroy command prefixes in Claude Code and Codex. A global option placed before
+  denies the apply and destroy command prefixes in Claude Code. A global option placed before
   the subcommand is not caught by a prefix, so the rule is also an instruction.
 
 ## Remote state — the state backend

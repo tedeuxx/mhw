@@ -13,7 +13,6 @@ import { parse, stringify, equal, compact, JqNumber } from '../../src/lib/jq-jso
 import { merged, unmerged, jqIndexed, pasteGroup, JUDGE_ID, dedupe, stampOf, stampValue, main, OWN_KEY, STAMP_KEY, HOOK_ID, PASTE_ID, OLD_PASTE_ID }
   from '../../src/render/settings-merge.js';
 import { denied, report } from '../../src/render/floor-report.js';
-import { harnessPath } from '../helpers/home.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const POSIX = process.platform !== 'win32';
@@ -65,7 +64,7 @@ function installer(dir, args, extra = {}) {
   const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', '--overlay=none', '--shell-rc=none',
     '--managed-root=' + path.join(dir, 'admin'), ...args], {
     encoding: 'utf8',
-    env: { PATH: harnessPath(), HOME: path.join(dir, 'home'), TMPDIR: path.join(dir, 'tmp'), LANG: 'C', MHW_NODE: process.execPath, ...extra },
+    env: { PATH: process.env.PATH || '', HOME: path.join(dir, 'home'), TMPDIR: path.join(dir, 'tmp'), LANG: 'C', MHW_NODE: process.execPath, ...extra },
   });
   return { code: p.status, out: p.stdout, err: p.stderr };
 }
@@ -168,34 +167,23 @@ test('the command line refuses a usage it does not know', () => {
 test('the floor report: user-only, admin complete, admin incomplete and none', () => {
   const dir = freshDir('report');
   const floorClaude = path.join(dir, 'floor.claude');
-  const floorCodex = path.join(dir, 'floor.codex');
-  const floor = path.join(dir, 'deny-floor.conf');
   fs.writeFileSync(floorClaude, 'Bash(a:*)\nBash(b:*)\n');
-  fs.writeFileSync(floorCodex, 'a\nb\n');
-  fs.writeFileSync(floor, 'cmd a\ncmd b\n');
   const settings = path.join(dir, 'settings.json');
-  const rules = path.join(dir, 'rules');
   const root = path.join(dir, 'admin');
   const adminClaude = path.join(root, 'etc', 'claude-code', 'managed-settings.d', '50-personal-multi-harness-workstation-configuration.json');
-  const adminCodex = path.join(root, 'etc', 'codex', 'requirements.toml');
   fs.mkdirSync(path.dirname(adminClaude), { recursive: true });
-  fs.mkdirSync(path.dirname(adminCodex), { recursive: true });
   const run = () => {
     const out = /** @type {string[]} */ ([]);
-    report({ '--settings': settings, '--floor-claude': floorClaude, '--floor-codex': floorCodex, '--floor': floor, '--stamp': STAMP,
-      '--codex-rules': rules, '--managed-root': root, '--cmd': 'mhw' },
-      // The Kiro report reads its HOME from env: a throwaway one, never the real ~/.kiro.
-      { out: (s) => out.push(s), err: () => {}, platform: 'linux', env: { HOME: dir, USERPROFILE: dir } });
+    report({ '--settings': settings, '--floor-claude': floorClaude, '--managed-root': root, '--cmd': 'mhw' },
+      { out: (s) => out.push(s), platform: 'linux' });
     return out.filter((l) => l.startsWith('FLOOR   carried by')).join('');
   };
   assert.match(run(), /NO complete layer; run mhw install/);
   fs.writeFileSync(settings, '{"permissions": {"deny": ["Bash(a:*)", "Bash(b:*)"]}}');
-  fs.writeFileSync(rules, '# managed-by: personal-multi-harness-workstation-configuration\n');
   assert.match(run(), /the user layer only/);
   fs.writeFileSync(adminClaude, '{"permissions": {"deny": ["Bash(a:*)"]}}');
   assert.match(run(), /the admin copy is INCOMPLETE/);
   fs.writeFileSync(adminClaude, '{"permissions": {"deny": ["Bash(a:*)", "Bash(b:*)"]}}');
-  fs.writeFileSync(adminCodex, '# managed-by: personal-multi-harness-workstation-configuration\n  { pattern = [{ token = "a" }], decision = "forbidden" },\n  { pattern = [{ token = "b" }], decision = "forbidden" },\n');
   assert.match(run(), /carried by: the admin layer;/);
   // A deep file reads as none of the floor, never as all of it.
   fs.writeFileSync(settings, '{"permissions": {"deny": ["Bash(a:*)"]}, "x": ' + '['.repeat(300) + ']'.repeat(300) + '}');
@@ -283,8 +271,6 @@ test('an allow list never lands without the deny floor: a refused merge writes n
     const r = installer(dir, []);
     assert.match(r.err, /^REFUSE  the allow list: the deny floor was not merged into /m, r.err);
     assert.equal(fs.readFileSync(s, 'utf8'), text);
-    assert.ok(!fs.existsSync(path.join(dir, 'home', '.codex', 'rules', 'workstation-allow-list.rules')));
-    assert.ok(!fs.existsSync(path.join(dir, 'home', '.kiro', 'agents', 'workstation.json')));
   }
   // Without a node neither runs: the floor is not merged and no allow rule is written.
   const dir = freshDir('no-node');
@@ -357,17 +343,7 @@ test('an unexpected failure of the settings step is a refusal (exit 3), never th
   assert.match(err.join(''), /^REFUSE  .*s\.json: the settings step failed \(probe\); left untouched$/m);
 });
 
-/** The Claude, Codex and Kiro allow files of a scenario directory that exist. @param {string} dir */
-function allowFiles(dir) {
-  const h = path.join(dir, 'home');
-  const found = [h + '/.codex/rules/workstation-allow-list.rules', h + '/.codex/workstation.config.toml', h + '/.kiro/agents/workstation.json']
-    .filter((f) => fs.existsSync(f));
-  const s = settingsOf(dir);
-  if (fs.existsSync(s) && fs.readFileSync(s, 'utf8').includes('"' + ALLOW_KEY + '"')) found.push(s);
-  return found;
-}
-
-test('a settings step that exits 1 outside --check (node\'s exit for an uncaught exception) writes no allow list for any harness', { skip: !POSIX && 'POSIX only' }, () => {
+test('a settings step that exits 1 outside --check (node\'s exit for an uncaught exception) writes no allow list', { skip: !POSIX && 'POSIX only' }, () => {
   const dir = freshDir('exit1');
   // A node that is node for everything but the settings step, which fails as an uncaught exception does.
   const stub = path.join(dir, 'node-stub');
@@ -376,7 +352,7 @@ test('a settings step that exits 1 outside --check (node\'s exit for an uncaught
   fs.chmodSync(stub, 0o755);
   const r = installer(dir, [], { MHW_NODE: stub });
   assert.match(r.err, /^REFUSE  the allow list: the deny floor was not merged into /m, r.err);
-  assert.deepEqual(allowFiles(dir), []);
+  assert.ok(!fs.existsSync(settingsOf(dir)) || !fs.readFileSync(settingsOf(dir), 'utf8').includes('"' + ALLOW_KEY + '"'));
   // --check still reads a 1 as drift there.
   const c = installer(dir, ['--check'], { MHW_NODE: stub });
   assert.doesNotMatch(c.err, /^REFUSE  the allow list/m);
@@ -385,40 +361,21 @@ test('a settings step that exits 1 outside --check (node\'s exit for an uncaught
 test('the FLOOR report, every carried-by branch and every count, on a partial or foreign layer (QA B2)', () => {
   const dir = freshDir('carried');
   const floorClaude = path.join(dir, 'floor.claude');
-  const floorCodex = path.join(dir, 'floor.codex');
-  const floor = path.join(dir, 'deny-floor.conf');
   // Listed twice: the report counts each rule once (jq's unique).
   fs.writeFileSync(floorClaude, 'Bash(a:*)\nBash(a:*)\nBash(b:*)\n');
-  fs.writeFileSync(floorCodex, 'a\nb\n');
-  fs.writeFileSync(floor, 'cmd a\ncmd b\n');
-  const MARK = '# managed-by: personal-multi-harness-workstation-configuration\n';
-  const rulesOf = (/** @type {string[]} */ words) => MARK + words.map((w) => '  { pattern = [{ token = "' + w + '" }], decision = "forbidden" },\n').join('');
   const deny = (/** @type {string[]} */ rules) => JSON.stringify({ permissions: { deny: rules } });
   const full = deny(['Bash(a:*)', 'Bash(b:*)']);
   const deep = '{"permissions": {"deny": ["Bash(a:*)", "Bash(b:*)"]}, "x": ' + '['.repeat(300) + ']'.repeat(300) + '}';
-  /**
-   * @type {Array<{ name: string, user?: string, codexUser?: boolean, adminClaude?: string, adminCodex?: string[],
-   *   claude: string, codex: string, carried: RegExp }>}
-   */
+  /** @type {Array<{ name: string, user?: string, adminClaude?: string, claude: string, carried: RegExp }>} */
   const cases = [
-    { name: 'none', claude: 'user layer 0/2 rules; admin layer 0/2 rules', codex: 'user rules file absent; admin requirements 0/2', carried: /NO complete layer/ },
-    { name: 'user layer only', user: full, codexUser: true, claude: 'user layer 2/2 rules; admin layer 0/2 rules',
-      codex: 'user rules file present; admin requirements 0/2', carried: /the user layer only;/ },
-    { name: 'user layer missing a rule', user: deny(['Bash(a:*)']), codexUser: true, claude: 'user layer 1/2 rules; admin layer 0/2 rules',
-      codex: 'user rules file present; admin requirements 0/2', carried: /NO complete layer/ },
-    { name: 'no Codex user file', user: full, claude: 'user layer 2/2 rules; admin layer 0/2 rules', codex: 'user rules file absent; admin requirements 0/2',
-      carried: /NO complete layer/ },
-    { name: 'admin complete', adminClaude: full, adminCodex: ['a', 'b'], claude: 'user layer 0/2 rules; admin layer 2/2 rules',
-      codex: 'user rules file absent; admin requirements 2/2', carried: /carried by: the admin layer;/ },
-    { name: 'Codex admin incomplete', user: full, codexUser: true, adminClaude: full, adminCodex: ['a'], claude: 'user layer 2/2 rules; admin layer 2/2 rules',
-      codex: 'user rules file present; admin requirements 1/2', carried: /the user layer; the admin copy is INCOMPLETE/ },
-    { name: 'Codex admin words that are not floor rules', user: full, codexUser: true, adminClaude: full, adminCodex: ['x', 'y'],
-      claude: 'user layer 2/2 rules; admin layer 2/2 rules', codex: 'user rules file present; admin requirements 0/2', carried: /the admin copy is INCOMPLETE/ },
-    { name: 'Claude admin incomplete', user: full, codexUser: true, adminClaude: deny(['Bash(b:*)']), adminCodex: ['a', 'b'],
-      claude: 'user layer 2/2 rules; admin layer 1/2 rules', codex: 'user rules file present; admin requirements 2/2', carried: /the admin copy is INCOMPLETE/ },
-    { name: 'files deeper than 256 levels', user: deep, codexUser: true, adminClaude: deep, adminCodex: ['a', 'b'],
-      claude: 'user layer 0/2 rules (not read: not strict JSON); admin layer 0/2 rules (not read: not strict JSON)',
-      codex: 'user rules file present; admin requirements 2/2', carried: /NO complete layer/ },
+    { name: 'none', claude: 'user layer 0/2 rules; admin layer 0/2 rules', carried: /NO complete layer/ },
+    { name: 'user layer only', user: full, claude: 'user layer 2/2 rules; admin layer 0/2 rules', carried: /the user layer only;/ },
+    { name: 'user layer missing a rule', user: deny(['Bash(a:*)']), claude: 'user layer 1/2 rules; admin layer 0/2 rules', carried: /NO complete layer/ },
+    { name: 'admin complete', adminClaude: full, claude: 'user layer 0/2 rules; admin layer 2/2 rules', carried: /carried by: the admin layer;/ },
+    { name: 'admin incomplete', user: full, adminClaude: deny(['Bash(b:*)']), claude: 'user layer 2/2 rules; admin layer 1/2 rules',
+      carried: /the admin copy is INCOMPLETE/ },
+    { name: 'files deeper than 256 levels', user: deep, adminClaude: deep,
+      claude: 'user layer 0/2 rules (not read: not strict JSON); admin layer 0/2 rules (not read: not strict JSON)', carried: /NO complete layer/ },
   ];
   for (const c of cases) {
     const d = path.join(dir, c.name.replaceAll(' ', '-'));
@@ -426,24 +383,15 @@ test('the FLOOR report, every carried-by branch and every count, on a partial or
     fs.mkdirSync(root, { recursive: true });
     const settings = path.join(d, 'settings.json');
     if (c.user) fs.writeFileSync(settings, c.user);
-    const rules = path.join(d, 'rules');
-    if (c.codexUser) fs.writeFileSync(rules, MARK);
     if (c.adminClaude) {
       const f = path.join(root, 'etc', 'claude-code', 'managed-settings.d', '50-personal-multi-harness-workstation-configuration.json');
       fs.mkdirSync(path.dirname(f), { recursive: true });
       fs.writeFileSync(f, c.adminClaude);
     }
-    if (c.adminCodex) {
-      fs.mkdirSync(path.join(root, 'etc', 'codex'), { recursive: true });
-      fs.writeFileSync(path.join(root, 'etc', 'codex', 'requirements.toml'), rulesOf(c.adminCodex));
-    }
     const out = /** @type {string[]} */ ([]);
-    report({ '--settings': settings, '--floor-claude': floorClaude, '--floor-codex': floorCodex, '--floor': floor, '--stamp': STAMP,
-      '--codex-rules': rules, '--managed-root': root, '--cmd': 'mhw' },
-    { out: (s) => out.push(s), err: () => {}, platform: 'linux', env: { HOME: d, USERPROFILE: d } });
+    report({ '--settings': settings, '--floor-claude': floorClaude, '--managed-root': root, '--cmd': 'mhw' }, { out: (s) => out.push(s), platform: 'linux' });
     const text = out.join('');
     assert.ok(text.includes('FLOOR   Claude Code: ' + c.claude + '\n'), c.name + ':\n' + text);
-    assert.ok(text.includes('FLOOR   Codex: ' + c.codex + ' prefix rules\n'), c.name + ':\n' + text);
     assert.match(text.split('\n').filter((l) => l.startsWith('FLOOR   carried by:')).join('\n'), c.carried, c.name + ':\n' + text);
   }
 });

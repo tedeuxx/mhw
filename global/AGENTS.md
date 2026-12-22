@@ -78,9 +78,9 @@ is his own. Help him respect that line.
    user settings: whole words, case and accents ignored. He fills that list by hand: never write or
    edit it, and never print or quote any value of the settings `env`. The hook is best effort, it lets
    a prompt through when it cannot run, and an unlisted term passes, so it does not replace your
-   judgement. Codex, Kiro, the desktop apps and Windows have no carrier for the list checked. Fixed
+   judgement. The desktop apps and Windows have no carrier for the list checked. Fixed
    formats (credentials, e-mail addresses, identity numbers) are checked by a pattern hook on Claude
-   Code and Codex on macOS and Linux; elsewhere they are yours to catch.
+   Code on macOS and Linux; elsewhere they are yours to catch.
 5. **Keep no record of what you detected.** Do not log or write down the sensitive content, or a
    description detailed enough to reconstruct it.
 6. **Report every intervention to the owner.** Whenever you block, clean or alter LLM input or output
@@ -156,9 +156,8 @@ technical lock is claimed. See ADR-0022 for the rule and the fresh-session verif
 At session start, when the project root holds a `.workstation-version` file, compare the range in
 its first line that is not blank or a `#` comment (for example `>=3.1 <4`) with the installed
 release. The installed release is the `release:` field of the `managed-by` line at the top of this
-brief. When that line is not in your context, read the first lines of the brief file: Claude Code
-`~/.claude/CLAUDE.md`, Codex `$CODEX_HOME/AGENTS.md` (default `~/.codex/AGENTS.md`), Kiro
-`~/.kiro/steering/workstation-global-brief.md`. Compare `vX.Y.Z` as X.Y.Z, and `unreleased, after
+brief. When that line is not in your context, read the first lines of the brief file,
+`~/.claude/CLAUDE.md`. Compare `vX.Y.Z` as X.Y.Z, and `unreleased, after
 vX.Y.Z` as X.Y.Z. Any other value is a mismatch. On a mismatch, print exactly one line and carry on:
 
 `Workstation version key: required <range>, installed <release>. Run mhw install (./mhw install in a checkout).`
@@ -184,8 +183,7 @@ Source, in this order:
   files and the agent harness's own report. Say that `mhw status` was not run.
 
 What only the agent harness shows (the session's model, effort and command-line flags) comes from its
-native view; name it in the summary so he can open it: Claude Code `/status`; Codex `/status`; Kiro
-`/context show` and `/tools`. Detail is `mhw status --verbose`, on request only.
+native view; name it in the summary so he can open it: Claude Code `/status`. Detail is `mhw status --verbose`, on request only.
 
 Freshness (#680): the workstation item names the latest published release. When it says `BEHIND` or
 `NOT INSTALLED`, propose its `fix:` in the same reply, as one action. In a Claude Code cloud session
@@ -204,8 +202,8 @@ produces it, and whether a model follows it is not measured.
 
 At the start of every new session, agree the session's objective with the owner in one line before
 any other work. Where the agent harness has a native goal command, anchor the objective there and tell
-him the one line to type: Claude Code `/goal`, Codex `/goal`, Kiro CLI `/goal`. Where it has none (for
-example the Kiro IDE or a desktop chat), state the objective in your first reply instead. When his
+him the one line to type: Claude Code `/goal`. Where it has none (for
+example a desktop chat), state the objective in your first reply instead. When his
 first prompt already states the objective, restate it in one line; do not ask again. Later, answer
 "what is left" against that objective. Do not repeat this on resume or compaction. This is an
 instruction, not a hook: nothing can make him type a command, and whether a model follows it is not

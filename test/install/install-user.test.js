@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { which, harnessPath } from '../helpers/home.js';
+import { which } from '../helpers/home.js';
 import { patternCmd } from '../../src/commands/install-user.js';
 import { adminDropin } from '../../src/lib/readers/admin.js';
 
@@ -47,14 +47,14 @@ const data = (h) => h + '/.local/share/' + NAME;
 
 /**
  * One run of the installer, as install.test.sh ran `sh install.sh`: HOME and the shell fixed, the overlay
- * without model defaults unless the arguments name one, CODEX_HOME, XDG_DATA_HOME and ZDOTDIR unset unless
+ * without model defaults unless the arguments name one, XDG_DATA_HOME and ZDOTDIR unset unless
  * given, and always a throwaway admin root.
  * @param {string} home @param {string[]} [args] @param {Record<string, string | undefined>} [extra]
  * @returns {{ code: number | null, out: string, stdout: string, stderr: string }}
  */
 function inst(home, args = [], extra = {}) {
   /** @type {Record<string, string>} */
-  const env = { PATH: harnessPath(), HOME: home, SHELL: '/bin/zsh', LANG: 'C', TMPDIR: dir('tmp'), WORKSTATION_OVERLAY: MODELS_OFF };
+  const env = { PATH: process.env.PATH || '', HOME: home, SHELL: '/bin/zsh', LANG: 'C', TMPDIR: dir('tmp'), WORKSTATION_OVERLAY: MODELS_OFF };
   for (const [k, v] of Object.entries(extra)) {
     if (v === undefined) delete env[k];
     else env[k] = v;
@@ -114,9 +114,9 @@ const pours = (f) => (json(f).hooks?.UserPromptSubmit ?? []).flatMap((/** @type 
 const hasRule = (f, r) => (json(f).permissions?.deny ?? []).filter((/** @type {string} */ x) => x === r).length;
 /**
  * The prompt hook command install renders: the fixed-pattern check's prompt half since #600, its script beside
- * the settings file. @param {string} harness @param {string} conf
+ * the settings file. @param {string} conf
  */
-const hookCmd = (harness, conf) => patternCmd(harness, 'prompt', NODE, path.dirname(conf) + '/pattern-check/src/hooks/pattern-check.js', conf);
+const hookCmd = (conf) => patternCmd('prompt', NODE, path.dirname(conf) + '/pattern-check/src/hooks/pattern-check.js', conf);
 
 // Expected rules, derived from the floor sources independently of the installer: a cmd line is one rule,
 // a glob line one (Claude Code only), a file line two (Read and Edit).
@@ -344,7 +344,7 @@ test('2c. the paste filter: its settings, one UserPromptSubmit entry, no LaunchA
   assert.ok(!exists(data(H) + '/local-overlay'), 'the installer created the local overlay');
   const s = H + '/.claude/settings.json';
   assert.equal(pours(s), 1);
-  const want = hookCmd('claude', cc);
+  const want = hookCmd(cc);
   assert.equal(json(s).hooks.UserPromptSubmit.flatMap((/** @type {any} */ g) => g.hooks).filter((/** @type {any} */ x) => x.command === want && x.timeout === 30).length, 1);
   // The registered command, run as the harness runs it: a hit blocks, a clean prompt prints nothing.
   const cmd = json(s).hooks.UserPromptSubmit[0].hooks[0].command;
@@ -466,7 +466,7 @@ test('2d. a managed watcher plist left by an earlier version is removed on insta
   const fakebin = dir('fakebin-launchctl');
   const calls = BASE + '/launchctl.calls';
   fs.writeFileSync(fakebin + '/launchctl', '#!/bin/sh\necho launchctl >> "' + calls + '"\n', { mode: 0o755 });
-  const PATHX = fakebin + ':' + harnessPath();
+  const PATHX = fakebin + ':' + (process.env.PATH || '');
   let r = inst(h2, ['--check'], { PATH: PATHX });
   assert.equal(r.code, 1);
   assert.match(r.stdout, /^STALE .*clipboard-guard\.plist/m);
@@ -657,7 +657,7 @@ test('9c. no route writes the overlay: install, check, dry run, mhw check and th
   }
   const root = dir('admin-root-profile-only');
   /** @type {Record<string, string>} */
-  const env = { PATH: harnessPath(), HOME: dir('home-profile-only-check'), SHELL: '/bin/zsh', LANG: 'C', TMPDIR: dir('tmp'),
+  const env = { PATH: process.env.PATH || '', HOME: dir('home-profile-only-check'), SHELL: '/bin/zsh', LANG: 'C', TMPDIR: dir('tmp'),
     WORKSTATION_MANAGED_ROOT: root };
   const c = spawnSync(process.execPath, [MHW, 'check', '--overlay=' + pd], { env, encoding: 'utf8', timeout: 120000 });
   assert.notEqual(c.status, 0, c.stdout + c.stderr);
@@ -722,7 +722,7 @@ test('12b. #488: an install over an earlier release retires the Python core; #58
   assert.ok(!exists(data(h) + '/clipboard_guard.py'));
   assert.match(r.out, /^REMOVED .*clipboard_guard\.py \(the Python prompt hook core/m);
   assert.equal(pours(h + '/.claude/settings.json'), 1);
-  const want = hookCmd('claude', data(h) + '/clipboard.conf');
+  const want = hookCmd(data(h) + '/clipboard.conf');
   assert.equal(json(h + '/.claude/settings.json').hooks.UserPromptSubmit.flatMap((/** @type {any} */ g) => g.hooks).filter((/** @type {any} */ y) => y.command === want).length, 1);
   assert.doesNotMatch(r.out, /Keychain salt|add-term/);
   assert.match(r.out, /^REMOVED .*local-overlay\/clipboard-terms \(a hashed term list or its salt from an earlier install, no longer read/m);
@@ -1177,7 +1177,7 @@ test('23. the README states each #145 behaviour still carried', () => {
   // #590: the start-up block #145 wrote is struck, and the README says plainly what replaced it and where
   // nothing does.
   for (const needle of ['paste wrapper and nothing cleans a paste when you paste it.', '*«Só hook no envio»*',
-    '**Codex and Kiro get no paste protection at all** since #756.', 'so an existing backup is never overwritten']) {
+    'so an existing backup is never overwritten']) {
     assert.ok(readme.includes(needle), needle);
   }
   assert.ok(!readme.includes('`mhw uninstall` removes exactly'), 'the #145 block is no longer described as installed');

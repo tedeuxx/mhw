@@ -3,7 +3,7 @@
   "version": "11.1.0",
   "private": true,
   "type": "module",
-  "description": "multi-harness managed workstation",
+  "description": "managed workstation configuration for Claude Code",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/tedeuxx/mhw.git"

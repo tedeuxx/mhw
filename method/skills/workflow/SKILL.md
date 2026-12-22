@@ -16,7 +16,7 @@ purpose: "carry the intentional design of this loop and the main session's routi
 > the **deny floor** (native deny rules by command prefix — force-push, `git reset --hard`, recursive `rm`, `git clean -f`,
 > the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods spelled before the endpoint (since mhw#593 a user-level rule set, not the floor), `gh repo delete`/`archive`/`rename`, releases and
 > package publishing, `terraform apply`/`destroy`, `sudo`), and **each agent's own tool list**, which is
-> native in Claude Code and Kiro and an instruction in Codex. The session checks that replaced the
+> native in Claude Code. The session checks that replaced the
 > plugin's reporting hooks are in `workflow`, *Session-start and end-of-turn checks*.
 
 Apply Agent Harness Engineering — the owner's name for how this loop is built and run, the state
@@ -123,27 +123,7 @@ well-built loop, not the point. Its spine is **agent-led verification, human-res
 proves "done" mechanically; the human is left only the irreversible/architectural residual.
 
 **The discipline is portable; this package is not the discipline.** Nothing about the design is
-specific to one tool — the owner runs the same kind of work with Claude Code in public and with Kiro
-elsewhere, which is what lets him tell the model apart from the setup around it. But **this plugin is
-the Claude Code implementation of it**, and what it ships to another harness is one layer of three.
-
-~~and ships no Kiro carrier — no configuration, no directory, no gate.~~ **Struck 2026-08-23 (#287).
-Two of those three were false, and the sentence is copied verbatim into the Kiro export — so a Kiro
-user read *"there is no carrier"* from inside the carrier.** It also erred in the permissive
-direction: it understated what ships, which is the half of a stale claim that misleads. There **is** a
-configuration and there **is** a directory — `powers/tadeumendonca-skills/`, a generated Agent Plugins
-package with its own `plugin.json`, installable from Kiro's own Powers panel.
-
-**"No gate" survives intact, and it is the load-bearing third.** What a Kiro user installs is the
-knowledge layer of this harness and none of its enforcement layer: no permission guard, no merge gate,
-no persona brief. That is a choice, not only a limit — but the limit is real and was measured on the
-installed build: the Power **installer** transports a package's whole tree (everything but `.git`),
-while the Power **loader** reads only `plugin.json`, `skills/`, `mcp.json` and `dev.kiro/`. So
-`agents/` and `hooks/` would arrive on disk and never activate, which is the reason not to ship them —
-an inert brief is worse than an absent one. **That reading is from the shipped bundle, not from a live
-install; the version, the commands and what was *not* exercised are in
-[`README.md`](../../README.md)'s Kiro section**, which is where this claim is maintained rather than
-restated here.
+specific to one tool, but **what is shipped here is its Claude Code implementation**.
 
 Read a reimplementation against another harness as work someone would have to do, not as
 something installed here.
@@ -767,21 +747,19 @@ file~~ since mhw#475 a `route` entry renders `Bash(mhw milestone read:*)` into t
 settings, in the wide tier only (the one rendered behind a complete admin deny floor). `mhw` is the
 command on `PATH`. Run from an npm install, the installer also `Edit`-denies the installed package
 directory, in every tier, never from a checkout (owner ruling 2026-11-19, mhw PR #509); a shadowing
-`mhw` earlier on `PATH` and a write through Bash are not covered. Codex and Kiro get no rule for it. Create, update and close are not pre-authorised, so they reach
+`mhw` earlier on `PATH` and a write through Bash are not covered. Create, update and close are not pre-authorised, so they reach
 the permission prompt unless another settings layer allows them. The owner's non-critical pricing of
 milestone acts is unchanged; the read is the one he chose to pre-authorise (mhw#242, 2026-11-02).
 **Struck in substance 2026-11-24 (mhw#593): the route entry is gone with the command.** The
 workstation's `gh api` rule set renders, in every tier, ~~`Bash(gh api repos/*/milestones*)`~~
 `Bash(gh api repos/<owner>/<repo>/milestones*)` (read and write), one per repository the workstation
-overlay names and none when it names none (mhw PR #618), on Claude Code and an anchored milestone pattern
-on Kiro, and denies the method-first write
-spellings on Claude Code and Codex; Codex has no milestone allow. Its residuals are in ADR-0048 of mhw.
+overlay names and none when it names none (mhw PR #618), and denies the method-first write
+spellings.
 **Since mhw#682 (ADR-0070 of mhw)** the same set also allows the `issues` and `pulls` endpoints, spelled
-endpoint first, per named repository, and denies on Claude Code, for every repository, ~~the merge and
+endpoint first, per named repository, and denies, for every repository, ~~the merge and
 review endpoints~~ the review endpoint and any issues or pulls call carrying `DELETE`. ~~merging stays the
 owner's.~~ *(Struck 2026-12-19, ADR-0070's ratified amendment, mhw#699: the merge endpoint is allowed, so
-`quality-assurance` merges through it from a cloud session.)* Kiro renders
-a narrower allow (CLI 2.x only; V3 none), and Codex none.
+`quality-assurance` merges through it from a cloud session.)*
 
 **One measurement that could make the route unnecessary is still NOT taken, and one obstacle to taking
 it is gone:** whether `gh issue edit --milestone "<new title>"` *creates* a missing milestone. `--help`
@@ -1378,7 +1356,7 @@ which item is worked next and also assigns that item its weight is grading its o
 median it would join is the smallest one (`loop`, two names), where a third voice would move the answer
 most. ~~It has no tool to apply a label with either, so this is what the design already implies~~
 *(struck 2026-12-05, #437: it holds a shell limited to reads now; applying a label is outside that list,
-held natively on Kiro and by instruction on Claude Code)*, so this is a rule written down where a reader looks for it.
+held by instruction)*, so this is a rule written down where a reader looks for it.
 
 **Since #699 `scrum-master` no longer ranks (PRD revision 5, decision 20): `product-lead` selects the next
 item, and it stays an estimator on `product` and `content`.** The grading-its-own-ruler objection above
@@ -1711,7 +1689,7 @@ and what it drags in. **Neither alone can compose an honest option set for a tra
 
 **`scrum-master` NAMES the leads a decision needs; it cannot dispatch them.** ~~It holds `tools: []` — no
 dispatch, no `Bash`, no label —~~ It holds no dispatch, and its `Bash` is limited to reads
-(#437, ADR-0052: natively on Kiro, by instruction on Claude Code, on Codex it does not query (read-only sandbox)) — so the naming lands in its ~~selection record~~ process record (#699) and **the orchestrator
+(#437: by instruction) — so the naming lands in its ~~selection record~~ process record (#699) and **the orchestrator
 dispatches**. Read any wording that sounds like it consults them as the naming, never the act.
 
 **Bounded, or this is the product ceremony returning through a side door.** They are consulted **to
@@ -1724,9 +1702,9 @@ uses, where an unsettled disagreement goes **up** rather than **down** as compet
 
 ### What is instrumented here, and what does not exist
 
-**The instrument is each agent harness's own usage reporting, and nothing reads it.** The plugin's
+**The instrument is the agent harness's own usage reporting, and nothing reads it.** The plugin's
 `dispatch-metrics-stop.sh`, which recorded tokens and duration per dispatch, does not run in this method (#61); Claude Code
-and Codex report tokens natively, Kiro reports credits only (the workstation's enforcement matrix).
+reports tokens natively (the workstation's enforcement matrix).
 **No threshold exists anywhere and none is authored** — the calibration comes from metrics and worklog
 over real iterations, which is his decision and not a build's.
 
@@ -1780,7 +1758,7 @@ a human, which no matcher sees. By this loop's own test — *would something sto
 not run in this method: the deny floor carries the irreversible acts `permission-guard.sh` refused, by command prefix
 (#59) — not its role rules (5c, 5d, 5e, 7b, 7c) and not a plain push to the trunk, which are instructions
 now; per-agent tool lists carry
-what `mcp-guard.sh` limited (natively in Claude Code and Kiro; an instruction in Codex), and the interaction standards carry the picker rules (#60). **The checks
+what `mcp-guard.sh` limited (natively), and the interaction standards carry the picker rules (#60). **The checks
 below were hooks that reported; they are now steps you run yourself.** By this loop's own test —
 *would something stop me, or only my memory?* — every one of them is memory. Say so if you skip one.
 
@@ -1851,8 +1829,7 @@ below were hooks that reported; they are now steps you run yourself.** By this l
    is not counted (it reads as never ran too, which is the visible direction); nothing compares a line's
    date with its report. `/funnel-review`, where the project carries a content lane, writes its line only for a report carrying
    `FUNNEL-REVIEW-RAN`, so a `FUNNEL-REVIEW-NOT-COLLECTED` report is still not a run. The milestone call
-   is spelled endpoint first: pre-authorised by the rendered Claude Code and Kiro rules (ADR-0048; Kiro
-   written, not measured, and whether Kiro matches this pipeline form is unmeasured); Codex asks.
+   is spelled endpoint first: pre-authorised by the rendered rules.
 4. **Finished worktrees.** `git worktree list`, and name each whose branch is merged and so removable.
    Report; remove one only as part of the work it belongs to. The backlog of merged worktrees and
    branches is cleared by `/cleanup`, when the owner runs it (#435).
@@ -2594,8 +2571,8 @@ Do not dispatch `quality-assurance` before it is.**
    type, `loop` included.** Where the consuming project's root brief carries a market rule for it
    (mhw#578), name that brief's path and section in the dispatch; its own brief tells it to read the
    rule, and whether a dispatched subagent receives a project's root brief on its own was observed once
-   on Claude Code 2.1.337 in a session rooted in the repository; not measured for other session roots,
-   on Codex or on Kiro. It posts nothing. **You relay its returned verdict verbatim into one pull request comment, before you
+   on Claude Code 2.1.337 in a session rooted in the repository; not measured for other session roots.
+   It posts nothing. **You relay its returned verdict verbatim into one pull request comment, before you
    dispatch the gate.** That comment is the canonical copy artifact; the
    gate verifies and references it and does not post a second copy.
 4. **On a `content` diff, no copy verdict is owed.** The artifact is `docs/content-review/<slug>.md` at
@@ -2690,15 +2667,10 @@ record and this contract disagree, this contract wins and the disagreement is a 
    read-only list). Dispatch it with the repositories to read (those `loop-mode-repos` names), the mode
    record's path, the iteration title, the order of record (the milestone description, which its
    shell-allowlist cannot read) and the question, never with a hand-made list of Issues: an item left
-   out of such a list disappears from the selection without anyone noticing. **The Codex exception:**
-   ~~there it runs in a read-only sandbox with no network and cannot query~~ *(#699: `product-lead`
-   holds `Write`, so on Codex it keeps no read-only sandbox, and whether its sandbox reaches the network
-   there is not measured)*; where its reads fail, run the reads of its
-   `shell-allowlist` yourself, exactly as its brief spells them (`--limit 200`, `--json`, every
-   repository named), and hand it their raw output unedited. `scrum-master`, which keeps the read-only
-   sandbox there, is handed its reads the same way. Its shell is narrowed natively only on
-   Kiro; on Claude Code the list is an instruction, so a selection record that reports a write it made
-   is a finding.
+   out of such a list disappears from the selection without anyone noticing. Where its reads fail,
+   run the reads of its `shell-allowlist` yourself, exactly as its brief spells them (`--limit 200`,
+   `--json`, every repository named), and hand it their raw output unedited. The list is an
+   instruction, so a selection record that reports a write it made is a finding.
 
 **Read the mode from the record before any pool query, and never infer it from a result.** An empty
 active milestone ends an iteration in one mode and means nothing in the other, and the two outputs
@@ -2761,8 +2733,7 @@ or sent back, the Issue handed off, or your session closing with the Issue still
 `worklog` skill: read the usage from your agent harness's own session log, write the event with persona
 `orchestrator`, check it, and post it on that Issue. `mhw worklog prepare-event`, which the Issue's
 acceptance criterion names, left the CLI at mhw#594; the `worklog` skill replaced it. A dispatched agent
-records nothing: on Claude Code its consumption is already in your session's log, and on Codex and Kiro
-it is not attributable.
+records nothing: its consumption is already in your session's log.
 
 **One session total, on one Issue, never split.** The harness reports a running total for the whole
 session, so the total goes on one Issue only: the one the session was opened for or, when it was opened
@@ -2796,8 +2767,7 @@ read. Other phrasings pass. It also asserts that the sentence on reporting a `co
 published is in *How to ask the owner* (mhw#238); `content-publishing`, which carries the definition and
 the order in its steps 9 and 10, left the method with the content lane (mhw#577), so no method test reads
 it. It also pins the clauses of *Before the gate* here, the matching
-clauses in `autonomy`, `quality-assurance` and `product-lead`, and the rendered skill in the Claude
-Code, Codex and Kiro carriers (mhw#197). It pins the clauses of *the head the builder reported* and the matching clause in each builder brief (mhw#439). A second test pins the clauses of *Record usage on each Issue you dispatched work for* and the pointers to it in `worklog` and `autonomy` (mhw#556). It asserts the rules are *written*, never that a session followed them.
+clauses in `autonomy`, `quality-assurance` and `product-lead`, and the rendered skill (mhw#197). It pins the clauses of *the head the builder reported* and the matching clause in each builder brief (mhw#439). A second test pins the clauses of *Record usage on each Issue you dispatched work for* and the pointers to it in `worklog` and `autonomy` (mhw#556). It asserts the rules are *written*, never that a session followed them.
 
 ## Using this skill
 

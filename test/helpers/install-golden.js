@@ -9,7 +9,6 @@ import { which } from './home.js';
 import { parityBase } from './parity-base.js';
 
 const NAME = 'personal-multi-harness-workstation-configuration';
-const MARKER = 'managed-by: ' + NAME;
 
 /**
  * @typedef {{ write: string, text: string } | { rm: string } | { symlink: string, to: string } | { mkdir: string }
@@ -17,36 +16,23 @@ const MARKER = 'managed-by: ' + NAME;
  * @typedef {{ run: string, code: number | null, stdout: string, stderr: string, tree: unknown }} Run
  */
 
-/** @param {string[]} kinds @param {string} kind */
-const one = (kinds, kind) => kinds.includes(kind);
-
 /**
  * The admin fixtures, under both platform paths so a scenario reads the same on macOS and Linux.
- * claude-missing drops the floor's first rule; claude-bad is not JSON; codex-unmanaged lacks the marker.
+ * claude-missing drops the floor's first rule; claude-bad is not JSON.
  * @param {string} root the throwaway admin root
  * @param {string} kind
- * @param {{ inputs: string, stamp: string, claude: string[], codex: string[] }} o which kinds write each file
+ * @param {{ inputs: string }} o
  */
 export function writeAdmin(root, kind, o) {
   fs.rmSync(root, { recursive: true, force: true });
   fs.mkdirSync(root, { recursive: true });
   if (kind === 'none') return;
   const claude = fs.readFileSync(path.join(o.inputs, 'floor.claude'), 'utf8').split('\n').filter(Boolean);
-  const codex = fs.readFileSync(path.join(o.inputs, 'floor.codex'), 'utf8').split('\n').filter(Boolean);
-  if (one(o.claude, kind)) {
-    const deny = kind === 'claude-missing' ? claude.slice(1) : claude;
-    const text = kind === 'claude-bad' ? '{"permissions": ' : JSON.stringify({ permissions: { deny: [...deny, 'Bash(extra:*)'] } }, null, 2) + '\n';
-    for (const rel of ['Library/Application Support/ClaudeCode/managed-settings.d', 'etc/claude-code/managed-settings.d']) {
-      fs.mkdirSync(path.join(root, rel), { recursive: true });
-      fs.writeFileSync(path.join(root, rel, '50-' + NAME + '.json'), text);
-    }
-  }
-  if (one(o.codex, kind)) {
-    const head = kind === 'codex-unmanaged' ? '# hand written\n' : '# ' + MARKER + '; ' + o.stamp + '\n';
-    const rules = codex.map((w) => '  { pattern = [' + w.split(' ').map((t) => '{ token = "' + t + '" }').join(', ')
-      + '], decision = "forbidden", justification = "workstation deny floor (ADR-0016)" },\n').join('');
-    fs.mkdirSync(path.join(root, 'etc', 'codex'), { recursive: true });
-    fs.writeFileSync(path.join(root, 'etc', 'codex', 'requirements.toml'), head + '[rules]\nprefix_rules = [\n' + rules + ']\n');
+  const deny = kind === 'claude-missing' ? claude.slice(1) : claude;
+  const text = kind === 'claude-bad' ? '{"permissions": ' : JSON.stringify({ permissions: { deny: [...deny, 'Bash(extra:*)'] } }, null, 2) + '\n';
+  for (const rel of ['Library/Application Support/ClaudeCode/managed-settings.d', 'etc/claude-code/managed-settings.d']) {
+    fs.mkdirSync(path.join(root, rel), { recursive: true });
+    fs.writeFileSync(path.join(root, rel, '50-' + NAME + '.json'), text);
   }
 }
 

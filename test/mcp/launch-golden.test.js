@@ -1,7 +1,6 @@
 // S12 parity (#483, convention 3 of #470): `mhw mcp launch` against the deleted global/mcp/mcp-launch.sh,
-// and the MCP renderer's output against the base revision's, whose rendered command named the shell
-// launcher. The renderer was global/mcp/mcp_render.py then; since #484 (S13) the head side is its Node form,
-// src/render/mcp.js, and S13's own parity is test/render/mcp-golden.test.js. Throwaway HOMEs and SYNTHETIC values only; keychain: cases use the Node security stub
+// and the MCP renderer's output (src/render/mcp.js; its own parity is test/render/mcp-golden.test.js), recorded
+// from the Node renderer since #756 removed Codex and Kiro. Throwaway HOMEs and SYNTHETIC values only; keychain: cases use the Node security stub
 // on both sides (the base launcher through a copy whose /usr/bin/security is the stub, the head through
 // test/helpers/mcp-launch-driver.js), never the real binary or Keychain.
 //   golden: each case runs on the head and is compared with the transcript recorded from the original:
@@ -30,7 +29,6 @@ const STUB = path.join(ROOT, 'test', 'helpers', 'security-stub.js');
 const DRIVER = path.join(ROOT, 'test', 'helpers', 'mcp-launch-driver.js');
 const FAKE = path.join(ROOT, 'test', 'helpers', 'mcp-fake-server.js');
 const GIT = which('git');
-const PY = POSIX ? which('python3') : null;
 const PROJECT = 'personal-multi-harness-workstation-configuration';
 const PATH_NODE = which('node');
 const STABLE_NODE = PATH_NODE && PATH_NODE !== NODE && fs.realpathSync(PATH_NODE) === fs.realpathSync(NODE) ? PATH_NODE : null;
@@ -198,7 +196,6 @@ const SOURCE = {
   servers: {
     'fake-plain': { command: '/bin/echo', args: ['hello'], env: { FAKE_REGION: 'zz-1' } },
     'fake-secret': { command: '/bin/cat', args: ['-u'], secrets: { FAKE_API_TOKEN: 'env:FAKE_SRC_VAR' } },
-    'fake-codex-only': { command: '/bin/cat', surfaces: ['codex'] },
   },
 };
 /** @type {RenderCase[]} */
@@ -215,7 +212,7 @@ const RENDER = [
 function playRender(c, renderer) {
   const dir = fs.mkdtempSync(path.join(h.dir, 'render-'));
   const home = path.join(dir, 'home');
-  for (const d of ['.codex', '.claude', '.kiro']) fs.mkdirSync(path.join(home, d), { recursive: true });
+  fs.mkdirSync(path.join(home, '.claude'), { recursive: true });
   const data = path.join(home, '.local', 'share', PROJECT);
   fs.mkdirSync(path.join(data, 'local-overlay'), { recursive: true });
   fs.writeFileSync(path.join(data, 'local-overlay', 'mcp-servers.json'), JSON.stringify(c.source));
@@ -231,10 +228,12 @@ function playRender(c, renderer) {
     const p = spawnSync(renderer[0], [...renderer.slice(1), ...step], { env, encoding: 'utf8' });
     out['step' + i + ' ' + (step.join(' ') || 'install')] = { code: p.status };
     // The Claude desktop app is skipped for an OS-specific reason (absent on macOS, unpublished on Linux).
-    out['step' + i + ' stdout'] = normalise(p.stdout, subs).replaceAll(stamp, '<STAMP>').replaceAll(/^SKIP {4}claude-desktop: .*$/gm, 'SKIP    claude-desktop: <skipped>');
+    out['step' + i + ' stdout'] = normalise(p.stdout, subs).replaceAll(stamp, '<STAMP>').replaceAll(/^SKIP {4}claude-desktop: .*$/gm, 'SKIP    claude-desktop: <skipped>')
+      // The launcher's size follows its provenance stamp, which is longer in an edited checkout.
+      .replaceAll(/\(the credential launcher, [0-9]+ bytes\)/g, '(the credential launcher, <N> bytes)');
     out['step' + i + ' stderr'] = normalise(p.stderr, subs).replaceAll(stamp, '<STAMP>');
   });
-  for (const f of ['.codex/config.toml', '.claude.json', '.kiro/settings/mcp.json']) {
+  for (const f of ['.claude.json']) {
     const p = path.join(home, f);
     out[f] = fs.existsSync(p) ? normalise(fs.readFileSync(p, 'utf8'), subs).replaceAll(stamp, '<STAMP>') : '<absent>';
   }
@@ -245,12 +244,6 @@ function playRender(c, renderer) {
 
 /** The head's renderer (Node since #484). */
 const HEAD_RENDER = [NODE, path.join(ROOT, 'src', 'render', 'mcp.js')];
-
-const pyOk = (() => {
-  if (!PY) return false;
-  const p = spawnSync(PY, ['-c', 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)']);
-  return p.status === 0;
-})();
 
 /** @param {string} name */
 const goldenName = (name) => 'transcripts/' + name + '.json';
@@ -301,7 +294,7 @@ function baseTree() {
   return dest;
 }
 
-test('live: the shell launcher and the renderer of the base revision, side by side with the head', async (t) => {
+test('live: the shell launcher of the base revision, side by side with the head', async (t) => {
   const tree = baseTree();
   if (!path.isAbsolute(tree)) {
     t.skip(tree);
@@ -314,15 +307,6 @@ test('live: the shell launcher and the renderer of the base revision, side by si
     const original = await playLaunch(c, { script });
     if (UPDATE) writeGolden(SLICE, goldenName(c.name), original);
     diffs.push(...differences(c.name, original, await playLaunch(c, 'head')));
-  }
-  if (pyOk) {
-    for (const c of RENDER) {
-      const original = playRender(c, [/** @type {string} */ (PY), '-B', path.join(tree, 'global', 'mcp', 'mcp_render.py')]);
-      if (UPDATE) writeGolden(SLICE, goldenName(c.name), original);
-      diffs.push(...differences(c.name, original, playRender(c, HEAD_RENDER)));
-    }
-  } else {
-    t.diagnostic('renderer cases skipped: needs python3 3.11+');
   }
   assert.deepEqual(diffs, []);
 });

@@ -41,8 +41,8 @@ test('the check fails on a tag-only base (and on a short or uppercase digest)', 
 test('the definition names no runtime: one file for Podman and Docker alike', () => {
   const text = fs.readFileSync(FILE, 'utf8').split('\n').filter((l) => !l.trimStart().startsWith('#')).join('\n');
   assert.doesNotMatch(text, /podman|docker(?!\.io\/library\/)/i);
-  // The three agent harnesses, installed for an unprivileged user.
-  for (const needle of ['@anthropic-ai/claude-code@', '@openai/codex@', 'prod.download.cli.kiro.dev/stable/', 'USER node']) assert.ok(text.includes(needle), needle);
+  // The agent harness, installed for an unprivileged user.
+  for (const needle of ['@anthropic-ai/claude-code@', 'USER node']) assert.ok(text.includes(needle), needle);
 });
 
 /**
@@ -76,8 +76,8 @@ test('the definition carries no supply-chain finding, and each finding is caught
   assert.deepEqual(supplyFindings(text), []);
   const planted = [
     ['RUN curl -fsSL https://x.example/install | bash', 'piped'],
-    ['RUN npm install -g --ignore-scripts @openai/codex', 'exact version'],
-    ['RUN npm install -g @openai/codex@1.2.3', '--ignore-scripts'],
+    ['RUN npm install -g --ignore-scripts @scope/tool', 'exact version'],
+    ['RUN npm install -g @scope/tool@1.2.3', '--ignore-scripts'],
     ["RUN curl -fsSL -o f https://x.example/f && echo \"0  f\" | sha256sum -c -", 'HTTPS'],
     ["RUN curl --proto '=https' --tlsv1.2 -fsSL -o f https://x.example/f", 'checksum'],
   ];

@@ -1,9 +1,8 @@
 // Regression suite for the workflow commands (Issues #71-#75): the node:test form of the deleted
 // global/method/method_commands_test.py (#489, S18 of #470), one test per Python test method. It renders
-// method/ into throwaway homes (src/render/method.js, in this process) and asserts, per command and per
-// agent harness, that the command is present in that harness's native carrier, that the Codex skill keeps
-// implicit invocation off, and that every required section of the command reaches the rendered text. For
-// /handoff (#198) it ran `mhw launch-line` until #599; since then it checks the text each carrier states and
+// method/ into throwaway homes (src/render/method.js, in this process) and asserts, per command, that
+// the command is installed, and that every required section of the command reaches the rendered text. For
+// /handoff (#198) it ran `mhw launch-line` until #599; since then it checks the text the command states and
 // applies the stated quoting rule to a synthetic prompt under sh, bash and zsh. The text checks for secret-shaped and personal data run on the paste filter's detector,
 // src/lib/clean.js, called directly: the Python suite reached it through clipboard_guard.py, and (S17, #536)
 // through a shim; here no shim is needed. Each check is calibrated against a known-present hit.
@@ -27,7 +26,7 @@ const REQUIRED = {
   'prd-to-issues': [...SHARED, '## When to use', '## Steps', '## Vertical slices', '## Definition of ready', '## Opening the Issues'],
   'what-else': [...SHARED, '## The anchored objective', '## Read the bus', '## The answer'],
   blueprint: [...SHARED, '## export', '## import', '## Alignment interview'],
-  handoff: [...SHARED, '## Continuation or ask', '## The arguments', '## When to use', '## Build the prompt', '## The prompt', '## The ask prompt', '## Print it'],
+  handoff: [...SHARED, '## The arguments', '## When to use', '## Build the prompt', '## The prompt', '## Print it'],
   'need-me': [...SHARED, '## The rules this command runs', '## Gather what is pending', '## When nothing is pending', '## Ask one at a time', '## After he answers'],
   // #441: the session's lessons, from its tracker artifacts only.
   'session-lessons': [...SHARED, '## When to use', '## The evidence: tracker artifacts only', '## Read the evidence', '## Sensitive content',
@@ -71,9 +70,7 @@ const PHRASES = {
   blueprint: ['product-requirements-document-agent-harness-setup.md', 'Mermaid', 'Nothing is changed before the alignment interview is complete'],
   // #599: the launch line is written by the session, so the script's flags left with it.
   handoff: ['re-derive the state from the tracker', 'It prints only', '## Native resume or a fresh launch', 'at most 280 characters', 'Then stop working in this session',
-    '## Quote it', '## Check it', 'and nothing after it', 'codex resume --last',
-    // #454: the ask mode, its fallback and the owner-only routing.
-    '**For an ask, do not stop:**', 'When any of these is in doubt, it is a continuation.', 'only its most recent unanswered ask', '*Hypothesis, not measured:*'],
+    '## Quote it', '## Check it', 'and nothing after it', 'claude --continue', '*Hypothesis, not measured:*'],
   'need-me': ['**Escalating to the owner**', '**owner overlay**', 'Exactly **three** authored, mutually exclusive', 'one line, the act and the link',
     'Put **only the first** to him', '**Never manufacture an ask**', '--state open --label owner-action', 'queue was **not read**', '--body-file', 'quoting his'],
   'session-lessons': ['**Never read:** any agent harness', 'Do not ask the harness for one.', '**No URL, no lesson;**', '**At most three lessons.**', '--state open --search',
@@ -100,17 +97,13 @@ function rendered() {
   return { home, ...r };
 }
 
-/** agent harness -> the rendered file that carries a method skill there. @param {string} root @param {string} name */
+/** The rendered file that carries a method skill. @param {string} root @param {string} name */
 const skillCarriers = (root, name) => ({
   claude: path.join(root, '.claude', 'skills', name, 'SKILL.md'),
-  codex: path.join(root, '.agents', 'skills', name, 'SKILL.md'),
-  kiro: path.join(root, '.kiro', 'skills', name, 'SKILL.md'),
 });
-/** agent harness -> the rendered file that carries the command there. @param {string} root @param {string} name */
+/** The rendered file that carries the command. @param {string} root @param {string} name */
 const carriers = (root, name) => ({
   claude: path.join(root, '.claude', 'commands', name + '.md'),
-  codex: path.join(root, '.agents', 'skills', name, 'SKILL.md'),
-  kiro: path.join(root, '.kiro', 'skills', name, 'SKILL.md'),
 });
 /** The text before the closing front-matter fence. @param {string} file */
 const head = (file) => read(file).split('\n---\n', 1)[0];
@@ -135,19 +128,11 @@ describe('commands', () => {
   test('every command is in every carrier', () => {
     for (const name of Object.keys(REQUIRED)) for (const [h, p] of Object.entries(carriers(r.home.root, name))) assert.ok(fs.statSync(p).isFile(), name + ' missing in ' + h);
   });
-  test('Codex keeps implicit invocation off', () => {
-    for (const name of Object.keys(REQUIRED)) {
-      assert.ok(read(path.join(r.home.root, '.agents', 'skills', name, 'agents', 'openai.yaml')).includes('\npolicy:\n  allow_implicit_invocation: false\n'), name);
-    }
-  });
-  test('invocation names per harness', () => {
+  test('argument-hint only on the commands that take one', () => {
     for (const name of Object.keys(REQUIRED)) {
       const c = carriers(r.home.root, name);
       // #196: argument-hint only on the owner-typed commands that take a typed argument.
       assert.equal(head(c.claude).includes('argument-hint:'), ['blueprint', 'handoff'].includes(name), name);
-      assert.ok(read(c.codex).includes('Owner-typed command $' + name), name);
-      assert.ok(read(c.kiro).includes('Owner-typed command /' + name), name);
-      for (const h of /** @type {const} */ (['codex', 'kiro'])) assert.ok(head(c[h]).includes('name: ' + JSON.stringify(name)), name + ' ' + h);
     }
   });
   test('required sections reach every carrier', () => {
@@ -166,7 +151,6 @@ describe('commands', () => {
     const found = [];
     for (const [old, now] of Object.entries(RETIRED)) {
       for (const [h, p] of Object.entries(carriers(r.home.root, old))) if (fs.existsSync(p)) found.push(old + '/' + h);
-      if (fs.existsSync(path.join(r.home.root, '.agents', 'skills', old))) found.push(old + '/codex skill directory');
       for (const [h, p] of Object.entries(carriers(r.home.root, now))) if (!fs.existsSync(p)) found.push(now + '/' + h + ': the current name is not rendered');
     }
     assert.deepEqual(found, []);
@@ -244,7 +228,7 @@ describe('/session-lessons', () => {
     assert.ok(evidence.includes('**Never read:** any agent harness\'s native transcript'));
     assert.ok(evidence.includes('It is never\n  evidence'));
     // No transcript or session store is named as something to read.
-    for (const needle of ['.jsonl', '~/.claude', '~/.codex', '~/.kiro', 'CODEX_HOME', '/resume']) assert.ok(!body.includes(needle), needle);
+    for (const needle of ['.jsonl', '~/.claude', '/resume']) assert.ok(!body.includes(needle), needle);
     // Every command run before the ask is a read.
     const reads = [...body.split(ASK)[0].matchAll(/\bgh (\w+) (\w+)/g)].map((m) => m[1] + ' ' + m[2]);
     assert.ok(reads.length >= 4);
@@ -364,10 +348,9 @@ describe('rites', () => {
       for (const [h, p] of Object.entries(skillCarriers(r.home.root, name))) assert.ok(fs.statSync(p).isFile(), name + ' missing in ' + h);
     }
   });
-  test('no command carrier and no implicit-off policy', () => {
+  test('no command carrier', () => {
     for (const name of Object.keys(RITES)) {
       assert.ok(!fs.existsSync(path.join(r.home.root, '.claude', 'commands', name + '.md')), name);
-      assert.ok(!fs.existsSync(path.join(r.home.root, '.agents', 'skills', name, 'agents', 'openai.yaml')), name);
       for (const p of Object.values(skillCarriers(r.home.root, name))) assert.ok(!read(p).includes('Owner-typed command'), name);
     }
   });
@@ -382,7 +365,7 @@ describe('rites', () => {
       // typed after the name instead of a placeholder only Claude Code substitutes.
       assert.match(front, /^description: ".* as its argument, typed after its name/m, name);
       assert.ok(!body.includes('$ARGUMENTS'), name);
-      assert.ok(body.includes('Claude Code `/' + name + '`, Codex `$' + name + '`, Kiro `/' + name + '`'), name);
+      assert.ok(body.includes('`/' + name + '`. The model may also load it'), name);
       for (const [h, p] of Object.entries(skillCarriers(r.home.root, name))) assert.ok(head(p).includes('name: ' + JSON.stringify(name)), name + ' ' + h);
     }
   });
@@ -446,13 +429,11 @@ describe('rites', () => {
     assert.equal(first.code, 0, first.out);
     for (const name of Object.keys(RITES)) {
       assert.ok(fs.statSync(home.p('.claude/commands/' + name + '.md')).isFile(), name);
-      assert.ok(fs.statSync(home.p('.agents/skills/' + name + '/agents/openai.yaml')).isFile(), name);
     }
     const second = home.run(['--mode=install', '--source=' + SOURCE]);
     assert.equal(second.code, 0, second.out);
     for (const name of Object.keys(RITES)) {
       assert.ok(!fs.existsSync(home.p('.claude/commands/' + name + '.md')), name);
-      assert.ok(!fs.existsSync(home.p('.agents/skills/' + name + '/agents/openai.yaml')), name);
       for (const p of Object.values(skillCarriers(home.root, name))) {
         const text = read(p);
         assert.ok(text.includes('source: method/skills/' + name + '/SKILL.md'), name);
@@ -503,7 +484,7 @@ describe('method scripts', () => {
     assert.deepEqual(filesUnder(dir).map((f) => path.relative(dir, f).split(path.sep).join('/')), []);
   });
   test('rendered paths into the scripts directory exist', () => {
-    const files = ['.claude', '.agents', '.kiro', '.codex'].flatMap((d) => filesUnder(r.home.p(d)));
+    const files = filesUnder(r.home.p('.claude'));
     assert.ok(files.length);
     const prefix = dir + '/'; // the directory, then the source's own / (on Windows too)
     let refs = 0;
@@ -638,8 +619,6 @@ test('the root brief is AGENTS.md: every CLAUDE.md left in method/ is allowliste
   assert.equal(found.length, CLAUDE_MD_ALLOWED.length, 'an allowlisted line is gone; shrink the list');
 });
 
-/** @type {Record<string, string>} */
-const LAUNCH_PREFIX = { 'claude-code': "claude '", codex: "codex '", kiro: "kiro-cli chat '" };
 const TOKEN_RE = /\{\{[a-z][a-z-]*\}\}/;
 // A prompt the template could produce, with the characters that break a hand-quoted line. Synthetic values.
 const PROMPT = "Objective: ship the owner's handoff command\n"
@@ -652,7 +631,7 @@ const SHELLS = ['sh', 'bash', ...(which('zsh') ? ['zsh'] : [])];
 const CHECKOUT_NAME = "it's a $HOME `id` checkout";
 
 // #599: `mhw launch-line` left the CLI, and /handoff writes the block itself. What is checked here is the
-// TEXT: that every carrier states the target table, the launch and resume forms at their evidence level,
+// TEXT: that the command states the launch and resume forms at their evidence level,
 // the quoting rule and the checks; and that the quoting rule, applied exactly as written, gives a line
 // sh, bash and zsh parse back to the prompt. That checks the rule, never that a session applied it.
 describe('/handoff', { skip: !POSIX && 'the launch line is POSIX shell; Windows ends with the prompt instead (QA B1 on #230)' }, () => {
@@ -666,15 +645,13 @@ describe('/handoff', { skip: !POSIX && 'the launch line is POSIX shell; Windows 
   });
 
   const handoffTexts = () => ({ source: read(path.join(SOURCE, 'commands', 'handoff.md')), ...Object.fromEntries(Object.entries(carriers(r.home.root, 'handoff')).map(([c, p]) => [c, read(p)])) });
-  /** @type {Record<string, string>} */
-  const own = { source: '{{agent-harness}}', claude: 'claude-code', codex: 'codex', kiro: 'kiro' };
 
   /** The quote the skill's *Quote it* section states: one pair of single quotes, each ' as '\''. @param {string} text */
   const quote = (text) => "'" + text.replaceAll("'", "'\\''") + "'";
   /** The fence the same section states: one backtick longer than the longest run, three at least. @param {string} line */
   const fence = (line) => '`'.repeat(Math.max(3, Math.max(0, ...[...line.matchAll(/`+/g)].map((m) => m[0].length)) + 1));
-  /** @param {string} target @param {string} prompt */
-  const block = (target, prompt) => 'cd ' + quote(checkout) + ' && ' + LAUNCH_PREFIX[target].slice(0, -1) + quote(prompt);
+  /** @param {string} prompt */
+  const block = (prompt) => 'cd ' + quote(checkout) + ' && claude ' + quote(prompt);
   /**
    * Run the line with the agent harness's command defined as a shell function printing each argument
    * NUL-separated, after PWD=<the directory it runs in>.
@@ -709,25 +686,22 @@ describe('/handoff', { skip: !POSIX && 'the launch line is POSIX shell; Windows 
 
   test('render succeeds', () => assert.equal(r.code, 0, r.out));
 
-  test('each carrier defaults to its own harness, and the five target words are a table', () => {
+  test('the argument is the objective, and a first word naming the harness is not part of it', () => {
     for (const [where, text] of Object.entries(handoffTexts())) {
       const body = unstruckFlat(text);
-      assert.ok(body.includes('the target is this agent harness, `' + own[where] + '`, and the objective is the whole of `$ARGUMENTS`'), where);
-      for (const row of ['| `claude-code` or `claude` | `claude-code` |', '| `codex` | `codex` |', '| `kiro` or `kiro-cli` | `kiro` |']) assert.ok(text.includes(row), where + ' ' + row);
-      assert.ok(body.includes('`Claude`, `ship` or `$x` name no target.'), where);
+      assert.ok(body.includes('`$ARGUMENTS` is the objective, used only when none was anchored.'), where);
+      assert.ok(body.includes('When its first word is exactly `claude-code` or `claude`, that word is not part of the objective.'), where);
       // Outside struck text, a line may name the removed command only as history (its strike note).
       const live = text.replace(/~~.*?~~/gs, '').split('\n').filter((l) => l.includes('mhw launch-line') && !/mhw#599|left the CLI/.test(l));
       assert.deepEqual(live, [], where);
     }
   });
 
-  test('the launch and resume forms, per harness, at their evidence level', () => {
+  test('the launch and resume forms, at their evidence level', () => {
     for (const [where, text] of Object.entries(handoffTexts())) {
       const body = flatten(text);
-      assert.ok(body.includes("**read from that version's own `--help` on 2026-11-24 (documented); none was run, and no session was started to measure it.**"), where);
-      for (const form of ["`claude '<prompt>'`", "`codex '<prompt>'`", "`kiro-cli chat '<prompt>'`", '`claude --continue`', '`claude --resume <session-id>`',
-        '`codex resume --last`', '`codex resume <SESSION_ID>`', '`kiro-cli chat --resume`', '`kiro-cli chat --resume-id <SESSION_ID>`',
-        'Claude Code 2.1.331', 'Codex CLI 0.163.0', 'Kiro CLI 3.5.0']) assert.ok(body.includes(form), where + ' ' + form);
+      assert.ok(body.includes("**read from Claude Code 2.1.331's own `--help` (documented); none was run, and no session was started to measure it.**"), where);
+      for (const form of ["`claude '<prompt>'`", '`claude --continue`', '`claude --resume <session-id>`']) assert.ok(body.includes(form), where + ' ' + form);
       assert.ok(body.includes('Never use it after a configuration change'), where);
     }
   });
@@ -740,28 +714,25 @@ describe('/handoff', { skip: !POSIX && 'the launch line is POSIX shell; Windows 
       assert.ok(body.includes('**The checkout is quoted the same way**'), where);
       assert.ok(body.includes('**Fence it with one more backtick than the longest run of backticks in the line**, three at least'), where);
     }
-    for (const [target, prefix] of Object.entries(LAUNCH_PREFIX)) {
-      const line = block(target, PROMPT);
-      const command = prefix.slice(0, -2);
-      for (const shell of SHELLS) {
-        assert.equal(spawnSync(shell, ['-n', '-c', line]).status, 0, target + ' ' + shell);
-        const p = argvThrough(shell, line, command);
-        assert.equal(p.status, 0, target + ' ' + shell + ' ' + p.stderr);
-        assert.deepEqual(fields(p.stdout), ['PWD=' + checkout, ...command.split(' ').slice(1), PROMPT], target + ' ' + shell);
-      }
+    const line = block(PROMPT);
+    for (const shell of SHELLS) {
+      assert.equal(spawnSync(shell, ['-n', '-c', line]).status, 0, shell);
+      const p = argvThrough(shell, line, 'claude');
+      assert.equal(p.status, 0, shell + ' ' + p.stderr);
+      assert.deepEqual(fields(p.stdout), ['PWD=' + checkout, PROMPT], shell);
     }
     // Calibration: the same line quoted without the '\'' rule does not carry the prompt back.
-    const naive = 'cd ' + quote(checkout) + " && codex '" + PROMPT + "'";
-    assert.notDeepEqual(fields(argvThrough('sh', naive, 'codex').stdout), ['PWD=' + checkout, PROMPT]);
+    const naive = 'cd ' + quote(checkout) + " && claude '" + PROMPT + "'";
+    assert.notDeepEqual(fields(argvThrough('sh', naive, 'claude').stdout), ['PWD=' + checkout, PROMPT]);
   });
 
   test('a backtick run cannot close the fence', () => {
     const prompt = 'Objective: keep ```` four and ````` five backticks';
-    assert.equal(fence(block('codex', prompt)), '``````');
-    assert.equal(fence(block('codex', 'Objective: none')), '```');
+    assert.equal(fence(block(prompt)), '``````');
+    assert.equal(fence(block('Objective: none')), '```');
   });
 
-  test('the checks the command made are the session\'s now, in every carrier', () => {
+  test('the checks the command made are the session\'s now', () => {
     for (const [where, text] of Object.entries(handoffTexts())) {
       const body = flatten(text);
       for (const s of ["the prompt is not empty, and its first line never opens with `/goal`", 'no line is over 280 characters',
@@ -781,19 +752,19 @@ describe('/handoff', { skip: !POSIX && 'the launch line is POSIX shell; Windows 
   });
 
   test('no rendering token survives', () => {
-    const left = ['.claude', '.agents', '.kiro', '.codex'].flatMap((d) => filesUnder(r.home.p(d))).filter((f) => TOKEN_RE.test(read(f)));
+    const left = filesUnder(r.home.p('.claude')).filter((f) => TOKEN_RE.test(read(f)));
     assert.deepEqual(left, []);
   });
 
   test('the Claude command carries the argument hint', () => {
-    assert.ok(read(carriers(r.home.root, 'handoff').claude).split('\n---\n')[0].includes('argument-hint: "[claude-code|claude|codex|kiro|kiro-cli] '));
+    assert.ok(read(carriers(r.home.root, 'handoff').claude).split('\n---\n')[0].includes('argument-hint: "[objective, '));
   });
 
   test('the old two-step rules survive only struck', () => {
     for (const [where, text] of Object.entries(handoffTexts())) {
       const body = unstruckFlat(text);
       for (const old of ['does not open with `/goal`', 'carries its own `/goal` line', '/goal <the objective', 'open the terminal in a different checkout',
-        'output opens with one line for the Kiro IDE', 'Do not work in the same checkout as the old session']) {
+        'Do not work in the same checkout as the old session']) {
         assert.ok(!body.includes(old), where + ' ' + old);
       }
       assert.ok(body.includes('The block is exactly one command: `cd` into the checkout'), where);
@@ -811,42 +782,12 @@ describe('/handoff', { skip: !POSIX && 'the launch line is POSIX shell; Windows 
     }
   });
 
-  test('both templates and the fallback are in every carrier', () => {
+  test('the continuation template is in the command, and it stops the old session', () => {
     for (const [where, text] of Object.entries(handoffTexts())) {
       const cont = template(text, '## The prompt');
-      const ask = template(text, '## The ask prompt');
       assert.ok(cont.includes('the session that printed this prompt stops now.'), where);
       assert.ok(!cont.includes('keeps running'), where);
-      assert.ok(!ask.includes('stops now'), where);
-      for (const line of ['the session that printed this prompt keeps running and waits for the result.',
-        'Owner-only: <the acts in the ask only the owner may perform, or none>; guide the owner to each one and never perform it yourself.',
-        'Change no file in this checkout: the session that printed this prompt works in it.',
-        'Return: post the result on <owner/repo>#<n> with gh issue comment <n> --repo <owner/repo> --body-file <a file>, then tell the owner it is posted.']) {
-        assert.ok(ask.includes(line), where + ' ' + line.slice(0, 40));
-      }
-      assert.ok(ask.startsWith('Objective: '), where);
-      const body = unstruckFlat(text);
-      assert.ok(body.includes('1. `$ARGUMENTS` is empty. Any argument gives a continuation, and `/handoff ' + own[where] + '` (this agent harness named as the target) forces one.'), where);
-      assert.ok(body.includes('and that target is not this one, `' + own[where] + '`.'), where);
-      assert.ok(body.includes('When any of these is in doubt, it is a continuation.'), where);
-      assert.ok(body.includes('**For an ask, do not stop:**'), where);
-      assert.ok(body.includes('Then stop working in this session, for a continuation.'), where);
-    }
-  });
-
-  test('the ask template, filled, passes the stated checks and the quoting rule for every target', () => {
-    const ask = template(read(path.join(SOURCE, 'commands', 'handoff.md')), '## The ask prompt').replace(/\n+$/, '');
-    const filled = ask.replaceAll('<owner/repo>', 'owner/repo').replaceAll('<n>', '12')
-      .replaceAll('<the ask, one act, one line>', 'approve the Codex prompt hook')
-      .replaceAll('<branch> <commit>', 'loop/12-x ' + 'a'.repeat(40))
-      .replaceAll('<the act the printing session asked the owner to carry out in this agent harness, one line>', 'open /hooks and approve the workstation prompt hook')
-      .replaceAll('<the acts in the ask only the owner may perform, or none>', 'approving the hook')
-      .replaceAll('<a file>', 'result.md');
-    assert.ok(!filled.includes('<'));
-    assert.deepEqual(spans(filled), []);
-    assert.deepEqual(refused(filled), []);
-    for (const [target, prefix] of Object.entries(LAUNCH_PREFIX)) {
-      assert.deepEqual(fields(argvThrough('sh', block(target, filled), prefix.slice(0, -2)).stdout), ['PWD=' + checkout, ...prefix.slice(0, -2).split(' ').slice(1), filled], target);
+      assert.ok(unstruckFlat(text).includes('Then stop working in this session.'), where);
     }
   });
 

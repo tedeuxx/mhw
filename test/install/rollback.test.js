@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { throwawayHome, harnessPath, which } from '../helpers/home.js';
+import { throwawayHome, which } from '../helpers/home.js';
 import { install, offerRollback, DECLINED_ENV } from '../../src/commands/install.js';
 import { uninstall } from '../../src/commands/uninstall.js';
 import { RUN_FILE, journalDir, openRun, readRun, incompleteRun, append } from '../../src/lib/journal.js';
@@ -27,7 +27,7 @@ const tilde = (home, p) => '~/' + path.relative(home, p).split(path.sep).join('/
 function box(label) {
   const h = throwawayHome(label);
   cleanups.push(h.cleanup);
-  const env = { PATH: harnessPath(), HOME: h.home, TMPDIR: path.join(h.dir, 'tmp'), WORKSTATION_MANAGED_ROOT: h.root, SHELL: '/bin/sh',
+  const env = { PATH: process.env.PATH || '', HOME: h.home, TMPDIR: path.join(h.dir, 'tmp'), WORKSTATION_MANAGED_ROOT: h.root, SHELL: '/bin/sh',
     LANG: 'C.UTF-8', WORKSTATION_OVERLAY: 'none', MHW_NODE: process.execPath, MHW_CMD: './mhw' };
   return { ...h, env };
 }

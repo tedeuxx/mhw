@@ -16,16 +16,14 @@
 //      does not resolve must be declared in .github/skills-structural-allowance.json with its reason; an
 //      entry that no longer matches an unresolved reference is stale, a duplicate entry is refused, and both
 //      are red.
-//   3. renders: the render, built in memory for a throwaway home, carries every source into each of its
-//      carriers (skills 3, commands 4, agents 3), each with the provenance stamp naming its source, the
-//      source's name and description, and the source body: unchanged for a skill and an agent, and for a
-//      command with its harness token substituted per carrier and, in Codex and Kiro, after the owner-typed
-//      preface; an agent's preload list intact. And every column-0 merge-authority projection block in a
+//   3. renders: the render, built in memory for a throwaway home, carries every source into its one file, with
+//      the provenance stamp naming its source, the source's name and description, and the source body
+//      unchanged; an agent's preload list intact. And every column-0 merge-authority projection block in a
 //      source equals the projection of the contract in the scm skill.
 //
 // What it does NOT prove, and its name claims no more: that a skill triggers when it should, that it helps,
 // or that an agent follows it (that is the model-graded eval, run locally and informative, D1). A link
-// resolves by existence in this checkout, not by meaning and not from an installed carrier: a link that
+// resolves by existence in this checkout, not by meaning and not from an installed file: a link that
 // lands on the wrong file passes, and a relative link resolves nowhere once installed. A link target that
 // itself contains a parenthesis or a space is not read. A declared /name is exempt in every source, not only
 // in the one that motivated it. Which sources must carry a projection block is test/check's subject, not
@@ -38,9 +36,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { load, loadDocuments, targets, homes, SourceError, SCRIPTS_TOKEN, HARNESS_TOKEN } from '../../src/render/method.js';
+import { load, loadDocuments, targets, homes, SourceError, SCRIPTS_TOKEN } from '../../src/render/method.js';
 import { parseContract, projection, projectionBlock, PROJECTION_BEGIN } from '../../src/lib/merge-authority.js';
-import { parseToml } from '../../src/lib/toml.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const ALLOWANCE = path.join('.github', 'skills-structural-allowance.json');
@@ -49,7 +46,6 @@ export const NAME = 'skills-structural-check';
 export const SCOPE = 'proves structure only (front matter loads, references resolve, renders carry the source); '
   + 'it does not prove that a skill triggers, helps or is followed';
 const STAMP = 'release: skills-structural-check; commit: none';
-const CARRIERS = { skills: 3, commands: 4, agents: 3 };
 
 /** @typedef {{ file: string, target: string, reason: string }} LinkEntry */
 /** @typedef {{ name: string, reason: string }} NameEntry */
@@ -60,8 +56,6 @@ const CARRIERS = { skills: 3, commands: 4, agents: 3 };
 const readText = (file) => fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n').replaceAll('\r', '\n');
 /** @param {string} p */
 const posix = (p) => p.split(path.sep).join('/');
-/** @param {string} s */
-const lstripNl = (s) => s.replace(/^\n+/, '');
 
 /**
  * The rendered sources under root/method, sorted.
@@ -245,7 +239,7 @@ function frontValue(text, key) {
 export function renderFindings(root, render = targets) {
   const method = path.join(root, 'method');
   const platform = process.platform;
-  const ctx = { env: {}, platform, cwd: root, home: path.join(path.resolve(root), '.skills-structural-check-home'), skip: [] };
+  const ctx = { env: {}, platform, cwd: root, home: path.join(path.resolve(root), '.skills-structural-check-home') };
   /** @type {string[]} */
   const found = [];
   let src;
@@ -279,55 +273,26 @@ export function renderFindings(root, render = targets) {
     if (body === null) continue;
     const expected = body.replaceAll(SCRIPTS_TOKEN, scripts);
     const rendered = bySource.get(s.rel) ?? [];
-    if (rendered.length !== CARRIERS[s.kind]) {
-      found.push('renders: ' + s.rel + ' has ' + rendered.length + ' rendered files; expected ' + CARRIERS[s.kind]);
+    if (rendered.length !== 1) {
+      found.push('renders: ' + s.rel + ' has ' + rendered.length + ' rendered files; expected 1');
     }
     const description = s.kind === 'skills' ? src.skills.get(s.name)?.description
       : s.kind === 'commands' ? src.commands.get(s.name)?.description : src.agents.get(s.name)?.description;
     for (const [rel, text] of rendered) {
       const bad = (/** @type {string} */ what) => found.push('renders: ' + rel + ' (from ' + s.rel + '): ' + what);
-      if (rel.endsWith('.json')) {
-        const doc = JSON.parse(text);
+      const out = rawBody(text);
+      if (out === null) {
+        bad('no front matter');
+        continue;
+      }
+      if (out !== expected) bad('the body is not the source body');
+      if (frontValue(text, 'description') !== description) bad('the description differs');
+      if (s.kind !== 'commands' && frontValue(text, 'name') !== s.name) bad('the name differs');
+      if (s.kind === 'agents') {
         const agent = /** @type {NonNullable<ReturnType<typeof src.agents.get>>} */ (src.agents.get(s.name));
-        if (doc.name !== s.name) bad('the name differs');
-        if (doc.description !== description) bad('the description differs');
-        const prompt = String(doc.prompt);
-        const at = prompt.indexOf('-->\n\n');
-        if (at < 0 || prompt.slice(at + 5) !== lstripNl(expected)) bad('the prompt is not the source body');
-        const resources = Array.isArray(doc.resources) ? doc.resources : [];
-        if (resources.length !== agent.skills.length || !agent.skills.every((k, i) => String(resources[i]).endsWith('/' + k + '/SKILL.md'))) {
-          bad('the preloaded skills differ');
-        }
-      } else if (rel.endsWith('.toml')) {
-        const doc = /** @type {Record<string, unknown>} */ (parseToml(text, rel));
-        if (doc.description !== description) bad('the description differs');
-        if (!String(doc.developer_instructions).endsWith('\n---\n' + expected)) bad('the instructions do not end with the source body');
-      } else if (rel.endsWith('openai.yaml')) {
-        if (!/^ {2}allow_implicit_invocation: false$/m.test(text)) bad('implicit invocation is not off');
-      } else {
-        const out = rawBody(text);
-        if (out === null) {
-          bad('no front matter');
-          continue;
-        }
-        const desc = /** @type {string} */ (frontValue(text, 'description'));
-        if (s.kind === 'commands') {
-          const harness = rel.startsWith('.claude/') ? 'claude-code' : rel.startsWith('.agents/') ? 'codex' : 'kiro';
-          const own = expected.replaceAll(HARNESS_TOKEN, harness);
-          if (harness === 'claude-code' ? out !== own : !out.endsWith(lstripNl(own))) bad('the body is not the source body');
-          if (harness === 'claude-code' ? desc !== description : !String(desc).endsWith(String(description))) bad('the description differs');
-        } else if (s.kind === 'skills') {
-          if (out !== expected) bad('the body is not the source body');
-          if (frontValue(text, 'name') !== s.name) bad('the name differs');
-          if (desc !== description) bad('the description differs');
-        } else {
-          const agent = /** @type {NonNullable<ReturnType<typeof src.agents.get>>} */ (src.agents.get(s.name));
-          if (out !== expected) bad('the body is not the source body');
-          if (desc !== description) bad('the description differs');
-          const head = text.slice(0, text.length - out.length);
-          const listed = [...head.matchAll(/^ {2}- (\S+)$/gm)].map((x) => x[1]);
-          if (listed.join(',') !== agent.skills.join(',')) bad('the preloaded skills differ');
-        }
+        const head = text.slice(0, text.length - out.length);
+        const listed = [...head.matchAll(/^ {2}- (\S+)$/gm)].map((x) => x[1]);
+        if (listed.join(',') !== agent.skills.join(',')) bad('the preloaded skills differ');
       }
     }
   }

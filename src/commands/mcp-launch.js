@@ -17,8 +17,8 @@
 //   keychain:<service>   macOS login Keychain, generic password with that service name, read with
 //                        /usr/bin/security at launch. The value travels on that tool's stdout into this
 //                        process, never through any process's argv.
-//   env:<VAR>            the value of VAR in this process's own environment (indirection: the harness must
-//                        forward VAR; Codex does it through env_vars, which the renderer writes).
+//   env:<VAR>            the value of VAR in this process's own environment (indirection: the app must
+//                        forward VAR).
 //
 // Each value is put into the server's environment as NAME. A missing or empty secret stops the launch,
 // before the server starts, with a message naming NAME and its source, never the value. So does a set

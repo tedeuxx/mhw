@@ -209,52 +209,34 @@ describe('renders arm', () => {
         continue;
       }
       const text = f(t[1]);
-      if (text !== null) out.push([t[0], text, t[2]]);
+      if (text !== null) out.push(t[2] === undefined ? [t[0], text] : [t[0], text, t[2]]);
     }
     return out;
   };
   /** @type {Array<[string, (file: string) => boolean, (text: string) => string | null, RegExp]>} */
   const cases = [
-    ['a skill body loses its last line in the Claude Code carrier', (f) => f.endsWith('.claude/skills/shell/SKILL.md'),
+    ['a skill body loses its last line', (f) => f.endsWith('.claude/skills/shell/SKILL.md'),
       (t) => t.replace(/\n[^\n]*\n?$/, '\n'), /\.claude\/skills\/shell\/SKILL\.md \(from method\/skills\/shell\/SKILL\.md\): the body is not the source body/],
-    ['a skill description changes in the Kiro carrier', (f) => f.endsWith('.kiro/skills/scm/SKILL.md'),
-      (t) => t.replace(/^description: "/m, 'description: "X'), /\.kiro\/skills\/scm\/SKILL\.md .*the description differs/],
-    ['a skill carrier is dropped', (f) => f.endsWith('.agents/skills/ci/SKILL.md'), () => null,
-      /method\/skills\/ci\/SKILL\.md has 2 rendered files; expected 3/],
+    ['a skill description changes', (f) => f.endsWith('.claude/skills/scm/SKILL.md'),
+      (t) => t.replace(/^description: "/m, 'description: "X'), /\.claude\/skills\/scm\/SKILL\.md .*the description differs/],
+    ['a skill is dropped', (f) => f.endsWith('.claude/skills/ci/SKILL.md'), () => null,
+      /method\/skills\/ci\/SKILL\.md has 0 rendered files; expected 1/],
     ['a rendered file loses its provenance stamp', (f) => f.endsWith('.claude/skills/ci/SKILL.md'),
       (t) => t.replace(/source: method\/[^;]+;/, ''), /\.claude\/skills\/ci\/SKILL\.md carries no provenance stamp/],
-    ['a command keeps its harness token unsubstituted', (f) => f.endsWith('.claude/commands/handoff.md'),
-      (t) => t.replaceAll('claude-code', '{{agent-harness}}'), /\.claude\/commands\/handoff\.md .*the body is not the source body/],
-    ['a command body is cut in its Codex skill', (f) => f.endsWith('.agents/skills/cleanup/SKILL.md'),
-      (t) => t.slice(0, -40), /\.agents\/skills\/cleanup\/SKILL\.md .*the body is not the source body/],
-    ['a command loses implicit-invocation off', (f) => f.endsWith('.agents/skills/cleanup/agents/openai.yaml'),
-      (t) => t.replace('false', 'true'), /openai\.yaml .*implicit invocation is not off/],
-    ['an agent loses a preload in its Claude Code carrier', (f) => f.endsWith('.claude/agents/developer.md'),
+    ['a command body is cut', (f) => f.endsWith('.claude/commands/cleanup.md'),
+      (t) => t.slice(0, -40), /\.claude\/commands\/cleanup\.md .*the body is not the source body/],
+    ['an agent loses a preload', (f) => f.endsWith('.claude/agents/developer.md'),
       (t) => t.replace('\n  - shell\n', '\n'), /\.claude\/agents\/developer\.md .*the preloaded skills differ/],
-    ['an agent prompt is cut in its Kiro carrier', (f) => f.endsWith('.kiro/agents/developer.json'),
-      (t) => { const d = JSON.parse(t); d.prompt = String(d.prompt).slice(0, -10); return JSON.stringify(d); },
-      /\.kiro\/agents\/developer\.json .*the prompt is not the source body/],
-    ['an agent loses a Kiro resource', (f) => f.endsWith('.kiro/agents/developer.json'),
-      (t) => { const d = JSON.parse(t); d.resources = d.resources.slice(1); return JSON.stringify(d); },
-      /\.kiro\/agents\/developer\.json .*the preloaded skills differ/],
-    ['an agent body is cut in its Codex carrier', (f) => f.endsWith('.codex/agents/developer.toml'),
-      (t) => t.replace(/[^"]{2}(?="\n$)/, ''), /\.codex\/agents\/developer\.toml .*the instructions do not end with the source body/],
-    ['an agent name changes in its Kiro carrier', (f) => f.endsWith('.kiro/agents/developer.json'),
-      (t) => { const d = JSON.parse(t); d.name = 'developerx'; return JSON.stringify(d); },
-      /\.kiro\/agents\/developer\.json .*the name differs/],
-    ['an agent description changes in its Kiro carrier', (f) => f.endsWith('.kiro/agents/developer.json'),
-      (t) => { const d = JSON.parse(t); d.description = 'X' + d.description; return JSON.stringify(d); },
-      /\.kiro\/agents\/developer\.json .*the description differs/],
-    ['an agent description changes in its Codex carrier', (f) => f.endsWith('.codex/agents/developer.toml'),
-      (t) => t.replace(/^description = "/m, 'description = "X'), /\.codex\/agents\/developer\.toml .*the description differs/],
-    ['an agent description changes in its Claude Code carrier', (f) => f.endsWith('.claude/agents/developer.md'),
+    ['an agent body is cut', (f) => f.endsWith('.claude/agents/developer.md'),
+      (t) => t.slice(0, -10), /\.claude\/agents\/developer\.md .*the body is not the source body/],
+    ['an agent name changes', (f) => f.endsWith('.claude/agents/developer.md'),
+      (t) => t.replace(/^name: .*$/m, 'name: developerx'), /\.claude\/agents\/developer\.md .*the name differs/],
+    ['an agent description changes', (f) => f.endsWith('.claude/agents/developer.md'),
       (t) => t.replace(/^description: "/m, 'description: "X'), /\.claude\/agents\/developer\.md .*the description differs/],
-    ['a skill name changes in its Claude Code carrier', (f) => f.endsWith('.claude/skills/shell/SKILL.md'),
+    ['a skill name changes', (f) => f.endsWith('.claude/skills/shell/SKILL.md'),
       (t) => t.replace(/^name: "shell"$/m, 'name: "shellx"'), /\.claude\/skills\/shell\/SKILL\.md .*the name differs/],
-    ['a command description changes in its Claude Code carrier', (f) => f.endsWith('.claude/commands/cleanup.md'),
+    ['a command description changes', (f) => f.endsWith('.claude/commands/cleanup.md'),
       (t) => t.replace(/^description: "/m, 'description: "X'), /\.claude\/commands\/cleanup\.md .*the description differs/],
-    ['a command description loses its source half in its Kiro skill', (f) => f.endsWith('.kiro/skills/cleanup/SKILL.md'),
-      (t) => t.replace(/^(description: ".*)"$/m, '$1 X"'), /\.kiro\/skills\/cleanup\/SKILL\.md .*the description differs/],
   ];
   for (const [what, pick, f, expected] of cases) {
     test('red: ' + what, () => {

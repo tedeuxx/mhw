@@ -113,23 +113,16 @@ function consumer() {
 
 /** Every user-level file of a moved name in the home. @param {ReturnType<typeof methodHome>} h */
 const movedUserFiles = (h) => h.files().filter((f) => {
-  const n = path.basename(f) === 'SKILL.md' ? path.basename(path.dirname(f)) : path.basename(f).replace(/\.(md|toml|json)$/, '');
+  const n = path.basename(f) === 'SKILL.md' ? path.basename(path.dirname(f)) : path.basename(f).replace(/\.md$/, '');
   return MOVED.includes(n);
 });
-
-/** A Codex home that trusts the project, so the Codex hold (#576) does not mask the one under test. @param {string} dir */
-function trusting(dir) {
-  const codexHome = tempDir('codex');
-  fs.writeFileSync(path.join(codexHome, 'config.toml'), '[projects."' + dir.replaceAll('\\', '\\\\') + '"]\ntrust_level = "trusted"\n');
-  return { CODEX_HOME: codexHome };
-}
 
 describe('the install order of a moved name (#577, criterion 3)', () => {
   test('installing the release before the project copy exists removes no copy of the lane: each is HELD', () => {
     const h = methodHome();
     assert.equal(h.run(['--mode=install', '--source=' + oldSource()]).code, 0);
     const before = movedUserFiles(h);
-    assert.equal(before.length, AGENTS.length * 3 + SKILLS.length * 3, before.join('\n'));
+    assert.equal(before.length, AGENTS.length + SKILLS.length, before.join('\n'));
     const r = h.run(['--mode=install']);
     assert.equal(r.code, 0, r.out);
     assert.deepEqual(movedUserFiles(h), before, 'a user copy of the lane was removed with no project copy in place\n' + r.out);
@@ -145,15 +138,13 @@ describe('the install order of a moved name (#577, criterion 3)', () => {
   test('the project install writes the project copies first, then removes the user copies, and records the project', () => {
     const h = methodHome();
     const dir = consumer();
-    const env = trusting(dir);
-    assert.equal(h.run(['--mode=install', '--source=' + oldSource()], { env }).code, 0);
-    assert.equal(h.run(['--mode=install'], { env }).code, 0);
-    const held = movedUserFiles(h).concat(filesUnder(env.CODEX_HOME).filter((f) => /content-(writer|reviewer)\.toml$/.test(f)));
-    assert.equal(held.length, AGENTS.length * 3 + SKILLS.length * 3, held.join('\n'));
-    const r = h.run(['--mode=install', '--project=' + dir], { env });
+    assert.equal(h.run(['--mode=install', '--source=' + oldSource()]).code, 0);
+    assert.equal(h.run(['--mode=install']).code, 0);
+    const held = movedUserFiles(h);
+    assert.equal(held.length, AGENTS.length + SKILLS.length, held.join('\n'));
+    const r = h.run(['--mode=install', '--project=' + dir]);
     assert.equal(r.code, 0, r.out);
     assert.deepEqual(movedUserFiles(h), [], r.out);
-    assert.deepEqual(filesUnder(env.CODEX_HOME).filter((f) => /content-(writer|reviewer)\.toml$/.test(f)), [], r.out);
     const lines = r.stdout.split('\n');
     const lastWrote = Math.max(...lines.map((l, i) => (l.startsWith('WROTE') && l.includes(dir) ? i : -1)));
     for (const f of held) {
@@ -161,29 +152,28 @@ describe('the install order of a moved name (#577, criterion 3)', () => {
       assert.ok(i > lastWrote, f + ' removed before the project copies were written\n' + r.out);
     }
     assert.ok(fs.existsSync(path.join(dir, '.claude', 'agents', 'content-writer.md')));
-    assert.ok(fs.existsSync(path.join(dir, '.agents', 'skills', 'funnel-review', 'SKILL.md')));
+    assert.ok(fs.existsSync(path.join(dir, '.claude', 'skills', 'funnel-review', 'SKILL.md')));
     const record = path.join(h.root, '.local', 'share', 'personal-multi-harness-workstation-configuration', 'method', 'project-moves.json');
     assert.deepEqual(JSON.parse(read(record)), { projects: [dir] });
     // A later run without --project reads the record and holds nothing, removes nothing.
-    const later = h.run(['--mode=install'], { env });
+    const later = h.run(['--mode=install']);
     assert.equal(later.code, 0, later.out);
     assert.doesNotMatch(later.out, /HELD|REMOVED/);
   });
 
-  test('a user copy of a moved name is removed only when its own carrier\'s project copy is there', () => {
+  test('a user copy of a moved name is removed only when its project copy is there', () => {
     const h = methodHome();
     const dir = consumer();
-    const env = trusting(dir);
-    assert.equal(h.run(['--mode=install', '--source=' + oldSource()], { env }).code, 0);
-    assert.equal(h.run(['--mode=install', '--project=' + dir], { env }).code, 0);
+    assert.equal(h.run(['--mode=install', '--source=' + oldSource()]).code, 0);
+    assert.equal(h.run(['--mode=install', '--project=' + dir]).code, 0);
     // The record names the project; a user copy written again by an old release is removed only while the
-    // project still carries the counterpart in the same carrier.
-    assert.equal(h.run(['--mode=install', '--source=' + oldSource()], { env }).code, 0);
-    fs.rmSync(path.join(dir, '.kiro'), { recursive: true });
-    const r = h.run(['--mode=install'], { env });
+    // project still carries the counterpart.
+    assert.equal(h.run(['--mode=install', '--source=' + oldSource()]).code, 0);
+    fs.rmSync(path.join(dir, '.claude', 'agents'), { recursive: true });
+    const r = h.run(['--mode=install']);
     assert.equal(r.code, 0, r.out);
-    const left = movedUserFiles(h).map((f) => path.relative(h.root, f).split(path.sep)[0]);
-    assert.deepEqual([...new Set(left)], ['.kiro'], r.out);
+    const left = movedUserFiles(h).map((f) => path.relative(h.root, f).split(path.sep).slice(0, 2).join('/'));
+    assert.deepEqual([...new Set(left)], ['.claude/agents'], r.out);
   });
 
   test('a project carrier that is the user carrier is not a project copy: its user copies stay HELD', { skip: process.platform === 'win32' && 'symlinks need privilege on Windows' }, () => {
@@ -191,13 +181,12 @@ describe('the install order of a moved name (#577, criterion 3)', () => {
     // carries the user tag, not the project's. Counting it as placed would remove the only copy (mhw#577, A1).
     const h = methodHome();
     const dir = consumer();
-    const env = trusting(dir);
-    assert.equal(h.run(['--mode=install', '--source=' + oldSource()], { env }).code, 0);
-    assert.equal(h.run(['--mode=install', '--project=' + dir], { env }).code, 0);
-    assert.equal(h.run(['--mode=install', '--source=' + oldSource()], { env }).code, 0);
+    assert.equal(h.run(['--mode=install', '--source=' + oldSource()]).code, 0);
+    assert.equal(h.run(['--mode=install', '--project=' + dir]).code, 0);
+    assert.equal(h.run(['--mode=install', '--source=' + oldSource()]).code, 0);
     fs.rmSync(path.join(dir, '.claude'), { recursive: true });
     fs.symlinkSync(path.join(h.root, '.claude'), path.join(dir, '.claude'));
-    const r = h.run(['--mode=install'], { env });
+    const r = h.run(['--mode=install']);
     assert.equal(r.code, 0, r.out);
     const left = movedUserFiles(h).filter((f) => !f.startsWith(dir + path.sep));
     assert.deepEqual([...new Set(left.map((f) => path.relative(h.root, f).split(path.sep)[0]))], ['.claude'], r.out);
@@ -207,14 +196,13 @@ describe('the install order of a moved name (#577, criterion 3)', () => {
   test('a recorded project whose carriers no longer carry a moved name leaves the record', () => {
     const h = methodHome();
     const dir = consumer();
-    const env = trusting(dir);
-    assert.equal(h.run(['--mode=install', '--source=' + oldSource()], { env }).code, 0);
-    assert.equal(h.run(['--mode=install', '--project=' + dir], { env }).code, 0);
+    assert.equal(h.run(['--mode=install', '--source=' + oldSource()]).code, 0);
+    assert.equal(h.run(['--mode=install', '--project=' + dir]).code, 0);
     const record = path.join(h.root, '.local', 'share', 'personal-multi-harness-workstation-configuration', 'method', 'project-moves.json');
     assert.deepEqual(JSON.parse(read(record)), { projects: [dir] });
     // The project is deleted: no project carrier holds a moved name any more.
     fs.rmSync(dir, { recursive: true });
-    const r = h.run(['--mode=install'], { env });
+    const r = h.run(['--mode=install']);
     assert.equal(r.code, 0, r.out);
     assert.ok(!fs.existsSync(record), 'the record still names a project that carries no moved name\n' + r.out);
     assert.match(r.out, /MOVES {3}.*no project carries a moved agent or skill/);

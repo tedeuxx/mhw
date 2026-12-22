@@ -337,9 +337,9 @@ test('/autonomy loads workflow and restates no copy of the contract', () => {
 });
 
 // ---------------------------------------------------------------------------------------------------
-// Install removes the retired skills (the renderer's STALE pass, #61), in every harness's user directory.
+// Install removes the retired skills (the renderer's STALE pass, #61), in the user directory.
 
-test('install removes the retired skills from each harness\'s user-level skills directory', () => {
+test('install removes the retired skills from the user-level skills directory', () => {
   const old = sourceCopy('pre-698');
   for (const name of RETIRED) {
     fs.mkdirSync(path.join(old, 'skills', name), { recursive: true });
@@ -347,7 +347,7 @@ test('install removes the retired skills from each harness\'s user-level skills 
       '---\nname: "' + name + '"\ndescription: "The pre-#698 skill. Use when the test asks."\npurpose: "stand-in"\n---\nBody.\n');
   }
   const h = methodHome('pre-698');
-  const dirs = ['.claude/skills', '.agents/skills', '.kiro/skills'];
+  const dirs = ['.claude/skills'];
   const first = h.run(['--mode=install', '--source=' + old]);
   assert.equal(first.code, 0, first.out);
   for (const d of dirs) for (const name of RETIRED) assert.ok(fs.existsSync(h.p(d + '/' + name + '/SKILL.md')), d + '/' + name + ' installed first');

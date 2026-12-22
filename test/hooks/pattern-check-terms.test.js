@@ -39,7 +39,7 @@ function leaks(out, terms) {
     .some((s) => out.includes(s)));
 }
 
-test('#733: a listed term blocks, case- and accent-insensitive, on whole words, on every harness protocol', () => {
+test('#733: a listed term blocks, case- and accent-insensitive, on whole words', () => {
   const prompt = 'notes from the meeting with zelia PLACEHOLDER about the roadmap';
   const c = hook(['prompt', '--harness', 'claude'], { prompt }, LIST);
   assert.equal(c.code, 0);
@@ -48,11 +48,6 @@ test('#733: a listed term blocks, case- and accent-insensitive, on whole words, 
   assert.deepEqual(cj.hookSpecificOutput, { hookEventName: 'UserPromptSubmit', suppressOriginalPrompt: true });
   assert.match(cj.reason, /colleague-name in this prompt/);
   assert.match(cj.reason, /with \[REDACTED:colleague-name\] about/);
-  const x = hook(['prompt', '--harness', 'codex'], { prompt }, LIST);
-  assert.equal(JSON.parse(x.stdout).decision, 'block');
-  const k = hook(['prompt', '--harness', 'kiro'], { prompt }, LIST);
-  assert.equal(k.code, 2);
-  assert.match(k.stderr, /\[REDACTED:colleague-name\]/);
   // José = Jose: the accent on either side does not matter.
   const accented = hook(['prompt', '--harness', 'claude'], { prompt: 'a note for José' }, 'colleague=Jose');
   assert.match(JSON.parse(accented.stdout).reason, /\[REDACTED:colleague-name\]/);
@@ -86,14 +81,12 @@ test('#733: an unset, empty or malformed list blocks nothing', () => {
   assert.deepEqual(termsOf(undefined), []);
 });
 
-test('#733: a listed term is never printed, on stdout or stderr, on any harness', () => {
+test('#733: a listed term is never printed, on stdout or stderr', () => {
   const terms = ['Examplecorp Holdings', 'Zélia Placeholder', 'Ana'];
   const prompt = 'Examplecorp Holdings hired Zélia Placeholder; ask Ana';
-  for (const harness of ['claude', 'codex', 'kiro']) {
-    const r = hook(['prompt', '--harness', harness], { prompt }, LIST);
-    assert.notDeepEqual(r, PASS, harness);
-    assert.deepEqual(leaks(r.stdout + r.stderr, terms), [], harness);
-  }
+  const r = hook(['prompt', '--harness', 'claude'], { prompt }, LIST);
+  assert.notDeepEqual(r, PASS);
+  assert.deepEqual(leaks(r.stdout + r.stderr, terms), []);
   // The redacted copy is not shown when it is too long; the categories are named, never the terms.
   const long = hook(['prompt', '--harness', 'claude'], { prompt: 'Ana ' + 'x '.repeat(5000) }, LIST);
   assert.match(JSON.parse(long.stdout).reason, /colleague-name in this prompt/);
@@ -102,10 +95,10 @@ test('#733: a listed term is never printed, on stdout or stderr, on any harness'
 
 test('#733: a listed term blocks whatever block_categories says (the fixed filter does not reach it)', () => {
   const conf = { ...loadConfig(null, {}), block_categories: 'email' };
-  const r = promptCheck(conf, 'claude', Buffer.from(JSON.stringify({ prompt: 'meet Ana' })), termsOf(LIST));
+  const r = promptCheck(conf, Buffer.from(JSON.stringify({ prompt: 'meet Ana' })), termsOf(LIST));
   assert.match(JSON.parse(r.stdout).reason, /colleague-name in this prompt/);
   // The heuristic colleague and health patterns stay off: without a list, a name-shaped phrase passes.
-  assert.deepEqual(promptCheck(loadConfig(null, {}), 'claude', Buffer.from(JSON.stringify({ prompt: 'my colleague Ana Placeholder said' }))), PASS);
+  assert.deepEqual(promptCheck(loadConfig(null, {}), Buffer.from(JSON.stringify({ prompt: 'my colleague Ana Placeholder said' }))), PASS);
 });
 
 test('#733: termSpans reports positions and categories only', () => {

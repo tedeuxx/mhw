@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { throwawayHome, which, harnessPath } from '../helpers/home.js';
+import { throwawayHome, which } from '../helpers/home.js';
 import { issues, show, adminAccess, asRoot, SUDO, confirm } from '../../src/lib/lifecycle.js';
 import { install } from '../../src/commands/install.js';
 import { uninstall } from '../../src/commands/uninstall.js';
@@ -34,7 +34,7 @@ function box(label) {
   const h = throwawayHome(label);
   cleanups.push(h.cleanup);
   // The installers' own rule: a start-up file is written for $SHELL; /bin/sh is one they know no file for.
-  const env = { PATH: harnessPath(), HOME: h.home, TMPDIR: path.join(h.dir, 'tmp'), WORKSTATION_MANAGED_ROOT: h.root, SHELL: '/bin/sh',
+  const env = { PATH: process.env.PATH || '', HOME: h.home, TMPDIR: path.join(h.dir, 'tmp'), WORKSTATION_MANAGED_ROOT: h.root, SHELL: '/bin/sh',
     LANG: 'C.UTF-8', WORKSTATION_OVERLAY: 'none', MHW_NODE: process.execPath, MHW_CMD: './mhw' };
   return { ...h, env };
 }
@@ -44,7 +44,7 @@ const filesUnder = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { recursiv
 
 test('install lines: an owner value is a pending write; CHANGED, RETIRED and LEFT lines are always shown (Issue #145)', () => {
   const drift = ['DRIFT   /h/.claude/settings.json: install would change model "opus[1m]" -> "claude-opus-5-5[1m]" (model defaults claude-code)',
-    'OK      /h/.codex/config.toml: x (model defaults codex)'];
+    'OK      /h/.claude/settings.json: x (model defaults claude-code)'];
   assert.equal(issues(drift), 1);
   const changed = ['CHANGED /h/.claude/settings.json: model "opus[1m]" -> "claude-opus-5-5[1m]" (model defaults claude-code; previous file kept as /h/.claude/settings.json.pmhwc-models-backup)'];
   assert.equal(issues(changed), 0);
@@ -191,8 +191,8 @@ function briefSection(section) {
 
 test("the user-level brief's session-start, goal, close and hook sections (Issues #80, #11, #65; ADR-0035)", () => {
   const cases = /** @type {Array<[string, string[]]>} */ ([
-    ['Session-start runtime summary', ['mhw status --summary', 'mhw status --verbose', 'Claude Code `/status`', 'Codex `/status`', 'Kiro `/context show` and `/tools`', 'agent harness']],
-    ['Session goal anchor', ['objective with the owner in one line', 'Claude Code `/goal`', 'Codex `/goal`', 'Kiro CLI `/goal`', 'first reply', 'not a hook']],
+    ['Session-start runtime summary', ['mhw status --summary', 'mhw status --verbose', 'Claude Code `/status`', 'agent harness']],
+    ['Session goal anchor', ['objective with the owner in one line', 'Claude Code `/goal`', 'first reply', 'not a hook']],
     ['Session close', ['`Objective reached: <objective>`', 'evidence', 'Never ask him whether to close', 'what is left', 'not a hook']],
     ['Hooks only for existential risk', ['Use hooks on this workstation only to mitigate existential risk', 'The one declared exception', '`cc-status`', 'make no permission decision',
       "one-line output is added to the model's context on", 'each prompt submit and at session start (measured 2026-10-10)', 'leftover to remove, not an exception; `mhw status` lists it', 'not enforcement']],

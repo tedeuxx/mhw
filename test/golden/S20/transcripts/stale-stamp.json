@@ -42,7 +42,7 @@
   {
     "run": "dry run with another stamp",
     "code": 0,
-    "stdout": "WOULD MERGE <T>/home/.claude/settings.json: the UserPromptSubmit (paste filter) entry and 0 deny-floor rule(s), removing any entry of a removed hook; every other key and rule is kept.\n  the semantic diff below (keys sorted) is the whole content change.\n----- semantic diff of <T>/home/.claude/settings.json\n----- end\n",
+    "stdout": "WOULD MERGE <T>/home/.claude/settings.json: the UserPromptSubmit (paste filter) entry and 0 deny-floor rule(s), removing any entry of a removed hook; every other key and rule is kept.\n  note: the file is re-serialized (4-space indent, as jq wrote it), so whitespace and escaping may change;\n  the semantic diff below (keys sorted) is the whole content change.\n----- semantic diff of <T>/home/.claude/settings.json\n----- end\n",
     "stderr": "",
     "tree": [
       {

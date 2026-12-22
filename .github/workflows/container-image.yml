@@ -37,7 +37,7 @@ jobs:
           WORKSTATION_OVERLAY: none
         run: node src/session/launcher.js --smoke --runtime=docker
       # The firewall inside the container (#621, ADR-0069), against the image the smoke test built: a write to
-      # every read-only layer fails, the copy at start restores the policy, and the Codex deny-floor canary.
+      # every read-only layer fails, and the copy at start restores the policy.
       # Throwaway host files and this run's own volumes only.
       - name: the firewall layers in the container (Docker)
         env:

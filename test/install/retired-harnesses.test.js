@@ -709,7 +709,7 @@ const copyOf = (/** @type {string} */ f) => path.join(data, 'retired-harnesses',
 
 /** Whether one NOTE names exactly these files as Claude Code's through a link, and nothing says one was kept or copied. @param {string} out @param {string[]} want */
 function namedAsLinked(out, want) {
-  const said = lines(out, /^ *NOTE {4}A link makes these files Claude Code's too/);
+  const said = lines(out, /^ *NOTE {4}A link puts these files in Claude Code's directories/);
   const about = lines(out, /^ *(LEFT|RETIRED) /).filter((l) => want.some((f) => l.includes(f)));
   return said.length === 1 && about.length === 0 && [...said[0].split('without a copy: ')[1].split(', ')].sort().join() === [...want].sort().join();
 }

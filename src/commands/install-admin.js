@@ -418,10 +418,10 @@ export function render(ctx, st) {
   // The fixed-pattern check (#588): the root-owned copy, before the prompt and before a tool call. Since #600
   // it is the only prompt hook here: `mhw hook prompt`'s entry (hook-entry.js) is gone, and the
   // --defer-to-paste-filter flag with it.
-  const patcmd = (/** @type {string} */ h, /** @type {string} */ mode) => PASTE_ENV + ' "' + hookNode + '" "' + t.bin + '/hook/src/hooks/pattern-check.js" '
-    + mode + ' --harness ' + h + ' --config "' + t.bin + '/clipboard.conf"';
-  const patPrompt = pasteWrap('claude', patcmd('claude', 'prompt'));
-  const patTool = toolWrap(patcmd('claude', 'pre-tool'));
+  const patcmd = (/** @type {string} */ mode) => PASTE_ENV + ' "' + hookNode + '" "' + t.bin + '/hook/src/hooks/pattern-check.js" '
+    + mode + ' --harness claude --config "' + t.bin + '/clipboard.conf"';
+  const patPrompt = pasteWrap(patcmd('prompt'));
+  const patTool = toolWrap(patcmd('pre-tool'));
   // The deny floor exactly as install-user rendered it (global entries, then the overlay's), so the admin copy
   // cannot drift from the user copy: the throwaway home started empty, so its deny list is the floor plus the
   // allow list's own Edit protections (ADR-0031), which are user-level and named by their owner key.

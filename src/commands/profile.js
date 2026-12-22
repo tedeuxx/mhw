@@ -41,6 +41,7 @@ import { fileURLToPath } from 'node:url';
 import { parse, helpText, terminalColumns } from '../lib/argparse.js';
 import { PyFloat, dumps, isPyWs } from '../lib/py.js';
 import { realpathLoose } from '../lib/confine.js';
+import { RETIRED_NAMES } from '../lib/retired.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const MANAGED = 'personal-multi-harness-workstation-configuration/profile-v1';
@@ -523,6 +524,10 @@ export function loadProfile(source, ctx) {
   } catch {
     throw new IoFailure('schema');
   }
+  // An agent harness mhw no longer supports is dropped, not refused: a profile written before still loads.
+  const loaded = profile instanceof Map ? profile : new Map();
+  const surfaces = loaded.get('surfaces');
+  if (Array.isArray(surfaces)) loaded.set('surfaces', surfaces.filter((s) => !RETIRED_NAMES.includes(s)));
   const errors = validate(profile, sch);
   if (errors.length) throw new Refuse(2, errors.join('\n'));
   return /** @type {Map<string, any>} */ (profile);
@@ -547,8 +552,6 @@ export function plan(profile) {
   /** @type {Record<string, string>} */
   const routes = {
     'claude-code': 'Existing installer: user CLAUDE.md; hooks remain subject to native support.',
-    codex: 'Existing installer: user AGENTS.md; hook trust is a separate owner action.',
-    'kiro-cli': 'Existing installer: global steering; custom-agent resource loading must be verified.',
     'claude-desktop': 'Prepared instructions for account settings; no account write or automatic sync.',
   };
   return {
@@ -558,7 +561,7 @@ export function plan(profile) {
     surfaces: profile.surfaces.map((/** @type {string} */ name) => ({ surface: name, instruction_route: routes[name],
       runtime_verification: 'not-performed' })),
     limits: {
-      surface_selection: 'describes intended targets; existing installers still target all supported CLIs',
+      surface_selection: 'describes intended targets; the installer targets Claude Code whatever is selected',
       native_model_and_effort: 'not-written; concrete model/effort mappings remain pending',
       financial_authorization: 'not-granted',
       mcp_and_pre_authorizations: 'not-imported-or-synchronized',

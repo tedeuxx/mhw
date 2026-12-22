@@ -24,12 +24,7 @@ export function hostFiles(platform) {
   const lib = 'root/Library/Application Support';
   return [
     platform === 'darwin' ? lib + '/ClaudeCode/managed-settings.d/' + DROPIN : 'root/etc/claude-code/managed-settings.d/' + DROPIN,
-    'root/etc/codex/requirements.toml',
-    platform === 'darwin' ? lib + '/Kiro/managed-settings.json' : 'root/etc/kiro/managed-settings.json',
     'home/.claude/settings.json', 'home/.claude/CLAUDE.md',
-    'home/.codex/rules/workstation-deny-floor.rules', 'home/.codex/rules/workstation-allow-list.rules',
-    'home/.codex/workstation.config.toml', 'home/.codex/AGENTS.md',
-    'home/.kiro/settings/permissions.yaml', 'home/.kiro/agents/workstation.json', 'home/.kiro/steering/workstation-global-brief.md',
     // The outbound check (#622): what mhw install places under the data directory, and the adapter beside the launcher.
     DATA + '/pattern-check/src/hooks/pattern-check.js', DATA + '/clipboard.conf', 'pre-push.js',
   ];
@@ -55,57 +50,41 @@ test('the placement table: every layer, its Linux target, read-only or copied, w
   const table = fw.layers.map((l) => [l.harness, l.target, l.how]);
   assert.deepEqual(table, [
     ['claude', '/etc/claude-code/managed-settings.d/' + DROPIN, 'ro'],
-    ['codex', '/etc/codex/requirements.toml', 'ro'],
-    ['kiro', '/etc/kiro/managed-settings.json', 'ro'],
     ['claude', '/home/node/.claude/settings.json', 'copy'],
     ['claude', '/home/node/.claude/CLAUDE.md', 'copy'],
-    ['codex', '/home/node/.codex/rules/workstation-deny-floor.rules', 'copy'],
-    ['codex', '/home/node/.codex/rules/workstation-allow-list.rules', 'copy'],
-    ['codex', '/home/node/.codex/workstation.config.toml', 'copy'],
-    ['codex', '/home/node/.codex/AGENTS.md', 'copy'],
-    ['kiro', '/home/node/.kiro/settings/permissions.yaml', 'ro'],
-    ['kiro', '/home/node/.kiro/agents/workstation.json', 'ro'],
-    ['kiro', '/home/node/.kiro/steering/workstation-global-brief.md', 'ro'],
     ['outbound', OUTBOUND_IN.check, 'ro'],
     ['outbound', OUTBOUND_IN.conf, 'ro'],
     ['outbound', OUTBOUND_IN.prePush, 'ro'],
   ]);
-  assert.equal(fw.layers[12].host, path.join(h.dir, DATA, 'pattern-check'), 'the installed check\'s directory, mounted whole');
-  // Codex and Claude Code read their Linux managed paths in the image (a malformed file is refused at start).
-  assert.match(fw.layers[1].evidence, /^documented; read in the image, measured 2026-12-12; on macOS, 2026-10-04$/);
+  assert.equal(fw.layers[3].host, path.join(h.dir, DATA, 'pattern-check'), 'the installed check\'s directory, mounted whole');
+  // Claude Code reads its Linux managed path in the image (a malformed file is refused at start).
+  assert.match(fw.layers[0].evidence, /^documented; read in the image, measured 2026-12-12$/);
   // On Linux the managed layer is mounted from /etc directly: nothing is staged.
   assert.ok(fw.layers.every((l) => !l.stage));
-  // CODEX_HOME moves the Codex user layer's source, never its target.
-  const moved = host(['codexhome/AGENTS.md']);
-  const fwm = firewall({ ...moved.env, CODEX_HOME: path.join(moved.dir, 'codexhome') }, 'linux', moved.dir);
-  assert.deepEqual(fwm.layers.map((l) => [l.host, l.target]), [[path.join(moved.dir, 'codexhome/AGENTS.md'), '/home/node/.codex/AGENTS.md']]);
 });
 
-test('the mounts: each layer read-only; a copied one under /opt/mhw/policy; a login volume per copied harness', { skip: !POSIX && 'POSIX paths' }, () => {
+test('the mounts: each layer read-only; a copied one under /opt/mhw/policy; a login volume beside them', { skip: !POSIX && 'POSIX paths' }, () => {
   const h = host(hostFiles('linux'));
   const args = mountArgs(firewall(h.env, 'linux', h.dir), '/stage');
   const vs = args.filter((_, i) => args[i - 1] === '-v');
   assert.equal(args.filter((a) => a === '-v').length, vs.length);
   const binds = vs.filter((v) => v.startsWith('/'));
-  assert.equal(binds.length, 15);
+  assert.equal(binds.length, 6);
   for (const v of binds) assert.ok(v.endsWith(':ro'), 'not read-only: ' + v);
   assert.ok(binds.includes(path.join(h.dir, 'home/.claude/settings.json') + ':' + POLICY_IN + '/claude/settings.json:ro'));
-  assert.ok(binds.includes(path.join(h.dir, 'home/.codex/rules/workstation-deny-floor.rules') + ':' + POLICY_IN + '/codex/rules/workstation-deny-floor.rules:ro'));
-  assert.ok(binds.includes(path.join(h.dir, 'home/.kiro/settings/permissions.yaml') + ':/home/node/.kiro/settings/permissions.yaml:ro'));
-  assert.ok(binds.includes(path.join(h.dir, 'root/etc/codex/requirements.toml') + ':/etc/codex/requirements.toml:ro'));
   assert.deepEqual(vs.filter((v) => !v.startsWith('/')), Object.entries(LOGIN_VOLUMES).map(([n, v]) => v + ':' + LOGIN_TARGETS[n]));
   // No copied layer is mounted straight onto its place in the login volume.
-  assert.ok(!binds.some((v) => v.includes(':/home/node/.claude') || v.includes(':/home/node/.codex')));
+  assert.ok(!binds.some((v) => v.includes(':/home/node/.claude')));
 });
 
 test('an absent layer is a gap, named, and is not mounted; a path a mount cannot carry is a gap too', { skip: !POSIX && 'POSIX paths' }, () => {
   const h = host(['home/.claude/settings.json']);
   const fw = firewall(h.env, 'linux', h.dir);
   assert.deepEqual(fw.layers.map((l) => l.target), ['/home/node/.claude/settings.json']);
-  assert.equal(fw.gaps.length, 15);
+  assert.equal(fw.gaps.length, 6);
   assert.ok(fw.gaps.some((g) => /^outbound pre-push adapter: .* is not placed, and a git push from the container is refused$/.test(g)));
   assert.ok(fw.gaps.some((g) => /^outbound check settings: .* is not placed$/.test(g)), 'without its settings the check runs on its defaults');
-  assert.ok(fw.gaps.some((g) => /^kiro deny floor: .*permissions\.yaml is not on this host, so \/home\/node\/\.kiro\/settings\/permissions\.yaml is not placed$/.test(g)));
+  assert.ok(fw.gaps.some((g) => /^claude global brief: .*CLAUDE\.md is not on this host, so \/home\/node\/\.claude\/CLAUDE\.md is not placed$/.test(g)));
   const odd = host(['home/.claude/settings.json']);
   const colon = path.join(odd.dir, 'ho:me');
   fs.mkdirSync(path.join(colon, '.claude'), { recursive: true });
@@ -121,18 +100,17 @@ test('an absent layer is a gap, named, and is not mounted; a path a mount cannot
 test('macOS: the managed layer is copied from /Library to a stage under the home, mounted from there, then removed', { skip: !POSIX && 'POSIX paths' }, () => {
   const h = host(hostFiles('darwin'));
   const fw = firewall(h.env, 'darwin', h.dir);
-  assert.deepEqual(fw.layers.filter((l) => l.stage).map((l) => l.stage), ['claude/' + DROPIN, 'codex/requirements.toml', 'kiro/managed-settings.json']);
+  assert.deepEqual(fw.layers.filter((l) => l.stage).map((l) => l.stage), ['claude/' + DROPIN]);
   const stage = stageDir(h.env, 'mhw-session-7');
   assert.equal(stage, path.join(h.dir, 'data/personal-multi-harness-workstation-configuration/session/firewall/mhw-session-7'));
   fs.mkdirSync(path.join(stage, 'old'), { recursive: true });
   assert.equal(stageManaged(fw, stage), '');
   assert.ok(!fs.existsSync(path.join(stage, 'old')), 'the stage is made afresh');
-  assert.equal(fs.readFileSync(path.join(stage, 'kiro/managed-settings.json'), 'utf8'),
-    'content of root/Library/Application Support/Kiro/managed-settings.json\n');
-  assert.equal(fs.statSync(path.join(stage, 'codex/requirements.toml')).mode & 0o777, 0o600);
+  assert.equal(fs.readFileSync(path.join(stage, 'claude', DROPIN), 'utf8'),
+    'content of root/Library/Application Support/ClaudeCode/managed-settings.d/' + DROPIN + '\n');
+  assert.equal(fs.statSync(path.join(stage, 'claude', DROPIN)).mode & 0o777, 0o600);
   const binds = mountArgs(fw, stage).filter((v) => v.startsWith(stage));
-  assert.deepEqual(binds, [path.join(stage, 'claude', DROPIN) + ':/etc/claude-code/managed-settings.d/' + DROPIN + ':ro',
-    path.join(stage, 'codex/requirements.toml') + ':/etc/codex/requirements.toml:ro', path.join(stage, 'kiro/managed-settings.json') + ':/etc/kiro/managed-settings.json:ro']);
+  assert.deepEqual(binds, [path.join(stage, 'claude', DROPIN) + ':/etc/claude-code/managed-settings.d/' + DROPIN + ':ro']);
   unstage(stage);
   assert.ok(!fs.existsSync(path.dirname(stage)), 'the firewall directory goes once it is empty');
 });
@@ -152,7 +130,7 @@ test('a container session prints the placement, stages before the run and unstag
     if (args[0] === 'image') return { code: 0, out: new Date().toISOString() + '\n' };
     if (args[0] === 'run') {
       runArgs = args;
-      seenStaged = fs.existsSync(path.join(stage, 'codex/requirements.toml'));
+      seenStaged = fs.existsSync(path.join(stage, 'claude', DROPIN));
     }
     return { code: 0, out: '' };
   };
@@ -162,9 +140,9 @@ test('a container session prints the placement, stages before the run and unstag
   assert.ok(seenStaged, 'the stage exists while the container runs');
   assert.ok(!fs.existsSync(stage), 'the stage is removed when the session ends');
   assert.deepEqual(runArgs.slice(runArgs.indexOf(IMAGE)), [IMAGE, ...startCommand(['claude', '--resume'])]);
-  assert.equal((err.match(/^FIREWALL /gm) || []).length, 15);
+  assert.equal((err.match(/^FIREWALL /gm) || []).length, 6);
   assert.match(err, /^FIREWALL claude user layer: copied at start to \/home\/node\/\.claude\/settings\.json \(documented\)$/m);
-  assert.match(err, /^FIREWALL kiro managed layer: read-only at \/etc\/kiro\/managed-settings\.json \(documented\)$/m);
+  assert.match(err, /^FIREWALL claude managed layer: read-only at \/etc\/claude-code\/managed-settings\.d\//m);
   assert.match(err, /^GAP {5}a user-layer hook whose command names a host path/m);
   // A dry run prints the same run and stages nothing.
   let out = '';
@@ -175,7 +153,7 @@ test('a container session prints the placement, stages before the run and unstag
 });
 
 test('the copy at start: a policy directory is copied into the login volume before the session; a failed copy stops it', () => {
-  assert.deepEqual(startCommand(['codex', 'exec']), ['sh', '-c', START, 'mhw-start', 'codex', 'exec']);
+  assert.deepEqual(startCommand(['claude', '--resume']), ['sh', '-c', START, 'mhw-start', 'claude', '--resume']);
   assert.match(START, /^set -eu; /);
   assert.ok(START.includes('cp -Rf /opt/mhw/policy/$h/. "$d"/'));
   assert.ok(START.endsWith('; cd ' + WORK + '; exec "$@"'));
@@ -184,10 +162,8 @@ test('the copy at start: a policy directory is copied into the login volume befo
 test('the start clears the policy-bearing paths of each login volume first, and never a login file', () => {
   assert.deepEqual([...CLEARED.claude], ['settings.json', 'settings.local.json', 'CLAUDE.md', 'CLAUDE.local.md', 'agents', 'skills',
     'commands', 'hooks', 'plugins', 'output-styles', 'rules']);
-  assert.deepEqual([...CLEARED.codex], ['config.toml', 'managed_config.toml', 'workstation.config.toml', 'AGENTS.md', 'AGENTS.override.md',
-    'hooks.json', 'rules', 'prompts', 'skills']);
   assert.deepEqual([...CLEARED.gh], ['config.yml']);
-  for (const h of /** @type {const} */ (['claude', 'codex', 'gh'])) {
+  for (const h of /** @type {const} */ (['claude', 'gh'])) {
     assert.ok(START.includes(h + ') d=' + LOGIN_TARGETS[h] + "; l='" + CLEARED[h].join(' ') + "';;"), h);
     for (const login of ['.credentials.json', '.claude.json', 'auth.json', 'hosts.yml', 'projects', 'sessions', 'history.jsonl']) assert.ok(!CLEARED[h].includes(login), login);
   }
@@ -199,26 +175,21 @@ test('the start clears the policy-bearing paths of each login volume first, and 
 // #621, the owner's ruling "Hooks rodando" (2026-12-13): the managed layer's hook commands name the host's node and
 // bin directory, so the launcher rewrites both and mounts the bin directory read-only.
 const HOST_NODE = '/opt/homebrew/bin/node';
-/** A managed hook command as install-admin renders it. @param {string} bin @param {string} h */
-const hookCmd = (bin, h) => '/bin/sh -c \'/usr/bin/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE "' + HOST_NODE + '" "'
-  + bin + '/hook/src/hooks/pattern-check.js" pre-tool --harness ' + h + ' --config "' + bin + '/clipboard.conf" || exit 2\'';
+/** A managed hook command as install-admin renders it. @param {string} bin */
+const hookCmd = (bin) => '/bin/sh -c \'/usr/bin/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE "' + HOST_NODE + '" "'
+  + bin + '/hook/src/hooks/pattern-check.js" pre-tool --harness claude --config "' + bin + '/clipboard.conf" || exit 2\'';
 /** @param {string} bin */
-const claudeManaged = (bin) => JSON.stringify({ hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: hookCmd(bin, 'claude') }] }] },
+const claudeManaged = (bin) => JSON.stringify({ hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: hookCmd(bin) }] }] },
   permissions: { deny: ['Bash(git push --force:*)'] } }, null, 2) + '\n';
-/** @param {string} bin */
-const codexManaged = (bin) => '[hooks]\nmanaged_dir = ' + JSON.stringify(bin) + '\n\n[[hooks.PreToolUse.hooks]]\ntype = "command"\ncommand = '
-  + JSON.stringify(hookCmd(bin, 'codex')) + '\n';
-
-test('the managed hook commands: their host node and bin directory are found and rewritten, JSON and TOML alike', () => {
+test('the managed hook commands: their host node and bin directory are found and rewritten', () => {
   const bin = '/Library/Application Support/x/bin';
-  for (const text of [JSON.stringify(JSON.parse(claudeManaged(bin))), codexManaged(bin)]) {
+  for (const text of [JSON.stringify(JSON.parse(claudeManaged(bin))), claudeManaged(bin)]) {
     assert.deepEqual(hookPaths(text), { node: HOST_NODE, bin });
     const out = rewriteHooks(text, { node: HOST_NODE, bin });
     assert.ok(!out.includes(HOST_NODE) && !out.includes(bin), out);
     assert.ok(out.includes(C_NODE) && out.includes(HOOK_BIN_IN + '/hook/src/hooks/pattern-check.js') && out.includes(HOOK_BIN_IN + '/clipboard.conf'));
   }
   assert.equal(JSON.parse(rewriteHooks(claudeManaged(bin), { node: HOST_NODE, bin })).permissions.deny[0], 'Bash(git push --force:*)');
-  assert.match(rewriteHooks(codexManaged(bin), { node: HOST_NODE, bin }), /^managed_dir = "\/opt\/mhw\/hook-bin"$/m);
   assert.equal(hookPaths('{"permissions":{}}'), null, 'a layer with no hook is copied as it is');
 });
 
@@ -229,17 +200,15 @@ for (const platform of ['linux', 'darwin']) {
     fs.mkdirSync(path.join(bin, 'hook/src/hooks'), { recursive: true });
     fs.writeFileSync(path.join(bin, 'hook/src/hooks/pattern-check.js'), 'check\n');
     fs.writeFileSync(path.join(bin, 'clipboard.conf'), 'conf\n');
-    const [claude, codex] = hostFiles(platform);
+    const [claude] = hostFiles(platform);
     fs.writeFileSync(path.join(h.dir, claude), claudeManaged(bin));
-    fs.writeFileSync(path.join(h.dir, codex), codexManaged(bin));
     const fw = firewall(h.env, platform, h.dir);
     assert.deepEqual(fw.gaps, [HOOK_GAP]);
-    assert.deepEqual(fw.layers.filter((l) => l.rewrite).map((l) => l.harness), ['claude', 'codex']);
+    assert.deepEqual(fw.layers.filter((l) => l.rewrite).map((l) => l.harness), ['claude']);
     const stage = stageDir(h.env, 'mhw-session-621');
     assert.equal(stageManaged(fw, stage), '');
     const staged = fs.readFileSync(path.join(stage, 'claude', DROPIN), 'utf8');
     assert.ok(!staged.includes(bin) && !staged.includes(HOST_NODE) && staged.includes(C_NODE));
-    assert.ok(fs.readFileSync(path.join(stage, 'codex/requirements.toml'), 'utf8').includes('managed_dir = "' + HOOK_BIN_IN + '"'));
     assert.equal(fs.readFileSync(path.join(stage, 'hook-bin/hook/src/hooks/pattern-check.js'), 'utf8'), 'check\n');
     const binds = mountArgs(fw, stage, {}).filter((v) => v.startsWith('/'));
     assert.ok(binds.includes(path.join(stage, 'hook-bin') + ':' + HOOK_BIN_IN + ':ro'));

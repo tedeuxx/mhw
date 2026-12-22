@@ -72,7 +72,7 @@ test('findInSettings: a file JSON cannot parse still reports the key, never sile
 
 test('isSettingsPath names only the two workspace settings files', () => {
   for (const p of ['.claude/settings.json', '.claude/settings.local.json', 'a/.claude/settings.json', '.claude\\settings.json']) assert.ok(isSettingsPath(p), p);
-  for (const p of ['.claude/settings.jsonx', 'claude/settings.json', '.claude/other.json', '.codex/settings.json']) assert.ok(!isSettingsPath(p), p);
+  for (const p of ['.claude/settings.jsonx', 'claude/settings.json', '.claude/other.json', '.other/settings.json']) assert.ok(!isSettingsPath(p), p);
 });
 
 for (const rel of ['.claude/settings.json', '.claude/settings.local.json']) {

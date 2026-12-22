@@ -21,19 +21,19 @@
       "id": "global-brief",
       "layer": "managed",
       "paths": ["global/AGENTS.md"],
-      "gap": "Installed as a user-level instruction in every harness (ADR-0010); no managed instruction carrier is used yet."
+      "gap": "Installed as a user-level instruction (ADR-0010); no managed instruction carrier is used yet."
     },
     {
       "id": "deny-floor",
       "layer": "managed",
-      "paths": ["global/deny-floor.conf", "src/render/kiro-permissions.js", "src/lib/yaml-subset.js"],
-      "gap": "Rendered at user level by mhw install-user (install.sh until #503) and into the admin layer by mhw install-admin (install-managed.sh until #496; ADR-0016 2026-10-05 amendment; Kiro: ADR-0036, accepted 2026-10-11, where the admin file is read by Kiro IDE and the Kiro CLI V3 engine only)."
+      "paths": ["global/deny-floor.conf"],
+      "gap": "Rendered at user level by mhw install-user (install.sh until #503) and into the admin layer by mhw install-admin (install-managed.sh until #496; ADR-0016 2026-10-05 amendment)."
     },
     {
       "id": "connector-acts",
       "layer": "managed",
       "paths": ["global/connector-acts.json"],
-      "gap": "Claude Code only, in the admin layer only (macOS and Linux): permissions.ask for the listed connector tools and autoMode rules in prose, rendered by mhw install-admin. No user-level copy, so mhw install --no-admin leaves them out and mhw check says so. Codex, Kiro and Cowork are not covered (ADR-0073, proposed)."
+      "gap": "Claude Code only, in the admin layer only (macOS and Linux): permissions.ask for the listed connector tools and autoMode rules in prose, rendered by mhw install-admin. No user-level copy, so mhw install --no-admin leaves them out and mhw check says so. Cowork is not covered (ADR-0073, proposed)."
     },
     {
       "id": "paste-filter",
@@ -41,14 +41,13 @@
       "paths": [
         "global/clipboard.conf",
         "global/profile/locales/pt-BR/clipboard.conf"
-      ],
-      "gap": "Kiro has no admin-only hook carrier (ADR-0025)."
+      ]
     },
     {
       "id": "term-check",
       "layer": "user",
       "paths": ["src/hooks/pattern-check.js", "src/lib/term-leftovers.js"],
-      "gap": "Claude Code on macOS and Linux only: the fixed-pattern check's prompt hook blocks a term the owner listed by hand in MHW_BLOCK_TERMS, in the env of his Claude Code user settings (whole words, case and accents ignored), best effort and fail open; no list ships and install never writes one; the model judge (ADR-0047) is retired; Codex and Kiro have no checked carrier for the list, so both have the global brief only; settings env reaches tool subprocesses, so the list is kept out of inference by instruction only (ADR-0072, accepted)."
+      "gap": "Claude Code on macOS and Linux only: the fixed-pattern check's prompt hook blocks a term the owner listed by hand in MHW_BLOCK_TERMS, in the env of his Claude Code user settings (whole words, case and accents ignored), best effort and fail open; no list ships and install never writes one; the model judge (ADR-0047) is retired; settings env reaches tool subprocesses, so the list is kept out of inference by instruction only (ADR-0072, accepted)."
     },
     {
       "id": "outbound-scan",
@@ -144,8 +143,6 @@
       "paths": [
         "AGENTS.md",
         ".claude/",
-        ".kiro/",
-        ".agents/",
         ".workstation-version",
         "workspace/README.md",
         "workspace/session-policy.json",

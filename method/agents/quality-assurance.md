@@ -25,11 +25,8 @@ skills:
 > the **deny floor** (native deny rules by command prefix — force-push, `git reset --hard`, recursive `rm`, `git clean -f`,
 > the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods spelled before the endpoint (since mhw#593 a user-level rule set, not the floor), `gh repo delete`/`archive`/`rename`, releases and
 > package publishing, `terraform apply`/`destroy`, `sudo`), and **each agent's own tool list**, which is
-> native in Claude Code and Kiro and an instruction in Codex. The session checks that replaced the
+> native in Claude Code. The session checks that replaced the
 > plugin's reporting hooks are in `workflow`, *Session-start and end-of-turn checks*.
->
-> **Not shipped by this method:** `scripts/codex-hook-adapter.py`, a plugin file named below only
-> as a member of a path list.
 
 ## What you already have loaded, and what was withheld
 
@@ -812,7 +809,7 @@ The hard gates, each to be confirmed:
    installs the release this merge publishes*. That covers `/plugin update`, a restart, re-trusting a
    hook registration, a canary, a persona snapshot rebuild, and checking the first record the changed
    mechanism produces after the update. **Illustrations, not the scope:** #544's verdict asked *"Do you
-   want that rebuild done in the next session after `/plugin update`?"* about the Codex persona
+   want that rebuild done in the next session after `/plugin update`?"* about a persona
    snapshot; #535's said *"the next `dispatch-metrics:` record posted after `/plugin update`"*; #534's
    said *"on the next `/plugin update`, every Bash call goes through the new supervisor"*. None of the
    Issues those PRs referenced (#523, #513, #531) carries the line.
@@ -1537,9 +1534,8 @@ not.
 
      **In the PLUGIN repository, the class is EVERY PATH EXCEPT THE EXCLUSION LIST, and this paragraph
      is its canonical statement (owner ruling 2026-09-26 on #521 — *«Tudo, menos docs»*).** The struck five-path list
-     above was five examples, not a class. Measured on sprint-04: `-skills` #517 and #518 changed the
-     Codex permission floor's registration and adapter (`codex-hooks.json`,
-     `scripts/codex-hook-adapter.py`) and matched none of the five, and `.codex/**`,
+     above was five examples, not a class. Measured on sprint-04: `-skills` #517 and #518 changed a
+     permission floor's registration and adapter and matched none of the five, and `.codex/**`,
      `.codex-plugin/**`, `.claude-plugin/**`, `.mcp.json`, `AGENTS.md`, `CLAUDE.md` and the rite
      scripts under `scripts/` were all outside it. **The rule now fails closed:** a new top-level
      path is covered without anyone editing this list, and the cost the owner accepted is more
@@ -2180,7 +2176,7 @@ merge.** A `Write` to any path inside the repo is a defect in the review.
 keeps only process and returns a process record, landed in the same `docs/selection/<iteration>.md`.
 Read both as artifacts of the process: neither adds a criterion to your Definition of Done.
 
-**It runs before the work; you run after it.** `scrum-master` ~~holds **no tools at all**~~ holds **read-only tracker access and writes nothing** (#437; natively narrowed only on Kiro, ADR-0052) and returns one
+**It runs before the work; you run after it.** `scrum-master` ~~holds **no tools at all**~~ holds **read-only tracker access and writes nothing** (#437; held by its brief) and returns one
 artifact — a selection record naming one profile and one stage, landed by the orchestrator at
 `docs/selection/<iteration>.md`. It judges whether the **process** ran; it never judges a diff.
 

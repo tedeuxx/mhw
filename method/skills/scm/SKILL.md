@@ -180,8 +180,7 @@ a headless session and a dispatched subagent refused it. So before downgrading a
 measure what an Ask does in the mode your humans run; where it is not honoured, keep the Deny.
 
 **The floor is the workstation's, and it matches prefixes.** On this workstation it is
-`global/deny-floor.conf`, rendered as native deny rules into Claude Code and Codex (ADR-0016); Kiro
-carries none. No guard hook backs it any more (#61). Two consequences:
+`global/deny-floor.conf`, rendered as native deny rules into Claude Code. No guard hook backs it any more (#61). Two consequences:
 
 - **A plain push to `main` is not denied by any layer here.** The floor denies force-pushes, not a
   fast-forward push, and branch protection does not stop an administrator credential when it exempts
@@ -285,8 +284,8 @@ auto mode, the script alone ran, and a call that chained it with `;` after forge
 `git log` reads, and piped `git log` through `wc -l` and the script through `tail -8`, was refused. The
 forge, `git fetch` and `git log` elements matched allow rules there; `wc`, `tail` and `node` did not, so
 the script is the likeliest refused element, not the only candidate, and that it caused the refusal is
-an inference, not a measurement. Codex and Kiro carry no rule for it (Kiro renders the narrow tier only),
-and a narrow-tier Claude Code install has none either, so there it asks. Where it is refused, report
+an inference, not a measurement. A narrow-tier
+install has no rule for it, so there it asks. Where it is refused, report
 that and do not route around it. **What the entry costs:** it runs whatever file is at that relative
 path in the current directory, with no prompt, together with the two modules it imports
 (two modules under `src/lib/`), so an edit to any of them in a working tree runs unreviewed.
@@ -298,13 +297,13 @@ That is the runner trade-off the allow list already accepts for a repository scr
   "rule": "release-risk",
   "high-risk-labels": ["semver:major"],
   "high-risk-paths": {
-    "deny floor": ["global/", "overlay/", "src/render/allow-list.js", "src/render/gh-api.js", "src/render/kiro-permissions.js", "src/render/settings-merge.js", "src/render/floor-report.js"],
+    "deny floor": ["global/", "overlay/", "src/render/allow-list.js", "src/render/gh-api.js", "src/render/settings-merge.js", "src/render/floor-report.js"],
     "hooks": ["src/hooks/", "src/commands/install-user.js"],
     "global brief": ["global/AGENTS.md", "overlay/AGENTS.md", "overlay/desktop-instructions.md"],
     "admin installer": ["src/commands/install-admin.js", "src/lib/admin-paths.js"],
     "merge route": ["method/skills/scm/SKILL.md", ".github/scripts/release-risk.js", "method/skills/workflow/SKILL.md", "method/skills/definition-of-done/SKILL.md", "method/agents/quality-assurance.md", "src/lib/merge-authority.js", ".github/workflows/review-status.yml", ".github/workflows/pr-edited.yml", ".github/scripts/review-status.js", ".github/workflows/semver-label.yml", "workspace/README.md"]
   },
-  "load-closure-of": ["src/hooks/", "src/render/allow-list.js", "src/render/gh-api.js", "src/render/kiro-permissions.js", "src/render/settings-merge.js", "src/render/floor-report.js"]
+  "load-closure-of": ["src/hooks/", "src/render/allow-list.js", "src/render/gh-api.js", "src/render/settings-merge.js", "src/render/floor-report.js"]
 }
 ```
 
@@ -844,7 +843,7 @@ cites, besides the above, the merge commit and `merged_at`
 
   Then, from the main checkout, `git worktree remove WORKTREE` and `git branch -d BRANCH`. Never
   `--force` and never `-D`. A forced removal is denied by prefix where the deny floor is installed,
-  and the prefix misses a flag after the path, `git -C`, `git branch -D` and Kiro 2.x, so this is an
+  and the prefix misses a flag after the path, `git -C` and `git branch -D`, so this is an
   instruction. `git branch -d` may still refuse when the main checkout's `HEAD` (for example a local
   `rc/next` behind `origin/rc/next`) does not contain the branch: condition 3 already proved the
   merge, so report the refusal and keep the branch. If any condition fails or git refuses, keep the

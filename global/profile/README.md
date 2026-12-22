@@ -52,8 +52,7 @@ harness; nothing checks it.
 
 `desktop.notifications=essential` optionally adds the owner's low-interruption notification intent.
 The compiler distributes instructions, not GUI toggles. The reference Claude account block and its
-permission-request notification switch were applied through the native UI; Codex notification UI
-access is restricted. Native category gaps and the manual step are in
+permission-request notification switch were applied through the native UI. Native category gaps and the manual step are in
 [ADR-0020](../../docs/adr/0020-desktop-preference-convergence.md).
 
 ## Validate, inspect, generate and check
@@ -105,8 +104,8 @@ For Claude desktop, `desktop-instructions.md` includes the global protection bri
 profile. Review it alongside existing account instructions before applying it through the product's
 supported settings. No automatic account merge, upload or activation is implemented here.
 
-The `surfaces` array describes intended targets in the plan, **not an installation filter**. Existing
-installers still target every supported CLI. The compiler prepares reusable outputs for all routes.
+The `surfaces` array describes intended targets in the plan, **not an installation filter**. The
+installer targets Claude Code whatever is selected. The compiler prepares reusable outputs for all routes.
 Native model/effort mapping, slash-command registration, MCP migration, pre-authorization adapters
 and financial preferences remain separate pending work, visibly named by `plan`.
 

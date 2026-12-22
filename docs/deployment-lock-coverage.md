@@ -24,7 +24,7 @@ measured* (run in mhw's CI against a synthetic fixture, deploying nothing), *ins
 
 | #192 capability | Carrier | Agent harness | OS | Evidence level |
 | --- | --- | --- | --- | --- |
-| 1. The material-advancement refusal and its uncertainty rule (#243) | the global brief, rendered per agent harness | Claude Code, Codex, Kiro: the user brief; desktop apps: pasted by hand | macOS, Linux; Windows rendering only | written and tested (generated-source drift); not installed on the reference machine. An instruction: no agent harness can check intent, so never *enforced* |
+| 1. The material-advancement refusal and its uncertainty rule (#243) | the global brief, rendered as the user brief | Claude Code: the user brief; desktop apps: pasted by hand | macOS, Linux; Windows rendering only | written and tested (generated-source drift); not installed on the reference machine. An instruction: no agent harness can check intent, so never *enforced* |
 | 2. The versioned project-policy contract (#244) | `global/project-policy/project-policy.schema.json` and its examples ([contract](project-policy-contract.md)) | none: a file a project's CI/CD is meant to read | any (the suite runs on macOS, Linux, Windows) | written and tested. No project declares it |
 | 3. Conservative validation, fail closed (#245) | the delivery gates Action's `contract` gate (`mhw policy check` until #592) | none: a CI step a project's CI/CD is meant to run | GitHub Actions; the validator's suite on macOS, Linux, Windows (Node since #498) | written and tested; mutation-checked. Run by mhw's dry run only; by no project |
 | 4. Exact-revision containerised evidence before STG and PROD, installed-STG evidence before PROD (#246) | `reference-delivery-gate.yml`, the delivery gates Action (`mhw delivery-gate` until #592), the caller template ([reference CI/CD](reference-cicd.md)) | none: GitHub Actions | GitHub Actions `ubuntu-latest` (the dry run); the gate suite on macOS, Linux, Windows | written and tested; dry-run measured against a synthetic fixture, the installed STG a local stand-in. The caller's deployment jobs never ran. Adopted by no project |
@@ -45,7 +45,7 @@ measured* (run in mhw's CI against a synthetic fixture, deploying nothing), *ins
   [docs/recovery-reference.md](recovery-reference.md) recommends how to narrow it.
 - **Another repository.** Nothing here installs a carrier in a project, and nothing here can see
   whether a project's CI/CD runs one.
-- **Kiro and the desktop apps, for the deployment half.** The deployment half has no agent harness
+- **The desktop apps, for the deployment half.** The deployment half has no agent harness
   carrier at all; it lives in a project's CI/CD. The table above says *none* for every agent harness
   rather than implying one.
 - **A deploying project without an STG.** The owner's only deploying project has none; the

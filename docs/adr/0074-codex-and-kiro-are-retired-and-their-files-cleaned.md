@@ -68,6 +68,9 @@ same judgement and the same copies.
   a copy, and is named), a symbolic link, a file that does not parse, a file mhw
   did not write, and a mhw skill or agent under a name mhw did not give it. An admin file stays when it holds a key, a
   rule or a comment mhw does not write.
+- **Reached by Claude Code through a link:** a skill or agent file under one of these directories, in the user's home
+  or in a project, that Claude Code reaches through any link is Claude Code's own. The cleanup only names it, and mhw
+  may update or remove it with Claude Code's other files, edited or not, without a copy.
 - **Every Codex directory on record** is cleaned, not only the one `CODEX_HOME` names now. One outside the home stays,
   with the command that cleans it, and so do the records that say what in it is mhw's.
 - **Copies:** each user file is first copied, readable only by the owner, into a new directory under
@@ -82,9 +85,7 @@ same judgement and the same copies.
 - **Project files:** `mhw install --project=DIR` clears what an earlier release rendered from `DIR/.mhw/method/` into
   DIR's own `.codex`, `.agents` and `.kiro`, by the rules of the user's files: each is copied first, to the same user
   directory and never into the project, and named in its own line; a changed, linked, unparsable or foreign one stays
-  and is named. Claude Code's files there are not part of it. There and in the user's home, a skill or agent file Claude Code
-  reaches through any link is Claude Code's own: the cleanup only names it, and mhw may update or remove it with
-  Claude Code's other files, edited or not, without a copy. The
+  and is named. Claude Code's files there are not part of it. The
   journal says what mhw wrote on this machine only: a file rendered elsewhere, such as one that came with a clone,
   goes with a copy, and its line says that an edit there cannot be told. Nothing else clears a project: mhw keeps no
   list of projects, so an install without `--project`, `mhw uninstall`, `check` and `status` neither touch nor name

@@ -262,7 +262,7 @@ test('new-issue names "the owner is present" as a condition, and the extremes in
   const text = read('method/commands/new-issue.md');
   const s = text.slice(text.indexOf('#### Sprint admission'));
   assert.match(s, /\n4\. \*\*the owner is present\*\*: this is the main session, and his own prompt started this filing\./);
-  assert.match(s, /A\s+dispatched subagent, a headless run \(`claude -p`, `codex exec`\), an AFK `\/autonomy on` drain and a\s+harness with no picker are none of them present/);
+  assert.match(s, /A\s+dispatched subagent, a headless run \(`claude -p`\), an AFK `\/autonomy on` drain and a\s+harness with no picker are none of them present/);
   assert.match(s, /The first two options are the extremes and the third is the middle ground\./);
 });
 

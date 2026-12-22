@@ -12,7 +12,7 @@ purpose: "give the closing of an iteration an object, so improvement stops being
 > `mcp-guard.sh`, `inventory-counts.test.sh` and the like), it describes that plugin; **none of those runs
 > in this method**. Read any rule they held as an **instruction you follow**. What is still mechanical,
 > where the workstation installed it: the **deny floor** (native deny rules by command prefix), and
-> **each agent's own tool list**, which is native in Claude Code and Kiro and an instruction in Codex. The
+> **each agent's own tool list**, which is native in Claude Code. The
 > session checks that replaced the plugin's reporting hooks are in `workflow`, *Session-start
 > and end-of-turn checks*.
 >
@@ -23,7 +23,7 @@ purpose: "give the closing of an iteration an object, so improvement stops being
 > the documents a rite reads to, the same for every agent harness.
 
 > **A skill, not a command, since 2026-10-26** (the owner: *"para mim sao skills"*). Invoke it by name:
-> Claude Code `/sprint-retrospective`, Codex `$sprint-retrospective`, Kiro `/sprint-retrospective`. Any agent harness may also load it
+> `/sprint-retrospective`. The model may also load it
 > on its own when the task matches its description; the rite's steps and its owner acts are
 > unchanged by that.
 
@@ -276,16 +276,6 @@ here adjusted their reading of `sprint-01`'s numbers by it:**
    wrote in the primary's repository is then filtered as foreign. The PR 519 gate lost its record
    this way. The fourth, not in the header, is a dispatch on `main` that writes only to a PR naming
    no Issue.
-6. **Codex emits NO records, on any Issue.** `codex-hooks.json` registers `PreToolUse` and
-   `UserPromptSubmit` only — there is no `SubagentStop` equivalent and no reference to this hook:
-
-   ```
-   jq -r '.hooks|keys[]' codex-hooks.json          # -> PreToolUse, UserPromptSubmit
-   grep -c 'dispatch-metrics' codex-hooks.json     # -> 0
-   ```
-
-   **An iteration run on Codex derives an EMPTY set from this source by construction**, which is the
-   reason the second source below is not optional there.
 
 ### ~~The SECOND source~~ The live source — the PR verdict markers, and it answers for two personas only (#513)
 
@@ -403,9 +393,8 @@ measure it.
 2. **A gate or lens run that never posted is invisible.** A run that crashed, was refused, or returned
    only in a chat leaves no marker, so the counts are a lower bound on rounds and the ceiling can hide a
    run between two markers.
-3. **Codex and Kiro runs count exactly as Claude Code runs do.** The marker is a PR comment the persona
-   writes, whatever harness ran it, so the count does not depend on the host. That is also why it
-   replaced the records, which Codex never produced (limit 6).
+3. **The count does not depend on the host.** The marker is a PR comment the persona writes, wherever
+   its session ran.
 4. **`product-lead`, `tech-lead`, `developer` and the content pair post no marker**, so their rounds are
    not in these figures.
 5. **The comment list is the PR's conversation only.** A verdict posted as a review or on the Issue is

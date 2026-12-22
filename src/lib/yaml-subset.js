@@ -3,9 +3,10 @@
 // optional "policies" list. The Node form of the reader in global/kiro/kiro_permissions.py (#482, S11 of
 // #470), deliberately NOT a general YAML library: a general parser accepts anchors, tags, flow mappings,
 // multi-line and implicitly typed scalars, so swapping it in would silently change which of the owner's
-// files are merged. Anything outside the subset, or a file Kiro itself would reject (it then drops every
-// rule in it), raises Refuse and nothing is written. test/render/kiro-permissions.test.js holds this
-// reader to the transcripts recorded from the Python one (test/golden/S11/reader.json).
+// files are edited. Anything outside the subset, or a file Kiro itself would reject (it then drops every
+// rule in it), raises Refuse and nothing is written. The cleanup of what earlier releases wrote for Kiro reads the
+// file with it (src/render/retired-harnesses.js). test/render/retired-kiro.test.js holds this
+// reader to the results recorded from the Python one (test/golden/S11/reader.json).
 //
 // The Python semantics the subset depends on are reproduced here: str.splitlines()'s line boundaries,
 // str.isspace() for strip and for the regular expression class \s, json.loads for a double-quoted scalar

@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { throwawayHome, harnessStubs } from '../helpers/home.js';
+import { throwawayHome } from '../helpers/home.js';
 import { CHECKS, MANUAL, render, exitCode, blocked, passed, promptHooks } from '../../src/commands/verify.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -54,8 +54,7 @@ const manualLine = (out, item) => out.split('\n').find((l) => l.startsWith('MANU
 let installed = false;
 function installOnce() {
   if (installed) return;
-  // Codex and Kiro on the machine: verify measures neither.
-  const r = mhw(['install-user', '--managed-root=' + h.root], { PATH: harnessStubs(path.join(h.dir, 'harness-bin')) + ':' + BASE_PATH });
+  const r = mhw(['install-user', '--managed-root=' + h.root]);
   assert.equal(r.code, 0, r.out + r.err);
   installed = true;
 }
@@ -63,7 +62,7 @@ function installOnce() {
 test('after an install: one line per check, Claude Code alone, nothing above installed, and HOME unchanged', { skip }, () => {
   installOnce();
   const before = snapshot(h.home);
-  const r = mhw(['check', '--verify'], { PATH: path.join(h.dir, 'harness-bin') + ':' + BASE_PATH });
+  const r = mhw(['check', '--verify']);
   assert.deepEqual(snapshot(h.home), before, 'verify changed HOME');
   assert.equal(r.code, 0, r.out + r.err);
   const checks = r.out.split('\n').filter((l) => l.startsWith('CHECK   '));

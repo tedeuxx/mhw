@@ -17,7 +17,7 @@
     "active_set": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Issue #219 (ADR-0041). When present, the servers above are the MCP active set: mhw install turns off every other MCP server through each agent harness's own switch (Codex enabled = false, Claude Code deniedMcpServers, Kiro disabled), reports the Claude desktop app's, and uninstall turns back on what it turned off. Absent, nothing is turned off. With it, a server's surfaces must include codex, claude-code and kiro (parity), or be left out.",
+      "description": "Issue #219 (ADR-0041). When present, the servers above are the MCP active set: mhw install turns off every other MCP server in Claude Code, through its own switch (deniedMcpServers), reports the Claude desktop app's, and uninstall turns back on what it turned off. Absent, nothing is turned off. With it, a server's surfaces must include claude-code, or be left out.",
       "properties": {
         "description": { "type": "string" },
         "connectors": {
@@ -57,7 +57,7 @@
         "surfaces": {
           "type": "array",
           "minItems": 1,
-          "items": { "enum": ["codex", "claude-code", "claude-desktop", "kiro"] },
+          "items": { "enum": ["claude-code", "claude-desktop"] },
           "description": "Default: every surface."
         },
         "not_secret": {

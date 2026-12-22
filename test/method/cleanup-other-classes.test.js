@@ -208,7 +208,7 @@ test('/cleanup removes regenerable caches and unused images, holds old backups, 
   for (const p of [...old, ...outOfScope]) plant(p, MARKER + ' ' + p);
   fs.symlinkSync(old[1], path.join(home, '.claude', 'link.pmhwc-backup')); // a link is never a candidate
   // B1 (PR #659 lens): the MCP configuration backups `mhw mcp render --scan` reads stay where it reads them.
-  // The Codex one holds a synthetic credential-like key; they are readable, because the scan reads them.
+  // The Claude Code one holds a synthetic credential-like key; they are readable, because the scan reads them.
   // Table-driven over all six excluded names: each of the three MCP configuration files, with both suffixes,
   // planted at the root where `mhw mcp render --scan` reads it, before the journal opens (so each would be
   // old if it were not excluded).
@@ -223,8 +223,8 @@ test('/cleanup removes regenerable caches and unused images, holds old backups, 
     fs.mkdirSync(path.dirname(p), { recursive: true });
     fs.writeFileSync(p, MCP_FILES.find((m) => p.startsWith(m.file + '.'))?.empty ?? '', { mode: 0o600 });
   }
-  // The Codex backup holds a synthetic credential-like key, which the scan must still see afterwards.
-  fs.writeFileSync(mcpBackups[2], '[mcp_servers.svc]\ncommand = "x"\nenv = { SVC_TOKEN = "synthetic-value-436" }\n', { mode: 0o600 });
+  // The Claude Code backup holds a synthetic credential-like key, which the scan must still see afterwards.
+  fs.writeFileSync(mcpBackups[0], '{ "mcpServers": { "svc": { "command": "x", "env": { "SVC_TOKEN": "synthetic-value-436" } } } }\n', { mode: 0o600 });
   // ~/.kiro is a symbolic link to a directory elsewhere: `find -H` follows the root, and only the root.
   fs.renameSync(path.join(home, '.kiro'), path.join(dir, 'kiro-real'));
   fs.symlinkSync(path.join(dir, 'kiro-real'), path.join(home, '.kiro'));
@@ -232,7 +232,7 @@ test('/cleanup removes regenerable caches and unused images, holds old backups, 
     { cwd: home, env: { PATH: env.PATH, HOME: home, MHW_NODE: process.execPath }, encoding: 'utf8' });
   const before = mcpScan();
   assert.equal(before.status, 0, before.stderr);
-  assert.match(before.stdout, /svc\tenv\.SVC_TOKEN/, 'calibration: the scan sees the credential in the Codex backup');
+  assert.match(before.stdout, /svc\tenv\.SVC_TOKEN/, 'calibration: the scan sees the credential in the Claude Code backup');
   // Caches: npm's real cache layout, unreadable files inside.
   const npmEntry = path.join(home, '.npm', '_cacache', 'content-v2', 'sha512', 'ab', 'cd', 'entry');
   plant(npmEntry, MARKER + ' npm');

@@ -14,7 +14,7 @@ and configuration source that applies across projects and runtimes.
 | Term | Meaning in this setup | Concrete example |
 | --- | --- | --- |
 | Model | The inference engine used by a session | A selected provider model and its reasoning-effort setting |
-| Harness | The software around the model that manages sessions, context, tool execution and permissions | Claude Code CLI, Codex CLI, Kiro CLI; desktop agent surfaces must be checked by mode |
+| Harness | The software around the model that manages sessions, context, tool execution and permissions | Claude Code CLI; desktop agent surfaces must be checked by mode |
 | Harness customization | Instructions and configuration that shape how that runtime works | Briefs, skills, commands, personas, hook registrations, MCP definitions, permissions and defaults |
 | Plugin | A distribution package for related customizations | `tadeumendonca-skills` |
 | Project | The actual work and its local constraints | `tadeumendonca-io`, a consumer of the plugin |

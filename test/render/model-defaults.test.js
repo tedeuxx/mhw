@@ -1,7 +1,6 @@
 // S10 parity (#481, convention 3 of #470): src/render/model-defaults.js against the deleted
 // global/models/model_defaults.py, on the cases of its own suite (model_defaults_test.py, also deleted)
-// plus byte-for-byte install -> uninstall per harness, the TOML editor on a commented fixture, and the
-// edges of Python's text semantics (test/golden/S10/cases.json). Every value is synthetic, and every run
+// plus byte-for-byte install -> uninstall and the edges of Python's text semantics (test/golden/S10/cases.json). Every value is synthetic, and every run
 // is on a throwaway directory: HOME, USERPROFILE and every path the renderer can reach are under it.
 //   golden: the Node renderer in this process against the transcripts recorded from the Python original
 //           (exit code, stdout, stderr and every entry under the case's directory after each run: path,
@@ -20,9 +19,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import {
-  run, NativeFile, BACKUP, UNREADABLE, utf8Error, splitLines, pyPath, pyErrorClass, isKeyLine, tomlValue,
-  readText, loadPolicy, PolicyError,
+  run, NativeFile, BACKUP, pyPath, pyErrorClass, readText, loadPolicy, PolicyError,
 } from '../../src/render/model-defaults.js';
+import { utf8Error, splitLines } from '../../src/lib/py-text.js';
 import { tomlInvalid } from '../../src/render/toml-guard.js';
 import { readGolden, writeGolden, UPDATE } from '../helpers/golden.js';
 import { which } from '../helpers/home.js';
@@ -184,7 +183,7 @@ function transcript(c, runner) {
       ];
       /** @type {Record<string, string>} */
       const env = {};
-      for (const [k, v] of Object.entries(process.env)) if (v !== undefined && k !== 'CODEX_HOME' && k !== 'XDG_DATA_HOME') env[k] = v;
+      for (const [k, v] of Object.entries(process.env)) if (v !== undefined && k !== 'XDG_DATA_HOME') env[k] = v;
       Object.assign(env, { HOME: home, USERPROFILE: home });
       for (const [k, v] of Object.entries(s.env || {})) env[k] = fill(v);
       const r = runner(args, env, base);
@@ -355,7 +354,7 @@ test('entry: node src/render/model-defaults.js runs the same renderer', () => {
     return { code: p.status ?? 1, stdout: p.stdout, stderr: p.stderr };
   };
   const diffs = [];
-  for (const name of ['fresh-install-check-install-check', 'codex-commented-fixture-install-uninstall', 'usage-errors', 'policy-shapes']) {
+  for (const name of ['fresh-install-check-install-check', 'claude-json-byte-for-byte-install-uninstall', 'usage-errors', 'policy-shapes']) {
     const c = /** @type {Case} */ (CASES.find((x) => x.name === name));
     diffs.push(...differences(readGolden(SLICE, goldenName(c.name)), transcript(c, entry)));
   }
@@ -364,61 +363,26 @@ test('entry: node src/render/model-defaults.js runs the same renderer', () => {
 
 // ── The deleted suite's assertions that are properties, not transcripts ─────────────────────────────
 
-/** @param {string} name */
-const golden = (name) => /** @type {Transcript} */ (readGolden(SLICE, goldenName(name)));
 /** @param {Run} r @param {string} p */
 const fileText = (r, p) => r.tree.find((e) => e.path === p)?.text;
 
-// The original restored each key's VALUE byte for byte and left every other line as it was; the line it
-// edited is rewritten in its canonical spelling (key = "value"), so a quoted key spelling and an inline
-// comment ON THAT LINE are not kept (the golden transcripts show the original doing the same). These
-// assertions hold both halves against the port.
-test('install then uninstall restores each value byte for byte and every other line as it was', () => {
-  /** @type {Record<string, [string, Array<[string, string]>]>} case -> [file, each edited line and its canonical form] */
-  const cases = {
-    'claude-json-byte-for-byte-install-uninstall': ['home/.claude/settings.json', []],
-    'kiro-json-byte-for-byte-install-uninstall': ['home/.kiro/settings/cli.json', []],
-    'owner-value-replaced-and-restored-byte-for-byte': ['home/.codex/config.toml', []],
-    'codex-unicode-owner-value-restored': ['home/.codex/config.toml',
-      [['model = "gpt-\u00e7-\u00fcn\u00ef"', 'model = "gpt-\\u00e7-\\u00fcn\\u00ef"']]],
-    'codex-commented-fixture-install-uninstall': ['home/.codex/config.toml',
-      [['model = "gpt-owner" # the owner\'s model, inline comment kept', 'model = "gpt-owner"']]],
-    'codex-quoted-owner-keys-and-literal-values': ['home/.codex/config.toml',
-      [["  \"model\"   =   'gpt-literal'   # spaced, literal", 'model = "gpt-literal"'],
-        ["'model_reasoning_effort'=\"high\"#tight", 'model_reasoning_effort = "high"']]],
-  };
-  for (const [name, [rel, edited]] of Object.entries(cases)) {
+test('install then uninstall restores the file byte for byte', () => {
+  for (const name of ['claude-json-byte-for-byte-install-uninstall', 'owner-value-replaced-and-restored-byte-for-byte', 'unicode-owner-value-restored']) {
     const c = /** @type {Case} */ (CASES.find((x) => x.name === name));
-    const seeded = /** @type {string} */ (/** @type {Step} */ (c.steps.find((s) => s.write && s.write.endsWith(rel.slice(4)))).text);
-    const want = edited.reduce((acc, [from, to]) => {
-      assert.ok(acc.includes(from), name + ': ' + from);
-      return acc.replace(from, to);
-    }, seeded);
     const t = transcript(c, nodeRunner);
     const last = t.runs[t.runs.length - 1];
-    assert.equal(fileText(last, rel), want, name);
+    assert.equal(fileText(last, 'home/.claude/settings.json'), c.steps[0].text, name);
     assert.ok(!last.tree.some((e) => e.path === 'home/' + RECORD), name + ': the record is removed');
   }
-});
-
-test('the commented Codex fixture keeps every comment, blank line and table through install', () => {
-  const t = golden('codex-commented-fixture-install-uninstall');
-  const installed = /** @type {string} */ (fileText(t.runs[2], 'home/.codex/config.toml'));
-  const seed = /** @type {string} */ (CASES.find((x) => x.name === 'codex-commented-fixture-install-uninstall')?.steps[0].text);
-  // Exactly two lines differ: the owner's model line is replaced in place, the effort line is added first.
-  const want = 'model_reasoning_effort = "medium"\n' + seed.replace('model = "gpt-owner" # the owner\'s model, inline comment kept', 'model = "gpt-5.6-sol"');
-  assert.equal(installed, want);
-  assert.equal(transcript(/** @type {Case} */ (CASES.find((x) => x.name === 'codex-commented-fixture-install-uninstall')), nodeRunner).runs[2].tree
-    .find((e) => e.path === 'home/.codex/config.toml')?.text, want);
 });
 
 test('the backup is owner-only whatever the original mode', { skip: !POSIX && 'POSIX modes' }, () => {
   const c = /** @type {Case} */ (CASES.find((x) => x.name === 'backup-is-owner-only-whatever-the-original-mode'));
   const r = transcript(c, nodeRunner).runs[0];
   const entry = (/** @type {string} */ p) => r.tree.find((e) => e.path === p);
-  assert.equal(entry('home/.codex/config.toml')?.mode, '644');
-  assert.equal(entry('home/.codex/config.toml.pmhwc-models-backup')?.mode, '600');
-  assert.equal(entry('home/.codex/config.toml.pmhwc-models-backup')?.text, 'model_reasoning_effort = "high"\n');
+  assert.equal(entry('home/.claude/settings.json')?.mode, '644');
+  assert.equal(entry('home/.claude/settings.json.pmhwc-models-backup')?.mode, '600');
+  assert.equal(entry('home/.claude/settings.json.pmhwc-models-backup')?.text, '{"effortLevel": "high"}\n');
 });
 
 test('a backup that cannot be made leaves no temporary file and changes nothing', () => {
@@ -434,24 +398,12 @@ test('a failed replace removes its temporary file and leaves the original', () =
   const dir = freshDir('replace');
   const file = path.join(dir, 'settings.json');
   fs.writeFileSync(file, '{"model": "owner-model"}');
-  const nf = new NativeFile('claude-code', file, { seams: { rename: () => { throw Object.assign(new Error('replace failed'), { code: 'EACCES' }); } } });
+  const nf = new NativeFile(file, { seams: { rename: () => { throw Object.assign(new Error('replace failed'), { code: 'EACCES' }); } } });
   nf.put('model', 'pinned');
   assert.throws(() => nf.write(), /replace failed/);
   assert.equal(fs.readFileSync(file, 'utf8'), '{"model": "owner-model"}');
   assert.deepEqual(fs.readdirSync(dir).filter((n) => n.includes('.new.')), []);
   assert.ok(fs.existsSync(file + BACKUP), 'the backup is taken before the write');
-});
-
-test('a write the renderer cannot encode is not an OSError: it propagates, as Python crashed', () => {
-  // A Kiro cli.json the original read and could not write back (a lone high surrogate): still a crash.
-  const dir = freshDir('surrogate');
-  const home = path.join(dir, 'home');
-  fs.mkdirSync(path.join(home, '.kiro', 'settings'), { recursive: true });
-  fs.writeFileSync(path.join(home, '.kiro', 'settings', 'cli.json'), '{"x": "\\ud800"}');
-  const policy = path.join(dir, 'p.json');
-  fs.writeFileSync(policy, JSON.stringify({ version: 1, 'kiro-cli': { model: 'claude-x' } }));
-  assert.throws(() => run(['--mode=install', '--policy=' + policy, '--home=' + home], { env: { HOME: home }, out: () => {}, err: () => {} }), TypeError);
-  assert.deepEqual(fs.readdirSync(path.join(home, '.kiro', 'settings')).filter((n) => n.includes('.new.')), []);
 });
 
 test('a Claude Code settings.json jq refuses is refused here too, as the settings merge refuses it (#503, carried from #502)', () => {
@@ -481,8 +433,6 @@ test('a record entry that is not an object crashes as the original did (exit 1),
   fs.mkdirSync(path.dirname(rec), { recursive: true });
   fs.writeFileSync(rec, JSON.stringify({ 'managed-by': 'managed-by: personal-multi-harness-workstation-configuration', set: { [path.join(home, '.claude', 'settings.json')]: 'x', other: [1] } }));
   assert.throws(() => run(['--mode=check', '--home=' + home], { env: { HOME: home }, out: () => {} }), TypeError);
-  fs.writeFileSync(rec, JSON.stringify({ 'managed-by': 'managed-by: personal-multi-harness-workstation-configuration', set: { '/elsewhere': { harness: ['codex'], keys: { a: 'b' } } } }));
-  assert.throws(() => run(['--mode=check', '--home=' + home], { env: { HOME: home }, out: () => {} }), /unhashable/);
 });
 
 test('the repository overlay policy is valid', () => {
@@ -493,22 +443,23 @@ test('the repository overlay policy is valid', () => {
   const code = run(['--mode=dry-run', '--policy=' + path.join(ROOT, 'overlay', 'model-defaults.json'), '--home=' + home],
     { env: { HOME: home }, out: (x) => { out += x; } });
   assert.equal(code, 0, out);
-  assert.equal(out.split('WOULD CHANGE').length - 1, 3);
+  assert.equal(out.split('WOULD CHANGE').length - 1, 1);
   assert.deepEqual(fs.readdirSync(home), []);
 });
 
 test('on Windows a written file has \\r\\n line ends, as Python\'s text mode wrote it', { skip: POSIX && 'Windows only' }, () => {
   const dir = freshDir('crlf');
   const home = path.join(dir, 'home');
-  fs.mkdirSync(path.join(home, '.codex'), { recursive: true });
-  fs.writeFileSync(path.join(home, '.codex', 'config.toml'), '# c\nmodel = "x"\n');
+  const file = path.join(home, '.claude', 'settings.json');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, '{"model": "x"}\n');
   const policy = path.join(dir, 'p.json');
-  fs.writeFileSync(policy, JSON.stringify({ version: 1, codex: { model: 'gpt-y' } }));
+  fs.writeFileSync(policy, JSON.stringify({ version: 1, 'claude-code': { model: 'claude-y' } }));
   assert.equal(run(['--mode=install', '--policy=' + policy, '--home=' + home], { env: { USERPROFILE: home, SystemRoot: process.env.SystemRoot }, out: () => {} }), 0);
-  assert.equal(fs.readFileSync(path.join(home, '.codex', 'config.toml'), 'utf8'), '# c\r\nmodel = "gpt-y"\r\n');
+  assert.equal(fs.readFileSync(file, 'utf8'), '{\r\n    "model": "claude-y"\r\n}\r\n');
 });
 
-// ── The TOML parse guard against tomllib (PR #515 QA, B1) ──────────────────────────────────────────
+// ── The cleanup's TOML parse guard against tomllib (PR #515 QA, B1) ──────────────────────────────────────────
 
 /** @type {{ cpython: string, rows: Array<{ name: string, text: string, tomllib: 'accept' | 'refuse' }> }} */
 const guardTable = readGolden(SLICE, 'toml-guard.json');
@@ -593,28 +544,6 @@ test('pyErrorClass names the OSError subclass Python raises', () => {
   assert.equal(pyErrorClass(e('ENOENT')), 'FileNotFoundError');
   assert.equal(pyErrorClass(e('ENOSPC')), 'OSError');
   assert.equal(pyErrorClass(new Error('icacls exited 5')), 'OSError');
-});
-
-test('the TOML line reader: key spellings and the values it can read', () => {
-  assert.ok(isKeyLine('model = "x"', 'model'));
-  assert.ok(isKeyLine('  "model"= "x"', 'model'));
-  assert.ok(isKeyLine("\u00a0'model'\t=x", 'model'));
-  assert.ok(!isKeyLine('model_reasoning_effort = "x"', 'model'));
-  assert.ok(!isKeyLine('# model = "x"', 'model'));
-  assert.ok(!isKeyLine('\ufeffmodel = "x"', 'model'));
-  assert.ok(!isKeyLine('model', 'model'));
-  assert.equal(tomlValue('model = "x" # c'), 'x');
-  assert.equal(tomlValue("model='x'"), 'x');
-  assert.equal(tomlValue("'model' = 'a\\b'"), 'a\\b');
-  assert.equal(tomlValue('"m.k" = ""'), '');
-  assert.equal(tomlValue('model = "a\\"b"'), UNREADABLE);
-  assert.equal(tomlValue('model = 5'), UNREADABLE);
-  assert.equal(tomlValue('model = "x" y'), UNREADABLE);
-  assert.equal(tomlValue('model = "x'), UNREADABLE);
-  assert.equal(tomlValue('model "x"'), UNREADABLE);
-  assert.equal(tomlValue('= "x"'), UNREADABLE);
-  assert.equal(tomlValue('"mo\\del" = "x"'), UNREADABLE);
-  assert.equal(tomlValue('"model = "x"'), UNREADABLE);
 });
 
 test('loadPolicy: version equals 1 as Python compares it, and a missing file names its errno', () => {

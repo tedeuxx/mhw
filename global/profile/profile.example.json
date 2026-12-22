@@ -10,5 +10,5 @@
     "command_preference": "slash"
   },
   "session_start": { "priority": "unselected" },
-  "surfaces": ["claude-code", "codex", "kiro-cli", "claude-desktop"]
+  "surfaces": ["claude-code", "claude-desktop"]
 }
