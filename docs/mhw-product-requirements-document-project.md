@@ -184,7 +184,7 @@ His words are translated from Portuguese.
 | 33 | **Claude is the one supported harness.** Codex and Kiro leave the code, the tests and the documents; git history keeps them. Install first removes what earlier releases wrote for them | "the only subscription I intend to keep paying for is Claude's"; "not having Kiro supported today is not a problem"; on Codex, "I have no plans to use it again" |
 | 34 | **Claude Code in the cloud is the first target**, and the Mac mini, through the same `mhw install`, is the second | "I also intend to use cloud sessions more than local ones" |
 | 35 | **mhw stays a user-level install.** The method is not distributed as a plugin, so its commands keep their short names (`/handoff`, not `/plugin:handoff`) | "that is why I still prefer distribution at user, global, workstation level over a plugin" |
-| 36 | **One cloud environment, `Default`, carries mhw.** The `Code` environment is retired once `Default` is proven and the analytics credential has left it | "a different environment from the default that already carries mhw makes no sense" |
+| 36 | **One cloud environment, `Default`, carries mhw.** The `Code` environment is retired once `Default` is proven and carries the analytics credential (decision 64) | "a different environment from the default that already carries mhw makes no sense" |
 | 37 | **Cowork is for local tasks on the Mac and receives nothing from mhw.** He may paste the confidentiality rules into its account instructions by hand | "Cowork would stay mainly for local use within our strategy" |
 | 38 | **MCP servers live in the claude.ai account as connectors**, which Claude Code and Cowork both read. mhw stops rendering MCP servers, with one exception, decision 39 | "the MCP configuration must serve both Claude Code and Cowork" |
 | 39 | **`chrome-devtools` stays the default browser tool**, as a local server with two forms: attached to his running Chrome on the Mac, and driving the VM's own Chromium without a screen in the cloud | "I understood default browser access is better with chrome-devtools than with Claude in Chrome" |
@@ -212,6 +212,7 @@ His words are translated from Portuguese.
 | 61 | **Models are set by alias, one per role,** so each family's new version arrives on its own. Main session: `opus`, medium effort. `quality-assurance`: `opus`, high. `tech-lead`, `harness-engineer` and `product-lead`: `opus`, medium. `software-engineer` and `scrum-master`: `sonnet`, medium. The behaviour evaluation (decision 59) runs again when a model version changes, and the usage recorded per agent (decision 55) shows whether the split pays. The split is a judgement, not a measurement. This replaces model defaults pinned by ID | "I agree with alias and models per role" |
 | 62 | **Permissions in three layers, each on what it does well.** GitHub rulesets protect `main` and `rc/next`. A short deny list, in the admin layer only, covers what is irreversible or exposes a secret (about 60 rules, from 294 in the user layer and 252 repeated in the admin one). Claude Code's auto mode, set as the default, judges the rest, with the owner's rules in prose on top. The order is fixed: the rulesets are applied and tested first, the list is cut after. The outbound hook stops refusing a command that only quotes a push | "I agree with the three layers" |
 | 63 | **Claude's memory is an inbox, not a home.** A rule the owner states is saved in memory at once. If it holds for every project, it is promoted by pull request to the mhw element that covers the subject; if for one project, to that repository's own configuration. After the merge, Claude proposes removing the memory and removes it only with his yes. `sprint-retrospective` reads the memory and proposes what to promote; an urgent rule is promoted when he asks. What stays in memory is context, not working rules. The reason: memory is kept per repository, so a rule given in one is unknown in the others | "I agree with memory as an inbox" |
+| 64 | **Site analytics can be read from the cloud environment.** The site's review needs its audience data where he works, so the credential is available to cloud sessions. It is a service account, not a login of his, so decision 40 does not cover it. The access is read-only and limited to the site's own analytics; the current key's reach is checked, and it is replaced by a key with only that access. mhw provides and checks the secret in the same way on both targets ([#749](https://github.com/tedeuxx/mhw/issues/749)); the server that reads the data belongs to the site's repository | "I need the cloud environment to have this capability" |
 
 ### What reaches each surface
 
@@ -270,11 +271,12 @@ This absorbs the vendor-facing half of [#734](https://github.com/tedeuxx/mhw/iss
 1. **Protect `main` and `rc/next` on the server.** The required checks are matched to decision 45 first;
    then the owner applies the rulesets ([#607](https://github.com/tedeuxx/mhw/issues/607)) and they are tested.
 2. **Move the cloud to `Default`** and prove it in a fresh session, which also completes
-   [#711](https://github.com/tedeuxx/mhw/issues/711) and [#713](https://github.com/tedeuxx/mhw/issues/713).
+   [#711](https://github.com/tedeuxx/mhw/issues/711) and [#713](https://github.com/tedeuxx/mhw/issues/713). The
+   analytics secret (decision 64) moves with it.
 3. **Close the widest risk:** connector acts (decision 60).
 4. **Remove Codex and Kiro,** with the cleanup of what is already installed. It comes before the slimming,
    so nothing is rewritten for a harness that leaves.
-5. **Slim the method** (decisions 42, 47 to 57 and 61): `/session-lessons` removed, commands converted to
+5. **Slim the method** (decisions 42, 47 to 57, 61 and 63): `/session-lessons` removed, commands converted to
    skills, names settled, then one agent and one skill per pull request, `quality-assurance` and `workflow`
    first, each with the list of its rules before and after.
 6. **Switch on the checks** (decisions 46, 58 and 59) as the elements they judge become clean.
@@ -295,16 +297,13 @@ This absorbs the vendor-facing half of [#734](https://github.com/tedeuxx/mhw/iss
   [#624](https://github.com/tedeuxx/mhw/issues/624), ADR-0067 and ADR-0069). It was designed to run several
   harnesses in isolation on the Mac. With one harness and cloud sessions, its purpose has to be confirmed
   or the work closed.
-- **Site analytics** (ADR-0064). They move to the Mac under decision 40. Its service-account key is an
-  ordinary variable of the `Code` environment, readable by every session there, so it is to be replaced
-  and removed.
 
 ### What this revision changes elsewhere
 
-- **Sections of this document:** 1b, 3a, 4, 4b, 6, 8, 9 and 10; decisions 16 and 21 on the names `scm` and
+- **Sections of this document:** 1b, 3, 3a, 3b, 4, 4b, 6, 8, 9 and 10; decisions 16 and 21 on the names `scm` and
   `developer`; and decisions 13, 25, 27 and 28 to the extent that they name Codex, Kiro or ChatGPT.
-- **Records to amend or supersede, each by the owner's ratification:** ADR-0006, ADR-0007, ADR-0015 (lock 4), ADR-0035 (decision 8),
-  ADR-0017, ADR-0032, ADR-0036, ADR-0038, ADR-0041, ADR-0046, ADR-0058, ADR-0061, ADR-0062, ADR-0064 and
+- **Records to amend or supersede, each by the owner's ratification:** ADR-0006, ADR-0007, ADR-0013,
+  ADR-0015 (lock 4), ADR-0016, ADR-0017, ADR-0031, ADR-0032, ADR-0035 (decision 8), ADR-0036, ADR-0038, ADR-0041, ADR-0046, ADR-0058, ADR-0061, ADR-0062, ADR-0064 and
   ADR-0066, and
   ADR-0067 and ADR-0069 according to the open item above.
 
