@@ -8,8 +8,11 @@
 //   - every output line that names either harness or one of those paths, unless the line only lists the harnesses
 //     beside Claude Code: there the list is reduced to Claude Code (JOINT).
 
+/** Kiro's admin directory on macOS and mhw's file in it, as a transcript's admin root records them: these two paths only. */
+const KIRO_ADMIN_MAC = /^admin\/Library\/Application Support\/Kiro(?:\/managed-settings\.json)?$/;
+
 /** A path of either harness, or mhw's own record of what it wrote for them. @param {string} p */
-export const harnessPathOf = (p) => /(?:^|\/)\.(?:codex|kiro|agents)(?:\/|$)|(?:^|\/)(?:codex|kiro)(?:\/|$)|<CODEX_DIR>|<KIRO_FILE>|kiro-permissions-owned|retired-harnesses/.test(p);
+export const harnessPathOf = (p) => KIRO_ADMIN_MAC.test(p) || /(?:^|\/)\.(?:codex|kiro|agents)(?:\/|$)|(?:^|\/)(?:codex|kiro)(?:\/|$)|<CODEX_DIR>|<KIRO_FILE>|kiro-permissions-owned|retired-harnesses/.test(p);
 
 /**
  * A recorded file: mhw's model-defaults record loses the files of either harness, and goes when it holds no other.
@@ -88,6 +91,21 @@ export function stripRetired(runs) {
     const kept = tree.filter((e) => !(e.path.endsWith(DATA) && !tree.some((x) => x.path.startsWith(e.path + '/'))));
     return { ...r, stdout: text(r.stdout), stderr: text(r.stderr), tree: kept };
   });
+}
+
+/**
+ * A recorded transcript's files without admin/etc, where the Codex admin file was the only thing under it and the
+ * other side has no such directory: on macOS nothing else of mhw's goes to /etc. With any other path recorded under
+ * it, or with the directory on the other side too, it stays and is compared.
+ * @param {Record<string, any>} was @param {Record<string, any>} now @returns {Record<string, any>}
+ */
+export function withoutEmptiedEtc(was, now) {
+  const files = was.files || {};
+  if (!('admin/etc' in files) || 'admin/etc' in (now.files || {})) return was;
+  const under = Object.keys(files).filter((f) => f.startsWith('admin/etc/'));
+  if (!under.length || !under.every(harnessPathOf)) return was;
+  const { 'admin/etc': _, ...rest } = files;
+  return { ...was, files: rest };
 }
 
 /**

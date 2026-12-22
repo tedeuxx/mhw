@@ -26,7 +26,7 @@ import { readGolden, writeGolden, UPDATE } from '../helpers/golden.js';
 import { throwawayHome, which, harnessStubs } from '../helpers/home.js';
 import { copyRecordedTree, snapshotTree, setRelease } from '../helpers/parity.js';
 import { goldenName, differences as diffsOf, baseTree } from '../helpers/mcp-golden.js';
-import { stripStream } from '../helpers/s756.js';
+import { stripStream, harnessPathOf, withoutEmptiedEtc } from '../helpers/s756.js';
 import { CASES, git } from './cases.js';
 import { stubInstallers, stubEnv } from './stub-installers.js';
 
@@ -188,7 +188,7 @@ function play(c, from) {
 }
 
 /** @param {string} name @param {Record<string, any>} base @param {Record<string, any>} head */
-const differences = (name, base, head) => diffsOf(expected, name, base, head, stripStream);
+const differences = (name, base, head) => diffsOf(expected, name, withoutEmptiedEtc(base, head), head, stripStream);
 
 /**
  * A transcript as the golden keeps it. The live arm compares the written files' content between the two
@@ -232,6 +232,36 @@ test('every case has a golden transcript, every golden a case, and every expecte
     }
   }
   assert.equal(expected.filter((e) => e.observed === false).length, 4, 'the four residuals of PR #542');
+});
+
+// The transcripts are macOS's, and that arm runs there only: what #756 leaves out of them is checked on every system.
+test('#756 leaves out of the recorded admin files the two harnesses\' own paths and an emptied admin/etc, and nothing else', () => {
+  const gone = new Set();
+  const kept = new Set();
+  for (const c of CASES) {
+    const was = readGolden(SLICE, goldenName(c.name));
+    const files = Object.keys(was.files || {});
+    // The head: the recorded files without either harness's, and without a directory only they were in.
+    const mine = files.filter((f) => !harnessPathOf(f) && !(f === 'admin/etc' && files.every((x) => !x.startsWith('admin/etc/') || harnessPathOf(x))));
+    const head = { ...was, files: Object.fromEntries(mine.map((f) => [f, was.files[f]])) };
+    assert.deepEqual(diffsOf([], c.name, withoutEmptiedEtc(was, head), head, stripStream), [], c.name);
+    for (const f of files) if (f.startsWith('admin/')) (mine.includes(f) ? kept : gone).add(f);
+  }
+  const kiro = 'admin/Library/Application Support/Kiro';
+  assert.deepEqual([...gone].sort(), [kiro, kiro + '/managed-settings.json', 'admin/etc', 'admin/etc/codex', 'admin/etc/codex/requirements.toml']);
+  assert.ok([...kept].some((f) => f.includes('/ClaudeCode/managed-settings.d/')), 'control: Claude Code\'s file is compared');
+  assert.ok([...kept].some((f) => f.includes('/personal-multi-harness-workstation-configuration/')), 'control: mhw\'s own files are compared');
+});
+
+test('#756 keeps admin/etc in the comparison when anything else is under it, or the head has it too', () => {
+  const codex = { 'admin/etc': 'dir 755', 'admin/etc/codex': 'dir 755', 'admin/etc/codex/requirements.toml': 'file 644' };
+  const diffs = (/** @type {any} */ was, /** @type {any} */ now) => diffsOf([], 'x', withoutEmptiedEtc({ files: was }, { files: now }), { files: now }, stripStream).length;
+  assert.equal(diffs(codex, {}), 0);
+  assert.equal(diffs({ ...codex, 'admin/etc/claude-code': 'dir 755' }, {}), 2, 'both the directory and the other path');
+  assert.equal(diffs(codex, { 'admin/etc': 'dir 700' }), 1, 'a changed mode is still seen');
+  assert.equal(diffs({ 'admin/etc': 'dir 755' }, {}), 1, 'an empty one no harness explains');
+  assert.equal(diffs({}, { 'admin/etc': 'dir 755' }), 1, 'one only the head has');
+  assert.equal(diffs({ 'admin/Library/Application Support/Kiro/other.json': 'file 644', 'admin/Library/Application Support/KiroX': 'dir 755' }, {}), 2);
 });
 
 test('golden: the Node lifecycle commands match the transcripts of workstation.py', { skip: (!DARWIN && 'the transcripts were recorded on macOS; the live arm runs on Linux') || missing() || (UPDATE && 'MHW_UPDATE_GOLDEN=1') }, () => {

@@ -726,6 +726,6 @@
     ],
     "head": "(?!)",
     "replace": "",
-    "why": "#756: mhw no longer supports Codex and Kiro, so install, update and uninstall write no file of theirs and name Claude Code alone. Both sides are compared without the material of those two (test/helpers/s756.js); test/install/retired-harnesses.test.js pins the cleanup of what an earlier release wrote."
+    "why": "#756: mhw no longer supports Codex and Kiro, so install, update and uninstall write no file of theirs and name Claude Code alone. Both sides are compared without the material of those two (test/helpers/s756.js): on macOS that includes admin/Library/Application Support/Kiro and its managed-settings.json, and admin/etc in a transcript where the Codex admin file was all it held; test/install/retired-harnesses.test.js pins the cleanup of what an earlier release wrote."
   }
 ]
