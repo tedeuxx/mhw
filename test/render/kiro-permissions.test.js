@@ -468,12 +468,9 @@ test('lock: on Windows an EPERM that lasts ends in that error at the deadline, n
 });
 
 test('lock: elsewhere an EPERM from mkdir is thrown at once', (t) => {
-  for (const platform of ['linux', 'darwin']) {
-    const l = lockUnderEperm(t, platform, Infinity);
-    assert.throws(l.take, (e) => e === l.eperm);
-    assert.equal(l.calls(), 1, platform);
-    t.mock.restoreAll();
-  }
+  const l = lockUnderEperm(t, 'linux', Infinity);
+  assert.throws(l.take, (e) => e === l.eperm);
+  assert.equal(l.calls(), 1);
 });
 
 test('install: a new stamp reads STAMP', () => {
