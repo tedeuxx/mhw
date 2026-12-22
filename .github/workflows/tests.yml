@@ -13,7 +13,7 @@ jobs:
   # Stable mechanical gate for the workspace's checked merge command.
   delivery-ci:
     if: always()
-    needs: [shellcheck, runtime-guard, skills-structural-check, profiles, suites, node, git-route, windows, isolation-smoke, prod-canary-installed-not-enforced]
+    needs: [shellcheck, runtime-guard, skills-structural-check, native-validation, profiles, suites, node, git-route, windows, isolation-smoke, prod-canary-installed-not-enforced]
     runs-on: ubuntu-latest
     steps:
       - name: Require every suite to pass
@@ -118,6 +118,27 @@ jobs:
         env:
           TMPDIR: ${{ runner.temp }}
         run: node --test test/ci/skills-structural-check.test.js
+
+  # #758 (ADR-0075, PRD decision 59 layer 2): Claude Code's own `claude plugin validate --strict` over the
+  # method's skills, agents and commands, on the latest version npm serves. That version is not pinned, by the
+  # owner's decision, so the job is the narrow one: a read-only token that is not left in the checkout, no
+  # secret, no install script, and no later step of ours. On every run the script also plants defects and prints
+  # which ones the validator refuses (ok) and which it does not (gap); a red run says whether the
+  # validator changed since the recorded version. Its suite, test/ci/native-validation.test.js, runs in the node job.
+  native-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26.13.1
+      - name: the latest Claude Code accepts the method's skills, agents and commands
+        run: node .github/scripts/native-validation.js
 
   # Issue #472 (S01 of #470): the Node CLI base. On the Active LTS line engines.node names (D11; 26 since
   # 2026-10-28, read from nodejs.org's release index on 2026-11-17), on all three operating systems:
