@@ -126,6 +126,9 @@ Each is raised one at a time, when a slice reaches it.
    each change. Outside this repository the no-mhw case is covered only once that repository's root brief or his
    claude.ai account preferences carry the instruction.~~
    *Ratified on 2026-12-19 ([«ratifiquei a ADR-0071»](https://github.com/tedeuxx/mhw/issues/680#issuecomment-7857466962)).*
+18. **Ratify [ADR-0074](0074-codex-and-kiro-are-retired-and-their-files-cleaned.md)**
+   ([#756](https://github.com/tedeuxx/mhw/issues/756)): retiring both harnesses is his (2026-12-22); how install
+   cleans up, what it leaves and names, and which older records it amends are the agents', for his ratification.
 
 ## Index
 
@@ -205,4 +208,5 @@ Each is raised one at a time, when a slice reaches it.
 | [0071](0071-a-cloud-session-proposes-its-own-setup-script-at-the-latest-release.md) | A cloud session proposes its own setup script at the latest release | accepted |
 | [0072](0072-listed-terms-matched-locally-the-model-judge-retired.md) | Listed third-party terms are matched locally on Claude Code; the model judge is retired | accepted |
 | [0073](0073-connector-acts-are-ruled-by-effect.md) | Connector acts are ruled by effect | proposed |
+| [0074](0074-codex-and-kiro-are-retired-and-their-files-cleaned.md) | Codex and Kiro are retired, and install cleans what earlier releases wrote | proposed |
 <!-- adr-index:end -->
