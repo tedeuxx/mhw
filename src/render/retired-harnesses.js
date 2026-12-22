@@ -167,11 +167,35 @@ function briefChanged(text) {
   return m !== null && crypto.createHash('sha256').update(text.slice(m.index + m[0].length)).digest('hex') !== m[1];
 }
 
-/** Whether Claude Code reads this same file, through a link between the two harnesses' directories. @param {string} file @param {string[]} stops @param {string} claude */
-function claudeReads(file, stops, claude) {
-  const stop = stops.find((s) => file.startsWith(s + '/'));
-  const twin = stop ? claude + file.slice(stop.length) : '';
-  return twin !== '' && lstat(twin) !== null && real(twin) === real(file);
+/**
+ * What Claude Code's skills and agents directories hold, by real path: each entry, and the SKILL.md of each skill.
+ * @param {string} claude Claude Code's directory beside the harness's
+ */
+function claudeEntries(claude) {
+  return new Set(['/skills', '/agents'].flatMap((d) => names(claude + d).flatMap((n) => [claude + d + '/' + n, claude + d + '/' + n + '/SKILL.md'])).map(real));
+}
+
+/** Whether Claude Code reads this same file, through a link to it or to its directory, whatever the link's name. @param {string} file @param {Set<string>} entries */
+function claudeReads(file, entries) {
+  const at = real(file);
+  const dir = path.dirname(at);
+  return [at, dir, ...(path.basename(at) === 'openai.yaml' ? [path.dirname(dir)] : [])].some((p) => entries.has(p));
+}
+
+/** One file reached by two of the directories is removed once, and a link to it is named as that. @param {Pick<Plan, 'own' | 'left'>} part */
+function onceEach(part) {
+  /** @type {Map<string, string>} */
+  const seen = new Map();
+  part.own = part.own.filter((c) => {
+    const at = real(c.file);
+    if (seen.has(at)) return false;
+    seen.set(at, c.file);
+    return true;
+  });
+  for (const l of part.left) {
+    const to = seen.get(real(l.file));
+    if (to) l.why = 'a symbolic link to ' + to + ', which mhw removes';
+  }
 }
 
 /** Whether a JSON or TOML file does not parse; mhw's always do. @param {string} file @param {string} text */
@@ -188,7 +212,7 @@ function broken(file, text) {
 /**
  * One of mhw's own files: planned for removal, left, or not there.
  * @param {Pick<Plan, 'own' | 'left' | 'notes' | 'foreign'>} plan @param {string} file @param {boolean} fixed one of mhw's fixed paths, where a file of someone else is worth naming
- * @param {Map<string, Set<string>>} written @param {string[]} stops @param {string} claude Claude Code's directory beside the harness's
+ * @param {Map<string, Set<string>>} written @param {string[]} stops @param {Set<string>} claude see claudeEntries
  * @param {string} [prefix] see ownName
  */
 function planOwn(plan, file, fixed, written, stops, claude, prefix) {
@@ -199,7 +223,7 @@ function planOwn(plan, file, fixed, written, stops, claude, prefix) {
   if (read !== null && read.text.includes(MARKER_ID) && broken(file, read.text)) plan.left.push({ file, why: 'mhw cannot parse it' });
   else if (!mine) {
     if (fixed) plan.foreign.push({ file, why: read === null ? 'mhw cannot read it' : 'not written by mhw' });
-  } else if (claudeReads(file, stops, claude)) plan.notes.push({ file, why: 'Claude Code reads this same file through a link; kept' });
+  } else if (claudeReads(file, claude)) plan.notes.push({ file, why: 'Claude Code reads this same file through a link; kept' });
   else if (linked(file, stops)) plan.left.push({ file, why: 'a symbolic link' });
   else if (briefChanged(read.text) || (written.has(path.resolve(file)) && !written.get(path.resolve(file))?.has(read.sha))) {
     plan.left.push({ file, why: 'changed since mhw wrote it; delete it, or its managed-by line to keep it as yours' });
@@ -497,7 +521,10 @@ function planProject(plan, project, env, written) {
     if (same.length) known.set(path.resolve(f), new Set(same));
   }
   const to = { own: plan.project.own, left: plan.project.left, notes: plan.notes, foreign: plan.foreign };
-  for (const f of files) planOwn(to, f, false, known, plan.project.stops, root + '/.claude', PROJECT_PREFIX);
+  const claude = claudeEntries(root + '/.claude');
+  for (const f of files) planOwn(to, f, false, known, plan.project.stops, claude, PROJECT_PREFIX);
+  onceEach(to);
+  plan.project.own = to.own;
 }
 
 /**
@@ -532,8 +559,10 @@ export function planRetire(env, project = '') {
   const stops = [...codexHomes, w.agents, w.kiro];
   plan.stops = stops;
   const { fixed, method } = ownFiles(w, env, codexHomes);
-  for (const f of fixed) planOwn(plan, f, true, written, stops, w.home + '/.claude');
-  for (const f of method) planOwn(plan, f, false, written, stops, w.home + '/.claude');
+  const claude = claudeEntries(w.home + '/.claude');
+  for (const f of fixed) planOwn(plan, f, true, written, stops, claude);
+  for (const f of method) planOwn(plan, f, false, written, stops, claude);
+  onceEach(plan);
   if (project) planProject(plan, project, env, written);
 
   /**

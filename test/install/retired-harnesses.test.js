@@ -811,3 +811,44 @@ test('a project the method step refuses is not cleaned either', { skip }, () => 
   fs.symlinkSync(path.join(home, 'elsewhere'), P('.kiro'));
   assert.equal(planRetire(env, project).project.own.length, 0, 'a carrier that leaves the project');
 });
+
+test('a skill Claude Code reads through a link of another name stays and is named, in the user files and in a project', { skip }, () => {
+  freshProject();
+  const user = H('.agents/skills/scm/SKILL.md');
+  const inProj = P(KINDS['shared skill']('same'));
+  const kiro = P(KINDS['Kiro skill']('same'));
+  const text = Object.fromEntries([user, inProj, kiro].map((f) => [f, read(f)]));
+  fs.symlinkSync('../../.agents/skills/scm', H('.claude/skills/my-scm'));
+  fs.symlinkSync('../../.agents/skills/same-s', P('.claude/skills/my-name'));
+  // A link to the file alone, in a skill directory of his own.
+  fs.mkdirSync(P('.claude/skills/his'));
+  fs.symlinkSync('../../../.kiro/skills/same-s/SKILL.md', P('.claude/skills/his/SKILL.md'));
+  for (const turn of ['first', 'second']) {
+    const r = inProject('--verbose');
+    assert.equal(r.code, 0, r.out);
+    for (const [f, link] of [[user, H('.claude/skills/my-scm/SKILL.md')], [inProj, P('.claude/skills/my-name/SKILL.md')], [kiro, P('.claude/skills/his/SKILL.md')]]) {
+      assert.ok(fs.existsSync(link), turn + ' run: ' + link + ' is broken\n' + r.out);
+      assert.equal(read(link), text[f], link);
+      assert.ok(lines(r.out, /^ *LEFT /).some((l) => l.includes(f + ': Claude Code reads this same file through a link')), f + '\n' + r.out);
+    }
+  }
+  const u = mhw('uninstall', '--yes');
+  assert.equal(u.code, 0, u.out);
+  assert.equal(read(H('.claude/skills/my-scm/SKILL.md')), text[user], 'uninstall keeps it too');
+  assert.ok(!fs.existsSync(H('.agents/skills/ci/SKILL.md')) && !fs.existsSync(P(KINDS['Codex agent']('same'))), 'control: the others go');
+});
+
+test('a project whose .kiro is a link to its .agents: each file is removed once; a link to a removed file is named as that', { skip }, () => {
+  freshProject();
+  fs.rmSync(P('.kiro'), { recursive: true });
+  fs.symlinkSync('.agents', P('.kiro'));
+  const r = inProject();
+  assert.equal(r.code, 0, r.out);
+  assert.doesNotMatch(r.out, /changed while mhw was running/);
+  assert.ok(!fs.existsSync(P(KINDS['shared skill']('same'))));
+  freshProject();
+  fs.rmSync(P('.agents/skills'), { recursive: true });
+  fs.symlinkSync('../.kiro/skills', P('.agents/skills'));
+  const plan = planRetire(env, project).project;
+  assert.deepEqual(plan.left.map((l) => l.why).sort(), ['edited', 'same'].map((n) => 'a symbolic link to ' + P(KINDS['Kiro skill'](n)) + ', which mhw removes'));
+});

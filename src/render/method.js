@@ -789,6 +789,15 @@ function unsupported(ctx, project) {
   return [...(skip.includes('codex') ? [c.codex, c.agents] : []), ...(skip.includes('kiro') ? [c.kiro] : [])];
 }
 
+/**
+ * Whether a Claude Code skill is a link of the owner's into one of those directories: retired-harnesses.js keeps the
+ * file it leads to, so it is not removed here either. mhw makes no links.
+ * @param {string} file @param {string[]} roots @param {string} platform
+ */
+function linkedInto(file, roots, platform) {
+  return isLink(parentOf(file, platform)) && roots.some((r) => isUnder(real(r), real(file), platform));
+}
+
 /** Whether p is under a skipped harness's carrier. @param {Ctx} ctx @param {string} p */
 function skippedFile(ctx, p) {
   return skippedRoots(ctx).some((r) => isUnder(r, p, ctx.platform));
@@ -1175,14 +1184,14 @@ export function run(argv, opts = {}) {
   if (mode === 'uninstall' && project !== null) {
     const stops = Object.values(projectCarriers(project, platform));
     for (const file of projectCandidates(project, platform)) {
-      if (unsupported(ctx, project).some((r) => isUnder(r, file, platform))) continue;
+      if (unsupported(ctx, project).some((r) => isUnder(r, file, platform)) || linkedInto(file, unsupported(ctx, project), platform)) continue;
       remove(file, ctx, stops);
       say('REMOVED ' + file);
     }
   }
   if (mode === 'uninstall') {
     for (const file of candidateFiles(ctx)) {
-      if (ours(file, null)) {
+      if (ours(file, null) && !linkedInto(file, skippedRoots(ctx), platform)) {
         remove(file, ctx);
         say('REMOVED ' + file);
       }
@@ -1257,6 +1266,7 @@ export function run(argv, opts = {}) {
     const why = ' (no longer in ' + PROJECT_PREFIX + ')';
     for (const file of projectCandidates(project, platform)) {
       if (pkeep.has(key(file, platform)) || unsupported(ctx, project).some((r) => isUnder(r, file, platform))) continue;
+      if (linkedInto(file, unsupported(ctx, project), platform)) continue;
       if (mode === 'check') {
         say('STALE   ' + file + ': rendered by an earlier project source; install removes it');
         pst.status = Math.max(pst.status, 1);
@@ -1314,7 +1324,7 @@ export function run(argv, opts = {}) {
   for (const t of wanted) processTarget(st, mode, t, stamp, say, warn, platform);
   const keep = new Set(wanted.map((t) => key(t[0], platform)));
   for (const file of candidateFiles(ctx)) {
-    if (keep.has(key(file, platform)) || !ours(file, null)) continue;
+    if (keep.has(key(file, platform)) || !ours(file, null) || linkedInto(file, skippedRoots(ctx), platform)) continue;
     if (holdRemovals && mode !== 'check' && mode !== 'dry-run') {
       say('HELD    ' + file + ': a project file was refused, so this user-level copy stays until the project copy is in place');
       continue;

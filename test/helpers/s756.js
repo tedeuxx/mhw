@@ -35,7 +35,7 @@ const JOINT = [
   [/^(METHOD {2}installed: .* into Claude Code \([^)]*\)), Codex \(.*?\) and Kiro \([^)]*\)/gm, '$1'],
   // mhw install, update, uninstall and the usage text.
   [/(Your settings in Claude Code), Codex and Kiro\b/g, '$1'],
-  [/(Your settings in Claude Code that mhw wrote), and anything it still has in Codex or Kiro\b/g, '$1'],
+  [/(Your settings in Claude Code that mhw wrote), and anything it still has in Codex or Kiro( \(your own entries stay); in Codex and Kiro where mhw can tell them from its own, and a copy of each file is kept\)/g, '$1$2)'],
   [/(Open new Claude Code), Codex and Kiro (sessions: )/g, '$1 $2'],
   [/^( +Claude Code), Codex and Kiro carriers, (before any user copy is removed;)$/gm, '$1 files, $2'],
   // mhw check: the admin files its ADMIN lines name.

@@ -113,8 +113,8 @@ export function planLines(plan, root = false) {
   const out = [];
   if (plan.user) out.push('Your settings in Claude Code: ' + plan.user + ' file(s) to write (no password needed)');
   if (plan.retired) {
-    out.push('Codex and Kiro, no longer supported: remove what mhw installed for them (' + plan.retired + '; a copy is kept, your own '
-      + 'content stays). If you still use either, mhw no longer protects it');
+    out.push('Codex and Kiro, no longer supported: remove what mhw installed for them (' + plan.retired + '; a copy of each is kept; your own '
+      + 'content stays where mhw can tell it from its own, and is in the copy where it cannot). If you still use either, mhw no longer protects it');
   }
   if (plan.admin === 'absent') {
     out.push('System-wide protections that no session can switch off: install them ' + how);
@@ -237,7 +237,8 @@ export function install(o, env, io, t = {}) {
   if (project) {
     changes.push('Project ' + project + ': render its own agents and skills (.mhw/method/) into its carriers, '
       + 'and install the working method at user level, as --method does. A Codex or Kiro file an earlier release rendered there, no longer '
-      + 'supported, is removed: a copy is kept outside the project, and one changed since mhw wrote it stays and is named');
+      + 'supported, is removed: a copy is kept outside the project. One you changed stays and is named, but only when this machine still '
+      + 'has mhw\'s record of writing it; without that record it goes too, and your text is in the copy');
   }
   // #620: the session-mode record, when absent or when scripted answers differ from it. The npx copy names no
   // file: the installed mhw it runs writes the record in its own overlay.

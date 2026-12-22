@@ -64,7 +64,8 @@ same judgement and the same copies.
   and the output names it, never its value; a value he changed there, or an `env` entry he added, is not told apart.
   The result must parse to the old content with only mhw's entries gone, or the file is left. A model value mhw had
   replaced comes back, unless the owner changed it since.
-- **Left and named:** a file changed since mhw wrote it, a symbolic link, a file that does not parse, a file mhw
+- **Left and named:** a file changed since mhw wrote it, when a digest on record shows it (without one it goes, with
+  a copy, and is named), a symbolic link, a file that does not parse, a file mhw
   did not write, and a mhw skill or agent under a name mhw did not give it. An admin file stays when it holds a key, a
   rule or a comment mhw does not write.
 - **Every Codex directory on record** is cleaned, not only the one `CODEX_HOME` names now. One outside the home stays,
@@ -81,7 +82,7 @@ same judgement and the same copies.
 - **Project files:** `mhw install --project=DIR` clears what an earlier release rendered from `DIR/.mhw/method/` into
   DIR's own `.codex`, `.agents` and `.kiro`, by the rules of the user's files: each is copied first, to the same user
   directory and never into the project, and named in its own line; a changed, linked, unparsable or foreign one stays
-  and is named. Claude Code's files there are not part of it, and a file Claude Code reads through a link stays. The
+  and is named. Claude Code's files there are not part of it, and a file Claude Code reads through a link, under any name, stays. The
   journal says what mhw wrote on this machine only: a file rendered elsewhere, such as one that came with a clone,
   goes with a copy, and its line says that an edit there cannot be told. Nothing else clears a project: mhw keeps no
   list of projects, so an install without `--project`, `mhw uninstall`, `check` and `status` neither touch nor name
