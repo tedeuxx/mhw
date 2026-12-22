@@ -209,4 +209,5 @@ Each is raised one at a time, when a slice reaches it.
 | [0072](0072-listed-terms-matched-locally-the-model-judge-retired.md) | Listed third-party terms are matched locally on Claude Code; the model judge is retired | accepted |
 | [0073](0073-connector-acts-are-ruled-by-effect.md) | Connector acts are ruled by effect | proposed |
 | [0074](0074-codex-and-kiro-are-retired-and-their-files-cleaned.md) | Codex and Kiro are retired, and install cleans what earlier releases wrote | proposed |
+| [0075](0075-claude-codes-changelog-and-validator-are-followed-at-their-latest.md) | Claude Code's changelog and validator are followed at their latest version | proposed |
 <!-- adr-index:end -->

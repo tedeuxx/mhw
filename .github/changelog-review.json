@@ -1,0 +1,5 @@
+{
+  "description": "The last Claude Code version whose changelog entries were reviewed (#758; ADR-0075). .github/scripts/changelog-review.js reads it every week and lists newer entries in one Issue. Move `reviewed` forward by pull request, once every entry up to the new version is closed there.",
+  "reviewed": "2.1.355",
+  "not_reviewed": "Versions before 2.1.355 were NOT reviewed. About 5,100 of the entries after 2.1.2 name a configuration element, too many for one Issue, so the review starts here and claims nothing about them."
+}

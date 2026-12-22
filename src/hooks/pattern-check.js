@@ -32,6 +32,8 @@
 //       A call that both creates a commit (git commit, merge, am, cherry-pick, revert, commit-tree) and pushes
 //       (git push or gh pr create) is refused before any git read, with a notice to split it into two calls:
 //       the hook cannot see a commit made in the same call when it reads what the push would send (#725, option B).
+//       A call that only quotes such a command passes (#759): every command in it must be on a short list of
+//       programs that cannot run their arguments (quotesOnly below); any other call keeps the reading above.
 //       The 20 s deadline holds for what can be interrupted: each git call gets the time left as its
 //       timeout and is killed at it, a --body-file that is not a regular file or is over max_bytes is
 //       refused unread, and a pass that arrives after the deadline is turned into a block. The core's own
@@ -411,7 +413,7 @@ export function createsCommit(text) {
  * `gh pr create`, read over the whole text (newlines included) as words split at blanks, quotes and shell
  * punctuation. It sees what the word reading does not: `sh -c '...'`, `bash -lc "..."`, $(...), backticks
  * and eval. One linear pass (the scan resumes at the subcommand). It can over-trigger (`git push` quoted in
- * a commit message): the cost is one extra call.
+ * a commit message): quotesOnly sets that aside when every command is inert (#759); else it costs one extra call.
  * @param {string} text
  */
 export function mentionsCommitThenPush(text) {
@@ -466,6 +468,60 @@ function ghSubcommandIndex(words, i) {
  */
 export function commitAndPush(text, parsed) {
   return (parsed.length > 0 && createsCommit(text)) || mentionsCommitThenPush(text);
+}
+
+// ------------------------------------------------------------------- a call that only quotes an outbound act
+
+// #759: a search, a commit message or a note that only QUOTES a push sends nothing, and the readers above
+// cannot tell. quotesOnly() accepts one small shape of call, whole, and preToolCheck then sets their answer
+// aside. Anything else keeps the refusal: a missed push is far worse than a refused quotation. When in doubt,
+// take a form or a program OUT. The shape: plain words, or words quoted from end to end; programs that cannot
+// run their arguments; and at most one <<'EOF' heredoc, which must end the call.
+const ANY_ARGUMENT = new Set(['cat', 'echo', 'head', 'tail', 'wc', 'ls', 'cd']);
+// Short options without -z (rg starts a decompressor) and -Q; long ones such as rg --pre run a program, and so
+// do some of ugrep's, which can stand behind the name grep.
+const SEARCH = /^-[A-PR-Za-y0-9]+$/;
+const HISTORY = /^(?:--|-p|-\d+|--(?:oneline|stat|name-only|cached|grep))$/;
+/** The other programs, each with the only options it may carry. @type {Map<string, RegExp>} */
+const LISTED_OPTIONS = new Map([
+  ['grep', SEARCH], ['rg', SEARCH], ['git log', HISTORY], ['git show', HISTORY], ['git diff', HISTORY],
+  ['git grep', /^(?:--|-[nliwEFc]+)$/], ['git add', /^(?:--|-A|-u)$/], ['git status', /^(?:-s|-sb|--short)$/],
+  ['git commit', /^(?:-[aqsmF]?|-am|--amend|--no-edit)$/],
+]);
+// Blanks | a harmless redirection | a separator | a word | the heredoc, with the file `cat` writes it to.
+const TOKEN = /[ \t]+|2>(?:&1|\/dev\/null)(?=[\s;|&]|$)|(&&|\|\|?|;|\n)|([\w./:@%+,-]+|'[^']*'|"[^"$`\\]*")(?=[\s;|&]|$)|(>>? ?[\w./-]+ )?<<'(\w+)'\n/y;
+
+/** True when no word of one command can run anything. @param {string[]} words */
+function inert(words) {
+  if (!words.length || ANY_ARGUMENT.has(words[0])) return true;
+  let k = 0; // where the program name ends: git's is its subcommand, past one -C DIR
+  if (words[0] === 'git') k = words[1] === '-C' ? 3 : 1;
+  const options = LISTED_OPTIONS.get(k ? 'git ' + words[k] : words[0]);
+  return options !== undefined && words.slice(k + 1).every((w) => !w.startsWith('-') || options.test(w));
+}
+
+/** True when the whole call is the small shape above, so none of its words can push. @param {string} text */
+export function quotesOnly(text) {
+  /** @type {string[][]} */
+  const cmds = [[]];
+  // bash drops a NUL it reads from a file, which can turn a heredoc line into its delimiter.
+  if (/[^\P{Cc}\t\n]/u.test(text)) return false;
+  TOKEN.lastIndex = 0;
+  while (TOKEN.lastIndex < text.length) {
+    const m = TOKEN.exec(text);
+    if (!m) return false;
+    if (m[1]) cmds.push([]);
+    else if (m[2]) cmds[cmds.length - 1].push(/^['"]/.test(m[2]) ? m[2].slice(1, -1) : m[2]);
+    else if (m[4]) {
+      // A file it writes could be a git hook or a program: only `cat` writes, and only `cd` may come before.
+      if (m[3] && (cmds[cmds.length - 1][0] !== 'cat' || cmds.slice(0, -1).some((c) => c[0] !== 'cd'))) return false;
+      // The first line that starts like the delimiter must be the last of the call.
+      const body = text.slice(TOKEN.lastIndex);
+      const end = body.search(new RegExp('^[ \\t]*' + m[4], 'm'));
+      return end >= 0 && body.slice(end).trim() === m[4] && cmds.every(inert);
+    }
+  }
+  return cmds.every(inert);
 }
 
 /** Where the program word is: past every leading VAR=value and wrapper (env -i, command -p, ...). @param {string[]} cmd */
@@ -818,8 +874,12 @@ export function preToolCheck(conf, raw, env, deadlineAt = Date.now() + DEADLINE_
   } catch (e) {
     return block(notice(conf, 'notice_outbound_error', { error: errorClass(e) }));
   }
+  const split = commitAndPush(command, parsed);
+  // #759: the acts above are only quoted when every command of the call is inert. Codex's argv form is
+  // joined text here, not a shell text, so it is never read this way.
+  if ((split || acts.length) && typeof rawCmd === 'string' && quotesOnly(command)) return pass;
   // Refused before any git read (#725): the commit this call would create cannot be checked yet.
-  if (commitAndPush(command, parsed)) return block(notice(conf, 'notice_outbound_split'));
+  if (split) return block(notice(conf, 'notice_outbound_split'));
   if (!acts.length) return pass;
   try {
     const cats = blocked(conf);

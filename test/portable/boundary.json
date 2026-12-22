@@ -33,7 +33,7 @@
       "reason": "ADR-0017 allows the real /usr/bin/security only on the ephemeral macOS runner; the opt-in is set in the tests workflow and nowhere else, and run.js never passes it"
     },
     {
-      "what": "the other jobs of the tests workflow (shellcheck, runtime-guard, skills-structural-check, profiles, suites, git-route, windows, isolation-smoke, prod-canary-installed-not-enforced)",
+      "what": "the other jobs of the tests workflow (shellcheck, runtime-guard, skills-structural-check, native-validation, profiles, suites, git-route, windows, isolation-smoke, prod-canary-installed-not-enforced)",
       "reason": "the local pass reproduces the node job only; the others stay CI's"
     }
   ]

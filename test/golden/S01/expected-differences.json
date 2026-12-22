@@ -529,5 +529,15 @@
     "replace": "3. ",
     "whenBaseLacks": "src/render/retired-harnesses.js",
     "why": "#756: with the Codex approval step gone, this step is numbered one lower than in a base without the retirement."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "pattern-check/src/hooks/pattern-check\\.js$",
+    "whenBaseLacksLine": [
+      "src/hooks/pattern-check.js",
+      "export function quotesOnly(text) {"
+    ],
+    "why": "#759: the fixed-pattern check passes a call that only quotes a push when the whole call has one small shape, so the installed copy of src/hooks/pattern-check.js differs. Compared by kind and mode only while the base's script lacks quotesOnly; test/hooks/pattern-check-quotes.test.js holds the behaviour, mutation-checked."
   }
 ]

@@ -97,6 +97,21 @@
       ]
     },
     {
+      "id": "claude-code-follow",
+      "code": [
+        ".github/changelog-review.json",
+        ".github/scripts/changelog-review.js",
+        ".github/scripts/native-validation.js",
+        ".github/workflows/changelog-review.yml",
+        "test/ci/changelog-review.test.js",
+        "test/ci/native-validation.test.js"
+      ],
+      "docs": [
+        "README.md",
+        "docs/adr/0075-*.md"
+      ]
+    },
+    {
       "id": "outbound-scan",
       "code": [
         ".github/scripts/outbound-scan.js",

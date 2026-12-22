@@ -264,7 +264,8 @@ docker (`CONTAINER_RUNTIME`).
    flag and its comment says the eval did not run for that reason. No API secret goes into CI, and CI makes no model call. **Evidence level: an
    instruction; nothing enforces it.** No check, status or ruleset runs the eval or reads its result.
    What CI runs, and what blocks there, is the structural check `skills-structural-check` (#553), which
-   proves structure only, not that a skill triggers or helps. *ADR-0062's reading, ratified:* run it with `--no-publish` (by default the report is published to claude.ai), and
+   proves structure only, not that a skill triggers or helps, and Claude Code's own validation,
+   `native-validation` (#758, ADR-0075), which proves less still. *ADR-0062's reading, ratified:* run it with `--no-publish` (by default the report is published to claude.ai), and
    with `--output-dir` and `--report` pointing outside this checkout, because the report carries prompts,
    answers and grader text and this repository is public (`evals/results/` is gitignored for the default
    location). Its result goes on this PR as a comment: the command with its options, the CLI version, the
