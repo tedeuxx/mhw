@@ -529,12 +529,50 @@ beside an outbound act, such as `git tag -a -m … && git push`. A commit alone 
 is not scanned until its push. The residuals are the verbs `rebase`, `pull`, `stash`, `tag` and
 `notes`, a git alias (`git ci`, or `git -c alias.p=push p`), a variable as the program word, a wrapper,
 function or script that commits and pushes without naming both in the command text, and a push from the owner's own
-terminal. It over-refuses on the safe side, for example: a commit message that quotes a literal
-`git push`, a `merge`, `cherry-pick` or `revert` that creates no commit, a text search for `git commit`
+terminal. It over-refuses on the safe side, for example: ~~a commit message that quotes a literal
+`git push`,~~ *(struck 2026-12-22, #759, below)* a `merge`, `cherry-pick` or `revert` that creates no commit, a text search for `git commit`
 beside a push, and, in the text after a value-taking git option, a commit verb or `push` read anywhere
 before the next `git` word, because a quoted value is cut into words there. Each costs one extra call,
 or a message moved to `git commit -F <file>`. *Written and tested* by
 calling the exported functions; not probed in a session.
+
+*Amended 2026-12-22 ([#759](https://github.com/tedeuxx/mhw/issues/759), PRD decision 62), **proposed**:*
+the `PreToolUse(Bash)` check no longer refuses a call that only **quotes** `git push` or `gh pr create`.
+Until now it read such a quotation as a push from the working directory, and a quoted commit then push as
+one call that does both. That over-refusal was the recorded choice above. It also stopped searches, commit
+messages and notes, so this amendment reverses it for one narrow case. A second, separate reader
+(`quotesOnly`) sets the first reading aside only when **every** command of the call is on a short list of
+programs that cannot run their arguments:
+
+- `cat`, `echo`, `head`, `tail`, `wc`, `ls` and `cd`, with any argument;
+- `grep` and `rg`, with short options except `-z` and `-Q`, and `--include`, `--exclude`, `--exclude-dir`
+  and `--color`. `rg --pre` and `--hostname-bin` run a program, and so do options of `ugrep`, which can stand
+  behind the name `grep`;
+- `git`, with only `-C DIR` and `--no-pager` before `commit`, `add`, `status`, `log`, `show`, `diff` or
+  `grep`, each with a list of accepted options: never `-c`, `--ext-diff`, `--output` or `grep -O`.
+
+A heredoc is read as data (an unquoted one only when it expands nothing but `$NAME`), and `$(…)` as commands
+under the same test. A file may be written only by the
+last command, in a call without `git`, because a file the call writes could be a git hook, a git
+configuration or a program that the same call then runs. Everything else keeps the refusal above: a program
+off the list, a backtick, a subshell, an assignment, `<(…)`, `<`, a lone `&`, `$'…'`, a parameter form other
+than `$NAME` and `${NAME}`, an unterminated quote or heredoc, and a heredoc shape that shells read
+differently.
+
+*Rejected:* skipping quoted text in general (`sh -c 'git push'` is quoted text), and a list of dangerous
+programs (one forgotten program is a missed push). `printf`, `tee` and `gh` were considered and left out:
+zsh evaluates a numeric `printf` argument, and `printf -v` assigns a variable; a redirection does what `tee`
+does, under the file rule; and `gh` sends its own arguments out, so its text is worth the scan.
+
+*What it costs.* A call that quotes a push beside a program off the list is still refused when the branch or
+the command text holds a finding, or when it names a commit and then a push: `gh api … -f body="run git
+push"`, `sed`, a heredoc to a file followed by any other command. And two outcomes of the old reading are
+lost. A file written with a push in it (a script, a git hook) is no longer read as a push at that moment, and
+the later call that runs the file names no push, so it is not seen; that was already so for a file written by
+another tool. And a listed program can still run what was configured **before** the call: a git hook, filter,
+`fsmonitor`, external diff or signing program, or a shell alias or function that replaces a listed name.
+*Written and tested* by calling the exported functions; the calls that must pass were also run under bash
+with a stub git. Not probed in a session, and not installed.
 
 ## Amendment 2026-10-10: implementing decision 9 (owner-action queue)
 
