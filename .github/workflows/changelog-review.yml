@@ -1,0 +1,45 @@
+# The weekly review of Claude Code's changelog (#758, ADR-0075; PRD decision 46). It lists the entries newer than
+# the version recorded in .github/changelog-review.json that name a configuration element, in one Issue, and a
+# person closes each as adopt, migrate or nothing to do. The script's header states the rules and the limits.
+#
+# Least privilege: one job, contents read and issues write, no secret beyond the job's own token, no model
+# call. The changelog is untrusted: nothing from it reaches a `run:` line or a workflow expression.
+# A failed fetch, a changelog the script cannot parse, or one without the recorded version fails red and writes nothing.
+#
+# `schedule` runs only from the copy of this file on the default branch, and GitHub stops it after 60 days without
+# activity in a public repository.
+name: changelog-review
+
+on:
+  schedule:
+    # Mondays, 07:23 UTC: away from the hour and the half hour, when scheduled runs queue.
+    - cron: "23 7 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+# Two runs at once would each open an Issue.
+concurrency:
+  group: changelog-review
+  cancel-in-progress: false
+
+jobs:
+  review:
+    if: github.repository == 'tedeuxx/mhw'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      # actions/checkout v6.1.0 and actions/setup-node v7.1.0, the pins of tests.yml.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26.13.1
+      - name: list the newer changelog entries that name a configuration element
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/changelog-review.js
