@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { throwawayHome, which, harnessPath } from '../helpers/home.js';
-import { issues, ownerSteps, show, adminAccess, asRoot, SUDO, confirm } from '../../src/lib/lifecycle.js';
+import { issues, show, adminAccess, asRoot, SUDO, confirm } from '../../src/lib/lifecycle.js';
 import { install } from '../../src/commands/install.js';
 import { uninstall } from '../../src/commands/uninstall.js';
 import { latestRelease, updateLines, npmBinary, update } from '../../src/commands/update.js';
@@ -42,26 +42,17 @@ function box(label) {
 /** Files under dir, relative. @param {string} dir */
 const filesUnder = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter((d) => d.isFile()) : []);
 
-test('install lines: an owner value is a pending write and no owner step; CHANGED lines are always shown (Issue #145)', () => {
+test('install lines: an owner value is a pending write; CHANGED, RETIRED and LEFT lines are always shown (Issue #145)', () => {
   const drift = ['DRIFT   /h/.claude/settings.json: install would change model "opus[1m]" -> "claude-opus-5-5[1m]" (model defaults claude-code)',
     'OK      /h/.codex/config.toml: x (model defaults codex)'];
   assert.equal(issues(drift), 1);
   const changed = ['CHANGED /h/.claude/settings.json: model "opus[1m]" -> "claude-opus-5-5[1m]" (model defaults claude-code; previous file kept as /h/.claude/settings.json.pmhwc-models-backup)'];
   assert.equal(issues(changed), 0);
-  assert.deepEqual(ownerSteps([...drift, ...changed]), []);
   const s = sink();
-  show(['OK      /h/a', 'CHANGED /h/.zshrc: paste-wrapper start-up block present -> absent (previous file kept as /h/.zshrc.pmhwc-backup)', 'WROTE   /h/b'], false, s.io);
-  assert.deepEqual(s.text.split('\n').filter(Boolean), ['    CHANGED /h/.zshrc: paste-wrapper start-up block present -> absent (previous file kept as /h/.zshrc.pmhwc-backup)']);
-});
-
-test("owner steps: install's own acts become next steps; a start-up line is no longer one (#590)", () => {
-  const steps = ownerSteps([
-    'NOTE    automatic paste cleaning: no shell start-up file is written (--shell-rc=none); add this line to yours:',
-    '        [ -r "/h/snippet.sh" ] && . "/h/snippet.sh"',
-    'RESTART REQUIRED: open fresh Claude Code and Codex sessions before further work; Codex hook trust remains an owner action in /hooks.']);
-  // The paste wrapper is removed: even an old installer's NOTE asks the owner to add nothing.
-  assert.deepEqual(steps, ['In Codex, approve the mhw hooks once: type /hooks in a new session.']);
-  assert.deepEqual(ownerSteps(['OK      something']), []);
+  show(['OK      /h/a', 'CHANGED /h/.zshrc: paste-wrapper start-up block present -> absent (previous file kept as /h/.zshrc.pmhwc-backup)', 'WROTE   /h/b',
+    'RETIRED /h/.codex/AGENTS.md: removed', 'LEFT    /h/.kiro/settings/mcp.json: a symbolic link; nothing changed'], false, s.io);
+  assert.deepEqual(s.text.split('\n').filter(Boolean), ['    CHANGED /h/.zshrc: paste-wrapper start-up block present -> absent (previous file kept as /h/.zshrc.pmhwc-backup)',
+    '    RETIRED /h/.codex/AGENTS.md: removed', '    LEFT    /h/.kiro/settings/mcp.json: a symbolic link; nothing changed']);
 });
 
 test('sudo never runs without a terminal, and is one call that asks for the password itself (Issue #113)', () => {
@@ -248,11 +239,11 @@ test('live: in a real terminal, RETURN installs and another key aborts (Issue #1
   const yes = inTerminal(b, '\rnn');
   assert.equal(yes.code, 0, yes.text);
   assert.ok(yes.text.includes('Installation successful!'), yes.text);
-  assert.match(yes.text, /^1\. Open new Claude Code, Codex and Kiro sessions/m);
+  assert.match(yes.text, /^1\. Open new Claude Code sessions/m);
   assert.ok(fs.existsSync(brief));
   // Short: the result and the next steps, not the installers' lines. The session-mode exchange (#620: two
   // questions, their two answers, the record line and its next step) is counted apart, so the bound is unchanged.
-  const session = /^(?:Default session mode: |host$|Container runtime: |none$|Session mode: |4\. Start a session )/;
+  const session = /^(?:Default session mode: |host$|Container runtime: |none$|Session mode: |3\. Start a session )/;
   const lines = yes.text.trim().split('\n');
   assert.equal(lines.filter((l) => session.test(l)).length, 6, yes.text);
   assert.ok(lines.filter((l) => !session.test(l)).length <= 20, yes.text);

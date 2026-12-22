@@ -1113,7 +1113,7 @@ describe('through the installer', { skip: !POSIX && 'POSIX only: the throwaway t
     r = installer(home, ['--method']);
     assert.equal(r.code, 0, r.out);
     const source = /** @type {RegExpExecArray} */ (/^SOURCE {2}(.*)$/m.exec(r.stdout))[1];
-    assert.ok(markerLine(path.join(home, '.kiro', 'agents', 'quality-assurance.json')).includes('; ' + source + ';'));
+    assert.ok(markerLine(path.join(home, '.claude', 'agents', 'quality-assurance.md')).includes('; ' + source + ';'));
     assert.ok(r.stdout.includes('METHOD  installed: '));
     assert.ok(!fs.existsSync(path.join(home, SCRIPTS_DIR, 'milestone-read.py')));
     r = installer(home, ['--check']);
@@ -1121,7 +1121,8 @@ describe('through the installer', { skip: !POSIX && 'POSIX only: the throwaway t
     r = installer(home, ['--uninstall']);
     assert.equal(r.code, 0, r.out);
     assert.ok(!fs.existsSync(path.join(home, '.claude', 'agents', 'developer.md')));
-    assert.ok(!fs.existsSync(path.join(home, '.codex', 'agents', 'developer.toml')));
+    assert.ok(!fs.existsSync(path.join(home, '.codex')));
+    assert.ok(!fs.existsSync(path.join(home, '.kiro')));
   });
 
   test('the installer no longer edits the plugin settings', () => {

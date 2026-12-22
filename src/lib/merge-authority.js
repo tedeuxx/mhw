@@ -581,9 +581,7 @@ export function checkDeclaration(lines, contract) {
 
 /** @param {string} home @returns {Array<[string, string]>} */
 export function installedSkillPaths(home) {
-  return [['Claude Code', pathlibJoin(home, ['.claude', 'skills', SKILL, 'SKILL.md'])],
-    ['Codex', pathlibJoin(home, ['.agents', 'skills', SKILL, 'SKILL.md'])],
-    ['Kiro', pathlibJoin(home, ['.kiro', 'skills', SKILL, 'SKILL.md'])]];
+  return [['Claude Code', pathlibJoin(home, ['.claude', 'skills', SKILL, 'SKILL.md'])]];
 }
 
 /** pathlib's is_file(). @param {string} p */
@@ -617,11 +615,7 @@ export function installedContract(home) {
   if (!found.length) {
     throw new ContractError("no installed copy of the method's merge-authority contract (the method is not installed, or it predates #195)");
   }
-  const first = found[0][1];
-  for (const [harness, c] of found.slice(1)) {
-    if (!pyEqual(c, first)) throw new ContractError('the installed copies of the contract disagree (' + found[0][0] + ' and ' + harness + ')');
-  }
-  return first;
+  return found[0][1];
 }
 
 /** "v1, v2" from a list of int-likes. @param {unknown[]} known */

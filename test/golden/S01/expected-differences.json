@@ -485,5 +485,49 @@
     "pattern": "^\\.claude/settings\\.json$|^\\.claude/CLAUDE\\.md$|^\\.codex/AGENTS\\.md$|^\\.kiro/steering/workstation-global-brief\\.md$|^\\.local/share/personal-multi-harness-workstation-configuration/clipboard\\.conf$|pattern-check/src/lib/clean\\.js$|pattern-check/src/hooks/pattern-check\\.js$",
     "whenBaseHas": "src/render/term-judge.js",
     "why": "#733 (ADR-0072): the model term judge is retired, so the settings lose its prompt-type UserPromptSubmit entry, the three rendered global briefs carry rule 4's new sentence on the owner's MHW_BLOCK_TERMS list, the installed fixed-pattern check (src/hooks/pattern-check.js) matches that list in its prompt mode, the installed cleaning core (src/lib/clean.js) changes only a comment, and the installed clipboard.conf changes only a comment. Those files are compared by kind and mode only in the live arm while the base still ships src/render/term-judge.js; test/hooks/pattern-check-terms.test.js, test/hooks/pattern-check-install.test.js and test/render/settings-merge.test.js hold the behaviour, and the brief is the source file itself."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "Claude Code, Codex and Kiro carriers, before any user copy is removed;",
+    "replace": "Claude Code files, before any user copy is removed;",
+    "why": "#756: the install writes nothing for Codex or Kiro, so --project=DIR renders the project's agents and skills for Claude Code only."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree-drop",
+    "pattern": "^\\.codex(/|$)|^\\.kiro(/|$)|^\\.local/share/personal-multi-harness-workstation-configuration/kiro-permissions-owned\\.json$",
+    "whenBaseLacks": "src/render/retired-harnesses.js",
+    "why": "#756: install writes nothing for Codex or Kiro, which a base without the retirement still does. Left out on both sides until the base holds src/render/retired-harnesses.js; test/install/retired-harnesses.test.js asserts that a fresh install writes neither directory."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/mcp-managed\\.json$",
+    "whenBaseLacks": "src/render/retired-harnesses.js",
+    "why": "#756: the manifest records the policy server on Claude Code only, so its content differs. Compared by kind and mode only until the base holds the retirement."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "stdout",
+    "pattern": "^  - Your settings in Claude Code(?:, Codex and Kiro)?: [0-9]+ file\\(s\\) to write \\(no password needed\\)$|^    CHANGED <HOME>/\\.(?:codex/config\\.toml|kiro/settings/mcp\\.json): chrome-devtools absent -> .* \\(policy MCP servers, ADR-0038\\)$|^1\\. Open new Claude Code(?:, Codex and Kiro)? sessions: .*$|^2\\. In Codex, approve the mhw hooks once: .*$",
+    "whenBaseLacks": "src/render/retired-harnesses.js",
+    "why": "#756: the plan and the next steps name Claude Code only, the plan counts fewer files, and no CHANGED line or approval step names Codex or Kiro. Left out on both sides until the base holds the retirement; test/lifecycle/lifecycle.test.js holds the head's lines."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "stdout",
+    "pattern": "(?<=\\n)3\\. (?=Run `mhw status` to see)",
+    "replace": "2. ",
+    "whenBaseLacks": "src/render/retired-harnesses.js",
+    "why": "#756: with the Codex approval step gone, this step is numbered one lower than in a base without the retirement."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "stdout",
+    "pattern": "(?<=\\n)4\\. (?=Start a session on the host)",
+    "replace": "3. ",
+    "whenBaseLacks": "src/render/retired-harnesses.js",
+    "why": "#756: with the Codex approval step gone, this step is numbered one lower than in a base without the retirement."
   }
 ]

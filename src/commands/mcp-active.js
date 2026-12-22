@@ -1024,9 +1024,11 @@ export function validRecord(prior) {
 
 /**
  * One run of the active set, as global/install.sh reads its exit code.
- * @param {string} mode @param {string | null} stamp @param {string | null} source @param {Ctx} ctx @returns {number}
+ * @param {string} mode @param {string | null} stamp @param {string | null} source @param {Ctx} ctx
+ * @param {string[]} [skip] surfaces neither written nor checked; what the record holds of them stays
+ * @returns {number}
  */
-export function activeRun(mode, stamp, source, ctx) {
+export function activeRun(mode, stamp, source, ctx, skip = []) {
   if (ctx.platform === 'win32') {
     ctx.out('SKIP    MCP active set: not applied on Windows ' + TAG + '\n');
     return 0;
@@ -1038,8 +1040,8 @@ export function activeRun(mode, stamp, source, ctx) {
   const run = new Run(mode, aset, stamp || provenance(ctx), ctx);
   /** @type {Map<string, any>} */
   let record = dict([
-    ['codex', run.codex(get(prior, 'codex', dict()))],
-    ['kiro', run.kiro(get(prior, 'kiro', dict()))],
+    ['codex', skip.includes('codex') ? get(prior, 'codex', dict()) : run.codex(get(prior, 'codex', dict()))],
+    ['kiro', skip.includes('kiro') ? get(prior, 'kiro', dict()) : run.kiro(get(prior, 'kiro', dict()))],
     ['claude-code', run.claude(get(prior, 'claude-code', []))],
   ]);
   run.desktop();

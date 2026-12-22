@@ -16,8 +16,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NAME, KEY_FILE, MARKER, inHome, codexHome, managedRoot, isFile, readText, runLines, resolvePath, homeOf,
-  readJson, get, pathlibJoin } from '../lib/readers/common.js';
+import { NAME, KEY_FILE, MARKER, inHome, managedRoot, isFile, readText, runLines, resolvePath, homeOf,
+  readJson, get } from '../lib/readers/common.js';
 import { keyVerdict, readKey, mismatchLine } from '../lib/readers/version-key.js';
 import { adminDropin, adminState, adminInstalled, adminPresent, adminStamp, adminReport, issues, leadingWord } from '../lib/readers/admin.js';
 import { readHooks, hooksText, hookNodeText, termListsState } from '../lib/readers/hooks.js';
@@ -31,6 +31,7 @@ import { workspaceFindings as baseUrlFindings } from '../lib/base-url.js';
 import { statusText as chromeStatus, systemName } from '../render/chrome-debugging.js';
 import { cmpStr, isPyWs } from '../lib/py.js';
 import { incompleteRun } from '../lib/journal.js';
+import { isLeftover, leftoverText } from '../lib/retired.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export { MARKER };
@@ -44,7 +45,7 @@ export { MARKER };
  *   harnesses: Record<string, string | null>, workspace: Workspace, plugins: string[], brief: string,
  *   floor: string, hooks: string, key: { required: string, state: string, line: string } | null,
  *   runtime: string, admin_state?: string, admin_code?: number, settings?: Setting[], permissions?: string,
- *   method?: { installed: boolean | null, duplicate: string[], unread?: string }, npm?: string[], chrome_debugging?: string | null,
+ *   method?: { installed: boolean | null, duplicate: string[] }, npm?: string[], chrome_debugging?: string | null,
  *   unread?: import('../lib/readers/settings.js').Unread[],
  *   owner_actions?: string, hook_node?: string, terms?: [boolean, string], base_url?: string[],
  *   install_run?: ReturnType<typeof incompleteRun>, latest?: { text: string, fix: string } }} Facts
@@ -89,11 +90,11 @@ export const MCP_INDENT = ' '.repeat(19);
 export const MODELS_TAG = '(model defaults ';
 // Where each agent harness shows what this view cannot see (the session's model, effort and flags).
 /** @type {Record<string, string>} */
-export const NATIVE_VIEW = { 'Claude Code': '/status', Codex: '/status', Kiro: '/context show, /tools' };
+export const NATIVE_VIEW = { 'Claude Code': '/status' };
 /** @type {Record<string, string[]>} */
-export const MODE_KEYS = { 'Claude Code': ['permissions.defaultMode'], Codex: ['approval_policy', 'sandbox_mode'] };
+export const MODE_KEYS = { 'Claude Code': ['permissions.defaultMode'] };
 /** @type {Record<string, string[]>} */
-export const MODEL_KEYS = { 'Claude Code': ['model', 'effortLevel'], Codex: ['model', 'model_reasoning_effort'], Kiro: ['chat.defaultModel'] };
+export const MODEL_KEYS = { 'Claude Code': ['model', 'effortLevel'] };
 
 // ---------------------------------------------------------------------------------------------------
 // Stamps.
@@ -153,10 +154,9 @@ export function stampIn(p) {
   return 'none';
 }
 
-/** The three user-level briefs. @param {Env} env @returns {Record<string, string>} */
+/** The user-level brief, per agent harness. @param {Env} env @returns {Record<string, string>} */
 export function briefPaths(env) {
-  return { 'Claude Code': inHome(env, '.claude', 'CLAUDE.md'), Codex: pathlibJoin(codexHome(env), ['AGENTS.md']),
-    Kiro: inHome(env, '.kiro', 'steering', 'workstation-global-brief.md') };
+  return { 'Claude Code': inHome(env, '.claude', 'CLAUDE.md') };
 }
 
 /** @param {Iterable<string>} values */
@@ -285,7 +285,6 @@ export function modelsText(f) {
   const override = overridden.length ? '; overridden by the workspace: ' + overridden.join(', ') : '';
   const lines = (f.user_lines || []).filter((l) => l.includes(MODELS_TAG));
   if (!lines.length) return values + '; policy: none (no model-defaults.json in the overlay)' + override;
-  // A harness install found absent is a SKIP line (Issue #580): nothing is pending for it.
   const differ = lines.filter((l) => !l.startsWith('OK') && !l.startsWith('SKIP'));
   if (!differ.length) return values + '; policy: ' + (overridden.length ? 'user layer matches' : 'matches') + override;
   // Issue #145: install writes the pinned value whatever the key holds, so a differing harness is a
@@ -317,9 +316,9 @@ const DRIFT_CATEGORIES = /** @type {Array<[string, string[]]>} */ ([
   ['paste wrapper', ['paste']],
   ['allow list', ['allow list', 'permissions.allow', 'allow-list']],
   ['deny floor or connector acts', ['managed-settings.d']], // the Claude Code drop-in carries both (ADR-0073)
-  ['deny floor', ['deny-floor', 'deny floor', '/.claude/settings.json', 'permissions.yaml', 'managed-settings', 'requirements.toml']],
+  ['deny floor', ['deny-floor', 'deny floor', '/.claude/settings.json', 'permissions.yaml', 'managed-settings']],
   ['hooks', ['hooks.json', 'clipboard', 'hook', 'pattern-check']], // pattern-check: the fixed-pattern check's files (#588)
-  ['MCP', ['mcp', 'claude.json', 'codex:', 'kiro:', 'claude-code:']],
+  ['MCP', ['mcp', 'claude.json', 'claude-code:']],
   ['models', ['model']],
   ['method', ['/skills/', '/agents/', '/commands/', '/prompts/', '/method/']],
 ]);
@@ -331,6 +330,7 @@ const DRIFT_WORDS = ['DRIFT', 'MISSING', 'STALE', 'REFUSE', 'STAMP'];
  * @param {Env} env
  */
 export function driftCategory(line, env) {
+  if (isLeftover(line)) return 'Codex and Kiro leftovers';
   if (line.startsWith('STALE')) return 'removed controls';
   if (Object.values(briefPaths(env)).some((p) => slashed(line).includes(slashed(p)))) return 'brief';
   const low = line.toLowerCase();
@@ -418,7 +418,7 @@ function pluginWords(f, suffix, none) {
   return notRead || none;
 }
 
-/** @param {{ installed: boolean | null, duplicate: string[], unread?: string } | undefined} m */
+/** @param {{ installed: boolean | null, duplicate: string[] } | undefined} m */
 export function methodText(m) {
   if (!m || m.installed === null) return 'not reported';
   if (!m.installed) return 'not installed (opt-in: ' + W.cmd + ' install --method, until the plugin cutover #63 #64)';
@@ -428,7 +428,6 @@ export function methodText(m) {
       ', so every agent, skill and command appears twice and its hooks refuse the bare-named agents; ' + W.cmd +
       ' install --method retires it at user scope (#130), and a project that enables it changes its own settings';
   }
-  if (m.unread) text += '; whether the plugin is also enabled in Codex is not read (' + m.unread + ')';
   return text;
 }
 
@@ -476,7 +475,12 @@ function renderRest(f, verbose, lines) {
   else if (adminFix) check = fix + ' target(s) differ (admin layer: ' + adminFix + '); run ' + W.fix;
   else check = fix + ' target(s) differ; run ' + W.fix;
   lines.push('  check            ' + check);
-  lines.push(...adminReport(f.admin_lines, adminCode, '  admin layer      ', { source: W.source, next: W.adminNext }));
+  const adminLines = f.admin_lines.filter((l) => !isLeftover(l));
+  // The leftovers have their own line, so an admin layer that differs in nothing else is not reported again.
+  const adminOther = adminLines.length === f.admin_lines.length || issues(adminLines) ? adminCode : 0;
+  lines.push(...adminReport(adminLines, adminOther, '  admin layer      ', { source: W.source, next: W.adminNext }));
+  const leftovers = leftoverText([...f.user_lines, ...f.admin_lines]);
+  if (leftovers) lines.push('  leftovers        ' + leftovers);
   if (!f.admin && (f.admin_state ?? 'absent') === 'absent' && !f.admin_lines.length) {
     // A package npm installed and `mhw install` never ran from (Issue #68): absent is a next step, not silence.
     lines.push('  admin layer      not installed; ' + W.adminNext);
@@ -586,14 +590,9 @@ export function summariseProtections(lines, env) {
   const briefs = Object.values(briefPaths(env)).map(slashed);
   const read = lines.map(slashed);
   const brief = read.filter((l) => (l.startsWith('OK') || l.startsWith('STAMP')) && briefs.some((p) => l.includes(p))).length;
-  // A harness install found absent (Issue #580) is not counted against the brief; it is named instead.
-  const skipped = Object.entries(briefPaths(env)).filter(([, p]) => read.some((l) => l.startsWith('SKIP    ' + slashed(p) + ':'))).map(([h]) => h);
-  const found = 3 - skipped.length;
   let floor = 'not reported';
   for (const l of lines) if (l.startsWith('FLOOR   carried by: ')) floor = l.slice('FLOOR   carried by: '.length);
-  const text = skipped.length
-    ? 'installed in ' + brief + '/' + found + ' agent harness(es) found (an instruction); ' + skipped.join(', ') + ' not found on this machine'
-    : 'installed in ' + brief + '/3 agent harnesses (an instruction)';
+  const text = brief ? 'installed (an instruction)' : 'NOT installed as this copy renders it';
   return { brief: text, floor, hooks: hooksText(readHooks(env)) };
 }
 
@@ -690,7 +689,7 @@ export function gather(project, env, cwd) {
     workspace: ws, plugins, brief, floor, hooks, hook_node: hookNodeText(env), terms: termListsState(env), key, runtime: (remote(env) ? 'Claude Code cloud VM (CLAUDE_CODE_REMOTE=true) · ' : '') + runtime(env), admin_state: managedState,
     admin_code: adminCode, settings: readSettings(env, ws.root), unread: unreadSources(env, ws.root),
     permissions: permissionsText(env, ws.root),
-    method: methodState(env, userLines, plugins), npm: npmNotes(source, userStamps),
+    method: methodState(userLines, plugins), npm: npmNotes(source, userStamps),
     chrome_debugging: chromeStatus(systemName(), homeOf(env)),
     owner_actions: ownerActions.text(ownerActions.read({ env })),
     // #27: a workspace env.ANTHROPIC_BASE_URL, as file:line and a category; it informs and never blocks.

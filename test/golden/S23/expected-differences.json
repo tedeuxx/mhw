@@ -291,5 +291,40 @@
     "head": "CONNECTOR ACTS  [^\\n]*\\n",
     "replace": "",
     "why": "#755 (ADR-0073, proposed): mhw check prints one CONNECTOR ACTS line saying how many of the connector acts the admin layer's Claude Code drop-in carries, or that the admin layer is not installed. The transcripts were recorded before the line existed, so it is taken out of the head side only; every other line is still compared. test/install/connector-acts.test.js holds the line."
+  },
+  {
+    "case": [
+      "project-fail-closed"
+    ],
+    "stream": [
+      "step1 check --prerequisites --overlay=none <P:p>"
+    ],
+    "base": "\"code\": 2",
+    "head": "\"code\": 0",
+    "replace": "\"code\": <2 with three copies that disagree, 0 with one>",
+    "why": "#756: the step changes the version of one installed copy of the merge-authority contract. The original read Claude Code's, Codex's and Kiro's copies and failed closed when they disagreed. mhw installs and reads Claude Code's copy alone now, so there is no second copy to disagree with, and the one copy is valid at any integer version. The next steps still fail closed on that copy when it is broken, unreadable or absent."
+  },
+  {
+    "case": [
+      "project-fail-closed"
+    ],
+    "stream": [
+      "step1 check --prerequisites --overlay=none <P:p> stdout"
+    ],
+    "base": "PROJECT merge authority: CANNOT VALIDATE \\(fail closed\\): the installed copies of the contract disagree[^\\n]*",
+    "head": "PROJECT merge authority: OK \\(contract v0\\)[^\\n]*",
+    "replace": "<one installed copy of the contract>",
+    "why": "#756: the step changes the version of one installed copy of the merge-authority contract. The original read Claude Code's, Codex's and Kiro's copies and failed closed when they disagreed. mhw installs and reads Claude Code's copy alone now, so there is no second copy to disagree with, and the one copy is valid at any integer version. The next steps still fail closed on that copy when it is broken, unreadable or absent."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "head": "(?!)",
+    "replace": "",
+    "why": "#756: mhw no longer supports Codex and Kiro, so check compares no file of theirs and prints no FLOOR line for them, and a project's merge authority is read against Claude Code's copy of the contract alone. The case project-fail-closed breaks that copy where it broke Kiro's. Both sides are compared without the material of those two (test/helpers/s756.js); test/install/retired-harnesses.test.js pins the STALE line that replaced it."
   }
 ]

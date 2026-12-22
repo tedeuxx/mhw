@@ -66,19 +66,37 @@ export function adminInstalled(env) {
   }
 }
 
+/** Whether our admin directory holds anything but the copies of the Codex and Kiro files install removed. @param {Env} env */
+function adminBaseUsed(env) {
+  try {
+    return fs.readdirSync(adminBase(env)).some((n) => n !== 'retired-harnesses');
+  } catch {
+    return exists(adminBase(env));
+  }
+}
+
 /**
  * True when any admin layer of ours is on disk, stamped or from an earlier release: our drop-in, our
- * admin directory, or a Codex requirements file carrying our managed-by line (Issue #52).
+ * admin directory, or a Codex or Kiro admin file carrying our managed-by line (Issue #52).
  * @param {Env} env
  */
 export function adminPresent(env) {
-  if (exists(adminDropin(env)) || exists(adminBase(env))) return true;
+  if (exists(adminDropin(env)) || adminBaseUsed(env)) return true;
+  return retiredAdminPresent(env);
+}
+
+/** Kiro's administration file. @param {Env} env */
+export function kiroManaged(env) {
+  return pathOf(managedRoot(env) + (darwin() ? '/Library/Application Support/Kiro' : '/etc/kiro') + '/managed-settings.json');
+}
+
+/** Whether an admin file mhw installed for Codex or Kiro, no longer supported, is still there. @param {Env} env */
+export function retiredAdminPresent(env) {
   const req = codexRequirements(env);
   // A requirements file that is there and cannot be read may be ours: it counts as present, so the admin
   // --check runs and names it, rather than the view saying the admin layer is absent (PR #535 lens).
   if (unreadable(req, 'text')) return true;
-  const text = readText(req);
-  return text !== null && text.includes(MARKER);
+  return [req, kiroManaged(env)].some((p) => (readText(p) || '').includes(MARKER));
 }
 
 /**

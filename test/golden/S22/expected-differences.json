@@ -7,7 +7,7 @@
       "stdout"
     ],
     "base": "Claude Code: default(?= · Codex: default)",
-    "head": "Claude Code: not read \\(<HOME>/\\.claude/settings\\.json is not readable UTF-8 JSON\\)(?= · Codex: default)",
+    "head": "Claude Code: not read \\(<HOME>/\\.claude/settings\\.json is not readable UTF-8 JSON\\)(?=;)",
     "replace": "Claude Code: <the model, effort or mode of a settings.json that is not readable>",
     "why": "A file that is there and cannot be read is said as not read, with the path and why, never as absent, 0 or a default (the PR #535 lens; the owner's rule for this view: never a false 0 or a stronger claim than it has). In this case the user's ~/.claude/settings.json is not JSON and the admin drop-in is not JSON. workstation.py, which did not stop on these, printed `Claude Code: default` on the models, `model, effort` and `permission mode` lines: a default claimed for a file nobody read. The Node view prints `Claude Code: not read (<path> is not readable UTF-8 JSON)`. Codex and Kiro, whose files are absent here, still read `default`, and are compared."
   },
@@ -489,5 +489,16 @@
     "head": "admin deny floor or connector acts(?:, admin deny floor(?! or))?",
     "replace": "admin deny floor",
     "why": "#755 (ADR-0073, proposed): the Claude Code admin drop-in carries the connector acts beside the deny floor, so its drift is named 'deny floor or connector acts' where the recorded summary said 'deny floor'. Where the Codex or Kiro admin document drifts too, the head names both categories, and the recorded one named the floor once; both forms are folded to the recorded word, so the count and the other categories are still compared. test/status/status.test.js holds the new word."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "head": "(?!)",
+    "replace": "",
+    "why": "#756: mhw no longer supports Codex and Kiro, so status shows Claude Code alone. The original printed one segment, setting, brief count, hook, missing or drifting target for each of the three. Both sides are compared without the material of those two (test/helpers/s756.js), so every other line is still held to the recording; status.test.js and test/install/retired-harnesses.test.js pin the new lines, the leftovers line included."
   }
 ]

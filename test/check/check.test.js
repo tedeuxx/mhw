@@ -96,18 +96,6 @@ describe('the --project section', { skip: process.platform === 'win32' && 'POSIX
     assert.match(r.out, /^PROJECT merge authority: FAIL executor override/m);
   });
 
-  test('installed contract copies that disagree fail closed: exit 2', () => {
-    const [[, claude], , [, kiro]] = ma.installedSkillPaths(h.home);
-    fs.writeFileSync(kiro, fs.readFileSync(kiro, 'utf8').replace(/"version": (\d+)/, (_, v) => '"version": ' + (Number(v) + 1)));
-    let r = run('--project=' + project);
-    assert.equal(r.code, 2, r.out + r.err);
-    assert.match(r.out, /^PROJECT merge authority: CANNOT VALIDATE \(fail closed\): the installed copies of the contract disagree \(Claude Code and Kiro\); run `mhw install --method`/m);
-    // The mutation is the subject's: restored, the same check is green.
-    fs.writeFileSync(kiro, fs.readFileSync(claude, 'utf8'));
-    r = run('--project=' + project);
-    assert.equal(r.code, 0, r.out + r.err);
-  });
-
   test('no installed copy fails closed, and so does a project that is not a directory', () => {
     for (const [, p] of ma.installedSkillPaths(h.home)) fs.rmSync(p);
     let r = run('--project=' + project);

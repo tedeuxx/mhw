@@ -449,10 +449,8 @@ describe('a project brief against the installed contract', () => {
   /** @type {string} */
   let project;
   const skillText = readText(SKILL);
-  /** @param {string[]} [harnesses] */
-  const install = (harnesses = ['Claude Code', 'Codex', 'Kiro']) => {
-    for (const [name, p] of ma.installedSkillPaths(h.home)) {
-      if (!harnesses.includes(name)) continue;
+  const install = () => {
+    for (const [, p] of ma.installedSkillPaths(h.home)) {
       fs.mkdirSync(path.dirname(p), { recursive: true });
       fs.writeFileSync(p, '---\nmanaged-by: x\n---\n' + skillText);
     }
@@ -555,15 +553,13 @@ describe('a project brief against the installed contract', () => {
     green();
   });
 
-  test('installed copies that disagree or do not parse fail closed (exit 2)', () => {
+  test('an installed copy that does not parse fails closed (exit 2)', () => {
     writeBrief(CORRECTED_SECTION);
-    const kiro = ma.installedSkillPaths(h.home)[2][1];
-    const original = readText(kiro);
-    fs.writeFileSync(kiro, original.replace('"version": ' + CONTRACT.version, '"version": 0'));
-    red('disagree', 2);
-    fs.writeFileSync(kiro, original.replace('```merge-authority-contract', '```json'));
+    const copy = ma.installedSkillPaths(h.home)[0][1];
+    const original = readText(copy);
+    fs.writeFileSync(copy, original.replace('```merge-authority-contract', '```json'));
     red('expected one', 2);
-    fs.writeFileSync(kiro, original);
+    fs.writeFileSync(copy, original);
     green();
   });
 
@@ -618,13 +614,13 @@ describe('a project brief against the installed contract', () => {
 
   test('an undecodable copy or empty declaration-versions fails closed', () => {
     writeBrief(CORRECTED_SECTION);
-    const kiro = ma.installedSkillPaths(h.home)[2][1];
-    const original = fs.readFileSync(kiro);
-    fs.writeFileSync(kiro, Buffer.from([0xff, 0xfe, 0x00, 0x6e]));
+    const copy = ma.installedSkillPaths(h.home)[0][1];
+    const original = fs.readFileSync(copy);
+    fs.writeFileSync(copy, Buffer.from([0xff, 0xfe, 0x00, 0x6e]));
     red('cannot be read', 2);
-    fs.writeFileSync(kiro, Buffer.from(original.toString('utf8').replace('"declaration-versions": [1]', '"declaration-versions": []')));
+    fs.writeFileSync(copy, Buffer.from(original.toString('utf8').replace('"declaration-versions": [1]', '"declaration-versions": []')));
     red('non-empty list', 2);
-    fs.writeFileSync(kiro, original);
+    fs.writeFileSync(copy, original);
     green();
   });
 

@@ -315,5 +315,11 @@
     "stream": "stdout",
     "pattern": null,
     "why": "#733 (ADR-0072): the model term judge is retired, so install merges no prompt-type UserPromptSubmit entry and removes one an earlier install left, and the notice for an earlier install's hashed term list names it as hashed and no longer says terms are judged by the model. With no entry of ours left in the settings document, test/helpers/s588.js no longer rewrites it, so its sha256 and a dry run's semantic diff change; the runs of this scenario that changed were recorded again at this slice's head (only the runs that differed after the declared folds). test/hooks/pattern-check-install.test.js and test/render/settings-merge.test.js hold the removal."
+  },
+  {
+    "name": "#756: Codex and Kiro leave the user layer",
+    "stream": "stdout",
+    "pattern": null,
+    "why": "#756: Codex and Kiro are no longer supported, so nothing is rendered, reported or checked for either. The transcripts were recorded while they were, from originals that are gone. test/helpers/s756.js takes both harnesses' files, records and lines out of BOTH sides before they are compared, so every exit code, line and file of Claude Code and of mhw itself is still held to the recording. test/install/retired-harnesses.test.js holds what replaced them."
   }
 ]

@@ -30,6 +30,7 @@ import { parse as jqParse, stringify as jqStringify } from '../../src/lib/jq-jso
 import { baseRevision, assertTranscriptInventory } from '../helpers/install-golden.js';
 import { extractRevision, normalise } from '../helpers/parity.js';
 import { which } from '../helpers/home.js';
+import { stripRetired } from '../helpers/s756.js';
 import { SCENARIOS, stageDigest, targetsOf } from './admin-cases.js';
 
 const SLICE = 'S26';
@@ -226,7 +227,8 @@ test('golden: mhw install-admin matches the transcripts recorded from install-ma
     // A declared scenario (#600) has its Node transcript as <scenario>.node.json; expected-differences.json says why.
     const want = readGolden(SLICE, 'transcripts/' + sc.name + (sc.declared ? '.node.json' : '.json'));
     const node = runScenario(sc, ROOT, 'node');
-    assert.deepEqual(fold(node.runs, sc.name), fold(want, sc.name), sc.name);
+    // #756: Codex and Kiro, taken out of both sides (test/helpers/s756.js).
+    assert.deepEqual(stripRetired(fold(node.runs, sc.name)), stripRetired(fold(want, sc.name)), sc.name);
     assert.ok(node.digests.every(Boolean), sc.name + ': a RUN line names a hash that is not its stage\'s digest');
   }
 });

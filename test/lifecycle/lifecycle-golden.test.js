@@ -26,6 +26,7 @@ import { readGolden, writeGolden, UPDATE } from '../helpers/golden.js';
 import { throwawayHome, which, harnessStubs } from '../helpers/home.js';
 import { copyRecordedTree, snapshotTree, setRelease } from '../helpers/parity.js';
 import { goldenName, differences as diffsOf, baseTree } from '../helpers/mcp-golden.js';
+import { stripStream } from '../helpers/s756.js';
 import { CASES, git } from './cases.js';
 import { stubInstallers, stubEnv } from './stub-installers.js';
 
@@ -187,7 +188,7 @@ function play(c, from) {
 }
 
 /** @param {string} name @param {Record<string, any>} base @param {Record<string, any>} head */
-const differences = (name, base, head) => diffsOf(expected, name, base, head);
+const differences = (name, base, head) => diffsOf(expected, name, base, head, stripStream);
 
 /**
  * A transcript as the golden keeps it. The live arm compares the written files' content between the two

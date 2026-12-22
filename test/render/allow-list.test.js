@@ -19,6 +19,7 @@ import {
 } from '../../src/render/allow-list.js';
 import { parse as parseJson, stringify, codepointCompare } from '../../src/lib/jq-json.js';
 import { which, harnessPath } from '../helpers/home.js';
+import { previousRelease } from '../helpers/previous-release.js';
 import * as ghApiModule from '../../src/render/gh-api.js';
 // install-user renders the gh api rule set from global/gh-api.conf (#593, ADR-0048).
 // The milestones allow is pinned to the repositories overlay/gh-api.conf names (PR #618 finding P1); install-user
@@ -652,7 +653,6 @@ test('install.sh: narrow without an admin floor, wide with it, narrow again with
   assert.ok(!allowOf(s).some((a) => /^Bash\((git switch|git diff|git commit|git add|python3|sh) /.test(a)));
   assert.ok(!denyOf(s).some((a) => a.startsWith('Bash(git diff --no-index')));
   assert.equal(r.stdout.split('\n').filter((l) => l.startsWith('RISK ')).length, 1);
-  assert.match(fs.readFileSync(h + '/.codex/workstation.config.toml', 'utf8'), /^sandbox_mode = "read-only"$/m);
   // The protecting Edit denies, in the narrow tier too; a checkout denies no edit to itself.
   for (const rule of ['Edit(~/.claude/settings.json)', 'Edit(~/.codex/rules/**)', 'Edit(~/.codex/*.config.toml)', 'Edit(~/.kiro/agents/**)',
     'Edit(/' + ROOT + '/global/allow-list.conf)', 'Edit(/' + ROOT + '/overlay/**)', 'Edit(**/.git/config)', 'Edit(**/.git/hooks/**)']) {
@@ -660,10 +660,10 @@ test('install.sh: narrow without an admin floor, wide with it, narrow again with
   }
   assert.ok(!denyOf(s).includes('Edit(/' + ROOT + '/**)'));
   assert.equal(install(h, ['--check', '--managed-root=' + empty]).code, 0, 'check clean on the narrow tier');
-  const targets = [s, h + '/.codex/workstation.config.toml', h + '/.codex/rules/workstation-allow-list.rules', h + '/.kiro/agents/workstation.json'];
-  const snap = targets.map((f) => fs.readFileSync(f, 'utf8'));
+  const snap = fs.readFileSync(s, 'utf8');
   install(h, ['--managed-root=' + empty]);
-  assert.deepEqual(targets.map((f) => fs.readFileSync(f, 'utf8')), snap, 're-run leaves every target byte-identical');
+  assert.equal(fs.readFileSync(s, 'utf8'), snap, 're-run leaves it byte-identical');
+  assert.ok(!fs.existsSync(h + '/.codex') && !fs.existsSync(h + '/.kiro'), 'no allow list for Codex or Kiro');
 
   const root = path.join(d, 'root-admin');
   adminFloor(h, root);
@@ -677,11 +677,6 @@ test('install.sh: narrow without an admin floor, wide with it, narrow again with
   assert.equal(allowOf(s).length, N_WIDE);
   assert.equal(permsOf(s).get('defaultMode'), 'acceptEdits');
   assert.doesNotMatch(r.stdout, /^RISK /m);
-  const rules = fs.readFileSync(h + '/.codex/rules/workstation-allow-list.rules', 'utf8');
-  assert.match(fs.readFileSync(h + '/.codex/workstation.config.toml', 'utf8'), /workspace-write/);
-  assert.doesNotMatch(rules, /"python3"/);
-  assert.equal(JSON.parse(fs.readFileSync(h + '/.kiro/agents/workstation.json', 'utf8')).toolsSettings.execute_bash.allowedCommands.length,
-    parsedRepo.narrow.cmd.length + ghApi.kiroAllowed.length, 'Kiro stays narrow');
   assert.equal(install(h, ['--check', '--hooks=user', '--managed-root=' + root]).code, 0, 'check clean on the wide tier');
   for (const a of ['Bash(git diff:*)', 'Bash(git add --:*)', 'Bash(git commit -m:*)', ...ghApi.claudeAllow]) assert.ok(allowOf(s).includes(a), a);
   for (const x of ghApi.claudeDeny) assert.ok(denyOf(s).includes(x), x);
@@ -700,7 +695,6 @@ test('install.sh: narrow without an admin floor, wide with it, narrow again with
   install(h, ['--managed-root=' + empty]);
   assert.equal(allowOf(s).length, N_NARROW);
   assert.ok(!permsOf(s).has('defaultMode'));
-  assert.match(fs.readFileSync(h + '/.codex/workstation.config.toml', 'utf8'), /read-only/);
 });
 
 test('install.sh: invalid entries stop the run before anything is written', { skip: E2E }, () => {
@@ -759,21 +753,23 @@ for (const tier of ['narrow', 'wide']) for (const [how, extra, cannot] of NODELE
       assert.ok(!allowOf(s).some((a) => a.startsWith('Bash(git ')), 'our allows left');
       assert.ok(!settingsOf(s).has('personal-multi-harness-workstation-configuration-owned-allow'));
     }
-    assert.ok(!fs.existsSync(h + '/.codex/rules/workstation-allow-list.rules'));
   });
 }
 
-// QA B4: one row per artefact the no-node guard reads, each left alone after install, so each arm of the
-// guard is the only thing that can refuse.
+// QA B4: one row per artefact the no-node guard reads, each left alone in a home the previous release installed
+// (it wrote the Codex and Kiro ones), so each arm of the guard is the only thing that can refuse.
 const OWN_KEY = 'personal-multi-harness-workstation-configuration-owned-allow';
 const ARTEFACTS = ['the ownership key', '.codex/rules/workstation-allow-list.rules', '.codex/workstation.config.toml', '.kiro/agents/workstation.json'];
 for (const keep of ARTEFACTS) {
-  test('install.sh: the no-node uninstall guard refuses with only ' + keep + ' left (QA B4)', { skip: E2E }, () => {
+  test('install.sh: the no-node uninstall guard refuses with only ' + keep + ' left (QA B4)', { skip: E2E }, (t) => {
     const d = freshDir('b4');
     const h = path.join(d, 'home');
     fs.mkdirSync(path.join(d, 'root'));
-    let r = install(h, ['--managed-root=' + path.join(d, 'root')]);
-    assert.equal(r.code, 0, r.out);
+    const old = previousRelease(path.join(d, 'previous'));
+    if (!old) return t.skip('this checkout does not hold the previous release');
+    fs.mkdirSync(h);
+    const was = spawnSync(process.execPath, [old, 'install-user', '--managed-root=' + path.join(d, 'root')], { encoding: 'utf8', env: env(h), timeout: 600000 });
+    assert.equal(was.status, 0, was.stdout + was.stderr);
     const s = h + '/.claude/settings.json';
     if (keep !== 'the ownership key') {
       const doc = settingsOf(s);
@@ -782,7 +778,7 @@ for (const keep of ARTEFACTS) {
     }
     for (const f of ARTEFACTS.slice(1)) if (f !== keep) fs.rmSync(path.join(h, f));
     const before = snapshot(h);
-    r = install(h, ['--uninstall'], { MHW_NODE: '/usr/bin/true' });
+    const r = install(h, ['--uninstall'], { MHW_NODE: '/usr/bin/true' });
     assert.equal(r.code, 2, r.out);
     assert.match(r.out, /^REFUSE  uninstall: the allow list this installer wrote cannot be removed without node/m);
     assert.deepEqual(snapshot(h), before);
@@ -871,7 +867,6 @@ test('install.sh: an uninstall over a settings.json jq reads and strict JSON doe
   assert.match(r.out, /^REFUSE  .*settings\.json: not readable by the allow-list step/m);
   assert.match(r.out, /^REFUSE  uninstall: the allow-list step failed \(exit 3\)/m);
   assert.equal(fs.readFileSync(s, 'utf8'), before, 'settings.json, its floor and its allow rules, untouched');
-  assert.ok(fs.existsSync(h + '/.codex/rules/workstation-allow-list.rules'));
 });
 
 test('install.sh: a failed allow uninstall stops the uninstall, so the floor stays beside the allow rules (lens A3)', { skip: E2E }, () => {
@@ -925,7 +920,7 @@ test('install.sh: an absolute MHW_NODE that is not executable is refused and no 
   assert.ok(!fs.existsSync(h + '/.kiro/agents/workstation.json'));
 });
 
-test('install.sh: the owner\'s rules and mode survive install and uninstall; an unmanaged profile is refused', { skip: E2E }, () => {
+test('install.sh: the owner\'s rules and mode survive install and uninstall; his own Codex profile is not read', { skip: E2E }, () => {
   const d = freshDir('own');
   const root = path.join(d, 'root');
   adminFloor(path.join(d, 'mgr-home'), root);
@@ -943,13 +938,10 @@ test('install.sh: the owner\'s rules and mode survive install and uninstall; an 
   assert.equal(permsOf(s).get('defaultMode'), 'plan');
   assert.ok(!denyOf(s).some((x) => x.startsWith('Edit(')));
   assert.deepEqual([...settingsOf(s).keys()], ['permissions']);
-  for (const f of ['/.codex/workstation.config.toml', '/.codex/rules/workstation-allow-list.rules', '/.kiro/agents/workstation.json']) {
-    assert.ok(!fs.existsSync(h + f), f);
-  }
   const c = path.join(d, 'home-clash');
   fs.mkdirSync(c + '/.codex', { recursive: true });
   fs.writeFileSync(c + '/.codex/workstation.config.toml', 'sandbox_mode = "read-only"\n');
-  assert.equal(install(c, ['--managed-root=' + root]).code, 3);
+  assert.equal(install(c, ['--managed-root=' + root]).code, 0);
   assert.equal(fs.readFileSync(c + '/.codex/workstation.config.toml', 'utf8'), 'sandbox_mode = "read-only"\n');
 });
 

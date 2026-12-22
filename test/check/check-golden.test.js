@@ -23,6 +23,7 @@ import { readGolden, goldenPath, UPDATE } from '../helpers/golden.js';
 import { throwawayHome, which } from '../helpers/home.js';
 import { copyRecordedTree, snapshotTree } from '../helpers/parity.js';
 import { goldenName, differences as diffsOf } from '../helpers/mcp-golden.js';
+import { stripStream } from '../helpers/s756.js';
 import { CASES, LOGIN, TOKEN } from './cases.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -171,7 +172,7 @@ function play(c, tree, o = {}) {
 }
 
 /** @param {string} name @param {Record<string, any>} base @param {Record<string, any>} head */
-const differences = (name, base, head) => diffsOf(expected, name, base, head);
+const differences = (name, base, head) => diffsOf(expected, name, base, head, stripStream);
 
 test('every case has a golden transcript, every golden a case, and every expected difference names a case and says why', () => {
   const names = new Set(CASES.map((c) => c.name));

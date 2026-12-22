@@ -41,7 +41,7 @@ export function uninstall(o, env, io, t = {}) {
   const record = recordPath(recordDir(env));
   const hasRecord = record !== null && fs.existsSync(record);
   heading('mhw will remove from this workstation:', env, io);
-  io.out('  - Your settings in Claude Code, Codex and Kiro that mhw wrote (your own entries stay)\n');
+  io.out('  - Your settings in Claude Code that mhw wrote, and anything it still has in Codex or Kiro (your own entries stay)\n');
   if (hasRecord) io.out('  - The session mode record (' + record + ')\n');
   if (admin) io.out('  - The system-wide protections (needs your administrator password, once)\n');
   if (!asking && !yes) {

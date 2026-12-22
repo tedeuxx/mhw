@@ -122,7 +122,7 @@ function installCopies(w, harnesses = ['.claude', '.agents', '.kiro']) {
   for (const h of harnesses) put(path.join(w.home, h, 'skills', 'scm', 'SKILL.md'), '---\nmanaged-by: x\n---\n' + skill);
 }
 /** @param {Where} w */
-const kiroCopy = (w) => path.join(w.home, '.kiro', 'skills', 'scm', 'SKILL.md');
+const claudeCopy = (w) => path.join(w.home, '.claude', 'skills', 'scm', 'SKILL.md');
 /** A step that writes the project brief and checks it. @param {string} text @param {Partial<Step>} [more] */
 const B = (text, more = {}) => C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => put(path.join(proj(w, 'p'), 'AGENTS.md'), brief(text)), ...more });
 /** @param {string} line */
@@ -448,21 +448,21 @@ export const CASES = [
     steps: [
       C(['--prerequisites', NONE, '<P:p>']),
       C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => {
-        const t = fs.readFileSync(kiroCopy(w), 'utf8');
-        put(kiroCopy(w) + '.s23', t);
-        put(kiroCopy(w), t.replace(/"version": \d+/, '"version": 0'));
+        const t = fs.readFileSync(claudeCopy(w), 'utf8');
+        put(claudeCopy(w) + '.s23', t);
+        put(claudeCopy(w), t.replace(/"version": \d+/, '"version": 0'));
       } }),
-      C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => put(kiroCopy(w), fs.readFileSync(kiroCopy(w) + '.s23', 'utf8').replace('```merge-authority-contract', '```json')) }),
-      C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => put(kiroCopy(w), Buffer.from([0xff, 0xfe, 0x00, 0x6e])) }),
-      C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => put(kiroCopy(w), fs.readFileSync(kiroCopy(w) + '.s23', 'utf8').replace('"declaration-versions": [1]', '"declaration-versions": []')) }),
-      C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => put(kiroCopy(w), fs.readFileSync(kiroCopy(w) + '.s23', 'utf8').replace('"contract": "merge-authority"', '"contract": "merge-authority",,')) }),
-      C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => put(kiroCopy(w), fs.readFileSync(kiroCopy(w) + '.s23', 'utf8').replace('"safe": "APPROVE-AND-MERGE"', '"safe": "APPROVE-SOMETHING"')) }),
-      C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => put(kiroCopy(w), fs.readFileSync(kiroCopy(w) + '.s23', 'utf8')) }),
+      C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => put(claudeCopy(w), fs.readFileSync(claudeCopy(w) + '.s23', 'utf8').replace('```merge-authority-contract', '```json')) }),
+      C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => put(claudeCopy(w), Buffer.from([0xff, 0xfe, 0x00, 0x6e])) }),
+      C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => put(claudeCopy(w), fs.readFileSync(claudeCopy(w) + '.s23', 'utf8').replace('"declaration-versions": [1]', '"declaration-versions": []')) }),
+      C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => put(claudeCopy(w), fs.readFileSync(claudeCopy(w) + '.s23', 'utf8').replace('"contract": "merge-authority"', '"contract": "merge-authority",,')) }),
+      C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => put(claudeCopy(w), fs.readFileSync(claudeCopy(w) + '.s23', 'utf8').replace('"safe": "APPROVE-AND-MERGE"', '"safe": "APPROVE-SOMETHING"')) }),
+      C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => put(claudeCopy(w), fs.readFileSync(claudeCopy(w) + '.s23', 'utf8')) }),
       C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => put(path.join(proj(w, 'p'), 'AGENTS.md'), brief(CORRECTED_SECTION.replace('merge-authority v1', 'merge-authority v2'))) }),
       C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => {
         for (const h of ['.claude', '.agents', '.kiro']) fs.rmSync(path.join(w.home, h, 'skills'), { recursive: true, force: true });
       } }),
-      C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => installCopies(w, ['.agents']) }),
+      C(['--prerequisites', NONE, '<P:p>'], { pre: (w) => installCopies(w, ['.claude']) }),
     ],
   },
   {

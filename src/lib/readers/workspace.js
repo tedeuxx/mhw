@@ -2,7 +2,6 @@
 // agent harness carriers in it, and what stops its root AGENTS.md from reaching every agent harness
 // whole (ADR-0037). An instruction check: it reports and changes nothing, and no hook runs it.
 // git is the first on PATH, run by absolute path. node: modules only.
-import fs from 'node:fs';
 import path from 'node:path';
 import { KEY_FILE, exists, isFile, resolvePath, parents, homeOf, baseName, splitlines } from './common.js';
 import { onPath } from '../onpath.js';
@@ -13,11 +12,9 @@ import { pyStrip } from '../py.js';
 /** @typedef {{ name: string, root: string | null, carriers: string[], brief?: string[] }} Workspace */
 
 // Measured on Claude Code 2.1.296 (2026-10-11): a root AGENTS.md is loaded natively only when none of
-// these exists, in the root or in any ancestor directory; any one of them replaces it entirely. Codex cuts
-// project docs at project_doc_max_bytes, 32768 bytes by default.
+// these exists, in the root or in any ancestor directory; any one of them replaces it entirely.
 export const SHADOWS = ['CLAUDE.md', '.claude/CLAUDE.md', 'CLAUDE.local.md'];
-export const CODEX_DOC_MAX_BYTES = 32768;
-const CARRIERS = [KEY_FILE, 'AGENTS.md', 'CLAUDE.md', '.claude', '.codex', '.kiro', '.agents'];
+const CARRIERS = [KEY_FILE, 'AGENTS.md', 'CLAUDE.md', '.claude'];
 
 /**
  * The main checkout's root when top is a LINKED git worktree (its git dir differs from the common dir),
@@ -42,7 +39,7 @@ export function mainCheckoutOf(top, env) {
 
 /**
  * What stops the workspace's root AGENTS.md from reaching every agent harness whole: a shadowing file in
- * the root or in an ancestor directory, and an AGENTS.md Codex truncates. The user-level
+ * the root or in an ancestor directory. The user-level
  * ~/.claude/CLAUDE.md is not a shadow (measured). A linked worktree skips its main checkout's root;
  * ancestors above that root are still named, as not measured.
  * @param {string} top
@@ -66,13 +63,6 @@ export function rootBriefFindings(top, env) {
       }
     }
   }
-  let size = 0;
-  try {
-    size = fs.statSync(path.join(top, 'AGENTS.md')).size;
-  } catch {
-    size = 0;
-  }
-  if (size > CODEX_DOC_MAX_BYTES) found.push('AGENTS.md is ' + size + ' bytes, over ' + CODEX_DOC_MAX_BYTES + ': Codex truncates it');
   return found;
 }
 

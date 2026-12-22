@@ -5,10 +5,14 @@
 // and the ADR-0024 breaking-glass switches; --apply and --remove delete what they left behind). The HITL
 // picker guard is removed too (ADR-0013, 2026-10-05 amendment, Issue #60): --apply and --remove delete its
 // script and limits, and --check reports them as STALE. The same admin documents carry the deny floor
-// (ADR-0016, 2026-10-05 amendment): the Claude Code drop-in's permissions.deny and the Codex requirements'
-// [rules] prefix_rules, both rendered from the rules `mhw install-user` renders, so the floor has one source.
+// (ADR-0016, 2026-10-05 amendment): the Claude Code drop-in's permissions.deny, rendered from the rules
+// `mhw install-user` renders, so the floor has one source.
 // The Claude Code drop-in also carries the connector acts (ADR-0073, proposed): permissions.ask and autoMode,
-// both copied from global/connector-acts.json. Codex and Kiro get neither, and no user-layer copy exists.
+// both copied from global/connector-acts.json. No user-layer copy exists.
+//
+// Codex and Kiro are no longer supported: nothing is staged for either, and --apply and --remove delete the two
+// admin files an earlier release installed for them (retiredAdmin below), so one confirmation and one sudo step
+// cover both. --check says when one is still there.
 //
 // `mhw install` runs this command (src/lib/lifecycle.js); `mhw install --admin` is the owner's entry. It
 // runs on node: src/cli.js starts this file as a child of the node running mhw, by absolute path, because it
@@ -25,13 +29,12 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { MARKER_ID, NAME, isManaged, unstamp } from '../lib/marker.js';
 import { runAbsolute } from '../lib/run.js';
-import { parse as jqParse, stringify as jqStringify, quote as jqQuote, equal as jqEqual, get as jqGet, JqNumber } from '../lib/jq-json.js';
+import { parse as jqParse, stringify as jqStringify, equal as jqEqual, get as jqGet, JqNumber } from '../lib/jq-json.js';
 import { parseToml } from '../lib/toml.js';
-import { dumps } from '../lib/py.js';
 import { nodeOwnership } from '../lib/readers/hooks.js';
 import { connectorActsSource } from '../lib/readers/admin.js';
-import { adminDoc, adminValidate, wantFromYaml } from '../render/kiro-permissions.js';
 import { nodeLookup, pasteWrap, toolWrap } from './install-user.js';
+import { ADMIN_LEFT } from '../lib/retired.js';
 import { DROPIN, HOOK_FILES, FILES, LEGACY, targets } from '../lib/admin-paths.js';
 
 export { HOOK_FILES, FILES, LEGACY, targets };
@@ -41,7 +44,7 @@ const MHW_JS = path.join(ROOT, 'bin', 'mhw.js');
 /** What the admin documents name as their source: kept as install-managed.sh wrote it, so an installed layer reads OK, not DRIFT. */
 const SOURCE = 'global/install-managed.sh';
 // HOOK_FILES, FILES, LEGACY, DROPIN and targets() live in src/lib/admin-paths.js since #550; re-exported here.
-const STAGE_EXTRA = ['../claude.json', '../requirements.toml', '../kiro.json'];
+const STAGE_EXTRA = ['../claude.json'];
 const PASTE_ENV = '/usr/bin/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE';
 const QUOTED = /["\\$`']/;
 // A word of the owner's sudo line, which he pastes into an interactive shell inside double quotes: there a
@@ -65,11 +68,11 @@ and for Claude Code the rules for connector acts (ADR-0073).
 Targets (macOS; Linux uses /etc/${NAME} and /etc/claude-code):
   /Library/Application Support/${NAME}/bin/   the hook's files
   /Library/Application Support/ClaudeCode/managed-settings.d/${DROPIN}
-  /etc/codex/requirements.toml             refused when it exists and is not ours
-  /Library/Application Support/Kiro/managed-settings.json   (Linux /etc/kiro/managed-settings.json) the deny
-                                           floor for Kiro IDE and the Kiro CLI V3 engine (ADR-0036); refused
-                                           when it exists and is not ours
-Kiro has no admin layer for hooks; Windows is not supported (ADR-0025).
+Codex and Kiro are no longer supported: --apply removes the two files an earlier release installed for them,
+/etc/codex/requirements.toml and /Library/Application Support/Kiro/managed-settings.json (Linux
+/etc/kiro/managed-settings.json), and keeps a 0600 copy of each under the admin directory's
+retired-harnesses/. A file there that mhw did not write, or that holds more than mhw wrote, is left.
+Windows is not supported (ADR-0025).
 Exit codes: 0 ok · 1 drift, stamp or missing (--check) · 2 usage or missing dependency · 3 something
 unmanaged in the way, or a stage that fails validation or its hash.
 `;
@@ -193,25 +196,15 @@ function validateClaude(file) {
   const deny = d.permissions.deny;
   if (!isTextList(deny)) throw new Error('deny');
   validateConnectorActs(d.permissions.ask, d.autoMode);
-  return deny;
 }
 
 /**
- * validate(): both admin documents must parse, or the harness may refuse to start; the Codex rules are one
- * per Claude Code PREFIX rule (a glob entry is Claude Code only, ADR-0035); and the Kiro document is one Kiro
- * accepts. A file Kiro rejects is NOT "no rule": Kiro IDE and the Kiro CLI V3 engine then deny EVERY tool
- * call (read from both bundles, PR #153 lens), and so can a statement of 64 or more conditions.
+ * validate(): the admin document must parse and be ours, or Claude Code may refuse to start.
  * @param {string} dir
  */
 export function validate(dir) {
   try {
-    const deny = validateClaude(path.join(dir, 'claude.json'));
-    const t = parseToml(fs.readFileSync(path.join(dir, 'requirements.toml'), 'utf8'));
-    const rules = t.rules?.prefix_rules;
-    if (!Array.isArray(rules) || !rules.length) return false;
-    if (!rules.every((r) => r && r.decision === 'forbidden' && Array.isArray(r.pattern) && r.pattern.length)) return false;
-    if (rules.length !== deny.filter((/** @type {string} */ r) => r.startsWith('Bash(') && r.endsWith(':*)')).length) return false;
-    adminValidate(path.join(dir, 'kiro.json'));
+    validateClaude(path.join(dir, 'claude.json'));
     return true;
   } catch {
     return false;
@@ -287,25 +280,78 @@ function floorOf(settingsFile) {
   return deny.filter((r) => !drop.some((o) => jqEqual(o, r)));
 }
 
-/** A Codex prefix rule for one `Bash(words:*)` floor entry. @param {string} rule */
-function prefixRule(rule) {
-  const words = [...rule].slice(5, -3).join('').split(' ');
-  return '  { pattern = [' + words.map((w) => '{ token = ' + jqQuote(w) + ' }').join(', ')
-    + '], decision = "forbidden", justification = "workstation deny floor (ADR-0016)" },';
+/** Whether a Codex requirements document holds only what mhw writes: hooks run from t.base and floor rules. @param {any} d @param {string} base */
+function codexOnlyOurs(d, base) {
+  const known = (/** @type {any} */ o, /** @type {string[]} */ keys) => o && typeof o === 'object' && Object.keys(o).every((k) => keys.includes(k));
+  if (!known(d, ['hooks', 'rules']) || !known(d.rules || {}, ['prefix_rules'])) return false;
+  for (const [event, groups] of Object.entries(d.hooks || {})) {
+    if (event === 'managed_dir') continue;
+    if (!Array.isArray(groups)) return false;
+    for (const g of groups) {
+      if (!Array.isArray(g.hooks) || !g.hooks.every((/** @type {any} */ h) => typeof h.command === 'string' && h.command.includes(base + '/'))) return false;
+    }
+  }
+  return (d.rules?.prefix_rules || []).every((/** @type {any} */ r) => typeof r.justification === 'string' && r.justification.startsWith('workstation deny floor'));
+}
+
+/** Whether a Kiro managed-settings document holds only mhw's stamp and plain deny rules. @param {any} d */
+function kiroOnlyOurs(d) {
+  return Object.keys(d).every((k) => k === NAME || k === 'rules') && Array.isArray(d.rules)
+    && d.rules.every((/** @type {any} */ r) => r && r.effect === 'deny' && Object.keys(r).every((k) => ['capability', 'effect', 'match'].includes(k)));
 }
 
 /**
- * render(): the hook files, the three admin documents and their validation, into an empty stage.
+ * The admin files an earlier release installed for Codex and Kiro, no longer supported: `ours` go, `left` stay
+ * with their reason, and `foreign` were never mhw's.
+ * @param {Ctx} ctx @returns {{ ours: string[], left: Array<{ file: string, why: string }>, foreign: Array<{ file: string, why: string }> }}
+ */
+export function retiredAdmin(ctx) {
+  const { t } = ctx;
+  /** @type {string[]} */
+  const ours = [];
+  /** @type {Array<{ file: string, why: string }>} */
+  const left = [];
+  /** @type {Array<{ file: string, why: string }>} */
+  const foreign = [];
+  /** @param {string} file @param {boolean} theirs @param {(text: string) => boolean} only */
+  const judge = (file, theirs, only) => {
+    if (!lexists(file)) return;
+    if (theirs) {
+      foreign.push({ file, why: 'not written by mhw' });
+      return;
+    }
+    if (!fs.lstatSync(file).isFile()) {
+      left.push({ file, why: 'not a plain file' });
+      return;
+    }
+    let mine = false;
+    try {
+      mine = only(fs.readFileSync(file, 'utf8'));
+    } catch {
+      left.push({ file, why: 'mhw cannot parse it' });
+      return;
+    }
+    if (mine) ours.push(file);
+    else left.push({ file, why: 'it holds more than mhw wrote' });
+  };
+  judge(t.codex, codexForeign(t.codex), (text) => codexOnlyOurs(parseToml(text), t.base));
+  judge(t.kiro, kiroForeign(t.kiro), (text) => kiroOnlyOurs(JSON.parse(text)));
+  return { ours, left, foreign };
+}
+
+/** @param {Ctx} ctx @param {Array<{ file: string, why: string }>} left */
+function sayLeft(ctx, left) {
+  for (const l of left) say(ctx, 'LEFT    ' + l.file + ': ' + l.why + '; Codex and Kiro are no longer supported, so remove it yourself if you do not need it');
+}
+
+/**
+ * render(): the hook files, the admin document and its validation, into an empty stage.
  * @param {Ctx} ctx @param {string} st
  */
 export function render(ctx, st) {
   const { t } = ctx;
   fs.mkdirSync(path.join(st, 'home'), { recursive: true });
   fs.mkdirSync(path.join(st, 'bin'), { recursive: true });
-  // The stage renders every harness's form, whatever this machine carries: install-user skips a harness it
-  // finds absent (Issue #580), and the Codex and Kiro admin documents are built from what it renders here, so
-  // the stage home holds both harnesses' directories and the admin layer stays complete.
-  for (const d of ['.codex', '.kiro']) fs.mkdirSync(path.join(st, 'home', d), { recursive: true });
   // The user-layer installer renders every hook file (overlay included) into a throwaway home; reuse, never
   // duplicate. It runs on the node found, by absolute path.
   /** @type {Env} */
@@ -364,8 +410,8 @@ export function render(ctx, st) {
   // --defer-to-paste-filter flag with it.
   const patcmd = (/** @type {string} */ h, /** @type {string} */ mode) => PASTE_ENV + ' "' + hookNode + '" "' + t.bin + '/hook/src/hooks/pattern-check.js" '
     + mode + ' --harness ' + h + ' --config "' + t.bin + '/clipboard.conf"';
-  const patPrompt = { claude: pasteWrap('claude', patcmd('claude', 'prompt')), codex: pasteWrap('codex', patcmd('codex', 'prompt')) };
-  const patTool = { claude: toolWrap(patcmd('claude', 'pre-tool')), codex: toolWrap(patcmd('codex', 'pre-tool')) };
+  const patPrompt = pasteWrap('claude', patcmd('claude', 'prompt'));
+  const patTool = toolWrap(patcmd('claude', 'pre-tool'));
   // The deny floor exactly as install-user rendered it (global entries, then the overlay's), so the admin copy
   // cannot drift from the user copy: the throwaway home started empty, so its deny list is the floor plus the
   // allow list's own Edit protections (ADR-0031), which are user-level and named by their owner key.
@@ -391,44 +437,15 @@ export function render(ctx, st) {
   const doc = new Map(/** @type {Array<[string, any]>} */ ([
     [NAME, MARKER_ID + '; source: ' + SOURCE + '; ' + stamp + '; do not edit, re-run the installer'],
     ['hooks', new Map(/** @type {Array<[string, any]>} */ ([
-      ['UserPromptSubmit', [new Map([['hooks', [entry(patPrompt.claude)]]])]],
-      ['PreToolUse', [new Map(/** @type {Array<[string, any]>} */ ([['matcher', 'Bash'], ['hooks', [entry(patTool.claude)]]]))]],
+      ['UserPromptSubmit', [new Map([['hooks', [entry(patPrompt)]]])]],
+      ['PreToolUse', [new Map(/** @type {Array<[string, any]>} */ ([['matcher', 'Bash'], ['hooks', [entry(patTool)]]]))]],
     ]))],
     ['permissions', new Map(/** @type {Array<[string, any]>} */ ([['deny', floor], ['ask', acts.ask]]))],
     ['autoMode', new Map(Object.entries(acts.autoMode))],
   ]));
   fs.writeFileSync(path.join(st, 'claude.json'), jqStringify(/** @type {any} */ (doc)) + '\n');
-  const lines = [
-    '# ' + MARKER_ID + '; source: ' + SOURCE + '; ' + stamp + '; do not edit, re-run the installer',
-    '# ADR-0025. No allow_managed_hooks_only and no [features] pin: user and plugin hooks keep running.',
-    '[hooks]', 'managed_dir = ' + jqQuote(t.bin),
-    // Since ADR-0028 removed the restart guard, and #600 `mhw hook prompt`: the fixed-pattern check (#588),
-    // before the prompt, and before every tool call (no matcher: the script passes any call that is not a
-    // git push or gh pr create).
-    '', '[[hooks.UserPromptSubmit]]', '', '[[hooks.UserPromptSubmit.hooks]]', 'type = "command"', 'command = ' + jqQuote(patPrompt.codex), 'timeout = 30',
-    '', '[[hooks.PreToolUse]]', '', '[[hooks.PreToolUse.hooks]]', 'type = "command"', 'command = ' + jqQuote(patTool.codex), 'timeout = 30',
-    // The deny floor's command entries as admin prefix rules (ADR-0016, 2026-10-05 amendment). They merge
-    // with every .rules file and the most restrictive decision wins, so "codex exec --ignore-rules" cannot
-    // skip them. A file or glob entry has no Codex form (ADR-0016).
-    '', '# The workstation deny floor (ADR-0016). One rule per line; a prefix matches the command words',
-    '# from the program name on, so another spelling, a wrapper or a script is not matched.',
-    '[rules]', 'prefix_rules = [',
-    ...floor.filter((r) => typeof r === 'string' && r.startsWith('Bash(') && r.endsWith(':*)')).map((r) => prefixRule(/** @type {string} */ (r))),
-    ']',
-  ];
-  fs.writeFileSync(path.join(st, 'requirements.toml'), lines.join('\n') + '\n');
-  // The deny floor for Kiro (ADR-0036, 2026-10-11 amendment), from the permissions.yaml install-user rendered
-  // into the same throwaway home, so the Kiro admin copy has the same single source as the user copy.
-  try {
-    const kiro = adminDoc(wantFromYaml(path.join(st, 'home', '.kiro', 'settings', 'permissions.yaml')), stamp);
-    fs.writeFileSync(path.join(st, 'kiro.json'), dumps(kiro, { indent: 2, sortKeys: false, ensureAscii: true }) + '\n');
-  } catch (e) {
-    fs.writeFileSync(path.join(st, 'kiro.log'), 'REFUSE  Kiro admin document: ' + (e instanceof Error ? e.message : String(e)) + '\n');
-    warn(ctx, 'REFUSE  the Kiro admin document could not be rendered (see ' + st + '/kiro.log)');
-    throw new Exit(2);
-  }
   if (!validate(st)) {
-    warn(ctx, 'REFUSE  the rendered admin documents do not validate');
+    warn(ctx, 'REFUSE  the rendered admin document does not validate');
     throw new Exit(3);
   }
 }
@@ -464,14 +481,6 @@ function renderMode(ctx) {
   if (sudoUnsafe(ctx, [...sudoWords(ctx), ['stage path', prefix]])) return 2;
   const st = mktemp(ctx.env, 'pmhwc-managed');
   render(ctx, st);
-  if (codexForeign(ctx.t.codex)) {
-    warn(ctx, 'REFUSE  ' + ctx.t.codex + ' exists and is NOT managed by this project; nothing to apply');
-    return 3;
-  }
-  if (kiroForeign(ctx.t.kiro)) {
-    warn(ctx, 'REFUSE  ' + ctx.t.kiro + ' exists and is NOT managed by this project (an organisation\'s Kiro policy?); nothing to apply');
-    return 3;
-  }
   say(ctx, 'STAGED  ' + st + ' (validated; nothing installed)');
   say(ctx, ctx.nodeLine);
   say(ctx, 'RUN     ' + sudoProgram(ctx) + ' --apply="' + st + '" --sha256=' + stageHash(st) + rootArg(ctx));
@@ -527,30 +536,15 @@ function checkMode(ctx) {
       status = 1;
     }
     compare(path.join(st, 'claude.json'), t.claude);
-    compare(path.join(st, 'requirements.toml'), t.codex);
-    if (kiroForeign(t.kiro)) {
-      say(ctx, 'REFUSE  ' + t.kiro + ': NOT managed by this project; --apply refuses it');
+    const retired = retiredAdmin(ctx);
+    if (retired.ours.length) {
+      say(ctx, 'STALE   ' + ADMIN_LEFT + 'no longer supported, ' + (ctx.env.MHW_CMD || './mhw') + ' install removes ' + retired.ours.join(' and '));
       status = 1;
-    } else {
-      compare(path.join(st, 'kiro.json'), t.kiro);
-      if (isFile(t.kiro) && !kiroValid(t.kiro)) {
-        say(ctx, 'REFUSE  ' + t.kiro + ': Kiro would reject it, and then Kiro IDE and the Kiro CLI V3 engine deny EVERY tool call; --apply rewrites it, --remove deletes it (Kiro CLI 2.x is unaffected)');
-        status = 1;
-      }
     }
+    sayLeft(ctx, retired.left);
     return status;
   } finally {
     fs.rmSync(st, { recursive: true, force: true });
-  }
-}
-
-/** @param {string} p */
-function kiroValid(p) {
-  try {
-    adminValidate(p);
-    return true;
-  } catch {
-    return false;
   }
 }
 
@@ -618,7 +612,7 @@ function applyMode(ctx, stage, sha) {
       fs.mkdirSync(path.dirname(path.join(work, 'bin', f)), { recursive: true });
       cp(ctx, path.join(stage, 'bin', f), path.join(work, 'bin', f));
     }
-    for (const f of ['claude.json', 'requirements.toml', 'kiro.json']) cp(ctx, path.join(stage, f), path.join(work, f));
+    cp(ctx, path.join(stage, 'claude.json'), path.join(work, 'claude.json'));
     if (stageHash(work) !== sha) {
       warn(ctx, 'REFUSE  the stage does not match its hash; nothing installed');
       return 3;
@@ -627,22 +621,14 @@ function applyMode(ctx, stage, sha) {
       warn(ctx, 'REFUSE  the stage does not validate; nothing installed');
       return 3;
     }
-    if (codexForeign(t.codex)) {
-      warn(ctx, 'REFUSE  ' + t.codex + ' exists and is NOT managed by this project');
-      return 3;
-    }
-    if (kiroForeign(t.kiro)) {
-      warn(ctx, 'REFUSE  ' + t.kiro + ' exists and is NOT managed by this project');
-      return 3;
-    }
     const old = process.umask(0o022); // NOSONAR javascript:S2612 - the admin layer is root-owned and must be readable by every harness the owner runs; only root writes it (ADR-0025)
     try {
       install(ctx, work);
     } finally {
       process.umask(old);
     }
-    say(ctx, 'INSTALLED ' + t.bin + ', ' + t.claude + ', ' + t.codex + ', ' + t.kiro);
-    say(ctx, 'THEN    as yourself: mhw install (./mhw install in a checkout); then open fresh Claude Code, Codex and Kiro sessions');
+    say(ctx, 'INSTALLED ' + t.bin + ', ' + t.claude);
+    say(ctx, 'THEN    as yourself: mhw install (./mhw install in a checkout); then open fresh Claude Code sessions');
     return 0;
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
@@ -655,7 +641,7 @@ function install(ctx, work) {
   const own = (/** @type {string} */ p) => {
     if (!ctx.root) fs.chownSync(p, 0, 0);
   };
-  for (const d of [t.bin, t.claudeDir, path.dirname(t.codex), path.dirname(t.kiro)]) fs.mkdirSync(d, { recursive: true });
+  for (const d of [t.bin, t.claudeDir]) fs.mkdirSync(d, { recursive: true });
   fs.chmodSync(t.base, 0o755); // NOSONAR javascript:S2612 - the admin layer is root-owned and must be readable by every harness the owner runs; only root writes it (ADR-0025)
   fs.chmodSync(t.bin, 0o755); // NOSONAR javascript:S2612 - the admin layer is root-owned and must be readable by every harness the owner runs; only root writes it (ADR-0025)
   /** put(): atomic replace, root-owned on a real run. @param {string} from @param {string} to @param {number} mode */
@@ -676,14 +662,42 @@ function install(ctx, work) {
     put(path.join(work, 'bin', f), t.bin + '/' + f, 0o644);
   }
   put(path.join(work, 'claude.json'), t.claude, 0o644);
-  put(path.join(work, 'requirements.toml'), t.codex, 0o644);
-  put(path.join(work, 'kiro.json'), t.kiro, 0o644);
+  retireAdmin(ctx, own);
   // What an earlier release installed for the restart guard, the breaking-glass switches (ADR-0028) and the
   // HITL picker guard (ADR-0013, 2026-10-05 amendment).
   for (const f of LEGACY) rmF(ctx, t.bin + '/' + f);
   rmdirQuiet(t.bin + '/hook/src/commands'); // emptied by the two LEGACY files of #600
   rmJson(ctx, t.switches);
   rmdirQuiet(t.switches);
+}
+
+/**
+ * Remove the admin files an earlier release installed for Codex and Kiro, each copied first, 0600, into a new
+ * directory under the admin directory. Only root writes there, so the copy is as protected as the file was.
+ * @param {Ctx} ctx @param {(p: string) => void} own
+ */
+function retireAdmin(ctx, own) {
+  const { ours, left, foreign } = retiredAdmin(ctx);
+  // A file of someone else is worth naming only beside one of mhw's that goes.
+  sayLeft(ctx, ours.length ? [...left, ...foreign] : left);
+  if (!ours.length) return;
+  const base = ctx.t.base + '/retired-harnesses';
+  fs.mkdirSync(base, { recursive: true, mode: 0o700 });
+  own(base);
+  let n = 1;
+  while (lexists(base + '/' + n)) n++;
+  const dir = base + '/' + n;
+  fs.mkdirSync(dir, { mode: 0o700 });
+  own(dir);
+  for (const f of ours) {
+    const bak = dir + '/' + path.basename(f);
+    fs.writeFileSync(bak, fs.readFileSync(f), { mode: 0o600, flag: 'wx' });
+    own(bak);
+    rmF(ctx, f);
+    rmdirQuiet(path.dirname(f));
+    say(ctx, 'REMOVED ' + f);
+  }
+  say(ctx, 'RETIRED ' + ours.length + ' system-wide file(s) mhw had installed for Codex and Kiro, no longer supported; copies kept in ' + dir);
 }
 
 /** @param {Ctx} ctx */
@@ -701,6 +715,7 @@ function removeMode(ctx) {
   if (kiroForeign(t.kiro)) say(ctx, 'NOTE    ' + t.kiro + ' is NOT managed by this project; left alone');
   else if (exists(t.kiro)) rmF(ctx, t.kiro);
   for (const d of [t.switches, t.bin, t.base]) rmdirQuiet(d);
+  if (lexists(t.base + '/retired-harnesses')) say(ctx, 'NOTE    ' + t.base + '/retired-harnesses kept: copies of the Codex and Kiro files an install removed');
   say(ctx, 'REMOVED the admin-layer hooks; run mhw install-user as yourself to restore the user-level ones');
   return 0;
 }
@@ -747,7 +762,7 @@ export function main(argv, env, io = STDIO, opts = {}) {
       return 2;
     }
     if (!found.node) {
-      io.err('REFUSE  node (26 or later) is required for the Kiro admin document\n');
+      io.err('REFUSE  node (26 or later) is required to render the admin layer\n');
       return 2;
     }
     ctx.node = found.node;

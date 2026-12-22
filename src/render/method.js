@@ -7,7 +7,7 @@
 //   node src/render/method.js --mode=install|check|dry-run|uninstall [--stamp="release: R; commit: C"]
 //                             [--source=DIR] [--home=DIR] [--opt-in] [--project=DIR]
 //
-// --skip=codex,kiro names agent harnesses mhw install found absent (Issue #580, src/lib/environment.js): their
+// --skip=codex,kiro names the agent harnesses mhw no longer supports: their user
 // carriers are neither written nor checked (Codex: CODEX_HOME and ~/.agents; Kiro: ~/.kiro). Uninstall
 // ignores it and removes every file of ours.
 //
@@ -781,6 +781,13 @@ function skippedRoots(ctx) {
   return [...(skip.includes('codex') ? [h.codex, h.agents] : []), ...(skip.includes('kiro') ? [h.kiro] : [])];
 }
 
+/** The same directories inside a project: nothing is rendered there, and what an earlier install did goes. @param {Ctx} ctx @param {string} project */
+function unsupported(ctx, project) {
+  const c = projectCarriers(project, ctx.platform);
+  const skip = ctx.skip || [];
+  return [...(skip.includes('codex') ? [c.codex, c.agents] : []), ...(skip.includes('kiro') ? [c.kiro] : [])];
+}
+
 /** Whether p is under a skipped harness's carrier. @param {Ctx} ctx @param {string} p */
 function skippedFile(ctx, p) {
   return skippedRoots(ctx).some((r) => isUnder(r, p, ctx.platform));
@@ -875,6 +882,7 @@ export function candidateFiles(ctx) {
 
 export const PROJECT_PREFIX = '.mhw/method/';
 const PROJECT_TAG = 'source: ' + PROJECT_PREFIX;
+const RETIRED_WHY = ' (Codex and Kiro are no longer supported)';
 
 /** @param {string} project @param {string} platform */
 export function projectCarriers(project, platform) {
@@ -1216,7 +1224,8 @@ export function run(argv, opts = {}) {
       const psrc = load(join(platform, project, ...PROJECT_PREFIX.slice(0, -1).split('/')), PROJECT_PREFIX.slice(0, -1), platform,
         { prefix: PROJECT_PREFIX, external: src.skills, project: true });
       Object.assign(projectCounts, { agents: psrc.agents.size, skills: psrc.skills.size });
-      projectWanted = projectTargets(psrc, src.skills, stamp, project, platform);
+      projectWanted = projectTargets(psrc, src.skills, stamp, project, platform)
+        .filter(([f]) => !unsupported(ctx, project).some((r) => isUnder(r, f, platform)));
       projectAgents = new Set(psrc.agents.keys());
     }
     wanted = targets(src, loadDocuments(source, platform), stamp, ctx);
@@ -1244,21 +1253,22 @@ export function run(argv, opts = {}) {
     for (const t of projectWanted) processTarget(pst, mode, t, stamp, say, warn, platform);
     const pkeep = new Set(projectWanted.map((t) => key(t[0], platform)));
     const stops = Object.values(projectCarriers(project, platform));
+    const why = (/** @type {string} */ f) => (unsupported(ctx, project).some((r) => isUnder(r, f, platform)) ? RETIRED_WHY : ' (no longer in ' + PROJECT_PREFIX + ')');
     for (const file of projectCandidates(project, platform)) {
       if (pkeep.has(key(file, platform))) continue;
       if (mode === 'check') {
-        say('STALE   ' + file + ': rendered by an earlier project source; install removes it');
+        say('STALE   ' + file + (why(file) === RETIRED_WHY ? ': Codex and Kiro are no longer supported; install removes it' : ': rendered by an earlier project source; install removes it'));
         pst.status = Math.max(pst.status, 1);
       } else if (mode === 'dry-run') {
-        say('WOULD REMOVE ' + file + ' (no longer in ' + PROJECT_PREFIX + ')');
+        say('WOULD REMOVE ' + file + why(file));
       } else {
         remove(file, ctx, stops);
-        say('REMOVED ' + file + ' (no longer in ' + PROJECT_PREFIX + ')');
+        say('REMOVED ' + file + why(file));
       }
     }
     holdRemovals = pst.status >= 3;
     st.status = Math.max(st.status, pst.status);
-    if (projectCounts.agents) {
+    if (projectCounts.agents && !(ctx.skip || []).includes('codex')) {
       const t = codexTrust(project, ctx);
       if (t.trusted) {
         for (let i = holds.length - 1; i >= 0; i--) if (holds[i].project === project) holds.splice(i, 1);
@@ -1335,13 +1345,13 @@ export function run(argv, opts = {}) {
     if (JSON.stringify(live) !== JSON.stringify(movesBefore)) writeMoves(ctx, live, say);
   }
   say('METHOD  installed: ' + counts.agents + ' agents, ' + counts.skills + ' skills, ' + counts.commands + ' commands from method/ into '
-    + 'Claude Code (agents, skills, commands), '
-    + 'Codex (custom agents without a tool list, skills; commands as skills with implicit invocation off) '
-    + 'and Kiro (agents, skills; commands as skills); the documents its rites name in ' + homes(ctx).scripts
+    + 'Claude Code (agents, skills, commands)'
+    + ((ctx.skip || []).length ? '' : ', Codex (custom agents without a tool list, skills; commands as skills with implicit invocation off) '
+      + 'and Kiro (agents, skills; commands as skills)') + '; the documents its rites name in ' + homes(ctx).scripts
     + ' (no scripts: the rites run mhw commands)');
   if (project !== null) {
     say('PROJECT installed: ' + projectCounts.agents + ' agents, ' + projectCounts.skills + ' skills from ' + PROJECT_PREFIX + ' into '
-      + project + ' (.claude, .codex and .agents, .kiro); commands stay user level');
+      + project + ((ctx.skip || []).length ? ' (.claude)' : ' (.claude, .codex and .agents, .kiro)') + '; commands stay user level');
   }
   return st.status;
 }

@@ -34,8 +34,9 @@ export function allow(expected, name, stream, text, side) {
 /**
  * Every difference between two transcripts of one case, after the expected ones are applied.
  * @param {Expected[]} expected @param {string} name @param {Record<string, any>} base @param {Record<string, any>} head
+ * @param {(text: string, stream: string) => string} [after] a last normalisation of both sides (stripStream, #756)
  */
-export function differences(expected, name, base, head) {
+export function differences(expected, name, base, head, after = (t) => t) {
   /** @type {string[]} */
   const diffs = [];
   /** @param {unknown} v */
@@ -48,12 +49,12 @@ export function differences(expected, name, base, head) {
   };
   for (const k of [...new Set([...Object.keys(base), ...Object.keys(head)])].sort(byName)) {
     if (k !== 'files') {
-      compare(k, allow(expected, name, k, text(base[k]), 'base'), allow(expected, name, k, text(head[k]), 'head'));
+      compare(k, after(allow(expected, name, k, text(base[k]), 'base'), k), after(allow(expected, name, k, text(head[k]), 'head'), k));
       continue;
     }
     for (const f of [...new Set([...Object.keys(base.files || {}), ...Object.keys(head.files || {})])].sort(byName)) {
       const stream = 'file ' + f;
-      compare(stream, allow(expected, name, stream, text(base.files?.[f] ?? '<absent>'), 'base'), allow(expected, name, stream, text(head.files?.[f] ?? '<absent>'), 'head'));
+      compare(stream, after(allow(expected, name, stream, text(base.files?.[f] ?? '<absent>'), 'base'), stream), after(allow(expected, name, stream, text(head.files?.[f] ?? '<absent>'), 'head'), stream));
     }
   }
   return diffs;

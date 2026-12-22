@@ -8,6 +8,7 @@
     { "path": "test/install/connector-acts.test.js", "reason": "imports test/install/admin-cases.js, whose admin-layer paths branch on Darwin" },
     { "path": "test/install/environment.test.js", "reason": "its admin directory is /Library/Application Support on darwin and /etc elsewhere" },
     { "path": "test/install/install-user.test.js", "reason": "the managed-settings drop-in and the Chrome Local State path it asserts branch on darwin" },
+    { "path": "test/install/retired-harnesses.test.js", "reason": "its admin directories are under /Library/Application Support on darwin and /etc elsewhere" },
     { "path": "test/lifecycle/lifecycle-golden.test.js", "reason": "its golden arm compares against transcripts recorded on macOS and runs only there" },
     { "path": "test/lifecycle/lifecycle.test.js", "reason": "the managed-settings drop-in directory it asserts branches on darwin" },
     { "path": "test/mcp/active.test.js", "reason": "the Claude desktop surface exists only on darwin, and its arms branch on it" },
