@@ -1,25 +1,6 @@
 {
   "comment": "differences: each pattern is replaced with <DECLARED> on both sides of the named case's stream before the transcripts are compared; nothing else may differ. residuals: behaviours no golden case exercises, named so they are not discovered later (#470, convention 3).",
-  "differences": [
-    {
-      "case": "edit-that-would-not-parse-is-refused",
-      "stream": "stdout",
-      "pattern": "unparseable \\(.*\\); nothing written",
-      "why": "The parse guard's reason comes from the TOML parser that ran it: the original used CPython's tomllib (Cannot overwrite a value (at line 7, column 20)); the port uses the vendored smol-toml 1.9.1 (Invalid TOML document: trying to redefine an already defined table or value). The refusal itself, the exit code 3, the untouched file, the absent backup and the record are unchanged and still compared."
-    },
-    {
-      "case": "codex-python-line-breaks-and-whitespace",
-      "stream": "stdout",
-      "pattern": "unparseable \\(.*\\); nothing written",
-      "why": "Same as edit-that-would-not-parse-is-refused: only the parser's reason in the parentheses differs (tomllib Expected '=' after a key in a key/value pair; smol-toml Invalid TOML document: illegal character in key). Both refuse the same edit, which is the str.splitlines() split of a form feed and a line separator the port reproduces."
-    },
-    {
-      "case": "codex-bom-first-line",
-      "stream": "stdout",
-      "pattern": "unparseable \\(.*\\); nothing written",
-      "why": "Same as edit-that-would-not-parse-is-refused: only the parser's reason differs (tomllib Invalid statement (at line 3, column 1); smol-toml Invalid TOML document: illegal character in key). Both keep the byte-order mark the utf-8 codec keeps, and both refuse."
-    }
-  ],
+  "differences": [],
   "residuals": [
     {
       "what": "The parse guard is smol-toml 1.9.1 plus a TOML 1.0 check, not tomllib.",
@@ -27,7 +8,7 @@
     },
     {
       "what": "The reason inside a parse-guard refusal is the port's own text.",
-      "why": "A refusal names smol-toml's first message line or \"Invalid TOML 1.0 document: <form>\", never tomllib's message. The refusal, its exit code 3 and the untouched file are what the goldens compare; three golden cases mask the reason (differences above)."
+      "why": "A refusal names smol-toml's first message line or \"Invalid TOML 1.0 document: <form>\", never tomllib's message. The refusal, its exit code 3 and the untouched file stay as they were."
     },
     {
       "what": "Integer-like JSON keys are written first.",

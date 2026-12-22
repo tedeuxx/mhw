@@ -34,14 +34,6 @@
     ".claude.json": {
       "mode": "600",
       "text": "{\"numStartups\":3,\"mcpServers\":{\"set-a\":{\"type\":\"stdio\",\"command\":\"/bin/echo\"},\"out-u\":{\"type\":\"stdio\",\"command\":\"/bin/echo\"},\"chrome-devtools\":{\"command\":\"/bin/sh\"},\"claude-in-chrome\":{\"command\":\"/bin/echo\"}}}"
-    },
-    ".codex/config.toml": {
-      "mode": "600",
-      "text": "approval_policy = \"on-request\"\n\n[mcp_servers.set-a]\ncommand = \"/bin/echo\"\n\n[mcp_servers.out-b]\ncommand = \"/bin/echo\"\n\n[mcp_servers.out-b.env]\nSYNTH = \"synthetic-s13-canary-4b1d7e\"\n\n[mcp_servers.out-c]\nenabled = true # kept as written\ncommand = \"/bin/echo\"\n\n[mcp_servers.own-off]\nenabled = false\ncommand = \"/bin/echo\"\n\n[mcp_servers.node_repl]\ncommand = \"/bin/echo\"\n"
-    },
-    ".kiro/settings/mcp.json": {
-      "mode": "600",
-      "text": "{\"mcpServers\":{\"set-a\":{\"command\":\"/bin/echo\"},\"out-k\":{\"command\":\"/bin/echo\",\"env\":{\"SYNTH\":\"synthetic-s13-canary-4b1d7e\"}},\"out-k2\":{\"command\":\"/bin/echo\",\"disabled\":false},\"own-off\":{\"command\":\"/bin/echo\",\"disabled\":true}}}"
     }
   }
 }

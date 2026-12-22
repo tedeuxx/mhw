@@ -12,7 +12,7 @@
       "stdout": "",
       "stderr": "REFUSE: profile.conversation: required\n",
       "tree": [
-        "profile.json file 644 df8f0da4a540c5ae7adf9f7c8f68665f42a172860b3af12f2cd32bdcd7eb3c54"
+        "profile.json file 644 9c58533ecc9ac833aaaf5ca7ed38cc6c120b3e67118b20263e4198455161ba12"
       ]
     },
     {
@@ -26,7 +26,7 @@
       "stdout": "",
       "stderr": "REFUSE: profile.version: wrong type\n",
       "tree": [
-        "profile.json file 644 105fadd88ae59207a53f2fcecbe47f3789e63681f69549f2d4f12acad2180c59"
+        "profile.json file 644 f830fd92e076bc546af26cce386c6161993f2e91b6cf06ccc94b08670b991bf4"
       ]
     },
     {
@@ -40,7 +40,7 @@
       "stdout": "",
       "stderr": "REFUSE: profile.version: unsupported version\n",
       "tree": [
-        "profile.json file 644 69f1593d9e04a484f697287780cf1efbfb08444707b2343dc19568c7cda7a0f3"
+        "profile.json file 644 c283f740174e8e89a601ce8cfd04bfc0f62ecc79867adf0df5c6f50e8f54921a"
       ]
     },
     {
@@ -54,7 +54,7 @@
       "stdout": "",
       "stderr": "REFUSE: profile.interaction.max_question_chars: wrong type\n",
       "tree": [
-        "profile.json file 644 7186b640fc4769b62299f4b02de82d6a04e424c3c1a8af90da4fc43eaeb15fb0"
+        "profile.json file 644 2ac636b7ca0169fe53cbad7b1bd3e6605e57b5babe1b8e52e5f07fb328679d44"
       ]
     },
     {
@@ -68,7 +68,7 @@
       "stdout": "",
       "stderr": "REFUSE: profile.interaction.max_question_chars: out of range\n",
       "tree": [
-        "profile.json file 644 81da3a660fb9dd2f46bc67ef942d56ffc84f1d51ba312e8a72a375b83efbeb16"
+        "profile.json file 644 57b3c55e7b493af346654789e133ede2d4346642f1da64a27aa4326e8468d744"
       ]
     },
     {
@@ -82,7 +82,7 @@
       "stdout": "",
       "stderr": "REFUSE: profile.interaction.max_question_chars: out of range\n",
       "tree": [
-        "profile.json file 644 21f02d3bd49504a1929d6fcdb67b99989b868ef7f5fe507840a4c56c870f4661"
+        "profile.json file 644 94044cbc2e6decc0c2a26c4b4bc7114e0bd6abb1983f65d340fc50474c45161a"
       ]
     },
     {
@@ -96,7 +96,7 @@
       "stdout": "",
       "stderr": "REFUSE: profile.interaction.decision_options: unsupported choice\n",
       "tree": [
-        "profile.json file 644 3164e2a0f6faed41800734d67c169c39e5ad3d8918b98282c2c2127934289117"
+        "profile.json file 644 f1a51582a462f221df2434da1e4bccf3d220b8af753aa79979d17b5301f65be1"
       ]
     },
     {
@@ -110,7 +110,7 @@
       "stdout": "",
       "stderr": "REFUSE: profile.interaction.decision_options: wrong type\n",
       "tree": [
-        "profile.json file 644 3be519529555444d048f592f5244e59a7a92992350934b62c13c618752c65b16"
+        "profile.json file 644 1d59efe6bb87058a284e5b8b038fc1c31ba1a88cb9246953c1a005890eb0a91b"
       ]
     },
     {
@@ -124,7 +124,7 @@
       "stdout": "",
       "stderr": "REFUSE: profile.desktop.notifications: unsupported choice\n",
       "tree": [
-        "profile.json file 644 b7e94e5955cf3fe9b6612b4e2c5ac4aeb75c63928cae6b0efaaeef46dc30afff"
+        "profile.json file 644 5976f0b21c4bb6de1f77e93b8b5b5c269e4377e02bf1b824b6401a868675136a"
       ]
     },
     {
@@ -138,7 +138,7 @@
       "stdout": "",
       "stderr": "REFUSE: profile.desktop.notifications: required\n",
       "tree": [
-        "profile.json file 644 4a1981320a00c221aba2854691350ad024da1b88dc343afbc02de57f4b17a0c9"
+        "profile.json file 644 26140a0c973f980484a4a44b2988e4639d48a886b7a80a1eb017ccaae8fb6bde"
       ]
     },
     {
@@ -166,7 +166,7 @@
       "stdout": "",
       "stderr": "REFUSE: profile.surfaces: duplicate selection\n",
       "tree": [
-        "profile.json file 644 aa7960fc58d3de209d085ffa1e9545e5674fb0c5ee7fa9eaf75933b0d05dee8f"
+        "profile.json file 644 bb6778b43a47d401855aa736d6ee892cf90d6912a07a2ec04b0723da70e179e6"
       ]
     },
     {
@@ -194,7 +194,7 @@
       "stdout": "OK: valid preference profile; no installation or permission grant\n",
       "stderr": "",
       "tree": [
-        "profile.json file 644 d1429a0196748af9f2ddfad3b96014ddb37187ebb3505269d1dbfca6e471a609"
+        "profile.json file 644 5f832bc18ba4259bc14621cc031bedeb393253d3f7051b720a3b7621e0a38a0c"
       ]
     },
     {
@@ -208,7 +208,7 @@
       "stdout": "OK: valid preference profile; no installation or permission grant\n",
       "stderr": "",
       "tree": [
-        "profile.json file 644 375d8093466d8a0ee1eac16b62d9b62f6ae5a5ea9b6e7d58c0b4c1a717d2801e"
+        "profile.json file 644 2b0dfea86664897d5fb015edb17a51670f82da15bae8bbac16629cfb5e3c5c05"
       ]
     },
     {
@@ -222,7 +222,7 @@
       "stdout": "OK: valid preference profile; no installation or permission grant\n",
       "stderr": "",
       "tree": [
-        "profile.json file 644 0450a8bb92dceae30209b4099a363980805e24e618cb6d4e92acbeff859e8e25"
+        "profile.json file 644 06c152d91139f64ac848aecf5b8864497b0bb6273071eeb626cf6fe7428cc18a"
       ]
     },
     {
@@ -306,7 +306,7 @@
       "stdout": "OK: valid preference profile; no installation or permission grant\n",
       "stderr": "",
       "tree": [
-        "profile.json file 644 90c738eeb28544a3eec99b44845c4d958c513dfded392777665ba99999639a2d"
+        "profile.json file 644 65a9de9eb70d5a9e80d2cf1de8d84e70d7459b868f8ba626a5a706cae185c0b7"
       ]
     },
     {
@@ -320,7 +320,7 @@
       "stdout": "",
       "stderr": "REFUSE: profile.surfaces: wrong type\n",
       "tree": [
-        "profile.json file 644 ef75dae070e8c177286816f38ef0061f08f04b0df4b2883abbe21f70a7a1377c"
+        "profile.json file 644 8c4d4d6254e4dc455fd6c416e8c9cb3ec9ad87706ee14113f0a8454084be4d8b"
       ]
     },
     {
@@ -334,7 +334,7 @@
       "stdout": "",
       "stderr": "REFUSE: profile.conversation: wrong type\n",
       "tree": [
-        "profile.json file 644 35c42f69a4579526ae8268d51a3e64e4328e4f48cc82db5f50d96388b7d28c99"
+        "profile.json file 644 e507510329c280babfd46576222ff688e4ee23f03d9e5128b0e5d5de29f84673"
       ]
     },
     {
@@ -348,7 +348,7 @@
       "stdout": "",
       "stderr": "REFUSE: profile.session_start: unrecognized field (name and value omitted)\n",
       "tree": [
-        "profile.json file 644 3c1b18a15e84bc3b1f2c17662a099be938e8f1d8820eb2de120cff0e78cbf284"
+        "profile.json file 644 aa030fe8563a57e011d2af77f484561a85c5cdd016e0b0369da52fded0c50bc8"
       ]
     },
     {
@@ -376,7 +376,7 @@
       "stdout": "",
       "stderr": "REFUSE: profile.conversation.cadence: unsupported choice\n",
       "tree": [
-        "profile.json file 644 634cd77e9d62a26a9adf822efe2769ed6e3e509633ea7652d2b9beb5d3d04ca1"
+        "profile.json file 644 f35be91ab5642c4e0e35ebcaafc52b39d6be1ccae2f93a15810d0c9a5a5462c7"
       ]
     },
     {
@@ -390,7 +390,7 @@
       "stdout": "",
       "stderr": "REFUSE: profile.conversation.decision_tone: wrong type\n",
       "tree": [
-        "profile.json file 644 971059f078aafa6cc276d1f08bc000ac061adf9f444936c5643426343e104777"
+        "profile.json file 644 d9058d4b49f3b910ac88fe6d6408d90996f5c3bfaf1ad4064a73625eb9146ca9"
       ]
     },
     {
@@ -404,7 +404,7 @@
       "stdout": "",
       "stderr": "REFUSE: profile.interaction.max_question_chars: wrong type\n",
       "tree": [
-        "profile.json file 644 6938ccb9da7882935e0e6e80df14028d68433b2bcb5f4ba333f09457b7982f97"
+        "profile.json file 644 5d05020ba2adad42a9a4e3d794376a9c839188d4dfd0f2fcd77e78de2c653677"
       ]
     },
     {
@@ -460,7 +460,7 @@
       "stdout": "",
       "stderr": "REFUSE: profile.version: unsupported version\n",
       "tree": [
-        "profile.json file 644 f1c87c24f339f7b794430ac669e14e9cb34e1d8584a615c4984198466906e41c"
+        "profile.json file 644 a4bf03e25961b85fd9b6c3a236e2ef1c7c1dcb0422638beb79317778bafd85d3"
       ]
     }
   ]

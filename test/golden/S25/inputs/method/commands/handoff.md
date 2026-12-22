@@ -10,23 +10,23 @@ ask* names, a session in another agent harness that carries out an ask of this o
 into the checkout the work stands in, then the launch environment and the target agent harness's own
 start command with the prompt inline as its argument. Pasted into any terminal, it starts
 the right session; nothing else is typed.
-This copy is rendered for the agent harness `{{agent-harness}}`.
+This copy is rendered for the agent harness `claude-code`.
 
 ## Continuation or ask
 
 Decide this first, before *The arguments*. The prompt is an **ask** only when all of these hold;
 otherwise it is a **continuation**, exactly as below, and nothing in this section applies:
 
-1. `$ARGUMENTS` is empty. Any argument gives a continuation, and `/handoff {{agent-harness}}` (this
+1. `$ARGUMENTS` is empty. Any argument gives a continuation, and `/handoff claude-code` (this
    agent harness named as the target) forces one.
 2. Your own last message to the owner carries an ask he has not answered yet, and the ask is an act he
    must carry out in another agent harness (for example: open Codex and approve its prompt hook with
    `/hooks`). Read only that message and only its most recent unanswered ask; an ask from earlier in
    the session, or one you would infer from the work, does not count.
 3. That ask names exactly one agent harness, and the script resolves it to a target other than this
-   one: run `mhw launch-line --resolve {{agent-harness}} <its id>`, with the
+   one: run `mhw launch-line --resolve claude-code <its id>`, with the
    id written as one of `claude-code`, `codex` or `kiro`. The second output line must be `consumed` and
-   the first line, the target, must differ from `{{agent-harness}}`. A harness the script cannot target
+   the first line, the target, must differ from `claude-code`. A harness the script cannot target
    (the Kiro IDE, a desktop app) or an ask naming two harnesses fails this.
 4. The ask is tied to an Issue, so the result has somewhere to go back to.
 
@@ -37,7 +37,7 @@ message, not a check: nothing stores a pending ask, and nothing verifies that yo
 
 `$ARGUMENTS` is `[target] [objective]`. Only its first word can name the target, and only when it is
 exactly one of `claude-code`, `claude`, `codex`, `kiro` or `kiro-cli`. Decide it with the script, not by
-eye: run `mhw launch-line --resolve {{agent-harness}} <the first word>` (with
+eye: run `mhw launch-line --resolve claude-code <the first word>` (with
 no argument at all, omit the word; a first word carrying anything but letters and hyphens cannot name
 a target, so omit it too). Its first output line is the target; its second is `consumed` when
 the word named the target, so the objective is the rest of `$ARGUMENTS`, or `kept` when it did not, so
