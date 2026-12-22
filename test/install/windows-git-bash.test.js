@@ -53,7 +53,6 @@ test('under Git Bash (a Windows node): no fixed-pattern hook, one NOTE line, exi
   // Lens B6 on PR #650: the allow list's RISK line and the floor report offer no admin layer here.
   assert.match(r.out, /^RISK .*no admin layer on Windows outside WSL/m);
   assert.ok(!r.out.includes('administrator password') && !r.out.includes('install the admin copy'), r.out);
-  // Lens B1: no Codex hook was written, so no /hooks step (Codex is absent in this HOME; the CLI test has it).
   assert.ok(!/(?:in|type) \/hooks/.test(r.out), r.out);
   assert.ok(fs.existsSync(path.join(r.home, '.claude', 'CLAUDE.md')), 'the brief');
   assert.ok(r.settings.includes('"deny"'), 'the deny floor');
@@ -79,7 +78,7 @@ test('control: the same run on this platform registers the hook and prints no su
 });
 
 /**
- * `mhw <args>` in a fresh throwaway HOME (Codex present) and admin root. With platform 'win32' every node
+ * `mhw <args>` in a fresh throwaway HOME and admin root. With platform 'win32' every node
  * the run starts reads process.platform as 'win32' (NODE_OPTIONS carries the preload to the installers).
  * @param {string} name @param {'win32' | null} platform @param {string[][]} runs
  */
@@ -87,7 +86,7 @@ function mhw(name, platform, runs) {
   const dir = path.join(base, name);
   const home = path.join(dir, 'home');
   const tmp = path.join(dir, 'tmp');
-  for (const d of [path.join(home, '.codex'), tmp, path.join(dir, 'root')]) fs.mkdirSync(d, { recursive: true });
+  for (const d of [home, tmp, path.join(dir, 'root')]) fs.mkdirSync(d, { recursive: true });
   /** @type {Record<string, string>} */
   const env = { PATH: path.dirname(process.execPath) + ':/usr/bin:/bin', HOME: home, TMPDIR: tmp, TEMP: tmp, LANG: 'C.UTF-8',
     WORKSTATION_MANAGED_ROOT: path.join(dir, 'root') };

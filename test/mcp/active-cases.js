@@ -25,37 +25,6 @@ const readJ = (_w, file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 const settings = (w, doc) => putJson(t(w).settings, doc);
 const SET = { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/echo' } } };
 
-const CODEX_LAYOUTS = String.raw`model = "m"
-
-[mcp_servers."q-x"]   # a quoted name and a comment
-command = "/bin/echo"
-
-[mcp_servers.'lit-y']
-command = "/bin/echo"
-enabled = "yes"
-
-[mcp_servers.set-a]
-command = "/bin/echo"
-
-[mcp_servers."esc\u0041pe"]
-command = "/bin/echo"
-
-[mcp_servers.sub-z]
-command = "/bin/echo"
-
-[mcp_servers.sub-z.env]
-LEVEL = "1"
-
-[mcp_servers.own-off]
-enabled = false
-command = "/bin/echo"
-
-[projects."/tmp/p"]
-trust_level = "trusted"
-
-[mcp_servers.last-w]
-command = "/bin/echo"`;
-
 /** A stub server's entry: node runs the stub copied under <BASE>. @param {Where} w @param {string} mode @param {Record<string, unknown>} [more] */
 function stub(w, mode, more = {}) {
   return { command: process.execPath, args: [path.join(w.base, 'stub.mjs'), mode, path.join(w.base, 'pid-' + mode)], ...more };
@@ -63,78 +32,8 @@ function stub(w, mode, more = {}) {
 /** @param {Where} w */
 const copyStub = (w) => fs.copyFileSync(STUB_SRC, path.join(w.base, 'stub.mjs'));
 
-/** Turn a rendered server off on one agent harness, so a slow mode is checked once. @param {Where} w @param {string} name @param {string[]} where */
-function offOn(w, name, where) {
-  if (where.includes('codex')) put(t(w).codex, fs.readFileSync(t(w).codex, 'utf8').replace('[mcp_servers.' + name + ']\n', '[mcp_servers.' + name + ']\nenabled = false\n'));
-  if (where.includes('kiro')) {
-    const d = readJ(w, t(w).kiro);
-    d.mcpServers[name].disabled = true;
-    putJson(t(w).kiro, d);
-  }
-  if (where.includes('claude-code')) {
-    const d = readJ(w, t(w).cc);
-    delete d.mcpServers[name];
-    putJson(t(w).cc, d);
-  }
-}
-
 /** @type {Case[]} */
 export const CASES = [
-  {
-    name: 'active-codex-layouts',
-    setup: (w) => {
-      source(w, SET);
-      put(t(w).codex, CODEX_LAYOUTS);
-    },
-    steps: [A('check'), A('dry-run'), A('install'), A('check'), A('install'), A('uninstall'), A('check')],
-  },
-  {
-    name: 'active-codex-inline-block-and-joins',
-    setup: (w) => {
-      source(w, SET);
-      put(t(w).codex, '[mcp_servers]\ninline-x = { command = "/bin/echo" }\n\n[mcp_servers.tab-t]\ncommand = "/bin/echo"\n\n'
-        + '# >>> managed-by: personal-multi-harness-workstation-configuration (mcp servers); generated\n[mcp_servers.rendered-r]\ncommand = "/bin/echo"\n'
-        + '# <<< managed-by: personal-multi-harness-workstation-configuration (mcp servers)\n');
-    },
-    steps: [
-      A('install'),
-      A('check'),
-      { args: A('install').args, pre: (w) => source(w, { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/echo' }, 'tab-t': { command: '/bin/echo' } } }) },
-      { args: A('install').args, pre: (w) => source(w, { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/echo' }, 'tab-t': { command: '/bin/echo' }, 'inline-x': { command: '/bin/echo' } } }) },
-      A('uninstall'),
-    ],
-  },
-  {
-    name: 'active-codex-unreadable',
-    setup: (w) => source(w, SET),
-    steps: [
-      { args: A('check').args, pre: (w) => fs.mkdirSync(t(w).codex, { recursive: true }) },
-      { args: A('check').args, pre: (w) => { fs.rmSync(t(w).codex, { recursive: true }); put(t(w).codex, 'model = \n'); } },
-      { args: A('check').args, pre: (w) => fs.writeFileSync(t(w).codex, Buffer.from([0x6d, 0x3d, 0x22, 0xff, 0x22, 0x0a])) },
-      { args: A('check').args, pre: (w) => fs.rmSync(t(w).codex) },
-      { args: A('install').args },
-    ],
-  },
-  {
-    name: 'active-kiro-shapes',
-    setup: (w) => {
-      source(w, SET);
-      putJson(t(w).kiro, { other: { keep: [1, 2.5, 'x'] }, mcpServers: { 'set-a': { command: '/bin/echo' }, 'k-false': { command: '/bin/echo', disabled: false }, 'k-one': { command: '/bin/echo', disabled: 1 }, 'k-none': { command: '/bin/echo' }, 'k-owner': { command: '/bin/echo', disabled: true }, 'k-str': 'not a server', 'node_repl': { command: '/bin/echo' } } });
-    },
-    steps: [A('check'), A('install'), A('check'), { args: A('check').args, pre: (w) => { const d = readJ(w, t(w).kiro); d.mcpServers['set-a'].disabled = true; putJson(t(w).kiro, d); } }, A('uninstall'), A('check')],
-  },
-  {
-    name: 'active-kiro-refusals',
-    setup: (w) => source(w, SET),
-    steps: [
-      { args: A('install').args, pre: (w) => putJson(t(w).kiro, { mcpServers: ['x'] }) },
-      { args: A('install').args, pre: (w) => put(t(w).kiro, '{ nope') },
-      { args: A('install').args, pre: (w) => putJson(t(w).kiro, [1, 2]) },
-      { args: A('install').args, pre: (w) => put(t(w).kiro, '﻿{"mcpServers": {}}') },
-      { args: A('install').args, pre: (w) => put(t(w).kiro, '{"mcpServers": {"k-nan": {"command": "/bin/echo", "x": NaN, "y": 1e400}}}') },
-      A('uninstall'),
-    ],
-  },
   {
     name: 'active-claude-plugins',
     setup: (w) => {
@@ -170,8 +69,6 @@ export const CASES = [
     name: 'active-manifest-shapes',
     setup: (w) => source(w, SET),
     steps: [
-      { args: A('check').args, pre: (w) => putJson(path.join(w.data, 'mcp-managed.json'), { version: 1, surfaces: {}, active: { kiro: { a: [1, 2] } } }) },
-      { args: A('check').args, pre: (w) => putJson(path.join(w.data, 'mcp-managed.json'), { version: 1, surfaces: {}, active: { codex: { a: 3 } } }) },
       { args: A('check').args, pre: (w) => putJson(path.join(w.data, 'mcp-managed.json'), { version: 1, surfaces: {}, active: { 'claude-code': [{ entry: {}, label: 3 }] } }) },
       { args: A('check').args, pre: (w) => putJson(path.join(w.data, 'mcp-managed.json'), { version: 1, surfaces: {}, active: [] }) },
       { args: A('check').args, pre: (w) => put(path.join(w.data, 'mcp-managed.json'), '{ nope') },
@@ -197,7 +94,7 @@ export const CASES = [
   {
     name: 'active-policy-member-and-desktop',
     setup: (w) => {
-      source(w, { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/echo' }, 'chrome-devtools': policyCopy({ surfaces: ['codex', 'kiro'] }) } });
+      source(w, { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/echo' }, 'chrome-devtools': policyCopy() } });
       putJson(t(w).cc, { mcpServers: { 'chrome-devtools': { command: '/bin/sh' } } });
     },
     steps: [A('check'), { args: [] }, A('check'), A('install'), A('check')],
@@ -211,6 +108,7 @@ export const CASES = [
       const servers = Object.fromEntries(['ok', 'error', 'exit', 'sigterm', 'fork-ok', 'fork-exit', 'float-id', 'hang', 'eof', 'eof-exit'].map((m) => ['s-' + m, stub(w, m)]));
       servers['s-secret'] = stub(w, 'needenv', { secrets: { SYNTH_TOKEN: 'env:SYNTH_SRC' } });
       servers['s-nocmd'] = { command: '/bin/echo' };
+      servers['s-nobin'] = { command: '/bin/echo' };
       source(w, { version: 1, active_set: {}, servers });
     },
     steps: [
@@ -219,16 +117,12 @@ export const CASES = [
         ...C(),
         env: { SYNTH_SRC: 'synthetic-token-' + CANARY, SYNTH_CANARY: CANARY },
         pre: (w) => {
-          for (const slow of ['s-hang', 's-eof']) offOn(w, slow, ['kiro', 'claude-code']);
-          for (const once of ['s-fork-ok', 's-fork-exit', 's-sigterm', 's-eof-exit', 's-float-id']) offOn(w, once, ['codex', 'kiro']);
           const cc = readJ(w, t(w).cc);
           cc.mcpServers['s-nocmd'] = { type: 'stdio' };
+          cc.mcpServers['s-nobin'] = { command: '/no/such/synthetic-binary' };
           cc.mcpServers['not-a-member'] = { command: '/usr/bin/touch', args: [path.join(w.base, 'started')] };
           cc.mcpServers['claude-in-chrome'] = { command: '/usr/bin/touch', args: [path.join(w.base, 'started')] };
           putJson(t(w).cc, cc);
-          const kiro = readJ(w, t(w).kiro);
-          kiro.mcpServers['s-nocmd'] = { command: '/no/such/synthetic-binary' };
-          putJson(t(w).kiro, kiro);
         },
       },
     ],
@@ -246,15 +140,10 @@ export const CASES = [
         ...C(),
         env: { SYNTH_X: 'expanded-value', SYNTH_EMPTY: '' },
         pre: (w) => {
-          // ${VAR} in each harness's entry: Claude Code and Kiro expand it, Codex does not.
-          const swap = (/** @type {string} */ s) => s.replaceAll('"expanded-value"', '"${SYNTH_X}"');
-          put(t(w).codex, swap(fs.readFileSync(t(w).codex, 'utf8')));
-          for (const f of [t(w).cc, t(w).kiro]) {
-            const d = readJ(w, f);
-            d.mcpServers['s-arg'].args[3] = '${SYNTH_EMPTY:-expanded-value}';
-            d.mcpServers['s-arg'].env = { SYNTH_E: '${SYNTH_UNSET:-expanded}-${SYNTH_EMPTY}value', SYNTH_LATER: '${SYNTH_E}' };
-            putJson(f, d);
-          }
+          const d = readJ(w, t(w).cc);
+          d.mcpServers['s-arg'].args[3] = '${SYNTH_EMPTY:-expanded-value}';
+          d.mcpServers['s-arg'].env = { SYNTH_E: '${SYNTH_UNSET:-expanded}-${SYNTH_EMPTY}value', SYNTH_LATER: '${SYNTH_E}' };
+          putJson(t(w).cc, d);
         },
       },
     ],
@@ -287,23 +176,16 @@ export const CASES = [
             'h-userinfo': { type: 'http', url: w.url.replace('//', '//synthuser:' + CANARY + '@') + '/ok' },
             'h-redir-userinfo': { type: 'sse', url: w.url + '/touser' },
           };
-          for (const f of [t(w).cc, t(w).kiro]) {
-            const d = readJ(w, f);
-            for (const [n, e] of Object.entries(http)) d.mcpServers[n] = e;
-            putJson(f, d);
-          }
-          // Codex does not expand ${VAR}, and an unexpanded URL is not a URL: its h-env stays /bin/echo here
-          // (the not-a-URL case is connect-not-a-url).
-          let codex = fs.readFileSync(t(w).codex, 'utf8');
-          for (const [n, e] of Object.entries(http)) if (n !== 'h-env') codex = codex.replace('[mcp_servers.' + n + ']\ncommand = "/bin/echo"\nargs = []\n', '[mcp_servers.' + n + ']\nurl = ' + JSON.stringify(/** @type {any} */ (e).url) + '\n');
-          put(t(w).codex, codex);
+          const d = readJ(w, t(w).cc);
+          for (const [n, e] of Object.entries(http)) d.mcpServers[n] = e;
+          putJson(t(w).cc, d);
         },
       },
     ],
   },
   {
     // A URL with no scheme: the original's urllib refused it outside its try, so a traceback ended the run
-    // at the first such server (exit 1); declared in test/golden/S14/expected-differences.json.
+    // at the first such server (exit 1); the Node check reports it and goes on.
     name: 'connect-not-a-url',
     setup: (w) => source(w, { version: 1, active_set: {}, servers: { 'h-noscheme': { command: '/bin/echo' } } }),
     steps: [
@@ -311,12 +193,9 @@ export const CASES = [
       {
         ...C(),
         pre: (w) => {
-          for (const f of [t(w).cc, t(w).kiro]) {
-            const d = readJ(w, f);
-            d.mcpServers['h-noscheme'] = { type: 'http', url: 'no-scheme-here' };
-            putJson(f, d);
-          }
-          put(t(w).codex, fs.readFileSync(t(w).codex, 'utf8').replace('command = "/bin/echo"\nargs = []\n', 'url = "${SYNTH_UNEXPANDED}/mcp"\n'));
+          const d = readJ(w, t(w).cc);
+          d.mcpServers['h-noscheme'] = { type: 'http', url: 'no-scheme-here' };
+          putJson(t(w).cc, d);
         },
       },
     ],
@@ -329,9 +208,10 @@ export const CASES = [
     },
     steps: [
       { args: [] },
-      { ...C(), pre: (w) => { put(t(w).kiro, '{ broken'); put(t(w).codex, 'model = \n'); } },
-      { ...C(), pre: (w) => { putJson(t(w).kiro, { mcpServers: [] }); putJson(t(w).cc, ['x']); } },
-      { ...C(), pre: (w) => { putJson(t(w).cc, { mcpServers: {} }); fs.rmSync(t(w).kiro); put(t(w).codex, ''); } },
+      { ...C(), pre: (w) => put(t(w).cc, '{ broken') },
+      { ...C(), pre: (w) => putJson(t(w).cc, { mcpServers: [] }) },
+      { ...C(), pre: (w) => putJson(t(w).cc, ['x']) },
+      { ...C(), pre: (w) => putJson(t(w).cc, { mcpServers: {} }) },
       { ...C(), pre: (w) => source(w, { version: 1, servers: {} }) },
       { ...C(), pre: (w) => fs.rmSync(sourcePath(w)) },
       { ...C('--source=<BASE>/broken.json'), pre: (w) => put(path.join(w.base, 'broken.json'), '{ nope') },

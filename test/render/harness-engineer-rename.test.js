@@ -61,7 +61,7 @@ test('install removes an earlier install\'s agents-lead copy from each agent har
   const home = methodHome('rename');
   let r = home.run(['--mode=install', '--source=' + old]);
   assert.equal(r.code, 0, r.out);
-  const before = ['.claude/agents/agents-lead.md', '.codex/agents/agents-lead.toml', '.kiro/agents/agents-lead.json'];
+  const before = ['.claude/agents/agents-lead.md'];
   for (const rel of before) assert.ok(fs.existsSync(home.p(rel)), 'installed by the earlier method: ' + rel);
   r = home.run(['--mode=install']);
   assert.equal(r.code, 0, r.out);
@@ -69,7 +69,5 @@ test('install removes an earlier install\'s agents-lead copy from each agent har
     assert.ok(!fs.existsSync(home.p(rel)), 'removed: ' + rel);
     assert.ok(r.out.includes('REMOVED ' + home.p(rel)), rel + '\n' + r.out);
   }
-  for (const rel of ['.claude/agents/harness-engineer.md', '.codex/agents/harness-engineer.toml', '.kiro/agents/harness-engineer.json']) {
-    assert.ok(fs.existsSync(home.p(rel)), 'installed: ' + rel);
-  }
+  assert.ok(fs.existsSync(home.p('.claude/agents/harness-engineer.md')));
 });

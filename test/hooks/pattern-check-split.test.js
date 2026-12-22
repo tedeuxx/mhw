@@ -49,7 +49,7 @@ const REFUSED = [
   ['eval (text fallback)', "eval 'git commit -m x && git push'"],
   ['$(...) (text fallback)', 'echo "$(git commit -m x)" && git push'],
   ['backticks (text fallback)', 'r=`git commit -m x`; git push'],
-  ['Codex argv form', ['bash', '-lc', 'git commit -m x && git push']],
+  ['argv form', ['bash', '-lc', 'git commit -m x && git push']],
 ];
 
 test('#725: one call that creates a commit and pushes is refused, with a notice to split it (table)', () => {

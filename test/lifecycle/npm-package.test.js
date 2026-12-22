@@ -179,7 +179,7 @@ test('package.json: name, bin, ESM, no runtime dependency, no lifecycle script',
   assert.ok(toml.includes('filename = "package.json"'));
   assert.equal(PKG.private, true);
   assert.equal(PKG.name, 'mhw');
-  assert.equal(PKG.description, 'multi-harness managed workstation');
+  assert.equal(PKG.description, 'managed workstation configuration for Claude Code');
   assert.deepEqual(PKG.bin, { mhw: 'bin/mhw.js' });
   assert.equal(PKG.type, 'module');
   // #472: no npm runtime dependency (the TOML library is vendored); devDependencies exact, locked.

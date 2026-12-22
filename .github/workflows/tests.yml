@@ -343,7 +343,7 @@ jobs:
       # reads the command file. #198: /handoff states the
       # first-word target; since #599 (mhw launch-line left the CLI) the session writes the block, and
       # the suite applies the quoting rule it states to a synthetic prompt, which parses under sh,
-      # bash (and zsh where present) back to the prompt (quotes, $, backticks, newlines). #454: both /handoff templates (continuation and ask) and the fallback reach the render,
+      # bash (and zsh where present) back to the prompt (quotes, $, backticks, newlines). #454: the /handoff template and the fallback reach the render,
       # and the ask template, filled, passes the stated checks. Text checks plus shell parses.
       # /need-me (owner, 2026-10-26): its headings and phrases reach the render; its source text (front matter included, markup stripped)
       # carries no four-option ceiling and names exactly three options; it confirms the owner-action label

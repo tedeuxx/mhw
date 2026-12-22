@@ -121,8 +121,8 @@ export const CASES = [
   { name: 'deep-nesting-inside-the-size-cap', build: (f) => {
     const deep = (/** @type {number} */ n) => '['.repeat(n) + ']'.repeat(n);
     validateText(f, '{"x":' + deep(30000) + '}');
-    validateText(f, JSON.stringify(doc()).replace('["claude-code","codex","kiro-cli","claude-desktop"]', '[' + deep(15000) + ',' + deep(15000) + ']'));
-    validateText(f, JSON.stringify(doc()).replace('["claude-code","codex","kiro-cli","claude-desktop"]', '[' + deep(15000) + ',' + deep(14999) + ']'));
+    validateText(f, JSON.stringify(doc()).replace('["claude-code","claude-desktop"]', '[' + deep(15000) + ',' + deep(15000) + ']'));
+    validateText(f, JSON.stringify(doc()).replace('["claude-code","claude-desktop"]', '[' + deep(15000) + ',' + deep(14999) + ']'));
     validateText(f, '{"x":' + '{"a":'.repeat(10000) + '1' + '}'.repeat(10000) + '}');
   } },
   // test_missing_fields_boolean_integer_and_bounds, each mutation as its own validate run
@@ -140,7 +140,7 @@ export const CASES = [
       (d) => { d.desktop = { notifications: 'all' }; },
       (d) => { d.desktop = {}; },
       (d) => { d.surfaces = []; },
-      (d) => { d.surfaces = ['codex', 'codex']; },
+      (d) => { d.surfaces = ['claude-code', 'claude-code']; },
       (d) => { d.surfaces = [{}]; },
       (d) => { d.interaction.max_question_chars = 0; },
       (d) => { d.interaction.max_question_chars = 10000; },
@@ -150,8 +150,8 @@ export const CASES = [
       (d) => { d.surfaces = [[1], [1]]; },
       (d) => { d.surfaces = [{ a: 1 }, { a: 1 }]; },
       (d) => { d.surfaces = [{ a: 1 }, { a: 2 }]; },
-      (d) => { d.surfaces = ['codex']; },
-      (d) => { d.surfaces = 'codex'; },
+      (d) => { d.surfaces = ['claude-code']; },
+      (d) => { d.surfaces = 'claude-code'; },
       (d) => { d.conversation = []; },
       (d) => { d.session_start = { priority: 'balanced', extra: 1 }; },
       (d) => { delete d.version; delete d.surfaces; delete d.interaction.command_preference; },
@@ -164,9 +164,9 @@ export const CASES = [
     }
     // Text the JSON serializer cannot produce from a JavaScript value: floats and a mixed int/float/bool list.
     validateText(f, JSON.stringify(doc()).replace('"max_question_chars":0', '"max_question_chars":280.0'));
-    validateText(f, JSON.stringify(doc()).replace('["claude-code","codex","kiro-cli","claude-desktop"]', '[1, 1.0]'));
-    validateText(f, JSON.stringify(doc()).replace('["claude-code","codex","kiro-cli","claude-desktop"]', '[2, 2.5, 1e400, 1e400]'));
-    validateText(f, JSON.stringify(doc()).replace('["claude-code","codex","kiro-cli","claude-desktop"]', '[9007199254740993, 9007199254740992.0]'));
+    validateText(f, JSON.stringify(doc()).replace('["claude-code","claude-desktop"]', '[1, 1.0]'));
+    validateText(f, JSON.stringify(doc()).replace('["claude-code","claude-desktop"]', '[2, 2.5, 1e400, 1e400]'));
+    validateText(f, JSON.stringify(doc()).replace('["claude-code","claude-desktop"]', '[9007199254740993, 9007199254740992.0]'));
     validateText(f, JSON.stringify(doc()).replace('"version":1', '"version":3'));
   } },
   // test_plan_is_read_only_and_does_not_claim_installation
@@ -289,7 +289,7 @@ export const CASES = [
       Object.assign(d.interaction, { max_question_chars: 280, decision_options: 3, command_preference: 'natural-language' });
       d.session_start.priority = 'balanced';
       d.desktop = { notifications: 'essential' };
-      d.surfaces = ['codex'];
+      d.surfaces = ['claude-code'];
     }))(f);
     f.run(['render', ...SRC, ...OUT]);
     f.run(['plan', ...SRC]);
@@ -342,7 +342,7 @@ const ENUMS = {
   command_preference: ['slash', 'natural-language'],
   priority: ['unselected', 'balanced', 'quality', 'speed'],
 };
-const SURFACES = [['claude-code', 'codex', 'kiro-cli', 'claude-desktop'], ['codex'], ['claude-desktop', 'kiro-cli']];
+const SURFACES = [['claude-code', 'claude-desktop'], ['claude-code'], ['claude-desktop']];
 
 /** A deterministic generator, so the matrix is the same on every run. @param {number} seed */
 function lcg(seed) {

@@ -103,7 +103,7 @@ function adminTree(t, treeDir, norm) {
         out.push({ path: r, kind: 'dir', mode, data: '' });
         walk(p, r);
       } else {
-        const text = stripConnectorActs(r, stripFile(r, fs.readFileSync(p, 'utf8')));
+        const text = stripConnectorActs(r, stripFile(fs.readFileSync(p, 'utf8')));
         const m = /^<BASE>\/bin\/hook\/(src\/.+\.js)$/.exec(r);
         const nl = text.indexOf('\n');
         if (m && nl > 0 && text.slice(nl + 1) === fs.readFileSync(path.join(treeDir, m[1]), 'utf8')) {

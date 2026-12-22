@@ -4,7 +4,7 @@
 // otherwise: the default suite starts no container. Every host file is a throwaway one under the system temporary
 // directory, the remote is a local bare repository there (never GitHub), and the login volumes are this run's
 // own, removed at the end; nothing reads or writes the owner's home or a real login.
-//   1. the mount list, read with the runtime's inspect: exactly the four login volumes plus the firewall's
+//   1. the mount list, read with the runtime's inspect: exactly the two login volumes plus the firewall's
 //      read-only mounts, and no other host path; the clone is in the container's own layer, never a mount; the
 //      launcher's --stop removes the container;
 //   2. work leaves only by push: a session that clones and commits without pushing leaves nothing on the remote
@@ -56,8 +56,8 @@ function host() {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-lcc-')));
   cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
   const files = {
-    'home/.claude/settings.json': '{}\n', 'home/.claude/CLAUDE.md': '# brief\n', 'home/.codex/AGENTS.md': '# brief\n',
-    'home/.kiro/settings/permissions.yaml': 'deny: []\n', [DATA + '/clipboard.conf']: fs.readFileSync(path.join(ROOT, 'global', 'clipboard.conf'), 'utf8'),
+    'home/.claude/settings.json': '{}\n', 'home/.claude/CLAUDE.md': '# brief\n',
+    [DATA + '/clipboard.conf']: fs.readFileSync(path.join(ROOT, 'global', 'clipboard.conf'), 'utf8'),
     [DATA + '/pattern-check/package.json']: '{"type": "module"}\n',
     ...Object.fromEntries(PATTERN_FILES.map((f) => [DATA + '/pattern-check/' + f, fs.readFileSync(path.join(ROOT, f), 'utf8')])),
   };
@@ -112,7 +112,7 @@ function session(h, container, command, env = []) {
   return [...args.slice(0, at), '-v', h.remote + ':/srv/remote.git', ...safe, ...env, ...args.slice(at)];
 }
 
-test('the mount list: the four login volumes and the firewall\'s read-only mounts only; the clone is not a mount; --stop removes the container', { skip: SKIP }, () => {
+test('the mount list: the two login volumes and the firewall\'s read-only mounts only; the clone is not a mount; --stop removes the container', { skip: SKIP }, () => {
   const h = host();
   const issue = String(900000000 + (process.pid % 99999999));
   const container = 'mhw-session-' + issue;
@@ -127,8 +127,8 @@ test('the mount list: the four login volumes and the firewall\'s read-only mount
   const mounts = JSON.parse(inspect.out);
   process.stdout.write(mounts.map((m) => m.Type + ' ' + (m.Type === 'volume' ? m.Name : m.Source) + ' -> ' + m.Destination).join('\n') + '\n');
   const volumes = mounts.filter((m) => m.Type === 'volume').map((m) => m.Name + ':' + m.Destination).sort();
-  assert.deepEqual(Object.keys(h.volumes).sort(), ['claude', 'codex', 'gh', 'kiro']);
-  assert.deepEqual(volumes, Object.entries(h.volumes).map(([k, v]) => v + ':' + LOGIN_TARGETS[k]).sort(), 'exactly one volume per agent harness and one for gh');
+  assert.deepEqual(Object.keys(h.volumes).sort(), ['claude', 'gh']);
+  assert.deepEqual(volumes, Object.entries(h.volumes).map(([k, v]) => v + ':' + LOGIN_TARGETS[k]).sort(), 'exactly one volume for the agent harness and one for gh');
   const binds = mounts.filter((m) => m.Type === 'bind');
   const expected = new Set(h.fw.layers.map((l) => (l.stage ? path.join(h.stage, l.stage) : l.host)));
   assert.equal(binds.length, h.fw.layers.length, 'one bind per firewall layer, no other');

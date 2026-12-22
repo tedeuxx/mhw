@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { throwawayHome, harnessPath, which } from '../helpers/home.js';
+import { throwawayHome, which } from '../helpers/home.js';
 import { install } from '../../src/commands/install.js';
 import { show } from '../../src/lib/lifecycle.js';
 import { prepare, processTarget, finish } from '../../src/commands/install-user.js';
@@ -26,7 +26,7 @@ const sha = (/** @type {string} */ s) => crypto.createHash('sha256').update(s).d
 function box(label, extra = {}) {
   const h = throwawayHome(label);
   cleanups.push(h.cleanup);
-  const env = { PATH: harnessPath(), HOME: h.home, TMPDIR: path.join(h.dir, 'tmp'), WORKSTATION_MANAGED_ROOT: h.root, SHELL: '/bin/sh',
+  const env = { PATH: process.env.PATH || '', HOME: h.home, TMPDIR: path.join(h.dir, 'tmp'), WORKSTATION_MANAGED_ROOT: h.root, SHELL: '/bin/sh',
     LANG: 'C.UTF-8', WORKSTATION_OVERLAY: 'none', MHW_NODE: process.execPath, MHW_CMD: './mhw', ...extra };
   return { ...h, env };
 }

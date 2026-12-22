@@ -38,7 +38,7 @@ function hook(args, payload, env = {}) {
 
 // ------------------------------------------------------------------------------------------- prompt
 
-test('prompt: a synthetic token blocks, in each harness protocol, with a redacted copy and never the token', () => {
+test('prompt: a synthetic token blocks, with a redacted copy and never the token', () => {
   const prompt = 'please use ' + TOKEN + ' for the call';
   const c = hook(['prompt', '--harness', 'claude'], { session_id: 's', hook_event_name: 'UserPromptSubmit', prompt });
   assert.equal(c.code, 0);
@@ -48,25 +48,13 @@ test('prompt: a synthetic token blocks, in each harness protocol, with a redacte
   assert.match(cj.reason, /credential in this prompt/);
   assert.match(cj.reason, /please use \[REDACTED:credential\] for the call/);
   assert.ok(!c.stdout.includes(TOKEN) && !c.stderr.includes(TOKEN));
-
-  const x = hook(['prompt', '--harness', 'codex'], { session_id: 's', turn_id: 't', hook_event_name: 'UserPromptSubmit', cwd: BASE, prompt });
-  assert.equal(x.code, 0);
-  const xj = JSON.parse(x.stdout);
-  assert.equal(xj.decision, 'block');
-  assert.equal(xj.hookSpecificOutput, undefined);
-  assert.ok(!x.stdout.includes(TOKEN));
-
-  const k = hook(['prompt', '--harness', 'kiro'], { hook_event_name: 'userPromptSubmit', cwd: BASE, prompt });
-  assert.equal(k.code, 2);
-  assert.equal(k.stdout, '');
-  assert.match(k.stderr, /\[REDACTED:credential\]/);
-  assert.ok(!k.stderr.includes(TOKEN));
 });
 
-test('prompt: a clean prompt passes silently on every harness', () => {
-  for (const harness of ['claude', 'codex', 'kiro']) {
+test('prompt: a clean prompt passes silently, and the --harness value changes nothing', () => {
+  for (const harness of ['claude', 'any-other']) {
     const r = hook(['prompt', '--harness', harness], { prompt: 'a clean prompt about git push and ' + J('example', '@', 'example.com') });
     assert.deepEqual(r, { code: 0, stdout: '', stderr: '' }, harness);
+    assert.equal(JSON.parse(hook(['prompt', '--harness', harness], { prompt: TOKEN }).stdout).decision, 'block', harness);
   }
 });
 
@@ -77,13 +65,10 @@ test('prompt: an e-mail address blocks; a term category is not this hook\'s', ()
   assert.deepEqual(hook(['prompt', '--harness', 'claude'], { prompt: J('CID F', '32.1') + ' only' }), { code: 0, stdout: '', stderr: '' });
 });
 
-test('prompt: a payload that cannot be read is said, and passes (Claude Code and Codex) or is stderr (Kiro)', () => {
+test('prompt: a payload that cannot be read is said, and passes', () => {
   const c = hook(['prompt', '--harness', 'claude'], 'not json');
   assert.equal(c.code, 0);
   assert.match(JSON.parse(c.stdout).systemMessage, /NOT checked/);
-  const k = hook(['prompt', '--harness', 'kiro'], 'not json');
-  assert.equal(k.code, 0);
-  assert.match(k.stderr, /NOT checked/);
 });
 
 test('prompt: the configured block_categories and notices apply', () => {
@@ -95,19 +80,15 @@ test('prompt: the configured block_categories and notices apply', () => {
 
 test('the check is the only prompt hook since #600: it blocks in every session, and the deferral flag is gone', () => {
   const payload = { prompt: 'key ' + TOKEN + ' and ' + EMAIL };
-  /** @param {string} harness @param {{ code: number | null, stdout: string }} r */
-  const blocks = (harness, r) => (harness === 'kiro' ? r.code === 2 : /"decision": "block"/.test(r.stdout));
-  for (const harness of ['claude', 'codex', 'kiro']) {
-    // The paste wrapper's session marker silences nothing: `mhw hook prompt`, which let a wrapped session's
-    // prompts through, left the CLI, and the check blocks what is typed there as everywhere else.
-    for (const marker of /** @type {Array<Record<string, string>>} */ ([{}, { PMHWC_PASTE_WRAPPER: '1' }])) {
-      assert.ok(blocks(harness, hook(['prompt', '--harness', harness], payload, marker)), harness + ' ' + JSON.stringify(marker));
-    }
-    // --defer-to-paste-filter is an unknown argument now: refused with the usage error, never a silent pass.
-    const r = hook(['prompt', '--harness', harness, '--defer-to-paste-filter'], payload);
-    assert.equal(r.code, 2, harness);
-    assert.match(r.stderr, /unknown or incomplete argument: --defer-to-paste-filter/, harness);
+  // The paste wrapper's session marker silences nothing: `mhw hook prompt`, which let a wrapped session's
+  // prompts through, left the CLI, and the check blocks what is typed there as everywhere else.
+  for (const marker of /** @type {Array<Record<string, string>>} */ ([{}, { PMHWC_PASTE_WRAPPER: '1' }])) {
+    assert.match(hook(['prompt', '--harness', 'claude'], payload, marker).stdout, /"decision": "block"/, JSON.stringify(marker));
   }
+  // --defer-to-paste-filter is an unknown argument now: refused with the usage error, never a silent pass.
+  const r = hook(['prompt', '--harness', 'claude', '--defer-to-paste-filter'], payload);
+  assert.equal(r.code, 2);
+  assert.match(r.stderr, /unknown or incomplete argument: --defer-to-paste-filter/);
   // And mhw itself no longer answers a hook: `mhw hook prompt` is an unknown command.
   const o = spawnSync(process.execPath, [MHW, 'hook', 'prompt', '--harness', 'claude'], { input: JSON.stringify(payload), encoding: 'utf8', env: { PATH: process.env.PATH || '', HOME: path.join(BASE, 'nohome') } });
   assert.equal(o.status, 2);
@@ -176,89 +157,76 @@ const g = fixtureGit(GIT || 'git', path.join(BASE, 'nohome'));
 /** @param {string} name @param {Array<{ file?: string, text?: string, message: string }>} unpushed */
 const repo = (name, unpushed) => fixtureRepo(g, BASE, name, unpushed);
 
-/** The pre-tool payload of one harness for a command run in cwd. @param {string} harness @param {string} command @param {string} cwd */
-function toolPayload(harness, command, cwd) {
-  if (harness === 'claude') return { session_id: 's', hook_event_name: 'PreToolUse', cwd, tool_name: 'Bash', tool_input: { command, description: 'd' } };
-  if (harness === 'codex') return { session_id: 's', turn_id: 't', hook_event_name: 'PreToolUse', cwd, model: 'm', tool_name: 'Bash', tool_use_id: 'u', tool_input: { command } };
-  return { hook_event_name: 'preToolUse', cwd, tool_name: 'execute_bash', tool_input: { command, summary: 's' } };
-}
-
-const HARNESSES = ['claude', 'codex', 'kiro'];
+/** The pre-tool payload for a command run in cwd. @param {string} command @param {string} cwd */
+const toolPayload = (command, cwd) => ({ session_id: 's', hook_event_name: 'PreToolUse', cwd, tool_name: 'Bash', tool_input: { command, description: 'd' } });
+const PRE = ['pre-tool', '--harness', 'claude'];
 // The outbound half runs from POSIX hooks only: on Windows outside WSL no hook is registered (#588; #606, ADR-0055), so these cases are POSIX.
 const skipGit = (!GIT && 'git is not on PATH') || (process.platform === 'win32' && 'Windows carries no hook (#588)');
 
-test('pre-tool: a token in an unpushed commit\'s added line blocks git push, on every harness payload shape', { skip: skipGit }, () => {
+test('pre-tool: a token in an unpushed commit\'s added line blocks git push', { skip: skipGit }, () => {
   const r = repo('token-line', [{ file: 'config.txt', text: 'one\ntoken=' + TOKEN + '\n', message: 'add config' }]);
   const short = g(r, ['rev-parse', '--short', 'HEAD']).trim();
-  for (const harness of HARNESSES) {
-    const out = hook(['pre-tool', '--harness', harness], toolPayload(harness, 'git push origin main', r));
-    assert.equal(out.code, 2, harness);
-    assert.equal(out.stdout, '');
-    assert.match(out.stderr, new RegExp('  ' + short + ':config.txt:2: credential, \\d+ chars'), harness);
-    assert.ok(!out.stderr.includes(TOKEN));
-  }
+  const out = hook(PRE, toolPayload('git push origin main', r));
+  assert.equal(out.code, 2);
+  assert.equal(out.stdout, '');
+  assert.match(out.stderr, new RegExp('  ' + short + ':config.txt:2: credential, \\d+ chars'));
+  assert.ok(!out.stderr.includes(TOKEN));
 });
 
 test('pre-tool: an e-mail address in an unpushed commit\'s message blocks git push', { skip: skipGit }, () => {
   const r = repo('email-message', [{ message: 'fix\n\nreported by ' + EMAIL }]);
-  for (const harness of HARNESSES) {
-    const out = hook(['pre-tool', '--harness', harness], toolPayload(harness, 'git push', r));
-    assert.equal(out.code, 2, harness);
-    assert.match(out.stderr, /:message: email, \d+ chars/, harness);
-  }
+  const out = hook(PRE, toolPayload('git push', r));
+  assert.equal(out.code, 2);
+  assert.match(out.stderr, /:message: email, \d+ chars/);
 });
 
 test('pre-tool: git -C <dir> push is checked in <dir>, from any working directory', { skip: skipGit }, () => {
   const r = repo('dash-c', [{ file: 'a.txt', text: TOKEN + '\n', message: 'a' }]);
   const elsewhere = repo('dash-c-clean', []);
-  for (const harness of HARNESSES) {
-    const out = hook(['pre-tool', '--harness', harness], toolPayload(harness, 'git -C ' + r + ' push origin main', elsewhere));
-    assert.equal(out.code, 2, harness);
-    assert.match(out.stderr, /:a\.txt:1: credential/);
-    // The same command against the clean repository passes.
-    assert.deepEqual(hook(['pre-tool', '--harness', harness], toolPayload(harness, 'git -C ' + elsewhere + ' push', r)), { code: 0, stdout: '', stderr: '' }, harness);
-  }
+  const out = hook(PRE, toolPayload('git -C ' + r + ' push origin main', elsewhere));
+  assert.equal(out.code, 2);
+  assert.match(out.stderr, /:a\.txt:1: credential/);
+  // The same command against the clean repository passes.
+  assert.deepEqual(hook(PRE, toolPayload('git -C ' + elsewhere + ' push', r)), { code: 0, stdout: '', stderr: '' });
 });
 
 test('pre-tool: a clean push passes; a pushed commit, the attribution trailer and a non-push command are not findings', { skip: skipGit }, () => {
   const r = repo('clean', [{ message: 'feat: x\n\nCo-Authored-By: Claude <' + VENDOR + '>' }]);
-  for (const harness of HARNESSES) {
-    assert.deepEqual(hook(['pre-tool', '--harness', harness], toolPayload(harness, 'git push -u origin main', r)), { code: 0, stdout: '', stderr: '' }, harness);
-  }
+  assert.deepEqual(hook(PRE, toolPayload('git push -u origin main', r)), { code: 0, stdout: '', stderr: '' });
   // A finding already on the remote-tracking ref is not sent again.
   const sent = repo('already-sent', [{ file: 'x.txt', text: TOKEN + '\n', message: 'x' }]);
   g(sent, ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
   fs.writeFileSync(path.join(sent, 'y.txt'), 'clean\n');
   g(sent, ['add', '.']);
   g(sent, ['commit', '-q', '-m', 'y']);
-  assert.deepEqual(hook(['pre-tool', '--harness', 'claude'], toolPayload('claude', 'git push', sent)), { code: 0, stdout: '', stderr: '' });
+  assert.deepEqual(hook(PRE, toolPayload('git push', sent)), { code: 0, stdout: '', stderr: '' });
   // Not an outbound act: passes even over a dirty history.
   const dirty = repo('not-push', [{ file: 'z.txt', text: TOKEN + '\n', message: 'z' }]);
-  assert.deepEqual(hook(['pre-tool', '--harness', 'claude'], toolPayload('claude', 'git log --oneline', dirty)), { code: 0, stdout: '', stderr: '' });
-  assert.deepEqual(hook(['pre-tool', '--harness', 'kiro'], { hook_event_name: 'preToolUse', cwd: dirty, tool_name: 'fs_read', tool_input: { path: 'z.txt' } }), { code: 0, stdout: '', stderr: '' });
+  assert.deepEqual(hook(PRE, toolPayload('git log --oneline', dirty)), { code: 0, stdout: '', stderr: '' });
+  assert.deepEqual(hook(PRE, { hook_event_name: 'PreToolUse', cwd: dirty, tool_name: 'Read', tool_input: { file_path: 'z.txt' } }), { code: 0, stdout: '', stderr: '' });
 });
 
 test('pre-tool: gh pr create is checked in its text, its body file and the commits it may push', { skip: skipGit }, () => {
   const r = repo('pr', []);
-  const text = hook(['pre-tool', '--harness', 'claude'], toolPayload('claude', 'gh pr create --title t --body "mail ' + EMAIL + '"', r));
+  const text = hook(PRE, toolPayload('gh pr create --title t --body "mail ' + EMAIL + '"', r));
   assert.equal(text.code, 2);
   assert.match(text.stderr, /  command:1: email/);
   fs.writeFileSync(path.join(r, 'body.md'), 'line\nkey ' + TOKEN + '\n');
-  const body = hook(['pre-tool', '--harness', 'codex'], toolPayload('codex', 'gh pr create --base main --body-file body.md', r));
+  const body = hook(PRE, toolPayload('gh pr create --base main --body-file body.md', r));
   assert.equal(body.code, 2);
   assert.match(body.stderr, /body\.md:2: credential/);
   fs.writeFileSync(path.join(r, 'clean.md'), 'a clean body\n');
-  assert.deepEqual(hook(['pre-tool', '--harness', 'kiro'], toolPayload('kiro', 'gh pr create --body-file clean.md', r)), { code: 0, stdout: '', stderr: '' });
+  assert.deepEqual(hook(PRE, toolPayload('gh pr create --body-file clean.md', r)), { code: 0, stdout: '', stderr: '' });
   const dirty = repo('pr-dirty', [{ file: 'k.txt', text: TOKEN + '\n', message: 'k' }]);
-  assert.equal(hook(['pre-tool', '--harness', 'claude'], toolPayload('claude', 'gh pr create --fill', dirty)).code, 2);
+  assert.equal(hook(PRE, toolPayload('gh pr create --fill', dirty)).code, 2);
 });
 
 test('pre-tool: a check that cannot run blocks the outbound act (fail closed) and says why', { skip: skipGit }, () => {
   const r = repo('no-git', [{ message: 'clean' }]);
-  const out = hook(['pre-tool', '--harness', 'claude'], toolPayload('claude', 'git push', r), { PATH: '/nonexistent' });
+  const out = hook(PRE, toolPayload('git push', r), { PATH: '/nonexistent' });
   assert.equal(out.code, 2);
   assert.match(out.stderr, /could not run \(GitNotFound\)/);
-  const bad = hook(['pre-tool', '--harness', 'claude'], 'not json');
+  const bad = hook(PRE, 'not json');
   assert.equal(bad.code, 2);
   assert.match(bad.stderr, /could not run/);
 });
@@ -305,7 +273,7 @@ test('#724: preToolCheck passes the inline trailer beside git push and still ref
   const conf = loadConfig(null, {});
   const env = { PATH: process.env.PATH || '', HOME: path.join(BASE, 'nohome'), GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
   /** @param {string} command */
-  const check = (command) => preToolCheck(conf, Buffer.from(JSON.stringify(toolPayload('claude', command, r))), env);
+  const check = (command) => preToolCheck(conf, Buffer.from(JSON.stringify(toolPayload(command, r))), env);
   const pass = { stdout: '', stderr: '', code: 0 };
   // Since #725 a git commit and a push in one call are refused before the command text is scanned, so the
   // inline trailer reaches the scan beside a push through a message that creates no commit: git tag -a.
@@ -368,7 +336,7 @@ test('the pre-tool deadline holds where synchronous work could outlast it (table
   ];
   for (const row of rows) {
     const t0 = Date.now();
-    const out = hook(['pre-tool', '--harness', 'claude'], toolPayload('claude', row.command, r), { ...env, ...(row.env || {}) });
+    const out = hook(PRE, toolPayload(row.command, r), { ...env, ...(row.env || {}) });
     const ms = Date.now() - t0;
     assert.equal(out.code, row.code, row.name + ': ' + out.stderr);
     assert.match(out.stderr, row.stderr, row.name);
@@ -381,7 +349,7 @@ test('the pre-tool deadline holds where synchronous work could outlast it (table
 // late, so it must turn into a block. With the late-pass rule removed the answer is a pass (code 0).
 test('the pre-tool deadline: a pass that comes in after the deadline is a block (late-pass row)', async () => {
   const payload = Buffer.from(JSON.stringify({ hook_event_name: 'PreToolUse', cwd: BASE, tool_name: 'Bash', tool_input: { command: 'echo ' + 'a '.repeat(2_400_000) } }));
-  const r = await run(['pre-tool', '--harness', 'claude'], { PATH: process.env.PATH || '' }, { stdin: Readable.from([payload]), deadlineMs: 40 });
+  const r = await run(PRE, { PATH: process.env.PATH || '' }, { stdin: Readable.from([payload]), deadlineMs: 40 });
   assert.equal(r.code, 2);
   assert.match(r.stderr, /could not run \(TimeoutError\)/);
 });

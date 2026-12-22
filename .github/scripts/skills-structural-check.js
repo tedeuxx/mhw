@@ -287,7 +287,7 @@ export function renderFindings(root, render = targets) {
       }
       if (out !== expected) bad('the body is not the source body');
       if (frontValue(text, 'description') !== description) bad('the description differs');
-      if (s.kind === 'skills' && frontValue(text, 'name') !== s.name) bad('the name differs');
+      if (s.kind !== 'commands' && frontValue(text, 'name') !== s.name) bad('the name differs');
       if (s.kind === 'agents') {
         const agent = /** @type {NonNullable<ReturnType<typeof src.agents.get>>} */ (src.agents.get(s.name));
         const head = text.slice(0, text.length - out.length);

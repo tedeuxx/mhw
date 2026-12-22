@@ -15,8 +15,8 @@ import { main as adminMain, validate, USAGE, HOOK_FILES, FILES, renderedNode } f
 import { pasteWrap } from '../../src/commands/install-user.js';
 import { hookNodeText, nodeOwnership } from '../../src/lib/readers/hooks.js';
 import { stageDigest, targetsOf } from './admin-cases.js';
-import { EMAIL } from '../helpers/s17.js';
 
+const EMAIL = ['ana', 'zyxw-mail.zyxw'].join('@');
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const NAME = 'personal-multi-harness-workstation-configuration';
 const POSIX = process.platform !== 'win32';
@@ -125,7 +125,7 @@ test('the admin hook command is the user layer\'s start-fallback form, on the no
   const d = JSON.parse(fs.readFileSync(t.claude, 'utf8'));
   const cmd = d.hooks.UserPromptSubmit[0].hooks[0].command;
   // The fixed-pattern check's prompt half (#600: no --defer-to-paste-filter, no hook-entry.js beside it).
-  const want = pasteWrap('claude', '/usr/bin/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE "' + process.execPath + '" "'
+  const want = pasteWrap('/usr/bin/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE "' + process.execPath + '" "'
     + t.bin + '/hook/src/hooks/pattern-check.js" prompt --harness claude --config "' + t.bin + '/clipboard.conf"');
   assert.equal(cmd, want);
   assert.equal(renderedNode(path.join(base, 'no-such-settings.json')), '');

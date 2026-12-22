@@ -29,7 +29,6 @@ import { patternPath, stripFile, stripOutput } from '../helpers/s588.js';
 import { sessionPath, stripSession } from '../helpers/s620.js';
 import { stripWrapper } from '../helpers/s590.js';
 import { stripRetired } from '../helpers/s756.js';
-import { harnessStubs } from '../helpers/home.js';
 
 const SLICE = 'S25';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -82,7 +81,7 @@ function tree(dir, norm) {
         out.push({ path: r, kind: 'dir', mode, data: '' });
         walk(r);
       } else {
-        const text = norm(stripFile(r, fs.readFileSync(path.join(dir, r), 'utf8')));
+        const text = norm(stripFile(fs.readFileSync(path.join(dir, r), 'utf8')));
         out.push({ path: r, kind: 'file', mode, data: text.length > 2048 ? 'sha256:' + crypto.createHash('sha256').update(text).digest('hex') : text });
       }
     }
@@ -119,8 +118,7 @@ export function runScenario(sc, source, side) {
   for (const r of sc.runs) {
     for (const c of r.before || []) apply(c);
     /** @type {Record<string, string>} */
-    // Codex and Kiro are on PATH, outside the recorded HOME tree: install-user configures only what it finds (#580).
-    const env = { PATH: harnessStubs(path.join(T, 'harness-bin')) + ':/usr/bin:/bin', HOME: d.H, LANG: 'C', TMPDIR: path.join(T, 'tmp'), SHELL: '/bin/zsh', MHW_NODE: process.execPath };
+    const env = { PATH: '/usr/bin:/bin', HOME: d.H, LANG: 'C', TMPDIR: path.join(T, 'tmp'), SHELL: '/bin/zsh', MHW_NODE: process.execPath };
     for (const [k, v] of Object.entries({ ...sc.env, ...r.env })) {
       if (v === null) delete env[k];
       else env[k] = at(v);

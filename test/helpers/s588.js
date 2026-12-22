@@ -2,11 +2,11 @@
 // a golden recorded before #588 (the S25, S26 and S24 installer goldens, and S01's live arm). Each golden's
 // expected-differences.json names this as a declared difference; what is taken out is exactly what #588
 // adds, and test/hooks/pattern-check-install.test.js holds those additions themselves.
-//   - every path of the check's own files (the user layer's pattern-check directory and Kiro hook file, the
+//   - every path of the check's own files (the user layer's pattern-check directory, the
 //     admin layer's hook/src/hooks directory);
 //   - every output line that names one of them, and a dry run's whole WOULD WRITE block for one;
 //   - the check's hook entries inside the shared files: Claude Code's settings (UserPromptSubmit, and the
-//     PreToolUse group), the Codex hooks.json and the Codex admin requirements.toml.
+//     PreToolUse group).
 // Anything else #588 changed is still compared. It never rewrites a text that holds no entry of ours.
 // #589 adds one more entry the same goldens predate: the third-party term check, a `prompt`-type
 // UserPromptSubmit entry in Claude Code's settings, found by JUDGE_ID in its prompt text. It is taken out of
@@ -24,7 +24,7 @@ export const patternPath = (p) => /pattern-check|\/hook\/src\/hooks(?:\/|$)/.tes
 
 /**
  * Output without the check: a dry run's WOULD WRITE block for one of its files goes, a block of a shared file
- * (the Codex hooks.json) loses the check's entries, and then every line naming one of its files goes.
+ * loses the check's entries, and then every line naming one of its files goes.
  * @param {string} text
  */
 export function stripOutput(text) {
@@ -32,7 +32,7 @@ export function stripOutput(text) {
   const out = text.replace(/^WOULD WRITE ([^\n]*) \((\d+|<N>) bytes\):\n----- begin \1\n([\s\S]*?)----- end \1\n/gm,
     (whole, file, n, body) => {
       if (patternPath(file)) return '';
-      const kept = stripFile(file, body);
+      const kept = stripFile(body);
       if (kept === body) return whole;
       return 'WOULD WRITE ' + file + ' (' + (n === '<N>' ? n : String(Buffer.byteLength(kept, 'utf8'))) + ' bytes):\n----- begin ' + file + '\n' + kept + '----- end ' + file + '\n';
     });
@@ -78,22 +78,11 @@ function stripClaudeJson(text) {
 }
 
 /**
- * A file's text without the check's entries, by its kind; any other text unchanged.
- * @param {string} p the path (or its label) @param {string} text
+ * A file's text without the check's entries; any other text unchanged.
+ * @param {string} text
  */
-export function stripFile(p, text) {
+export function stripFile(text) {
   if (!/pattern-check\.js\\?" /.test(text) && !text.includes(JUDGE_ID)) return text; // in JSON text the quote is escaped
-  if (/hooks\.json$/.test(p)) {
-    // The Codex user hooks.json is rendered as text (src/commands/install-user.js, kind codexhooks).
-    return text.replace(/\},\n {10}\{"type": "command", "command": "[^\n]*pattern-check\.js[^\n]*", "timeout": 30\}\n/, '}\n')
-      .replace(/\n {4}\],\n {4}"PreToolUse": \[\n[\s\S]*?pattern-check\.js[\s\S]*?\n {4}\]\n/, '\n    ]\n');
-  }
-  if (/\.toml$/.test(p)) {
-    // The Codex admin requirements.toml (src/commands/install-admin.js): the check's two hook tables.
-    return text
-      .replace(/\n\[\[hooks\.UserPromptSubmit\.hooks\]\]\ntype = "command"\ncommand = "[^\n]*pattern-check\.js[^\n]*"\ntimeout = 30\n/, '')
-      .replace(/\n\[\[hooks\.PreToolUse\]\]\n\n\[\[hooks\.PreToolUse\.hooks\]\]\ntype = "command"\ncommand = "[^\n]*pattern-check\.js[^\n]*"\ntimeout = 30\n/, '');
-  }
   try {
     return stripClaudeJson(text);
   } catch {
@@ -110,5 +99,5 @@ export function stripFile(p, text) {
  */
 export function stripTree(entries) {
   return entries.filter((e) => !patternPath(e.path))
-    .map((e) => (e.kind === 'file' && !e.data.startsWith('sha256:') ? { ...e, data: stripFile(e.path, e.data) } : e));
+    .map((e) => (e.kind === 'file' && !e.data.startsWith('sha256:') ? { ...e, data: stripFile(e.data) } : e));
 }

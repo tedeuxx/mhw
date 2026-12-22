@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { throwawayHome, harnessPath, which } from '../helpers/home.js';
+import { throwawayHome, which } from '../helpers/home.js';
 import { install, sessionPlan, askSession, launcherPath } from '../../src/commands/install.js';
 import { uninstall } from '../../src/commands/uninstall.js';
 import { COMMANDS } from '../../src/cli.js';
@@ -28,7 +28,7 @@ function box(label) {
   cleanups.push(h.cleanup);
   const overlay = path.join(h.dir, 'overlay');
   fs.mkdirSync(overlay);
-  const env = { PATH: harnessPath(), HOME: h.home, TMPDIR: path.join(h.dir, 'tmp'), WORKSTATION_MANAGED_ROOT: h.root, SHELL: '/bin/sh',
+  const env = { PATH: process.env.PATH || '', HOME: h.home, TMPDIR: path.join(h.dir, 'tmp'), WORKSTATION_MANAGED_ROOT: h.root, SHELL: '/bin/sh',
     LANG: 'C.UTF-8', WORKSTATION_OVERLAY: overlay, MHW_NODE: process.execPath, MHW_CMD: './mhw' };
   return { ...h, overlay, env, file: path.join(recordDir(env), SESSION_FILE) };
 }
@@ -85,9 +85,9 @@ test('a non-interactive install records host; an interactive one records the ans
   assert.equal(k.asked.length, 2);
   assert.deepEqual(json(b2.file), { session_mode: 'container', container_runtime: 'docker' });
   // A stage a killed container session left (#621, ADR-0069) goes with the launcher; the login volumes are left.
-  const stage = path.join(path.dirname(launcherPath(b2.env)), 'firewall', 'mhw-session-9', 'codex');
+  const stage = path.join(path.dirname(launcherPath(b2.env)), 'firewall', 'mhw-session-9', 'claude');
   fs.mkdirSync(stage, { recursive: true });
-  fs.writeFileSync(path.join(stage, 'requirements.toml'), '# managed\n');
+  fs.writeFileSync(path.join(stage, '50-managed.json'), '{}\n');
   // Uninstall removes the record (both keys) and the launcher.
   const u = sink();
   assert.equal(uninstall({ yes: true }, b2.env, u.io, { asking: false, npm: false }), 0, u.text);

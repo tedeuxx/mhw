@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { main, parseArgs, cloneUrl, IMAGE, MAX_AGE_MS, COPY_COST, START, EGRESS, LOGIN_VOLUMES, LOGIN_TARGETS, OUTBOUND_IN, CLEARED, CLAUDE_JSON,
-  PROJECT_KEYS, KIRO_CONTAINER, KIRO_CONTAINER_STATES, containerRefusal, HARNESSES } from '../../src/session/launcher.js';
+  PROJECT_KEYS } from '../../src/session/launcher.js';
 import { adapterFor, parseCreated, UnsupportedRuntime, SHARED, ADAPTERS } from '../../src/session/runtime.js';
 import { validRecord, readRecord, recordDir, fromEnv, SESSION_FILE } from '../../src/session/record.js';
 
@@ -106,8 +106,7 @@ test('the default mode is the record\'s; --mode overrides it; with no record it 
   assert.equal(main(['--issue=620'], b.env, { exec: c.exec, io: s.io, platform: 'linux', now: () => NOW, tty: false, here: b.dir, origin: () => '' }), 0, s.err);
   const run = c.calls.find((x) => x.args[0] === 'run');
   assert.deepEqual(run?.args, ['run', '--rm', '-i', '--name', 'mhw-session-620', '--userns=keep-id:uid=1000,gid=1000', '-e', 'MHW_ISSUE=620',
-    '-e', 'CLAUDE_CONFIG_DIR=/home/node/.claude', '-v', 'mhw-login-claude:/home/node/.claude', '-v', 'mhw-login-codex:/home/node/.codex',
-    '-v', 'mhw-login-kiro:/home/node/.local/share/kiro-cli', '-v', 'mhw-login-gh:/home/node/.config/gh', IMAGE, 'sh', '-c', START, 'mhw-start', 'claude']);
+    '-e', 'CLAUDE_CONFIG_DIR=/home/node/.claude', '-v', 'mhw-login-claude:/home/node/.claude', '-v', 'mhw-login-gh:/home/node/.config/gh', IMAGE, 'sh', '-c', START, 'mhw-start', 'claude']);
   assert.equal(run?.bin, path.join(b.dir, 'bin', 'podman'));
   assert.ok(s.err.includes(COPY_COST), 'container mode states what the copy at start costs');
   assert.match(s.err, /^GAP {5}claude managed layer: .* is not on this host/m);
@@ -119,9 +118,8 @@ test('the default mode is the record\'s; --mode overrides it; with no record it 
   // ...and --mode=container overrides a host default.
   record(b.dir, { session_mode: 'host', container_runtime: 'podman' });
   const c2 = stub({ created: podmanTime(NOW) });
-  // (Kiro CLI starts in a container because #623 recorded it supported; the shipped state, no stub.)
-  assert.equal(main(['--mode=container', '--harness=kiro'], b.env, { exec: c2.exec, io: sink().io, platform: 'linux', now: () => NOW, tty: false, origin: () => '' }), 0);
-  assert.deepEqual(c2.calls.at(-1)?.args.slice(-6), [IMAGE, 'sh', '-c', START, 'mhw-start', 'kiro-cli']);
+  assert.equal(main(['--mode=container', '--harness=claude'], b.env, { exec: c2.exec, io: sink().io, platform: 'linux', now: () => NOW, tty: false, origin: () => '' }), 0);
+  assert.deepEqual(c2.calls.at(-1)?.args.slice(-6), [IMAGE, 'sh', '-c', START, 'mhw-start', 'claude']);
 });
 
 test('an unmapped runtime exits non-zero, names it and calls it unsupported; nothing runs', { skip: !POSIX && 'POSIX paths' }, () => {
@@ -166,16 +164,16 @@ test('weekly rebuild: a backdated image is rebuilt with --no-cache; a fresh one 
   assert.ok(!broken.calls.some((x) => x.args[0] === 'run'));
 });
 
-test('the smoke test runs each agent harness --version in the image and fails on any non-zero exit', { skip: !POSIX && 'POSIX paths' }, () => {
+test('the smoke test runs the agent harness --version in the image and fails on any non-zero exit', { skip: !POSIX && 'POSIX paths' }, () => {
   const b = box(['podman']);
   const ok = stub({ created: podmanTime(NOW) });
   const s = sink();
   assert.equal(main(['--smoke', '--runtime=podman'], b.env, { exec: ok.exec, io: s.io, platform: 'linux', now: () => NOW }), 0, s.out + s.err);
-  assert.deepEqual(ok.calls.filter((x) => x.args[0] === 'run').map((x) => x.args), ['claude', 'codex', 'kiro-cli'].map((c) => ['run', '--rm', IMAGE, c, '--version']));
-  const bad = stub({ created: podmanTime(NOW), fail: 'kiro-cli' });
+  assert.deepEqual(ok.calls.filter((x) => x.args[0] === 'run').map((x) => x.args), [['run', '--rm', IMAGE, 'claude', '--version']]);
+  const bad = stub({ created: podmanTime(NOW), fail: 'claude' });
   const s2 = sink();
   assert.equal(main(['--smoke', '--runtime=podman'], b.env, { exec: bad.exec, io: s2.io, platform: 'linux', now: () => NOW }), 1);
-  assert.match(s2.out, /^FAIL {4}kiro-cli --version/m);
+  assert.match(s2.out, /^FAIL {4}claude --version/m);
 });
 
 test('macOS: a stopped virtual machine is named with the runtime\'s own hint; a second session on one issue is refused', { skip: !POSIX && 'POSIX paths' }, () => {
@@ -196,7 +194,7 @@ test('macOS: a stopped virtual machine is named with the runtime\'s own hint; a 
 });
 
 test('usage: bad values are refused; an unreadable record is refused, never read as host', { skip: !POSIX && 'POSIX paths' }, () => {
-  for (const bad of [['--mode=vm'], ['--harness=gemini'], ['--issue=abc'], ['--stop'], ['--wat']]) assert.ok('err' in parseArgs(bad), bad.join(' '));
+  for (const bad of [['--mode=vm'], ['--harness=gemini'], ['--harness=codex'], ['--harness=kiro'], ['--issue=abc'], ['--stop'], ['--wat']]) assert.ok('err' in parseArgs(bad), bad.join(' '));
   const b = box(['claude']);
   fs.writeFileSync(path.join(recordDir(b.env), SESSION_FILE), '{"session_mode": "container"}');
   const s = sink();
@@ -214,8 +212,8 @@ test('--stop --issue=N stops that issue\'s container and builds nothing', { skip
   assert.deepEqual(st.calls.map((x) => x.args), [['stop', 'mhw-session-7']]);
 });
 
-test('the login volumes: one per agent harness and one for gh, each on its Linux login directory, and nothing else of the home', { skip: !POSIX && 'POSIX paths' }, () => {
-  assert.deepEqual(LOGIN_VOLUMES, { claude: 'mhw-login-claude', codex: 'mhw-login-codex', kiro: 'mhw-login-kiro', gh: 'mhw-login-gh' });
+test('the login volumes: one for the agent harness and one for gh, each on its Linux login directory, and nothing else of the home', { skip: !POSIX && 'POSIX paths' }, () => {
+  assert.deepEqual(LOGIN_VOLUMES, { claude: 'mhw-login-claude', gh: 'mhw-login-gh' });
   assert.deepEqual(Object.keys(LOGIN_TARGETS), Object.keys(LOGIN_VOLUMES));
   const b = box(['podman']);
   record(b.dir, { session_mode: 'container', container_runtime: 'podman' });
@@ -224,7 +222,7 @@ test('the login volumes: one per agent harness and one for gh, each on its Linux
   assert.equal(main(['--issue=622'], b.env, { exec: st.exec, io: s.io, platform: 'linux', now: () => NOW, tty: false, here: b.dir, origin: () => '' }), 0, s.err);
   const args = st.calls.find((x) => x.args[0] === 'run')?.args || [];
   const mounts = args.flatMap((a, i) => (args[i - 1] === '-v' ? [a] : []));
-  // An empty host: no firewall layer, so the mounts are the four login volumes, each a name, never a host path.
+  // An empty host: no firewall layer, so the mounts are the two login volumes, each a name, never a host path.
   assert.deepEqual(mounts, Object.entries(LOGIN_VOLUMES).map(([h, v]) => v + ':' + LOGIN_TARGETS[h]));
   assert.ok(!args.some((a) => /^--network|^--net=/.test(a)), 'no network argument: the runtime default, open egress');
   for (const [h, v] of Object.entries(LOGIN_VOLUMES)) assert.ok(s.err.includes('LOGIN   ' + h + ': volume ' + v + ' at ' + LOGIN_TARGETS[h]), h);
@@ -297,51 +295,3 @@ test('the start visits every login volume CLEARED names, and strips the per-proj
   for (const k of PROJECT_KEYS) assert.ok(START.includes('"' + k + '"'), k);
   assert.deepEqual([...PROJECT_KEYS], ['mcpServers', 'allowedTools', 'hasTrustDialogAccepted']);
 });
-
-// Kiro CLI in container mode (#623): the recorded state decides, with a stub runtime for each branch.
-test('Kiro CLI in container mode ships supported (the owner\'s measurement, 2026-12-12), and only supported lets it start', () => {
-  assert.deepEqual(KIRO_CONTAINER_STATES, ['unmeasured', 'refused', 'supported']);
-  assert.equal(KIRO_CONTAINER, 'supported', 'the owner measured the login and its survival once (#623)');
-  for (const h of Object.keys(HARNESSES).filter((x) => x !== 'kiro')) assert.equal(containerRefusal(h, 'refused'), '', h);
-  assert.equal(containerRefusal('kiro', 'supported'), '');
-  for (const s of ['unmeasured', 'refused', 'Supported', '']) assert.match(containerRefusal('kiro', s), /#623/, JSON.stringify(s));
-});
-
-/** One container-mode start with a stub runtime and a given Kiro CLI state. @param {string[]} argv @param {string} [state] */
-function kiroStart(argv, state) {
-  const b = box(['podman', 'kiro-cli']);
-  record(b.dir, { session_mode: 'container', container_runtime: 'podman' });
-  const st = stub({ created: podmanTime(NOW) });
-  const s = sink();
-  const code = main(argv, b.env, { exec: st.exec, io: s.io, platform: 'linux', now: () => NOW, tty: false, here: b.dir, origin: () => '',
-    ...(state === undefined ? {} : { kiroContainer: state }) });
-  return { code, calls: st.calls, err: s.err };
-}
-
-for (const state of ['unmeasured', 'refused']) {
-  test('Kiro CLI, ' + state + ': --mode=container is refused naming #623, and nothing runs', { skip: !POSIX && 'POSIX paths' }, () => {
-    for (const argv of [['--harness=kiro'], ['--harness=kiro', '--mode=container', '--issue=623'], ['--harness=kiro', '--dry-run']]) {
-      const r = kiroStart(argv, state);
-      assert.equal(r.code, 2, argv.join(' '));
-      assert.match(r.err, /^mhw session: Kiro CLI is not supported in container mode: .*#623, https:\/\/github\.com\/tedeuxx\/mhw\/issues\/623.*--mode=host\n$/);
-      assert.deepEqual(r.calls, [], 'no runtime command, no image build, no container');
-    }
-    const host = kiroStart(['--harness=kiro', '--mode=host', '--dry-run'], state);
-    assert.equal(host.code, 0, 'host mode is untouched');
-    const smoke = kiroStart(['--smoke', '--harness=kiro', '--runtime=podman'], state);
-    assert.equal(smoke.code, 0, '--smoke still runs kiro-cli --version');
-    assert.ok(smoke.calls.some((c) => c.args.join(' ') === ['run', '--rm', IMAGE, 'kiro-cli', '--version'].join(' ')));
-    assert.equal(kiroStart(['--harness=claude'], state).code, 0, 'another agent harness is untouched');
-  });
-}
-
-for (const state of [undefined, 'supported']) {
-  test('Kiro CLI, ' + (state || 'the shipped state') + ': --mode=container starts kiro-cli in the container', { skip: !POSIX && 'POSIX paths' }, () => {
-    const r = kiroStart(['--harness=kiro', '--issue=623'], state);
-    assert.equal(r.code, 0, r.err);
-    assert.doesNotMatch(r.err, /not supported in container mode/);
-    const run = r.calls.find((c) => c.args[0] === 'run')?.args || [];
-    assert.equal(run[run.length - 1], 'kiro-cli', 'the session command is kiro-cli');
-    assert.ok(run.includes('mhw-login-kiro:' + LOGIN_TARGETS.kiro), 'on its login volume');
-  });
-}

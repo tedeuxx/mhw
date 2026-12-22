@@ -23,8 +23,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { readGolden, writeGolden, UPDATE } from '../helpers/golden.js';
-import { throwawayHome, which, harnessStubs } from '../helpers/home.js';
-import { copyRecordedTree, snapshotTree, setRelease } from '../helpers/parity.js';
+import { throwawayHome, which } from '../helpers/home.js';
+import { copyWorkingTree, snapshotTree, setRelease } from '../helpers/parity.js';
 import { goldenName, differences as diffsOf, baseTree } from '../helpers/mcp-golden.js';
 import { stripStream, harnessPathOf, withoutEmptiedEtc } from '../helpers/s756.js';
 import { CASES, git } from './cases.js';
@@ -63,7 +63,7 @@ function archive(tree) {
 
 /** A copy of a tree, stamped v3.1.0. @param {string} from @param {string} dest */
 function copyTree(from, dest) {
-  if (from === ROOT) copyRecordedTree(ROOT, dest);
+  if (from === ROOT) copyWorkingTree(ROOT, dest);
   else fs.cpSync(from, dest, { recursive: true, verbatimSymlinks: true });
   // The method is a frozen input: install-user-layer installs it (install --method) and the golden keeps each
   // installed path, so the checkout's own method/ would move the golden on every method change, and with
@@ -99,8 +99,6 @@ function binDir(dir) {
   const bin = path.join(dir, 'bin');
   fs.mkdirSync(bin, { recursive: true });
   for (const t of TOOLS) fs.symlinkSync(t === 'node' ? NODE : /** @type {string} */ (which(t)), path.join(bin, t));
-  // A machine that carries Codex and Kiro, outside the recorded tree (#580: install configures only what it finds).
-  harnessStubs(bin);
   const npm = path.join(dir, 'npm-stand-in');
   fs.writeFileSync(npm, '#!/bin/sh\nfor a in "$@"; do printf \'%s\\n\' "$a" >> "$NPM_LOG"; done\nexit "${NPM_EXIT:-0}"\n');
   fs.chmodSync(npm, 0o700);

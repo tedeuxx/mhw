@@ -32,21 +32,18 @@ export const sourcePath = (w) => path.join(w.data, 'local-overlay', 'mcp-servers
 export const source = (w, doc) => putJson(sourcePath(w), doc);
 /** @param {Where} w */
 const t = (w) => ({
-  codex: path.join(w.home, '.codex', 'config.toml'),
   cc: path.join(w.home, '.claude.json'),
-  kiro: path.join(w.home, '.kiro', 'settings', 'mcp.json'),
   settings: path.join(w.home, '.claude', 'settings.json'),
 });
 export const targets = t;
 
-/** The standard definition: a plain server, a secret-bearing one (env: source) and a Codex-only one. @param {Record<string, unknown>} [extra] */
+/** The standard definition: a plain server and a secret-bearing one (env: source). @param {Record<string, unknown>} [extra] */
 export function sourceDoc(extra = {}) {
   return {
     version: 1,
     servers: {
       'fake-plain': { command: '/bin/echo', args: ['hello'], env: { FAKE_REGION: 'zz-1' } },
       'fake-secret': { command: '/bin/cat', args: ['-u'], secrets: { FAKE_API_TOKEN: 'env:FAKE_SRC_VAR' } },
-      'fake-codex-only': { command: '/bin/cat', surfaces: ['codex'] },
       ...extra,
     },
   };
@@ -59,35 +56,10 @@ export function policyCopy(change = {}) {
   return { command: s.command, args: [...s.args], ...change };
 }
 
-const ACTIVE_CODEX = `approval_policy = "on-request"
-
-[mcp_servers.set-a]
-command = "/bin/echo"
-
-[mcp_servers.out-b]
-command = "/bin/echo"
-
-[mcp_servers.out-b.env]
-SYNTH = "${CANARY}"
-
-[mcp_servers.out-c]
-enabled = true # kept as written
-command = "/bin/echo"
-
-[mcp_servers.own-off]
-enabled = false
-command = "/bin/echo"
-
-[mcp_servers.node_repl]
-command = "/bin/echo"
-`;
-
 /** A HOME with every kind of server the active set meets (mcp_render_test.py's active_home). @param {Where} w */
 export function activeHome(w) {
   const x = t(w);
   source(w, { version: 1, servers: { 'set-a': { command: '/bin/echo' } }, active_set: { connectors: { 'Synth On': 'on', 'Synth Off': 'off' } } });
-  put(x.codex, ACTIVE_CODEX);
-  putJson(x.kiro, { mcpServers: { 'set-a': { command: '/bin/echo' }, 'out-k': { command: '/bin/echo', env: { SYNTH: CANARY } }, 'out-k2': { command: '/bin/echo', disabled: false }, 'own-off': { command: '/bin/echo', disabled: true } } });
   putJson(x.cc, { numStartups: 3, mcpServers: { 'set-a': { type: 'stdio', command: '/bin/echo' }, 'out-u': { type: 'stdio', command: '/bin/echo' }, 'chrome-devtools': { command: '/bin/sh' }, 'claude-in-chrome': { command: '/bin/echo' } } });
   putJson(x.settings, { model: 'synthetic', deniedMcpServers: [{ serverName: 'owners-own' }] });
   const synced = path.join(w.home, '.claude', 'plugins', 'synced', 'src1', 'plug1');
@@ -108,9 +80,8 @@ export const CASES = [
   {
     name: 'render-keeps-other-keys-and-hand-servers',
     setup: (w) => {
-      put(t(w).codex, '# my own comment\nmodel = "m"\n\n[mcp_servers.hand-made]\ncommand = "x"\nenv = { HAND_TOKEN = "' + CANARY + '" }\n\n[projects."/tmp/p"]\ntrust_level = "trusted"\n');
-      fs.chmodSync(t(w).codex, 0o640);
-      for (const f of [t(w).cc, t(w).kiro]) putJson(f, { preferences: { theme: 'dark' }, numStartups: 3, mcpServers: { 'hand-made': { command: 'x', args: [] } } });
+      putJson(t(w).cc, { preferences: { theme: 'dark' }, numStartups: 3, mcpServers: { 'hand-made': { command: 'x', args: [], env: { HAND_TOKEN: CANARY } } } });
+      fs.chmodSync(t(w).cc, 0o640);
       source(w, sourceDoc());
     },
     steps: [{ args: ['--dry-run'] }, { args: [] }, { args: ['--check'] }],
@@ -120,14 +91,12 @@ export const CASES = [
     setup: (w) => source(w, sourceDoc()),
     steps: [
       { args: [] },
-      { args: ['--check'], pre: (w) => put(t(w).codex, fs.readFileSync(t(w).codex, 'utf8').replace('args = ["hello"]', 'args = ["hello"]\nenabled = false')) },
-      { args: [] },
       {
         args: ['--check'],
         pre: (w) => {
-          const d = JSON.parse(fs.readFileSync(t(w).kiro, 'utf8'));
+          const d = JSON.parse(fs.readFileSync(t(w).cc, 'utf8'));
           d.mcpServers['fake-plain'].args = ['tampered'];
-          putJson(t(w).kiro, d);
+          putJson(t(w).cc, d);
         },
       },
       { args: [] },
@@ -137,7 +106,7 @@ export const CASES = [
   {
     name: 'render-a-removed-server-leaves',
     setup: (w) => {
-      putJson(t(w).kiro, { mcpServers: { 'hand-made': { command: 'x' } } });
+      putJson(t(w).cc, { mcpServers: { 'hand-made': { command: 'x' } } });
       source(w, sourceDoc());
     },
     steps: [
@@ -149,29 +118,12 @@ export const CASES = [
     ],
   },
   {
-    name: 'render-hand-server-codex-refused',
-    setup: (w) => {
-      put(t(w).codex, '[mcp_servers.fake-plain]\ncommand = "mine"\n');
-      source(w, sourceDoc());
-    },
-    steps: [{ args: ['--surfaces=codex'] }, { args: ['--surfaces=codex', '--adopt'] }],
-  },
-  {
     name: 'render-hand-server-json-adopted',
     setup: (w) => {
-      putJson(t(w).kiro, { mcpServers: { 'fake-plain': { command: 'mine' } } });
+      putJson(t(w).cc, { mcpServers: { 'fake-plain': { command: 'mine' } } });
       source(w, sourceDoc());
     },
-    steps: [{ args: ['--surfaces=kiro'] }, { args: ['--surfaces=kiro', '--adopt'] }, { args: ['--surfaces=kiro', '--check'] }],
-  },
-  {
-    name: 'render-codex-content-after-the-block',
-    setup: (w) => source(w, sourceDoc()),
-    steps: [
-      { args: ['--surfaces=codex'] },
-      { args: ['--surfaces=codex'], pre: (w) => fs.appendFileSync(t(w).codex, 'startup_timeout_sec = 30\n') },
-      { args: ['--surfaces=codex'], pre: (w) => put(t(w).codex, fs.readFileSync(t(w).codex, 'utf8').replace('# <<< managed-by: ' + PROJECT + ' (mcp servers)', '')) },
-    ],
+    steps: [{ args: ['--surfaces=claude-code'] }, { args: ['--surfaces=claude-code', '--adopt'] }, { args: ['--surfaces=claude-code', '--check'] }],
   },
   {
     name: 'render-invalid-definitions',
@@ -201,11 +153,9 @@ export const CASES = [
     name: 'render-invalid-existing-configs',
     setup: (w) => {
       put(t(w).cc, '{ "numStartups": ');
-      put(t(w).codex, 'model = \n');
-      putJson(t(w).kiro, ['not', 'an', 'object']);
       source(w, sourceDoc());
     },
-    steps: [{ args: [] }, { args: ['--check'] }],
+    steps: [{ args: [] }, { args: ['--check'] }, { args: [], pre: (w) => putJson(t(w).cc, ['not', 'an', 'object']) }],
   },
   {
     name: 'render-foreign-launcher',
@@ -236,9 +186,9 @@ export const CASES = [
         args: [],
         pre: (w) => {
           legacy(w);
-          const d = JSON.parse(fs.readFileSync(t(w).kiro, 'utf8'));
+          const d = JSON.parse(fs.readFileSync(t(w).cc, 'utf8'));
           d.mcpServers['hand-made'] = { command: path.join(w.data, 'mcp-launch.sh'), args: ['--', '/bin/true'] };
-          putJson(t(w).kiro, d);
+          putJson(t(w).cc, d);
         },
       },
       { args: [], pre: (w) => put(t(w).cc, '{ not json') },
@@ -254,13 +204,13 @@ export const CASES = [
         pre: (w) => {
           const other = 'release: v0.0.1; commit: 0123456789abcdef0123456789abcdef01234567';
           const re = /release: [^;\n]*; commit: [^;\n")]*/g;
-          for (const f of [path.join(w.data, 'mcp-launch.mjs'), t(w).codex]) {
+          for (const f of [path.join(w.data, 'mcp-launch.mjs')]) {
             const mode = fs.statSync(f).mode & 0o777;
             fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replaceAll(re, other));
             fs.chmodSync(f, mode);
           }
           const m = JSON.parse(fs.readFileSync(path.join(w.data, 'mcp-managed.json'), 'utf8'));
-          m.stamps.kiro = other;
+          m.stamps['claude-code'] = other;
           putJson(path.join(w.data, 'mcp-managed.json'), m);
         },
       },
@@ -291,14 +241,13 @@ export const CASES = [
     setup: (w) => source(w, sourceDoc()),
     steps: [
       { args: [], env: { CLAUDECODE: '1', XDG_DATA_HOME: '<BASE>/elsewhere-data' }, pre: (w) => fs.mkdirSync(path.join(w.base, 'elsewhere-data'), { recursive: true }) },
-      { args: ['--source=<DATA>/local-overlay/mcp-servers.json'], env: { CLAUDECODE: '1', CODEX_HOME: '<BASE>/elsewhere-codex' }, pre: (w) => fs.mkdirSync(path.join(w.base, 'elsewhere-codex'), { recursive: true }) },
       { args: [], env: { CLAUDECODE: '1' } },
       { args: ['--scan'], env: { CLAUDECODE: '1' } },
     ],
   },
   {
     name: 'render-usage',
-    steps: [{ args: ['--bogus'] }, { args: ['--surfaces=vim,codex'] }, { args: ['--surfaces='] }, { args: ['--policy', '--active'] }, P('report'), { args: ['--policy', '--stamp='] }, { args: ['--policy', '--adopt'] }, A('report'), { args: ['--active', '--stamp='] }, { args: ['--active', '--adopt'] }, { args: ['--active', '--mode=connect', '--timeout=0'] }, { args: ['--active', '--mode=check', '--timeout=5'] }],
+    steps: [{ args: ['--bogus'] }, { args: ['--surfaces=vim,claude-code'] }, { args: ['--surfaces='] }, { args: ['--policy', '--active'] }, P('report'), { args: ['--policy', '--stamp='] }, { args: ['--policy', '--adopt'] }, A('report'), { args: ['--active', '--stamp='] }, { args: ['--active', '--adopt'] }, { args: ['--active', '--mode=connect', '--timeout=0'] }, { args: ['--active', '--mode=check', '--timeout=5'] }],
   },
   {
     name: 'render-policy-extension-identical',
@@ -313,12 +262,12 @@ export const CASES = [
       { args: [], pre: (w) => source(w, sourceDoc({ 'chrome-devtools': policyCopy() })) },
       { args: [], pre: (w) => source(w, sourceDoc({ 'chrome-devtools': policyCopy({ args: ['-c', 'exec /bin/echo synthetic'] }), 'fake-new': { command: '/bin/echo' } })) },
       { args: ['--check'] },
-      { args: [], pre: (w) => source(w, sourceDoc({ 'chrome-devtools': policyCopy({ args: ['-c', 'exec /bin/echo synthetic'], surfaces: ['codex', 'kiro'] }) })) },
+      { args: [], pre: (w) => source(w, sourceDoc({ 'chrome-devtools': policyCopy({ args: ['-c', 'exec /bin/echo synthetic'], surfaces: ['claude-desktop'] }) })) },
     ],
   },
   {
     // PR #520 QA B1: integer-like server names keep the definition's order (a raw JSON text, since a plain
-    // JavaScript object would list them first) through the Codex block, check and the remove list.
+    // JavaScript object would list them first) through the render, check and the remove list.
     name: 'render-integer-like-server-names',
     setup: (w) => put(sourcePath(w), '{"version": 1, "servers": {"zeta": {"command": "/bin/echo"}, "10": {"command": "/bin/cat"}, "9": {"command": "/bin/true"}}}'),
     steps: [
@@ -331,24 +280,30 @@ export const CASES = [
   {
     name: 'scan-integer-like-server-names',
     setup: (w) => {
-      const text = ['zeta', '7', '10'].map((n) => '[mcp_servers.' + n + ']\ncommand = "x"\nenv = { SVC_TOKEN = "' + CANARY + '-' + n + '" }\n').join('\n')
-        + '\n[mcp_servers."2"]\nurl = "https://h/mcp?token=' + CANARY + '"\n';
-      put(t(w).codex, text);
-      put(t(w).codex + '.pmhwc-backup', text);
+      const server = (/** @type {string} */ n) => '"' + n + '": {"command": "x", "env": {"SVC_TOKEN": "' + CANARY + '-' + n + '"}}';
+      const text = '{"mcpServers": {' + ['zeta', '7', '10'].map(server).join(', ') + ', "2": {"url": "https://h/mcp?token=' + CANARY + '"}}}';
+      put(t(w).cc, text);
+      put(t(w).cc + '.pmhwc-backup', text);
     },
-    steps: [{ args: ['--scan'] }, { args: ['--scan', '--surfaces=codex'] }],
+    steps: [{ args: ['--scan'] }, { args: ['--scan', '--surfaces=claude-code'] }],
   },
   {
     name: 'scan',
     setup: (w) => {
-      put(t(w).codex, '[mcp_servers.svc-a]\ncommand = "x"\nargs = ["--api-key", "' + CANARY + '-0"]\nenv = { SVC_TOKEN = "' + CANARY + '-1", REGION = "eu" }\n\n[mcp_servers.svc-r]\nurl = "https://h/mcp"\nbearer_token = "' + CANARY + '-2"\n');
-      putJson(t(w).kiro, { mcpServers: { 'svc-b': { command: 'x', args: ['--password=' + CANARY + '-3'], headers: { Authorization: CANARY + '-4' } }, 'svc-u': { url: 'https://h/mcp?access_token=' + CANARY + '-5' } } });
-      fs.copyFileSync(t(w).kiro, t(w).kiro + '.pmhwc-backup');
-      fs.copyFileSync(t(w).kiro, t(w).kiro + '.new.4242');
-      putJson(t(w).cc, { mcpServers: { 'svc-c': { command: 'x', env: { SETTING: 'gh' + 'p_' + 'W'.repeat(36) } } } });
+      putJson(t(w).cc, {
+        mcpServers: {
+          'svc-a': { command: 'x', args: ['--api-key', CANARY + '-0'], env: { SVC_TOKEN: CANARY + '-1', REGION: 'eu' } },
+          'svc-r': { url: 'https://h/mcp', bearer_token: CANARY + '-2' },
+          'svc-b': { command: 'x', args: ['--password=' + CANARY + '-3'], headers: { Authorization: CANARY + '-4' } },
+          'svc-u': { url: 'https://h/mcp?access_token=' + CANARY + '-5' },
+          'svc-c': { command: 'x', env: { SETTING: 'gh' + 'p_' + 'W'.repeat(36) } },
+        },
+      });
+      fs.copyFileSync(t(w).cc, t(w).cc + '.pmhwc-backup');
+      fs.copyFileSync(t(w).cc, t(w).cc + '.new.4242');
       put(t(w).cc + '.pmhwc-mcp-policy-backup', '{ broken');
     },
-    steps: [{ args: ['--scan'] }, { args: ['--scan', '--surfaces=kiro'] }],
+    steps: [{ args: ['--scan'] }, { args: ['--scan', '--surfaces=claude-code'] }],
   },
   {
     name: 'policy-install-check-uninstall',
@@ -385,7 +340,7 @@ export const CASES = [
   },
   {
     name: 'active-with-the-render-and-the-policy',
-    setup: (w) => source(w, { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/echo', surfaces: ['codex', 'claude-code', 'kiro'] }, 'chrome-devtools': policyCopy({ args: ['-c', 'exec /bin/echo synthetic'], surfaces: ['codex', 'kiro'] }), 'fake-secret': { command: '/bin/cat', secrets: { S_TOKEN: 'env:S_SRC' } } } }),
+    setup: (w) => source(w, { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/echo', surfaces: ['claude-code'] }, 'chrome-devtools': policyCopy(), 'fake-secret': { command: '/bin/cat', secrets: { S_TOKEN: 'env:S_SRC' } } } }),
     steps: [P('install'), { args: [] }, A('check'), A('install'), A('check'), { args: A('check').args, pre: (w) => source(w, { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/echo' }, 'chrome-devtools': policyCopy({ args: ['-c', 'exec /bin/echo other'] }) } }) }],
   },
 ];

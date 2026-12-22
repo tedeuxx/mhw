@@ -1,7 +1,7 @@
 // The working-method renderer's suite (Issue #61, ADR-0032): the node:test form of the deleted
 // global/method/method_render_test.py (#489, S18 of #470), one test per Python test method, on throwaway
 // homes only. The two regressions it exists for: a rendered agent that loses its tool list, and a rendered
-// file that loses its provenance stamp (ADR-0029). Both are asserted per file, in every agent harness.
+// file that loses its provenance stamp (ADR-0029). Both are asserted per file.
 // Most of the rest are drift checks over STRINGS of method/: they assert a rule is WRITTEN, never that a
 // session follows it.
 import { test, describe, before } from 'node:test';
@@ -9,19 +9,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
-import { claudeCommand, commandAsSkill, codexPolicy, marker, SourceError, HARNESS_TOKEN } from '../../src/render/method.js';
-import { parseToml } from '../../src/lib/toml.js';
-import { asUri } from '../../src/render/method.js';
-import { harnessPath } from '../helpers/home.js';
+import { marker } from '../../src/render/method.js';
 import {
   ROOT, SOURCE, MARKER, STAMP, OTHER, SCRIPTS_DIR, SKILLS, COMMANDS, byCode, methodHome, sourceCopy, tempDir, read, frontMatter,
   fieldsOf, markerLine, flatten, unstruckParagraphs, liveText, methodFiles, sourceAgents, filesUnder,
 } from '../helpers/method-home.js';
 
 const POSIX = process.platform !== 'win32';
-/** @type {Record<string, string>} */
-const KIRO = { Read: 'read', Grep: 'read', Glob: 'read', Write: 'write', Edit: 'write', Bash: 'shell' };
 // Stated, not derived from the renderer: the documents a rite names and the render installs (#181). None
 // since #599: the funnel-review store contract left with `mhw funnel-review`, and the rite carries the
 // collection file's shape itself. The mechanism stays, exercised on a source copy below and in S18.
@@ -38,11 +32,9 @@ const ALL_MD = methodFiles('.md');
 function allTargets() {
   /** @type {string[]} */
   const out = [];
-  for (const s of SKILLS) out.push('.claude/skills/' + s + '/SKILL.md', '.agents/skills/' + s + '/SKILL.md', '.kiro/skills/' + s + '/SKILL.md');
-  for (const c of COMMANDS) {
-    out.push('.claude/commands/' + c + '.md', '.agents/skills/' + c + '/SKILL.md', '.agents/skills/' + c + '/agents/openai.yaml', '.kiro/skills/' + c + '/SKILL.md');
-  }
-  for (const a of Object.keys(AGENTS)) out.push('.claude/agents/' + a + '.md', '.codex/agents/' + a + '.toml', '.kiro/agents/' + a + '.json');
+  for (const s of SKILLS) out.push('.claude/skills/' + s + '/SKILL.md');
+  for (const c of COMMANDS) out.push('.claude/commands/' + c + '.md');
+  for (const a of Object.keys(AGENTS)) out.push('.claude/agents/' + a + '.md');
   out.push(...DOCUMENTS.map((d) => SCRIPTS_DIR + '/' + d));
   return out;
 }
@@ -102,9 +94,8 @@ describe('the source shape', () => {
 });
 
 // Issue #437 (ADR-0052): scrum-master reads the pool from the tracker itself, read-only, on the owner's
-// middle path (issuecomment-7445285588): Kiro narrows its shell natively, Codex keeps the read-only sandbox
-// and is handed the pool, Claude Code holds the list by instruction (measured: a Bash(<prefix>:*) agent
-// entry is not honoured). The string checks assert the rule is WRITTEN; the render checks are in 'render'.
+// middle path (issuecomment-7445285588): the list is held by instruction (measured: a Bash(<prefix>:*)
+// agent entry is not honoured). The string checks assert the rule is WRITTEN; the render checks are in 'render'.
 // git ls-remote is off the list: --upload-pack=<program> runs a program (#635 lens, measured).
 const SM_SHELL = ['gh issue list', 'gh issue view', 'gh pr list', 'gh pr view', 'gh pr checks', 'gh pr diff', 'git log', 'git show'];
 describe('scrum-master reads the tracker read-only (#437)', () => {
@@ -120,11 +111,11 @@ describe('scrum-master reads the tracker read-only (#437)', () => {
     assert.deepEqual(AGENTS['product-lead'].shell, SM_SHELL);
     for (const [name, other] of Object.entries(AGENTS)) if (!['scrum-master', 'product-lead'].includes(name)) assert.deepEqual(other.shell, [], name);
   });
-  test('its brief lists the reads, the per-harness holder and its evidence, and cites the ruling', () => {
+  test('its brief lists the reads and what holds them, with its evidence', () => {
     const live = liveText(BRIEF);
     for (const needle of ['**What you may run — the prefixes in your `shell-allowlist:`, and nothing else:**', 'gh issue list --repo',
       'gh pr view', '`git ls-remote` is off the list', '**no option starting `--o`**', '**`gh api` is not on the list**', '**What you never run, whatever the spelling:**',
-      '**measured: not accepted** (Claude Code 2.1.337, ADR-0052)', '**you do not query.**', 'issuecomment-7445285588',
+      'nothing narrows it', 'measured and is **not** honoured as a limit (Claude Code 2.1.337, ADR-0052)',
       'PROCESS-RECORD', 'read: <each repository you read']) {
       assert.ok(live.includes(needle), needle);
     }
@@ -170,16 +161,14 @@ describe('scrum-master reads the tracker read-only (#437)', () => {
     }
     assert.ok(!read(src('../docs/adr/0052-scrum-master-reads-the-tracker-read-only.md')).includes('The owner priced'));
   });
-  test('the workflow skill tells the main session not to assemble the pool, with the Codex exception', () => {
+  test('the workflow skill tells the main session not to assemble the pool', () => {
     const live = liveText(src('skills/workflow/SKILL.md'));
     // #699: the selection moved to product-lead.
     assert.ok(live.includes('8. ** `product-lead` reads the pool from the tracker itself; you do not assemble it**'));
     assert.ok(live.includes('never with a hand-made list of Issues'));
-    assert.ok(live.includes('**The Codex exception:**'));
     assert.ok(live.includes('hand it their raw output unedited'));
     const plan = liveText(src('skills/sprint-planning/SKILL.md'));
     assert.ok(plan.includes("**it runs step 1's query itself, read-only, and derives the three classes.**"));
-    assert.ok(plan.includes("the rite hands it step 1's raw query output, unedited"));
   });
 });
 
@@ -505,19 +494,9 @@ const PRE_GATE_CONSUMERS = [
     ["verbatim quote inside the gate's own marker"]],
 ];
 
-/** Per agent harness: the installed workflow skill and quality-assurance agent, flattened. @param {import('../helpers/method-home.js').Home} home */
+/** The installed workflow skill and quality-assurance agent, flattened. @param {import('../helpers/method-home.js').Home} home */
 function preGateCarriers(home) {
-  /** @type {Record<string, [string, string]>} */
-  const out = {};
-  for (const [harness, skill, agent] of [['claude-code', '.claude/skills/workflow/SKILL.md', '.claude/agents/quality-assurance.md'],
-    ['codex', '.agents/skills/workflow/SKILL.md', '.codex/agents/quality-assurance.toml'],
-    ['kiro', '.kiro/skills/workflow/SKILL.md', '.kiro/agents/quality-assurance.json']]) {
-    let text = read(home.p(agent));
-    if (agent.endsWith('.toml')) text = parseToml(text).developer_instructions;
-    else if (agent.endsWith('.json')) text = JSON.parse(text).prompt;
-    out[harness] = [flatten(read(home.p(skill))), flatten(text)];
-  }
-  return out;
+  return ['.claude/skills/workflow/SKILL.md', '.claude/agents/quality-assurance.md'].map((rel) => flatten(read(home.p(rel))));
 }
 
 describe('the reader-facing lens before the gate', () => {
@@ -540,18 +519,17 @@ describe('the reader-facing lens before the gate', () => {
       for (const clause of drop) assert.ok(!text.includes(clause), rel + ' drops ' + clause);
     }
   });
-  test('the rule reaches every agent harness carrier', () => {
+  test('the rule reaches the installed files', () => {
     const home = methodHome();
     const r = home.run(['--mode=install']);
     assert.equal(r.code, 0, r.out);
-    for (const [harness, [skill, agent]] of Object.entries(preGateCarriers(home))) {
-      for (const clause of PRE_GATE_CLAUSES) assert.ok(skill.includes(clause), harness + ': ' + clause);
-      for (const clause of PRE_GATE_CONSUMERS[1][1]) assert.ok(agent.includes(clause), harness + ' agent: ' + clause);
-    }
+    const [skill, agent] = preGateCarriers(home);
+    for (const clause of PRE_GATE_CLAUSES) assert.ok(skill.includes(clause), clause);
+    for (const clause of PRE_GATE_CONSUMERS[1][1]) assert.ok(agent.includes(clause), 'agent: ' + clause);
   });
-  test('a clause deleted from the source is missing from all three carriers', () => {
+  test('a clause deleted from the source is missing from the installed skill', () => {
     // The source-mutation pair, run inside the suite: delete one clause from a copy of method/, install,
-    // and each of the three carriers loses it; the unmutated install above carries it in all three.
+    // and the installed skill loses it; the unmutated install above carries it.
     const copy = sourceCopy();
     const clause = 'Do not dispatch `quality-assurance` before it is.';
     const skill = path.join(copy, 'skills', 'workflow', 'SKILL.md');
@@ -561,7 +539,7 @@ describe('the reader-facing lens before the gate', () => {
     const home = methodHome();
     const r = home.run(['--mode=install', '--source=' + copy]);
     assert.equal(r.code, 0, r.out);
-    assert.deepEqual(Object.entries(preGateCarriers(home)).filter(([, [rendered]]) => !rendered.includes(clause)).map(([h]) => h), ['claude-code', 'codex', 'kiro']);
+    assert.ok(!preGateCarriers(home)[0].includes(clause));
   });
 });
 
@@ -572,15 +550,13 @@ describe('the reader-facing lens before the gate', () => {
 const ONGOING_BOOK_INTAKE = ['The visual direction, only when the source does not settle it',
   'Ask one question at a time, and only the one the source leaves open:'];
 describe('the ongoing book (#129): the intake route the method keeps', () => {
-  test('new-issue carries it, and it reaches every agent harness carrier (presence only)', () => {
+  test('new-issue carries it, and it reaches the installed command (presence only)', () => {
     assert.ok(ONGOING_BOOK_INTAKE.every((c) => liveText(src('commands/new-issue.md')).includes(c)));
     const home = methodHome();
     const r = home.run(['--mode=install']);
     assert.equal(r.code, 0, r.out);
-    for (const rendered of ['.claude/commands/new-issue.md', '.agents/skills/new-issue/SKILL.md', '.kiro/skills/new-issue/SKILL.md']) {
-      const text = flatten(read(home.p(rendered)));
-      for (const clause of ONGOING_BOOK_INTAKE) assert.ok(text.includes(clause), rendered + ': ' + clause);
-    }
+    const text = flatten(read(home.p('.claude/commands/new-issue.md')));
+    for (const clause of ONGOING_BOOK_INTAKE) assert.ok(text.includes(clause), clause);
   });
 });
 
@@ -608,21 +584,13 @@ describe('the builder reports a head and nothing running', () => {
   test('every builder brief requires the head and the nothing-running declaration', () => {
     for (const rel of BUILDER_BRIEFS) assert.ok(liveText(src(rel)).includes(BUILDER_CLAUSE), rel);
   });
-  test('the rule reaches every agent harness carrier of the skill and of each builder brief', () => {
+  test('the rule reaches the installed skill and each builder brief', () => {
     const home = methodHome();
     const r = home.run(['--mode=install']);
     assert.equal(r.code, 0, r.out);
-    for (const [harness, [skill]] of Object.entries(preGateCarriers(home))) {
-      for (const clause of HEAD_CHECK_CLAUSES) assert.ok(skill.includes(clause), harness + ': ' + clause);
-    }
-    for (const name of ['developer']) {
-      for (const [harness, rel] of [['claude-code', '.claude/agents/' + name + '.md'], ['codex', '.codex/agents/' + name + '.toml'], ['kiro', '.kiro/agents/' + name + '.json']]) {
-        let text = read(home.p(rel));
-        if (rel.endsWith('.toml')) text = parseToml(text).developer_instructions;
-        else if (rel.endsWith('.json')) text = JSON.parse(text).prompt;
-        assert.ok(flatten(text).includes(BUILDER_CLAUSE), harness + ' ' + name);
-      }
-    }
+    const [skill] = preGateCarriers(home);
+    for (const clause of HEAD_CHECK_CLAUSES) assert.ok(skill.includes(clause), clause);
+    assert.ok(flatten(read(home.p('.claude/agents/developer.md'))).includes(BUILDER_CLAUSE));
   });
 });
 
@@ -667,110 +635,16 @@ describe('render', () => {
     }
   });
 
-  test('a Kiro agent carries its tool list', () => {
-    for (const [name, a] of Object.entries(AGENTS)) {
-      const doc = JSON.parse(read(h.p('.kiro/agents/' + name + '.json')));
-      /** @type {string[]} */
-      const want = [];
-      for (const t of a.tools) {
-        const tag = t.startsWith('mcp__') ? '@' + t.slice(5) : KIRO[t];
-        if (!want.includes(tag)) want.push(tag);
-      }
-      assert.deepEqual(doc.tools, want, name);
-      // Kiro carries no deny floor, so nothing may be auto-approved (harness-engineer lens, PR #94).
-      assert.ok(!('allowedTools' in doc), name);
-      assert.deepEqual(doc.excludedTools || [], a.excluded.map((t) => '@' + t.slice(5).split('__').slice(0, 1)[0] + '/' + t.slice(5).split('__').slice(1).join('__')), name);
-      assert.deepEqual(doc.resources, a.skills.map((s) => asUri(h.p('.kiro/skills/' + s + '/SKILL.md'), process.platform)), name);
-      // The URI is the one Node's own file-URL builder gives for these plain paths.
-      assert.deepEqual(doc.resources, a.skills.map((s) => pathToFileURL(h.p('.kiro/skills/' + s + '/SKILL.md')).href), name);
+  test('a shell-allowlist is validated and not rendered: the agent holds plain Bash (#437)', () => {
+    // measured: Claude Code does not narrow a Bash(<prefix>:*) agent entry (ADR-0052)
+    for (const name of Object.keys(AGENTS)) {
+      const fm = frontMatter(h.p('.claude/agents/' + name + '.md'));
+      assert.ok(!fm.some((l) => l.includes('Bash(') || l.startsWith('shell-allowlist')), name);
     }
   });
 
-  test('a Codex agent carries its tool list as an instruction', () => {
-    for (const [name, a] of Object.entries(AGENTS)) {
-      const doc = parseToml(read(h.p('.codex/agents/' + name + '.toml')));
-      assert.equal(doc.name, name.replaceAll('-', '_'));
-      const di = String(doc.developer_instructions);
-      assert.ok(di.includes('Allowed tools for this agent: ' + (a.tools.length ? a.tools.join(', ') : 'none') + '.'), name);
-      assert.ok(di.includes('carries no tool list'), name);
-      assert.ok(di.includes("inherit the parent session's MCP"), name);
-      assert.ok(!di.includes('the one native narrowing'), name);
-      if (a.excluded.length) assert.ok(di.includes('Excluded tools, even within a granted server: ' + a.excluded.join(', ') + '.'), name);
-      // #437: a Bash narrowed by a shell-allowlist counts as no writing tool, so the sandbox stays.
-      const writes = a.tools.some((t) => ['Write', 'Edit'].includes(t) || (t === 'Bash' && !a.shell.length));
-      assert.equal(doc.sandbox_mode, writes ? undefined : 'read-only', name);
-      assert.equal(di.includes('Shell commands are limited to these prefixes: ' + a.shell.join(', ') + '.'), a.shell.length > 0, name);
-      assert.equal(di.includes('the orchestrator hands you their raw output instead'), a.shell.length > 0 && !writes, name);
-      assert.equal(di.includes('so this list is an instruction'), a.shell.length > 0 && writes, name);
-    }
-  });
-
-  test('a shell-allowlist is narrowed natively in Kiro only (#437)', () => {
-    for (const [name, a] of Object.entries(AGENTS)) {
-      const doc = JSON.parse(read(h.p('.kiro/agents/' + name + '.json')));
-      const claude = frontMatter(h.p('.claude/agents/' + name + '.md'));
-      // Claude Code: plain Bash, measured not narrowed by a Bash(<prefix>:*) entry (ADR-0052)
-      assert.ok(!claude.some((l) => l.includes('Bash(')), name);
-      if (!a.shell.length) {
-        assert.equal(doc.toolsSettings, undefined, name);
-        assert.equal(doc.permissions, undefined, name);
-        continue;
-      }
-      const bash = doc.toolsSettings.execute_bash;
-      assert.equal(bash.denyByDefault, true, name);
-      assert.equal(bash.autoAllowReadonly, false, name);
-      const res = bash.allowedCommands.map((/** @type {string} */ p) => new RegExp(p));
-      const allowed = (/** @type {string} */ c) => res.some((/** @type {RegExp} */ r) => r.test(c));
-      for (const c of a.shell) {
-        assert.ok(allowed(c), c);
-        assert.ok(allowed(c + ' --repo o/r --limit 200 --json number,labels -s open -- x'), c);
-      }
-      assert.ok(allowed('git log --max-count=5 --format=%h %s'));
-      assert.ok(allowed('gh issue list --repo o/r --state open --limit 200 --json number,title,labels,milestone,updatedAt'));
-      assert.ok(allowed('git show 1a2b3c4:docs/loop-mode.md'));
-      assert.ok(allowed('gh pr list --repo o/r -s open -L 200 -R o/r --json number,headRefName'));
-      assert.ok(allowed('gh issue view 7 -c --repo o/r --json title,body,comments'));
-      // The #635 lens: a read prefix must not auto-approve a program or a file write.
-      const WRITES = ['git log --output=/x/f', 'git log --output /x/f', 'git show --output=/x/f HEAD', 'git log --oneline --output=f',
-        'git ls-remote --upload-pack=mkdir p', 'git ls-remote --heads origin',
-        'gh issue edit 1 --repo o/r --add-label x', 'gh issue create --title t', 'gh api repos/o/r/milestones -X POST',
-        'git push origin main', 'gh issue list --repo o/r; gh issue close 1', 'gh issue list > f', 'gh pr view 1 | sh',
-        'xgh issue list', 'gh issue listing', 'gh issue list $(id)', 'gh issue list  --repo o/r',
-        // The #635 lens at a2184aa: quoting, a backslash and a tab bypassed a character blocklist.
-        "git log '--output=q1'", 'git log \\--output=q2', 'git log --"output=q3"', 'git log -1\t--output=q4',
-        'git log --format=*', 'git show HEAD?', 'git show HEAD~1', 'git log ---output=q5',
-        // The #635 lens at be443c8: gh's jq and template programs print the environment (env.HOME measured).
-        'gh issue list --json number --jq env', 'gh issue list --json number --jq=env', 'gh issue list --json number -q env',
-        'gh issue list --json number -qenv', 'gh issue view 1 --json body --template=x', 'gh issue view 1 --json body --template x',
-        'gh pr list --json number -t x', 'gh pr list --json number -tx', 'gh pr view 1 --json body -cq env', 'gh pr view 1 --json body -cqenv'];
-      for (const c of WRITES) assert.ok(!allowed(c), name + ': ' + c);
-      // V3, read the documented way: deny wins over allow; a glob '*' matches any run of characters.
-      const glob = (/** @type {string} */ g) => new RegExp('^' + g.split('*').map((p) => p.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[\\s\\S]*') + '$');
-      const hits = (/** @type {any} */ r, /** @type {string} */ c) => r.match.some((/** @type {string} */ g) => glob(g).test(c))
-        && !(r.exclude || []).some((/** @type {string} */ g) => glob(g).test(c));
-      const v3 = (/** @type {string} */ c) => {
-        const effects = doc.permissions.rules.filter((/** @type {any} */ r) => hits(r, c)).map((/** @type {any} */ r) => r.effect);
-        return effects.includes('deny') ? 'deny' : effects.includes('allow') ? 'allow' : 'none';
-      };
-      for (const c of a.shell) assert.equal(v3(c + ' --repo o/r --json number'), 'allow', c);
-      // the gh 'q' glob still lets the ordinary reads through (#635 lens)
-      assert.equal(v3('gh issue list --repo o/r --json number,title,labels,milestone --limit 200 -L200 -s open'), 'allow');
-      assert.equal(v3('gh pr list --repo o/r --json number,headRefName --state open'), 'allow');
-      // V3 splits a compound command and parses spacing itself, so those two shapes are 2.x-only checks here;
-      // and a V3 glob cannot name a literal '*', so that one is left to the 2.x allowlist (ADR-0052).
-      for (const c of WRITES.filter((w) => !w.includes(';') && !w.includes('  ') && !w.includes('*'))) {
-        assert.equal(v3(c), 'deny', name + ' V3: ' + c);
-      }
-      assert.deepEqual(doc.permissions.rules.map((/** @type {any} */ r) => [r.capability, r.effect]),
-        [['shell', 'allow'], ['shell', 'deny'], ['shell', 'deny']], name);
-    }
-  });
-
-  test('commands per agent harness', () => {
+  test('commands carry their argument hint', () => {
     for (const c of COMMANDS) {
-      assert.ok(read(h.p('.agents/skills/' + c + '/agents/openai.yaml')).includes('\npolicy:\n  allow_implicit_invocation: false\n'));
-      assert.ok(read(h.p('.agents/skills/' + c + '/SKILL.md')).includes('Owner-typed command $' + c));
-      assert.ok(read(h.p('.kiro/skills/' + c + '/SKILL.md')).includes('Owner-typed command /' + c));
       // #196: argument-hint only on the plugin standard's allowlisted owner-typed commands.
       const hinted = !['prd-to-issues', 'new-prd', 'what-else', 'need-me', 'backlog-grooming', 'welcome', 'session-lessons', 'cleanup'].includes(c);
       assert.equal(frontMatter(h.p('.claude/commands/' + c + '.md')).join('\n').includes('argument-hint:'), hinted, c);
@@ -778,7 +652,7 @@ describe('render', () => {
   });
 
   test('the retired aliases an earlier install left are removed', () => {
-    // #524: a home carrying the eight stamped alias files from an earlier release.
+    // #524: a home carrying the stamped alias files from an earlier release.
     const home = methodHome();
     assert.equal(home.run(['--mode=install']).code, 0);
     /** @type {Record<string, string>} */
@@ -787,11 +661,8 @@ describe('render', () => {
       const where = 'method/commands/' + target + '.md';
       const md = '---\n# ' + marker(where, OTHER) + '\nname: "' + alias + '"\ndescription: "Deprecated name of ' + target + '."\n---\nold body\n';
       planted['.claude/commands/' + alias + '.md'] = md;
-      planted['.agents/skills/' + alias + '/SKILL.md'] = md;
-      planted['.agents/skills/' + alias + '/agents/openai.yaml'] = codexPolicy(where, OTHER);
-      planted['.kiro/skills/' + alias + '/SKILL.md'] = md;
     }
-    assert.equal(Object.keys(planted).length, 8);
+    assert.equal(Object.keys(planted).length, 2);
     for (const [rel, text] of Object.entries(planted)) {
       fs.mkdirSync(path.dirname(home.p(rel)), { recursive: true });
       fs.writeFileSync(home.p(rel), text);
@@ -807,15 +678,7 @@ describe('render', () => {
       assert.match(r.out, new RegExp('^REMOVED .*' + esc(home.p(rel)) + ' ', 'm'), rel);
       assert.ok(!fs.existsSync(home.p(rel)), rel);
     }
-    for (const alias of Object.keys(RETIRED_ALIASES)) {
-      assert.ok(!fs.existsSync(home.p('.agents/skills/' + alias)), alias);
-      assert.ok(!fs.existsSync(home.p('.kiro/skills/' + alias)), alias);
-    }
-    for (const target of Object.values(RETIRED_ALIASES)) {
-      for (const rel of ['.claude/commands/' + target + '.md', '.agents/skills/' + target + '/SKILL.md', '.agents/skills/' + target + '/agents/openai.yaml', '.kiro/skills/' + target + '/SKILL.md']) {
-        assert.ok(fs.statSync(home.p(rel)).isFile(), rel);
-      }
-    }
+    for (const target of Object.values(RETIRED_ALIASES)) assert.ok(fs.statSync(home.p('.claude/commands/' + target + '.md')).isFile(), target);
     assert.equal(home.run(['--mode=check']).code, 0);
   });
 
@@ -849,10 +712,10 @@ describe('render', () => {
     }
   });
 
-  test('skill front matter is what Codex and Kiro read', () => {
-    for (const s of [...SKILLS, ...COMMANDS]) {
-      const fm = frontMatter(h.p('.kiro/skills/' + s + '/SKILL.md'));
-      assert.ok(fm.includes('name: ' + JSON.stringify(s)), s);
+  test('the installed front matter names each skill and command, with one description in the limit', () => {
+    for (const [s, rel] of [...SKILLS.map((x) => [x, '.claude/skills/' + x + '/SKILL.md']), ...COMMANDS.map((x) => [x, '.claude/commands/' + x + '.md'])]) {
+      const fm = frontMatter(h.p(rel));
+      if (rel.endsWith('SKILL.md')) assert.ok(fm.includes('name: ' + JSON.stringify(s)), s);
       const desc = fm.filter((l) => l.startsWith('description: '));
       assert.equal(desc.length, 1);
       assert.ok(Array.from(JSON.parse(desc[0].slice('description: '.length))).length <= 1024);
@@ -868,14 +731,14 @@ describe('render', () => {
     // another commit's stamp on unchanged content -> STAMP; a content change -> DRIFT; absent -> MISSING
     const f1 = home.p('.claude/agents/developer.md');
     fs.writeFileSync(f1, fs.readFileSync(f1, 'utf8').replace(STAMP, OTHER));
-    const f2 = home.p('.kiro/agents/developer.json');
-    fs.writeFileSync(f2, fs.readFileSync(f2, 'utf8').replace('"read"', '"web"'));
-    fs.unlinkSync(home.p('.agents/skills/shell/SKILL.md'));
+    const f2 = home.p('.claude/agents/tech-lead.md');
+    fs.appendFileSync(f2, 'an edit\n');
+    fs.unlinkSync(home.p('.claude/skills/shell/SKILL.md'));
     r = home.run(['--mode=check']);
     assert.equal(r.code, 1);
     assert.match(r.out, /^STAMP {3}.*[\\/]\.claude[\\/]agents[\\/]developer\.md: .*commit: fedcba98/m);
-    assert.match(r.out, /^DRIFT {3}.*[\\/]\.kiro[\\/]agents[\\/]developer\.json/m);
-    assert.match(r.out, /^MISSING .*[\\/]\.agents[\\/]skills[\\/]shell[\\/]SKILL\.md/m);
+    assert.match(r.out, /^DRIFT {3}.*[\\/]\.claude[\\/]agents[\\/]tech-lead\.md/m);
+    assert.match(r.out, /^MISSING .*[\\/]\.claude[\\/]skills[\\/]shell[\\/]SKILL\.md/m);
     r = home.run(['--mode=install']);
     assert.equal(r.code, 0, r.out);
     assert.match(r.out, /^RESTAMPED .*developer\.md/m);
@@ -951,7 +814,7 @@ describe('render', () => {
 
   test('a script an earlier version installed is reported STALE and removed (#489)', () => {
     // The Issue's criterion: no method/scripts/*.py copy is installed, and one left by an earlier version
-    // is removed on install and reported STALE by check, as are its siblings in the other carriers.
+    // is removed on install and reported STALE by check.
     const home = methodHome();
     assert.equal(home.run(['--mode=install']).code, 0);
     const dir = home.p(SCRIPTS_DIR);
@@ -1056,47 +919,12 @@ describe('render', () => {
   });
 });
 
-describe('the harness token', () => {
-  // #198: {{agent-harness}} is substituted per carrier writer, with the harness passed explicitly, and stops
-  // the render anywhere but a command body.
-  const COMMAND = { description: 'd', purpose: '', hint: '', where: 'method/commands/x.md', body: '\nThis copy is for {{agent-harness}}.\n' };
-
-  test('each writer substitutes its own harness', () => {
-    assert.ok(claudeCommand(COMMAND, STAMP, 'claude-code').includes('This copy is for claude-code.'));
-    assert.ok(commandAsSkill(COMMAND, 'x', '$x', STAMP, 'codex').includes('This copy is for codex.'));
-    assert.ok(commandAsSkill(COMMAND, 'x', '/x', STAMP, 'kiro').includes('This copy is for kiro.'));
-    assert.throws(() => claudeCommand(COMMAND, STAMP, 'claude'), SourceError);
-  });
-
-  test('the rendered carriers differ only where the token was', () => {
-    const home = methodHome();
-    assert.equal(home.run(['--mode=install']).code, 0);
-    for (const [rel, harness] of [['.claude/commands/handoff.md', 'claude-code'], ['.agents/skills/handoff/SKILL.md', 'codex'], ['.kiro/skills/handoff/SKILL.md', 'kiro']]) {
-      const text = read(home.p(rel));
-      assert.ok(!text.includes(HARNESS_TOKEN), rel);
-      assert.ok(text.includes('rendered for the agent harness `' + harness + '`'), rel);
-    }
-  });
-
-  test('the token in a skill or agent body stops the render', () => {
-    for (const rel of ['skills/shell/SKILL.md', 'agents/developer.md']) {
-      const copy = sourceCopy();
-      fs.appendFileSync(path.join(copy, ...rel.split('/')), '\n{{agent-harness}}\n');
-      const home = methodHome();
-      const r = home.run(['--mode=install', '--source=' + copy]);
-      assert.equal(r.code, 2, r.out);
-      assert.ok(r.out.includes('{{agent-harness}} is for command bodies only'));
-      assert.deepEqual(home.files(), [], rel);
-    }
-  });
-});
-
 describe('through the installer', { skip: !POSIX && 'POSIX only: the throwaway trees of this suite are POSIX; Windows (WSL or Git Bash since #606) is measured by the Git Bash leg of the windows job' }, () => {
   // mhw install-user (install.sh until #503) runs the method as its own step, with its own stamp, by the
   // node that runs mhw; uninstall removes it. The admin root is a throwaway directory, as every installer run here.
   /** @param {string} home @param {string[]} args */
   function installer(home, args) {
-    const env = { PATH: harnessPath(), HOME: home, MHW_NODE: process.execPath, WORKSTATION_MANAGED_ROOT: path.join(home, '..', 'admin'), TMPDIR: path.join(home, '..', 'tmp') };
+    const env = { PATH: process.env.PATH || '', HOME: home, MHW_NODE: process.execPath, WORKSTATION_MANAGED_ROOT: path.join(home, '..', 'admin'), TMPDIR: path.join(home, '..', 'tmp') };
     fs.mkdirSync(env.TMPDIR, { recursive: true });
     const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', ...args, '--managed-root=' + env.WORKSTATION_MANAGED_ROOT], { env, encoding: 'utf8' });
     return { code: p.status, out: p.stdout + p.stderr, stdout: p.stdout };
@@ -1145,7 +973,7 @@ describe('through the installer', { skip: !POSIX && 'POSIX only: the throwaway t
     const root = tempDir('installer');
     const home = path.join(root, 'home');
     fs.mkdirSync(home);
-    const env = { PATH: harnessPath(), HOME: home, MHW_NODE: path.join(root, 'no-node'), WORKSTATION_MANAGED_ROOT: path.join(root, 'admin'), TMPDIR: root };
+    const env = { PATH: process.env.PATH || '', HOME: home, MHW_NODE: path.join(root, 'no-node'), WORKSTATION_MANAGED_ROOT: path.join(root, 'admin'), TMPDIR: root };
     const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', '--method', '--overlay=none', '--managed-root=' + path.join(root, 'admin')], { env, encoding: 'utf8' });
     assert.ok(p.stdout.includes('REFUSE  the working method (method/): MHW_NODE (' + env.MHW_NODE + ') is not an executable file; nothing written'), p.stdout + p.stderr);
     assert.ok(!fs.existsSync(path.join(home, '.claude', 'agents')));
