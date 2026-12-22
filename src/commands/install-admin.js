@@ -7,6 +7,8 @@
 // script and limits, and --check reports them as STALE. The same admin documents carry the deny floor
 // (ADR-0016, 2026-10-05 amendment): the Claude Code drop-in's permissions.deny and the Codex requirements'
 // [rules] prefix_rules, both rendered from the rules `mhw install-user` renders, so the floor has one source.
+// The Claude Code drop-in also carries the connector acts (ADR-0073, proposed): permissions.ask and autoMode,
+// both copied from global/connector-acts.json. Codex and Kiro get neither, and no user-layer copy exists.
 //
 // `mhw install` runs this command (src/lib/lifecycle.js); `mhw install --admin` is the owner's entry. It
 // runs on node: src/cli.js starts this file as a child of the node running mhw, by absolute path, because it
@@ -27,6 +29,7 @@ import { parse as jqParse, stringify as jqStringify, quote as jqQuote, equal as 
 import { parseToml } from '../lib/toml.js';
 import { dumps } from '../lib/py.js';
 import { nodeOwnership } from '../lib/readers/hooks.js';
+import { connectorActsSource } from '../lib/readers/admin.js';
 import { adminDoc, adminValidate, wantFromYaml } from '../render/kiro-permissions.js';
 import { nodeLookup, pasteWrap, toolWrap } from './install-user.js';
 import { DROPIN, HOOK_FILES, FILES, LEGACY, targets } from '../lib/admin-paths.js';
@@ -47,7 +50,8 @@ const QUOTED = /["\\$`']/;
 const SUDO_UNSAFE = /["\\$`'!]/;
 const SUDO_REFUSAL = 'holds a quote, backslash, dollar sign, backtick or exclamation mark, which the sudo line cannot carry';
 
-export const USAGE = `Install the hook layers and the deny floor in each harness's native admin layer (ADR-0025, ADR-0016).
+export const USAGE = `Install the hook layers and the deny floor in each harness's native admin layer (ADR-0025, ADR-0016),
+and for Claude Code the rules for connector acts (ADR-0073).
 
   mhw install-admin                       render and validate into a fresh stage, print the ONE sudo line for
                                           the owner; writes nothing outside the stage
@@ -155,17 +159,40 @@ export function stageHash(dir) {
   return h.digest('hex');
 }
 
+/** Is v an object (not an array) with exactly these keys? @param {any} v @param {string[]} keys */
+const hasExactly = (v, keys) => Boolean(v) && typeof v === 'object' && !Array.isArray(v)
+  && Object.keys(v).length === keys.length && keys.every((k) => Object.hasOwn(v, k));
+/** Is v a non-empty list of non-empty strings? @param {any} v */
+const isTextList = (v) => Array.isArray(v) && v.length > 0 && v.every((/** @type {unknown} */ r) => typeof r === 'string' && r);
+
+// One connector tool, by name, under any server prefix: the only wildcard is the one before the server, which
+// covers mcp__Gmail__ and mcp__claude_ai_Gmail__. A verb pattern (mcp__*__*send*) is refused: it would also ask
+// about tools nobody listed, and an allow rule cannot take one back out of an ask.
+const CONNECTOR_ASK = /^mcp__\*[A-Za-z0-9][A-Za-z0-9_-]*__[A-Za-z0-9][A-Za-z0-9_-]*$/;
+
+/**
+ * The connector acts of a document: permissions.ask and autoMode. Throws when they are not ours. A list that
+ * lacks "$defaults" would replace Claude Code's built-in rules instead of adding to them.
+ * @param {any} ask @param {any} autoMode
+ */
+function validateConnectorActs(ask, autoMode) {
+  if (!isTextList(ask) || !ask.every((/** @type {string} */ r) => CONNECTOR_ASK.test(r))) throw new Error('ask');
+  if (!hasExactly(autoMode, ['soft_deny', 'hard_deny'])) throw new Error('autoMode');
+  const lists = [autoMode.soft_deny, autoMode.hard_deny];
+  if (!lists.every((l) => isTextList(l) && l[0] === '$defaults')) throw new Error('autoMode $defaults');
+  if (lists.every((l) => l.length === 1)) throw new Error('autoMode holds no rule');
+}
+
 /** Are these Claude Code admin settings a document of ours? Throws when not. @param {string} file */
 function validateClaude(file) {
   const d = JSON.parse(fs.readFileSync(file, 'utf8'));
-  const keys = d && typeof d === 'object' && !Array.isArray(d) ? Object.keys(d) : null;
-  if (!keys || keys.length !== 3 || !['hooks', 'permissions', NAME].every((k) => keys.includes(k))) throw new Error('keys');
+  if (!hasExactly(d, ['hooks', 'permissions', 'autoMode', NAME])) throw new Error('keys');
   const sv = d[NAME];
   if (typeof sv !== 'string' || !sv.includes('; release: ') || !sv.includes('; commit: ')) throw new Error('stamp');
-  const perm = d.permissions;
-  if (!perm || typeof perm !== 'object' || Array.isArray(perm) || Object.keys(perm).length !== 1 || !Object.hasOwn(perm, 'deny')) throw new Error('permissions');
-  const deny = perm.deny;
-  if (!Array.isArray(deny) || !deny.length || !deny.every((r) => typeof r === 'string' && r)) throw new Error('deny');
+  if (!hasExactly(d.permissions, ['deny', 'ask'])) throw new Error('permissions');
+  const deny = d.permissions.deny;
+  if (!isTextList(deny)) throw new Error('deny');
+  validateConnectorActs(d.permissions.ask, d.autoMode);
   return deny;
 }
 
@@ -183,7 +210,7 @@ export function validate(dir) {
     const rules = t.rules?.prefix_rules;
     if (!Array.isArray(rules) || !rules.length) return false;
     if (!rules.every((r) => r && r.decision === 'forbidden' && Array.isArray(r.pattern) && r.pattern.length)) return false;
-    if (rules.length !== deny.filter((r) => r.startsWith('Bash(') && r.endsWith(':*)')).length) return false;
+    if (rules.length !== deny.filter((/** @type {string} */ r) => r.startsWith('Bash(') && r.endsWith(':*)')).length) return false;
     adminValidate(path.join(dir, 'kiro.json'));
     return true;
   } catch {
@@ -350,6 +377,14 @@ export function render(ctx, st) {
     throw new Exit(5);
   }
   fs.writeFileSync(path.join(st, 'floor.json'), JSON.stringify(floor) + '\n');
+  // The connector acts, copied as the source holds them; validate() below refuses a source that is not ours.
+  let acts;
+  try {
+    acts = connectorActsSource(ROOT);
+  } catch (e) {
+    warn(ctx, 'REFUSE  the connector acts could not be read: ' + (e instanceof Error ? e.message : String(e)));
+    throw new Exit(2);
+  }
   // JSON has no comment: one top-level key of ours carries the stamp. Claude Code ignores a key it does not
   // know (measured on 2.1.289 through --settings; see ADR-0029).
   const entry = (/** @type {string} */ cmd) => new Map(/** @type {Array<[string, any]>} */ ([['type', 'command'], ['command', cmd], ['timeout', new JqNumber('30')]]));
@@ -359,7 +394,8 @@ export function render(ctx, st) {
       ['UserPromptSubmit', [new Map([['hooks', [entry(patPrompt.claude)]]])]],
       ['PreToolUse', [new Map(/** @type {Array<[string, any]>} */ ([['matcher', 'Bash'], ['hooks', [entry(patTool.claude)]]]))]],
     ]))],
-    ['permissions', new Map([['deny', floor]])],
+    ['permissions', new Map(/** @type {Array<[string, any]>} */ ([['deny', floor], ['ask', acts.ask]]))],
+    ['autoMode', new Map(Object.entries(acts.autoMode))],
   ]));
   fs.writeFileSync(path.join(st, 'claude.json'), jqStringify(/** @type {any} */ (doc)) + '\n');
   const lines = [

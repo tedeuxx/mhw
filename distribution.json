@@ -30,6 +30,12 @@
       "gap": "Rendered at user level by mhw install-user (install.sh until #503) and into the admin layer by mhw install-admin (install-managed.sh until #496; ADR-0016 2026-10-05 amendment; Kiro: ADR-0036, accepted 2026-10-11, where the admin file is read by Kiro IDE and the Kiro CLI V3 engine only)."
     },
     {
+      "id": "connector-acts",
+      "layer": "managed",
+      "paths": ["global/connector-acts.json"],
+      "gap": "Claude Code only, in the admin layer only (macOS and Linux): permissions.ask for the listed connector tools and autoMode rules in prose, rendered by mhw install-admin. No user-level copy, so mhw install --no-admin leaves them out and mhw check says so. Codex, Kiro and Cowork are not covered (ADR-0073, proposed)."
+    },
+    {
       "id": "paste-filter",
       "layer": "managed",
       "paths": [

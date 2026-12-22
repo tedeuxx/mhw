@@ -90,5 +90,11 @@
     "stream": "stdout",
     "pattern": null,
     "why": "#600: the admin layer no longer stages `mhw hook prompt`'s entry and module (bin/hook/src/commands/hook-entry.js and hook-prompt.js; --apply deletes them as legacy files and --check names them STALE), and its Claude Code drop-in and Codex requirements carry only the fixed-pattern check's entries, without --defer-to-paste-filter. That moves this scenario's MISSING, OK and STAMP lines, its trees, and the sha256 of the two admin documents (stored by hash), and install-managed.sh, the original, is deleted and its live arm retired. So the scenario is declared: its Node transcript, recorded at #600's head, is <scenario>.node.json, and the install-managed.sh one stays <scenario>.json. Checked before recording: every differing line names one of the two removed files or a hash of a document that held their entry; test/install/admin.test.js holds the new documents and the legacy removal."
+  },
+  {
+    "name": "the Claude Code drop-in carries the connector acts",
+    "stream": "tree",
+    "pattern": null,
+    "why": "#755 (ADR-0073, proposed): the Claude Code drop-in also carries permissions.ask and autoMode, copied from global/connector-acts.json. The transcripts were recorded before them and store the drop-in by hash, so admin-golden.test.js takes exactly those two keys out of the head side's drop-in before it is hashed; the recorded hash still has to match, so every other byte of the drop-in (stamp, hooks, floor) is compared. The Codex requirements and the Kiro document are compared as they are: neither changed. test/install/connector-acts.test.js holds the two keys themselves."
   }
 ]

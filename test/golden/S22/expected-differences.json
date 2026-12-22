@@ -478,5 +478,16 @@
     "head": "(?:  \\| )?HOOKS   [^\\n]*\\n",
     "replace": "",
     "why": "#714 (fix A, the owner's decision on the Issue): install-user --check now prints one HOOKS line naming the hooks mode in use and where it came from, and mhw status --verbose relays install-user's check output under '  | ', so the line appears there too. The transcripts were recorded before the line existed, so it is taken out of the head side only (the base never carries it); every other line is still compared. test/install/install-user.test.js (14b) holds the line and the derivation."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "head": "admin deny floor or connector acts(?:, admin deny floor(?! or))?",
+    "replace": "admin deny floor",
+    "why": "#755 (ADR-0073, proposed): the Claude Code admin drop-in carries the connector acts beside the deny floor, so its drift is named 'deny floor or connector acts' where the recorded summary said 'deny floor'. Where the Codex or Kiro admin document drifts too, the head names both categories, and the recorded one named the floor once; both forms are folded to the recorded word, so the count and the other categories are still compared. test/status/status.test.js holds the new word."
   }
 ]
