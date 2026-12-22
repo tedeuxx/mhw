@@ -77,7 +77,7 @@ with a small model unless the row says otherwise. The first row was measured whi
 
 ## Consequences
 
-- Good: the known acts stop at a rule no project or user setting removes.
+- Good: the listed acts stop at a rule no project or user setting removes.
 - Good: one file to read and to edit.
 - Bad: a calendar event with no guest asks too, because the tool name does not say whether there is one.
 - Bad: some tools can reach others or delete and yet are free by name, because the same tool also does
