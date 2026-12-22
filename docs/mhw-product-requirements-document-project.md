@@ -206,7 +206,7 @@ His words are translated from Portuguese.
 | 56 | **Every human-in-the-loop escalation passes through `scrum-master`,** who assesses it and agrees to it before it reaches the owner. No other agent escalates to him directly. The limit: on an act that only the owner may perform, and on a confidentiality or safety finding, `scrum-master` prepares the escalation and cannot hold it back | "the HITL escalation decision always needs the agreement and assessment of the scrum master"; "I confirm the limit" |
 | 57 | **Reviews run in parallel; merges run one at a time.** Each pull request has its own `quality-assurance`, in a separate context. After a merge, the next branch is updated, CI runs again on the new head, and `quality-assurance` rechecks what changed before giving the verdict at that head. This replaces the serial review gate | "I agree with parallel review" |
 | 58 | **CI holds a size ceiling on configuration elements.** Targets, in estimated tokens: 1,000 for an agent, 5,000 for a skill, 20,000 for everything an agent starts with. The elements are slimmed first; the ceiling is then set from the measured result and switched on. It measures size only: clarity stays with the `harness-engineer` review. Raising a ceiling is the owner's decision | "I agree with the ceiling" |
-| 59 | **CI on a harness project carries every quality and correctness protection over the configuration a pull request changes** | "the CI solution of a harness project needs to have all quality and assertiveness protections over the configuration evaluated in the PR" |
+| 59 | **CI on a harness project carries every quality and correctness protection over the configuration a pull request changes,** in four layers. (1) The rules of this revision: explicit `user-invocable`, no struck text, no record citation, the size ceiling, no name that hides a native feature. (2) Claude Code's own validation, on its latest version. (3) A protection that is removed or weakened is shown and needs the owner's go. (4) Behaviour: `claude plugin eval` runs the cases of the skills the pull request changes, several times, and blocks when they get worse than the version in force. Layer 4 needs a token the owner stores, and replaces the earlier ruling that the model-graded evaluation runs only on his machine and only informs; no evaluation case exists in the repository yet | "the CI solution of a harness project needs to have all quality and assertiveness protections over the configuration evaluated in the PR"; "agreed", to the recommended option |
 
 ### What reaches each surface
 
@@ -297,7 +297,7 @@ This absorbs the vendor-facing half of [#734](https://github.com/tedeuxx/mhw/iss
 - **Sections of this document:** 1b, 3a, 6 (*Commands in each agent harness*), 8, 9 and 10, and decisions
   13, 25, 27 and 28 to the extent that they name Codex, Kiro or ChatGPT.
 - **Records to amend or supersede, each by the owner's ratification:** ADR-0006, ADR-0015 (lock 4),
-  ADR-0017, ADR-0032, ADR-0036, ADR-0038, ADR-0041, ADR-0046, ADR-0058, ADR-0061, ADR-0064 and
+  ADR-0017, ADR-0032, ADR-0036, ADR-0038, ADR-0041, ADR-0046, ADR-0058, ADR-0061, ADR-0062, ADR-0064 and
   ADR-0066, and
   ADR-0067 and ADR-0069 according to the open item above.
 
