@@ -11,6 +11,8 @@ One versioned source for how every agent harness behaves on the owner's devices.
   cloud-session interview (section 0a) and replaces the delivery route of section 3b. **Approved by the
   owner on 2026-12-19** ("yes, I approve the PRD"), in the same session; the ADR amendments it names
   (ADR-0015, ADR-0058, ADR-0070) are ratified separately.
+  **Revision 6 (proposed, 2026-12-22)** narrows the product to Claude, cloud first (section 0b). It
+  awaits the owner's approval.
 - **Source:** the setup review on [#52](https://github.com/tedeuxx/mhw/issues/52),
   the owner interview on [#54](https://github.com/tedeuxx/mhw/issues/54),
   and the slices [#55](https://github.com/tedeuxx/mhw/issues/55)
@@ -160,6 +162,114 @@ flowchart LR
 
 None from this interview. Decision 0′ leaves the mission text in `AGENTS.md` unchanged; the product
 statement that names the loop is the owner's to approve with this revision.
+
+## 0b. Revision 6: Claude only, cloud first (proposed, 2026-12-22)
+
+**Status: proposed.** Written from an interview with the owner on 2026-12-21 and 2026-12-22, held in a
+Claude Code cloud session. Nothing below is built. Until he approves it, revision 5 stands. Once
+approved, this section wins over any other section of this document that contradicts it; those sections,
+listed at the end, are corrected by the slices.
+
+**Why.** Claude is the only subscription he intends to keep paying for, and he works mostly from the
+desktop app, a tablet and a phone, in cloud sessions rather than local ones. The mission does not
+change: the firewall stays the core that no repository loosens. What changes is where it has to reach.
+
+### Decisions
+
+His words are translated from Portuguese.
+
+| # | Decision | Owner's words |
+|---|---|---|
+| 33 | **Claude is the one supported harness.** Codex and Kiro leave the code, the tests and the documents; git history keeps them. Install first removes what earlier releases wrote for them | "the only subscription I intend to keep paying for is Claude's"; "not having Kiro supported today is not a problem"; on Codex, "I have no plans to use it again" |
+| 34 | **Claude Code in the cloud is the first target**, and the Mac mini, through the same `mhw install`, is the second | "I also intend to use cloud sessions more than local ones" |
+| 35 | **mhw stays a user-level install.** The method is not distributed as a plugin, so its commands keep their short names (`/handoff`, not `/plugin:handoff`) | "that is why I still prefer distribution at user, global, workstation level over a plugin" |
+| 36 | **One cloud environment, `Default`, carries mhw.** The `Code` environment is retired once `Default` is proven and the analytics credential has left it | "a different environment from the default that already carries mhw makes no sense" |
+| 37 | **Cowork is for local tasks on the Mac and receives nothing from mhw.** He may paste the confidentiality rules into its account instructions by hand | "Cowork would stay mainly for local use within our strategy" |
+| 38 | **MCP servers live in the claude.ai account as connectors**, which Claude Code and Cowork both read. mhw stops rendering MCP servers, with one exception, decision 39 | "the MCP configuration must serve both Claude Code and Cowork" |
+| 39 | **`chrome-devtools` stays the default browser tool**, as a local server with two forms: attached to his running Chrome on the Mac, and driving the VM's own Chromium without a screen in the cloud | "I understood default browser access is better with chrome-devtools than with Claude in Chrome" |
+| 40 | **Work that needs his authenticated accounts runs on the Mac mini.** No cookie, password or session is carried to the cloud | "what needs configuration with authentication is reasonable to run in a local session on the Mac mini" |
+| 41 | **The pre-authorisation list is no longer a requirement in the cloud**, where the harness's Auto mode covers most calls. The existing list stays as it is and is not extended | "working in the cloud environment, I understood that pre-authorising permissions and tools is no longer vital" |
+| 42 | **Commands are typed, skills are not.** Every skill, the sprint rites and `onboard` included, declares `user-invocable: false` and leaves the slash menu; the model still loads it when the subject calls for it. **The declaration is explicit in every skill, new ones included:** the field defaults to true, so the render and CI refuse a skill that omits it | "this whole list, to me, is not manual-invocation commands, according to the harness UX we follow"; "you must explicitly declare every new skill as false from now on, so this problem does not happen again" |
+| 43 | **Three repositories.** `mhw`: protections, brief, method and `chrome-devtools`. `skills`: `tadeumendonca-skills`, renamed and reduced to the reusable `backend`, `frontend` and `cloud-infrastructure` skills. `tadeumendonca-io`: only what belongs to the site, written directly in `.claude/`, with no generated copies. Each item lives in one repository, so nothing is synchronised between them | "I would have a repository called skills as my plugin" |
+| 44 | **The plugin published from `skills` is named `tedeuxx-skills`** | "I would like my plugin to be called tedeuxx-skills" |
+| 45 | **CI on mhw:** Linux on every pull request, macOS on the release candidate only, no Windows. The method Issue sync, the container image and the three delivery-gates workflows are removed | "yes", to the proposal |
+
+### What reaches each surface
+
+| Surface | Protections, brief and method | Reusable skills | MCP servers |
+|---|---|---|---|
+| Claude Code in the cloud (desktop app, tablet, phone) | `mhw install`, run by the `Default` environment's setup script | plugin on the account | account connectors, and `chrome-devtools` on the VM's Chromium |
+| Claude Code on the Mac mini | `mhw install` | plugin on the account | account connectors, and `chrome-devtools` on his Chrome |
+| Cowork | none | plugin on the account | account connectors |
+| Plain chat | none | not a target | account connectors |
+
+A new release reaches the cloud on its own: the setup script resolves the newest release from its floor
+on, and the vendor documents that the environment's cache expires after about two days
+([cloud environments](https://code.claude.com/docs/en/cloud-environments)). The script changes only when a
+release is urgent.
+
+### What was checked, and what was not
+
+- **Measured in a cloud session, 2026-12-22.** `chrome-devtools` as mhw installs it today cannot connect
+  there: it looks for a running Chrome. Launched headless on the VM's Chromium, it opened a page served
+  inside the VM and read its console. External sites opened only when the environment's network allows
+  their hosts.
+- **Measured, 2026-12-22.** The `Default` environment has no setup script. The repository has no ruleset
+  applied. No skill mhw installs declares `user-invocable`.
+- **Documented by the vendor, not measured here.** Cowork does not read `~/.claude`; account connectors
+  and account plugins reach both Claude Code and Cowork.
+- **Not known.** Whether Cowork honours `user-invocable: false`; whether the desktop app shows a plugin's
+  own name in the slash menu.
+
+### What it costs
+
+- **Returning to another vendor gets expensive.** The method stays Markdown, but the renderers for Codex
+  and Kiro would have to be written again.
+- **A macOS-only defect is found at the release candidate**, not on the slice that caused it.
+- **Cowork has no mechanical protection from mhw.** Whatever it does there rests on instructions.
+- **Connectors are outside the deny floor.** Its rules cover shell commands and files, not a connector
+  that sends an e-mail or shares a file. This is the widest gap of a cloud-first setup.
+- **Lock 4 of ADR-0015 loses its ready-made tool.** The rule stays: evidence before production. No
+  repository uses the delivery gates today.
+
+### Order of the work
+
+1. **Protect `main` on the server.** The owner applies the delivery rulesets
+   ([#607](https://github.com/tedeuxx/mhw/issues/607)), after their required checks are matched to
+   decision 45. They hold on every device.
+2. **Move the cloud to `Default`** and prove it in a fresh session, which also completes
+   [#711](https://github.com/tedeuxx/mhw/issues/711) and [#713](https://github.com/tedeuxx/mhw/issues/713).
+3. **Fix what he meets every day:** skills out of the slash menu, with the check that keeps them out, and `chrome-devtools` in the cloud.
+4. **Remove Codex and Kiro**, with the cleanup of what is already installed.
+5. **Reduce MCP to `chrome-devtools`**, once the servers he uses are connectors on his account.
+6. **Reduce the pipelines** (decision 45).
+7. **Repositories:** rename and reduce `skills`, publish `tedeuxx-skills`, then remove the generated
+   copies from the site.
+
+### Later, not in this revision
+
+- A dedicated, persistent Chrome profile for the MCP server on the Mac mini, holding only the logins the
+  agent may use. It would remove the approval prompt that today needs him in front of the Mac.
+- Asking before a connector sends something out.
+
+### Open
+
+- **The local container runtime and its web console** ([#79](https://github.com/tedeuxx/mhw/issues/79),
+  [#624](https://github.com/tedeuxx/mhw/issues/624), ADR-0067 and ADR-0069). It was designed to run several
+  harnesses in isolation on the Mac. With one harness and cloud sessions, its purpose has to be confirmed
+  or the work closed.
+- **Site analytics** (ADR-0064). They move to the Mac under decision 40. Its service-account key is an
+  ordinary variable of the `Code` environment, readable by every session there, so it is to be replaced
+  and removed.
+
+### What this revision changes elsewhere
+
+- **Sections of this document:** 1b, 3a, 6 (*Commands in each agent harness*), 8, 9 and 10, and decisions
+  13, 25, 27 and 28 to the extent that they name Codex, Kiro or ChatGPT.
+- **Records to amend or supersede, each by the owner's ratification:** ADR-0006, ADR-0015 (lock 4),
+  ADR-0017, ADR-0032, ADR-0036, ADR-0038, ADR-0041, ADR-0046, ADR-0058, ADR-0061, ADR-0064 and
+  ADR-0066, and
+  ADR-0067 and ADR-0069 according to the open item above.
 
 ## 1. Problem
 
