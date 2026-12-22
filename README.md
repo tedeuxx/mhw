@@ -359,6 +359,9 @@ existing copy is overwritten.
 
 mhw **leaves and names** a file it cannot be sure about: one edited since mhw wrote it, a symbolic link, one it
 cannot parse, one it did not write, or a mhw skill or agent you copied under another name.
+A skill or agent file Claude Code reaches through a link into one of these directories is Claude Code's own: this
+cleanup only names it, and mhw may update or remove it with Claude Code's other files. mhw overwrites and removes the
+skills and agents it installed for Claude Code, edited or not, without a copy.
 
 **In a project**, `mhw install --project=DIR` removes what an earlier release rendered from `DIR/.mhw/method/` into
 the project's own `.codex`, `.agents` and `.kiro`, by the same rules: each file is copied first to the user

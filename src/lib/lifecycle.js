@@ -24,6 +24,7 @@ import { leadingWord } from './readers/admin.js';
 import { runAbsolute } from './run.js';
 import { isRoot, WINDOWS_HOOKS_NOTE } from './environment.js';
 import { JOURNAL_NOTE } from './journal.js';
+import { LINKED } from './retired.js';
 
 /** @typedef {import('./readers/common.js').Env} Env */
 /** @typedef {{ out: (text: string) => void, err: (text: string) => void, tty?: boolean }} Io */
@@ -85,8 +86,9 @@ export function nextSteps(steps, env, io) {
 export function show(lines, verbose, io) {
   for (const line of lines) {
     // A step that could not append to the write journal (#550) says so whatever --verbose, and so does the
-    // declared hook gap on Windows outside WSL (#606, lens B1 on PR #650).
-    if (verbose || leadingWord(line, [...PROBLEM, ...RETIREMENT]) || line.startsWith('CHANGED ') || line.startsWith(JOURNAL_NOTE) || line === WINDOWS_HOOKS_NOTE) io.out('    ' + line + '\n');
+    // declared hook gap on Windows outside WSL (#606, lens B1 on PR #650), and the files the cleanup leaves to
+    // Claude Code because of a link (#756).
+    if (verbose || leadingWord(line, [...PROBLEM, ...RETIREMENT]) || line.startsWith('CHANGED ') || line.startsWith(JOURNAL_NOTE) || line.startsWith('NOTE    ' + LINKED) || line === WINDOWS_HOOKS_NOTE) io.out('    ' + line + '\n');
   }
 }
 

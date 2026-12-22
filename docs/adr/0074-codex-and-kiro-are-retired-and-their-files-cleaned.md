@@ -82,7 +82,9 @@ same judgement and the same copies.
 - **Project files:** `mhw install --project=DIR` clears what an earlier release rendered from `DIR/.mhw/method/` into
   DIR's own `.codex`, `.agents` and `.kiro`, by the rules of the user's files: each is copied first, to the same user
   directory and never into the project, and named in its own line; a changed, linked, unparsable or foreign one stays
-  and is named. Claude Code's files there are not part of it, and a file Claude Code reads through a link, under any name, stays. The
+  and is named. Claude Code's files there are not part of it. There and in the user's home, a skill or agent file Claude Code
+  reaches through any link is Claude Code's own: the cleanup only names it, and mhw may update or remove it with
+  Claude Code's other files, edited or not, without a copy. The
   journal says what mhw wrote on this machine only: a file rendered elsewhere, such as one that came with a clone,
   goes with a copy, and its line says that an edit there cannot be told. Nothing else clears a project: mhw keeps no
   list of projects, so an install without `--project`, `mhw uninstall`, `check` and `status` neither touch nor name

@@ -707,6 +707,13 @@ const inProject = (/** @type {string[]} */ ...more) => mhw('install', '--yes', '
 /** The copies of the newest backup directory, by the path below the home. */
 const copyOf = (/** @type {string} */ f) => path.join(data, 'retired-harnesses', /** @type {string} */ (backups().at(-1)), path.relative(home, f));
 
+/** Whether one NOTE names exactly these files as Claude Code's through a link, and nothing says one was kept or copied. @param {string} out @param {string[]} want */
+function namedAsLinked(out, want) {
+  const said = lines(out, /^ *NOTE {4}A link makes these files Claude Code's too/);
+  const about = lines(out, /^ *(LEFT|RETIRED) /).filter((l) => want.some((f) => l.includes(f)));
+  return said.length === 1 && about.length === 0 && [...said[0].split('without a copy: ')[1].split(', ')].sort().join() === [...want].sort().join();
+}
+
 /** The home and a project, both as the previous release left them. */
 function freshProject() {
   fresh();
@@ -779,11 +786,11 @@ test('a project: a linked, unparsable or renamed file stays and is named, and so
   fs.symlinkSync('../../.agents/skills/same-s', P('.claude/skills/same-s'));
   const r = inProject();
   assert.equal(r.code, 0, r.out);
-  for (const [f, why] of [[codexAgent, 'a symbolic link'], [kiroAgent, 'mhw cannot parse it'], [P('.kiro/skills/renamed/SKILL.md'), 'a copy of a mhw file under a name'],
-    [skill, 'Claude Code reads this same file through a link']]) {
+  for (const [f, why] of [[codexAgent, 'a symbolic link'], [kiroAgent, 'mhw cannot parse it'], [P('.kiro/skills/renamed/SKILL.md'), 'a copy of a mhw file under a name']]) {
     assert.ok(fs.lstatSync(f), f);
     assert.ok(lines(r.out, /^ *LEFT /).some((l) => l.includes(f + ': ' + why)), f + '\n' + r.out);
   }
+  assert.ok(namedAsLinked(r.out, [skill]), r.out);
   assert.ok(read(P('.claude/skills/same-s/SKILL.md')).includes(MARKER));
   assert.ok(!fs.existsSync(P(KINDS['Kiro skill']('same'))), 'control: an ordinary one goes');
 });
@@ -829,8 +836,8 @@ test('a skill Claude Code reads through a link of another name stays and is name
     for (const [f, link] of [[user, H('.claude/skills/my-scm/SKILL.md')], [inProj, P('.claude/skills/my-name/SKILL.md')], [kiro, P('.claude/skills/his/SKILL.md')]]) {
       assert.ok(fs.existsSync(link), turn + ' run: ' + link + ' is broken\n' + r.out);
       assert.equal(read(link), text[f], link);
-      assert.ok(lines(r.out, /^ *LEFT /).some((l) => l.includes(f + ': Claude Code reads this same file through a link')), f + '\n' + r.out);
     }
+    assert.ok(namedAsLinked(r.out, [user, inProj, kiro]), r.out);
   }
   const u = mhw('uninstall', '--yes');
   assert.equal(u.code, 0, u.out);
@@ -838,58 +845,63 @@ test('a skill Claude Code reads through a link of another name stays and is name
   assert.ok(!fs.existsSync(H('.agents/skills/ci/SKILL.md')) && !fs.existsSync(P(KINDS['Codex agent']('same'))), 'control: the others go');
 });
 
-test('with .claude/agents a link to .kiro/agents, mhw still removes its own Claude Code agents, on install and on uninstall', { skip }, () => {
-  const agents = () => fs.readdirSync(H('.kiro/agents')).filter((n) => n.endsWith('.md'));
-  fresh();
-  fs.rmSync(H('.claude/agents'), { recursive: true });
-  fs.symlinkSync('../.kiro/agents', H('.claude/agents'));
-  const i = mhw('install', '--yes', '--no-admin');
-  assert.equal(i.code, 0, i.out);
-  assert.ok(agents().includes('developer.md'), 'control: mhw writes them through the link');
-  const gone = H('.claude/agents/old-one.md');
-  put(gone, read(H('.claude/agents/developer.md')).replaceAll('developer', 'old-one'));
-  put(H('.claude/agents/his.md'), '---\nname: his\n---\nhis agent\n');
-  const again = mhw('install', '--yes', '--no-admin', '--verbose');
-  assert.equal(again.code, 0, again.out);
-  assert.ok(!fs.existsSync(gone), 'an agent no longer shipped stays\n' + again.out);
-  assert.ok(again.out.includes('REMOVED ' + gone), again.out);
-  const u = mhw('uninstall', '--yes');
-  assert.equal(u.code, 0, u.out);
-  assert.deepEqual(agents(), ['his.md'], u.out);
-});
+// The four ways a link can make a file Claude Code's. Each case runs in the user files; the text the owner added is in
+// every linked file, so an edit is shown to be neither copied nor a reason to stop.
+const LINKS = {
+  'a skill, under its own name': { at: '.claude/skills/scm', to: '../../.agents/skills/scm', file: '.agents/skills/scm/SKILL.md', seen: '.claude/skills/scm/SKILL.md', updated: true, stays: true },
+  'a skill, under another name': { at: '.claude/skills/my-scm', to: '../../.agents/skills/scm', file: '.agents/skills/scm/SKILL.md', seen: '.claude/skills/my-scm/SKILL.md', updated: false, stays: true },
+  'the whole skills directory': { at: '.claude/skills', to: '../.agents/skills', file: '.agents/skills/scm/SKILL.md', seen: '.claude/skills/scm/SKILL.md', updated: true, stays: false },
+  'the whole agents directory': { at: '.claude/agents', to: '../.kiro/agents', file: '.kiro/agents/developer.json', seen: '.claude/agents/developer.md', updated: true, stays: false },
+};
+for (const [name, link] of Object.entries(LINKS)) {
+  test('Claude Code reaches files through a link (' + name + '): the cleanup only names them, and the method step treats them as its own', { skip }, () => {
+    fresh();
+    fs.rmSync(H(link.at), { recursive: true, force: true });
+    fs.symlinkSync(link.to, H(link.at));
+    const agents = link.at.endsWith('agents');
+    // Everything mhw wrote that the link reaches: the one skill, or the whole directory.
+    const under = Object.keys(snapshot(H(link.stays ? path.dirname(link.file) : link.file.split('/').slice(0, 2).join('/')))).filter((f) => read(f).includes(MARKER));
+    assert.ok(under.includes(H(link.file)), 'control');
+    edit(H(link.file));
+    const his = read(H(link.file));
+    const i = mhw('install', '--yes', '--no-admin');
+    assert.equal(i.code, 0, i.out);
+    assert.ok(namedAsLinked(i.out, under), i.out);
+    assert.ok(!Object.keys(snapshot(path.join(data, 'retired-harnesses'))).some((f) => under.some((u) => f.endsWith(path.relative(home, u)))), 'no copy of a linked file');
+    assert.ok(read(H(link.seen)).includes(MARKER), 'Claude Code still reads it');
+    assert.equal(read(H(link.file)) === his, agents || !link.updated, 'only a skill mhw ships is updated through the link');
+    // One mhw no longer ships goes with Claude Code's own files, unless its own directory is the link.
+    const gone = H(agents ? '.claude/agents/old-one.md' : '.claude/skills/old-one/SKILL.md');
+    if (!link.stays) {
+      put(gone, read(H(link.seen)));
+      const again = mhw('install', '--yes', '--no-admin');
+      assert.equal(again.code, 0, again.out);
+      assert.ok(!fs.existsSync(gone), again.out);
+    }
 
-test('with .claude/skills a link to .agents/skills, mhw removes its own skills, and one that was edited is copied and named first', { skip }, () => {
-  const linkDir = (/** @type {(rel: string) => string} */ at) => {
-    fs.rmSync(at('.claude/skills'), { recursive: true });
-    fs.symlinkSync('../.agents/skills', at('.claude/skills'));
-  };
-  const named = (/** @type {string} */ out, /** @type {string} */ f) => lines(out, /^ *RETIRED /).some((l) => l.includes(f + ': not as mhw last wrote it'));
+    const left = under.filter((f) => fs.existsSync(f));
+    if (!agents) edit(H(link.file));
+    const u = mhw('uninstall', '--yes');
+    assert.equal(u.code, 0, u.out);
+    assert.ok(namedAsLinked(u.out, left), u.out);
+    assert.equal(fs.existsSync(H(link.seen)), link.stays, u.out);
+    if (agents) assert.ok(fs.existsSync(H(link.file)), 'the cleanup leaves the Kiro agent');
+    else assert.deepEqual(fs.readdirSync(H('.agents/skills')).filter((n) => fs.existsSync(H('.agents/skills/' + n + '/SKILL.md'))).sort(), link.stays ? ['mine', 'scm'] : ['mine']);
+    assert.ok(!backups().some((n) => fs.existsSync(path.join(data, 'retired-harnesses', n, link.file))), 'no copy');
+  });
+}
+
+test('a project whose .claude/skills is a link to its .agents/skills: the cleanup only names the skills, and an edited one is rendered again', { skip }, () => {
   freshProject();
-  linkDir(H);
-  linkDir(P);
-  const inProj = P(KINDS['shared skill']('edited'));
-  edit(inProj);
-  const his = read(inProj);
-  const i = inProject('--verbose');
-  assert.equal(i.code, 0, i.out);
-  assert.equal(read(copyOf(inProj)), his, 'the project copy');
-  assert.ok(named(i.out, inProj), i.out);
-  assert.ok(!named(i.out, P(KINDS['shared skill']('same'))) && !fs.existsSync(copyOf(P(KINDS['shared skill']('same')))), 'control: one mhw wrote needs no copy');
-  const kept = backups().length;
-  const again = inProject();
-  assert.equal(again.code, 0, again.out);
-  assert.equal(backups().length, kept, 'nothing was edited since, so nothing is copied again\n' + again.out);
-
-  const user = H('.agents/skills/ci/SKILL.md');
-  edit(user);
-  const text = read(user);
-  const u = mhw('uninstall', '--yes');
-  assert.equal(u.code, 0, u.out);
-  assert.equal(read(copyOf(user)), text, 'the user copy');
-  assert.ok(named(u.out, user), u.out);
-  const left = Object.keys(snapshot(H('.agents')));
-  assert.deepEqual(left.filter((f) => f.endsWith('/SKILL.md')), [H('.agents/skills/mine/SKILL.md')], 'only his own skill stays');
-  for (const f of left.filter((x) => x.endsWith('/openai.yaml'))) assert.ok(u.out.includes(f + ': '), f + ' stays unnamed\n' + u.out);
+  fs.rmSync(P('.claude/skills'), { recursive: true });
+  fs.symlinkSync('../.agents/skills', P('.claude/skills'));
+  const [same, edited] = ['same', 'edited'].map((n) => P(KINDS['shared skill'](n)));
+  edit(edited);
+  const r = inProject();
+  assert.equal(r.code, 0, r.out);
+  assert.ok(namedAsLinked(r.out, [same, edited]), r.out);
+  assert.doesNotMatch(read(edited), /# mine/);
+  assert.ok(!fs.existsSync(copyOf(edited)) && fs.existsSync(copyOf(P(KINDS['Kiro skill']('same')))), 'control: an ordinary one is copied');
 });
 
 test('a project whose .kiro is a link to its .agents: each file is removed once; a link to a removed file is named as that', { skip }, () => {
