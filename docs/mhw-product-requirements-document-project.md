@@ -210,6 +210,7 @@ His words are translated from Portuguese.
 | 60 | **Acts through a connector are ruled by their effect.** Reading, and writing only for the owner, are free. An act that reaches another person, becomes public or deletes always asks him. Taking client or employer data out is blocked even when he asks. Two native mechanisms carry it: `permissions.ask` rules for the known tools, and `autoMode` rules in prose, which also cover a new connector. To test before it is built: whether both apply to connectors in a cloud session, and the tool names on each surface. Cowork is not covered | "I agree with the division" |
 | 61 | **Models are set by alias, one per role,** so each family's new version arrives on its own. Main session: `opus`, medium effort. `quality-assurance`: `opus`, high. `tech-lead`, `harness-engineer` and `product-lead`: `opus`, medium. `software-engineer` and `scrum-master`: `sonnet`, medium. The behaviour evaluation (decision 59) runs again when a model version changes, and the usage recorded per agent (decision 55) shows whether the split pays. The split is a judgement, not a measurement. This replaces model defaults pinned by ID | "I agree with alias and models per role" |
 | 62 | **Permissions in three layers, each on what it does well.** GitHub rulesets protect `main` and `rc/next`. A short deny list, in the admin layer only, covers what is irreversible or exposes a secret (about 60 rules, from 294 in the user layer and 252 repeated in the admin one). Claude Code's auto mode, set as the default, judges the rest, with the owner's rules in prose on top. The order is fixed: the rulesets are applied and tested first, the list is cut after. The outbound hook stops refusing a command that only quotes a push | "I agree with the three layers" |
+| 63 | **Claude's memory is an inbox, not a home.** A rule the owner states is saved in memory at once. If it holds for every project, it is promoted by pull request to the mhw element that covers the subject; if for one project, to that repository's own configuration. After the merge, Claude proposes removing the memory and removes it only with his yes. `sprint-retrospective` reads the memory and proposes what to promote; an urgent rule is promoted when he asks. What stays in memory is context, not working rules. The reason: memory is kept per repository, so a rule given in one is unknown in the others | "I agree with memory as an inbox" |
 
 ### What reaches each surface
 
@@ -265,19 +266,22 @@ This absorbs the vendor-facing half of [#734](https://github.com/tedeuxx/mhw/iss
 
 ### Order of the work
 
-1. **Protect `main` on the server.** The owner applies the delivery rulesets
-   ([#607](https://github.com/tedeuxx/mhw/issues/607)), after their required checks are matched to
-   decision 45. They hold on every device.
+1. **Protect `main` and `rc/next` on the server.** The required checks are matched to decision 45 first;
+   then the owner applies the rulesets ([#607](https://github.com/tedeuxx/mhw/issues/607)) and they are tested.
 2. **Move the cloud to `Default`** and prove it in a fresh session, which also completes
    [#711](https://github.com/tedeuxx/mhw/issues/711) and [#713](https://github.com/tedeuxx/mhw/issues/713).
-3. **Fix what he meets every day:** `/session-lessons` removed, the other commands
-   converted to skills, every other skill out of the slash menu,
-   the check that keeps both true, the changelog review (decision 46), and `chrome-devtools` in the cloud.
-4. **Remove Codex and Kiro**, with the cleanup of what is already installed.
-5. **Reduce MCP to `chrome-devtools`**, once the servers he uses are connectors on his account.
-6. **Reduce the pipelines** (decision 45).
-7. **Repositories:** rename and reduce `skills`, publish `tedeuxx-skills`, then remove the generated
-   copies from the site.
+3. **Close the widest risk:** connector acts (decision 60).
+4. **Remove Codex and Kiro,** with the cleanup of what is already installed. It comes before the slimming,
+   so nothing is rewritten for a harness that leaves.
+5. **Slim the method** (decisions 42, 47 to 57 and 61): `/session-lessons` removed, commands converted to
+   skills, names settled, then one agent and one skill per pull request, `quality-assurance` and `workflow`
+   first, each with the list of its rules before and after.
+6. **Switch on the checks** (decisions 46, 58 and 59) as the elements they judge become clean.
+7. **Cut the permission lists** (decision 62), only after step 1 is proven.
+8. **Reduce MCP to `chrome-devtools`** and give it its cloud form, once the servers he uses are connectors.
+9. **Reduce the pipelines** (decision 45).
+10. **Repositories:** rename and reduce `skills`, publish `tedeuxx-skills`, then remove the generated
+    copies from the site.
 
 ### Later, not in this revision
 
@@ -296,8 +300,8 @@ This absorbs the vendor-facing half of [#734](https://github.com/tedeuxx/mhw/iss
 
 ### What this revision changes elsewhere
 
-- **Sections of this document:** 1b, 3a, 6 (*Commands in each agent harness*), 8, 9 and 10, and decisions
-  13, 25, 27 and 28 to the extent that they name Codex, Kiro or ChatGPT.
+- **Sections of this document:** 1b, 3a, 4, 4b, 6, 8, 9 and 10; decisions 16 and 21 on the names `scm` and
+  `developer`; and decisions 13, 25, 27 and 28 to the extent that they name Codex, Kiro or ChatGPT.
 - **Records to amend or supersede, each by the owner's ratification:** ADR-0006, ADR-0007, ADR-0015 (lock 4), ADR-0035 (decision 8),
   ADR-0017, ADR-0032, ADR-0036, ADR-0038, ADR-0041, ADR-0046, ADR-0058, ADR-0061, ADR-0062, ADR-0064 and
   ADR-0066, and
