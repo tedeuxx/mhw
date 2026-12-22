@@ -190,7 +190,8 @@ Run them and paste what they printed. **Never a claim.**
 - The suite you touched, plus the suites you did not — a change to one hook can redden another.
 - Lint, typecheck, build.
 - The functional regression: **E2E always; an API suite only where an API exists.**
-- **A gate that skipped is not a gate that passed.** If a job matched no files, say so in those words.
+- **A gate that skipped is not a gate that passed**, unless the repository's aggregate check accepts that
+  skip for the pull request's base branch. If a job matched no files, say so in those words.
 
 ---
 

@@ -736,7 +736,9 @@ The hard gates, each to be confirmed:
 3. **Tests proportional to slice type** — unit/integration alongside code, coverage **≥85%**; a
    user-visible change adds a **green E2E story**; a docs/config slice adds none but breaks none.
 4. **Gates green with real evidence** — lint, typecheck, build, E2E regression, the Sonar gate — all
-   blocking, all green, shown with actual output.
+   blocking, all green, shown with actual output. A skipped job counts as fine only when the repository's
+   aggregate check accepts that skip for the pull request's base branch; any other skipped job is a gate
+   that did not pass.
 5. **Decision recorded (light ADR gate)** — if the change crosses a **significance boundary** (touches
    `iac/`, changes a public contract/schema, alters a fixed decision, introduces a new dependency/
    tool-class, or sets a cross-cutting pattern) it references an ADR; otherwise it declares "no ADR".
