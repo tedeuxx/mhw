@@ -791,11 +791,12 @@ function unsupported(ctx, project) {
 
 /**
  * Whether a Claude Code skill is a link of the owner's into one of those directories: retired-harnesses.js keeps the
- * file it leads to, so it is not removed here either. mhw makes no links.
+ * file it leads to, so it is not removed here either. mhw makes no links. An agent is a file, so its parent is the
+ * whole agents directory, and a link there says nothing about the one agent.
  * @param {string} file @param {string[]} roots @param {string} platform
  */
 function linkedInto(file, roots, platform) {
-  return isLink(parentOf(file, platform)) && roots.some((r) => isUnder(real(r), real(file), platform));
+  return basename(file, platform) === 'SKILL.md' && isLink(parentOf(file, platform)) && roots.some((r) => isUnder(real(r), real(file), platform));
 }
 
 /** Whether p is under a skipped harness's carrier. @param {Ctx} ctx @param {string} p */

@@ -553,8 +553,13 @@ export function withKiroLock(p, ctx, fn) {
       fs.mkdirSync(lock, { mode: 0o700 });
       break;
     } catch (e) {
-      if (/** @type {NodeJS.ErrnoException} */ (e).code !== 'EEXIST') throw e;
+      const { code } = /** @type {NodeJS.ErrnoException} */ (e);
+      // Windows answers EPERM while the directory of the holder before is still being deleted. A real refusal
+      // looks the same, so at the deadline it is thrown as it is.
+      const leaving = code === 'EPERM' && ctx.platform === 'win32';
+      if (code !== 'EEXIST' && !leaving) throw e;
       if (performance.now() >= deadline) {
+        if (leaving) throw e;
         throw new Refuse("Kiro's lock " + lock + ' is held (Kiro is writing the file, or a crashed writer left it); '
           + 'nothing written. Re-run when Kiro is idle; if no Kiro is running, remove that directory and re-run');
       }
