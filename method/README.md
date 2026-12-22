@@ -15,7 +15,9 @@ decision and the carrier map are in
 arguments after it; these are the owner's commands. `user-invocable: false` means the name is not in his
 slash menu and typing it does nothing; the model loads the skill when the task matches its description,
 and an agent may preload it. A new skill declares `false` unless the owner asked for a command. The field
-defaults to true in Claude Code, so the render and the structural check refuse a skill that omits it.
+defaults to true in Claude Code, so the render and the structural check refuse a skill that omits it. The rule also holds for a project's own
+`.mhw/method/skills`: until each one declares the field, `mhw install --project=<dir>` renders nothing. mhw
+11.4.0 and earlier refuse the field, so a project adds it in the same change as the upgrade.
 
 **There is no `commands/` directory.** A command is a skill that declares `user-invocable: true`; a file in
 `commands/` stops the render. An install removes a command file an earlier version rendered.

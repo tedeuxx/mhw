@@ -719,13 +719,22 @@ function freshProject() {
   fresh();
   for (const n of ['same', 'edited']) {
     put(P('.mhw/method/agents/' + n + '-a.md'), '---\nname: ' + n + '-a\ndescription: A project agent for the test.\ntools: Read\nskills:\n  - ' + n + '-s\n---\nAgent body.\n');
-    put(P('.mhw/method/skills/' + n + '-s/SKILL.md'), '---\nname: ' + n + '-s\ndescription: A project skill for the test. Use when the test asks.\nuser-invocable: false\n---\nSkill body.\n');
+    put(P('.mhw/method/skills/' + n + '-s/SKILL.md'), '---\nname: ' + n + '-s\ndescription: A project skill for the test. Use when the test asks.\n---\nSkill body.\n');
   }
   put(P('.kiro/agents/own.json'), '{"name":"own"}\n');
   put(P('.codex/config.toml'), 'model = "his"\n');
   const r = run(/** @type {string} */ (old), ['install', '--yes', '--method', '--project=' + project]);
   assert.equal(r.code, 0, r.out);
   for (const f of [...files('same'), ...files('edited')]) assert.ok(read(f).includes(MARKER), f);
+  // This release refuses a skill that does not declare user-invocable, and the previous one refuses a skill that
+  // does, so a project adds the line in the same change as the upgrade.
+  const refused = mhw('install-user', '--check', '--managed-root=' + admin, '--project=' + project);
+  assert.notEqual(refused.code, 0, refused.out);
+  assert.match(refused.out, /REFUSE {2}the working method: \.mhw\/method\/skills\/edited-s\/SKILL\.md: missing user-invocable/);
+  for (const n of ['same', 'edited']) {
+    const f = P('.mhw/method/skills/' + n + '-s/SKILL.md');
+    put(f, read(f).replace('\n---\nSkill body', '\nuser-invocable: false\n---\nSkill body'));
+  }
 }
 
 test('a project: each file the previous release rendered for Codex and Kiro is copied outside it, removed and named; an edited one stays and is named', { skip }, () => {
