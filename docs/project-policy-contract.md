@@ -19,7 +19,7 @@ values, ratified in its own MADR.
 
 **Written and tested; no project runs it.** The schema and its examples are
 [#244](https://github.com/tedeuxx/mhw/issues/244); ~~`mhw policy check`~~ the fail-closed validator (the delivery gates Action's `contract` gate since [#592](https://github.com/tedeuxx/mhw/issues/592)), is
-[#245](https://github.com/tedeuxx/mhw/issues/245). The reference CI/CD that calls the validator is
+[#245](https://github.com/tedeuxx/mhw/issues/245). The gates that apply the contract to evidence are
 [#246](https://github.com/tedeuxx/mhw/issues/246) ([docs/reference-cicd.md](reference-cicd.md)), and the recovery reference is
 [#247](https://github.com/tedeuxx/mhw/issues/247) ([docs/recovery-reference.md](recovery-reference.md)). No project declares this contract and no project's
 CI/CD runs the validator, so it is not installed, loaded or enforced anywhere. No project's CI/CD
@@ -79,7 +79,7 @@ Beyond the schema, it checks one thing the pattern cannot: `recovery.runbook.las
 real calendar date (not `2026-02-30`) and not later than tomorrow on the validator's clock (one day of
 slack for time zones). A runbook cannot have been tested in the future.
 
-~~It is `mhw policy check` on macOS, Linux and Windows (`node bin/mhw.js policy check` in a checkout).~~ Since #592 it is the Action's `contract` gate in CI, and `node src/action/gates.js policy check` in a checkout of mhw, on macOS, Linux and Windows. It
+~~It is `mhw policy check` on macOS, Linux and Windows (`node bin/mhw.js policy check` in a checkout).~~ Since #592 it is the Action's `contract` gate in CI, and `node src/action/gates.js policy check` in a checkout of mhw, on macOS and Linux. It
 needs Node 26 or later and nothing else. Since [#498](https://github.com/tedeuxx/mhw/issues/498) it is
 Node; the Python original it replaced answered the same: `test/project-policy/project-policy-golden.test.js`
 holds it to that original's recorded transcripts, its JSON error messages included, and
@@ -126,7 +126,7 @@ guard is what makes ADR-0015's high-risk rule applicable. The validator refuses 
 one; that holds only where a project's CI/CD runs the check, and none does yet.
 
 The schema names these things; it checks no evidence, and neither does the validator. Whether the
-controls ran, the MADR is really accepted or the runbook was really tested is for the reference CI/CD
+controls ran, the MADR is really accepted or the runbook was really tested is for the delivery gates
 to read (#246, [docs/reference-cicd.md](reference-cicd.md); it reads what it can and names the rest).
 
 ## Fields
@@ -250,8 +250,8 @@ under its criteria; no check reads it.
 ## What this contract does not cover
 
 - **No project runs the check.** The validator exists (#245; the Action's `contract` gate since #592), but a file that breaks the
-  contract fails only where a project's CI/CD calls it. #246's reference workflow runs it as a
-  required step; adopting that in any repository needs that repository's own Issue.
+  contract fails only where a project's CI/CD calls it. Running it as a required step in any repository needs that
+  repository's own Issue.
 - **The validator reads no evidence and no findings.** It checks the contract a project declares,
   not a deployment. Applying the contract to a revision's actual findings and test results, and
   binding them to the exact revision, is #246's gates, the delivery gates Action since #592 (see

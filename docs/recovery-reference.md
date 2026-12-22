@@ -8,21 +8,19 @@ recovery is prepared before exposure:
 > allowed only when the project's MADR defines its recovery-time objective, the runbook has been
 > tested, and an identified operator is available for the deployment and observation period.
 
-This reference is how a project's CI/CD can carry that clause. It adds two gates to the delivery gates Action (`mhw delivery-gate` until #592),
-three jobs to the caller template and a runbook template.
+This reference is how a project's CI/CD can carry that clause: two gates of the delivery gates Action, the
+three jobs a project writes around them, and a runbook template.
 
 | File | What it is |
 | --- | --- |
-| `src/commands/delivery-gate.js` | The Action's `recovery-plan` and `prod-validation` gates (`mhw delivery-gate` until [#592](https://github.com/tedeuxx/mhw/issues/592)), beside the gates of [docs/reference-cicd.md](reference-cicd.md) (Node since [#499](https://github.com/tedeuxx/mhw/issues/499); they replaced `global/project-policy/delivery_gate.py`) |
-| `test/project-policy/delivery-gate.test.js` | Its suite: both recovery paths, each blocking class, the runbook template read by the gate, the template's recovery jobs |
-| `global/project-policy/reference/caller-workflow.yml` | The template's `recovery-plan`, `validate-prod` and `recover` jobs. Not live in mhw |
+| `src/commands/delivery-gate.js` | The Action's `recovery-plan` and `prod-validation` gates beside the gates of [docs/reference-cicd.md](reference-cicd.md) (Node since [#499](https://github.com/tedeuxx/mhw/issues/499); they replaced `global/project-policy/delivery_gate.py`) |
+| `test/project-policy/delivery-gate.test.js` | Its suite: both recovery paths, each blocking class, the runbook template read by the gate |
 | `global/project-policy/reference/runbook-template.md` | The manual-recovery runbook a project copies |
 
 ## Evidence level, said first
 
-**Written and tested; no project runs it, and nothing ran it in CI beyond its suite.** The suite runs
-on macOS, Linux and Windows in mhw's CI. The template's recovery jobs have never run anywhere, and the
-dry run of lock 4 does not reach them: it deploys nothing, so it has nothing to recover. No rollback
+**Written and tested; no project runs it, and nothing ran it in CI beyond its suite.** mhw carries no
+workflow with the recovery jobs described below, and none has run anywhere. No rollback
 has been performed or measured by this reference, so the recovery half of the lock is not installed,
 loaded or enforced in any repository.
 
@@ -60,8 +58,8 @@ deployment when they fail; the rest are the project's to keep and nothing reads 
    only that the contract names one account handle (the validator). *Not checked*: availability,
    and whether the `by @handle` of the runbook's test record is that operator (`recovery-plan` reads
    the date and minutes of a record, never its handle, so a test run by someone else counts).
-   No gate can read whether a person is present. The template prints the operator, the runbook and
-   the objective in the failed run's summary.
+   No gate can read whether a person is present. The project's `recover` job prints the operator, the
+   runbook and the objective in the failed run's summary.
 
 ### The runbook test record
 
@@ -73,24 +71,23 @@ leading `- ` or `* `:
 ```
 
 The date is `YYYY-MM-DD` and the minutes are ASCII digits. A line with anything before or after it,
-an indented one, or one struck with `~~...~~`, is not a record. CRLF and LF line ends read the same. The template's own
+an indented one, or one struck with `~~...~~`, is not a record. CRLF and LF line ends read the same. The runbook template's own
 placeholder record is not a test, so a runbook copied without filling it blocks.
 
 ## The gates
 
-Each is one step of the delivery gates Action (`gate: recovery-plan` or `gate: prod-validation`) and re-validates the contract first, like every gate of the
-reference CI/CD.
+Each is one step of the delivery gates Action (`gate: recovery-plan` or `gate: prod-validation`) and re-validates the contract first, like every gate.
 
 | Gate | When | It blocks when | What it does not cover |
 | --- | --- | --- | --- |
-| `recovery-plan` | after `gates-before-prod`, before the PROD deployment | the commit PROD runs is not a full SHA or `none` (an unreadable PROD revision blocks); PROD already runs the revision, so there is nothing to return to; for `manual`, the runbook is missing, unreadable, outside the project, has no test record dated `last_tested`, or a record of that date exceeds the objective | whether `none` is true: a reader that prints `none` for a PROD it could not read turns a rollback into a withdrawal |
+| `recovery-plan` | after the gates before PROD, before the PROD deployment | the commit PROD runs is not a full SHA or `none` (an unreadable PROD revision blocks); PROD already runs the revision, so there is nothing to return to; for `manual`, the runbook is missing, unreadable, outside the project, has no test record dated `last_tested`, or a record of that date exceeds the objective | whether `none` is true: a reader that prints `none` for a PROD it could not read turns a rollback into a withdrawal |
 | `prod-validation` | after the PROD deployment | PROD does not report the revision (or it cannot be read); the checkout, the evidence and the revision are not the same full SHA; any critical user journey or risk scenario of the contract lacks a `pass`; the evidence file is missing, malformed, carries an unknown key or another layer | whether the project's command told the truth, as for every gate |
 
 `recovery-plan` prints, for `$GITHUB_OUTPUT`, `mode=` and `rollback_target=`, and for `manual` also
 `runbook=`, `recovery_time_objective_minutes=` and `operator=`. **`prod-validation` blocks with exit
 1 on a missing or malformed evidence file, not with exit 2**: a PROD that cannot be validated is
-treated as one that failed. In the template, any result of `validate-prod` other than success
-recovers, whatever the exit code.
+treated as one that failed. Any result of `validate-prod` other than success
+must recover, whatever the exit code.
 
 ### The evidence file for `prod-validation`
 
@@ -104,7 +101,9 @@ recovers, whatever the exit code.
 Unknown keys block. The security controls and findings are not read here: they were gated before
 STG and before PROD, and this file decides only whether the exposed revision works.
 
-## The template's jobs
+## The jobs a project writes
+
+mhw ships no workflow with these jobs. A project's delivery workflow needs all three.
 
 - **`recovery-plan`** reads the commit PROD runs and runs the gate. `deploy-prod` needs it, so a PROD
   deployment does not start until recovery is prepared.
@@ -125,7 +124,7 @@ STG and before PROD, and this file decides only whether the exposed revision wor
     of the project's delivery workflow, so no other workflow file can assume it.
 
   The OIDC claims are documented by GitHub, not measured here.
-- **`concurrency: delivery`** with `cancel-in-progress: false` keeps a second delivery from starting
+- **A `concurrency` group** with `cancel-in-progress: false` keeps a second delivery from starting
   over a recovery.
 
 ## What it does not cover
@@ -135,8 +134,8 @@ STG and before PROD, and this file decides only whether the exposed revision wor
   reviewer, whatever the change's risk class. Only review of the project's workflows holds that path;
   no gate here reads which job names which environment. The narrowing above reduces what such a job
   could do, and is not measured.
-- **No rollback has ever run here.** The template's recovery jobs are placeholders until a project
-  writes its deployment commands. Whether a rollback is *reliable*, which is what allows the default
+- **No rollback has ever run here.** The recovery jobs do not exist until a project
+  writes them. Whether a rollback is *reliable*, which is what allows the default
   mode, is the project's to measure.
 - **Previous known-good is read as "what PROD ran before".** The gate cannot tell that version was
   good; it was the last revision this pipeline validated only when every earlier run recovered
@@ -146,13 +145,13 @@ STG and before PROD, and this file decides only whether the exposed revision wor
   revision PROD already runs, which should change nothing but is not needed; not measured.
 - **Observation after validation.** The observation period ADR-0015 names is the operator's; nothing
   in the reference watches PROD after `validate-prod` passes.
-- **Progressive rollouts.** "Stop further exposure" is one placeholder step; a project with staged
+- **Progressive rollouts.** "Stop further exposure" is one step; a project with staged
   traffic writes its own.
 - **Local runs authorise nothing**, as for every gate.
 
 ## Adopting it
 
-Adoption in any repository needs that repository's own Issue: copying the three jobs, writing the
+Adoption in any repository needs that repository's own Issue: writing the three jobs, the
 command that reads the commit PROD runs and the PROD validation command, choosing the rollback
 environment and, for manual recovery, filling the runbook template and recording its tests. The
 owner's only deploying project has no STG yet ([docs/reference-cicd.md](reference-cicd.md),
