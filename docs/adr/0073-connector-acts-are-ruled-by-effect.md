@@ -57,9 +57,10 @@ Option 1. `global/connector-acts.json` is the one source: `ask`, and `autoMode` 
 
 ### Evidence
 
-Measured on 2026-12-22 in a cloud session: Claude Code 2.1.355, a mock MCP server, `claude -p` in auto mode
-with a small model. The first row was measured while building this change, and the other measured rows at
-intake ([record](https://github.com/tedeuxx/mhw/issues/755)).
+Measured on 2026-12-22 in cloud sessions: Claude Code 2.1.355, a mock MCP server, `claude -p` in auto mode,
+with a small model unless the row says otherwise. The first row was measured while building this change, the
+`soft_deny` row in review, and the other measured rows at intake
+([record](https://github.com/tedeuxx/mhw/issues/755)).
 
 | Claim | Level |
 | --- | --- |
@@ -76,13 +77,13 @@ intake ([record](https://github.com/tedeuxx/mhw/issues/755)).
 
 ## Consequences
 
-- Good: the known acts stop at a rule no project or user setting removes.
+- Good: the listed acts stop at a rule no project or user setting removes.
 - Good: one file to read and to edit.
 - Bad: a calendar event with no guest asks too, because the tool name does not say whether there is one.
 - Bad: some tools can reach others or delete and yet are free by name, because the same tool also does
-  private work. They are left to the prose, which
-  let such acts through when measured, so treat them as uncovered. Examples: Google Drive `update_file`, Notion page updates, Postman workspace
-  visibility, Claude Docs `batch` and Bitly short links. Miro `create_boardcast` and claude-artifacts
+  private work. They are left to the prose, which let such acts through when measured, so treat them as
+  uncovered. Examples: Google Drive `update_file`, Notion page updates, Postman workspace visibility, Claude
+  Docs `batch` and Bitly short links. Miro `create_boardcast` and claude-artifacts
   `reply_comment` are free because they reach nobody by themselves.
 - Bad: with nobody to answer, an ask becomes a refusal, so an unattended run cannot do these acts.
 - Bad: the prose rules are judged by a model, and only in auto mode.

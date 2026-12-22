@@ -43,6 +43,7 @@
     "mcp__*Bitly__bitly_delete_site_block",
     "mcp__*Bitly__bitly_delete_site_redirect",
     "mcp__*Postman__createMock",
+    "mcp__*Postman__updateMock",
     "mcp__*Postman__publishMock",
     "mcp__*Adobe_for_creativity__asset_share_link",
     "mcp__*Adobe_for_creativity__asset_invite_collaborators",
