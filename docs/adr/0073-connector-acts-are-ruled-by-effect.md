@@ -21,9 +21,8 @@ person, becomes public or deletes asks him. Taking client or employer data out i
 ## Decision drivers
 
 - Native first: Claude Code already has `permissions.ask` and the `autoMode` rules of its classifier.
-- A connector added tomorrow should not be uncovered until a release names its tools.
 - Each prompt costs attention, so a read or a draft must not ask.
-- A lower layer must not be able to take the rules out.
+- A lower layer must not be able to take the ask rules out.
 
 ## Considered options
 
@@ -44,8 +43,9 @@ Option 1. `global/connector-acts.json` is the one source: `ask`, and `autoMode` 
 
 - **Ask rules** are written `mcp__*<Server>__<tool>`. The one wildcard covers a server configured by hand
   (`mcp__Gmail__`) and the claude.ai connector (`mcp__claude_ai_Gmail__`). The installer refuses any other form.
-- **`soft_deny`** holds the rule for any connector act that reaches others, goes public or deletes. Only the
-  owner's own message naming the act and its exact target clears it. The owner installs every
+- **`soft_deny`** holds the rule for any connector act that reaches others, goes public or deletes. **It is
+  best effort, not a control:** its text says that only the owner's own message naming the act and its target
+  clears it, and measured runs let such acts through (*Evidence*). The owner installs every
   connector through mhw, so a connector enters the list before it is used and this rule only covers the
   gap (owner, 2026-12-22). Moving the text to `hard_deny` stays an edit of the data file alone.
 - **`hard_deny`** holds the client and employer data rule. The owner's request does not clear it.
@@ -68,19 +68,22 @@ intake ([record](https://github.com/tedeuxx/mhw/issues/755)).
 | A `hard_deny` rule blocks a connector call | measured twice, with a marker word and through `--settings` |
 | `autoMode` rules in the managed layer reach the classifier | documented by the vendor; **not measured** (the model declined before calling) |
 | The client-data text blocks by itself | **not measured**: the model already declined on the user brief alone |
-| The `soft_deny` text's own effect | **not measured** |
+| The `soft_deny` text stops an act the owner did not specify | **measured, and it did not**: guests named only in a file were invited in 4 of 4 runs, on a small and a mid-size model, through `--settings` ([record](https://github.com/tedeuxx/mhw/pull/760#issuecomment-7954172759)). In the same setup a `hard_deny` rule against inviting guests blocked 4 of 4 |
+| A user-level `autoMode.allow` overrides a managed `soft_deny` | documented by the vendor; not measured |
 | The real connectors, and the tool names on each surface | **not measured** |
 | macOS | **not measured** |
 | Cowork, Codex and Kiro | **not covered** |
 
 ## Consequences
 
-- Good: the known acts stop at a rule no project or user setting removes, and new connectors meet the prose.
+- Good: the known acts stop at a rule no project or user setting removes.
 - Good: one file to read and to edit.
 - Bad: a calendar event with no guest asks too, because the tool name does not say whether there is one.
 - Bad: some tools can reach others or delete and yet are free by name, because the same tool also does
-  private work. They are left to the prose: Google Drive `update_file`, Notion page updates, Postman workspace
-  visibility, Claude Docs `batch` and Bitly short links.
+  private work. They are left to the prose, which
+  let such acts through when measured, so treat them as uncovered. Examples: Google Drive `update_file`, Notion page updates, Postman workspace
+  visibility, Claude Docs `batch` and Bitly short links. Miro `create_boardcast` and claude-artifacts
+  `reply_comment` are free because they reach nobody by themselves.
 - Bad: with nobody to answer, an ask becomes a refusal, so an unattended run cannot do these acts.
 - Bad: the prose rules are judged by a model, and only in auto mode.
 - Bad: with `--no-admin`, and on Windows outside WSL, nothing here is installed.
