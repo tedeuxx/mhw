@@ -15,8 +15,12 @@
 //
 // What is written:
 //     Agents       ~/.claude/agents/<n>.md (tools, disallowedTools, skills)
-//     Skills       ~/.claude/skills/<n>/SKILL.md
-//     Commands     ~/.claude/commands/<n>.md
+//     Skills       ~/.claude/skills/<n>/SKILL.md. Each source declares user-invocable: true (the user types
+//                  /<n>) or false (/<n> does nothing; the model still loads it). A source that omits it stops
+//                  the render, because Claude Code reads the omission as true. A file in method/commands/
+//                  or .mhw/method/commands/ stops it too: a command is a skill that declares true.
+//     Commands     none: a ~/.claude/commands/<n>.md or <project>/.claude/commands/<n>.md an earlier version
+//                  rendered is reported STALE by check and removed by install, as for any file no longer rendered
 //     Fields       each source kind accepts only the front-matter fields it uses; any other field stops the
 //                  render, so a retired field (deprecated-aliases, removed at #524) cannot be ignored silently.
 //                  An agent's shell-allowlist is validated and not rendered: the agent follows it as an instruction
@@ -74,8 +78,7 @@ export class SourceError extends Error {}
 /**
  * @typedef {string | string[]} Field
  * @typedef {Map<string, Field>} Fields
- * @typedef {{ description: string, purpose: Field, body: string, where: string }} Skill
- * @typedef {{ description: string, purpose: Field, hint: Field, body: string, where: string }} Command
+ * @typedef {{ description: string, purpose: Field, typed: boolean, hint: Field, body: string, where: string }} Skill typed: user-invocable
  * @typedef {{ description: string, purpose: Field, tools: string[], excluded: string[], shell: string[], skills: string[], body: string, where: string }} Agent
  * @typedef {{ claude: string, scripts: string }} Homes
  * @typedef {{ env: Record<string, string | undefined>, platform: string, cwd: string, home: string | null }} Ctx
@@ -338,12 +341,12 @@ function need(fields, k, where) {
 }
 
 // The front-matter fields each source kind may carry. Any other field stops the render: a field nothing
-// reads would otherwise be ignored without a word (#524 removed deprecated-aliases). A command's `example`
-// is not rendered into any carrier: the first-run tour reads it (src/render/welcome.js, #432).
+// reads would otherwise be ignored without a word (#524 removed deprecated-aliases). A skill's `example`
+// is not rendered into any carrier: the first-run tour reads it (src/render/welcome.js, #432). It and
+// `argument-hint` belong to a skill the user types; on any other skill nothing would read them.
 /** @type {Record<string, Set<string>>} */
 export const FIELDS = {
-  skills: new Set(['name', 'description', 'purpose']),
-  commands: new Set(['name', 'description', 'purpose', 'argument-hint', 'example']),
+  skills: new Set(['name', 'description', 'user-invocable', 'purpose', 'argument-hint', 'example']),
   agents: new Set(['name', 'description', 'purpose', 'tools', 'disallowed-tools', 'shell-allowlist', 'skills']),
 };
 
@@ -351,6 +354,20 @@ export const FIELDS = {
 function knownFields(fields, kind, where) {
   const unknown = [...fields.keys()].filter((f) => !FIELDS[kind].has(f)).sort(cmpStr);
   if (unknown.length) throw new SourceError(where + ': unknown front matter field ' + unknown.join(', '));
+}
+
+/**
+ * Whether the user types this skill's name. The field is never defaulted: Claude Code reads an omitted one as true.
+ * @param {Fields} fields @param {string} where
+ */
+export function userInvocable(fields, where) {
+  const value = fields.get('user-invocable');
+  if (value === undefined) throw new SourceError(where + ': missing user-invocable (declare true for a skill the user types, false for any other)');
+  if (value !== 'true' && value !== 'false') throw new SourceError(where + ': user-invocable must be true or false');
+  if (value === 'false') {
+    for (const f of ['argument-hint', 'example']) if (fields.has(f)) throw new SourceError(where + ': ' + f + ' needs user-invocable: true');
+  }
+  return value === 'true';
 }
 
 /** A tool list: a list as it is, or a comma-separated string. @param {Field} raw */
@@ -374,7 +391,7 @@ export function mcpTool(t) {
  * @param {{ prefix?: string, external?: Map<string, Skill>, project?: boolean }} [opts] a project source (#576):
  *   its own prefix for messages and markers, the user-level skills its agents may also preload, and the
  *   project rules (agents and skills only, at least one of them, no {{method-scripts}})
- * @returns {{ skills: Map<string, Skill>, agents: Map<string, Agent>, commands: Map<string, Command> }}
+ * @returns {{ skills: Map<string, Skill>, agents: Map<string, Agent> }}
  */
 export function load(source, shown, platform, opts = {}) {
   const prefix = opts.prefix ?? 'method/';
@@ -385,8 +402,9 @@ export function load(source, shown, platform, opts = {}) {
   const skills = new Map();
   /** @type {Map<string, Agent>} */
   const agents = new Map();
-  /** @type {Map<string, Command>} */
-  const commands = new Map();
+  if (glob(join(platform, source, 'commands'), '*.md', platform).length) {
+    throw new SourceError(prefix + 'commands/: a command is a skill, ' + prefix + 'skills/<name>/SKILL.md with user-invocable: true');
+  }
   for (const file of glob(join(platform, source, 'skills'), '*/SKILL.md', platform)) {
     const name = basename(parentOf(file, platform), platform);
     const where = prefix + 'skills/' + name + '/SKILL.md';
@@ -395,17 +413,9 @@ export function load(source, shown, platform, opts = {}) {
       throw new SourceError(where + ': name must equal the directory name (lowercase, hyphens, 64 at most)');
     }
     knownFields(fields, 'skills', where);
-    skills.set(name, { description: need(fields, 'description', where), purpose: fields.get('purpose') ?? '', body, where });
-  }
-  for (const file of glob(join(platform, source, 'commands'), '*.md', platform)) {
-    const name = stemOfMd(basename(file, platform));
-    const where = prefix + 'commands/' + name + '.md';
-    const { fields, body } = splitFrontMatter(readText(file), where);
-    if (fields.get('name') !== name || !NAME_RE.test(name)) throw new SourceError(where + ': name must equal the file name');
-    knownFields(fields, 'commands', where);
-    commands.set(name, {
+    skills.set(name, {
       description: need(fields, 'description', where), purpose: fields.get('purpose') ?? '',
-      hint: fields.get('argument-hint') ?? '', body, where,
+      typed: userInvocable(fields, where), hint: fields.get('argument-hint') ?? '', body, where,
     });
   }
   for (const file of glob(join(platform, source, 'agents'), '*.md', platform)) {
@@ -443,21 +453,17 @@ export function load(source, shown, platform, opts = {}) {
       tools, excluded, shell, skills: preload, body, where,
     });
   }
-  const clash = [...skills.keys()].filter((s) => commands.has(s)).sort(cmpStr);
-  if (clash.length) throw new SourceError('a skill and a command share a name: ' + clash.join(', '));
   if (opts.project) {
-    // A project source renders agents and skills only (#576); commands stay user level.
-    if (commands.size || isDir(join(platform, source, 'commands'))) throw new SourceError(prefix + 'commands/: the project target renders agents and skills only');
     if (!skills.size && !agents.size) throw new SourceError(prefix + ' must hold agents or skills');
     for (const group of [skills, agents]) {
       for (const item of group.values()) {
         if (item.body.includes(SCRIPTS_TOKEN)) throw new SourceError(item.where + ': ' + SCRIPTS_TOKEN + ' is for the user-level method only');
       }
     }
-    return { skills, agents, commands };
+    return { skills, agents };
   }
-  if (!skills.size || !agents.size || !commands.size) throw new SourceError('method/ must hold agents, skills and commands');
-  return { skills, agents, commands };
+  if (!skills.size || !agents.size) throw new SourceError('method/ must hold agents and skills');
+  return { skills, agents };
 }
 
 /** `[A-Za-z0-9_][A-Za-z0-9_-]*\/[A-Za-z0-9_][A-Za-z0-9_.-]*\.md` fullmatch. @param {string} name */
@@ -523,23 +529,14 @@ function checkDescription(where, description) {
   if (n > DESCRIPTION_MAX) throw new SourceError(where + ': description is ' + n + ' characters; the limit is ' + DESCRIPTION_MAX);
 }
 
-/**
- * @param {string} name @param {string} description @param {Field} purpose @param {string} body
- * @param {string} where @param {string} stamp
- */
-export function skillMd(name, description, purpose, body, where, stamp) {
-  checkDescription(where, description);
-  const head = ['---', '# ' + marker(where, stamp), 'name: ' + q(name), 'description: ' + q(description)];
-  if (purpose.length) head.push('metadata:', '  purpose: ' + q(purpose));
-  return [...head, '---'].join('\n') + '\n' + body;
-}
-
-/** @param {Command} c @param {string} stamp */
-export function claudeCommand(c, stamp) {
-  checkDescription(c.where, c.description);
-  const head = ['---', '# ' + marker(c.where, stamp), 'description: ' + q(c.description)];
-  if (c.hint.length) head.push('argument-hint: ' + q(c.hint));
-  return [...head, '---'].join('\n') + '\n' + c.body;
+/** @param {string} name @param {Skill} s @param {string} stamp */
+export function skillMd(name, s, stamp) {
+  checkDescription(s.where, s.description);
+  const head = ['---', '# ' + marker(s.where, stamp), 'name: ' + q(name), 'description: ' + q(s.description)];
+  if (s.hint.length) head.push('argument-hint: ' + q(s.hint));
+  head.push('user-invocable: ' + s.typed);
+  if (s.purpose.length) head.push('metadata:', '  purpose: ' + q(s.purpose));
+  return [...head, '---'].join('\n') + '\n' + s.body;
 }
 
 /** @param {Agent} a @param {string} name @param {string} stamp */
@@ -602,7 +599,7 @@ export function targets(src, documents, stamp, ctx) {
   const h = homes(ctx);
   /** @type {Set<string>} */
   const used = new Set();
-  for (const group of [src.skills, src.commands, src.agents]) {
+  for (const group of [src.skills, src.agents]) {
     for (const item of group.values()) item.body = resolveScripts(item.body, item.where, h.scripts, documents, used);
   }
   /** @type {Target[]} */
@@ -611,16 +608,16 @@ export function targets(src, documents, stamp, ctx) {
     out.push([join(platform, h.scripts, ...name.split('/')), documentFile(name, /** @type {string} */ (documents.get(name)), stamp)]);
   }
   for (const [name, s] of src.skills) {
-    out.push([join(platform, h.claude, 'skills', name, 'SKILL.md'), skillMd(name, s.description, s.purpose, s.body, s.where, stamp)]);
+    out.push([join(platform, h.claude, 'skills', name, 'SKILL.md'), skillMd(name, s, stamp)]);
   }
-  for (const [name, c] of src.commands) out.push([join(platform, h.claude, 'commands', name + '.md'), claudeCommand(c, stamp)]);
   for (const [name, a] of src.agents) out.push([join(platform, h.claude, 'agents', name + '.md'), claudeAgent(a, name, stamp)]);
   return out;
 }
 
 /**
  * Every file in the carriers' directories that could be one of ours (for STALE and uninstall). The
- * scripts directory is still read: a script an earlier version installed there is found and removed.
+ * scripts and commands directories are still read: a script or a command file an earlier version installed
+ * there is found and removed.
  * @param {Ctx} ctx
  */
 export function candidateFiles(ctx) {
@@ -645,7 +642,7 @@ export function candidateFiles(ctx) {
 // The project target (#576): a consuming project's own agents and skills, from one source in the project,
 // <project>/.mhw/method/{agents,skills}, in the same format as method/, rendered into
 // <project>/.claude/agents/<n>.md and <project>/.claude/skills/<n>/SKILL.md (listed by Claude Code 2.1.330 in a
-// throwaway project). Commands stay user level. A project file carries "source: .mhw/method/..." in its
+// throwaway project). A project file carries "source: .mhw/method/..." in its
 // managed-by line, so the user-level STALE and uninstall passes never treat it as theirs, and the reverse.
 
 export const PROJECT_PREFIX = '.mhw/method/';
@@ -665,7 +662,7 @@ export function projectTargets(src, userSkills, stamp, project, platform) {
   /** @type {Target[]} */
   const out = [];
   for (const [name, s] of src.skills) {
-    out.push([join(platform, claude, 'skills', name, 'SKILL.md'), skillMd(name, s.description, s.purpose, s.body, s.where, stamp), PROJECT_TAG]);
+    out.push([join(platform, claude, 'skills', name, 'SKILL.md'), skillMd(name, s, stamp), PROJECT_TAG]);
   }
   for (const [name, a] of src.agents) {
     for (const s of a.skills) if (!src.skills.has(s) && !userSkills.has(s)) throw new SourceError(a.where + ': preloads unknown skill ' + s);
@@ -678,7 +675,10 @@ export function projectTargets(src, userSkills, stamp, project, platform) {
 export function projectCandidates(project, platform) {
   const claude = projectClaude(project, platform);
   /** @type {Array<[string, string]>} */
-  const patterns = [[join(platform, claude, 'agents'), '*.md'], [join(platform, claude, 'skills'), '*/SKILL.md']];
+  const patterns = [
+    [join(platform, claude, 'agents'), '*.md'], [join(platform, claude, 'commands'), '*.md'],
+    [join(platform, claude, 'skills'), '*/SKILL.md'],
+  ];
   /** @type {string[]} */
   const found = [];
   for (const [base, pattern] of patterns) {
@@ -895,8 +895,8 @@ export function run(argv, opts = {}) {
     return st.status;
   }
   if (!optIn && !candidateFiles(ctx).some((p) => ours(p))) {
-    // Off by default until the plugin cutover (#63, #64): with the plugin enabled, every agent, skill
-    // and command would appear twice, and the plugin's still-running hooks refuse the bare-named
+    // Off by default until the plugin cutover (#63, #64): with the plugin enabled, every agent and
+    // skill would appear twice, and the plugin's still-running hooks refuse the bare-named
     // agents. Once installed by opt-in, later runs keep the files current; uninstall removes them.
     say('METHOD  not installed (opt-in: ' + (ctx.env.MHW_CMD || './mhw') + ' install --method; '
       + 'off by default until the plugin cutover, #63 #64)');
@@ -912,11 +912,11 @@ export function run(argv, opts = {}) {
   let wanted;
   /** @type {Target[]} */
   let projectWanted = [];
-  const counts = { agents: 0, skills: 0, commands: 0 };
+  const counts = { agents: 0, skills: 0, typed: 0 };
   const projectCounts = { agents: 0, skills: 0 };
   try {
     const src = load(source, shown, platform);
-    Object.assign(counts, { agents: src.agents.size, skills: src.skills.size, commands: src.commands.size });
+    Object.assign(counts, { agents: src.agents.size, skills: src.skills.size, typed: [...src.skills.values()].filter((s) => s.typed).length });
     if (project !== null) {
       // Loaded before anything is written, so a bad project source writes nothing at either level.
       const psrc = load(join(platform, project, ...PROJECT_PREFIX.slice(0, -1).split('/')), PROJECT_PREFIX.slice(0, -1), platform,
@@ -1002,12 +1002,12 @@ export function run(argv, opts = {}) {
     const live = moves.filter((pr) => pr === project || projectCandidates(pr, platform).some((f) => MOVED_TO_PROJECT.has(renderedName(f, platform))));
     if (JSON.stringify(live) !== JSON.stringify(movesBefore)) writeMoves(ctx, live, say);
   }
-  say('METHOD  installed: ' + counts.agents + ' agents, ' + counts.skills + ' skills, ' + counts.commands + ' commands from method/ into '
-    + 'Claude Code (agents, skills, commands); the documents its rites name in ' + homes(ctx).scripts
+  say('METHOD  installed: ' + counts.agents + ' agents, ' + counts.skills + ' skills (' + counts.typed + ' typed by the user as /<name>) from method/ into '
+    + 'Claude Code; the documents its rites name in ' + homes(ctx).scripts
     + ' (no scripts: the rites run mhw commands)');
   if (project !== null) {
     say('PROJECT installed: ' + projectCounts.agents + ' agents, ' + projectCounts.skills + ' skills from ' + PROJECT_PREFIX + ' into '
-      + project + ' (.claude); commands stay user level');
+      + project + ' (.claude)');
   }
   return st.status;
 }

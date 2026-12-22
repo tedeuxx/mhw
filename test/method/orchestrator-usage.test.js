@@ -37,7 +37,7 @@ const flatten = (s) => s.replace(/\s+/g, ' ');
 
 const ORCHESTRATION = read('skills/workflow/SKILL.md');
 const WORKLOG = read('skills/worklog/SKILL.md');
-const AUTONOMY = read('commands/autonomy.md');
+const AUTONOMY = read('skills/autonomy/SKILL.md');
 
 /** The `## HEADING` section of the workflow skill, unflattened. */
 function section() {

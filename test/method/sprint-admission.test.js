@@ -16,7 +16,7 @@
 //   7. `min_by(.number)` -> `max_by(.number)` (the newest milestone is taken for the active one)
 //   8. the `gh-ok` sentinel check dropped (a failed read prints a no-candidate line)
 //   9. `select(.t == $m.title)` dropped (an answer for another sprint counts for this one)
-//  10. method/commands/new-issue.md: the "No answer is never an admission" sentence removed
+//  10. method/skills/new-issue/SKILL.md: the "No answer is never an admission" sentence removed
 //  11. `>= $start` -> `> $start` (an Issue filed on the planning day is lost)
 //  12. the `## Rites ran` section end dropped (a planning line under a later heading moves the start)
 //  13. the no-planning-line error -> a no-candidate line (an unknown start reads as nothing to offer)
@@ -186,7 +186,7 @@ test('a failed read exits non-zero and never reads as no candidate', { skip: NEE
 });
 
 test('new-issue states the rule: owner-confirmed, three options, no answer admits nothing', () => {
-  const text = read('method/commands/new-issue.md');
+  const text = read('method/skills/new-issue/SKILL.md');
   const at = text.indexOf('#### Sprint admission');
   assert.ok(at > 0, 'no Sprint admission section');
   const s = text.slice(at, text.indexOf('\n## ', at));
@@ -204,7 +204,7 @@ test('new-issue states the rule: owner-confirmed, three options, no answer admit
 
 // The admission's compose step (new-issue, Sprint admission, step 3): the Admitted line goes at the tail of
 // the ranked body, just before `## Rites ran`, never inside the rite record that /sprint-planning writes last.
-const COMPOSE = (/** @type {string} */ n, /** @type {string} */ date) => block(read('method/commands/new-issue.md'), '# sprint-admission: compose')
+const COMPOSE = (/** @type {string} */ n, /** @type {string} */ date) => block(read('method/skills/new-issue/SKILL.md'), '# sprint-admission: compose')
   .split('<owner>/<repo>').join('acme/site').split('<n>').join(n).split('<date>').join(date);
 
 test('compose: the Admitted line lands at the tail of the ranked body, before ## Rites ran', { skip: NEED }, () => {
@@ -255,11 +255,11 @@ test('compose: a failed read, no milestone or a bad date prints nothing and exit
 });
 
 test('the compose block makes no gh api call', () => {
-  assert.doesNotMatch(block(read('method/commands/new-issue.md'), '# sprint-admission: compose'), /\bgh\s+api\b/);
+  assert.doesNotMatch(block(read('method/skills/new-issue/SKILL.md'), '# sprint-admission: compose'), /\bgh\s+api\b/);
 });
 
 test('new-issue names "the owner is present" as a condition, and the extremes in list order', () => {
-  const text = read('method/commands/new-issue.md');
+  const text = read('method/skills/new-issue/SKILL.md');
   const s = text.slice(text.indexOf('#### Sprint admission'));
   assert.match(s, /\n4\. \*\*the owner is present\*\*: this is the main session, and his own prompt started this filing\./);
   assert.match(s, /A\s+dispatched subagent, a headless run \(`claude -p`\), an AFK `\/autonomy on` drain and a\s+harness with no picker are none of them present/);
@@ -267,7 +267,7 @@ test('new-issue names "the owner is present" as a condition, and the extremes in
 });
 
 test('the preflight carries the admission row, and not read is a finding that does not block entry', () => {
-  const text = read('method/commands/autonomy.md');
+  const text = read('method/skills/autonomy/SKILL.md');
   assert.match(text, /^\| \*\*a sprint admission candidate\*\* \(#532\) .*opened by the repository's owner.*`# sprint-admission: candidates` block of `workflow`'s session-start check 10.*\|$/m);
   assert.match(text, /\*\*When the block exits 4, \*not read\*\*\*[^]*?\*\*report that once as a finding and do not block entry on it\*\*/);
   assert.match(text, /Any other non-zero exit is a failed read: report it as a failure, never as an\s+empty set, and do not enter on it\./);
@@ -276,7 +276,7 @@ test('the preflight carries the admission row, and not read is a finding that do
 });
 
 test('the PATCH guard compares the raw description reads, never the compose output', () => {
-  const text = read('method/commands/new-issue.md');
+  const text = read('method/skills/new-issue/SKILL.md');
   assert.match(text, /keep the description \*\*as `gh` returned it, raw\*\*/);
   assert.match(text, /again if the two raw reads differ\. \*\*Compare the raw reads, never the compose output:\*\*/);
 });

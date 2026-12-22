@@ -1,6 +1,6 @@
 // #435: /cleanup clears merged worktrees and merged local branches under one owner confirmation. The
 // command is an instruction, so this suite does two things. It pins the rules in the command's text, and it
-// runs the command's own proof commands, read out of method/commands/cleanup.md, in a throwaway clone: a
+// runs the command's own proof commands, read out of method/skills/cleanup/SKILL.md, in a throwaway clone: a
 // merged clean worktree and a merged branch are removed; an unmerged branch, a dirty worktree, a worktree
 // holding a non-regenerable ignored file and a worktree locked by an agent harness are all kept.
 import { test } from 'node:test';
@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { tempDir } from '../helpers/method-home.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const COMMAND = fs.readFileSync(path.join(ROOT, 'method/commands/cleanup.md'), 'utf8').replace(/\r\n?/g, '\n');
+const COMMAND = fs.readFileSync(path.join(ROOT, 'method/skills/cleanup/SKILL.md'), 'utf8').replace(/\r\n?/g, '\n');
 const MERGE_SKILL = fs.readFileSync(path.join(ROOT, 'method/skills/scm/SKILL.md'), 'utf8').replace(/\r\n?/g, '\n');
 
 /** Whitespace collapsed. @param {string} s */

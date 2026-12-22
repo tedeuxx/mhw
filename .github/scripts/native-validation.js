@@ -1,10 +1,10 @@
 // native-validation (#758, ADR-0075; PRD decision 59, layer 2): Claude Code's own `claude plugin validate
-// --strict`, on its latest version, over the method's skills, agents and commands.
+// --strict`, on its latest version, over the method's skills and agents.
 //
 // Steps: install the latest Claude Code from npm into a throwaway directory with no install script run; copy
-// method/skills, method/agents and method/commands under .claude in another one; validate the copy; then plant
+// method/skills and method/agents under .claude in another one; validate the copy; then plant
 // defects in the copy and require the validator to refuse each one of CAUGHT, so a release that stopped reading
-// one of the three kinds cannot pass as green. The defects of MISSED are planted too, and only reported.
+// one of the two kinds cannot pass as green. The defects of MISSED are planted too, and only reported.
 //
 // A red run helps find the cause: when the method fails on the latest version, the version recorded in
 // .github/changelog-review.json is installed and asked the same question. If that one accepts the method, the
@@ -30,7 +30,7 @@ import { readRecord, RECORD } from './changelog-review.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PACKAGE = '@anthropic-ai/claude-code';
-export const KINDS = /** @type {const} */ (['skills', 'agents', 'commands']);
+export const KINDS = /** @type {const} */ (['skills', 'agents']);
 
 /** @typedef {{ version: string, bin: string }} Installed */
 /** @typedef {{ ok: boolean, output: string }} Answer */
@@ -62,7 +62,6 @@ export const MISSED = [
   { kind: 'agents', what: 'a model that does not exist', text: doc(NAME, DESCRIPTION, 'model: not-a-model') },
   { kind: 'agents', what: 'a preloaded skill that does not exist', text: doc(NAME, DESCRIPTION, 'skills:', '  - no-such-skill') },
   { kind: 'agents', what: 'no front matter at all', text: BODY },
-  { kind: 'commands', what: 'an unknown field', text: doc(NAME, DESCRIPTION, 'bogus-field: 1') },
 ];
 
 /** Copy the method under dir/.claude, as Claude Code reads it. @param {string} root @param {string} dir */

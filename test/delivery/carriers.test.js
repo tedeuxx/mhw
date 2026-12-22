@@ -180,7 +180,7 @@ test('the merge skill closes a slice\'s Issues after its merge into rc/next, cit
   const route = flat('workspace/README.md');
   assert.ok(route.includes('After a slice merges into `rc/next`, the executor closes the Issues on the gate verdict\'s `closes:` line, citing the merge commit, by the skill\'s *After the merge* step (#434).'));
   assert.ok(route.includes('the release candidate\'s body carries none, and commits keep a non-closing `Refs #N` by convention, so that step is the close a slice relies on (a stray closing keyword in a commit message still closes its Issue when the release candidate merges).'));
-  const status = liveOf('method/commands/autonomy.md').split(/\s+/).join(' ');
+  const status = liveOf('method/skills/autonomy/SKILL.md').split(/\s+/).join(' ');
   assert.ok(status.includes('until someone closes the Issue by hand. The release candidate\'s merge does not close it: its body carries no closing keyword, and commits use `Refs #N` by convention (a stray closing keyword in a commit message would still close its Issue then).'));
   assert.ok(!status.includes('until the release candidate lands'), 'no RC-merge fallback in live text');
 });

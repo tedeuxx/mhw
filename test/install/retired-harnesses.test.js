@@ -719,7 +719,7 @@ function freshProject() {
   fresh();
   for (const n of ['same', 'edited']) {
     put(P('.mhw/method/agents/' + n + '-a.md'), '---\nname: ' + n + '-a\ndescription: A project agent for the test.\ntools: Read\nskills:\n  - ' + n + '-s\n---\nAgent body.\n');
-    put(P('.mhw/method/skills/' + n + '-s/SKILL.md'), '---\nname: ' + n + '-s\ndescription: A project skill for the test. Use when the test asks.\n---\nSkill body.\n');
+    put(P('.mhw/method/skills/' + n + '-s/SKILL.md'), '---\nname: ' + n + '-s\ndescription: A project skill for the test. Use when the test asks.\nuser-invocable: false\n---\nSkill body.\n');
   }
   put(P('.kiro/agents/own.json'), '{"name":"own"}\n');
   put(P('.codex/config.toml'), 'model = "his"\n');

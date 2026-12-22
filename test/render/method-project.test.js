@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { marker } from '../../src/render/method.js';
 import { methodHome, sourceCopy, tempDir, read, filesUnder, STAMP } from '../helpers/method-home.js';
 
 const AGENT = 'probe-project';
@@ -18,7 +19,7 @@ function project(label = 'proj') {
   fs.mkdirSync(path.join(src, 'agents'), { recursive: true });
   fs.mkdirSync(path.join(src, 'skills', SKILL), { recursive: true });
   fs.writeFileSync(path.join(src, 'skills', SKILL, 'SKILL.md'),
-    '---\nname: ' + SKILL + '\ndescription: A project skill for the test. Use when the test asks.\n---\nSkill body.\n');
+    '---\nname: ' + SKILL + '\ndescription: A project skill for the test. Use when the test asks.\nuser-invocable: false\n---\nSkill body.\n');
   fs.writeFileSync(path.join(src, 'agents', AGENT + '.md'),
     '---\nname: ' + AGENT + '\ndescription: A project agent for the test.\ntools: Read, Grep\nskills:\n  - ' + SKILL
     + '\n  - shell\n---\nAgent body.\n');
@@ -104,7 +105,9 @@ test('a refused project file holds every user-level removal', () => {
 
 test('a project source the target cannot render writes nothing at either level', () => {
   for (const [label, edit, why] of /** @type {Array<[string, (src: string) => void, RegExp]>} */ ([
-    ['commands', (src) => fs.mkdirSync(path.join(src, 'commands')), /renders agents and skills only/],
+    ['commands', (src) => { fs.mkdirSync(path.join(src, 'commands')); fs.writeFileSync(path.join(src, 'commands', 'x.md'), 'x'); }, /\.mhw\/method\/commands\/: a command is a skill/],
+    ['undeclared', (src) => { const f = path.join(src, 'skills', SKILL, 'SKILL.md'); fs.writeFileSync(f, read(f).replace('user-invocable: false\n', '')); },
+      /\.mhw\/method\/skills\/probe-project-skill\/SKILL\.md: missing user-invocable/],
     ['scripts', (src) => fs.appendFileSync(path.join(src, 'skills', SKILL, 'SKILL.md'), '{{method-scripts}}/x/y.md\n'), /user-level method only/],
     ['preload', (src) => fs.writeFileSync(path.join(src, 'agents', AGENT + '.md'),
       '---\nname: ' + AGENT + '\ndescription: d\ntools: []\nskills:\n  - no-such-skill\n---\nb\n'), /preloads unknown skill no-such-skill/],
@@ -260,4 +263,26 @@ test('a moved agent stays dispatchable by name at every step of the move', () =>
   assert.equal(r.code, 0, r.out);
   assert.ok(!fs.existsSync(user), 'step 2: the user copy should go, the project copy serves');
   assert.ok(fs.existsSync(proj), 'step 2');
+});
+
+test('a command file the project target rendered is removed on install; one of the project stays', () => {
+  const h = methodHome('cmd');
+  const dir = project('cmd');
+  const commands = path.join(dir, '.claude', 'commands');
+  fs.mkdirSync(commands, { recursive: true });
+  const old = path.join(commands, 'old.md');
+  const user = path.join(commands, 'user-level.md');
+  const mine = path.join(commands, 'mine.md');
+  fs.writeFileSync(old, '---\n# ' + marker('.mhw/method/commands/old.md', STAMP) + '\ndescription: "d"\n---\nold\n');
+  // A user-level method file copied into the project is not the project target's to remove.
+  fs.writeFileSync(user, '---\n# ' + marker('method/commands/user-level.md', STAMP) + '\ndescription: "d"\n---\nx\n');
+  fs.writeFileSync(mine, 'mine\n');
+  const check = h.run(['--mode=check', '--project=' + dir]);
+  assert.ok(check.out.includes('STALE   ' + old), check.out);
+  const r = h.run(['--mode=install', '--project=' + dir]);
+  assert.equal(r.code, 0, r.out);
+  assert.ok(!fs.existsSync(old));
+  assert.equal(read(mine), 'mine\n');
+  assert.ok(fs.existsSync(user));
+  assert.equal(h.run(['--mode=check', '--project=' + dir]).code, 0);
 });

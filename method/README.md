@@ -9,13 +9,19 @@ decision and the carrier map are in
 | Directory | Holds | Rendered to |
 | --- | --- | --- |
 | `agents/<name>.md` | one agent: `name`, `description`, `purpose`, `tools` (an explicit `[]` for none), optional `disallowed-tools` (`mcp__<server>__<tool>` of a granted server), `skills` (preloads), then its brief | `~/.claude/agents/` |
-| `skills/<name>/SKILL.md` | one skill: `name`, `description`, `purpose`, then its body | `~/.claude/skills/` |
-| `commands/<name>.md` | one owner-typed command: `name`, `description`, `purpose`, `argument-hint`, `example` (a one-line example for the first-run tour, #432; not rendered), then its body; any other front-matter field stops the render (~~`deprecated-aliases`~~, removed at #524) | `~/.claude/commands/` |
+| `skills/<name>/SKILL.md` | one skill: `name`, `description`, `user-invocable` (`true` or `false`, always declared), `purpose`, then its body. A skill the owner types may also carry `argument-hint` and `example` (a one-line example for the first-run tour; not rendered). Any other front-matter field stops the render | `~/.claude/skills/` |
 
-**The sprint rites are skills, not commands** (owner, 2026-10-26: *"para mim sao skills"*):
-`sprint-planning`, `sprint-review` and `sprint-retrospective` live in
-`skills/<name>/SKILL.md`. The owner still invokes each by name (`/<name>`), typing the iteration or period after it; a skill has no `argument-hint`, so its
-description says what it takes. Unlike a command, a skill may also be loaded by the model on its own.
+**Every skill declares who invokes it.** `user-invocable: true` means the owner types `/<name>`, with its
+arguments after it; these are the owner's commands. `user-invocable: false` means the name is not in his
+slash menu and typing it does nothing; the model loads the skill when the task matches its description,
+and an agent may preload it. A new skill declares `false` unless the owner asked for a command. The field
+defaults to true in Claude Code, so the render and the structural check refuse a skill that omits it.
+
+**There is no `commands/` directory.** A command is a skill that declares `user-invocable: true`; a file in
+`commands/` stops the render. An install removes a command file an earlier version rendered.
+
+**The sprint rites declare `false`:** `sprint-planning`, `sprint-review` and `sprint-retrospective`. The
+owner asks for one in his own words, naming the iteration or the period, or `/autonomy` reaches it.
 
 **The content lane is project-level (mhw#577).** `content-writer`, `content-reviewer`, `published-voice`,
 `content-publishing`, `positioning-sync` and `funnel-review` are not shipped by the method. A project that
@@ -34,18 +40,18 @@ renders it through `mhw install-user` (~~`global/install.sh`~~ until #503; ~~on 
 provenance stamp (ADR-0029). No script is installed: the rites run `mhw` commands, and a script an
 earlier version installed is reported `STALE` by `check` and removed by the next install.
 
-**The first-run tour, `/welcome` (#432), is generated.** `method/commands/welcome.md` ends with a
-block that `node src/render/welcome.js` writes from every command's `purpose` and `example` and from
-the tables of `glossary.md`; `--check` and `test/render/method-welcome.test.js` fail while it is stale.
+**The first-run tour, `/welcome` (#432), is generated.** `method/skills/welcome/SKILL.md` ends with a
+block that `node src/render/welcome.js` writes from the `purpose` and `example` of every skill that
+declares `user-invocable: true` and from the tables of `glossary.md`; `--check` and `test/render/method-welcome.test.js` fail while it is stale.
 After adding or changing a command or a glossary row, run the generator and commit the result.
 
 **CI checks this source structurally on every pull request (#553).** The `skills-structural-check`
 job runs `node .github/scripts/skills-structural-check.js`, and a finding turns `delivery-ci` red (the
 ruleset that would require `delivery-ci` for a merge is written, not applied). It checks that every
-skill, command and agent loads through the renderer's parser, every relative link names a file inside
-the repository and every backticked `/name` names a method skill or command (or is declared, with its
+skill and agent loads through the renderer's parser, every skill declares `user-invocable`, every
+relative link names a file inside the repository and every backticked `/name` names a method skill (or is declared, with its
 reason, in `.github/skills-structural-allowance.json`), and the in-memory render carries each source's
-body into every carrier (a command's with its harness token substituted per carrier). It is structural only: it does not show that a skill triggers or helps. A new
+body unchanged. It is structural only: it does not show that a skill triggers or helps. A new
 link or `/name` that does not resolve fails it; fix the reference, or declare it there with a reason.
 The `native-validation` job (#758) also runs the latest Claude Code's own validation over these files.
 

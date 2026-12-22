@@ -321,5 +321,12 @@
     "stream": "stdout",
     "pattern": null,
     "why": "#756: Codex and Kiro are no longer supported, so nothing is rendered, reported or checked for either. The transcripts were recorded while they were, from originals that are gone. test/helpers/s756.js takes both harnesses' files, records and lines out of BOTH sides before they are compared, so every exit code, line and file of Claude Code and of mhw itself is still held to the recording. test/install/retired-harnesses.test.js holds what replaced them."
+  },
+  {
+    "name": "#757: the owner's commands are skills",
+    "case": "hooks-managed-and-method",
+    "stream": "stdout",
+    "pattern": null,
+    "why": "#757 (PRD decisions 42 and 47): every method source is a skill that declares user-invocable, and the renderer refuses one that does not, so the frozen method of test/golden/S25/inputs was brought to that form: each commands/<name>.md moved to skills/<name>/SKILL.md with user-invocable: true, and every other skill given user-invocable: false; no other line of it changed. The three runs of this scenario that carry the method were recorded again at this slice's head: the nine command files and their lines are skill files and lines, each skill's sha256 changes by its new user-invocable line, and the METHOD line counts the skills the user types. The other four runs keep their recording."
   }
 ]

@@ -4,20 +4,23 @@
 // (slice (c)). It calls no model and opens no network connection: it reads method/ and docs/adr/ from the
 // checkout and renders the method in memory, writing nothing.
 //
-// What it proves, in three arms, over the rendered sources (method/skills/*/SKILL.md, method/commands/*.md and
+// What it proves, in three arms, over the rendered sources (method/skills/*/SKILL.md and
 // method/agents/*.md):
 //   1. front-matter: every source loads through the renderer's own parser (src/render/method.js load()): the
 //      front matter parses, carries only its kind's fields, names itself after its file, declares a
-//      description, an agent declares its tools, and every skill an agent preloads exists.
+//      description, an agent declares its tools, and every skill an agent preloads exists. And, read here
+//      without the renderer, every skill declares `user-invocable: true` or `user-invocable: false` once:
+//      Claude Code reads an omitted field as true, which would put the skill in the owner's slash menu. A
+//      Markdown file in method/commands/ is refused, because a command is a skill that declares true.
 //   2. references: every relative Markdown link outside a code span or fence, inline (a title after the target
 //      is allowed) or a reference definition, names a file that exists inside the repository root, resolved
 //      from the source file in this checkout (a target that resolves outside the root is refused); and every
-//      backticked `/name` names a method skill or command (an agent's name is not one). A target or name that
+//      backticked `/name` names a method skill (an agent's name is not one). A target or name that
 //      does not resolve must be declared in .github/skills-structural-allowance.json with its reason; an
 //      entry that no longer matches an unresolved reference is stale, a duplicate entry is refused, and both
 //      are red.
 //   3. renders: the render, built in memory for a throwaway home, carries every source into its one file, with
-//      the provenance stamp naming its source, the source's name and description, and the source body
+//      the provenance stamp naming its source, the source's name, description and user-invocable value, and the source body
 //      unchanged; an agent's preload list intact. And every column-0 merge-authority projection block in a
 //      source equals the projection of the contract in the scm skill.
 //
@@ -50,7 +53,7 @@ const STAMP = 'release: skills-structural-check; commit: none';
 /** @typedef {{ file: string, target: string, reason: string }} LinkEntry */
 /** @typedef {{ name: string, reason: string }} NameEntry */
 /** @typedef {{ links: LinkEntry[], names: NameEntry[] }} Allowance */
-/** @typedef {{ kind: 'skills' | 'commands' | 'agents', name: string, rel: string, file: string }} Source */
+/** @typedef {{ kind: 'skills' | 'agents', name: string, rel: string, file: string }} Source */
 
 /** Text with universal newlines. @param {string} file */
 const readText = (file) => fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n').replaceAll('\r', '\n');
@@ -71,10 +74,8 @@ export function sources(root) {
     const file = path.join(method, 'skills', d, 'SKILL.md');
     if (fs.existsSync(file)) out.push({ kind: 'skills', name: d, rel: 'method/skills/' + d + '/SKILL.md', file });
   }
-  for (const kind of /** @type {const} */ (['commands', 'agents'])) {
-    for (const f of list(path.join(method, kind))) {
-      if (f.endsWith('.md')) out.push({ kind, name: f.slice(0, -3), rel: 'method/' + kind + '/' + f, file: path.join(method, kind, f) });
-    }
+  for (const f of list(path.join(method, 'agents'))) {
+    if (f.endsWith('.md')) out.push({ kind: 'agents', name: f.slice(0, -3), rel: 'method/agents/' + f, file: path.join(method, 'agents', f) });
   }
   return out;
 }
@@ -156,21 +157,47 @@ export function readAllowance(file) {
   return { links: data.links, names: data.names };
 }
 
+/**
+ * Who invokes each skill, read from the front matter without the renderer: one finding per skill that does not
+ * declare `user-invocable` exactly once as true or false, and one per Markdown file left in method/commands/.
+ * @param {string} root @returns {string[]}
+ */
+export function invocationFindings(root) {
+  /** @type {string[]} */
+  const found = [];
+  for (const s of sources(root)) {
+    if (s.kind !== 'skills') continue;
+    const lines = readText(s.file).split('\n');
+    const end = lines[0] === '---' ? lines.indexOf('---', 1) : -1;
+    if (end < 0) continue; // load() reports a front matter that does not open or close
+    const declared = lines.slice(1, end).filter((l) => l.startsWith('user-invocable:'));
+    if (declared.length !== 1 || !/^user-invocable: (true|false)$/.test(declared[0])) {
+      found.push('front-matter: ' + s.rel + ': declare `user-invocable: true` (the owner types it) or `user-invocable: false`, once');
+    }
+  }
+  const commands = path.join(root, 'method', 'commands');
+  for (const f of fs.existsSync(commands) ? fs.readdirSync(commands).sort() : []) {
+    if (f.endsWith('.md')) found.push('front-matter: method/commands/' + f + ': a command is a skill, method/skills/<name>/SKILL.md with user-invocable: true');
+  }
+  return found;
+}
+
 /** Arm 1. @param {string} root @returns {string[]} */
 export function frontMatterFindings(root) {
+  const found = invocationFindings(root);
   try {
     load(path.join(root, 'method'), 'method', process.platform);
-    return [];
   } catch (e) {
-    if (e instanceof SourceError) return ['front-matter: ' + e.message];
-    throw e;
+    if (!(e instanceof SourceError)) throw e;
+    found.push('front-matter: ' + e.message);
   }
+  return found;
 }
 
 /** Arm 2. @param {string} root @param {Allowance} allowance @returns {string[]} */
 export function referenceFindings(root, allowance) {
   const all = sources(root);
-  const known = new Set(all.filter((s) => s.kind !== 'agents').map((s) => s.name));
+  const known = new Set(all.filter((s) => s.kind === 'skills').map((s) => s.name));
   /** @type {string[]} */
   const found = [];
   /** @type {Set<string>} */
@@ -205,7 +232,7 @@ export function referenceFindings(root, allowance) {
     for (const [line, name] of slashNames(text)) {
       if (known.has(name)) continue;
       unresolvedNames.add(name);
-      if (!declaredNames.has(name)) found.push('references: ' + s.rel + ':' + line + ': /' + name + ' names no method skill or command');
+      if (!declaredNames.has(name)) found.push('references: ' + s.rel + ':' + line + ': /' + name + ' names no method skill');
     }
   }
   for (const e of allowance.links) {
@@ -276,8 +303,7 @@ export function renderFindings(root, render = targets) {
     if (rendered.length !== 1) {
       found.push('renders: ' + s.rel + ' has ' + rendered.length + ' rendered files; expected 1');
     }
-    const description = s.kind === 'skills' ? src.skills.get(s.name)?.description
-      : s.kind === 'commands' ? src.commands.get(s.name)?.description : src.agents.get(s.name)?.description;
+    const description = s.kind === 'skills' ? src.skills.get(s.name)?.description : src.agents.get(s.name)?.description;
     for (const [rel, text] of rendered) {
       const bad = (/** @type {string} */ what) => found.push('renders: ' + rel + ' (from ' + s.rel + '): ' + what);
       const out = rawBody(text);
@@ -287,7 +313,8 @@ export function renderFindings(root, render = targets) {
       }
       if (out !== expected) bad('the body is not the source body');
       if (frontValue(text, 'description') !== description) bad('the description differs');
-      if (s.kind !== 'commands' && frontValue(text, 'name') !== s.name) bad('the name differs');
+      if (frontValue(text, 'name') !== s.name) bad('the name differs');
+      if (s.kind === 'skills' && frontValue(text, 'user-invocable') !== src.skills.get(s.name)?.typed) bad('user-invocable differs');
       if (s.kind === 'agents') {
         const agent = /** @type {NonNullable<ReturnType<typeof src.agents.get>>} */ (src.agents.get(s.name));
         const head = text.slice(0, text.length - out.length);
@@ -362,7 +389,7 @@ export function main(argv) {
   const all = sources(root);
   /** @param {string} k */
   const n = (k) => all.filter((s) => s.kind === k).length;
-  process.stdout.write('read  ' + n('skills') + ' skills, ' + n('commands') + ' commands, ' + n('agents') + ' agents\n');
+  process.stdout.write('read  ' + n('skills') + ' skills, ' + n('agents') + ' agents\n');
   let failures = 0;
   for (const [arm, found] of arms) {
     for (const f of found) process.stdout.write('FAIL  ' + f + '\n');

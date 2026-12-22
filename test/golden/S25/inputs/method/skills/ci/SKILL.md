@@ -1,6 +1,7 @@
 ---
 name: "ci"
 description: "Wire continuous integration for a `<project>` repo — workflows, required checks, runners, pinned actions, short-lived cloud credentials, the secrets standard, version and release workflows, AI review. Use when writing or changing a workflow, making a check required, granting a pipeline a cloud role, or a required check never reports. Not for branching or release rules (see scm), gate thresholds or the analysis tool (see quality-gates), or infrastructure state (see provisioning)."
+user-invocable: false
 purpose: "hold the pipeline wiring, so every gate the loop relies on actually runs, reports, and blocks"
 ---
 

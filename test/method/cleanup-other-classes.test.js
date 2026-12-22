@@ -1,7 +1,7 @@
 // #436: /cleanup's other classes, tool caches, unused container images and old harness-config backups, in the
 // same scan and under the same one confirmation as the git classes (#435). The command is an instruction, so
 // this suite does what the git-classes suite does: it pins the rules in the command's text, and it runs the
-// command's own lines, read out of method/commands/cleanup.md, in a throwaway HOME. Every item file there is
+// command's own lines, read out of method/skills/cleanup/SKILL.md, in a throwaway HOME. Every item file there is
 // made unreadable (mode 000) and carries a marker: a step that read a file's content would fail or print it.
 // The container engine is a stub on the PATH; no real engine, cache or backup of the machine is touched.
 import { test } from 'node:test';
@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { tempDir } from '../helpers/method-home.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const COMMAND = fs.readFileSync(path.join(ROOT, 'method/commands/cleanup.md'), 'utf8').replace(/\r\n?/g, '\n');
+const COMMAND = fs.readFileSync(path.join(ROOT, 'method/skills/cleanup/SKILL.md'), 'utf8').replace(/\r\n?/g, '\n');
 
 /** Whitespace collapsed. @param {string} s */
 const flat = (s) => s.split(/\s+/).filter(Boolean).join(' ');

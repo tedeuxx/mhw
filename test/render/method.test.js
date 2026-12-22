@@ -33,7 +33,6 @@ function allTargets() {
   /** @type {string[]} */
   const out = [];
   for (const s of SKILLS) out.push('.claude/skills/' + s + '/SKILL.md');
-  for (const c of COMMANDS) out.push('.claude/commands/' + c + '.md');
   for (const a of Object.keys(AGENTS)) out.push('.claude/agents/' + a + '.md');
   out.push(...DOCUMENTS.map((d) => SCRIPTS_DIR + '/' + d));
   return out;
@@ -52,7 +51,8 @@ describe('the source shape', () => {
     // #577: content-writer and content-reviewer left for project level with the content lane.
     // #698: workflow absorbed agents-configuration and orchestration, scm absorbed merge-authority (#195) and
     // merge-pull-request (#591), definition-of-done absorbed quality-gates.
-    assert.deepEqual(SKILLS, ['workflow', 'shell', 'documentation-standard', 'engineering-standards', 'definition-of-ready',
+    // The skills the owner does not type: every one declares user-invocable: false (PRD decision 42).
+    assert.deepEqual(SKILLS.filter((s) => !COMMANDS.includes(s)), ['workflow', 'shell', 'documentation-standard', 'engineering-standards', 'definition-of-ready',
       'definition-of-done', 'scm', 'ci', 'provisioning', 'planning-poker', 'code-review',
       // #594: the worklog, which replaced mhw worklog.
       'worklog',
@@ -61,7 +61,9 @@ describe('the source shape', () => {
       // The four rites moved at #130 (owner, 2026-10-12) and became skills on 2026-10-26 (owner: "para mim sao skills").
       // #577: published-voice, content-publishing, positioning-sync and funnel-review left for project level.
       'sprint-planning', 'sprint-review', 'sprint-retrospective'].sort(byCode));
-    // #198 added /handoff; #522 added /backlog-grooming; #432 added /welcome;
+    for (const s of SKILLS) assert.equal(fieldsOf(src('skills/' + s + '/SKILL.md')).get('user-invocable'), String(COMMANDS.includes(s)), s);
+    assert.ok(!fs.existsSync(path.join(SOURCE, 'commands')));
+    // The eleven the owner types (PRD decision 47). #198 added /handoff; #522 added /backlog-grooming; #432 added /welcome;
     // #435 added /cleanup.
     assert.deepEqual(COMMANDS, ['autonomy', 'new-issue', 'new-prd', 'prd-to-issues', 'what-else', 'blueprint', 'handoff', 'need-me',
       'backlog-grooming', 'welcome', 'cleanup'].sort(byCode));
@@ -72,7 +74,7 @@ describe('the source shape', () => {
     // 2026-11-20: "isso nao deveria existir depois do /new-prd").
     assert.deepEqual(COMMANDS.filter((c) => c.includes('idea')), []);
     for (const c of COMMANDS) {
-      const file = src('commands/' + c + '.md');
+      const file = src('skills/' + c + '/SKILL.md');
       assert.ok(!frontMatter(file).join('\n').includes('deprecated-aliases'), c);
       assert.ok(!read(file).includes('is the old name of'), c);
     }
@@ -244,11 +246,11 @@ const CONSUMER_WORDS = /tadeumendonca|tedeuxx|apps\/fed|\.brand\b|-io\b/gi;
 const ROOT_BRIEF_PROSE = /root brief's \(`AGENTS\.md`\)|each repository's root brief \(`AGENTS\.md`\)|the root brief \(`AGENTS\.md`\), or the record|`AGENTS\.md`'s escalation section|`AGENTS\.md` wins|The root brief is where those rules bind/g;
 // Every pointer site #176 wrote: ten repointed from a root brief, one added (new-issue.md).
 const FORMER_POINTERS = [
-  ['commands/autonomy.md', 'it lives in `docs/loop-mode.md`, and it is READ before the pool predicate', "the `workflow` skill's *The loop-mode contract* section", 'The loop-mode contract'],
-  ['commands/autonomy.md', 'surfaces what is missing', "the `workflow` skill's *How to ask the owner* section", 'How to ask the owner'],
+  ['skills/autonomy/SKILL.md', 'it lives in `docs/loop-mode.md`, and it is READ before the pool predicate', "the `workflow` skill's *The loop-mode contract* section", 'The loop-mode contract'],
+  ['skills/autonomy/SKILL.md', 'surfaces what is missing', "the `workflow` skill's *How to ask the owner* section", 'How to ask the owner'],
   // Two funnel-review sites left with that skill for project level (#577).
   // Added by #176, not repointed: before it this site named only the user-level brief.
-  ['commands/new-issue.md', 'This is the interview half of the HITL escalation format', "the method's `workflow` skill, *How to ask the owner*", 'How to ask the owner'],
+  ['skills/new-issue/SKILL.md', 'This is the interview half of the HITL escalation format', "the method's `workflow` skill, *How to ask the owner*", 'How to ask the owner'],
   ['skills/sprint-planning/SKILL.md', 'It is not an independent source', "the `workflow` skill's *How to ask the owner*", 'How to ask the owner'],
   ['agents/scrum-master.md', 'and `scrum` is one value of a closed enum of two', '*The loop-mode contract* in the `workflow` skill', 'The loop-mode contract'],
   ['agents/product-lead.md', 'two branches whose verdicts each attest a head', '*The loop-mode contract* of the `workflow` skill', 'The loop-mode contract'],
@@ -316,7 +318,7 @@ describe('orchestration owns the blocks', () => {
     // The restatements carry the new rule, not only the absence of the old one.
     assert.ok(liveText(src('skills/workflow/SKILL.md')).includes('merge the current trunk into the branch, keep both sides and re-run every gate before review'),
       'workflow inner loop: merge-base sentence');
-    const autonomy = liveText(src('commands/autonomy.md'));
+    const autonomy = liveText(src('skills/autonomy/SKILL.md'));
     for (const clause of ['the later merge request merges its base, keeps both sides and re-runs every gate before review',
       'not the same Issue and not the merge request in review']) {
       assert.ok(autonomy.includes(clause), 'autonomy.md: ' + clause);
@@ -337,7 +339,7 @@ describe('orchestration owns the blocks', () => {
     assert.deepEqual(hitsIn(/`wip:?`|\bwip: ?(?:\d|N\b)/g, unstruckParagraphs), [], 'a method file still names the retired wip count outside a struck span');
   });
   test('/autonomy off assumes no single slice in flight', () => {
-    const text = read(src('commands/autonomy.md')).replace(/~~.*?~~/gs, '');
+    const text = read(src('skills/autonomy/SKILL.md')).replace(/~~.*?~~/gs, '');
     const row = /** @type {RegExpExecArray} */ (/^\| `off` \|.*$/m.exec(text))[0];
     const reading = text.slice(text.indexOf('\n## Ratified reading (B)'), text.indexOf('\n## What this does NOT do'));
     let summary = text.slice(text.indexOf('\n## The closing summary'));
@@ -347,7 +349,7 @@ describe('orchestration owns the blocks', () => {
     assert.deepEqual(hits, [], '`/autonomy off` still assumes a single slice in flight');
   });
   test('/autonomy on drains without a slice count', () => {
-    const text = read(src('commands/autonomy.md')).replace(/~~.*?~~/gs, '');
+    const text = read(src('skills/autonomy/SKILL.md')).replace(/~~.*?~~/gs, '');
     const row = /** @type {RegExpExecArray} */ (/^\| `on` \|.*$/m.exec(text))[0];
     const start = text.indexOf('\n# Mode: `on`\n') + '\n# Mode: `on`\n'.length;
     const opening = text.slice(start, text.indexOf('\n\n', start + 2));
@@ -471,7 +473,7 @@ const PRE_GATE_TEMPLATE = ['<!-- copy-verdict: product-lead -->',
   '<!-- /copy-verdict -->'];
 /** @type {Array<[string, string[], string[]]>} per consumer: file, clauses its live prose carries, clauses it no longer carries */
 const PRE_GATE_CONSUMERS = [
-  ['commands/autonomy.md',
+  ['skills/autonomy/SKILL.md',
     ['the lens runs, and leaves its artifact, before the gate.', '**before you dispatch `quality-assurance`**', 'the `workflow` skill, *' + PRE_GATE_HEADING + '*',
       "the gate's refusal of criterion 10 is the backstop."],
     ['so an undispatched lens fails silently']],
@@ -551,11 +553,11 @@ const ONGOING_BOOK_INTAKE = ['The visual direction, only when the source does no
   'Ask one question at a time, and only the one the source leaves open:'];
 describe('the ongoing book (#129): the intake route the method keeps', () => {
   test('new-issue carries it, and it reaches the installed command (presence only)', () => {
-    assert.ok(ONGOING_BOOK_INTAKE.every((c) => liveText(src('commands/new-issue.md')).includes(c)));
+    assert.ok(ONGOING_BOOK_INTAKE.every((c) => liveText(src('skills/new-issue/SKILL.md')).includes(c)));
     const home = methodHome();
     const r = home.run(['--mode=install']);
     assert.equal(r.code, 0, r.out);
-    const text = flatten(read(home.p('.claude/commands/new-issue.md')));
+    const text = flatten(read(home.p('.claude/skills/new-issue/SKILL.md')));
     for (const clause of ONGOING_BOOK_INTAKE) assert.ok(text.includes(clause), clause);
   });
 });
@@ -607,7 +609,7 @@ describe('render', () => {
   test('install writes every target', () => {
     assert.equal(first.code, 0, first.out);
     for (const rel of allTargets()) assert.ok(fs.statSync(h.p(rel)).isFile(), rel);
-    assert.ok(first.out.includes('METHOD  installed: ' + Object.keys(AGENTS).length + ' agents, ' + SKILLS.length + ' skills, ' + COMMANDS.length + ' commands'));
+    assert.ok(first.out.includes('METHOD  installed: ' + Object.keys(AGENTS).length + ' agents, ' + SKILLS.length + ' skills (' + COMMANDS.length + ' typed by the user as /<name>)'));
   });
 
   test('no method script is installed, and the summary says so (#489)', () => {
@@ -647,7 +649,7 @@ describe('render', () => {
     for (const c of COMMANDS) {
       // #196: argument-hint only on the plugin standard's allowlisted owner-typed commands.
       const hinted = !['prd-to-issues', 'new-prd', 'what-else', 'need-me', 'backlog-grooming', 'welcome', 'cleanup'].includes(c);
-      assert.equal(frontMatter(h.p('.claude/commands/' + c + '.md')).join('\n').includes('argument-hint:'), hinted, c);
+      assert.equal(frontMatter(h.p('.claude/skills/' + c + '/SKILL.md')).join('\n').includes('argument-hint:'), hinted, c);
     }
   });
 
@@ -678,7 +680,7 @@ describe('render', () => {
       assert.match(r.out, new RegExp('^REMOVED .*' + esc(home.p(rel)) + ' ', 'm'), rel);
       assert.ok(!fs.existsSync(home.p(rel)), rel);
     }
-    for (const target of Object.values(RETIRED_ALIASES)) assert.ok(fs.statSync(home.p('.claude/commands/' + target + '.md')).isFile(), target);
+    for (const target of Object.values(RETIRED_ALIASES)) assert.ok(fs.statSync(home.p('.claude/skills/' + target + '/SKILL.md')).isFile(), target);
     assert.equal(home.run(['--mode=check']).code, 0);
   });
 
@@ -688,6 +690,7 @@ describe('render', () => {
     assert.equal(home.run(['--mode=install']).code, 0);
     const f = home.p('.claude/commands/new-idea.md');
     const text = '---\ndescription: "my own copy"\n---\nedited by hand\n';
+    fs.mkdirSync(path.dirname(f), { recursive: true });
     fs.writeFileSync(f, text);
     for (const mode of ['check', 'install']) {
       const r = home.run(['--mode=' + mode]);
@@ -697,9 +700,60 @@ describe('render', () => {
     assert.equal(fs.readFileSync(f, 'utf8'), text);
   });
 
+  test('a skill that does not say who invokes it stops the render, and so does a command file', () => {
+    /** @type {Array<[string, (t: string) => string, string]>} */
+    const cases = [
+      ['skills/shell/SKILL.md', (t) => t.replace('user-invocable: false\n', ''), 'missing user-invocable'],
+      ['skills/handoff/SKILL.md', (t) => t.replace('user-invocable: true\n', ''), 'missing user-invocable'],
+      ['skills/shell/SKILL.md', (t) => t.replace('user-invocable: false\n', 'user-invocable: no\n'), 'user-invocable must be true or false'],
+      ['skills/shell/SKILL.md', (t) => t.replace('user-invocable: false\n', 'user-invocable:\n'), 'user-invocable must be true or false'],
+      ['skills/shell/SKILL.md', (t) => t.replace('user-invocable: false\n', 'user-invocable: false\nargument-hint: "[x]"\n'), 'argument-hint needs user-invocable: true'],
+      ['skills/shell/SKILL.md', (t) => t.replace('user-invocable: false\n', 'user-invocable: false\nexample: "/shell"\n'), 'example needs user-invocable: true'],
+      ['commands/probe.md', () => '---\nname: probe\ndescription: d\n---\nx\n', 'a command is a skill'],
+    ];
+    for (const [rel, change, why] of cases) {
+      const copy = sourceCopy();
+      const f = path.join(copy, ...rel.split('/'));
+      const old = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
+      assert.notEqual(change(old), old, 'calibration: ' + rel);
+      fs.mkdirSync(path.dirname(f), { recursive: true });
+      fs.writeFileSync(f, change(old));
+      for (const mode of ['install', 'check']) {
+        const home = methodHome();
+        const r = home.run(['--mode=' + mode, '--source=' + copy]);
+        assert.equal(r.code, 2, rel + ' ' + r.out);
+        assert.ok(r.out.includes('method/' + (rel.startsWith('skills') ? rel : 'commands/') + ': ' + why), r.out);
+        assert.deepEqual(home.files(), [], rel);
+      }
+    }
+  });
+
+  test('an upgrade removes every command file an earlier release rendered, and no file of the owner', () => {
+    const home = methodHome();
+    const old = [...COMMANDS, 'session-lessons', 'sprint-planning'].map((n) => home.p('.claude/commands/' + n + '.md'));
+    const mine = [home.p('.claude/commands/my-own.md'), home.p('.claude/commands/team/autonomy.md')];
+    fs.mkdirSync(path.dirname(mine[1]), { recursive: true });
+    for (const f of old) fs.writeFileSync(f, '---\n# ' + marker('method/commands/' + path.basename(f), OTHER) + '\ndescription: "d"\n---\nold\n');
+    for (const f of mine) fs.writeFileSync(f, 'mine\n');
+    // Without --opt-in: the old files alone show the method is installed, so an update keeps it current.
+    const before = home.run(['--mode=check'], { optIn: false });
+    assert.equal(before.code, 1, before.out);
+    assert.equal(count(before.out, /^STALE /gm), old.length);
+    const r = home.run(['--mode=install'], { optIn: false });
+    assert.equal(r.code, 0, r.out);
+    assert.equal(count(r.out, /^REMOVED /gm), old.length);
+    // The skill is in place before the command file goes, so no moment has neither.
+    assert.ok(r.out.indexOf('.claude/skills/what-else/SKILL.md'.split('/').join(path.sep)) < r.out.indexOf('REMOVED'));
+    for (const f of old) assert.ok(!fs.existsSync(f), f);
+    assert.equal(home.run(['--mode=check']).code, 0);
+    assert.equal(home.run(['--mode=uninstall']).code, 0);
+    assert.deepEqual(home.files().sort(), [...mine].sort());
+    for (const f of mine) assert.equal(read(f), 'mine\n');
+  });
+
   test('an unknown front-matter field stops the render', () => {
     // #524: the retired field, restored, is refused rather than ignored; so is any other unknown field.
-    for (const [rel, extra, field] of [['commands/new-prd.md', 'deprecated-aliases:\n  - new-idea\n', 'deprecated-aliases'],
+    for (const [rel, extra, field] of [['skills/new-prd/SKILL.md', 'deprecated-aliases:\n  - new-idea\n', 'deprecated-aliases'],
       ['skills/shell/SKILL.md', 'colour: blue\n', 'colour'], ['agents/developer.md', 'colour: blue\n', 'colour']]) {
       const copy = sourceCopy();
       const f = path.join(copy, ...rel.split('/'));
@@ -708,14 +762,16 @@ describe('render', () => {
       const r = home.run(['--mode=install', '--source=' + copy]);
       assert.equal(r.code, 2, rel + ' ' + r.out);
       assert.ok(r.out.includes('method/' + rel + ': unknown front matter field ' + field), r.out);
-      assert.ok(!fs.existsSync(home.p('.claude/commands')), rel);
+      assert.ok(!fs.existsSync(home.p('.claude')), rel);
     }
   });
 
-  test('the installed front matter names each skill and command, with one description in the limit', () => {
-    for (const [s, rel] of [...SKILLS.map((x) => [x, '.claude/skills/' + x + '/SKILL.md']), ...COMMANDS.map((x) => [x, '.claude/commands/' + x + '.md'])]) {
+  test('the installed front matter names each skill and who invokes it, with one description in the limit', () => {
+    for (const [s, rel] of SKILLS.map((x) => [x, '.claude/skills/' + x + '/SKILL.md'])) {
       const fm = frontMatter(h.p(rel));
-      if (rel.endsWith('SKILL.md')) assert.ok(fm.includes('name: ' + JSON.stringify(s)), s);
+      assert.ok(fm.includes('name: ' + JSON.stringify(s)), s);
+      // A plain YAML boolean: Claude Code reads a quoted one as text.
+      assert.deepEqual(fm.filter((l) => l.startsWith('user-invocable:')), ['user-invocable: ' + COMMANDS.includes(s)], s);
       const desc = fm.filter((l) => l.startsWith('description: '));
       assert.equal(desc.length, 1);
       assert.ok(Array.from(JSON.parse(desc[0].slice('description: '.length))).length <= 1024);
@@ -796,6 +852,7 @@ describe('render', () => {
     const stale = home.p('.claude/agents/retired-persona.md');
     fs.writeFileSync(stale, '---\n# ' + MARKER + '; source: method/agents/retired-persona.md; ' + STAMP + '; do not edit\n---\n');
     const other = home.p('.claude/commands/breaking-glass.md'); // install.sh's own managed file, not the method's
+    fs.mkdirSync(path.dirname(other), { recursive: true });
     fs.writeFileSync(other, '<!-- ' + MARKER + '; source: global/x; ' + STAMP + ' -->\n');
     const owner = home.p('.claude/skills/owner-skill/SKILL.md');
     fs.mkdirSync(path.dirname(owner), { recursive: true });
@@ -1047,7 +1104,7 @@ describe('product-lead: the core stays, the market side is the project\'s (#578)
     }
   });
   test('no method file dispatches product-lead for the market half unconditionally', () => {
-    const newIssue = read(src('commands/new-issue.md'));
+    const newIssue = read(src('skills/new-issue/SKILL.md'));
     assert.ok(!newIssue.includes('**It also holds the market'), 'new-issue');
     assert.ok(newIssue.includes('only where the project\'s root brief gives it one'), 'new-issue');
     assert.ok(read(src('skills/sprint-review/SKILL.md')).includes("named in the consuming project's own root brief"), 'sprint-review');
@@ -1062,7 +1119,7 @@ describe('product-lead: the core stays, the market side is the project\'s (#578)
   test('an orchestrator-loaded surface says to name the root brief in the dispatch', () => {
     const flat = (/** @type {string} */ s) => s.replace(/\s+/g, ' ');
     assert.ok(flat(read(src('skills/workflow/SKILL.md'))).includes("Where the consuming project's root brief carries a market rule for it (mhw#578), name that brief's path and section in the dispatch;"), 'workflow');
-    assert.ok(flat(read(src('commands/new-issue.md'))).includes("When you want the market half, name the project's root-brief path and its market section in the `product-lead` dispatch."), 'new-issue');
+    assert.ok(flat(read(src('skills/new-issue/SKILL.md'))).includes("When you want the market half, name the project's root-brief path and its market section in the `product-lead` dispatch."), 'new-issue');
   });
 });
 

@@ -1,6 +1,7 @@
 ---
 name: "definition-of-ready"
 description: "Set the bar a work item must clear before a builder can pick it up, generically and for THIS loop — what `ready` asserts and which of its criteria anything actually checks. Use when writing acceptance criteria, running intake, sizing a backlog, or diagnosing why in-progress work stalls on undecided scope. Not for what \"done\" means at delivery (see definition-of-done), or the state machine of who acts at each transition (see workflow)."
+user-invocable: false
 purpose: "set the bar a work item clears before a builder picks it up, so the gate at the other end has something external to itself to measure against"
 ---
 
@@ -181,7 +182,7 @@ job is separating an instrument from a memory.
   report is evidence for a human, never a bound.**
 - **Checked by an instruction the session follows, not by a hook:** the presence of `sp:N`. The drain's
   preflight *"refuses to enter"* while an item in the active iteration lacks one — and that preflight
-  is **prose in `commands/autonomy.md` executed by the session**, not `hooks/scripts/preflight.sh`.
+  is **prose in `skills/autonomy/SKILL.md` executed by the session**, not `hooks/scripts/preflight.sh`.
   **The names collide, and `skills/sprint-planning/SKILL.md` is where the collision is warned about**, in
   its own words: *"That preflight is the command's own self-check and is NOT
   `hooks/scripts/preflight.sh`. The names collide and nothing but this sentence separates them … the

@@ -53,7 +53,8 @@ export function assemble(source, dest, shell) {
   fs.cpSync(path.join(INPUTS, 'global'), path.join(dest, 'global'), { recursive: true });
   // The method is a frozen input too: hooks-managed-and-method installs it and the tree pins each file's sha256,
   // so the checkout's own method/ would move the golden on every method change, and with install.sh retired
-  // the golden can no longer be re-recorded. Copied from origin/rc/next at 7cfb551, the method the goldens hold.
+  // the golden can no longer be re-recorded. Copied from origin/rc/next at 7cfb551, the method the goldens hold, then
+  // brought to the form the renderer requires (#757, named in expected-differences.json).
   fs.cpSync(path.join(INPUTS, 'method'), path.join(dest, 'method'), { recursive: true });
   fs.cpSync(path.join(INPUTS, 'overlay'), path.join(dest, 'overlay'), { recursive: true });
   // #620: the session launcher's container definition, which install-user places; not in the frozen inputs, and

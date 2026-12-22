@@ -1,0 +1,29 @@
+{
+  "name": "invalid-source-command-source",
+  "runs": [
+    {
+      "code": 2,
+      "stdout": "",
+      "stderr": "REFUSE  the working method: method/commands/: a command is a skill, method/skills/<name>/SKILL.md with user-invocable: true; nothing of it was written\n",
+      "tree": [
+        {
+          "path": "home",
+          "kind": "dir",
+          "mode": "755"
+        }
+      ]
+    },
+    {
+      "code": 2,
+      "stdout": "",
+      "stderr": "REFUSE  the working method: method/commands/: a command is a skill, method/skills/<name>/SKILL.md with user-invocable: true; nothing of it was written\n",
+      "tree": [
+        {
+          "path": "home",
+          "kind": "dir",
+          "mode": "755"
+        }
+      ]
+    }
+  ]
+}

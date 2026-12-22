@@ -110,7 +110,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 26.13.1
-      - name: the method's skills, commands and agents are structurally sound (front matter, references, renders)
+      - name: the method's skills and agents are structurally sound (front matter, references, renders)
         run: |
           node --version
           node .github/scripts/skills-structural-check.js

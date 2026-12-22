@@ -1,5 +1,5 @@
 {
-  "description": "The declared exceptions of the references arm of .github/scripts/skills-structural-check.js (#553). A relative link in a rendered method source must name a file in this checkout, and a backticked /name must name a method skill or command, unless it is declared here with its reason. An entry that no longer matches an unresolved reference is stale and fails the check (test/ci/skills-structural-check.test.js).",
+  "description": "The declared exceptions of the references arm of .github/scripts/skills-structural-check.js (#553). A relative link in a rendered method source must name a file in this checkout, and a backticked /name must name a method skill, unless it is declared here with its reason. An entry that no longer matches an unresolved reference is stale and fails the check (test/ci/skills-structural-check.test.js).",
   "links": [
     {
       "file": "method/skills/workflow/SKILL.md",
@@ -45,7 +45,7 @@
   "names": [
     {
       "name": "goal",
-      "reason": "Claude Code's own goal command, not a method skill or command."
+      "reason": "Claude Code's own goal command, not a method skill."
     },
     {
       "name": "hooks",

@@ -4,7 +4,7 @@
     {
       "code": 2,
       "stdout": "",
-      "stderr": "REFUSE  the working method: method/commands/listy.md: name must equal the file name; nothing of it was written\n",
+      "stderr": "REFUSE  the working method: method/skills/listy/SKILL.md: name must equal the directory name (lowercase, hyphens, 64 at most); nothing of it was written\n",
       "tree": [
         {
           "path": "home",
@@ -16,7 +16,7 @@
     {
       "code": 2,
       "stdout": "",
-      "stderr": "REFUSE  the working method: method/commands/listy.md: name must equal the file name; nothing of it was written\n",
+      "stderr": "REFUSE  the working method: method/skills/listy/SKILL.md: name must equal the directory name (lowercase, hyphens, 64 at most); nothing of it was written\n",
       "tree": [
         {
           "path": "home",

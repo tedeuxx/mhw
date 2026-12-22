@@ -1,6 +1,7 @@
 ---
 name: "worklog"
 description: "Record one worklog event on an Issue from the agent harness's own usage data: tokens, model and effort, read from the session's own log by the command below, never estimated. Use when your work on an Issue ends (a checkpoint, a handoff or the outcome), when the owner asks what an Issue cost, or when a rite sums consumption per Issue. It posts one comment on the Issue and nothing else."
+user-invocable: false
 purpose: "track agent harness consumption per Issue (commandment 8) from the harness's native usage data, recorded on the issue tracker, with no CLI in the path"
 ---
 

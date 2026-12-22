@@ -1,6 +1,7 @@
 ---
 name: "workflow"
 description: "Run a slice through this loop and route it: the intake chain, the state machine, the iteration axis, the inner loop, the rework loop (a criterion not met goes back to developer on the same pull request), the review a merge request gets for its type, what a loop mode may never change, how to ask the owner (every owner act with its full URL), and what the owner reads before a content merge (preview mode, never a Claude Artifact). Use when picking up a slice or proposing a change to the loop itself. Use before dispatching a review, before any pool query or rite, and before any question, decision or action you put to the owner. Use when work you dispatched on an Issue ends, to record its usage on that Issue. Not the portable judgment (see engineering-standards), what done means and the CI gates (see definition-of-done), who merges and the release risk rule (see scm), or readiness (see definition-of-ready)."
+user-invocable: false
 purpose: "carry the intentional design of this loop and the main session's routing and asking rules in one skill - why it is shaped this way, not only what its steps are - so every agent acting inside it can decide correctly in the cases the state table does not enumerate"
 ---
 
@@ -282,7 +283,7 @@ correctly no container"* and *"`scrum`, milestones dropped by mistake"* are byte
 opposite correct behaviours. That is rule 1's own named failure below, arriving by default rather than
 by a typo, and it is the only place in this design where a wrong guess is silent.
 
-**And nothing MECHANICAL reads the record.** `commands/autonomy.md` reads it, which is a rule a session
+**And nothing MECHANICAL reads the record.** `skills/autonomy/SKILL.md` reads it, which is a rule a session
 executes rather than a mechanism; no registered hook does, deliberately — the contract's untouchable
 list is backed by a measurement that no registered hook reads any object a mode varies, and teaching one
 the mode is what would end it. By this loop's own test — *would something stop me, or only my memory?* —
@@ -379,7 +380,7 @@ wherever it was.
 ### The `filed → description closed` rows are the CANONICAL wording of the lane relation (#329)
 
 **This table is where *who takes part at intake* is stated, and every other surface points here.** Owner
-ruling, 2026-08-25: `README.md` keeps the narrative and points; `commands/new-issue.md` branches by type
+ruling, 2026-08-25: `README.md` keeps the narrative and points; `skills/new-issue/SKILL.md` branches by type
 and **defers** to these rows for who; the ADR-0002 amendment records *where the wording lives and why*,
 not the wording. The reason is mechanical rather than editorial — **the README is prose no agent carries,
 and this skill is the universal preload every persona reads at the moment it acts.** A rule exists to be
@@ -794,7 +795,7 @@ ADR-0056: the rule forbids admission that is automatic and without HITL verifica
 owner confirms.)* Composing an iteration is the owner's act: at planning, and, for an Issue filed while
 a sprint runs, through `/new-issue`'s admission picker, asked only with him present and recorded by a
 `sprint-admission:` marker. **No answer admits nothing**, and rite output is never offered. The
-operative instruction lives in `commands/new-issue.md`'s *Open it* step; this is the rule it executes,
+operative instruction lives in `skills/new-issue/SKILL.md`'s *Open it* step; this is the rule it executes,
 stated once here.
 
 ~~**And it is the first rule in this section that is not merely an instruction.** `permission-guard.sh`
@@ -933,7 +934,7 @@ reader finding the rule already applied to the sprint that produced it is not lo
 
 **The rule.** At planning, the iteration's **ordered body** lists every eligible `loop` item before any
 eligible `product` item. One ordering authority, discharged by an artifact that already exists, and the
-drain keeps obeying `commands/autonomy.md`'s own *"Do not invent an order."*
+drain keeps obeying `skills/autonomy/SKILL.md`'s own *"Do not invent an order."*
 
 **It orders only what is ELIGIBLE, and that clause is the deadlock escape rather than a softening.**
 The rule ranks `(loop AND ready AND active-iteration)` ahead of
@@ -1524,7 +1525,7 @@ carried over), not a gate.
   `skills/sprint-retrospective/SKILL.md`'s own last section as well, where the deferral was, so a reader
   who arrives at the refusal finds what discharged it. ~~**PLANNING is genuinely unbuilt and no claim is made about it.**~~ **Struck 2026-09-01
   (#378) — PLANNING IS BUILT, and this sentence is struck IN THE PRELOAD because that is where it did
-  its damage.** `skills/sprint-planning/SKILL.md` is a rite the owner invokes by name: it assembles the
+  its damage.** `skills/sprint-planning/SKILL.md` is a rite the owner asks for: it assembles the
   eligible unmilestoned work in both repositories plus the previous iteration's retrospective
   proposals, has a ~~tool-less~~ read-only profile rank it (#437: ~~`scrum-master`~~ `product-lead` since #699 reads the pool itself), ~~presents each item alone for his ruling~~ **composes the
   iteration from that ranking and puts the WHOLE composition to him as ONE activation he confirms or
