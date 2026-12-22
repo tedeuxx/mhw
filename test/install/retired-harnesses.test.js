@@ -504,6 +504,36 @@ test('admin layer: a comment, or a second rule for one capability, is not mhw\'s
   assert.equal(read(adminFiles.kiro), json);
 });
 
+for (const [name, from, to] of [['a value', 'timeout = 30\n', 'timeout = 30 # my note\n'], ['a header', '[rules]\n', '[rules] # ask legal\n']]) {
+  test('admin layer: a comment of the owner\'s after ' + name + ' keeps requirements.toml, in install and uninstall', { skip }, () => {
+    fresh();
+    const toml = read(adminFiles.codex).replace(from, to);
+    assert.ok(toml.includes(to), 'control: the comment is in the file');
+    put(adminFiles.codex, toml);
+    for (const verb of ['install', 'uninstall']) {
+      const r = mhw(verb, '--yes');
+      assert.equal(r.code, 0, r.out);
+      assert.ok(fs.existsSync(adminFiles.codex), verb);
+      assert.equal(read(adminFiles.codex), toml, verb);
+      assert.ok(lines(r.out, /^ *LEFT /).some((l) => l.includes(adminFiles.codex)), verb + ' names it\n' + r.out);
+    }
+  });
+}
+
+test('a key the owner added inside a server mhw wrote goes with it, and is named without its value', { skip }, () => {
+  fresh();
+  const toml = read(H('.codex/config.toml'));
+  put(H('.codex/config.toml'), toml.replace('[mcp_servers.chrome-devtools]\n', '[mcp_servers.chrome-devtools]\nstartup_note = "synthetic"\n'));
+  const mcp = JSON.parse(read(H('.kiro/settings/mcp.json')));
+  mcp.mcpServers['chrome-devtools'].timeout = 98765;
+  put(H('.kiro/settings/mcp.json'), JSON.stringify(mcp));
+  const r = mhw('install', '--yes');
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /with chrome-devtools\.startup_note, which mhw did not write/);
+  assert.match(r.out, /with chrome-devtools\.timeout, which mhw did not write/);
+  assert.doesNotMatch(r.out, /synthetic|98765/);
+});
+
 /** A home the previous release installed with CODEX_HOME at dir, one of the owner's servers switched off there. @param {string} dir */
 function withCodexHome(dir) {
   fs.rmSync(station, { recursive: true, force: true });

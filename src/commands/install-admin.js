@@ -31,6 +31,7 @@ import { MARKER_ID, NAME, isManaged, unstamp } from '../lib/marker.js';
 import { runAbsolute } from '../lib/run.js';
 import { parse as jqParse, stringify as jqStringify, equal as jqEqual, get as jqGet, JqNumber } from '../lib/jq-json.js';
 import { parseToml } from '../lib/toml.js';
+import { tomlLines } from '../lib/toml-lines.js';
 import { nodeOwnership } from '../lib/readers/hooks.js';
 import { connectorActsSource } from '../lib/readers/admin.js';
 import { nodeLookup, pasteWrap, toolWrap } from './install-user.js';
@@ -298,8 +299,9 @@ function codexOnlyOurs(d, base) {
 const OUR_COMMENTS = ['# ADR-0025. No allow_managed_hooks_only and no [features] pin: user and plugin hooks keep running.',
   '# The workstation deny floor (ADR-0016). One rule per line; a prefix matches the command words',
   '# from the program name on, so another spelling, a wrapper or a script is not matched.'];
-/** Whether every comment line of an admin file is mhw's; JSON has none. @param {string} text */
-const onlyOurComments = (text) => text.split('\n').every((l) => !l.trimStart().startsWith('#') || l.includes(MARKER_ID) || OUR_COMMENTS.includes(l));
+/** Whether every comment in the requirements is mhw's, which are all whole lines: one after a value or a header never is. @param {string} text */
+const onlyOurComments = (text) => tomlLines(text).every((l) => l.comment < 0
+  || (l.kind === 'comment' && (l.raw.includes(MARKER_ID) || OUR_COMMENTS.includes(l.raw.replace(/\n$/, '')))));
 
 /** Whether a Kiro managed-settings document holds only mhw's stamp and plain deny rules, one per capability as mhw writes them. @param {any} d */
 function kiroOnlyOurs(d) {
@@ -334,8 +336,7 @@ export function retiredAdmin(ctx) {
     }
     let mine = false;
     try {
-      const text = fs.readFileSync(file, 'utf8');
-      mine = only(text) && onlyOurComments(text);
+      mine = only(fs.readFileSync(file, 'utf8'));
     } catch {
       left.push({ file, why: 'mhw cannot parse it' });
       return;
@@ -343,7 +344,7 @@ export function retiredAdmin(ctx) {
     if (mine) ours.push(file);
     else left.push({ file, why: 'it holds more than mhw wrote' });
   };
-  judge(t.codex, codexForeign(t.codex), (text) => codexOnlyOurs(parseToml(text), t.base));
+  judge(t.codex, codexForeign(t.codex), (text) => codexOnlyOurs(parseToml(text), t.base) && onlyOurComments(text));
   judge(t.kiro, kiroForeign(t.kiro), (text) => kiroOnlyOurs(JSON.parse(text)));
   return { ours, left, foreign };
 }

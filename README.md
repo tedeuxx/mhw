@@ -343,14 +343,15 @@ reference machine and not on macOS.
 - **the system-wide files**: `/etc/codex/requirements.toml` and Kiro's `managed-settings.json`, under the same
   single confirmation and password as the rest of the admin layer. Their copies stay under mhw's admin directory.
 
-In a file you share with mhw (`config.toml`, `permissions.yaml`, `mcp.json`, `cli.json`), only the entries on
-mhw's record go; your settings and comments stay, and so does an MCP server you or Codex added inside mhw's block
-of `config.toml`. `permissions.yaml` is written out again, with your rules kept. A model mhw had replaced comes back,
-unless you changed it since. A `CODEX_HOME` you used at an earlier install is cleaned too, when it is inside your
-home; outside it, mhw names it and the command to run. Each
-removed or changed user file is first copied to
-`~/.local/share/personal-multi-harness-workstation-configuration/retired-harnesses/<n>/`, readable only by you;
-no existing copy is overwritten.
+In a file you share with mhw (`config.toml`, `permissions.yaml`, `mcp.json`, `cli.json`), only the entries on mhw's
+record go; your settings stay, and so does an MCP server you or Codex added inside mhw's block of `config.toml`.
+Your comments stay too, with one exception: in `permissions.yaml` mhw's rules go as whole lines, and a comment you
+wrote at the end of one goes with it. A key you added inside a server mhw wrote goes with that server; the output
+names it. Both are in the copy. A model mhw had replaced comes back, unless you changed it since. A `CODEX_HOME` you
+used at an earlier install is cleaned too, when it is inside your home; outside it, mhw names it and the command to
+run. Each removed or changed user file is first copied to
+`~/.local/share/personal-multi-harness-workstation-configuration/retired-harnesses/<n>/`, readable only by you; no
+existing copy is overwritten.
 
 mhw **leaves and names** a file it cannot be sure about: one edited since mhw wrote it, a symbolic link, one
 it cannot parse, one it did not write, or a mhw skill or agent you copied under another name. One case it cannot

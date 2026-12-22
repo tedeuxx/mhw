@@ -55,12 +55,15 @@ same judgement and the same copies.
 
 - **Whole files** go when they carry mhw's mark and no record shows an edit. When no record says what mhw wrote (the
   write journal keeps only the last runs), the file still goes, and the output names it and points at its copy.
-- **Shared files** lose only what mhw's records list. The rest of the content stays. In `config.toml`, `mcp.json` and
-  `cli.json` no other byte moves, except the blank line mhw put above its block and the blank lines inside its own
-  tables; `permissions.yaml` is written out again, with the owner's rules kept. In `config.toml` a comment on a line
+- **Shared files** lose only what mhw's records list. The rest of the content stays. In `config.toml`, `mcp.json`
+  and `cli.json` no other byte moves, except the blank line mhw put above its block and the blank lines inside its
+  own tables; in `permissions.yaml` the lines of mhw's rules and of its header go and every other line stays,
+  comments included, but a comment at the end of a removed line goes with it. In `config.toml` a comment on a line
   that goes stays on a line of its own, and a table inside mhw's block that mhw's record does not list stays and is
-  named: `codex mcp add` writes there. The result must parse to the old content with only mhw's entries gone, or the
-  file is left. A model value mhw had replaced comes back, unless the owner changed it since.
+  named: `codex mcp add` writes there. A key the owner added inside a server on mhw's record goes with that server,
+  and the output names it, never its value; a value he changed there, or an `env` entry he added, is not told apart.
+  The result must parse to the old content with only mhw's entries gone, or the file is left. A model value mhw had
+  replaced comes back, unless the owner changed it since.
 - **Left and named:** a file changed since mhw wrote it, a symbolic link, a file that does not parse, a file mhw
   did not write, and a mhw skill or agent under a name mhw did not give it. An admin file stays when it holds a key, a
   rule or a comment mhw does not write.

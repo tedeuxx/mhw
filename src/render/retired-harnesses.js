@@ -10,7 +10,8 @@
 //   shared        config.toml, cli.json, mcp.json, permissions.yaml: only mhw's entries go, found through the
 //                 records and block markers. A value mhw replaced comes back, and the owner's entries and comments
 //                 stay. config.toml is edited by whole lines and the JSON files member by member, no other byte
-//                 moved; permissions.yaml is written out again. A config.toml edit is parsed and compared first.
+//                 moved; permissions.yaml by whole lines, a comment on a removed line going with it. Every edit
+//                 is parsed and compared first.
 //
 // Left as it is and reported: a symbolic link, a file that does not parse, a file changed since mhw wrote it (the
 // brief's own digest, or the write journal's), and a file at one of mhw's paths that mhw did not write. A copy of
@@ -201,6 +202,13 @@ function pinsOf(entry) {
   return Object.entries(keys).map(([key, pin]) => [key, pin, typeof replaced[key] === 'string' ? replaced[key] : null]);
 }
 
+/** The servers taken out, naming (never quoting) a key mhw does not write in one: the owner's, now only in the copy. @param {Array<[string, string[]]>} gone */
+function removedWords(gone) {
+  const his = gone.flatMap(([n, keys]) => keys.filter((k) => !['command', 'args', 'env', 'env_vars'].includes(k)).map((k) => n + '.' + k));
+  return 'MCP server(s) removed: ' + gone.map(([n]) => n).join(', ')
+    + (his.length ? ' (with ' + his.join(', ') + ', which mhw did not write: look in the copy)' : '');
+}
+
 /** @param {Array<[string, string | null]>} undone */
 const pinWords = (undone) => undone.map(([k, v]) => k + (v === null ? ' removed' : ' back to ' + JSON.stringify(v)));
 
@@ -286,9 +294,9 @@ export function codexConfig(raw, rec) {
     next[end] = '';
     if (begin > 0 && lines[begin - 1].kind === 'blank') next[begin - 1] = ''; // the one mhw put above its block
   }
-  for (const n of gone) delete servers[n];
   if (gone.size) {
-    what.push('MCP server(s) removed: ' + [...gone].sort().join(', '));
+    what.push(removedWords([...gone].sort().map((n) => [n, Object.keys(servers[n])])));
+    for (const n of gone) delete servers[n];
     if (!Object.keys(servers).length) delete want.mcp_servers;
   }
   if (kept.size) notes.push([...kept].sort().join(', ') + ' stood inside mhw\'s block and is not on mhw\'s record; kept as yours');
@@ -361,7 +369,7 @@ function kiroMcp(raw, active, managed) {
   }
   for (const n of gone) text = editMember(text, ['mcpServers', n]);
   if (!pyEq(loads(text, { ordered: true }), want)) throw new JsonEditError('the edit would change another value');
-  return { text, what: [...(back.length ? ['MCP server(s) turned back on: ' + back.join(', ')] : []), ...(gone.length ? ['MCP server(s) removed: ' + gone.join(', ')] : [])] };
+  return { text, what: [...(back.length ? ['MCP server(s) turned back on: ' + back.join(', ')] : []), ...(gone.length ? [removedWords(gone.map((n) => [n, keysOf(get(servers, n))]))] : [])] };
 }
 
 /** The comment lines the Kiro floor renderer writes above the document, without the one that carries the stamp. */
