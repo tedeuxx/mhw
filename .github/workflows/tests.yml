@@ -340,7 +340,7 @@ jobs:
       # its text checks run on src/lib/clean.js directly): the workflow commands render with their required
       # sections (four since #196 removed /handover, five with #198's
       # /handoff); the sanitisation check on a synthetic fixture, kept after that removal because it never
-      # reads the command file. #198: /handoff states the
+      # reads the skill file. #198: /handoff states the
       # first-word target; since #599 (mhw launch-line left the CLI) the session writes the block, and
       # the suite applies the quoting rule it states to a synthetic prompt, which parses under sh,
       # bash (and zsh where present) back to the prompt (quotes, $, backticks, newlines). #454: the /handoff template and the fallback reach the render,

@@ -708,7 +708,7 @@ different class of defect entirely and finds none of the other's.
 is fired by anything, neither is observed by anything, and the sweep is a **lower bound** by its own
 declaration. Two objects existing is not two rites running.
 
-**Nothing fires it.** This is an instruction in a command file, and by this loop's own test — *would
+**Nothing fires it.** This is an instruction in a skill file, and by this loop's own test — *would
 something stop me, or only my memory?* — it is not engineered. No hook runs in this method
 (#61), so no layer here can observe that a snapshot went empty.
 

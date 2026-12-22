@@ -147,7 +147,7 @@ restarts a session. The owner's local MCP definition is his to edit, never the l
 line, carrying the act and where to act:
 
 ```
-SWEEP-BROWSER-UNREADY — make the chrome-devtools copy in your local MCP definition match the policy server's command and args (global/mcp/policy-servers.json), run mhw mcp render, run mhw install, start a fresh session, rerun /sprint-review: https://github.com/tedeuxx/mhw/issues/224
+SWEEP-BROWSER-UNREADY — make the chrome-devtools copy in your local MCP definition match the policy server's command and args (global/mcp/policy-servers.json), run mhw mcp render, run mhw install, start a fresh session, then ask for the sprint review again: https://github.com/tedeuxx/mhw/issues/224
 ```
 
 The first act is a no-op when the local definition does not name `chrome-devtools`, and `mhw install`
@@ -435,7 +435,7 @@ the one door its driver holds. **This is an instruction and nothing enforces it.
 ## What nothing enforces, said before any green is read
 
 - **Nothing fires this.** `/autonomy on` names it at its terminal condition; that is an instruction in a
-  command file. ~~No hook can be built for it: nothing in `hooks/scripts/` reads the queue — every
+  skill file. ~~No hook can be built for it: nothing in `hooks/scripts/` reads the queue — every
   `gh issue` call there is a write path~~ — **struck 2026-09-09, and BOTH halves were wrong, in
   different ways.** *The reason:* two `gh issue` calls in `closure-artifact-guard.sh` are live READS —
   an Issue body by number, and **closed** Issues in a rolling date window. *The conclusion:*

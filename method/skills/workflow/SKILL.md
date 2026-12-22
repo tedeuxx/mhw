@@ -1445,7 +1445,7 @@ from the product's own generator and assets are read off the page, but viewports
 emulated phone is not a phone. Two objects existing is not two rites running.
 
 **And nothing FIRES either of them.** `/autonomy on` names both at its terminal condition; that is an
-instruction in a command file and it is the whole of the mechanism. ~~No hook can be built for either,
+instruction in a skill file and it is the whole of the mechanism. ~~No hook can be built for either,
 and the reason is one this file already establishes for a different rule:~~ **struck 2026-09-09 (#406
 slice C) — the sentence was true about FIRING and read as true about NOTICING, and one of those is now
 built.** The reason it gave still holds for firing: **nothing reads the queue on its own** — no hook runs in
