@@ -12,7 +12,7 @@ purpose: "give the closing of an iteration a look at the running product, becaus
 > `mcp-guard.sh`, `inventory-counts.test.sh` and the like), it describes that plugin; **none of those runs
 > in this method**. Read any rule they held as an **instruction you follow**. What is still mechanical,
 > where the workstation installed it: the **deny floor** (native deny rules by command prefix), and
-> **each agent's own tool list**, which is native in Claude Code and Kiro and an instruction in Codex. The
+> **each agent's own tool list**, which is native in Claude Code. The
 > session checks that replaced the plugin's reporting hooks are in `workflow`, *Session-start
 > and end-of-turn checks*.
 >
@@ -23,7 +23,7 @@ purpose: "give the closing of an iteration a look at the running product, becaus
 > the documents a rite reads to, the same for every agent harness.
 
 > **A skill, not a command, since 2026-10-26** (the owner: *"para mim sao skills"*). Invoke it by name:
-> Claude Code `/sprint-review`, Codex `$sprint-review`, Kiro `/sprint-review`. Any agent harness may also load it
+> `/sprint-review`. The model may also load it
 > on its own when the task matches its description; the rite's steps and its owner acts are
 > unchanged by that.
 
@@ -124,16 +124,8 @@ the `npm exec chrome-devtools-mcp@…` launcher does), and read a word that only
 name, such as `--allowedUrlPatternX`, as unbounded. Run against the live process table on 2026-10-29,
 with no server running, it printed nothing.
 
-~~**Where a `BOUND` line comes from depends on the agent harness.** On Claude Code the workstation
-renders the server from its tracked policy, so a `BOUND` line there is an install older than D8. On
-Codex and Kiro the policy is not rendered: those agent harnesses get `chrome-devtools` from the owner's
-local MCP definition, and that copy keeps whatever arguments it was written with. A `BOUND` line there,
-or no line at all because that copy does not pass `--autoConnect`, means the local copy does not match
-the policy server. D8 takes effect on those agent harnesses only once it does.~~ *(Struck 2026-12-08,
-mhw#626.)* **Since mhw ADR-0058 the workstation renders the server from its tracked policy on Claude
-Code, Codex and Kiro alike**, so a `BOUND` line on any of them is an install older than D8, or an older
-copy the owner's local MCP definition still puts there (the policy install refuses Codex while the
-local definition's block holds it, and says so).
+**The workstation renders the server from its tracked policy**, so a `BOUND` line is an install older
+than D8, or an older copy the owner's local MCP definition still puts there.
 
 | the probe prints | meaning | outcome |
 |---|---|---|
@@ -157,12 +149,9 @@ line, carrying the act and where to act:
 SWEEP-BROWSER-UNREADY — make the chrome-devtools copy in your local MCP definition match the policy server's command and args (global/mcp/policy-servers.json), run mhw mcp render, run mhw install, start a fresh session, rerun /sprint-review: https://github.com/tedeuxx/mhw/issues/224
 ```
 
-~~On Claude Code, where the policy renders the server, the first act is a no-op when the local
-definition does not list `claude-code`, and `mhw install` alone is the fix.~~ *(Struck 2026-12-08,
-mhw#626: the policy renders the server on the three agent harnesses since mhw ADR-0058.)* The first act
-is a no-op when the local definition does not name `chrome-devtools`, and `mhw install` alone is the
-fix; where it does, its copy must match the policy server's, or leave `claude-code`, `codex` and `kiro`
-out of its `surfaces`.
+The first act is a no-op when the local definition does not name `chrome-devtools`, and `mhw install`
+alone is the fix; where it does, its copy must match the policy server's, or leave `claude-code` out of
+its `surfaces`.
 
 **Nothing is written for this outcome.** No persona is dispatched, so no sweep report exists for the
 iteration. Pay attention to that cost: the retrospective that follows finds no
@@ -192,9 +181,6 @@ missing and the first navigation fails as `FAILED`. Both are listed below.
   wrapper process whose argv names the package and then `--autoConnect` satisfies the probe. That
   error also runs toward *proceeding* and shows up as `FAILED`. Requiring the package name before the
   flag narrows this case but does not close it.
-- **Anything on Codex, which is UNMEASURED.** Whether Codex's sandboxed shell can see the process table
-  at all has not been measured. If it cannot, the probe prints nothing and stops the rite, so that
-  error runs toward stopping.
 - **That anyone ran it.** Step 0 is an instruction in this file, like the rite's order. Nothing
   fires it, and nothing observes that it was skipped.
 

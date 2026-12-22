@@ -18,7 +18,7 @@ argument-hint: "<what you want, in your own words>"
 > the **deny floor** (native deny rules by command prefix — force-push, `git reset --hard`, recursive `rm`, `git clean -f`,
 > the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods spelled before the endpoint (since mhw#593 a user-level rule set, not the floor), `gh repo delete`/`archive`/`rename`, releases and
 > package publishing, `terraform apply`/`destroy`, `sudo`), and **each agent's own tool list**, which is
-> native in Claude Code and Kiro and an instruction in Codex. The session checks that replaced the
+> native in Claude Code. The session checks that replaced the
 > plugin's reporting hooks are in `workflow`, *Session-start and end-of-turn checks*.
 
 Turn `$ARGUMENTS` into an Issue in the current repo.
@@ -367,7 +367,7 @@ the rule quietly stops being applied.
    read* when the sprint carries no planning line, which counts as a failed condition (report it once;
    it is a finding, not a pendency);
 4. **the owner is present**: this is the main session, and his own prompt started this filing. A
-   dispatched subagent, a headless run (`claude -p`, `codex exec`), an AFK `/autonomy on` drain and a
+   dispatched subagent, a headless run (`claude -p`), an AFK `/autonomy on` drain and a
    harness with no picker are none of them present;
 5. the Issue is **not rite output**. The rule's first sentence still applies: what `/sprint-review`,
    `/sprint-retrospective`, `/funnel-review` (where the project carries a content lane) and

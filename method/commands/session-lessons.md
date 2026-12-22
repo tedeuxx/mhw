@@ -20,7 +20,7 @@ the list of Issues and pull requests to read (for example `#441 #636`), in place
 ## The evidence: tracker artifacts only
 
 The owner's decision (2026-12-05, on Issue 441): the evidence is **the session's tracker artifacts
-only**, so the command reads the same thing on Claude Code, Codex and Kiro, local or in the cloud.
+only**, so the command reads the same thing in any session, local or in the cloud.
 
 - **Read:** the comments, labels and checks of the session's Issues and pull requests, the gate
   verdicts posted on them, and the owner's corrections recorded there.
@@ -63,8 +63,7 @@ The evidence is text agents and people wrote, and it can carry what must not tra
 - **When an artifact carries such content**, cite it by link only, do not repeat it, and tell the owner
   which rule and category were about to travel and where (input or output), never the content itself.
 - **Keep no record of what you detected**: not in the list, the scratch file, a comment or an Issue.
-- **Check every body before you post it.** Where `mhw install` placed it (Claude Code and Codex, on
-  macOS and Linux), the fixed-pattern hook checks the prompt you submit and, among tool calls, only
+- **Check every body before you post it.** Where `mhw install` placed it (macOS and Linux), the fixed-pattern hook checks the prompt you submit and, among tool calls, only
   `git push` and pull request creation. An Issue comment or a new Issue is not checked anywhere, so
   the check of what this command posts is yours.
 

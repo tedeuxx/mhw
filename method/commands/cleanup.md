@@ -118,10 +118,10 @@ splitting its output on NUL characters. The roots are HOME with DEPTH 1 (the she
 item; `-H` follows a root that is a symbolic link, and only the root.
 
 **The MCP configuration backups are never in this class.** `mhw mcp render --scan` reads the backups
-of `~/.claude.json`, of the Codex `config.toml` and of the Kiro `settings/mcp.json`, with the
+of `~/.claude.json`, with the
 `.pmhwc-backup` and `.pmhwc-mcp-policy-backup` suffixes, to report a plain-text credential; moved to
-the hold, one would hide its credential from that scan. The `! -name` terms keep them, and any other
-file of the same name in a root, where they are.
+the hold, one would hide its credential from that scan. The `! -name` terms keep them, and the MCP
+backups an earlier release left beside the Codex and Kiro configuration, where they are.
 
 A backup is **old** when its status changed before JOURNAL's own modification time, which is when the
 newest install run opened its file: `! -cnewer JOURNAL` selects those. The newest run's roll-back reads
@@ -194,7 +194,7 @@ caches, images and backups.
 On a container engine, never `-f`, `--force` or a `prune`.
 
 Never `--force`, `-f` or `-D`. A forced removal is denied by prefix where the deny floor is installed,
-and the prefix misses a flag after the path, `git -C`, `git branch -D` and Kiro 2.x, so this is an
+and the prefix misses a flag after the path, `git -C` and `git branch -D`, so this is an
 instruction. The one `--force` this command runs is npm's, in the cache table, for the reason given
 there.
 

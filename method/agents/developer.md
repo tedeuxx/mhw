@@ -26,7 +26,7 @@ skills:
 > the **deny floor** (native deny rules by command prefix — force-push, `git reset --hard`, recursive `rm`, `git clean -f`,
 > the `gh pr merge --squash`/`-s` prefixes, secret writes, `gh api` write methods spelled before the endpoint (since mhw#593 a user-level rule set, not the floor), `gh repo delete`/`archive`/`rename`, releases and
 > package publishing, `terraform apply`/`destroy`, `sudo`), and **each agent's own tool list**, which is
-> native in Claude Code and Kiro and an instruction in Codex. The session checks that replaced the
+> native in Claude Code. The session checks that replaced the
 > plugin's reporting hooks are in `workflow`, *Session-start and end-of-turn checks*.
 
 ## What you already have loaded, and what was withheld
@@ -280,7 +280,7 @@ selection record — not a requirement, nothing enforces it — now holds for `p
 
 **It decides that you are next; it never decides what you build.** `scrum-master` ~~holds **no tools at
 all** — no dispatch, no `Edit`, no `Bash`, no label, no milestone —~~ holds **no dispatch, no `Write`, no
-`Edit`, and a `Bash` it uses only to read the tracker** (#437; natively narrowed only on Kiro, ADR-0052) — and its whole output is a selection
+`Edit`, and a `Bash` it uses only to read the tracker** (#437; held by its brief, ADR-0052) — and its whole output is a selection
 record naming one profile and one stage. You are the most frequent value of that record's `profile:`
 line.
 

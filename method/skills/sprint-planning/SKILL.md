@@ -12,7 +12,7 @@ purpose: "give iteration composition an object, so the pool the owner rules on i
 > `mcp-guard.sh`, `inventory-counts.test.sh` and the like), it describes that plugin; **none of those runs
 > in this method**. Read any rule they held as an **instruction you follow**. What is still mechanical,
 > where the workstation installed it: the **deny floor** (native deny rules by command prefix), and
-> **each agent's own tool list**, which is native in Claude Code and Kiro and an instruction in Codex. The
+> **each agent's own tool list**, which is native in Claude Code. The
 > session checks that replaced the plugin's reporting hooks are in `workflow`, *Session-start
 > and end-of-turn checks*.
 >
@@ -27,7 +27,7 @@ purpose: "give iteration composition an object, so the pool the owner rules on i
 > there too; named below only as history.
 
 > **A skill, not a command, since 2026-10-26** (the owner: *"para mim sao skills"*). Invoke it by name:
-> Claude Code `/sprint-planning`, Codex `$sprint-planning`, Kiro `/sprint-planning`. Any agent harness may also load it
+> `/sprint-planning`. The model may also load it
 > on its own when the task matches its description; the rite's steps and its owner acts are
 > unchanged by that.
 
@@ -124,8 +124,8 @@ already assembled, ranked and composed. ~~item by item~~ **struck #393: that for
 ~~the project allow layer permits without a prompt for the
 orchestrator and every persona holding Bash~~ any persona holding Bash can reach; whether one prompts
 is the settings layers' answer (~~the workstation pre-authorises only `mhw milestone read`~~ since
-mhw#593 the workstation's `gh api` rule set pre-authorises the milestone calls, read and write, on
-Claude Code and Kiro, and none on Codex).** That reach is intentional under the owner's pricing of
+mhw#593 the workstation's `gh api` rule set pre-authorises the milestone calls, read and
+write).** That reach is intentional under the owner's pricing of
 milestone acts as non-critical.
 
 ## The rite is unattended; only its CONFIRMATION addresses him (#393)
@@ -164,7 +164,7 @@ removes it silently and nothing would say so.~~ **Struck 2026-09-29 (#537): crea
 for the orchestrator and for every Bash-holding persona. No settings entry was added.~~** ~~Since mhw#475
 creation is `mhw milestone create …`, which no workstation allow entry pre-authorises.~~ Since mhw#593
 creation is `gh api repos/<owner>/<repo>/milestones -X POST …`, pre-authorised by the workstation's
-`gh api` rule set on Claude Code and Kiro. Step 4a carries the operative call.
+`gh api` rule set. Step 4a carries the operative call.
 
 ## The trigger
 
@@ -368,8 +368,8 @@ that an empty queue and an unread one do not look alike.
 **Since #699 the ranking is `product-lead`'s** (PRD revision 5, decision 20: `scrum-master` keeps only
 process, and choosing the next item moves to the product owner). Where this step and its record below
 still say `scrum-master` in a measurement or a quotation, that is the history of the act, not who runs
-it now. `product-lead` holds the same read-only tracker list (ADR-0052, extended 2026-12-19), and on
-Claude Code and Codex, where it also holds `Write`, only its brief keeps it from a write.
+it now. `product-lead` holds the same read-only tracker list (ADR-0052, extended 2026-12-19), and it
+also holds `Write`, so only its brief keeps it from a write.
 
 **This rite dispatches ~~`scrum-master`~~ `product-lead` exactly once, to rank the ~~assembled~~ pool. It is the only dispatch
 the rite makes.** *(Struck 2026-12-05, #437: the profile reads the pool from the tracker itself with step
@@ -386,8 +386,8 @@ bias in a ranking."*
 ~~**Why dispatching it cannot leak placement, which is the property that makes this safe.** It holds
 `tools: []` — no `Bash`, no `Edit`, no dispatch — so it cannot assign a milestone, file an Issue or
 apply a label even if it tried.~~ **Struck 2026-12-05 (#437, ADR-0052): it holds `Read, Grep, Glob,
-Bash` now, with a `shell-allowlist` of reads.** Kiro narrows that shell natively and Codex keeps it in a
-read-only sandbox, but **on Claude Code nothing narrows it, so there it CAN reach a milestone write, an
+Bash` now, with a `shell-allowlist` of reads.** **Nothing narrows
+that shell, so it CAN reach a milestone write, an
 Issue and a label, and only its brief says it does not.** The owner ruled *read-only* on #437, then the
 middle path for how it is held ([ruling](https://github.com/tedeuxx/mhw/issues/437#issuecomment-7445285588)). The paragraphs below are the record of the empty grant; their warning is now the
 current state. ~~And rule 10 denies `--milestone` to **every** non-empty `agent_type`
@@ -419,8 +419,7 @@ holds, `Write` and `Edit` included).
 `loop-mode-repos` names (#522), with labels and
 `sp:N` where present.~~ **Struck 2026-12-05 (#437). What it is given:** the repositories
 `loop-mode-repos` names, the iteration title and the second input's candidates; **it runs step 1's
-query itself, read-only, and derives the three classes.** On Codex it cannot (a read-only sandbox
-with no network, ADR-0052), so there the rite hands it step 1's raw query output, unedited. Step 1 stays the rite's own record in the
+query itself, read-only, and derives the three classes.** Step 1 stays the rite's own record in the
 planning artifact; a difference between the pool the rite assembled and the pool the profile read is a
 process finding, written in *What could not be assembled*, never reconciled silently. **What it returns:** a ranked eligible pool and its process findings, in its
 own `SELECTION-RECORD` shape.
@@ -648,11 +647,8 @@ gh api repos/<owner>/<repo>/milestones -X POST -f title=<iteration> -F descripti
 ```
 
 **Spell every milestone call this way: the endpoint first, the method after it.** That is the spelling
-the workstation's `gh api` rule set pre-authorises on Claude Code and Kiro; the same call spelled
-method first (`gh api -X POST repos/…`) is denied on Claude Code, because a deny beats an allow,
-forbidden on Codex, and asked on Kiro. On Codex no
-rule pre-authorises a milestone call (a prefix rule's token is exact, and the repository varies), so
-it reaches the approval prompt. `-F description=@<path>` makes `gh` read the file, so the body never
+the workstation's `gh api` rule set pre-authorises; the same call spelled
+method first (`gh api -X POST repos/…`) is denied, because a deny beats an allow. `-F description=@<path>` makes `gh` read the file, so the body never
 travels as a shell argument. **Read the title list before the create, and if `<iteration>` is already
 there, do not create a second one: stop and say so.** The create prints the new milestone as JSON;
 its `number` is what a later read, update or close uses (4b admits by title).
