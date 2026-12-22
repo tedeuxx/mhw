@@ -202,6 +202,7 @@ His words are translated from Portuguese.
 | 52 | **The agents are slimmed down.** Most of what they hold today is removed when it repeats another element, or moves to a skill | "possibly much of what is in agents today should be dehydrated and converted into skills" |
 | 53 | **The `developer` agent is renamed `software-engineer`** ([#735](https://github.com/tedeuxx/mhw/issues/735)), in the same slice that slims it, so its file changes once. Install removes the old name | "the developer should be called software-engineer" |
 | 54 | **`scrum-master` stays an agent.** Its mandate is to ensure the drain, the sprints and the rites. Choosing the next item stays with `product-lead` (decision 20) | "to me the scrum master is still an agent; it ensures the drain, the sprints and the rites" |
+| 55 | **Whoever acted on a task updates the tracker, at that moment.** State changes, evidence and the worklog entry are written by the agent that did the work, never by another on its behalf, so `scrum-master` writes only the record of its own process acts | "tracker updates must always be made by whoever acted on the task at that moment, so that the worklog is trustworthy" |
 
 ### What reaches each surface
 
