@@ -189,10 +189,11 @@ His words are translated from Portuguese.
 | 39 | **`chrome-devtools` stays the default browser tool**, as a local server with two forms: attached to his running Chrome on the Mac, and driving the VM's own Chromium without a screen in the cloud | "I understood default browser access is better with chrome-devtools than with Claude in Chrome" |
 | 40 | **Work that needs his authenticated accounts runs on the Mac mini.** No cookie, password or session is carried to the cloud | "what needs configuration with authentication is reasonable to run in a local session on the Mac mini" |
 | 41 | **The pre-authorisation list is no longer a requirement in the cloud**, where the harness's Auto mode covers most calls. The existing list stays as it is and is not extended | "working in the cloud environment, I understood that pre-authorising permissions and tools is no longer vital" |
-| 42 | **Commands are typed, skills are not.** Every skill, the sprint rites and `onboard` included, declares `user-invocable: false` and leaves the slash menu; the model still loads it when the subject calls for it. **The declaration is explicit in every skill, new ones included:** the field defaults to true, so the render and CI refuse a skill that omits it | "this whole list, to me, is not manual-invocation commands, according to the harness UX we follow"; "you must explicitly declare every new skill as false from now on, so this problem does not happen again" |
+| 42 | **Everything is a skill, and each one declares who invokes it.** The 12 slash commands move from `.claude/commands/`, the older format, to skills with the same short names, and declare `user-invocable: true`. Every other skill, the sprint rites and `onboard` included, declares `user-invocable: false` and leaves the slash menu; the model still loads it when the subject calls for it. A new skill declares `false` unless it is one of the owner's typed commands. **The declaration is always explicit:** the field defaults to true, so the render and CI refuse a skill that omits it | "I want to convert everything to the current syntax"; "this whole list, to me, is not manual-invocation commands, according to the harness UX we follow"; "you must explicitly declare every new skill as false from now on, so this problem does not happen again" |
 | 43 | **Three repositories.** `mhw`: protections, brief, method and `chrome-devtools`. `skills`: `tadeumendonca-skills`, renamed and reduced to the reusable `backend`, `frontend` and `cloud-infrastructure` skills. `tadeumendonca-io`: only what belongs to the site, written directly in `.claude/`, with no generated copies. Each item lives in one repository, so nothing is synchronised between them | "I would have a repository called skills as my plugin" |
 | 44 | **The plugin published from `skills` is named `tedeuxx-skills`** | "I would like my plugin to be called tedeuxx-skills" |
 | 45 | **CI on mhw:** Linux on every pull request, macOS on the release candidate only, no Windows. The method Issue sync, the container image and the three delivery-gates workflows are removed | "yes", to the proposal |
+| 46 | **mhw follows Claude's changelog.** Every change there to a customised configuration element (skills, agents, hooks, settings, plugins, MCP) is evaluated for adoption or migration as soon as possible, and the result is recorded even when it is "nothing to do" | "every changelog change in Claude concerning customised harness configuration elements, we must always evaluate for adoption and migration as soon as possible. Do not forget that" |
 
 ### What reaches each surface
 
@@ -221,6 +222,20 @@ release is urgent.
 - **Not known.** Whether Cowork honours `user-invocable: false`; whether the desktop app shows a plugin's
   own name in the slash menu.
 
+### How the changelog review stays true (decision 46, mechanism proposed)
+
+An instruction alone has already failed here: commands were merged into skills in Claude Code 2.1.3, and
+mhw still used the older format at 2.1.354. The proposal:
+
+- A file in the repository records the last Claude Code version reviewed.
+- A scheduled job compares it with the
+  [public changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md). When there are
+  newer entries about configuration elements, it opens one Issue listing them, or updates the open one.
+- Each entry is closed as *adopt*, *migrate* or *nothing to do*, with the reason, and the recorded version
+  moves forward.
+
+This absorbs the vendor-facing half of [#734](https://github.com/tedeuxx/mhw/issues/734) (native first).
+
 ### What it costs
 
 - **Returning to another vendor gets expensive.** The method stays Markdown, but the renderers for Codex
@@ -239,7 +254,8 @@ release is urgent.
    decision 45. They hold on every device.
 2. **Move the cloud to `Default`** and prove it in a fresh session, which also completes
    [#711](https://github.com/tedeuxx/mhw/issues/711) and [#713](https://github.com/tedeuxx/mhw/issues/713).
-3. **Fix what he meets every day:** skills out of the slash menu, with the check that keeps them out, and `chrome-devtools` in the cloud.
+3. **Fix what he meets every day:** commands converted to skills, the other skills out of the slash menu,
+   the check that keeps both true, the changelog review (decision 46), and `chrome-devtools` in the cloud.
 4. **Remove Codex and Kiro**, with the cleanup of what is already installed.
 5. **Reduce MCP to `chrome-devtools`**, once the servers he uses are connectors on his account.
 6. **Reduce the pipelines** (decision 45).
