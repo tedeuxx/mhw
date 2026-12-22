@@ -45,9 +45,9 @@ Option 1. `global/connector-acts.json` is the one source: `ask`, and `autoMode` 
 - **Ask rules** are written `mcp__*<Server>__<tool>`. The one wildcard covers a server configured by hand
   (`mcp__Gmail__`) and the claude.ai connector (`mcp__claude_ai_Gmail__`). The installer refuses any other form.
 - **`soft_deny`** holds the rule for any connector act that reaches others, goes public or deletes. Only the
-  owner's own message naming the act and its exact target clears it. **This tier is provisional:** the owner
-  has not yet chosen how connectors with no listed tool are treated. Moving the text to `hard_deny` is an
-  edit of the source file and of no code.
+  owner's own message naming the act and its exact target clears it. The owner installs every
+  connector through mhw, so a connector enters the list before it is used and this rule only covers the
+  gap (owner, 2026-12-22). Moving the text to `hard_deny` stays an edit of the data file alone.
 - **`hard_deny`** holds the client and employer data rule. The owner's request does not clear it.
 - Each list starts with `"$defaults"`, which keeps Claude Code's built-in rules; the installer refuses a list
   without it.
