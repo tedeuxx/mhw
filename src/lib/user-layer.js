@@ -103,14 +103,14 @@ const WORD = /^[A-Za-z0-9._/~=:@+*-]+$/;
 
 /**
  * The deny floor (ADR-0016), validated before anything is rendered, so an entry the parser would drop or
- * mangle stops the run instead of silently leaving a hole: one Claude Code rule per line, and one Codex
- * word list per cmd line. Text in and out is latin1, so every byte goes through as it came.
+ * mangle stops the run instead of silently leaving a hole: one Claude Code rule per line, and the
+ * word list of each cmd line (words), which the allow list is checked against. Text in and out is latin1, so every byte goes through as it came.
  * @param {string} text
- * @returns {{ claude: string[], codex: string[], errors: string[] }}
+ * @returns {{ claude: string[], words: string[], errors: string[] }}
  */
 export function parseFloor(text) {
   const claude = [];
-  const codex = [];
+  const cmds = [];
   const errors = [];
   let n = 0;
   const lines = text.split('\n');
@@ -135,7 +135,7 @@ export function parseFloor(text) {
       if (words.slice(0, -1).some((w) => w.includes('*'))) why = 'a glob holds * only at the end of its last word';
       const last = words[words.length - 1];
       if (!why && !/^[^*]+\*$/.test(last)) why = 'a glob holds * only at the end of its last word';
-      // "Bash(<words>:*)" is the shape of a prefix rule: mhw install-admin would render it for Codex.
+      // "Bash(<words>:*)" is the shape of a prefix rule, which a cmd entry writes.
       if (!why && last.endsWith(':*')) why = 'a glob may not end in :* (that is a cmd entry)';
     }
     if (why) {
@@ -144,11 +144,11 @@ export function parseFloor(text) {
     }
     if (kind === 'cmd') {
       claude.push('Bash(' + words.join(' ') + ':*)');
-      codex.push(words.join(' '));
+      cmds.push(words.join(' '));
     } else if (kind === 'glob') claude.push('Bash(' + words.join(' ') + ')');
     else claude.push('Read(' + words[0] + ')', 'Edit(' + words[0] + ')');
     n++;
   }
   if (!errors.length && !n) errors.push('the deny floor has no entry');
-  return { claude, codex, errors };
+  return { claude, words: cmds, errors };
 }

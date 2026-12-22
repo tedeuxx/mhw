@@ -111,8 +111,7 @@ export function glossaryTables(text) {
  * @param {Card[]} cards @param {Array<[string, string[]]>} tables
  */
 export function renderTour(cards, tables) {
-  const out = [BEGIN, '',
-    'Each card shows a command as Claude Code and Kiro type it; in Codex, type `$` in place of the leading `/`.', ''];
+  const out = [BEGIN, ''];
   for (const c of cards) {
     const purpose = /[.!?]$/.test(c.purpose) ? c.purpose : c.purpose + '.';
     out.push('### `/' + c.name + '`', '', '**What it is for:** ' + purpose, '', '**Example:** `' + c.example + '`', '');

@@ -1,4 +1,4 @@
-// The session launcher (#620, ADR-0067): starts one agent harness session, on the host or in a local container.
+// The session launcher (#620, ADR-0067): starts one Claude Code session, on the host or in a local container.
 // It is a file mhw install places, not an mhw subcommand (the CLI native baseline document, principles 3 and
 // 4: the CLI only distributes). mhw install-user copies it, with ./record.js, ./runtime.js and the container
 // definition, under <data dir>/session/; run it with node:
@@ -9,44 +9,40 @@
 //                           local overlay, <data dir>/local-overlay/session.local.json (host when there is none)
 //   --runtime=NAME          the container runtime; default: the recorded one. podman and docker are mapped;
 //                           any other name is refused as unsupported
-//   --harness=claude|codex|kiro   the agent harness to start (default claude); ARGS after -- go to it
+//   --harness=claude        the agent harness to start: Claude Code, the only one; ARGS after -- go to it
 //   --issue=N               the issue this session works on: the container is named mhw-session-N, and a second
 //                           session on the same issue is refused while the first runs; MHW_ISSUE=N inside
 //   --repo=URL              the repository cloned fresh inside the container (container mode); default: the origin of
 //                           the repository in this directory. A GitHub SSH address is cloned over HTTPS, with gh
 //   --stop --issue=N        stop the container of that issue's session (container mode)
-//   --smoke                 build the image when it is missing or stale, then run each agent harness's --version
-//                           in it; exit 1 when one fails
+//   --smoke                 build the image when it is missing or stale, then run Claude Code's --version
+//                           in it; exit 1 when it fails
 //   --dry-run               print the runtime commands it would run; run nothing
 //
-// Host mode runs the agent harness found on PATH, in this directory, as a session started by hand does today.
+// Host mode runs the Claude Code found on PATH, in this directory, as a session started by hand does today.
 // Container mode builds the image from the container definition when it is missing, rebuilds it with --no-cache
-// when it is more than seven days old (the base digest and the agent harness versions are pinned in the definition
+// when it is more than seven days old (the base digest and the Claude Code version are pinned in the definition
 // and move only through a reviewed pull request; the rebuild re-runs apt-get against them), then runs the session in a
 // fresh container that is removed when it ends.
 // The firewall in container mode (#621, ADR-0069; section 4.4 of the runtime requirements document): each layer
-// mhw renders on the host reaches the container read-only. The managed layer is mounted where each agent harness
-// reads it on Linux (/etc/claude-code, /etc/codex, /etc/kiro); on macOS its /Library sources are not visible to
-// the runtime's virtual machine (measured, Podman 5.7.1), so the launcher copies the installed files to a stage
-// under the owner's home, mounts that, and removes it when the session ends. Where the policy shares a directory
-// with the agent harness's login (Claude Code's ~/.claude, Codex's ~/.codex), the host policy is mounted
+// mhw renders on the host reaches the container read-only. The managed layer is mounted where Claude Code
+// reads it on Linux (/etc/claude-code); on macOS its /Library source is not visible to
+// the runtime's virtual machine (measured, Podman 5.7.1), so the launcher copies the installed file to a stage
+// under the owner's home, mounts that, and removes it when the session ends. The user layer shares a directory
+// with Claude Code's login (~/.claude), so the host policy is mounted
 // read-only at /opt/mhw/policy and copied into the login volume at each start; that copy is writable while the
-// container runs. Kiro's user layer is mounted read-only file by file. A layer that is not placed is printed as
+// container runs. A layer that is not placed is printed as
 // a GAP line; the launcher prints the placement before it starts a session.
-// The login volumes and the clone (#622; section 4.3): one named volume per agent harness and one for gh
-// (LOGIN_VOLUMES), each on the directory that agent harness keeps its login in on Linux; nothing else from the
+// The login volumes and the clone (#622; section 4.3): one named volume for Claude Code and one for gh
+// (LOGIN_VOLUMES), each on the directory that program keeps its login in on Linux; nothing else from the
 // owner's home is mounted but the firewall's read-only layers. The repository is cloned fresh into /home/node/work
 // inside the container, so it goes with the container, and work leaves only by git push. Before a push, git's own
 // pre-push hook runs the installed fixed-pattern check, mounted read-only; it fails closed. Egress is open: the
 // container uses the runtime's default network and does not guard against exfiltration (section 4.5).
 // The managed layer's hooks (#621, the owner's ruling "Hooks rodando", 2026-12-13): their commands name the host's
-// node and the installed bin directory, so the launcher stages the Claude Code and Codex managed layers with both
+// node and the installed bin directory, so the launcher stages the managed layer with both
 // rewritten (the image's node, /opt/mhw/hook-bin) and mounts a staged copy of that bin directory read-only there.
 // NOT IN CONTAINER MODE: a user-layer hook whose command names a host path (it fails to start, and is a GAP line).
-// Kiro CLI in container mode (#623): supported. Its device-flow login in the image, and that login surviving a fresh
-// container on its volume, were measured once by the owner (test/session/kiro-login-probe.js; Kiro CLI 3.10.2, Podman
-// 5.7.1, macOS arm64, Builder ID, 2026-12-12). Were the recorded state anything else, a Kiro CLI session in container
-// mode would be refused with exit 2, naming #623.
 // Exit codes: the session's own, else 0 ok · 1 a runtime step failed · 2 usage, record or runtime refused.
 // node: modules only; it imports only the two files installed beside it.
 import fs from 'node:fs';
@@ -59,32 +55,9 @@ import { adapterFor, UnsupportedRuntime, parseCreated, onPath, SHARED } from './
 export const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const IMAGE = 'localhost/mhw-session:latest';
 export const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
-/** @type {Readonly<Record<string, string>>} */
-export const HARNESSES = Object.freeze({ claude: 'claude', codex: 'codex', kiro: 'kiro-cli' });
-/**
- * Kiro CLI's support in container mode (#623), recorded from the owner's measurement: `unmeasured` until he runs it,
- * then `refused` (the headless login, or its survival in a fresh container, failed) or `supported` (both passed).
- * Only `supported` lets a Kiro CLI session start in a container; any other value, an unknown one included, is
- * refused. Recorded `supported` on 2026-12-12: measured once, macOS arm64, Podman 5.7.1, Builder ID, device flow
- * (not measured: Identity Center, Docker, the KIRO_API_KEY route, a Linux host).
- */
-export const KIRO_CONTAINER_STATES = Object.freeze(['unmeasured', 'refused', 'supported']);
-export const KIRO_CONTAINER = 'supported';
-export const KIRO_ISSUE = 'https://github.com/tedeuxx/mhw/issues/623';
-
-/**
- * Why this agent harness may not start in container mode, or '' when it may. Only Kiro CLI has a recorded state.
- * @param {string} harness @param {string} [state] the recorded Kiro CLI state (tests pass their own)
- */
-export function containerRefusal(harness, state = KIRO_CONTAINER) {
-  if (harness !== 'kiro' || state === 'supported') return '';
-  /** @type {Record<string, string>} */
-  const reasons = { refused: 'its headless login inside a container was measured and did not hold',
-    unmeasured: 'its headless login inside a container is not measured yet' };
-  const why = Object.hasOwn(reasons, state) ? reasons[state] : 'its container support state is not one of ' + KIRO_CONTAINER_STATES.join(', ');
-  return 'Kiro CLI is not supported in container mode: ' + why + ' (#623, ' + KIRO_ISSUE + '); run it with --mode=host';
-}
-export const COPY_COST ='WARN    the policy copied into ~/.claude and ~/.codex is writable while the container runs: an agent inside '
+/** The agent harness it starts, as found on PATH. */
+export const COMMAND = 'claude';
+export const COPY_COST ='WARN    the policy copied into ~/.claude is writable while the container runs: an agent inside '
   + 'can change it, or add settings, rules, hooks, agents or skills, for that container\'s life. The next start removes '
   + 'those paths from the login volume and copies the host policy again (ADR-0069); the login, the history and Claude '
   + 'Code\'s memory persist, and so does Claude Code\'s .claude.json, less each project\'s grants (#622). The managed layer is read-only, so its hooks and its deny floor '
@@ -94,7 +67,7 @@ export const COPY_COST ='WARN    the policy copied into ~/.claude and ~/.codex i
 /** @typedef {{ out: (s: string) => void, err: (s: string) => void }} Io */
 /** @typedef {(bin: string, args: string[], o: { capture: boolean }) => { code: number, out: string }} Exec */
 /**
- * @typedef {{ mode?: string, runtime?: string, harness: string, issue?: string, repo?: string, stop: boolean, smoke: boolean,
+ * @typedef {{ mode?: string, runtime?: string, issue?: string, repo?: string, stop: boolean, smoke: boolean,
  *   dryRun: boolean, help: boolean, rest: string[] }} Args
  */
 
@@ -104,7 +77,7 @@ export const COPY_COST ='WARN    the policy copied into ~/.claude and ~/.codex i
  */
 export function parseArgs(argv) {
   /** @type {Args} */
-  const a = { harness: 'claude', stop: false, smoke: false, dryRun: false, help: false, rest: [] };
+  const a = { stop: false, smoke: false, dryRun: false, help: false, rest: [] };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--') {
@@ -117,8 +90,7 @@ export function parseArgs(argv) {
       a.mode = value;
     } else if (key === '--runtime' && value) a.runtime = value;
     else if (key === '--harness' && value !== undefined) {
-      if (!Object.hasOwn(HARNESSES, value)) return { err: '--harness takes claude, codex or kiro' };
-      a.harness = value;
+      if (value !== COMMAND) return { err: '--harness takes only ' + COMMAND };
     } else if (key === '--issue' && value !== undefined) {
       if (!/^[1-9][0-9]{0,8}$/.test(value)) return { err: '--issue takes an issue number' };
       a.issue = value;
@@ -175,7 +147,7 @@ const realExec = (bin, args, o) => {
 /**
  * @param {string[]} argv @param {Env} env
  * @param {{ exec?: Exec, now?: () => number, platform?: string, io?: Io, here?: string, tty?: boolean,
- *   origin?: (cwd: string) => string, kiroContainer?: string }} [d] tests only
+ *   origin?: (cwd: string) => string }} [d] tests only
  * @returns {number}
  */
 export function main(argv, env, d = {}) {
@@ -200,11 +172,10 @@ export function main(argv, env, d = {}) {
   const record = 'record' in read ? read.record : DEFAULT;
   const mode = a.smoke || a.stop ? 'container' : (a.mode || record.session_mode);
   const exec = d.exec || realExec;
-  const command = HARNESSES[a.harness];
   if (mode === 'host') {
-    const bin = onPath(command, env);
+    const bin = onPath(COMMAND, env);
     if (!bin) {
-      io.err('mhw session: ' + command + ' is not on PATH\n');
+      io.err('mhw session: ' + COMMAND + ' is not on PATH\n');
       return 2;
     }
     if (a.dryRun) {
@@ -212,13 +183,6 @@ export function main(argv, env, d = {}) {
       return 0;
     }
     return exec(bin, a.rest, { capture: false }).code;
-  }
-  if (!a.smoke && !a.stop) {
-    const refusal = containerRefusal(a.harness, d.kiroContainer ?? KIRO_CONTAINER);
-    if (refusal) {
-      io.err('mhw session: ' + refusal + '\n');
-      return 2;
-    }
   }
   const name =a.runtime || record.container_runtime;
   if (name === 'none') {
@@ -293,7 +257,7 @@ export function main(argv, env, d = {}) {
     }
   }
   const tty = d.tty ?? Boolean(process.stdin.isTTY && process.stdout.isTTY);
-  const args = sessionArgs({ container, adapter, issue: a.issue, repo, fw, stage, tty, command: [command, ...a.rest] });
+  const args = sessionArgs({ container, adapter, issue: a.issue, repo, fw, stage, tty, command: [COMMAND, ...a.rest] });
   try {
     return rt(args, false).code;
   } finally {
@@ -303,25 +267,23 @@ export function main(argv, env, d = {}) {
 
 // ------------------------------------------------------------------------------- the firewall (#621)
 
-/** Where the agent harnesses run inside the image: the home of its user, node. */
+/** Where Claude Code runs inside the image: the home of its user, node. */
 export const C_HOME = '/home/node';
-/** The read-only mount of the policy that is copied at start, one directory per agent harness. */
+/** The read-only mount of the policy that is copied at start, in the directory of the login it goes beside. */
 export const POLICY_IN = '/opt/mhw/policy';
 /**
- * The login volumes (#622; section 4.3): one named volume per agent harness and one for gh, so a fresh container
- * does not ask for a new login. Claude Code's and Codex's are the ones Runtime 2/5 copies the policy into.
+ * The login volumes (#622; section 4.3): one named volume for Claude Code and one for gh, so a fresh container
+ * does not ask for a new login. Claude Code's is the one the policy is copied into.
  */
-export const LOGIN_VOLUMES = Object.freeze({ claude: 'mhw-login-claude', codex: 'mhw-login-codex', kiro: 'mhw-login-kiro', gh: 'mhw-login-gh' });
+export const LOGIN_VOLUMES = Object.freeze({ claude: 'mhw-login-claude', gh: 'mhw-login-gh' });
 /**
- * Where each login volume is mounted: the directory that agent harness keeps its login in on Linux. Claude Code:
+ * Where each login volume is mounted: the directory that program keeps its login in on Linux. Claude Code:
  * .credentials.json (documented), and with CLAUDE_CONFIG_DIR set to it, .claude.json, which it writes in the home
- * otherwise (measured in the image). Codex: auth.json (documented). Kiro CLI: the auth_kv table of data.sqlite3
- * (read from the image: the table, and the key name in the binary). gh 2.23: hosts.yml, in plain text, as the
+ * otherwise (measured in the image). gh 2.23: hosts.yml, in plain text, as the
  * container has no keyring (documented).
  * @type {Readonly<Record<string, string>>}
  */
-export const LOGIN_TARGETS = Object.freeze({ claude: C_HOME + '/.claude', codex: C_HOME + '/.codex', kiro: C_HOME + '/.local/share/kiro-cli',
-  gh: C_HOME + '/.config/gh' });
+export const LOGIN_TARGETS = Object.freeze({ claude: C_HOME + '/.claude', gh: C_HOME + '/.config/gh' });
 /** Where the repository is cloned inside the container: in its own writable layer, never a mount. */
 export const WORK = C_HOME + '/work';
 /** git's hooks directory inside the container, written at each start (core.hooksPath). */
@@ -348,7 +310,7 @@ const HOOK_CMD = /NODE_COMPILE_CACHE (\\?)"(\/[^"\\]+)\1" \1"(\/[^"\\]+)\/hook\/
 
 /**
  * The host node and the bin directory a managed layer's hook command names, or null when it names none (#621).
- * @param {string} text the layer as installed (JSON for Claude Code, TOML for Codex, whose quotes are escaped)
+ * @param {string} text the layer as installed (JSON, whose quotes are escaped)
  * @returns {{ node: string, bin: string } | null}
  */
 export function hookPaths(text) {
@@ -384,7 +346,6 @@ export function rewriteHooks(text, p) {
 export function firewall(env, platform, here = HERE) {
   const root = env.WORKSTATION_MANAGED_ROOT || '';
   const home = env.HOME || '';
-  const codexHome = env.CODEX_HOME || path.join(home, '.codex');
   const darwin = platform === 'darwin';
   const lib = root + '/Library/Application Support';
   const rec = recordDir(env);
@@ -393,22 +354,8 @@ export function firewall(env, platform, here = HERE) {
   const want = [
     ['claude', 'managed layer', darwin ? lib + '/ClaudeCode/managed-settings.d/' + DROPIN : root + '/etc/claude-code/managed-settings.d/' + DROPIN,
       '/etc/claude-code/managed-settings.d/' + DROPIN, 'ro', 'documented; read in the image, measured 2026-12-12'],
-    ['codex', 'managed layer', root + '/etc/codex/requirements.toml', '/etc/codex/requirements.toml', 'ro',
-      'documented; read in the image, measured 2026-12-12; on macOS, 2026-10-04'],
-    ['kiro', 'managed layer', darwin ? lib + '/Kiro/managed-settings.json' : root + '/etc/kiro/managed-settings.json',
-      '/etc/kiro/managed-settings.json', 'ro', 'documented'],
     ['claude', 'user layer', path.join(home, '.claude', 'settings.json'), C_HOME + '/.claude/settings.json', 'copy', 'documented'],
     ['claude', 'global brief', path.join(home, '.claude', 'CLAUDE.md'), C_HOME + '/.claude/CLAUDE.md', 'copy', 'documented'],
-    ['codex', 'deny floor', path.join(codexHome, 'rules', 'workstation-deny-floor.rules'),
-      C_HOME + '/.codex/rules/workstation-deny-floor.rules', 'copy', 'documented'],
-    ['codex', 'allow list', path.join(codexHome, 'rules', 'workstation-allow-list.rules'),
-      C_HOME + '/.codex/rules/workstation-allow-list.rules', 'copy', 'documented'],
-    ['codex', 'allow profile', path.join(codexHome, 'workstation.config.toml'), C_HOME + '/.codex/workstation.config.toml', 'copy', 'documented'],
-    ['codex', 'global brief', path.join(codexHome, 'AGENTS.md'), C_HOME + '/.codex/AGENTS.md', 'copy', 'documented'],
-    ['kiro', 'deny floor', path.join(home, '.kiro', 'settings', 'permissions.yaml'), C_HOME + '/.kiro/settings/permissions.yaml', 'ro', 'documented'],
-    ['kiro', 'allow agent', path.join(home, '.kiro', 'agents', 'workstation.json'), C_HOME + '/.kiro/agents/workstation.json', 'ro', 'documented'],
-    ['kiro', 'global brief', path.join(home, '.kiro', 'steering', 'workstation-global-brief.md'),
-      C_HOME + '/.kiro/steering/workstation-global-brief.md', 'ro', 'documented'],
     ['outbound', 'fixed-pattern check', data && path.join(data, 'pattern-check'), OUTBOUND_IN.check, 'ro', 'written and tested; run by git\'s pre-push hook'],
     ['outbound', 'check settings', data && path.join(data, 'clipboard.conf'), OUTBOUND_IN.conf, 'ro', 'written and tested'],
     ['outbound', 'pre-push adapter', path.join(here, 'pre-push.js'), OUTBOUND_IN.prePush, 'ro', 'written and tested'],
@@ -429,7 +376,7 @@ export function firewall(env, platform, here = HERE) {
     else {
       // The managed layer's hook commands name the host's node and bin directory (#621): the layer is staged on
       // every platform with both rewritten, and the bin directory is staged and mounted read-only beside it.
-      const text = managed && harness !== 'kiro' ? readText(host) : '';
+      const text = managed ? readText(host) : '';
       const rewrite = text ? hookPaths(text) : null;
       if (rewrite) hookBin = hookBin || rewrite.bin;
       // A hook command in a form the rewrite does not know: it is copied as it is, and says so (#621).
@@ -552,19 +499,15 @@ export function sessionArgs(o) {
 }
 
 /**
- * The paths each agent harness reads policy or instructions from in its user directory, which sits in the login
+ * The paths each program reads policy or instructions from in its user directory, which sits in the login
  * volume and so outlives the container (ADR-0069). The start removes every one of them before it copies the host
  * policy, so a path an agent added or changed in one session does not reach the next, and a layer removed on the
- * host does not linger. Nothing else in the volume is touched: the login (Claude Code's .credentials.json, Codex's
- * auth.json), the session history and transcripts, and Claude Code's memory under projects/ persist. Codex keeps
- * its login in auth.json, not in config.toml, so config.toml is cleared whole; what an agent recorded there, such as
- * a project's trust, is asked again at the next start.
+ * host does not linger. Nothing else in the volume is touched: Claude Code's login (.credentials.json), its
+ * session history and transcripts, and its memory under projects/ persist.
  */
 export const CLEARED = Object.freeze({
   claude: Object.freeze(['settings.json', 'settings.local.json', 'CLAUDE.md', 'CLAUDE.local.md', 'agents', 'skills', 'commands',
     'hooks', 'plugins', 'output-styles', 'rules']),
-  codex: Object.freeze(['config.toml', 'managed_config.toml', 'workstation.config.toml', 'AGENTS.md', 'AGENTS.override.md',
-    'hooks.json', 'rules', 'prompts', 'skills']),
   // gh (#622): its configuration, which holds aliases (an alias can run a shell command); the login is hosts.yml.
   gh: Object.freeze(['config.yml']),
 });
@@ -589,17 +532,16 @@ const PRE_PUSH = '#!/bin/sh\nexec ' + NODE_CLEAN + ' ' + OUTBOUND_IN.prePush
   + ' "$@"\n';
 
 /**
- * The container's command. In each login volume, remove the paths CLEARED names; for Claude Code and Codex, copy
+ * The container's command. In each login volume, remove the paths CLEARED names; for Claude Code, copy
  * the policy from its read-only mount; remove the per-project grants from Claude Code's .claude.json (STRIP_JS). Then
  * point git at the pre-push hook (the outbound check) and at gh as its
  * GitHub credential helper, in the container's own ~/.gitconfig; clone MHW_REPO fresh into WORK, never asking on a
  * terminal (a failed clone is said and the session still starts, so gh auth login can run); run the session in
- * WORK. A failed removal or copy stops the container before the agent harness starts; cp -f replaces a copy an
+ * WORK. A failed removal or copy stops the container before Claude Code starts; cp -f replaces a copy an
  * agent left read-only.
  */
-export const START = 'set -eu; for h in claude codex gh; do case $h in '
-  + 'claude) d=' + LOGIN_TARGETS.claude + '; l=\'' + CLEARED.claude.join(' ') + '\';; codex) d=' + LOGIN_TARGETS.codex + '; l=\''
-  + CLEARED.codex.join(' ') + '\';; gh) d=' + LOGIN_TARGETS.gh + '; l=\'' + CLEARED.gh.join(' ') + '\';; esac; mkdir -p "$d"; '
+export const START = 'set -eu; for h in claude gh; do case $h in '
+  + 'claude) d=' + LOGIN_TARGETS.claude + '; l=\'' + CLEARED.claude.join(' ') + '\';; gh) d=' + LOGIN_TARGETS.gh + '; l=\'' + CLEARED.gh.join(' ') + '\';; esac; mkdir -p "$d"; '
   + 'for p in $l; do rm -rf "$d/$p"; done; if [ -d ' + POLICY_IN + '/$h ]; then cp -Rf ' + POLICY_IN + '/$h/. "$d"/; fi; done; '
   + NODE_CLEAN + ' -e \'' + STRIP_JS + '\' ' + CLAUDE_JSON + '; '
   + 'mkdir -p ' + GIT_HOOKS + '; printf \'' + PRE_PUSH.replaceAll('%', '%%') + '\' > ' + GIT_HOOKS + '/pre-push; chmod 0555 ' + GIT_HOOKS + '/pre-push; '
@@ -643,17 +585,13 @@ export function ensureImage(rt, here, now, io) {
 }
 
 /**
- * The smoke test: each agent harness's --version in the image, headless. 0 when all three exit 0, else 1.
+ * The smoke test: Claude Code's --version in the image, headless. 0 when it exits 0, else 1.
  * @param {(args: string[], capture: boolean) => { code: number, out: string }} rt @param {Io} io
  */
 export function smoke(rt, io) {
-  let failed = 0;
-  for (const command of Object.values(HARNESSES)) {
-    const r = rt(['run', '--rm', IMAGE, command, '--version'], true);
-    io.out((r.code === 0 ? 'OK      ' : 'FAIL    ') + command + ' --version: ' + (r.out.trim() || '(no output)') + ' (exit ' + r.code + ')\n');
-    if (r.code !== 0) failed++;
-  }
-  return failed ? 1 : 0;
+  const r = rt(['run', '--rm', IMAGE, COMMAND, '--version'], true);
+  io.out((r.code === 0 ? 'OK      ' : 'FAIL    ') + COMMAND + ' --version: ' + (r.out.trim() || '(no output)') + ' (exit ' + r.code + ')\n');
+  return r.code === 0 ? 0 : 1;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

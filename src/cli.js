@@ -48,6 +48,7 @@ import { main as mcpCheckMain } from './commands/mcp-check.js';
 import { main as statusMain } from './commands/status.js';
 import { main as checkMain } from './commands/check.js';
 import { main as lifecycleMain } from './commands/lifecycle.js';
+import { RETIRED_NAMES } from './lib/retired.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // #606 (ADR-0055): the native Windows installer left the CLI; on Windows mhw runs under WSL or Git Bash.
@@ -159,24 +160,6 @@ export const MCP_USAGE = 'usage: mhw mcp check [--timeout=SECONDS]   connection 
   + '       mhw mcp render [--dry-run | --scan | --policy ... | --active ...]\n'
   + '       mhw mcp launch [--keychain PATH] [--secret NAME=SOURCE]... -- command [args...]';
 
-const UNSUPPORTED_SURFACE = 'mcp render: Codex and Kiro are no longer supported; the surfaces are claude-code and claude-desktop';
-
-/**
- * The renderer's arguments, held to the surfaces mhw supports: a run that names none gets them, and one that names
- * Codex or Kiro is refused (null).
- * @param {string[]} argv
- */
-export function supportedSurfaces(argv) {
-  if (argv.includes('-h') || argv.includes('--help')) return argv;
-  if (argv.includes('--policy') || argv.includes('--active')) {
-    // Removing too: only mhw install and uninstall take mhw's entries out of those files, since they keep the owner's.
-    return [...argv, '--skip=codex,kiro'];
-  }
-  const named = argv.filter((a) => a.startsWith('--surfaces=')).flatMap((a) => a.slice(11).split(','));
-  if (named.includes('codex') || named.includes('kiro')) return null;
-  return named.length ? argv : [...argv, '--surfaces=claude-code,claude-desktop'];
-}
-
 /**
  * `mhw mcp launch ...` (#483), `mhw mcp render ...` (#484) and `mhw mcp check ...` (#595); anything else is a
  * usage error.
@@ -185,15 +168,14 @@ export function supportedSurfaces(argv) {
  */
 function mcpMain(argv, env) {
   if (argv[0] === 'launch') return mcpLaunchMain(argv.slice(1), env);
-  // A child process, not an import: the renderer loads the vendored TOML parser, which must stay off the
+  // A child process, not an import: the renderer stays off the
   // import graph of the hook path (convention 5 of #470, test/deps-graph.test.js).
   if (argv[0] === 'render') {
-    const args = supportedSurfaces(argv.slice(1));
-    if (args === null) {
-      console.error('mhw: ' + UNSUPPORTED_SURFACE);
+    if (argv.some((a) => a.startsWith('--surfaces=') && a.slice(11).split(',').some((s) => RETIRED_NAMES.includes(s)))) {
+      console.error('mhw: mcp render: Codex and Kiro are no longer supported; the surfaces are claude-code and claude-desktop');
       return 2;
     }
-    return exitWith(runAbsolute(process.execPath, [path.join(ROOT, 'src', 'render', 'mcp.js'), ...args], { stdio: 'inherit', env }));
+    return exitWith(runAbsolute(process.execPath, [path.join(ROOT, 'src', 'render', 'mcp.js'), ...argv.slice(1)], { stdio: 'inherit', env }));
   }
   if (argv[0] === 'check') return mcpCheckMain(argv.slice(1), env);
   console.error(MCP_USAGE);

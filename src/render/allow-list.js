@@ -2,11 +2,11 @@
 // (#490, S19 of #470). install.sh used to source the shell file and let it read its own variables; this
 // program receives every value on its command line, and a missing or empty value never widens anything:
 //
-//   node src/render/allow-list.js --phase=parse     --source=F [--overlay=D] --floor-codex=F
+//   node src/render/allow-list.js --phase=parse     --source=F [--overlay=D] --floor-words=F
 //   node src/render/allow-list.js --phase=step      --mode=install|check|dry-run --stamp=S --source=F
-//        [--overlay=D] --retired=F --floor-codex=F [--floor-claude=F] [--managed-root=D] --settings=F
+//        [--overlay=D] --retired=F --floor-words=F [--floor-claude=F] [--managed-root=D] --settings=F
 //        --home=D [--codex-home=D] --repo-root=D [--cmd=TEXT]
-//   node src/render/allow-list.js --phase=uninstall --settings=F --home=D [--codex-home=D]
+//   node src/render/allow-list.js --phase=uninstall --settings=F --home=D
 //
 // --gh-api=FILE (step only; mhw install-user passes global/gh-api.conf whenever it is there) also renders
 // the baseline's gh api rule set (read by src/render/gh-api.js, Issue #593, ADR-0048) into every tier, and retires
@@ -18,16 +18,13 @@
 // written. Uninstall restores a retired deny from the backup whenever the backup is there.
 //
 // The tier inputs are --managed-root (the admin layer's root; install.sh passes "/" on a real machine),
-// --floor-claude and --floor-codex (the validated deny floor). With any of them missing, empty, or naming
-// a file that is missing or holds no entry, the harness it decides stays NARROW, and one RISK line says so.
+// --floor-claude and --floor-words (the validated deny floor). With any of them missing, empty, or naming
+// a file that is missing or holds no entry, the list stays NARROW, and one RISK line says so.
 // Every other required value missing refuses the run (exit 2) before anything is read or written.
 //
-// One source (allow-list.conf, plus <overlay>/allow-list.conf when present) is rendered natively at USER
-// level: Claude Code permissions.allow and permissions.defaultMode, a Codex rules file of allow prefix
-// rules and a profile file ($CODEX_HOME/workstation.config.toml, used with codex --profile workstation;
-// Codex 0.160.0 refuses a [profiles.*] table in config.toml as legacy), and a Kiro agent file. The WIDE
-// tier is rendered for a harness only while the admin deny floor is complete for it; otherwise NARROW.
-// Nothing here writes the admin layer, and deny always beats allow (ADR-0031).
+// One source (allow-list.conf, plus <overlay>/allow-list.conf when present) is rendered at USER level into Claude Code's
+// permissions.allow and permissions.defaultMode. The WIDE tier is rendered only while the admin deny floor is
+// complete; otherwise NARROW. Nothing here writes the admin layer, and deny always beats allow (ADR-0031).
 //
 // Same output lines, exit codes and files as the shell form, byte for byte; test/golden/S19 holds the
 // transcripts recorded from it, and test/golden/S19/expected-differences.json names what differs and why.
@@ -35,7 +32,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MARKER_ID, isManaged, unstamp, stampOfLine } from '../lib/marker.js';
 import { keyOptions } from '../lib/key-options.js';
 import { privateCopy } from '../lib/private-copy.js';
 import { parse as parseJson, classify, stringify, equal, contains, alt, get, codepointCompare } from '../lib/jq-json.js';
@@ -57,7 +53,6 @@ import { adminSupported, NO_ADMIN_HERE } from '../lib/environment.js';
  */
 
 export const ALLOW_OWN_KEY = 'personal-multi-harness-workstation-configuration-owned-allow';
-export const ALLOW_PROFILE = 'workstation';
 const PROG = 'allow-list.js';
 const KINDS = new Set(['cmd', 'runner', 'route', 'deny']);
 // The one node script a runner may name (Issue #727): the scm skill's release risk computation.
@@ -321,12 +316,6 @@ function readOrNull(file, enc = 'utf8') {
   }
 }
 
-/** is_managed: one of the first five lines carries the marker. @param {string} file */
-function managed(file) {
-  const t = readOrNull(file, 'latin1');
-  return t !== null && isManaged(t);
-}
-
 /** The source, then the overlay's: the text allow-list.sh's `cat` built, or null when the source is missing. @param {Ctx} ctx */
 function source(ctx) {
   const src = ctx.opts['--source'];
@@ -351,7 +340,7 @@ function floorLines(text) {
  * @returns {Parsed | null}
  */
 function parseStep(ctx) {
-  const floorFile = ctx.opts['--floor-codex'];
+  const floorFile = ctx.opts['--floor-words'];
   const floorText = readOrNull(floorFile, 'latin1');
   if (floorText === null) {
     ctx.err('floor not found: ' + floorFile + '\n');
@@ -369,46 +358,21 @@ function parseStep(ctx) {
 
 // ---- The admin floor ---------------------------------------------------------------------------------
 
-/** @param {string} root @param {string} platform */
-export function adminPaths(root, platform) {
+/** The Claude Code admin file. @param {string} root @param {string} platform */
+export function adminFile(root, platform) {
   const r = root.endsWith('/') ? root.slice(0, -1) : root;
-  const claude = platform === 'darwin'
-    ? r + '/Library/Application Support/ClaudeCode/managed-settings.d/50-personal-multi-harness-workstation-configuration.json'
-    : r + '/etc/claude-code/managed-settings.d/50-personal-multi-harness-workstation-configuration.json';
-  return { claude, codex: r + '/etc/codex/requirements.toml' };
+  const name = '/managed-settings.d/50-personal-multi-harness-workstation-configuration.json';
+  return r + (platform === 'darwin' ? '/Library/Application Support/ClaudeCode' : '/etc/claude-code') + name;
 }
 
 /**
- * The word lists of the Codex admin requirements' forbidden prefix rules (allow-list.sh's two seds).
- * @param {string} text
- */
-export function codexAdminWords(text) {
-  const out = [];
-  const head = /^ *\{ pattern = \[/;
-  const tail = '], decision = "forbidden"';
-  for (const line of records(text)) {
-    const m = head.exec(line);
-    if (!m) continue;
-    const end = line.lastIndexOf(tail);
-    if (end < m[0].length) continue;
-    out.push(line.slice(m[0].length, end).replaceAll(/\{ token = "([^"]*)" \}/g, '$1').replaceAll(', ', ' '));
-  }
-  return out;
-}
-
-/**
- * Is the admin deny floor complete for each harness? Any tier input missing, empty or unreadable is narrow.
+ * The tier: wide only while the admin deny floor is complete. Any tier input missing, empty or unreadable is narrow.
  * @param {Ctx} ctx
- * @returns {{ claude: Tier, codex: Tier }}
+ * @returns {Tier}
  */
 export function adminState(ctx) {
   const root = ctx.opts['--managed-root'] || '';
-  if (!root) return { claude: 'narrow', codex: 'narrow' };
-  const a = adminPaths(root, ctx.platform);
-  return {
-    claude: claudeComplete(a.claude, tierInput(ctx, '--floor-claude')) ? 'wide' : 'narrow',
-    codex: codexComplete(a.codex, tierInput(ctx, '--floor-codex')) ? 'wide' : 'narrow',
-  };
+  return root && claudeComplete(adminFile(root, ctx.platform), tierInput(ctx, '--floor-claude')) ? 'wide' : 'narrow';
 }
 
 /** A tier input file's text: '' when the option is missing or empty, or the file cannot be read. @param {Ctx} ctx @param {string} key */
@@ -456,20 +420,6 @@ export function shellCount(floor, deny) {
   return seen.size;
 }
 
-/**
- * Does the Codex admin requirements file forbid every floor entry? The shell's count (grep -cxF -f floor
- * against grep -c .) and every floor entry present: wide only when both hold, so this never reads wide
- * where the shell read narrow.
- * @param {string} file @param {string} floorText
- */
-function codexComplete(file, floorText) {
-  const patterns = records(floorText);
-  const entries = patterns.filter((l) => l.length > 0);
-  if (!entries.length || !isFile(file) || !managed(file)) return false;
-  const admin = codexAdminWords(readOrNull(file) ?? '');
-  return admin.filter((l) => patterns.includes(l)).length === entries.length && entries.every((l) => admin.includes(l));
-}
-
 // ---- Claude Code -------------------------------------------------------------------------------------
 
 /** Is the installer running from an npm install of the package? Returns its real path, or null. @param {string} repoRoot */
@@ -486,7 +436,7 @@ export function npmPackage(repoRoot) {
 
 /**
  * The files that decide what is pre-authorised: an Edit deny for each, in every tier, so an agent cannot
- * widen its own list with an edit (Claude Code only). "//" is Claude Code's absolute-path form, "~/" its
+ * widen its own list, or that of another agent harness on the machine, with an edit. "//" is Claude Code's absolute-path form, "~/" its
  * home form.
  * @param {Ctx} ctx
  */
@@ -899,180 +849,28 @@ function restoreGhApi(ctx) {
   ctx.out('RESTORED ' + settings + ': permissions.deny ' + rule + ' (from ' + backup + ', now removed; ADR-0048)\n');
 }
 
-// ---- Managed files of ours (Codex rules and profile, Kiro agent) -----------------------------------
-
-/** The release and commit fields of a file's first managed-by line, or 'none' (install.sh's stamp_of). @param {string} file */
-export function stampOf(file) {
-  const t = readOrNull(file, 'latin1');
-  const line = t === null ? null : (t.split('\n').find((l) => l.includes(MARKER_ID)) ?? null);
-  return line === null ? 'none' : stampOfLine(line);
-}
-
-/** install.sh's same(): byte-equal, or equal once the stamp fields are removed. @param {string} text @param {string} file */
-function same(text, file) {
-  const t = readOrNull(file, 'latin1');
-  if (t === null) return false;
-  const a = Buffer.from(text, 'utf8').toString('latin1');
-  return a === t || unstamp(a) === unstamp(t);
-}
-
-/** @param {Ctx} ctx @param {string} rendered @param {string} dest @param {string | null} narrow */
-function place(ctx, rendered, dest, narrow) {
-  const stamp = ctx.opts['--stamp'];
-  const cmd = ctx.opts['--cmd'] || './mhw';
-  const there = exists(dest);
-  if (there && !managed(dest)) {
-    ctx.err('REFUSE  ' + dest + ': exists and is NOT managed by this project; move it aside or merge it by hand\n');
-    raise(ctx, 3);
-    return;
-  }
-  if (there && same(rendered, dest) && stampOf(dest) === stamp) {
-    ctx.out('OK      ' + dest + ' (' + stamp + ')\n');
-    return;
-  }
-  const mode = ctx.opts['--mode'];
-  if (mode === 'check') {
-    if (there && same(rendered, dest)) {
-      ctx.out('STAMP   ' + dest + ': content matches, but it carries (' + stampOf(dest) + ') and the source is (' + stamp + ')\n');
-      raise(ctx, 1);
-    } else if (there && narrow !== null && same(narrow, dest)) {
-      ctx.out('NOTE    ' + dest + ': the narrow allow list is installed; the admin floor is complete, so ' + cmd + ' install widens it\n');
-    } else if (there) {
-      ctx.out('DRIFT   ' + dest + ' (' + stampOf(dest) + ')\n');
-      raise(ctx, 1);
-    } else {
-      ctx.out('MISSING ' + dest + '\n');
-      raise(ctx, 1);
-    }
-  } else if (mode === 'dry-run') {
-    ctx.out('WOULD WRITE ' + dest + ':\n----- begin ' + dest + '\n' + rendered + '----- end ' + dest + '\n');
-  } else {
-    fs.mkdirSync(path.dirname(dest), { recursive: true });
-    replaceFile(dest, rendered, false);
-    ctx.out('WROTE   ' + dest + ' (' + stamp + ')\n');
-  }
-}
-
-/** @param {string} stamp */
-const header = (stamp) => '# ' + MARKER_ID + '; source: global/allow-list.conf; ' + stamp + '; do not edit, re-run the installer\n';
-
-/** @param {string} w a word list @param {string} decision */
-const prefixRule = (w, decision) => 'prefix_rule(pattern=[' + fields(w).map((x) => '"' + x + '"').join(', ') + '], decision="' + decision + '")\n';
-
-/** The Codex rules file. @param {Parsed} p @param {Tier} tier @param {string} stamp @param {GhRules} [gh] the gh api rule set */
-export function codexRules(p, tier, stamp, gh = ghApi.NONE) {
-  return header(stamp)
-    + '# The workstation allow list, ' + tier + ' tier (ADR-0031). A forbidden rule (the deny floor) beats an allow\n'
-    + '# rule whatever file holds it (measured, codex execpolicy check). Test runners have no rule here:\n'
-    + '# they run inside the workspace-write sandbox of the "' + ALLOW_PROFILE + '" profile without one.\n'
-    + words(p, tier, ['cmd']).map((w) => prefixRule(w, 'allow')).join('')
-    + words(p, tier, ['deny']).map((w) => prefixRule(w, 'forbidden')).join('')
-    + (gh.codexForbidden.length ? '# The gh api rule set (ADR-0048, ADR-0070): the method-first write spellings. No endpoint allow and no\n'
-      + '# merge, review or DELETE sub-path rule: a token is exact, so those calls spelled endpoint first are asked.\n'
-      + gh.codexForbidden.map((w) => prefixRule(w, 'forbidden')).join('') : '');
-}
-
-/** The Codex profile file. @param {Tier} tier @param {string} stamp */
-export function codexProfile(tier, stamp) {
-  return header(stamp)
-    + '# The workstation permission profile, ' + tier + ' tier (ADR-0031). Use it with: codex --profile ' + ALLOW_PROFILE + '\n'
-    + 'approval_policy = "on-request"\n'
-    + 'sandbox_mode = "' + (tier === 'wide' ? 'workspace-write' : 'read-only') + '"\n';
-}
-
-/**
- * The Kiro agent, always narrow: this CLI 2.x agent reads no deny floor (the Kiro floor in permissions.yaml
- * reaches only the IDE and CLI V3, ADR-0036). One file, both engines: the 2.0 fields (allowedTools,
- * toolsSettings) are what CLI 2.x reads; "permissions" is the V3 form, with an exclude list carrying the
- * 2.x pattern's refused characters, newline and CR included (PR #153 QA advisory A1).
- * With gh, the gh api rule set's endpoint families are allowed too (ADR-0048; issues and pulls in the narrower
- * form of ADR-0070, which keeps a review and a DELETE out of every allow, since this agent has no deny, and, as
- * rendered, a merge too: on Kiro a merge stays asked after ADR-0070's 2026-12-19 amendment).
- * @param {Parsed} p @param {string} stamp @param {GhRules} [gh]
- */
-export function kiroAgent(p, stamp, gh = ghApi.NONE) {
-  const w = words(p, 'narrow', ['cmd']);
-  const esc = (/** @type {string} */ s) => [...s].map((c) => (c === '.' || c === '+' ? '\\' + c : c)).join('');
-  /** @type {Array<[string, JqValue]>} */
-  const shell = [
-    ['capability', 'shell'],
-    ['match', [...w.flatMap((x) => [x + ' *', x]), ...gh.kiroMatch]],
-    ['exclude', [...[';', '&', '|', '<', '>', '$', '`', '(', ')', '{', '}', '\n', '\r'].map((c) => '*' + c + '*'), ...gh.kiroExclude]],
-    ['effect', 'allow'],
-  ];
-  const doc = new Map(/** @type {Array<[string, JqValue]>} */ ([
-    ['name', 'workstation'],
-    ['description', MARKER_ID + '; source: global/allow-list.conf; ' + stamp + '; do not edit, re-run the installer'],
-    ['tools', ['*']],
-    ['allowedTools', ['fs_read']],
-    ['toolsSettings', new Map([['execute_bash', new Map(/** @type {Array<[string, JqValue]>} */ ([
-      ['allowedCommands', [...w.map((x) => '^' + esc(x) + '( [^;&|<>$`(){}\\n\\r]*)?$'), ...gh.kiroAllowed]],
-      ['autoAllowReadonly', false]]))]])],
-    ['permissions', new Map([['rules', [new Map(shell), new Map([['capability', 'fs_read'], ['effect', 'allow']])]]])],
-  ]));
-  return stringify(doc, { indent: 2 }) + '\n';
-}
-
-/** @param {Ctx} ctx */
-function targets(ctx) {
-  const home = ctx.opts['--home'];
-  const codex = ctx.opts['--codex-home'] || home + '/.codex';
-  return { rules: codex + '/rules/workstation-allow-list.rules', profile: codex + '/workstation.config.toml', kiro: home + '/.kiro/agents/workstation.json' };
-}
-
 /** The whole step (allow_step). @param {Ctx} ctx @param {Parsed} parsed */
 export function step(ctx, parsed) {
   const tier = adminState(ctx);
   const cmd = ctx.opts['--cmd'] || './mhw';
-  const stamp = ctx.opts['--stamp'];
-  // A harness mhw no longer supports (--absent): nothing is written for it, and its tier decides nothing.
-  const absent = (ctx.opts['--absent'] || '').split(',').filter(Boolean);
-  const noCodex = absent.includes('codex');
-  if (tier.claude === 'narrow' || (!noCodex && tier.codex === 'narrow')) {
+  if (tier === 'narrow') {
     // #606 (lens B6 on PR #650): on a Windows node there is no admin layer to install, so no password to ask for.
-    ctx.out('RISK    admin deny floor incomplete (Claude Code: ' + tier.claude + (noCodex ? '' : ', Codex: ' + tier.codex) + ' tier): an allow list without the admin barrier is limited to reading; '
+    ctx.out('RISK    admin deny floor incomplete (Claude Code: ' + tier + ' tier): an allow list without the admin barrier is limited to reading; '
       + (adminSupported() ? cmd + ' install (it asks for your administrator password once) widens it' : NO_ADMIN_HERE) + '\n');
   }
   if (!jqOnlySettings(ctx)) {
     if (!retireStep(ctx)) return;
     if (!retireGhApiStep(ctx)) return;
-    claudeStep(ctx, parsed, tier.claude);
+    claudeStep(ctx, parsed, tier);
   }
-  const t = targets(ctx);
-  const wide = tier.codex === 'wide';
-  // A harness whose deny floor install.sh could not write gets no allow list either (#491, PR #539 lens F3).
-  const refused = (ctx.opts['--refused-floor'] || '').split(',').filter(Boolean);
-  const without = (/** @type {string} */ name) => {
-    ctx.err('REFUSE  the ' + name + ' allow list: its deny floor was not written (see above), and an allow list never lands without it; nothing written for ' + name + '\n');
-    raise(ctx, 2);
-  };
-  if (!noCodex && refused.includes('codex')) without('Codex');
-  else if (!noCodex) {
-    const gh = ghRules(ctx);
-    place(ctx, codexRules(parsed, tier.codex, stamp, gh), t.rules, wide ? codexRules(parsed, 'narrow', stamp, gh) : null);
-    place(ctx, codexProfile(tier.codex, stamp), t.profile, wide ? codexProfile('narrow', stamp) : null);
-  }
-  const noKiro = absent.includes('kiro');
-  if (!noKiro && refused.includes('kiro')) without('Kiro');
-  else if (!noKiro) place(ctx, kiroAgent(parsed, stamp, ghRules(ctx)), t.kiro, null);
-  ctx.out('ALLOW   Claude Code: ' + tier.claude + ' tier' + (noCodex ? '' : ' · Codex: ' + tier.codex + ' tier, profile ' + ALLOW_PROFILE)
-    + (noKiro ? '' : ' · Kiro: narrow tier, agent workstation (Kiro CLI 2.x reads no deny floor; the floor is in permissions.yaml, IDE and CLI V3, ADR-0036)') + '\n');
+  ctx.out('ALLOW   Claude Code: ' + tier + ' tier\n');
 }
 
-/** Uninstall: our files go, and only the allow rules and permission mode this installer added leave settings.json. @param {Ctx} ctx */
+/** Uninstall: only the allow rules and permission mode this installer added leave settings.json. @param {Ctx} ctx */
 export function uninstall(ctx) {
   // Nothing is removed while settings.json cannot be read: install.sh then stops the uninstall, so the
   // deny floor stays beside whatever allow rules the file holds (PR #519 QA B1, lens A3).
   if (jqOnlySettings(ctx)) return;
-  const t = targets(ctx);
-  // --absent: a harness's files are the retirement's to judge (src/render/retired-harnesses.js).
-  const absent = new Set((ctx.opts['--absent'] || '').split(','));
-  for (const u of [...(absent.has('codex') ? [] : [t.rules, t.profile]), ...(absent.has('kiro') ? [] : [t.kiro])]) {
-    if (isFile(u) && managed(u)) {
-      journaled('remove', u, () => fs.rmSync(u, { force: true }));
-      ctx.out('REMOVED ' + u + '\n');
-    } else if (exists(u)) ctx.out('NOTE    ' + u + ' exists and is NOT managed by this project; left alone\n');
-  }
   const settings = ctx.opts['--settings'];
   if (isFile(settings + '.pmhwc-allow-backup')) {
     ctx.out('NOTE    ' + settings + ': the allow entries the policy retired are in ' + settings + '.pmhwc-allow-backup; uninstall does not re-add them (ADR-0035 decision 4)\n');
@@ -1127,19 +925,18 @@ function withoutOurs(p, key, ours) {
 
 // ---- The command line --------------------------------------------------------------------------------
 
-const OPTIONS = new Set(['--phase', '--mode', '--stamp', '--source', '--overlay', '--retired', '--floor-codex',
-  '--floor-claude', '--managed-root', '--settings', '--home', '--codex-home', '--repo-root', '--cmd', '--refused-floor', '--gh-api', '--absent']);
+const OPTIONS = new Set(['--phase', '--mode', '--stamp', '--source', '--overlay', '--retired', '--floor-words',
+  '--floor-claude', '--managed-root', '--settings', '--home', '--codex-home', '--repo-root', '--cmd', '--gh-api']);
 const REQUIRED = {
-  parse: ['--source', '--floor-codex'],
-  step: ['--mode', '--stamp', '--source', '--retired', '--floor-codex', '--settings', '--home', '--repo-root'],
+  parse: ['--source', '--floor-words'],
+  step: ['--mode', '--stamp', '--source', '--retired', '--floor-words', '--settings', '--home', '--repo-root'],
   uninstall: ['--settings', '--home'],
 };
-const USAGE = 'usage: ' + PROG + ' --phase=parse --source=FILE [--overlay=DIR] --floor-codex=FILE\n'
+const USAGE = 'usage: ' + PROG + ' --phase=parse --source=FILE [--overlay=DIR] --floor-words=FILE\n'
   + '       ' + PROG + ' --phase=step --mode=install|check|dry-run --stamp=STAMP --source=FILE [--overlay=DIR]\n'
-  + '           --retired=FILE --floor-codex=FILE [--floor-claude=FILE] [--managed-root=DIR] --settings=FILE\n'
-  + '           --home=DIR [--codex-home=DIR] --repo-root=DIR [--cmd=TEXT] [--refused-floor=codex,kiro] [--gh-api=FILE]\n'
-  + '           [--absent=codex,kiro]\n'
-  + '       ' + PROG + ' --phase=uninstall --settings=FILE --home=DIR [--codex-home=DIR]\n';
+  + '           --retired=FILE --floor-words=FILE [--floor-claude=FILE] [--managed-root=DIR] --settings=FILE\n'
+  + '           --home=DIR [--codex-home=DIR] --repo-root=DIR [--cmd=TEXT] [--gh-api=FILE]\n'
+  + '       ' + PROG + ' --phase=uninstall --settings=FILE --home=DIR\n';
 
 /** @param {string[]} argv */
 const options = (argv) => keyOptions(argv, OPTIONS);
@@ -1154,9 +951,6 @@ function usable(argv, opts) {
   const phase = opts['--phase'] ?? '';
   if (phase !== 'parse' && phase !== 'step' && phase !== 'uninstall') return '';
   if (REQUIRED[phase].some((k) => !opts[k])) return '';
-  for (const k of ['--refused-floor', '--absent']) {
-    if (!(opts[k] || '').split(',').filter(Boolean).every((h) => h === 'codex' || h === 'kiro')) return '';
-  }
   if (opts['--gh-api'] === '') return '';
   return phase === 'step' && !['install', 'check', 'dry-run'].includes(opts['--mode']) ? '' : phase;
 }

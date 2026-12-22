@@ -1,22 +1,20 @@
 // The MCP active set (Issue #219, ADR-0041): the Node form of the deleted global/mcp/mcp_active.py (#485,
-// S14 of #470). The servers of the local MCP definition are the set, and every other MCP server an agent
-// harness would start is turned off through that harness's own switch.
+// S14 of #470). The servers of the local MCP definition are the set, and every other MCP server Claude Code
+// would start is turned off through its own switch.
 //
 //   mhw mcp render --active --mode=install|check|dry-run|uninstall [--stamp=S] [--source=FILE]
 //
-// src/render/mcp.js checks the arguments and calls run() here; mhw install-user (global/install.sh until #503) runs it on every mhw
-// install, check and uninstall. Per agent harness:
+// src/render/mcp.js checks the arguments and calls run() here; mhw install-user runs it on every mhw
+// install, check and uninstall:
 //
-//   Codex        enabled = false on the server's [mcp_servers.<name>] table in config.toml
 //   Claude Code  a deniedMcpServers entry in ~/.claude/settings.json: serverName for a server in
 //                ~/.claude.json and for a claude.ai connector declared "off"; serverUrl (or serverCommand)
 //                for a server a plugin provides, read from the plugins' own files
-//   Kiro         "disabled": true on the server in ~/.kiro/settings/mcp.json
 //   Claude app   report only: its configuration has no switch for one server
 //
 // Nothing happens until the definition declares "active_set": with no definition, or one without that key,
 // nothing is turned off, and what an earlier install turned off is turned back on. Exempt, never touched and
-// never reported (decision 2): the server an agent harness app writes for its own REPL (EXEMPT). The app
+// never reported (decision 2): the server an agent app writes for its own REPL (EXEMPT). The app
 // browser and computer-use servers were exempt too, until ADR-0058 (Issue #626) withdrew that exemption:
 // chrome-devtools is the one browser tool, so under a declared set claude-in-chrome is denied in Claude
 // Code whether or not a file names it, and computer-use is turned off wherever it is configured
@@ -32,21 +30,20 @@
 import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
-import { MARKER_ID } from '../lib/marker.js';
 import { dumps, cmpStr } from '../lib/py.js';
-import { PyOSError } from '../render/kiro-permissions.js';
+import { PyOSError } from '../lib/py-os.js';
+import { RETIRED_NAMES } from '../lib/retired.js';
 import {
-  Refuse, SURFACES, MANIFEST_KEYS, BLOCK_BEGIN_PREFIX, BLOCK_END, ACTIVE_BACKUP, BROWSER_TOOL, BROWSER_WITHDRAWN, isD, get, pyEq, home, surfaceTarget,
+  Refuse, SURFACES, MANIFEST_KEYS, ACTIVE_BACKUP, BROWSER_TOOL, isD, get, pyEq, home, surfaceTarget,
   defaultSource, manifestPath, loadManifestDoc, writeManifest, provenance, atomicWrite, looksLikeCredentialValue,
-  committable, loadSource, activeFacts, withdrawnLine, tomlLoads, splitKeep, readText, readJson, entries, keysOf, has, dict,
-  deepCopyTree, exists, isDir, clsOf, msgOf, truthy,
+  committable, loadSource, activeFacts, withdrawnLine, readJson, entries, keysOf, has, dict,
+  exists, isDir, clsOf, msgOf, truthy,
 } from '../render/mcp.js';
 
 /** @typedef {import('../render/mcp.js').Ctx} Ctx @typedef {import('../render/mcp.js').Dict} Dict */
 
 export const TAG = '(MCP active set)';
-// Decision 2 of Issue #219: an agent harness app's own browser or computer-use server. node_repl is the
-// one the Codex app writes into config.toml (named in the Issue). Matched by name, so a server of the
+// Decision 2 of Issue #219: an agent app's own server, node_repl (named in the Issue). Matched by name, so a server of the
 // owner's under that name is exempt too. claude-in-chrome left this list with ADR-0058 (Issue #626),
 // which withdrew the exemption of the app browser servers: see BROWSER_WITHDRAWN in src/render/mcp.js.
 export const EXEMPT = ['node_repl'];
@@ -55,79 +52,9 @@ export const EXEMPT = ['node_repl'];
 // the server). Not probed in a signed-in session.
 export const CLAUDE_BUILTIN_BROWSER = 'claude-in-chrome';
 const CONNECTOR = 'claude.ai '; // the documented serverName of a claude.ai connector is "claude.ai <Name>"
-export const MARK = '# ' + MARKER_ID + ' (mcp active set)';
-export const DISABLE_LINE = 'enabled = false  ' + MARK + '\n';
 export const BACKUP = ACTIVE_BACKUP;
-const BARE_KEY = /^[A-Za-z0-9_-]$/;
-const TABLE_RE = /^[ \t]*\[/;
-const ENABLED_RE = /^[ \t]*enabled[ \t]*=/;
-
-/** tomllib.TOMLDecodeError of the file as read: the caller refuses it as not valid TOML. */
-export class TomlInvalid extends Error {}
-
-/** str.rstrip("\r\n"). @param {string} s */
-function rstripNewlines(s) {
-  let e = s.length;
-  while (e > 0 && (s[e - 1] === '\n' || s[e - 1] === '\r')) e--;
-  return s.slice(0, e);
-}
-
-/**
- * The server name of an [mcp_servers.<name>] header line, or null: what the original's pattern
- * ^[ \t]*\[[ \t]*mcp_servers[ \t]*\.[ \t]*("[^"\\]*"|'[^']*'|[A-Za-z0-9_-]+)[ \t]*\][ \t]*(#.*)?$ matched,
- * read in one pass (a basic-string name with an escape is not matched, as there).
- * @param {string} text one line, its newline removed
- */
-export function headerName(text) {
-  let i = 0;
-  const blanks = () => {
-    while (text[i] === ' ' || text[i] === '\t') i++;
-  };
-  /** @param {string} word */
-  const expect = (word) => {
-    if (!text.startsWith(word, i)) return false;
-    i += word.length;
-    return true;
-  };
-  blanks();
-  if (!expect('[')) return null;
-  blanks();
-  if (!expect('mcp_servers')) return null;
-  blanks();
-  if (!expect('.')) return null;
-  blanks();
-  let name;
-  const quote = text[i];
-  if (quote === '"' || quote === "'") {
-    const close = text.indexOf(quote, i + 1);
-    if (close < 0) return null;
-    name = text.slice(i + 1, close);
-    if (quote === '"' && name.includes('\\')) return null;
-    i = close + 1;
-  } else {
-    const start = i;
-    while (i < text.length && BARE_KEY.test(text[i])) i++;
-    if (i === start) return null;
-    name = text.slice(start, i);
-  }
-  blanks();
-  if (!expect(']')) return null;
-  blanks();
-  return i === text.length || text[i] === '#' ? name : null;
-}
-
 /** sorted() of strings, by code point. @param {Iterable<string>} xs */
 const sorted = (xs) => [...xs].sort(cmpStr);
-/** d[k] = v on a dict tree (a Map, or a plain object holding any key, __proto__ included). @param {Dict} d @param {string} k @param {unknown} v */
-function setKey(d, k, v) {
-  if (d instanceof Map) d.set(k, v);
-  else Object.defineProperty(d, k, { value: v, writable: true, enumerable: true, configurable: true });
-}
-/** d.pop(k, None). @param {Dict} d @param {string} k */
-function popKey(d, k) {
-  if (d instanceof Map) d.delete(k);
-  else delete d[k];
-}
 /** x in list, by Python ==. @param {unknown} x @param {unknown[]} list */
 const pyIn = (x, list) => list.some((v) => pyEq(v, x));
 
@@ -202,156 +129,6 @@ function quietJson(file) {
     if (e instanceof Refuse) return null;
     throw e;
   }
-}
-
-// ------------------------------------------------------------------------------------------- Codex
-
-/**
- * name -> the line numbers of its [mcp_servers.<name>] header, its enabled key and our mark, and whether
- * the table sits inside the renderer's managed block (ADR-0017).
- * @param {string[]} lines
- * @returns {Map<string, { header: number, block: boolean, enabled: number | null, mark: number | null }>}
- */
-export function codexLayout(lines) {
-  const tables = new Map();
-  /** @type {string | null} */
-  let current = null;
-  let inBlock = false;
-  lines.forEach((line, i) => {
-    const text = rstripNewlines(line);
-    if (text.startsWith(BLOCK_BEGIN_PREFIX) || text === BLOCK_END) {
-      inBlock = text !== BLOCK_END;
-      current = null;
-      return;
-    }
-    const name = headerName(text);
-    if (name !== null) {
-      current = name;
-      if (!tables.has(current)) tables.set(current, { header: i, block: inBlock, enabled: null, mark: null });
-    } else if (TABLE_RE.test(text)) current = null;
-    else if (current !== null && text.includes(MARK)) tables.get(current).mark = i;
-    else if (current !== null && ENABLED_RE.test(text)) tables.get(current).enabled = i;
-  });
-  return tables;
-}
-
-/** The enabled value a recorded original line carried, or null to drop the key. @param {string | null | undefined} original */
-function restoredEnabled(original) {
-  if (!original) return null;
-  try {
-    return get(tomlLoads(original), 'enabled', null);
-  } catch {
-    return null;
-  }
-}
-
-/**
- * -> the new text, turned off, turned back on, not editable, the new record, the servers and the layout.
- * Throws TomlInvalid on a file that does not parse (the caller refuses it), and Refuse(3) when the edited text
- * does not parse back to the intended content.
- * @param {string} text @param {ActiveSet} aset @param {Dict} prior
- */
-export function planCodex(text, aset, prior) {
-  let parsed;
-  try {
-    parsed = tomlLoads(text);
-  } catch (e) {
-    throw new TomlInvalid(msgOf(e));
-  }
-  let servers = get(parsed, 'mcp_servers', {});
-  servers = isD(servers) ? servers : {};
-  const lines = splitKeep(text);
-  const lay = codexLayout(lines);
-  // A table inside the local definition's block is the renderer's, never switched here; except, under a
-  // declared set, a browser tool ADR-0058 withdrew: an earlier render may have left it in the block, and it is
-  // turned off there until the next `mhw mcp render` drops the table (and this record with it).
-  const off = new Set(keysOf(servers).filter((n) => isD(get(servers, n)) && aset.outside('codex', n)
-    && (!lay.get(n)?.block || (aset.declared && BROWSER_WITHDRAWN.includes(n)))));
-  const marked = new Set([...lay].filter(([, t]) => t.mark !== null).map(([n]) => n));
-  const pending = sorted([...off].filter((n) => !marked.has(n) && get(get(servers, n), 'enabled', true) !== false));
-  const stuck = pending.filter((n) => !lay.has(n));
-  const add = pending.filter((n) => lay.has(n));
-  const restore = sorted([...marked].filter((n) => !off.has(n)));
-  // The original iterated a set here (hash order); sorted, so the manifest's order is stable.
-  /** @type {Map<string, string | null>} */
-  const record = new Map(sorted([...marked].filter((n) => off.has(n))).map((n) => [n, get(prior, n, null)]));
-  /** @type {Map<number, string>} */
-  const replace = new Map();
-  /** @type {Map<number, string>} */
-  const after = new Map();
-  for (const n of add) {
-    const t = /** @type {{ header: number, enabled: number | null }} */ (lay.get(n));
-    if (t.enabled === null) {
-      record.set(n, null);
-      after.set(t.header, DISABLE_LINE);
-    } else {
-      record.set(n, rstripNewlines(lines[t.enabled]));
-      replace.set(t.enabled, DISABLE_LINE);
-    }
-  }
-  for (const n of restore) {
-    const original = get(prior, n, null);
-    replace.set(/** @type {number} */ (lay.get(n)?.mark), original ? original + '\n' : '');
-  }
-  const out = lines.map((ln, i) => {
-    let l = replace.has(i) ? /** @type {string} */ (replace.get(i)) : ln;
-    if (after.has(i) && !l.endsWith('\n')) l += '\n';
-    return l + (after.get(i) ?? '');
-  });
-  const newText = out.join('');
-  const expected = deepCopyTree(parsed);
-  for (const n of add) setKey(get(get(expected, 'mcp_servers'), n), 'enabled', false);
-  for (const n of restore) {
-    const value = restoredEnabled(get(prior, n, null));
-    const s = get(get(expected, 'mcp_servers'), n);
-    if (value === null) popKey(s, 'enabled');
-    else setKey(s, 'enabled', value);
-  }
-  let same;
-  try {
-    same = pyEq(tomlLoads(newText), expected);
-  } catch {
-    same = false;
-  }
-  if (!same) throw new Refuse(3, 'the edited TOML does not parse back to the intended content; nothing written');
-  return { newText, add, restore, stuck, record, servers, lay };
-}
-
-// -------------------------------------------------------------------------------------------- Kiro
-
-/**
- * -> the new mcp.json data, turned off, turned back on, the new record. The record keeps, per server mhw
- * turned off, the "disabled" value it replaced: [] when there was none.
- * @param {Map<string, any>} data @param {ActiveSet} aset @param {Dict} prior
- */
-export function planKiro(data, aset, prior) {
-  const next = deepCopyTree(data);
-  const servers = get(next, 'mcpServers', dict());
-  /** @type {Map<string, unknown[]>} */
-  const record = new Map();
-  /** @type {string[]} */
-  const add = [];
-  /** @type {string[]} */
-  const back = [];
-  for (const n of sorted(keysOf(servers).filter((x) => isD(get(servers, x)) && aset.outside('kiro', x)))) {
-    const s = get(servers, n);
-    if (get(s, 'disabled') === true) {
-      if (has(prior, n)) record.set(n, get(prior, n));
-      continue; // off already: by mhw (kept on record) or by the owner (his own, never recorded)
-    }
-    record.set(n, has(s, 'disabled') ? [get(s, 'disabled')] : []);
-    setKey(s, 'disabled', true);
-    add.push(n);
-  }
-  for (const n of sorted(keysOf(prior))) {
-    const was = get(prior, n);
-    const s = get(servers, n);
-    if (record.has(n) || !isD(s) || get(s, 'disabled') !== true) continue;
-    if (truthy(was)) setKey(s, 'disabled', was[0]);
-    else popKey(s, 'disabled');
-    back.push(n);
-  }
-  return { next, add, back, record };
 }
 
 // ------------------------------------------------------------------------------------- Claude Code
@@ -748,11 +525,10 @@ class Run {
     }
   }
 
-  /** @param {string} surface @param {string} cfg @param {string[]} missing @param {string[]} offByHand @param {string[]} [blocked] */
-  absent(surface, cfg, missing, offByHand, blocked = []) {
+  /** @param {string} surface @param {string} cfg @param {string[]} missing @param {string[]} [blocked] */
+  absent(surface, cfg, missing, blocked = []) {
     if (this.mode === 'uninstall' || !this.aset.declared) return;
     const parts = [...(missing.length ? ['set member(s) not configured: ' + names(missing) + '; render them with mhw mcp render'] : []),
-      ...(offByHand.length ? ['set member(s) turned off outside mhw: ' + names(offByHand)] : []),
       ...(blocked.length ? ['set member(s) blocked by a deniedMcpServers entry mhw did not write: ' + names(blocked)] : [])];
     if (parts.length) this.say('ABSENT', surface, parts.join('; '), cfg);
   }
@@ -798,86 +574,6 @@ class Run {
   /** @param {string} surface @param {string} cfg @param {number} count */
   ok(surface, cfg, count) {
     if (this.aset.declared || count) this.say('OK', surface, 'nothing on outside the set (' + count + ' turned off by mhw)', cfg);
-  }
-
-  /** @param {Dict} prior */
-  codex(prior) {
-    const cfg = this.installed('codex');
-    if (cfg === null) return prior;
-    let text;
-    try {
-      text = readText(path.resolve(this.ctx.cwd, cfg));
-    } catch (e) {
-      if (e instanceof PyOSError && e.cls === 'FileNotFoundError') {
-        this.absent('codex', cfg, this.aset.members('codex'), []);
-        return dict();
-      }
-      this.refuse('codex', cfg, 'unreadable (' + clsOf(e) + '); left untouched');
-      return prior;
-    }
-    let plan;
-    try {
-      plan = planCodex(text, this.aset, prior);
-    } catch (e) {
-      if (e instanceof TomlInvalid) this.refuse('codex', cfg, 'not valid TOML; left untouched');
-      else if (e instanceof Refuse) this.refuse('codex', cfg, e.message, e.code);
-      else throw e;
-      return prior;
-    }
-    const { newText, add, restore, stuck, record, servers, lay } = plan;
-    if (stuck.length) {
-      this.refuse('codex', cfg, 'server(s) ' + names(stuck) + ' are not written as an [mcp_servers.<name>] table, so the switch '
-        + 'cannot be added; turn them off by hand');
-    }
-    const missing = this.aset.members('codex').filter((n) => !has(servers, n));
-    const byHand = sorted([...this.aset.servers].filter((n) => has(servers, n) && isD(get(servers, n))
-      && get(get(servers, n), 'enabled', true) === false && (lay.get(n)?.mark ?? null) === null));
-    this.absent('codex', cfg, missing, byHand);
-    this.conflict('codex', cfg);
-    this.browser('codex', cfg, BROWSER_WITHDRAWN.filter((n) => isD(get(servers, n))).map((n) => [n,
-      get(get(servers, n), 'enabled', true) === false || (this.writing && add.includes(n)) ? 'off'
-        : add.includes(n) ? 'on, install turns it off' : 'on, and the switch cannot be added']),
-    'the enabled = false switch: documented; probed on codex-cli 0.163.0');
-    if (newText === text) {
-      this.ok('codex', cfg, record.size);
-      return record;
-    }
-    this.change('codex', cfg, newText, add, restore);
-    return this.writing ? record : prior;
-  }
-
-  /** @param {Dict} prior */
-  kiro(prior) {
-    const cfg = this.installed('kiro');
-    if (cfg === null) return prior;
-    let existed;
-    let data;
-    try {
-      [existed, data] = readJsonObject(path.resolve(this.ctx.cwd, cfg));
-    } catch (e) {
-      if (!(e instanceof Refuse)) throw e;
-      this.refuse('kiro', cfg, e.message, e.code);
-      return prior;
-    }
-    const servers = get(data, 'mcpServers', dict());
-    if (!isD(servers)) {
-      this.refuse('kiro', cfg, 'its mcpServers is not an object; left untouched');
-      return prior;
-    }
-    const { next, add, back, record } = planKiro(data, this.aset, prior);
-    const missing = this.aset.members('kiro').filter((n) => !has(servers, n));
-    const byHand = sorted([...this.aset.servers].filter((n) => isD(get(servers, n)) && get(get(servers, n), 'disabled') === true && !has(prior, n)));
-    this.absent('kiro', cfg, missing, byHand);
-    this.conflict('kiro', cfg);
-    this.browser('kiro', cfg, BROWSER_WITHDRAWN.filter((n) => isD(get(servers, n))).map((n) => [n,
-      get(get(servers, n), 'disabled') === true || (this.writing && existed && add.includes(n)) ? 'off' : 'on, install turns it off']),
-    'the "disabled": true switch: documented, not probed');
-    if (!(add.length || back.length) || !existed) {
-      this.ok('kiro', cfg, record.size);
-      return record;
-    }
-    this.change('kiro', cfg, dumps(next, { indent: 2, sortKeys: false }) + '\n', add, back);
-    return this.writing ? record : prior;
   }
 
   /** @param {Dict[]} prior */
@@ -934,7 +630,7 @@ class Run {
         + ' (documented in the settings reference and the managed MCP page, not probed in a signed-in session)', cfg);
     }
     const blocked = blockedMembers(this.aset, userServers, next.get('deniedMcpServers') ?? [], this.ctx);
-    this.absent('claude-code', userCfg, this.aset.members('claude-code').filter((n) => !has(userServers, n)), [], blocked);
+    this.absent('claude-code', userCfg, this.aset.members('claude-code').filter((n) => !has(userServers, n)), blocked);
     this.conflict('claude-code', userCfg);
     if (this.aset.on.length && this.mode !== 'uninstall') {
       this.ctx.out('NOTE    claude-code: ' + this.aset.on.length + ' claude.ai connector(s) declared on; connectors are account-level, so '
@@ -964,7 +660,7 @@ class Run {
     const servers = isD(raw) ? raw : dict();
     const outside = sorted(keysOf(servers).filter((n) => this.aset.outside('claude-desktop', n)));
     if (outside.length) this.say('REPORT', 'claude-desktop', 'on outside the set, no native switch for one server (remove it by hand): ' + names(outside), cfg);
-    this.absent('claude-desktop', cfg, this.aset.members('claude-desktop').filter((n) => !has(servers, n)), []);
+    this.absent('claude-desktop', cfg, this.aset.members('claude-desktop').filter((n) => !has(servers, n)));
     this.conflict('claude-desktop', cfg);
   }
 }
@@ -1014,21 +710,16 @@ export function loadSet(mode, source, ctx) {
 /** The manifest's "active" record has the shape this file writes. @param {unknown} prior */
 export function validRecord(prior) {
   if (!isD(prior)) return false;
-  const codex = get(prior, 'codex', dict());
-  const kiro = get(prior, 'kiro', dict());
   const claude = get(prior, 'claude-code', []);
-  return isD(codex) && entries(codex).every(([, v]) => v === null || typeof v === 'string')
-    && isD(kiro) && entries(kiro).every(([, v]) => Array.isArray(v) && v.length <= 1)
-    && Array.isArray(claude) && claude.every((p) => isD(p) && isD(get(p, 'entry')) && typeof get(p, 'label') === 'string');
+  return Array.isArray(claude) && claude.every((p) => isD(p) && isD(get(p, 'entry')) && typeof get(p, 'label') === 'string');
 }
 
 /**
  * One run of the active set, as global/install.sh reads its exit code.
  * @param {string} mode @param {string | null} stamp @param {string | null} source @param {Ctx} ctx
- * @param {string[]} [skip] surfaces neither written nor checked; what the record holds of them stays
  * @returns {number}
  */
-export function activeRun(mode, stamp, source, ctx, skip = []) {
+export function activeRun(mode, stamp, source, ctx) {
   if (ctx.platform === 'win32') {
     ctx.out('SKIP    MCP active set: not applied on Windows ' + TAG + '\n');
     return 0;
@@ -1040,8 +731,8 @@ export function activeRun(mode, stamp, source, ctx, skip = []) {
   const run = new Run(mode, aset, stamp || provenance(ctx), ctx);
   /** @type {Map<string, any>} */
   let record = dict([
-    ['codex', skip.includes('codex') ? get(prior, 'codex', dict()) : run.codex(get(prior, 'codex', dict()))],
-    ['kiro', skip.includes('kiro') ? get(prior, 'kiro', dict()) : run.kiro(get(prior, 'kiro', dict()))],
+    // What an earlier release turned off in another harness stays on record until retired-harnesses.js undoes it.
+    ...RETIRED_NAMES.map((s) => /** @type {[string, any]} */ ([s, get(prior, s, dict())])),
     ['claude-code', run.claude(get(prior, 'claude-code', []))],
   ]);
   run.desktop();

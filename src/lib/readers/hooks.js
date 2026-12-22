@@ -78,7 +78,7 @@ export function dataDir(env) {
 }
 
 /**
- * Every hook command string registered for one event in a Claude Code or Codex JSON hooks document.
+ * Every hook command string registered for one event in a Claude Code JSON hooks document.
  * @param {unknown} doc
  * @param {string} event
  */

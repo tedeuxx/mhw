@@ -24,32 +24,31 @@
 //
 // Every file changed or removed is first copied, 0600, into a new directory of its own under
 // <data dir>/retired-harnesses/, so no earlier backup is ever replaced. Backups, writes and removals are recorded in
-// the write journal. mhw's records go last, so an interrupted run is finished by the next one. node: modules and the
-// renderers' own helpers only. The admin files are src/commands/install-admin.js's.
+// the write journal. mhw's records go last, so an interrupted run is finished by the next one. node: modules, the
+// vendored TOML parser and the renderers' own helpers only. The admin files are src/commands/install-admin.js's.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { MARKER_ID, isManaged } from '../lib/marker.js';
+import { NAME, MARKER_ID, isManaged } from '../lib/marker.js';
 import { journaled, digest, writtenDigests } from '../lib/journal.js';
 import { privateCopy } from '../lib/private-copy.js';
 import { editMember, JsonEditError } from '../lib/json-edit.js';
 import { loads, dumps, isDict } from '../lib/py.js';
 import { parse as parseYaml, Refuse as YamlRefuse } from '../lib/yaml-subset.js';
 import { pathsOf } from '../commands/install-user.js';
-import { planKiro, validRecord, MARK as OFF_MARK } from '../commands/mcp-active.js';
 import {
-  Refuse, LOCAL_BLOCK, POLICY_BLOCK, tomlLoads, jsonPlan, loadManifestDoc, manifestPath, manifestText, MANIFEST_KEYS, get, has, dict, isD, keysOf,
+  Refuse, jsonPlan, loadManifestDoc, manifestPath, manifestText, MANIFEST_KEYS, get, has, dict, isD, keysOf,
   pyEq, truthy,
 } from './mcp.js';
-import { NativeFile, isKeyLine, readRecord, recordText, UNREADABLE } from './model-defaults.js';
-import {
-  context as kiroContext, readOwned, ownedPath, matchEntries, emit, same, target as kiroTarget, withKiroLock, Refuse as KiroRefuse,
-} from './kiro-permissions.js';
-import { ours as methodFile, projectRefusal, PROJECT_PREFIX } from './method.js';
+import { readRecord, recordText } from './model-defaults.js';
+import { HEADER as KIRO_HEADER, permissionsPath, ownedPath, readOwned, matchEntries, same, withKiroLock } from './retired-kiro.js';
+import { tomlInvalid } from './toml-guard.js';
+import { parse as parseToml } from '../vendor/smol-toml/dist/index.js';
+import { projectRefusal, retiredRoots, PROJECT_PREFIX } from './method.js';
 import { tomlLines, eolOf, commentOnly } from '../lib/toml-lines.js';
-import { USER_LEFT, PROJECT_LEFT, LINKED } from '../lib/retired.js';
+import { USER_LEFT, PROJECT_LEFT, LINKED, RETIRED_DIRS } from '../lib/retired.js';
 
 /** @typedef {Record<string, string | undefined>} Env */
 /** @typedef {import('../lib/toml-lines.js').Line} Line */
@@ -66,8 +65,20 @@ export const LEFT = 'LEFT    ';
 export const UNPROTECTED = 'Codex and Kiro are no longer supported: do not rely on mhw to protect either one. '
   + 'The deny rules, hooks and brief removed here no longer apply; a file mhw left, or a system-wide file still there, may still apply but is no longer updated';
 const MODES = ['install', 'check', 'dry-run', 'uninstall'];
-/** The MCP active set with nothing declared: what mhw turned off is turned back on. */
-const NOTHING_OFF = /** @type {import('../commands/mcp-active.js').ActiveSet} */ (/** @type {unknown} */ ({ declared: false, outside: () => false }));
+/** The two blocks mhw wrote in a Codex config.toml: the local MCP definition's, and the policy servers'. */
+const LOCAL_BLOCK = { prefix: '# >>> ' + MARKER_ID + ' (mcp servers)', end: '# <<< ' + MARKER_ID + ' (mcp servers)', name: 'the managed block' };
+const POLICY_BLOCK = {
+  prefix: '# >>> ' + MARKER_ID + ' (policy mcp servers)', end: '# <<< ' + MARKER_ID + ' (policy mcp servers)', name: "the policy servers' managed block",
+};
+/** The comment on a line where mhw turned an MCP server off. */
+const OFF_MARK = '# ' + MARKER_ID + ' (mcp active set)';
+
+/** The document a TOML 1.0 text holds; throws when it does not parse. @param {string} text @returns {any} */
+function tomlLoads(text) {
+  const why = tomlInvalid(text);
+  if (why) throw new Error(why);
+  return parseToml(text, { integersAsBigInt: 'asNeeded' });
+}
 
 /** @param {string} p */
 function lstat(p) {
@@ -96,28 +107,25 @@ function names(dir) {
 /** @param {Env} env */
 function where(env) {
   const home = env.HOME || os.homedir();
-  const p = pathsOf(home, env);
-  return { home, p, codex: env.CODEX_HOME || home + '/.codex', agents: home + '/.agents', kiro: home + '/.kiro' };
+  return { home, p: { dataDir: pathsOf(home, env).dataDir }, codex: env.CODEX_HOME || home + '/.codex', agents: home + '/.agents', kiro: home + '/.kiro' };
 }
 
 /**
  * The files mhw rendered whole for either harness: the fixed paths, then the method's, by the names it gave them.
  * The allow rules come before the deny rules, so a stopped run never leaves them alone.
- * @param {ReturnType<typeof where>} w @param {Env} env @param {string[]} codexHomes every Codex directory mhw may have written to
+ * @param {ReturnType<typeof where>} w @param {string[]} codexHomes every Codex directory mhw may have written to
  * @returns {{ fixed: string[], method: string[] }}
  */
-function ownFiles(w, env, codexHomes) {
-  const { p } = w;
+function ownFiles(w, codexHomes) {
   /** @type {string[]} */
-  const fixed = [p.allowKiroAgent];
+  const fixed = [w.kiro + '/agents/workstation.json'];
   /** @type {string[]} */
   const method = [];
   for (const d of codexHomes) {
-    const c = pathsOf(w.home, { ...env, CODEX_HOME: d });
-    fixed.push(c.allowCodexRules, c.allowCodexProfile, c.codexBrief, c.codexRules, c.codexHooks);
+    fixed.push(...['rules/workstation-allow-list.rules', 'workstation.config.toml', 'AGENTS.md', 'rules/workstation-deny-floor.rules', 'hooks.json'].map((f) => d + '/' + f));
     method.push(...names(d + '/agents').filter((n) => n.endsWith('.toml')).map((n) => d + '/agents/' + n));
   }
-  fixed.push(p.kiroBrief, p.kiroHook, p.kiroPattern);
+  fixed.push(...['steering/workstation-global-brief.md', 'hooks/' + NAME + '-paste-filter.json', 'hooks/' + NAME + '-pattern-check.json'].map((f) => w.kiro + '/' + f));
   method.push(
     ...names(w.agents + '/skills').flatMap((n) => [w.agents + '/skills/' + n + '/SKILL.md', w.agents + '/skills/' + n + '/agents/openai.yaml']),
     ...names(w.kiro + '/agents').filter((n) => n.endsWith('.json')).map((n) => w.kiro + '/agents/' + n),
@@ -210,6 +218,17 @@ function broken(file, text) {
   }
 }
 
+/** Whether a Kiro agent's prompt starts with mhw's managed-by line, wherever the file holds it. @param {string} file @param {string} text */
+function kiroMarked(file, text) {
+  if (!file.endsWith('.json')) return false;
+  try {
+    const { prompt } = /** @type {Record<string, unknown>} */ (loads(text));
+    return typeof prompt === 'string' && /source: method\//.test(prompt.split('\n', 1)[0]) && prompt.split('\n', 1)[0].includes(MARKER_ID);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * One of mhw's own files: planned for removal, left, or not there.
  * @param {Pick<Plan, 'own' | 'left' | 'linked' | 'foreign'>} plan @param {string} file @param {boolean} fixed one of mhw's fixed paths, where a file of someone else is worth naming
@@ -220,7 +239,7 @@ function planOwn(plan, file, fixed, written, stops, claude, prefix) {
   const st = lstat(file);
   if (!st || st.isDirectory()) return;
   const read = readStrict(file);
-  const mine = read !== null && (isManaged(read.text) || methodFile(file, null));
+  const mine = read !== null && (isManaged(read.text) || kiroMarked(file, read.text));
   if (read !== null && read.text.includes(MARKER_ID) && broken(file, read.text)) plan.left.push({ file, why: 'mhw cannot parse it' });
   else if (!mine) {
     if (fixed) plan.foreign.push({ file, why: read === null ? 'mhw cannot read it' : 'not written by mhw' });
@@ -232,25 +251,8 @@ function planOwn(plan, file, fixed, written, stops, claude, prefix) {
   else plan.own.push({ file, text: null, base: read.sha, what: '', unsure: !written.has(path.resolve(file)) && !BRIEF.test(read.text) });
 }
 
-/**
- * The recorded model pins of Kiro's cli.json, undone on nf: the replaced value comes back, or the key goes. A key
- * that holds another value now is the owner's.
- * @param {NativeFile} nf @param {unknown} entry @returns {{ undone: Array<[string, string | null]>, his: string[] }}
- */
-function undoPins(nf, entry) {
-  /** @type {Array<[string, string | null]>} */
-  const undone = [];
-  /** @type {string[]} */
-  const his = [];
-  for (const [key, pin, back] of pinsOf(entry)) {
-    const now = nf.get(key);
-    if (now === pin) {
-      nf.put(key, back);
-      undone.push([key, back]);
-    } else if (now === UNREADABLE || (now !== null && now !== back)) his.push(key);
-  }
-  return { undone, his };
-}
+/** Whether a line sets key, spelled bare, "basic" or 'literal'. @param {string} line @param {string} key */
+const isKeyLine = (line, key) => line.includes('=') && [key, '"' + key + '"', "'" + key + "'"].includes(line.slice(0, line.indexOf('=')).trim());
 
 /** A file's recorded pins: the key, the value mhw set, and the one it replaced. @param {unknown} entry @returns {Array<[string, unknown, string | null]>} */
 function pinsOf(entry) {
@@ -397,16 +399,28 @@ export function codexConfig(raw, rec) {
 }
 
 /**
- * Kiro's cli.json: the model pin undone in place.
- * @param {string} file @param {string} raw @param {unknown} pins
+ * Kiro's cli.json: the model pin undone in place. A key that holds another value now is the owner's.
+ * @param {string} raw @param {unknown} pins
  * @returns {{ text: string, what: string[], his: string[] }}
  */
-function kiroCli(file, raw, pins) {
-  const nf = new NativeFile('kiro-cli', file, { text: raw });
-  const { undone, his } = undoPins(nf, pins);
+function kiroCli(raw, pins) {
+  const doc = raw.trim() ? loads(raw, { ordered: true }) : new Map();
+  if (!(doc instanceof Map)) throw new JsonEditError('not a JSON object');
+  /** @type {Array<[string, string | null]>} */
+  const undone = [];
+  /** @type {string[]} */
+  const his = [];
   let text = raw;
-  for (const [key, back] of undone) text = editMember(text, [key], back === null ? undefined : JSON.stringify(back));
-  if (!pyEq(loads(text, { ordered: true }), loads(nf.text(), { ordered: true }))) throw new JsonEditError('the edit would change another value');
+  for (const [key, pin, back] of pinsOf(pins)) {
+    const now = doc.get(key) ?? null;
+    if (now === pin) {
+      if (back === null) doc.delete(key);
+      else doc.set(key, back);
+      text = editMember(text, [key], back === null ? undefined : JSON.stringify(back));
+      undone.push([key, back]);
+    } else if (now !== null && now !== back) his.push(key);
+  }
+  if (undone.length && !pyEq(loads(text, { ordered: true }), doc)) throw new JsonEditError('the edit would change another value');
   return { text, what: pinWords(undone), his };
 }
 
@@ -419,7 +433,14 @@ function kiroMcp(raw, active, managed) {
   const data = /** @type {Map<string, any>} */ (loads(raw, { ordered: true }));
   const servers = isD(data) ? get(data, 'mcpServers', dict()) : null;
   if (!isD(servers)) throw new JsonEditError('no mcpServers object');
-  const { next, back } = planKiro(data, NOTHING_OFF, active);
+  const next = /** @type {Map<string, any>} */ (loads(raw, { ordered: true }));
+  const back = keysOf(active).filter((n) => isD(get(servers, n)) && get(get(servers, n), 'disabled') === true).sort(byCode);
+  for (const n of back) {
+    const [was] = get(active, n);
+    const s = get(get(next, 'mcpServers'), n);
+    if (get(active, n).length) s.set('disabled', was);
+    else s.delete('disabled');
+  }
   const gone = managed.filter((n) => has(servers, n));
   const want = jsonPlan(next, dict(), managed, false);
   let text = raw;
@@ -431,9 +452,6 @@ function kiroMcp(raw, active, managed) {
   if (!pyEq(loads(text, { ordered: true }), want)) throw new JsonEditError('the edit would change another value');
   return { text, what: [...(back.length ? ['MCP server(s) turned back on: ' + back.join(', ')] : []), ...(gone.length ? [removedWords(gone.map((n) => [n, keysOf(get(servers, n))]))] : [])] };
 }
-
-/** The comment lines the Kiro floor renderer writes above the document, without the one that carries the stamp. */
-const KIRO_HEADER = new Set(emit({ rules: [], policies: null }, '', '').split('\n').filter((l) => l.startsWith('# ') && !l.includes(MARKER_ID)));
 
 /**
  * The lines of each rule in a permissions.yaml, as [first, after the last], in order.
@@ -469,15 +487,15 @@ function kiroRules(raw, owned) {
   const rules = doc.rules.filter((_, i) => !drop.has(i));
   const lines = raw.split(/(?<=\n)/);
   const { at, out } = ruleLines(lines);
-  if (drop.size && out.length !== doc.rules.length) throw new KiroRefuse('its rules are not laid out as one item per rule');
+  if (drop.size && out.length !== doc.rules.length) throw new YamlRefuse('its rules are not laid out as one item per rule');
   const cut = new Set();
   for (const i of drop) for (let k = out[i][0]; k < out[i][1]; k++) cut.add(k);
-  if ([...cut].some((k) => lines[k].trimStart().startsWith('#'))) throw new KiroRefuse('a comment sits inside a rule mhw wrote');
+  if ([...cut].some((k) => lines[k].trimStart().startsWith('#'))) throw new YamlRefuse('a comment sits inside a rule mhw wrote');
   const kept = lines.map((l, k) => (k === at && drop.size && !rules.length ? l.replace('rules:', 'rules: []') : l))
     .filter((l, k) => !cut.has(k) && !(l.startsWith('# ') && (l.includes(MARKER_ID) || KIRO_HEADER.has(l.trimEnd()))));
   const text = kept.join('');
   const want = { rules, policies: doc.policies };
-  if (!same(parseYaml(text.replaceAll('\r\n', '\n')), want)) throw new KiroRefuse('the edit would change another rule');
+  if (!same(parseYaml(text.replaceAll('\r\n', '\n')), want)) throw new YamlRefuse('the edit would change another rule');
   const n = [...drop].reduce((s, i) => s + (doc.rules[/** @type {number} */ (i)].match?.length || 0), 0);
   return {
     text, what: drop.size ? [n + ' deny pattern(s) removed'] : ['mhw\'s header removed'], his: found.filter((i) => i === null).length,
@@ -487,10 +505,18 @@ function kiroRules(raw, owned) {
 
 /** Why a shared file was not edited, in a few words that never quote its content. @param {unknown} e */
 function whyNot(e) {
-  if (e instanceof Refuse || e instanceof KiroRefuse || e instanceof YamlRefuse || e instanceof JsonEditError) {
+  if (e instanceof Refuse || e instanceof YamlRefuse || e instanceof JsonEditError) {
     return /not valid TOML|does not parse/.test(e.message) ? 'mhw cannot parse it' : e.message;
   }
   return 'mhw cannot parse it';
+}
+
+/** Whether mhw's record of the servers it turned off has the shape it wrote. @param {any} active */
+function activeRecord(active) {
+  const codex = isD(active) ? get(active, 'codex', dict()) : null;
+  const kiro = isD(active) ? get(active, 'kiro', dict()) : null;
+  return isD(codex) && keysOf(codex).every((n) => get(codex, n) === null || typeof get(codex, n) === 'string')
+    && isD(kiro) && keysOf(kiro).every((n) => Array.isArray(get(kiro, n)) && get(kiro, n).length <= 1);
 }
 
 /** @param {unknown} v @returns {string[]} */
@@ -503,15 +529,18 @@ const strings = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string'
  */
 function planProject(plan, project, env, written) {
   const abs = path.resolve(project);
-  if (!lstat(abs + '/.') || projectRefusal(abs, { env, platform: process.platform, cwd: process.cwd(), home: null })) return;
+  const ctx = { env, platform: process.platform, cwd: process.cwd(), home: null };
+  if (!lstat(abs + '/.') || projectRefusal(abs, ctx)) return;
   const root = process.platform === 'win32' ? abs.replaceAll('\\', '/') : abs;
-  const [codex, agents, kiro] = ['/.codex', '/.agents', '/.kiro'].map((d) => root + d);
+  const [codex, agents, kiro] = RETIRED_DIRS.map((d) => root + '/' + d);
   const files = [
     ...names(codex + '/agents').filter((n) => n.endsWith('.toml')).map((n) => codex + '/agents/' + n),
     ...names(agents + '/skills').map((n) => agents + '/skills/' + n + '/SKILL.md'),
     ...names(kiro + '/agents').filter((n) => n.endsWith('.json')).map((n) => kiro + '/agents/' + n),
     ...names(kiro + '/skills').map((n) => kiro + '/skills/' + n + '/SKILL.md'),
   ];
+  const mine = files.filter((f) => (readStrict(f)?.text || '').includes('source: ' + PROJECT_PREFIX) && !lstat(f)?.isSymbolicLink());
+  if (projectRefusal(abs, ctx, { dirs: [codex, agents, kiro], user: retiredRoots(ctx), files: mine })) return;
   plan.project.stops = [codex, agents, kiro];
   // The project may be named by another path than at the earlier install: its records are found by real path.
   /** @type {Map<string, Set<string>>} */
@@ -559,7 +588,7 @@ export function planRetire(env, project = '') {
   const codexHomes = [...configs.values()].map((f) => path.dirname(f));
   const stops = [...codexHomes, w.agents, w.kiro];
   plan.stops = stops;
-  const { fixed, method } = ownFiles(w, env, codexHomes);
+  const { fixed, method } = ownFiles(w, codexHomes);
   const claude = claudeEntries(w.home + '/.claude');
   for (const f of fixed) planOwn(plan, f, true, written, stops, claude);
   for (const f of method) planOwn(plan, f, false, written, stops, claude);
@@ -605,7 +634,7 @@ export function planRetire(env, project = '') {
   const holdsAny = [...configs.values(), kiroServers, w.kiro + '/settings/cli.json'].some((f) => lstat(f));
   try {
     manifest = loadManifestDoc(mctx);
-    if (!validRecord(get(manifest, 'active', dict()))) throw new Refuse(3, 'unexpected shape');
+    if (!activeRecord(get(manifest, 'active', dict()))) throw new Refuse(3, 'unexpected shape');
   } catch {
     manifestOk = false;
     if (holdsAny) plan.left.push({ file: mfile, why: 'mhw cannot read its record of MCP servers, so the servers it wrote for Codex and Kiro stay' });
@@ -643,7 +672,7 @@ export function planRetire(env, project = '') {
       continue;
     }
     if (shared(f, (raw) => {
-      const r = kiroCli(f, raw, set[f]);
+      const r = kiroCli(raw, set[f]);
       return { ...r, empty: r.what.length > 0 && !keysOf(/** @type {any} */ (loads(r.text, { ordered: true }))).length, notes: hisPins(r.his) };
     })) undoneFiles.add(f);
   }
@@ -656,12 +685,11 @@ export function planRetire(env, project = '') {
     });
   }
 
-  const kctx = kiroContext({ env, out: () => {}, err: () => {} });
-  const owned = readOwned(kctx);
-  const kfile = ownedPath(kctx);
+  const owned = readOwned(env);
+  const kfile = ownedPath(env);
   if (owned === null && lstat(kfile)) plan.left.push({ file: kfile, why: 'mhw cannot read its record of Kiro deny rules, so they stay' });
   if (owned !== null) {
-    const done = shared(kiroTarget(kctx), (raw) => {
+    const done = shared(permissionsPath(env), (raw) => {
       const r = kiroRules(raw, owned);
       return { ...r, empty: owned.created && r.empty, notes: r.his ? [r.his + ' deny rule(s) mhw added were changed since; kept as yours'] : [] };
     }, true);
@@ -767,12 +795,12 @@ function applyPlan(plan, env) {
       const rel = below.startsWith('..') || path.isAbsolute(below) ? path.join('root', path.resolve(c.file).replace(':', '')) : below;
       const act = () => applyChange(c, path.join(dir, rel), env, stops);
       if (c.lock) {
-        withKiroLock(c.file, kiroContext({ env, out: () => {}, err: () => {} }), act);
+        withKiroLock(c.file, env, act);
         if (c.text === null) prune(c.file, stops); // the lock was still in the directory
       } else act();
       done.push(c);
     } catch (e) {
-      const known = e instanceof Refuse || e instanceof KiroRefuse;
+      const known = e instanceof Refuse || e instanceof YamlRefuse;
       failed.push({ file: c.file, why: known ? e.message : 'could not be changed (' + (/** @type {NodeJS.ErrnoException} */ (e).code || 'error') + ')' });
     }
   };

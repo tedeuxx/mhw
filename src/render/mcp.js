@@ -1,4 +1,4 @@
-// Render one MCP server definition into every agent surface's own config (ADR-0017): the Node form of the
+// Render one MCP server definition into Claude Code's and the Claude desktop app's config (ADR-0017): the Node form of the
 // deleted global/mcp/mcp_render.py (#484, S13 of #470). Same arguments, same output lines, same exit codes,
 // same files written; test/golden/S13 holds the transcripts recorded from the Python original, and
 // test/golden/S13/expected-differences.json names every intended difference.
@@ -10,13 +10,12 @@
 //   mhw mcp render --scan          read-only, owner-run: list the MCP config KEYS that look like
 //                                  credentials, in every surface and backup file. Never prints a value
 //   mhw mcp render --adopt         take over a same-named server that was configured by hand
-//                                  (JSON surfaces only; a backup is kept)
+//                                  (a backup is kept)
 //   --source=FILE                  the definition (default: <data dir>/local-overlay/mcp-servers.json)
-//   --surfaces=a,b                 restrict to these surfaces: codex, claude-code, claude-desktop, kiro
+//   --surfaces=a,b                 restrict to these surfaces: claude-code, claude-desktop
 //   mhw mcp render --policy --mode=install|check|dry-run|uninstall [--stamp=S]
 //                                  the policy servers (ADR-0038), global/mcp/policy-servers.json, rendered
-//                                  by global/install.sh on every mhw install; into Codex too since ADR-0058,
-//                                  as a managed block of its own in config.toml
+//                                  by mhw install-user on every mhw install
 //   mhw mcp render --active --mode=install|check|dry-run|uninstall|connect [--stamp=S] [--source=FILE]
 //                  [--timeout=SECONDS, connect only]
 //                                  the MCP active set (Issue #219, ADR-0041), src/commands/mcp-active.js, and
@@ -35,9 +34,7 @@
 //
 // Python semantics are reproduced where they change bytes or decisions: strict UTF-8 and universal newlines
 // on read, CPython's json (src/lib/py.js: key order, ints, floats, NaN, messages), str.splitlines(), sorted()
-// by code point, == on dicts. The Codex TOML is proved with the vendored smol-toml plus the TOML 1.0 guard
-// of S10 (src/render/toml-guard.js) where the original used tomllib; a parser message differs and is
-// declared. node: modules and the vendored TOML parser only.
+// by code point, == on dicts. node: modules only.
 //
 // Exit codes: 0 ok · 1 drift or missing (--check) · 2 usage, invalid definition or a missing dependency ·
 // 3 something unmanaged, conflicting or unreadable is in the way (left untouched).
@@ -51,10 +48,9 @@ import { MARKER_ID, NAME as PROJECT, unstamp } from '../lib/marker.js';
 import { privateCopy } from '../lib/private-copy.js';
 import { loads, dumps, pyRepr, pyStrip, pyLen, cmpStr, PyFloat, JsonDecodeError } from '../lib/py.js';
 import { realpathLoose } from '../lib/confine.js';
-import { parse as tomlParseRaw } from '../vendor/smol-toml/dist/index.js';
-import { tomlInvalid } from './toml-guard.js';
-import { PyOSError, pyOSError, utf8Error } from './kiro-permissions.js';
-import { splitLines } from './model-defaults.js';
+import { PyOSError, pyOSError } from '../lib/py-os.js';
+import { splitLines, utf8ErrorText } from '../lib/py-text.js';
+import { RETIRED_NAMES } from '../lib/retired.js';
 import { ci, py } from '../lib/clean.js';
 import { SPACE as PY_SPACE_RANGES, IGNORE_CASE } from '../lib/clean-unicode.js';
 import { journaled } from '../lib/journal.js';
@@ -62,25 +58,11 @@ import { journaled } from '../lib/journal.js';
 export { PROJECT, MARKER_ID };
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const RENDERER_REL = 'src/render/mcp.js';
-export const BLOCK_BEGIN = '# >>> ' + MARKER_ID + ' (mcp servers); generated, do not edit inside this block: re-run mhw mcp render';
-export const BLOCK_BEGIN_PREFIX = '# >>> ' + MARKER_ID + ' (mcp servers)';
-export const BLOCK_END = '# <<< ' + MARKER_ID + ' (mcp servers)';
-// The policy servers' own block in the Codex config.toml (ADR-0058, Issue #626): a second managed block,
-// apart from the local definition's, so the two renders never edit each other's lines. No stamp is written
-// into it; the policy's stamp lives in the manifest, as it does for the JSON surfaces.
-export const POLICY_BLOCK_BEGIN = '# >>> ' + MARKER_ID + ' (policy mcp servers); generated, do not edit inside this block: re-run mhw install';
-export const POLICY_BLOCK_BEGIN_PREFIX = '# >>> ' + MARKER_ID + ' (policy mcp servers)';
-export const POLICY_BLOCK_END = '# <<< ' + MARKER_ID + ' (policy mcp servers)';
-/** @typedef {{ begin: string, prefix: string, end: string, name: string }} BlockKind */
-/** @type {BlockKind} */
-export const LOCAL_BLOCK = { begin: BLOCK_BEGIN, prefix: BLOCK_BEGIN_PREFIX, end: BLOCK_END, name: 'the managed block' };
-/** @type {BlockKind} */
-export const POLICY_BLOCK = { begin: POLICY_BLOCK_BEGIN, prefix: POLICY_BLOCK_BEGIN_PREFIX, end: POLICY_BLOCK_END, name: "the policy servers' managed block" };
 // ADR-0058 (Issue #626): chrome-devtools is the one browser tool. The other browser tools found on this
 // workstation are withdrawn: an active set may not name them, and the active set turns them off.
 export const BROWSER_TOOL = 'chrome-devtools';
 export const BROWSER_WITHDRAWN = ['claude-in-chrome', 'computer-use'];
-export const SURFACES = /** @type {const} */ (['codex', 'claude-code', 'claude-desktop', 'kiro']);
+export const SURFACES = /** @type {const} */ (['claude-code', 'claude-desktop']);
 // The launcher (#483, S12 of #470): src/commands/mcp-launch.js, which replaced global/mcp/mcp-launch.sh.
 export const LAUNCHER_SRC = path.join(ROOT, 'src', 'commands', 'mcp-launch.js');
 const LAUNCHER_SRC_REL = 'src/commands/mcp-launch.js';
@@ -94,8 +76,6 @@ export const BACKUP = '.pmhwc-backup';
 export const MANIFEST_KEYS = ['surfaces', 'stamps', 'policy', 'policy_stamps', 'active'];
 export const SOURCE_KEYS = new Set(['$schema', 'version', 'servers', 'active_set']);
 export const ACTIVE_KEYS = new Set(['description', 'connectors']);
-// Decision 1 of Issue #219 (parity): a server in a declared active set is on in all three agent harnesses.
-export const PARITY = ['codex', 'claude-code', 'kiro'];
 export const SERVER_KEYS = new Set(['description', 'command', 'args', 'env', 'secrets', 'surfaces', 'not_secret']);
 export const AGENT_ENV = ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CODEX_SANDBOX', 'CODEX_SANDBOX_NETWORK_DISABLED'];
 const UNREADABLE = (/** @type {string} */ p, /** @type {string} */ e) => 'cannot read the MCP definition ' + p + ': ' + e;
@@ -296,11 +276,6 @@ function deepCopy(v) {
   }
   return v;
 }
-/** del d[k]. @param {Dict} d @param {string} k */
-function del(d, k) {
-  if (d instanceof Map) d.delete(k);
-  else delete d[k];
-}
 /** sorted() of strings, by code point. @param {Iterable<string>} xs */
 const sorted = (xs) => [...xs].sort(cmpStr);
 /** "%r" % s. @param {unknown} v */
@@ -322,7 +297,7 @@ export function readText(file) {
   try {
     text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(raw);
   } catch {
-    throw new PyOSError('UnicodeDecodeError', utf8Error(raw));
+    throw new PyOSError('UnicodeDecodeError', utf8ErrorText(raw) || '');
   }
   return text.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
 }
@@ -385,90 +360,10 @@ export const msgOf = (e) => (e instanceof Error ? e.message : String(e));
 export function clsOf(e) {
   if (e instanceof PyOSError) return /** @type {string} */ (e.cls);
   if (e instanceof JsonDecodeError) return 'JSONDecodeError';
-  if (e instanceof TomlError) return 'TOMLDecodeError';
   if (e instanceof AttrError) return 'AttributeError';
   return 'Exception';
 }
-class TomlError extends Error {}
 class AttrError extends Error {}
-
-/** tomllib.loads(text), with the TOML 1.0 guard of S10 where smol-toml is more permissive. @param {string} text */
-export function tomlLoads(text) {
-  const why = tomlInvalid(text);
-  if (why) throw new TomlError(why);
-  return tomlParseRaw(text, { integersAsBigInt: 'asNeeded' });
-}
-
-const TOML_KEY = String.raw`("(?:[^"\\]|\\.)*"|'[^']*'|[A-Za-z0-9_-]+)`;
-const SERVER_HEADER = new RegExp(String.raw`^[ \t]*\[[ \t]*mcp_servers[ \t]*\.[ \t]*` + TOML_KEY);
-const SERVERS_TABLE = /^[ \t]*\[[ \t]*mcp_servers[ \t]*\][ \t]*(?:#.*)?$/;
-const ANY_HEADER = /^[ \t]*\[/;
-const KEY_IN_SERVERS = new RegExp(String.raw`^[ \t]*` + TOML_KEY + String.raw`[ \t]*[.=]`);
-const DOTTED_AT_ROOT = new RegExp(String.raw`^[ \t]*mcp_servers[ \t]*\.[ \t]*` + TOML_KEY + String.raw`[ \t]*[.=]`);
-
-/** A TOML key as written: a basic string, a literal string or a bare key. @param {string} tok */
-function tomlKey(tok) {
-  if (tok.startsWith("'")) return tok.slice(1, -1);
-  if (tok.startsWith('"')) {
-    try {
-      return JSON.parse(tok);
-    } catch {
-      return tok.slice(1, -1);
-    }
-  }
-  return tok;
-}
-
-/**
- * The server names of a config.toml in the order tomllib's dict holds them: the order each is first
- * defined in the text, by an [mcp_servers.<name>] header, a key of the [mcp_servers] table, or a dotted
- * mcp_servers.<name> key at the top level. A plain JavaScript object lists integer-like keys first (PR #520
- * QA B1), so a TOML read is put back in document order before anything iterates over it.
- * @param {string} text
- */
-export function serverOrder(text) {
-  /** @type {string[]} */
-  const order = [];
-  /** @type {'root' | 'servers' | 'other'} */
-  let table = 'root';
-  /** @param {string} k */
-  const add = (k) => {
-    if (!order.includes(k)) order.push(k);
-  };
-  for (const ln of text.split('\n')) {
-    const header = SERVER_HEADER.exec(ln);
-    if (header) {
-      add(tomlKey(header[1]));
-      table = 'other';
-      continue;
-    }
-    if (SERVERS_TABLE.test(ln)) {
-      table = 'servers';
-      continue;
-    }
-    if (ANY_HEADER.test(ln)) {
-      table = 'other';
-      continue;
-    }
-    const m = table === 'servers' ? KEY_IN_SERVERS.exec(ln) : table === 'root' ? DOTTED_AT_ROOT.exec(ln) : null;
-    if (m) add(tomlKey(m[1]));
-  }
-  return order;
-}
-
-/**
- * tomllib.loads(text).get("mcp_servers", {}) with its servers in document order (a Map), or the value as
- * it is when it is not a table.
- * @param {string} text
- */
-export function tomlServers(text) {
-  const servers = get(tomlLoads(text), 'mcp_servers', dict());
-  if (!isD(servers)) return servers;
-  const out = dict();
-  for (const k of serverOrder(text)) if (has(servers, k)) out.set(k, get(servers, k));
-  for (const [k, v] of entries(servers)) if (!out.has(k)) out.set(k, v);
-  return out;
-}
 
 /** shutil.which(name) on POSIX and Windows, relative PATH entries made absolute (QA P8). @param {string} name @param {Ctx} ctx */
 export function pyWhich(name, ctx) {
@@ -519,10 +414,6 @@ const legacyLauncher = (ctx) => path.join(dataDir(ctx), LEGACY_LAUNCHER);
  */
 export function surfaceTarget(surface, ctx) {
   const h = home(ctx);
-  if (surface === 'codex') {
-    const d = ctx.env.CODEX_HOME || path.join(h, '.codex');
-    return [path.join(d, 'config.toml'), d];
-  }
   if (surface === 'claude-code') return [path.join(h, '.claude.json'), path.join(h, '.claude')];
   if (surface === 'claude-desktop') {
     let d;
@@ -531,7 +422,6 @@ export function surfaceTarget(surface, ctx) {
     else return null; // no desktop app is published for this OS
     return [path.join(d, 'claude_desktop_config.json'), d];
   }
-  if (surface === 'kiro') return [path.join(h, '.kiro', 'settings', 'mcp.json'), path.join(h, '.kiro')];
   throw new Error('unknown surface ' + surface);
 }
 
@@ -648,7 +538,7 @@ const isStr = (v) => typeof v === 'string';
 
 /**
  * The human-readable errors of a definition; empty means valid. covered: name -> the surfaces a policy
- * server is rendered on (policySurfaces), which count towards the active set's parity.
+ * server is rendered on (policySurfaces), which count towards the active set.
  * @param {unknown} doc @param {string} platform @param {Map<string, Set<string>>} [covered]
  * @returns {string[]}
  */
@@ -686,7 +576,8 @@ export function validate(doc, platform, covered = new Map()) {
       secrets = dict();
     }
     const surfaces = get(s, 'surfaces', [...SURFACES]);
-    if (!Array.isArray(surfaces) || !surfaces.length || surfaces.some((x) => !/** @type {readonly unknown[]} */ (SURFACES).includes(x))) {
+    const known = /** @type {readonly unknown[]} */ ([...SURFACES, ...RETIRED_NAMES]); // a definition written for an earlier release
+    if (!Array.isArray(surfaces) || !surfaces.length || surfaces.some((x) => !known.includes(x))) {
       errs.push(where + ': "surfaces" must be a non-empty list of ' + SURFACES.join(', '));
     }
     let reviewed = get(s, 'not_secret', []);
@@ -742,9 +633,9 @@ export function validate(doc, platform, covered = new Map()) {
     }
     if (truthy(secrets) && platform === 'win32') errs.push(where + ': secrets are not supported on Windows (the launcher is not rendered there)');
     if (has(doc, 'active_set') && Array.isArray(surfaces)
-      && PARITY.some((x) => !surfaces.some((y) => pyEq(y, x)) && !(covered.get(name) || new Set()).has(x))) {
-      errs.push(where + ': the active set is on in Claude Code, Codex and Kiro alike (Issue #219, parity), so '
-        + '"surfaces" must include ' + PARITY.join(', ') + ', or be left out (a policy server\'s own surfaces count)');
+      && !surfaces.includes('claude-code') && !(covered.get(name) || new Set()).has('claude-code')) {
+      errs.push(where + ': the active set is on in Claude Code, so "surfaces" must include claude-code, or be left out '
+        + '(a policy server\'s own surfaces count)');
     }
   }
   return [...errs, ...validateActive(get(doc, 'active_set', dict()))];
@@ -890,7 +781,7 @@ export function committable(p, ctx) {
 // --------------------------------------------------------------------------------------- rendering
 
 /**
- * The command, args, env and forwarded variables one surface runs for this server.
+ * The command, args and env this server runs with.
  * @param {Dict} server @param {[string, string] | null} launcher
  */
 function effective(server, launcher) {
@@ -904,24 +795,22 @@ function effective(server, launcher) {
     args = [...wrapped, '--', command, ...args];
     command = node;
   }
-  const envVars = sorted(new Set(entries(secrets).map(([, v]) => v).filter((v) => isStr(v) && v.startsWith('env:')).map((v) => v.slice(4))));
-  return { command, args, env: dict(entries(get(server, 'env', dict()))), envVars };
+  return { command, args, env: dict(entries(get(server, 'env', dict()))) };
 }
 
 /** One surface's entry for one server. @param {string} surface @param {Dict} server @param {[string, string] | null} launcher */
 export function entry(surface, server, launcher) {
-  const { command, args, env, envVars } = effective(server, launcher);
+  const { command, args, env } = effective(server, launcher);
   const e = dict();
   if (surface === 'claude-code') e.set('type', 'stdio');
   e.set('command', command);
   e.set('args', args);
   if (env.size) e.set('env', env);
-  if (surface === 'codex' && envVars.length) e.set('env_vars', envVars);
   return e;
 }
 
 /** @param {Dict} s */
-const serverSurfaces = (s) => get(s, 'surfaces', [...SURFACES]);
+const serverSurfaces = (s) => get(s, 'surfaces', [...SURFACES]).filter((/** @type {string} */ x) => !RETIRED_NAMES.includes(x));
 
 /**
  * ADR-0058: under a declared active set, the browser tools other than chrome-devtools are left out of the
@@ -984,163 +873,23 @@ export function policyConflicts(doc, policyDoc, launcher) {
   return out;
 }
 
-/** The block's begin and end line indexes. @param {string[]} lines @param {BlockKind} [kind] */
-function markers(lines, kind = LOCAL_BLOCK) {
-  const begins = [];
-  const ends = [];
-  for (let i = 0; i < lines.length; i++) {
-    if (lines[i].startsWith(kind.prefix)) begins.push(i);
-    if (rstripChars(lines[i], '\r\n') === kind.end) ends.push(i);
-  }
-  return { begins, ends };
-}
-
 /**
  * The copies mhw wrote earlier of these servers on one surface, as they are now: kept unchanged for a
  * refused server. An empty map when the file cannot be read or parsed (the surface's own run refuses that).
- * @param {string} surface @param {string} file @param {Set<string>} names @param {string[]} managedBefore
+ * @param {string} file @param {Set<string>} names @param {string[]} managedBefore
  * @returns {Map<string, any>}
  */
-function heldCopies(surface, file, names, managedBefore) {
+function heldCopies(file, names, managedBefore) {
   if (!names.size) return dict();
-  let text;
+  let doc;
   try {
-    text = readText(file);
+    doc = readJson(file);
   } catch {
     return dict();
   }
-  /** @type {any} */
-  let ours;
-  if (surface === 'codex') {
-    const lines = splitKeep(text);
-    const { begins, ends } = markers(lines);
-    if (begins.length !== 1 || ends.length !== 1 || begins[0] > ends[0]) return dict();
-    try {
-      ours = get(tomlLoads(lines.slice(begins[0], ends[0] + 1).join('')), 'mcp_servers', dict());
-    } catch {
-      return dict();
-    }
-  } else {
-    let doc;
-    try {
-      doc = loads(text, { ordered: true });
-    } catch {
-      return dict();
-    }
-    if (!isD(doc)) return dict();
-    const current = get(doc, 'mcpServers', dict());
-    ours = dict(managedBefore.filter((n) => isD(current) && has(current, n)).map((n) => [n, get(current, n)]));
-  }
-  if (!isD(ours)) return dict();
-  return dict(sorted(names).filter((n) => has(ours, n)).map((n) => [n, get(ours, n)]));
-}
-
-/** json.dumps(s) of a TOML string: JSON's escapes are valid in a TOML basic string. @param {unknown} s */
-const tomlStr = (s) => dumps(s, { ensureAscii: true });
-
-/**
- * The managed block. stamp: the provenance stamp (ADR-0029), written into the opening marker line.
- * @param {Map<string, any>} servers @param {string | null} [stamp] @param {BlockKind} [kind]
- */
-export function tomlBlock(servers, stamp = null, kind = LOCAL_BLOCK) {
-  const lines = [stamp ? kind.begin.replace(' (mcp servers); ', ' (mcp servers); ' + stamp + '; ') : kind.begin];
-  for (const [name, e] of servers) {
-    lines.push('[mcp_servers.' + name + ']');
-    lines.push('command = ' + tomlStr(get(e, 'command')));
-    lines.push('args = [' + (get(e, 'args') || []).map(tomlStr).join(', ') + ']');
-    const env = get(e, 'env');
-    if (truthy(env)) lines.push('env = { ' + entries(env).map(([k, v]) => k + ' = ' + tomlStr(v)).join(', ') + ' }');
-    const vars = get(e, 'env_vars');
-    if (truthy(vars)) lines.push('env_vars = [' + vars.map(tomlStr).join(', ') + ']');
-    lines.push('');
-  }
-  if (lines[lines.length - 1] === '') lines.pop();
-  lines.push(kind.end);
-  return lines.join('\n') + '\n';
-}
-
-/** A copy of parsed without these mcp_servers (and without mcp_servers once it is empty). @param {any} parsed @param {Iterable<string>} names */
-function without(parsed, names) {
-  const p = deepCopy(parsed);
-  const servers = get(p, 'mcp_servers');
-  if (isD(servers)) {
-    for (const n of names) del(servers, n);
-    if (!keysOf(servers).length) del(p, 'mcp_servers');
-  }
-  return p;
-}
-
-/**
- * The new config.toml text, and the block's servers before. Every edit is proved by a parse before it is accepted.
- * @param {string} oldText @param {Map<string, any>} want @param {string | null} [stamp] @param {BlockKind} [kind]
- * @returns {[string, any]}
- */
-export function codexPlan(oldText, want, stamp = null, kind = LOCAL_BLOCK) {
-  const split = splitBlock(oldText, want, kind);
-  if (split === null) return [oldText, dict()];
-  const base = rstripChars(split.outside, '\n');
-  let newText;
-  if (want.size) newText = (base ? base + '\n\n' : '') + tomlBlock(want, stamp, kind);
-  else newText = base ? base + '\n' : '';
-  proveRendered(newText, want, split.out);
-  return [newText, split.oursBefore];
-}
-
-/**
- * One managed block of a config.toml, read and checked before it is edited: its line range (start -1 when
- * there is none), the text outside it parsed, and its servers before. null when there is no block and nothing
- * to write. Refuse(3) on damaged markers, invalid TOML, content after the block that its last table would
- * absorb, or a wanted name configured outside the block.
- * @param {string} oldText @param {Map<string, any>} want @param {BlockKind} kind
- */
-function splitBlock(oldText, want, kind) {
-  const lines = splitKeep(oldText);
-  const { begins, ends } = markers(lines, kind);
-  let start = -1;
-  let stop = -1;
-  if (begins.length === 1 && ends.length === 1 && begins[0] < ends[0]) [start, stop] = [begins[0], ends[0]];
-  else if (begins.length || ends.length) {
-    throw new Refuse(3, kind.name + "'s markers are damaged (missing, repeated or out of order); "
-      + 'fix or remove them by hand, then re-run');
-  }
-  if (start < 0 && !want.size) return null;
-  const blockText = start < 0 ? '' : lines.slice(start, stop + 1).join('');
-  const outside = start < 0 ? oldText : [...lines.slice(0, start), ...lines.slice(stop + 1)].join('');
-  let old;
-  let out;
-  let oursBefore;
-  try {
-    old = tomlLoads(oldText);
-    out = tomlLoads(outside);
-    oursBefore = tomlServers(blockText);
-  } catch (e) {
-    throw new Refuse(3, 'not valid TOML (' + msgOf(e) + '); left untouched');
-  }
-  if (!pyEq(without(old, isD(oursBefore) ? keysOf(oursBefore) : []), out)) {
-    throw new Refuse(3, 'content after ' + kind.name + ' is parsed into its last table, so moving the block '
-      + 'would change what that content means; move it above the block by hand');
-  }
-  const hand = [...want.keys()].filter((n) => pyIn(n, get(out, 'mcp_servers', dict())));
-  if (hand.length) {
-    throw new Refuse(3, 'server(s) ' + hand.join(', ') + ' are also configured outside ' + kind.name + ', by hand. Codex refuses '
-      + 'to load a config with a duplicate table, so nothing was written: remove those tables '
-      + '(after moving any credential to the Keychain), then re-run');
-  }
-  return { lines, start, stop, outside, out, oursBefore };
-}
-
-/** Refuse(3) unless newText parses to the text outside the block plus exactly the wanted servers. @param {string} newText @param {Map<string, any>} want @param {any} out */
-function proveRendered(newText, want, out) {
-  let parsed;
-  try {
-    parsed = tomlLoads(newText);
-  } catch (e) {
-    throw new Refuse(3, 'the rendered TOML does not parse (' + msgOf(e) + '); nothing written');
-  }
-  const got = get(parsed, 'mcp_servers', dict());
-  if (!pyEq(without(parsed, want.keys()), out) || [...want].some(([n, e]) => !pyEq(get(got, n), e))) {
-    throw new Refuse(3, 'the rendered TOML does not parse back to the intended content; nothing written');
-  }
+  const current = isD(doc) ? get(doc, 'mcpServers', dict()) : null;
+  if (!isD(current)) return dict();
+  return dict(sorted(names).filter((n) => managedBefore.includes(n) && has(current, n)).map((n) => [n, get(current, n)]));
 }
 
 /**
@@ -1216,7 +965,7 @@ function inside(p, root, ctx) {
 
 /**
  * An agent session may render only into a throwaway HOME: never the owner's real one, never an ancestor of
- * it, and never a write target outside that HOME (CODEX_HOME, XDG_DATA_HOME and APPDATA all move targets).
+ * it, and never a write target outside that HOME (XDG_DATA_HOME and APPDATA move targets).
  * A speed bump keyed on environment markers, not a control.
  * @param {string} homeDir @param {string[]} targets @param {Record<string, string | undefined>} env
  * @param {string | null} realHome @param {Ctx} ctx
@@ -1365,32 +1114,6 @@ class Run {
       journaled('remove', old, () => fs.unlinkSync(old));
       this.say('REMOVED', old, 'the retired shell launcher');
     }
-  }
-
-  /** @param {string} p @param {Map<string, any>} want */
-  codex(p, want) {
-    const existed = exists(p);
-    let oldText;
-    try {
-      oldText = readText(p);
-    } catch (e) {
-      if (e instanceof PyOSError && e.cls === 'FileNotFoundError') oldText = '';
-      else return this.refuse(p, 'unreadable (' + msgOf(e) + '); left untouched', 3);
-    }
-    let newText;
-    let before;
-    try {
-      [newText, before] = codexPlan(oldText, want, this.stamp);
-    } catch (e) {
-      if (e instanceof Refuse) return this.refuse(p, e.message, e.code);
-      throw e;
-    }
-    if (newText === oldText) {
-      return this.say('OK', p, want.size ? want.size + ' managed server(s); ' + this.stamp : 'no managed server');
-    }
-    if (unstamp(newText) === unstamp(oldText) && !this.restamp(p, stampOf(oldText))) return undefined;
-    const summary = changeSummary(isD(before) ? before : dict(), want);
-    return this.apply(p, newText, existed, summary, want.size ? tomlBlock(want, this.stamp) : '(the managed block is removed)\n');
   }
 
   /**
@@ -1554,29 +1277,24 @@ export function render(mode, source, surfaces, adopt, ctx) {
     const before = (managed[surface] || []).filter((n) => !(covered.get(n) || new Set()).has(surface));
     const local = localDesired(doc, surface, launcher, covered);
     const want = dict([...local].filter(([n]) => !conflicts.has(n)));
-    for (const [n, e] of heldCopies(surface, p, new Set(conflicts.keys()), before)) want.set(n, e);
+    for (const [n, e] of heldCopies(p, new Set(conflicts.keys()), before)) want.set(n, e);
     const policyHere = sorted([...desired(doc, surface, launcher).keys()].filter((n) => !local.has(n)));
     if (policyHere.length) {
       ctx.out('POLICY  ' + surface + ': ' + policyHere.join(', ') + ' rendered here by the policy servers (mhw mcp render --policy, ADR-0038), not by '
         + 'the local definition\n');
     }
-    if (surface === 'codex') {
-      run.codex(p, want);
-    } else {
-      const names = run.jsonSurface(surface, p, want, { ...managed, [surface]: before });
-      if (names !== null) {
-        newManifest[surface] = names;
-        if (!names.length) newStamps.delete(surface);
-        else if (stamps.get(surface) !== stamp) {
-          if (mode === 'install') newStamps.set(surface, stamp);
-          else if (mode === 'check') run.restamp(p + ' (its entries, recorded in ' + manifestPath(ctx) + ')', stamps.has(surface) ? stamps.get(surface) : 'none');
-          else ctx.out('WOULD RECORD ' + p + "'s stamp (" + stamp + ') in ' + manifestPath(ctx) + '\n');
-        }
+    const names = run.jsonSurface(surface, p, want, { ...managed, [surface]: before });
+    if (names !== null) {
+      newManifest[surface] = names;
+      if (!names.length) newStamps.delete(surface);
+      else if (stamps.get(surface) !== stamp) {
+        if (mode === 'install') newStamps.set(surface, stamp);
+        else if (mode === 'check') run.restamp(p + ' (its entries, recorded in ' + manifestPath(ctx) + ')', stamps.has(surface) ? stamps.get(surface) : 'none');
+        else ctx.out('WOULD RECORD ' + p + "'s stamp (" + stamp + ') in ' + manifestPath(ctx) + '\n');
       }
     }
-    if (surface !== 'codex' && [...want.keys()].some((n) => entries(get(get(get(doc, 'servers'), n), 'secrets', dict())).some(([, v]) => v.startsWith('env:')))) {
-      ctx.out('NOTE    ' + surface + ': an env: secret depends on this app passing that variable to the launcher; '
-        + 'only Codex is told to (env_vars)\n');
+    if ([...want.keys()].some((n) => entries(get(get(get(doc, 'servers'), n), 'secrets', dict())).some(([, v]) => v.startsWith('env:')))) {
+      ctx.out('NOTE    ' + surface + ': an env: secret depends on this app passing that variable to the launcher\n');
     }
   }
   if (mode === 'install' && (!pyEq(dict(Object.entries(newManifest)), dict(Object.entries(managed))) || !pyEq(newStamps, stamps))) {
@@ -1648,89 +1366,10 @@ export function describe(e) {
 }
 
 /**
- * The policy servers' block in the Codex config.toml (ADR-0058): [old text, new text, the block's servers
- * before], or the reason it is refused. A policy server that the local definition's block still carries is
- * refused by name, so the two blocks never hold one table twice (Codex refuses a duplicate table). The
- * refusal names the surfaces in conflict: Codex, and each other policy surface where the manifest records
- * the local definition's copy of that name.
- * @param {string} cfg @param {Map<string, any>} want @param {Record<string, string[]>} [localRec] the manifest's local record
- * @param {Map<string, Set<string>>} [covered] name -> the policy's surfaces
- * @returns {[string, string, any] | string}
- */
-export function policyCodexPlan(cfg, want, localRec = {}, covered = new Map()) {
-  let text = '';
-  try {
-    text = readText(cfg);
-  } catch (e) {
-    if (!(e instanceof PyOSError && e.cls === 'FileNotFoundError')) return 'unreadable (' + clsOf(e) + '); left untouched';
-  }
-  const lines = splitKeep(text);
-  const local = markers(lines, LOCAL_BLOCK);
-  if (local.begins.length === 1 && local.ends.length === 1 && local.begins[0] < local.ends[0]) {
-    let inLocal;
-    try {
-      inLocal = tomlServers(lines.slice(local.begins[0], local.ends[0] + 1).join(''));
-    } catch {
-      inLocal = dict();
-    }
-    const both = [...want.keys()].filter((n) => isD(inLocal) && has(inLocal, n));
-    if (both.length) {
-      const where = ['codex', ...SURFACES.filter((s) => s !== 'codex'
-        && both.some((n) => (covered.get(n) || new Set()).has(s) && (localRec[s] || []).includes(n)))].join(', ');
-      return 'server(s) ' + both.join(', ') + " are in the local MCP definition's managed block too, and Codex refuses a duplicate "
-        + "table; nothing was written. Make the local copy match the policy's, or leave " + where + ' out of its "surfaces" '
-        + '(the policy renders it there), then run mhw mcp render, then re-run mhw install';
-    }
-  }
-  try {
-    const [newText, oursBefore] = policyCodexText(text, want);
-    return [text, newText, isD(oursBefore) ? oursBefore : dict()];
-  } catch (e) {
-    if (e instanceof Refuse) return e.message;
-    throw e;
-  }
-}
-
-/**
- * The new config.toml text with the policy servers' block, and that block's servers before. Unlike the local
- * definition's block, which is always moved to the end, this one is edited in place, and a new one is put
- * just above the local block: the local block stays last, so `mhw mcp render --check` does not read the
- * policy's write as drift. Every edit is proved by a parse before it is accepted.
- * @param {string} oldText @param {Map<string, any>} want @returns {[string, any]}
- */
-export function policyCodexText(oldText, want) {
-  const split = splitBlock(oldText, want, POLICY_BLOCK);
-  if (split === null) return [oldText, dict()];
-  const { lines, start, stop } = split;
-  let newText;
-  if (start >= 0) {
-    const tail = lines.slice(stop + 1);
-    if (want.size) newText = [...lines.slice(0, start), tomlBlock(want, null, POLICY_BLOCK), ...tail].join('');
-    else {
-      const head = lines.slice(0, start).join('');
-      const rest = tail.join('');
-      newText = rest.trim() ? head + rest.replace(/^(\r?\n)+/, '') : (rstripChars(head, '\n') ? rstripChars(head, '\n') + '\n' : '');
-    }
-  } else {
-    const local = markers(lines, LOCAL_BLOCK);
-    if (local.begins.length === 1) {
-      const at = local.begins[0];
-      newText = [...lines.slice(0, at), tomlBlock(want, null, POLICY_BLOCK), '\n', ...lines.slice(at)].join('');
-    } else {
-      const base = rstripChars(oldText, '\n');
-      newText = (base ? base + '\n\n' : '') + tomlBlock(want, null, POLICY_BLOCK);
-    }
-  }
-  proveRendered(newText, want, split.out);
-  return [newText, split.oursBefore];
-}
-
-/**
  * Render, check, preview or remove the policy servers in each surface they name -> exit code.
  * @param {string} mode @param {string | null} stamp @param {Ctx} ctx @param {string} [file]
- * @param {string[]} [skip] surfaces neither written nor checked; what the manifest records of them stays
  */
-export function renderPolicy(mode, stamp, ctx, file = POLICY_SRC, skip = []) {
+export function renderPolicy(mode, stamp, ctx, file = POLICY_SRC) {
   if (ctx.platform === 'win32') {
     ctx.out('SKIP    policy MCP servers (ADR-0038): not rendered on Windows\n');
     return 0;
@@ -1741,7 +1380,7 @@ export function renderPolicy(mode, stamp, ctx, file = POLICY_SRC, skip = []) {
   const pol = dict(entries(get(mdoc, 'policy', dict())));
   const pstamps = dict(entries(get(mdoc, 'policy_stamps', dict())));
   let status = 0;
-  for (const surface of SURFACES.filter((s) => !skip.includes(s))) {
+  for (const surface of SURFACES) {
     const want = mode === 'uninstall' ? dict() : desired(doc, surface, null);
     const before = pol.get(surface) || [];
     if (!want.size && !before.length) continue;
@@ -1755,57 +1394,39 @@ export function renderPolicy(mode, stamp, ctx, file = POLICY_SRC, skip = []) {
       ctx.out('SKIP    ' + surface + ': not installed (' + installedDir + ' absent)\n');
       continue;
     }
-    /** @type {Array<[string, unknown, unknown]>} */
-    let changes;
-    /** @type {() => string} */
-    let render;
-    if (surface === 'codex') {
-      // ADR-0058 (Issue #626): the policy servers get their own managed block in config.toml.
-      const plan = policyCodexPlan(cfg, want, lists(get(mdoc, 'surfaces', dict())), policySurfaces(doc));
-      if (typeof plan === 'string') {
-        ctx.err('REFUSE  ' + cfg + ': ' + plan + '\n');
+    let data;
+    try {
+      data = readJson(cfg);
+    } catch (e) {
+      if (e instanceof PyOSError && e.cls === 'FileNotFoundError') data = dict();
+      else {
+        ctx.err('REFUSE  ' + cfg + ': not readable JSON (' + clsOf(e) + '); left untouched\n');
         status = Math.max(status, 3);
         continue;
       }
-      const [, newText, oursBefore] = plan;
-      changes = sorted(new Set([...want.keys(), ...keysOf(oursBefore)]))
-        .filter((n) => !pyEq(get(oursBefore, n, null), want.has(n) ? want.get(n) : null))
-        .map((n) => [n, get(oursBefore, n, null), want.has(n) ? want.get(n) : null]);
-      render = () => newText;
-    } else {
-      let data;
-      try {
-        data = readJson(cfg);
-      } catch (e) {
-        if (e instanceof PyOSError && e.cls === 'FileNotFoundError') data = dict();
-        else {
-          ctx.err('REFUSE  ' + cfg + ': not readable JSON (' + clsOf(e) + '); left untouched\n');
-          status = Math.max(status, 3);
-          continue;
-        }
-      }
-      const current = isD(data) ? get(data, 'mcpServers', dict()) : null;
-      if (!isD(current)) {
-        ctx.err('REFUSE  ' + cfg + ': not a JSON object with an mcpServers object; left untouched\n');
-        status = Math.max(status, 3);
-        continue;
-      }
-      // A copy the local definition's render wrote here earlier is mhw's own, and the policy's now (ADR-0058 put
-      // Kiro under the policy): it is replaced, never refused as a hand entry.
-      const localBefore = lists(get(mdoc, 'surfaces', dict()))[surface] || [];
-      const hand = [...want.keys()].filter((n) => has(current, n) && !before.includes(n) && !localBefore.includes(n) && !pyEq(get(current, n), want.get(n)));
-      if (hand.length) {
-        ctx.err('REFUSE  ' + cfg + ': server(s) ' + hand.join(', ') + ' already exist and were not written by mhw (by hand, or by '
-          + '`claude mcp add`). Remove them, then re-run; nothing was written\n');
-        status = Math.max(status, 3);
-        continue;
-      }
-      const names = sorted(new Set([...want.keys(), ...before]));
-      changes = names.filter((n) => !pyEq(get(current, n, null), want.has(n) ? want.get(n) : null))
-        .map((n) => [n, get(current, n, null), want.has(n) ? want.get(n) : null]);
-      const jsonData = /** @type {Map<string, any>} */ (data);
-      render = () => dumps(jsonPlan(jsonData, want, before, true), { indent: 2, sortKeys: false }) + '\n'; // hand-configured names were refused above
     }
+    const current = isD(data) ? get(data, 'mcpServers', dict()) : null;
+    if (!isD(current)) {
+      ctx.err('REFUSE  ' + cfg + ': not a JSON object with an mcpServers object; left untouched\n');
+      status = Math.max(status, 3);
+      continue;
+    }
+    // A copy the local definition's render wrote here earlier is mhw's own, and the policy's now: it is replaced,
+    // never refused as a hand entry.
+    const localBefore = lists(get(mdoc, 'surfaces', dict()))[surface] || [];
+    const hand = [...want.keys()].filter((n) => has(current, n) && !before.includes(n) && !localBefore.includes(n) && !pyEq(get(current, n), want.get(n)));
+    if (hand.length) {
+      ctx.err('REFUSE  ' + cfg + ': server(s) ' + hand.join(', ') + ' already exist and were not written by mhw (by hand, or by '
+        + '`claude mcp add`). Remove them, then re-run; nothing was written\n');
+      status = Math.max(status, 3);
+      continue;
+    }
+    const names = sorted(new Set([...want.keys(), ...before]));
+    /** @type {Array<[string, unknown, unknown]>} */
+    const changes = names.filter((n) => !pyEq(get(current, n, null), want.has(n) ? want.get(n) : null))
+      .map((n) => [n, get(current, n, null), want.has(n) ? want.get(n) : null]);
+    const jsonData = /** @type {Map<string, any>} */ (data);
+    const render = () => dumps(jsonPlan(jsonData, want, before, true), { indent: 2, sortKeys: false }) + '\n'; // hand-configured names were refused above
     const what = changes.map(([n, o, w]) => n + ' ' + describe(o) + ' -> ' + describe(w)).join('; ');
     if (!changes.length) {
       if (want.size && pstamps.get(surface) !== st) {
@@ -1919,25 +1540,9 @@ export function scan(surfaces, ctx) {
       if (!exists(p)) continue;
       let servers;
       try {
-        if (surface === 'codex') {
-          let raw;
-          try {
-            raw = fs.readFileSync(p);
-          } catch (e) {
-            throw pyOSError(e, p);
-          }
-          let text;
-          try {
-            text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(raw);
-          } catch {
-            throw new PyOSError('UnicodeDecodeError', utf8Error(raw));
-          }
-          servers = tomlServers(text);
-        } else {
-          const doc = readJson(p);
-          if (!isD(doc)) throw new AttrError("'list' object has no attribute 'get'");
-          servers = get(doc, 'mcpServers', dict());
-        }
+        const doc = readJson(p);
+        if (!isD(doc)) throw new AttrError("'list' object has no attribute 'get'");
+        servers = get(doc, 'mcpServers', dict());
       } catch (e) {
         // report the failure class only; a parser message can quote content
         ctx.out('SKIP    ' + p + ': unreadable (' + clsOf(e) + ')\n');
@@ -2028,15 +1633,12 @@ async function activeMain(argv, ctx) {
   let source = null;
   /** @type {number | null} */
   let timeout = null;
-  /** @type {string[]} */
-  let skip = [];
   for (const a of argv) {
     if (a === '--active') continue;
     if (['--mode=install', '--mode=check', '--mode=dry-run', '--mode=uninstall', '--mode=connect'].includes(a)) mode = a.slice(7);
     else if (/^--timeout=[1-9]\d{0,3}$/.test(a)) timeout = Number(a.slice(10));
     else if (a.startsWith('--stamp=') && a.length > 8) stamp = a.slice(8);
     else if (a.startsWith('--source=') && a.length > 9) source = a.slice(9);
-    else if (skipArg(a)) skip = /** @type {string[]} */ (skipArg(a));
     else {
       ctx.err('usage: mhw mcp render --active --mode=install|check|dry-run|uninstall|connect [--stamp=S] '
         + '[--source=FILE] [--timeout=SECONDS, connect only]\n');
@@ -2052,9 +1654,9 @@ async function activeMain(argv, ctx) {
   try {
     if (mode === 'connect') {
       const { connect, DEFAULT_TIMEOUT } = await import('../commands/mcp-connect.js');
-      return await connect(active.loadSet(mode, source, ctx), timeout || DEFAULT_TIMEOUT, ctx, skip);
+      return await connect(active.loadSet(mode, source, ctx), timeout || DEFAULT_TIMEOUT, ctx);
     }
-    return active.activeRun(mode, stamp, source, ctx, skip);
+    return active.activeRun(mode, stamp, source, ctx);
   } catch (e) {
     if (!(e instanceof Refuse)) throw e;
     ctx.err(e.message + '\n');
@@ -2062,30 +1664,21 @@ async function activeMain(argv, ctx) {
   }
 }
 
-/** The surfaces a --skip=a,b argument names, or null when it is not one. @param {string} arg */
-function skipArg(arg) {
-  const names = arg.startsWith('--skip=') ? arg.slice(7).split(',') : [];
-  return names.length && names.every((n) => /** @type {readonly string[]} */ (SURFACES).includes(n)) ? names : null;
-}
-
 /** @param {string[]} argv @param {Ctx} ctx */
 function policyMain(argv, ctx) {
   let mode = 'install';
   let stamp = null;
-  /** @type {string[]} */
-  let skip = [];
   for (const a of argv) {
     if (a === '--policy') continue;
     if (['--mode=install', '--mode=check', '--mode=dry-run', '--mode=uninstall'].includes(a)) mode = a.slice(7);
     else if (a.startsWith('--stamp=') && a.length > 8) stamp = a.slice(8);
-    else if (skipArg(a)) skip = /** @type {string[]} */ (skipArg(a));
     else {
       ctx.err('usage: mhw mcp render --policy --mode=install|check|dry-run|uninstall [--stamp=S]\n');
       return 2;
     }
   }
   try {
-    return renderPolicy(mode, stamp, ctx, POLICY_SRC, skip);
+    return renderPolicy(mode, stamp, ctx);
   } catch (e) {
     if (!(e instanceof Refuse)) throw e;
     ctx.err(e.message + '\n');
@@ -2098,7 +1691,7 @@ export const USAGE = [
   '       mhw mcp render --policy --mode=install|check|dry-run|uninstall [--stamp=S]',
   '       mhw mcp render --active --mode=install|check|dry-run|uninstall|connect [--stamp=S] [--source=FILE]',
   '                      [--timeout=SECONDS, connect only]',
-  'Renders the MCP definition (ADR-0017) into Codex, Claude Code, the Claude desktop app and Kiro.',
+  'Renders the MCP definition (ADR-0017) into Claude Code and the Claude desktop app.',
   'Exit codes: 0 ok, 1 drift or missing (--check), 2 usage or invalid definition, 3 something in the way.',
 ].join('\n');
 

@@ -1,6 +1,6 @@
 // The fixed-pattern check (#588, slice 2a of the CLI native baseline PRD, sections 5 and 6; ADR-0033 and
 // ADR-0035 decision 7, 2026-11-23 amendments). A script `mhw install` installs as a file, beside a copy of
-// the cleaning core it imports (../lib/clean.js, ../lib/clean-unicode.js), and that each agent harness runs
+// the cleaning core it imports (../lib/clean.js, ../lib/clean-unicode.js), and that Claude Code runs
 // from a NATIVE command hook. No hook command names `mhw`. ~~It checks the fixed-format categories only
 // (FIXED_CATEGORIES: credentials, e-mail addresses, card and identity numbers, phone numbers); the term
 // categories are the model's since `mhw hook prompt` left the CLI (#600; PRD section 6).~~ It checks the
@@ -11,22 +11,20 @@
 // (`category=term;category=term`, see termsOf): case- and accent-insensitive, whole words, never printed.
 // The pre-tool mode reads no term. The heuristic colleague and health patterns stay off.
 //
-//   node pattern-check.js prompt   --harness claude|codex|kiro [--config FILE]
-//       Before each prompt (UserPromptSubmit). A finding blocks the prompt and shows a redacted copy, in the
-//       protocol `mhw hook prompt` used on that harness until #600: Claude Code and Codex print
-//       {"decision": "block", "reason": ...} (Claude Code also suppressOriginalPrompt) and exit 0; Kiro exits
-//       2 with the message on stderr. A clean prompt prints nothing. A check that could not run says so
-//       ({"systemMessage": ...}; on Kiro on stderr, which Kiro drops at exit 0) and the prompt passes.
+//   node pattern-check.js prompt   --harness claude [--config FILE]
+//       Before each prompt (UserPromptSubmit). A finding blocks the prompt and shows a redacted copy:
+//       {"decision": "block", "reason": ...} with suppressOriginalPrompt, and exit 0. A clean prompt prints
+//       nothing. A check that could not run says so ({"systemMessage": ...}) and the prompt passes.
 //       Since #600 it is the only prompt hook, in every session: in one the paste wrapper started (until
 //       #590) the wrapper has already cleaned a pasted finding, so this hook reads the cleaned text, and it
 //       blocks what is typed. (--defer-to-paste-filter, which kept it silent while `mhw hook prompt` ran
 //       beside it, went with that hook.)
-//   node pattern-check.js pre-tool --harness claude|codex|kiro [--config FILE]
+//   node pattern-check.js pre-tool --harness claude [--config FILE]
 //       Before a tool call (PreToolUse). Only a shell command that runs `git push` (`git -C DIR push`
 //       included) or `gh pr create` is checked; every other call passes at once. Checked: the command text
 //       (a pull request's title and body included), the file a `--body-file`/`-F` names, and every commit
 //       that push would send: its message and the lines it adds (as the outbound scan reads them; the vendor
-//       no-reply address of the attribution trailer excepted). A finding blocks the call on every harness:
+//       no-reply address of the attribution trailer excepted). A finding blocks the call:
 //       exit 2, the findings on stderr, never the matched text. A check that could not run blocks too
 //       (fail closed): the outbound act is the boundary, and the owner can still push from his own terminal.
 //       A call that both creates a commit (git commit, merge, am, cherry-pick, revert, commit-tree) and pushes
@@ -39,6 +37,8 @@
 //       refused unread, and a pass that arrives after the deadline is turned into a block. The core's own
 //       pattern work on the text runs to its end (it is bounded by max_bytes, not by the clock).
 //
+// --harness takes any name and its value changes nothing: a hook command an earlier release wrote, and the owner kept,
+// may name another, and it must not start to fail.
 // --config is the paste filter's clipboard.conf: its block_categories (intersected with the fixed set) and
 // its notice templates apply, so a localised overlay localises these messages too. Without it, the defaults.
 // It prints positions and categories, never the matched text, and writes nothing. node: modules and the
@@ -49,9 +49,8 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import * as core from '../lib/clean.js';
 
-export const HARNESSES = Object.freeze(['claude', 'codex', 'kiro']);
 export const MODES = Object.freeze(['prompt', 'pre-tool']);
-/** The hook gives up after this long; every agent harness here allows the hook 30 s. */
+/** The hook gives up after this long; Claude Code allows the hook 30 s. */
 export const DEADLINE_MS = 20000;
 
 /**
@@ -208,13 +207,13 @@ export function termSpans(text, terms) {
 /**
  * What the prompt hook writes for one payload. A listed term (#733) blocks whatever block_categories says:
  * the owner listed it on purpose.
- * @param {Record<string, string>} conf @param {string} harness @param {Buffer} raw
+ * @param {Record<string, string>} conf @param {Buffer} raw
  * @param {Array<{ category: string, words: string[] }>} [terms] the owner's listed terms (termsOf)
  * @returns {{ stdout: string, stderr: string, code: number }}
  */
-export function promptCheck(conf, harness, raw, terms = []) {
+export function promptCheck(conf, raw, terms = []) {
   /** @param {string} msg */
-  const warnOut = (msg) => (harness === 'kiro' ? { stdout: '', stderr: msg + '\n', code: 0 } : { stdout: asciiJson({ systemMessage: msg }) + '\n', stderr: '', code: 0 });
+  const warnOut = (msg) => ({ stdout: asciiJson({ systemMessage: msg }) + '\n', stderr: '', code: 0 });
   try {
     const max = core.pyInt(conf.max_bytes);
     if (raw.length > max * 6 + 65536) return warnOut(notice(conf, 'notice_too_large', { max: conf.max_bytes }));
@@ -228,10 +227,7 @@ export function promptCheck(conf, harness, raw, terms = []) {
     const parts = [notice(conf, 'notice_blocked', { categories: core.categories(spans).join(', ') })];
     parts.push(chars <= core.pyInt(conf.show_cleaned_chars) ? '\n' + cleaned : notice(conf, 'notice_cleaned_too_long', { chars }));
     const reason = parts.join('\n');
-    if (harness === 'kiro') return { stdout: '', stderr: reason + '\n', code: 2 };
-    /** @type {Record<string, unknown>} */
-    const out = { decision: 'block', reason };
-    if (harness === 'claude') out.hookSpecificOutput = { hookEventName: 'UserPromptSubmit', suppressOriginalPrompt: true };
+    const out = { decision: 'block', reason, hookSpecificOutput: { hookEventName: 'UserPromptSubmit', suppressOriginalPrompt: true } };
     return { stdout: asciiJson(out) + '\n', stderr: '', code: 0 };
   } catch (e) {
     return warnOut(notice(conf, 'notice_error', { error: errorClass(e) }));
@@ -875,8 +871,8 @@ export function preToolCheck(conf, raw, env, deadlineAt = Date.now() + DEADLINE_
     return block(notice(conf, 'notice_outbound_error', { error: errorClass(e) }));
   }
   const split = commitAndPush(command, parsed);
-  // #759: the acts above are only quoted when every command of the call is inert. Codex's argv form is
-  // joined text here, not a shell text, so it is never read this way.
+  // #759: the acts above are only quoted when every command of the call is inert. A command given as a list of
+  // words is joined text here, not a shell text, so it is never read this way.
   if ((split || acts.length) && typeof rawCmd === 'string' && quotesOnly(command)) return pass;
   // Refused before any git read (#725): the commit this call would create cannot be checked yet.
   if (split) return block(notice(conf, 'notice_outbound_split'));
@@ -955,15 +951,14 @@ export async function run(argv, env, io = {}) {
     else if (flag === '--harness' && rest.length) harness = /** @type {string} */ (rest.shift());
     else return { stdout: '', stderr: 'pattern-check: unknown or incomplete argument: ' + flag + '\n', code: 2 };
   }
-  if (!MODES.includes(mode) || !harness || !HARNESSES.includes(harness)) {
-    return { stdout: '', stderr: 'usage: pattern-check.js prompt|pre-tool --harness claude|codex|kiro [--config FILE]\n', code: 2 };
+  if (!MODES.includes(mode) || !harness) {
+    return { stdout: '', stderr: 'usage: pattern-check.js prompt|pre-tool --harness claude [--config FILE]\n', code: 2 };
   }
-  const h = harness;
   /** @param {string} error */
   const failed = (error) => {
     if (mode === 'pre-tool') return { stdout: '', stderr: core.pyFormat(NOTICES.notice_outbound_error, { error }) + '\n', code: 2 };
     const msg = core.pyFormat(NOTICES.notice_error, { error });
-    return h === 'kiro' ? { stdout: '', stderr: msg + '\n', code: 0 } : { stdout: asciiJson({ systemMessage: msg }) + '\n', stderr: '', code: 0 };
+    return { stdout: asciiJson({ systemMessage: msg }) + '\n', stderr: '', code: 0 };
   };
   let conf;
   try {
@@ -986,7 +981,7 @@ export async function run(argv, env, io = {}) {
     } catch (e) {
       return failed(errorClass(e));
     }
-    if (mode === 'prompt') return promptCheck(c, h, raw, termsOf(env.MHW_BLOCK_TERMS));
+    if (mode === 'prompt') return promptCheck(c, raw, termsOf(env.MHW_BLOCK_TERMS));
     const r = preToolCheck(c, raw, env, deadlineAt);
     // Synchronous work past the deadline (the core's patterns on a long text) cannot be interrupted; an
     // answer that comes in late is not trusted as a pass.

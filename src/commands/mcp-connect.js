@@ -1,14 +1,14 @@
 // The MCP connection check (Issue #219, ADR-0041 amendment of 2026-10-24): the Node form of the deleted
-// global/mcp/mcp_connect.py (#485, S14 of #470). Start each server of the declared active set as each agent
-// harness has it configured, and say whether it answers an MCP initialize.
+// global/mcp/mcp_connect.py (#485, S14 of #470). Start each server of the declared active set as Claude Code
+// and the Claude desktop app have it configured, and say whether it answers an MCP initialize.
 //
 //   mhw mcp render --active --mode=connect [--timeout=SECONDS] [--source=FILE]
 //   mhw mcp check [--timeout=SECONDS]   (src/commands/mcp-check.js, #595; status --mcp-connect until v11)
 //
 // Opt-in, never part of the default status: starting a server has side effects (a package fetch, a sign-in
-// prompt, a process) and costs time. Per server and agent harness where it is enabled:
+// prompt, a process) and costs time. Per server and surface where it is configured:
 //
-//   stdio   the configured command, args and env, spawned as the agent harness would (a secret-bearing server
+//   stdio   the configured command, args and env, spawned as the app would (a secret-bearing server
 //           through the Node launcher, mhw mcp launch (#483), which reads the secret itself; this probe never
 //           reads one), in a new session, so it leads its own process group. One initialize request on stdin;
 //           ok on the matching result, "fail: error response" on the matching error, "fail: exited <code>" or
@@ -19,13 +19,13 @@
 //   sse     a GET of the event stream, headers only: 2xx is ok, 401 as above.
 //   A URL with userinfo (user:pass@host), first or in a redirect, is "fail: unreachable" and is never sent.
 //
-// One line per server per agent harness, its name and its result. Never stderr, never a response body, never
+// One line per server per surface, its name and its result. Never stderr, never a response body, never
 // a URL or a command: they can carry values. Exit 1 when a set member fails, 0 otherwise. Only the set members
 // are checked: a policy server outside the set and the exempt ones are not started (a policy server fetches a
 // package at every start, and an exempt one belongs to its app).
 //
-// ${VAR} and ${VAR:-default} are expanded in a Claude Code or Kiro entry's command, args, env and URL, as those
-// harnesses expand them; never in a Codex entry. The timeout is SECONDS (default 30) per server: a stdio
+// ${VAR} and ${VAR:-default} are expanded in a Claude Code entry's command, args, env and URL, as Claude Code
+// expands them; never in a desktop app entry. The timeout is SECONDS (default 30) per server: a stdio
 // server's whole run, and every connect or read of an http one. node: modules only.
 import fs from 'node:fs';
 import http from 'node:http';
@@ -34,7 +34,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { constants } from 'node:os';
 import { pyStr, loads, cmpStr, PyFloat } from '../lib/py.js';
-import { PROJECT, SURFACES, isD, get, home, surfaceTarget, tomlLoads, readJson, entries, keysOf } from '../render/mcp.js';
+import { PROJECT, SURFACES, isD, get, home, surfaceTarget, readJson, entries, keysOf } from '../render/mcp.js';
 
 /** @typedef {import('../render/mcp.js').Ctx} Ctx @typedef {import('../render/mcp.js').Dict} Dict */
 /** @typedef {import('./mcp-active.js').ActiveSet} ActiveSet */
@@ -59,7 +59,7 @@ const REAP_MS = 5000;
 const MAX_REDIRECTIONS = 10;
 const MAX_REPEATS = 4;
 
-/** ${VAR} and ${VAR:-default}, as Claude Code and Kiro expand a configured value. @param {string} value @param {Record<string, string | undefined>} env */
+/** ${VAR} and ${VAR:-default}, as Claude Code expands a configured value. @param {string} value @param {Record<string, string | undefined>} env */
 export function expand(value, env) {
   return value.replaceAll(VAR_RE, (_m, /** @type {string} */ name, /** @type {string | undefined} */ dflt) => {
     const v = Object.hasOwn(env, name) ? env[name] : undefined;
@@ -78,18 +78,8 @@ function quietObject(file) {
   return isD(data) ? data : null;
 }
 
-/** tomllib.load(open(p, "rb")): the bytes decoded strictly, no newline translation; null on any failure. @param {string} file */
-function quietToml(file) {
-  try {
-    const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(fs.readFileSync(file));
-    return tomlLoads(text);
-  } catch {
-    return null;
-  }
-}
-
 /**
- * name -> the entry this agent harness has, enabled only; null when its file cannot be read.
+ * name -> the entry this surface has; null when its file cannot be read.
  * @param {string} surface @param {Ctx} ctx @returns {Map<string, Dict> | null}
  */
 export function configured(surface, ctx) {
@@ -97,24 +87,9 @@ export function configured(surface, ctx) {
   if (target === null) return new Map();
   const file = path.resolve(ctx.cwd, target[0]);
   if (!fs.existsSync(file)) return new Map();
-  /** @type {unknown} */
-  let servers;
-  /** @type {[string | null, unknown]} */
-  let off;
-  if (surface === 'codex') {
-    const doc = quietToml(file);
-    if (doc === null) return null;
-    servers = get(doc, 'mcp_servers', {});
-    off = ['enabled', false];
-  } else {
-    const data = quietObject(file);
-    if (data === null) return null;
-    servers = get(data, 'mcpServers', new Map());
-    off = surface === 'kiro' ? ['disabled', true] : [null, null];
-  }
-  if (!isD(servers)) return null;
-  const [key, value] = off;
-  return new Map(entries(servers).filter(([, s]) => isD(s) && (key === null || get(s, key) !== value)));
+  const data = quietObject(file);
+  const servers = data === null ? null : get(data, 'mcpServers', new Map());
+  return isD(servers) ? new Map(entries(servers).filter(([, s]) => isD(s))) : null;
 }
 
 /**
@@ -131,7 +106,7 @@ export function stdioCommand(surface, entry, base) {
   for (const [k, v] of Object.entries(base)) if (v !== undefined) env[k] = v;
   const raw = get(entry, 'env');
   const extra = isD(raw) ? raw : new Map();
-  const expanding = surface === 'claude-code' || surface === 'kiro';
+  const expanding = surface === 'claude-code';
   for (const k of keysOf(extra)) {
     const v = pyStr(get(extra, k));
     env[k] = expanding ? expand(v, env) : v;
@@ -405,7 +380,7 @@ export async function probeHttp(url, kind, timeout) {
 }
 
 /**
- * One server on one agent harness.
+ * One server on one surface.
  * @param {string} surface @param {Dict} entry @param {number} timeout @param {Ctx} ctx @returns {Promise<string>}
  */
 export async function probe(surface, entry, timeout, ctx) {
@@ -415,7 +390,7 @@ export async function probe(surface, entry, timeout, ctx) {
   if (pyTruthy(get(entry, 'type'))) kind = get(entry, 'type');
   else if (pyTruthy(get(entry, 'transport'))) kind = get(entry, 'transport');
   if (typeof url === 'string' && url) {
-    const u = surface === 'claude-code' || surface === 'kiro' ? expand(url, ctx.env) : url;
+    const u = surface === 'claude-code' ? expand(url, ctx.env) : url;
     return probeHttp(u, kind === 'sse' ? 'sse' : 'http', timeout);
   }
   const spawnArgs = stdioCommand(surface, entry, ctx.env);
@@ -434,10 +409,10 @@ function pyTruthy(v) {
 
 /**
  * -> exit code: 1 when a set member fails, 0 otherwise (an undeclared set has nothing to check).
- * @param {ActiveSet} aset @param {number} timeout seconds @param {Ctx} ctx @param {string[]} [skip] surfaces not checked
+ * @param {ActiveSet} aset @param {number} timeout seconds @param {Ctx} ctx
  * @returns {Promise<number>}
  */
-export async function connect(aset, timeout, ctx, skip = []) {
+export async function connect(aset, timeout, ctx) {
   if (ctx.platform === 'win32') {
     ctx.out('SKIP    MCP connect: not available on Windows ' + TAG + '\n');
     return 0;
@@ -447,7 +422,7 @@ export async function connect(aset, timeout, ctx, skip = []) {
     return 0;
   }
   let status = 0;
-  for (const surface of SURFACES.filter((s) => !skip.includes(s))) {
+  for (const surface of SURFACES) {
     const servers = configured(surface, ctx);
     if (servers === null) {
       ctx.out('SKIP    ' + surface + ': its configuration could not be read ' + TAG + '\n');

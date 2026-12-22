@@ -336,23 +336,20 @@ jobs:
       # Issue #145: the backup helper is Node since #484 (src/lib/private-copy.js, its last Python user gone);
       # test/lib/private-copy.test.js holds it to the outcomes recorded from install.sh's shell form (deleted by
       # #503) on the same cases, in the node job.
-      # Issue #144, ADR-0036: the Kiro deny floor suite is node:test since #482 (S11 of #470),
-      # test/render/kiro-permissions*.test.js, run by the node job on all three OSes.
       # Issues #71-#75 (node:test since #489, S18 of #470: test/render/method-commands.test.js, in the node job;
-      # its text checks run on src/lib/clean.js directly): the workflow commands render on all three agent harnesses with their required
-      # sections, Codex implicit invocation off (four since #196 removed /handover, five with #198's
+      # its text checks run on src/lib/clean.js directly): the workflow commands render with their required
+      # sections (four since #196 removed /handover, five with #198's
       # /handoff); the sanitisation check on a synthetic fixture, kept after that removal because it never
-      # reads the command file. #198: each /handoff carrier defaults to its own agent harness and states the
-      # first-word target table; since #599 (mhw launch-line left the CLI) the session writes the block, and
-      # the suite applies the quoting rule each carrier states to a synthetic prompt, which parses under sh,
-      # bash (and zsh where present) back to the prompt (quotes, $, backticks, newlines); no rendering token
-      # survives. #454: both /handoff templates (continuation and ask) and the fallback reach every carrier,
+      # reads the command file. #198: /handoff states the
+      # first-word target; since #599 (mhw launch-line left the CLI) the session writes the block, and
+      # the suite applies the quoting rule it states to a synthetic prompt, which parses under sh,
+      # bash (and zsh where present) back to the prompt (quotes, $, backticks, newlines). #454: both /handoff templates (continuation and ask) and the fallback reach the render,
       # and the ask template, filled, passes the stated checks. Text checks plus shell parses.
-      # /need-me (owner, 2026-10-26): its headings and phrases reach every carrier; its source text (front matter included, markup stripped)
+      # /need-me (owner, 2026-10-26): its headings and phrases reach the render; its source text (front matter included, markup stripped)
       # carries no four-option ceiling and names exactly three options; it confirms the owner-action label
       # before reading an empty list as zero, against the status reader's repository and label (owner-actions.js); and its
       # source names no Issue-creating or label-adding command. These are text checks, not behaviour.
-      # /backlog-grooming (#522): its headings and phrases reach every carrier; its source names no milestone
+      # /backlog-grooming (#522): its headings and phrases reach the render; its source names no milestone
       # write, no Issue creation and no merge; no tracker write precedes its one activation, which offers
       # exactly three options; and sprint-planning steps 0 and 1 and autonomy read loop-mode-repos. Text checks.
       # Issue #68, ADR-0034: the npm package suite is node:test since #495 (S24 of #470),

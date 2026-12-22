@@ -45,7 +45,7 @@
   "names": [
     {
       "name": "goal",
-      "reason": "An agent harness's own goal command (Claude Code, Codex and Kiro CLI), not a method skill or command."
+      "reason": "Claude Code's own goal command, not a method skill or command."
     },
     {
       "name": "hooks",
