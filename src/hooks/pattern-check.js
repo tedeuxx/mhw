@@ -472,300 +472,54 @@ export function commitAndPush(text, parsed) {
 
 // ------------------------------------------------------------------- a call that only quotes an outbound act
 
-// #759: a call that only QUOTES a push (a search, a commit message, a heredoc written to a file) sends
-// nothing. The readers above cannot tell, so they over-refuse. quotesOnly() is a second, separate reader that
-// answers one question: is every command of the call on a short list of programs that cannot run their
-// arguments? Only then does preToolCheck set the readers' answer aside. It accepts a small subset of the
-// shell and answers false for anything else, so what it cannot read keeps the refusal it had: a missed push
-// is far worse than a refused quotation. When in doubt, take a form or a program OUT of this list.
-//
-// Not on the list on purpose: printf (zsh evaluates a numeric argument, and -v assigns a variable), tee (a
-// redirection writes the file, under the rule below), gh (it sends its own arguments out, so its text is
-// worth the scan), sed, awk, find, xargs, and every interpreter.
-
-// grep and rg: short options, minus -z (rg starts a decompressor) and -Q (interactive). No long option but
-// these four: rg --pre and --hostname-bin run a program, and so do --filter, --pager and --view of ugrep,
-// which Claude Code can put behind the name grep.
-const SEARCH_OPTIONS = /^(?:--?|-[A-PR-Za-y0-9]+|--(?:include|exclude|exclude-dir|color)(?:=.*)?)$/s;
-const HISTORY_OPTIONS = new RegExp(String.raw`^(?:--|-[pnSG]|-n?\d+|-U\d+|--(?:oneline|stat|shortstat|name-only|name-status|cached`
-  + String.raw`|staged|all|graph|decorate|reverse|merges|no-merges|no-color|follow|check|quiet)|--(?:grep|author|since|until|format|pretty)(?:=.*)?)$`, 's');
-/** The git subcommands on the list, each with the only options it may carry (never --output, --ext-diff or grep -O). */
-const GIT_INERT = new Map([
-  ['commit', /^(?:--?|-[aqs]|-a?m|-F|--(?:all|quiet|signoff|amend|no-edit|allow-empty)|--(?:message|file)(?:=.*)?)$/s],
-  ['add', /^(?:--|-[AuvfnN]+|--(?:all|update|force|dry-run))$/],
-  ['status', /^(?:--|-[sbu]+|--(?:short|branch|ignored|porcelain(?:=v[12])?))$/],
-  ['log', HISTORY_OPTIONS], ['show', HISTORY_OPTIONS], ['diff', HISTORY_OPTIONS],
-  ['grep', /^(?:--|-[nliwEFPcIhHe]+|-[ABC]\d+|--(?:cached|count))$/],
+// #759: a search, a commit message or a note that only QUOTES a push sends nothing, and the readers above
+// cannot tell. quotesOnly() accepts one small shape of call, whole, and preToolCheck then sets their answer
+// aside. Anything else keeps the refusal: a missed push is far worse than a refused quotation. When in doubt,
+// take a form or a program OUT. The shape: plain words, or words quoted from end to end; programs that cannot
+// run their arguments; and at most one <<'EOF' heredoc, which must end the call.
+const ANY_ARGUMENT = new Set(['cat', 'echo', 'head', 'tail', 'wc', 'ls', 'cd']);
+// Short options without -z (rg starts a decompressor) and -Q; long ones such as rg --pre run a program, and so
+// do some of ugrep's, which can stand behind the name grep.
+const SEARCH = /^-[A-PR-Za-y0-9]+$/;
+const HISTORY = /^(?:--|-p|-\d+|--(?:oneline|stat|name-only|cached|grep))$/;
+/** The other programs, each with the only options it may carry. @type {Map<string, RegExp>} */
+const LISTED_OPTIONS = new Map([
+  ['grep', SEARCH], ['rg', SEARCH], ['git log', HISTORY], ['git show', HISTORY], ['git diff', HISTORY],
+  ['git grep', /^(?:--|-[nliwEFc]+)$/], ['git add', /^(?:--|-A|-u)$/], ['git status', /^(?:-s|-sb|--short)$/],
+  ['git commit', /^(?:-[aqsmF]?|-am|--amend|--no-edit)$/],
 ]);
-const COMMIT_VALUE = /^(?:-a?m|-F|--message|--file)$/;
-/** The inert programs: null when no argument of the program can run anything, else its option list. @type {Map<string, RegExp | null>} */
-const INERT = new Map([
-  ['cat', null], ['echo', null], ['head', null], ['tail', null], ['wc', null], ['ls', null], ['cd', null],
-  ['grep', SEARCH_OPTIONS], ['rg', SEARCH_OPTIONS],
-]);
-const MAX_DEPTH = 8;
-const NOT_INERT = new Error('not inert');
+// Blanks | a harmless redirection | a separator | a word | the heredoc, with the file `cat` writes it to.
+const TOKEN = /[ \t]+|2>(?:&1|\/dev\/null)(?=[\s;|&]|$)|(&&|\|\|?|;|\n)|([\w./:@%+,-]+|'[^']*'|"[^"$`\\]*")(?=[\s;|&]|$)|(>>? ?[\w./-]+ )?<<'(\w+)'\n/y;
 
-/**
- * One word. many: it may become several words, or its first character is the shell's to choose (an unquoted
- * expansion or a leading glob or brace). unknown: it is one word whose first character an expansion supplies,
- * so it may turn out to be an option.
- * @typedef {{ value: string, many: boolean, unknown: boolean }} Word
- * @typedef {{ words: Word[], redirected: boolean, writes: boolean }} Cmd
- * @typedef {{ delim: string, live: boolean, at: number }} Doc
- * @typedef {{ cmd: Cmd, doc: Doc | null, depth: number, quoted: boolean }} List
- * @typedef {{ text: string, i: number, wrote: boolean, git: boolean }} Reader
- */
-
-/** @returns {never} */
-function notInert() {
-  throw NOT_INERT;
+/** True when no word of one command can run anything. @param {string[]} words */
+function inert(words) {
+  if (!words.length || ANY_ARGUMENT.has(words[0])) return true;
+  let k = 0; // where the program name ends: git's is its subcommand, past one -C DIR
+  if (words[0] === 'git') k = words[1] === '-C' ? 3 : 1;
+  const options = LISTED_OPTIONS.get(k ? 'git ' + words[k] : words[0]);
+  return options !== undefined && words.slice(k + 1).every((w) => !w.startsWith('-') || options.test(w));
 }
 
-/**
- * True when every command of the text is inert, so that no word of it can run git push or gh pr create. A
- * file may be written only by the last command, in a call without git: a file this call writes could be a git
- * hook, a git configuration or a program that a later command of the same call runs.
- * @param {string} text
- */
+/** True when the whole call is the small shape above, so none of its words can push. @param {string} text */
 export function quotesOnly(text) {
-  if (/[^\t\n -~\u0080-\uffff]/.test(text)) return false; // a carriage return or another control character
-  /** @type {Reader} */
-  const R = { text, i: 0, wrote: false, git: false };
-  try {
-    readList(R, 0, false);
-    return !(R.wrote && R.git);
-  } catch (e) {
-    if (e === NOT_INERT) return false;
-    throw e;
-  }
-}
-
-/** Match a sticky expression here and move past it. @param {Reader} R @param {RegExp} re */
-function take(R, re) {
-  re.lastIndex = R.i;
-  const m = re.exec(R.text);
-  if (m) R.i = re.lastIndex;
-  return m;
-}
-
-/** @returns {Cmd} */
-const newCmd = () => ({ words: [], redirected: false, writes: false });
-
-/** The commands up to the end of the text or, inside $(...), up to its `)`. @param {Reader} R @param {number} depth @param {boolean} quoted */
-function readList(R, depth, quoted) {
-  if (depth > MAX_DEPTH) notInert();
-  /** @type {List} */
-  const L = { cmd: newCmd(), doc: null, depth, quoted };
-  while (R.i < R.text.length && R.text[R.i] !== ')') listStep(R, L);
-  if (L.doc || (R.i < R.text.length) !== (depth > 0)) notInert();
-  endInert(R, L);
-}
-
-const CONTINUATION = /\\\n/y;
-const SEPARATOR = /&&|\|\|?|;/y;
-const COMMENT = /#[^'"\\`$<>&;|()\n]*(?=\n|$)/y;
-const DUP = /[12]?>&[12](?=[ \t\n;|&)]|$)/y;
-const WRITE = /[12]?>>?[ \t]*/y;
-const HEREDOC = /<<[ \t]*(?:'([A-Za-z_]\w*)'|"([A-Za-z_]\w*)"|([A-Za-z_]\w*))(?=[ \t\n;|&)>]|$)/y;
-
-/** One separator, redirection, comment or word. @param {Reader} R @param {List} L */
-function listStep(R, L) {
-  const c = R.text[R.i];
-  if (c === ' ' || c === '\t') R.i++;
-  else if (c === '\n') newline(R, L);
-  else if (take(R, CONTINUATION)) return;
-  else if (take(R, SEPARATOR)) endInert(R, L);
-  else if (c === '#') {
-    // Read as a comment only where nothing in it would matter if the shell did not take it for one.
-    if (L.depth || !take(R, COMMENT)) notInert();
-  } else if (take(R, DUP)) L.cmd.redirected = true;
-  else if (take(R, WRITE)) writeTarget(R, L);
-  else if (c === '<') heredoc(R, L);
-  else L.cmd.words.push(readWord(R, L.depth));
-}
-
-/** The word after > or >>: /dev/null writes nothing, another device or /proc entry is refused. @param {Reader} R @param {List} L */
-function writeTarget(R, L) {
-  const w = readWord(R, L.depth);
-  L.cmd.redirected = true;
-  if (w.value === '/dev/null') return;
-  if (w.many || w.unknown || /^\/+(?:dev|proc)\b/.test(w.value)) notInert();
-  L.cmd.writes = true;
-}
-
-/** <<'EOF', <<"EOF" or <<EOF; one per line. Every other < form is refused. @param {Reader} R @param {List} L */
-function heredoc(R, L) {
-  const m = take(R, HEREDOC);
-  if (!m || L.doc) return notInert();
-  L.cmd.redirected = true;
-  L.doc = { delim: m[1] || m[2] || m[3], live: m[3] !== undefined, at: R.i };
-  return undefined;
-}
-
-/** A newline ends the command; the body of a pending heredoc follows it. @param {Reader} R @param {List} L */
-function newline(R, L) {
-  endInert(R, L);
-  const { doc } = L;
-  if (doc) {
-    if (R.text.slice(doc.at, R.i).includes('\n')) notInert(); // a string or a continuation spans the line
-    L.doc = null;
-    const body = heredocBody(R, doc);
-    if (doc.live && liveBodyRuns(body)) notInert();
-    // bash 3.2 ends $(...) at the first `)` it meets, inside a heredoc too; a double quote after it would then
-    // close the outer string and turn the rest of the body into commands.
-    if (L.depth && (L.depth > 1 || !L.quoted || (body.includes('"') && body.includes(')')))) notInert();
-    return;
-  }
-  R.i++;
-}
-
-/** The lines up to the delimiter line; R moves to the end of that line. @param {Reader} R @param {Doc} doc */
-function heredocBody(R, doc) {
-  const start = R.i + 1;
-  let from = start;
-  for (;;) {
-    const nl = R.text.indexOf('\n', from);
-    const end = nl < 0 ? R.text.length : nl;
-    const line = R.text.slice(from, end);
-    if (line === doc.delim) {
-      R.i = end;
-      return R.text.slice(start, from);
-    }
-    // A line some shell might take for the delimiter (`EOF)`, `  EOF`), or no delimiter at all.
-    if (nl < 0 || line.trimStart().startsWith(doc.delim)) return notInert();
-    from = nl + 1;
-  }
-}
-
-/** True when an unquoted heredoc body could run something, or could hide where it ends. @param {string} body */
-function liveBodyRuns(body) {
-  if (body.includes('\\\n')) return true; // joined lines: the shell may not see the delimiter
-  const rest = body.replace(/\\[\\$`]/g, ' ');
-  return /`|\$[([]|\$\{(?!\w+\})|\$\{?\w+\}?\[/.test(rest);
-}
-
-/** One word, quotes removed. @param {Reader} R @param {number} depth @returns {Word} */
-function readWord(R, depth) {
-  const start = R.i;
-  /** @type {Word} */
-  const w = { value: '', many: false, unknown: false };
-  while (R.i < R.text.length && !' \t\n;&|<>()'.includes(R.text[R.i])) wordStep(R, w, depth);
-  if (R.i === start) notInert(); // an operator this reader does not know: `(`, a lone `&`, `>|`
-  return w;
-}
-
-/** One character or quoted run of a word. @param {Reader} R @param {Word} w @param {number} depth */
-function wordStep(R, w, depth) {
-  const c = R.text[R.i];
-  if (c === '$') return dollar(R, w, depth, false);
-  if (c === "'" || c === '"' || c === '\\') {
-    if (c === "'") return singleRun(R, w);
-    if (c === '"') return doubleRun(R, w, depth);
-    if (R.i + 1 >= R.text.length) return notInert();
-    if (R.text[R.i + 1] !== '\n') w.value += R.text[R.i + 1];
-    R.i += 2;
-    return undefined;
-  }
-  if (c === '`' || c > '~') return notInert(); // bash 3.2 may split a word at a byte of a non-ASCII letter
-  if (!w.value && !/[\w./:@%+,~-]/.test(c)) w.many = true;
-  w.value += c;
-  R.i++;
-  return undefined;
-}
-
-/** '...' @param {Reader} R @param {Word} w */
-function singleRun(R, w) {
-  const end = R.text.indexOf("'", R.i + 1);
-  if (end < 0) notInert();
-  w.value += R.text.slice(R.i + 1, end);
-  R.i = end + 1;
-}
-
-/** "...", with its $(...) read as commands. @param {Reader} R @param {Word} w @param {number} depth */
-function doubleRun(R, w, depth) {
-  R.i++;
-  for (;;) {
-    const c = R.text[R.i];
-    if (c === undefined || c === '`') return notInert();
-    if (c === '"') {
-      R.i++;
-      return undefined;
-    }
-    if (c === '$') dollar(R, w, depth, true);
-    else if (c === '\\' && '"\\$`\n'.includes(R.text[R.i + 1] || ' ')) {
-      if (R.text[R.i + 1] !== '\n') w.value += R.text[R.i + 1];
-      R.i += 2;
-    } else {
-      w.value += c;
-      R.i++;
+  /** @type {string[][]} */
+  const cmds = [[]];
+  TOKEN.lastIndex = 0;
+  while (TOKEN.lastIndex < text.length) {
+    const m = TOKEN.exec(text);
+    if (!m) return false;
+    if (m[1]) cmds.push([]);
+    else if (m[2]) cmds[cmds.length - 1].push(/^['"]/.test(m[2]) ? m[2].slice(1, -1) : m[2]);
+    else if (m[4]) {
+      // A file it writes could be a git hook or a program: only `cat` writes, and only `cd` may come before.
+      if (m[3] && (cmds[cmds.length - 1][0] !== 'cat' || cmds.slice(0, -1).some((c) => c[0] !== 'cd'))) return false;
+      // The first line that starts like the delimiter must be the last of the call.
+      const body = text.slice(TOKEN.lastIndex);
+      const end = body.search(new RegExp('^[ \\t]*' + m[4], 'm'));
+      return end >= 0 && body.slice(end).trim() === m[4] && cmds.every(inert);
     }
   }
-}
-
-const NAME = /\$(?:[A-Za-z_]\w*|\{[A-Za-z_]\w*\})/y;
-
-/**
- * $(...), read as commands, or $NAME and ${NAME}. Every other form is refused: ${x@P}, ${x:=...}, $((...)),
- * $'...' and a subscript can run a command or build a word this reader does not see.
- * @param {Reader} R @param {Word} w @param {number} depth @param {boolean} quoted
- */
-function dollar(R, w, depth, quoted) {
-  if (quoted && ' \n"'.includes(R.text[R.i + 1] || 'x')) {
-    w.value += '$';
-    R.i++;
-    return;
-  }
-  if (!quoted) w.many = true;
-  else if (!w.value) w.unknown = true;
-  w.value += '\0'; // what the expansion gives: never equal to an option on a list
-  if (R.text[R.i + 1] === '(') {
-    R.i += 2;
-    readList(R, depth + 1, quoted);
-    R.i++;
-  } else if (!take(R, NAME) || R.text[R.i] === '[') notInert();
-}
-
-/** The end of one command: it must be inert, and nothing may run after a file was written. @param {Reader} R @param {List} L */
-function endInert(R, L) {
-  const { words, redirected, writes } = L.cmd;
-  L.cmd = newCmd();
-  if (!words.length) {
-    if (redirected) notInert(); // zsh runs a program of its own for a redirection alone
-    return;
-  }
-  if (R.wrote) notInert();
-  const prog = words[0].value;
-  if (prog === 'git') {
-    R.git = true;
-    if (!gitInert(words)) notInert();
-  } else {
-    const options = INERT.get(prog);
-    if (options === undefined || (options && !wordsAllowed(words.slice(1), options))) notInert();
-  }
-  if (writes) R.wrote = true;
-}
-
-/** Every word is known to be an argument, or an option on the list. @param {Word[]} words @param {RegExp} options */
-function wordsAllowed(words, options) {
-  return words.every((w) => !w.many && !w.unknown && (!w.value.startsWith('-') || options.test(w.value)));
-}
-
-/** `git [--no-pager] [-C DIR] <listed subcommand> <listed options and arguments>`: never -c. @param {Word[]} words */
-function gitInert(words) {
-  let k = 1;
-  while (words[k] && (words[k].value === '--no-pager' || words[k].value === '-C')) k += words[k].value === '-C' ? 2 : 1;
-  const sub = words[k]?.value;
-  const options = GIT_INERT.get(sub ?? '');
-  if (!options) return false;
-  /** @type {Word[]} */
-  const rest = [];
-  for (let j = k + 1; j < words.length; j++) {
-    rest.push(words[j]);
-    // The value of -m or -F is one word, whatever it holds: a message may start with $(...) or a dash.
-    if (sub === 'commit' && COMMIT_VALUE.test(words[j].value) && words[j + 1] && !words[j + 1].many) j++;
-  }
-  return words.slice(1, k + 1).every((w) => !w.many && !w.unknown) && wordsAllowed(rest, options);
+  return cmds.every(inert);
 }
 
 /** Where the program word is: past every leading VAR=value and wrapper (env -i, command -p, ...). @param {string[]} cmd */

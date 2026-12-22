@@ -540,34 +540,31 @@ calling the exported functions; not probed in a session.
 the `PreToolUse(Bash)` check no longer refuses a call that only **quotes** `git push` or `gh pr create`.
 Until now it read such a quotation as a push from the working directory, and a quoted commit then push as
 one call that does both. That over-refusal was the recorded choice above. It also stopped searches, commit
-messages and notes, so this amendment reverses it for one narrow case. A second, separate reader
-(`quotesOnly`) sets the first reading aside only when **every** command of the call is on a short list of
-programs that cannot run their arguments:
+messages and notes, so this amendment reverses it for one small shape of call, matched whole (`quotesOnly`):
 
-- `cat`, `echo`, `head`, `tail`, `wc`, `ls` and `cd`, with any argument;
-- `grep` and `rg`, with short options except `-z` and `-Q`, and `--include`, `--exclude`, `--exclude-dir`
-  and `--color`. `rg --pre` and `--hostname-bin` run a program, and so do options of `ugrep`, which can stand
-  behind the name `grep`;
-- `git`, with only `-C DIR` and `--no-pager` before `commit`, `add`, `status`, `log`, `show`, `diff` or
-  `grep`, each with a list of accepted options: never `-c`, `--ext-diff`, `--output` or `grep -O`.
+- every word is plain (letters, digits and `. / : @ % + , - _`) or quoted from end to end, and a double-quoted
+  word holds no `$`, backtick or backslash;
+- every command is `cat`, `echo`, `head`, `tail`, `wc`, `ls` or `cd`; `grep` or `rg` with short options other
+  than `-z` and `-Q`; or `git`, with at most one `-C DIR`, then `commit`, `add`, `status`, `log`, `show`,
+  `diff` or `grep`, each with a few listed options (never `-c`, `--ext-diff`, `--output` or `grep -O`);
+- the only redirections are `2>&1` and `2>/dev/null`, and at most one `<<'EOF'` heredoc, which must end the
+  call. `cat` may write that heredoc to a file when only `cd` comes before it, because the file could be a git
+  hook or a program that the same call runs.
 
-A heredoc is read as data (an unquoted one only when it expands nothing but `$NAME`), and `$(…)` as commands
-under the same test. A file may be written only by the
-last command, in a call without `git`, because a file the call writes could be a git hook, a git
-configuration or a program that the same call then runs. Everything else keeps the refusal above: a program
-off the list, a backtick, a subshell, an assignment, `<(…)`, `<`, a lone `&`, `$'…'`, a parameter form other
-than `$NAME` and `${NAME}`, an unterminated quote or heredoc, and a heredoc shape that shells read
-differently.
+Any other call keeps the refusal above.
 
-*Rejected:* skipping quoted text in general (`sh -c 'git push'` is quoted text), and a list of dangerous
-programs (one forgotten program is a missed push). `printf`, `tee` and `gh` were considered and left out:
-zsh evaluates a numeric `printf` argument, and `printf -v` assigns a variable; a redirection does what `tee`
-does, under the file rule; and `gh` sends its own arguments out, so its text is worth the scan.
+*Rejected:* skipping quoted text in general (`sh -c 'git push'` is quoted text); a list of dangerous
+programs (one forgotten program is a missed push); and a reader of the shell grammar, with `$(…)`, variables
+and unquoted heredocs, which was built first and dropped: it was 300 lines to maintain in a security check, and
+bash 3.2 reads a heredoc inside `$(…)` differently. `printf`, `tee` and `gh` are left out: zsh evaluates a
+numeric `printf` argument, and `printf -v` assigns a variable; `tee` writes files; and `gh` sends its own
+arguments out, so its text is worth the scan.
 
-*What it costs.* A call that quotes a push beside a program off the list is still refused when the branch or
-the command text holds a finding, or when it names a commit and then a push: `gh api … -f body="run git
-push"`, `sed`, a heredoc to a file followed by any other command. And two outcomes of the old reading are
-lost. A file written with a push in it (a script, a git hook) is no longer read as a push at that moment, and
+*What it costs.* A call that quotes a push outside this shape is still refused when the branch or the command
+text holds a finding, or when it names a commit and then a push. That includes a message given as
+`git commit -m "$(cat <<'EOF' …)"` (use `git commit -F - <<'EOF'`), any `$` or backtick in double quotes, a
+comment, an unquoted `*` or `=`, a long option of `grep` or `rg`, `gh api … -f body="run git push"`, `sed`,
+and a heredoc followed by any other command. And two outcomes of the old reading are lost. A file written with a push in it (a script, a git hook) is no longer read as a push at that moment, and
 the later call that runs the file names no push, so it is not seen; that was already so for a file written by
 another tool. And a listed program can still run what was configured **before** the call: a git hook, filter,
 `fsmonitor`, external diff or signing program, or a shell alias or function that replaces a listed name.
