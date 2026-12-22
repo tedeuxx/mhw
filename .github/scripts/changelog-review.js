@@ -13,8 +13,8 @@
 // text; comment openers are broken as well, and markers are read only as whole lines of parts the workflow's
 // own bot wrote. Bodies go to gh as JSON on stdin; nothing from the changelog reaches a shell or the log.
 //
-// What it does not see: an entry that names no element by the patterns below (each version says how many were
-// left out), and a change upstream makes to a version at or before the recorded one.
+// What it does not see: an entry that names no element by the patterns below (each version listed says how
+// many were left out), and a change upstream makes to a version at or before the recorded one.
 //
 // Usage: node .github/scripts/changelog-review.js [--dry-run [--reviewed=X.Y.Z]] [--changelog=FILE] [--record=FILE]
 //   --dry-run prints the parts a new Issue would have and calls GitHub for nothing.
@@ -40,6 +40,8 @@ export const BOT = 'github-actions[bot]';
 export const HARD_LIMIT = 65536;
 export const PART_LIMIT = 40000;
 const ENTRY_LIMIT = 4000;
+// GitHub's Markdown parser stops matching a code span whose fence is over 80 backticks, which would leave the text live.
+const RUN_LIMIT = 10;
 const MAX_DOWNLOAD = 32 * 1024 * 1024;
 const PER_PAGE = 100;
 
@@ -67,65 +69,75 @@ export function readRecord(text) {
 }
 
 /**
+ * Add one line of text to a version's entries. A wrapped or nested line belongs to the entry above it; any
+ * other text is an entry of its own.
+ * @param {string[]} entries @param {string} line @param {boolean} open whether the line above is text too
+ */
+function addLine(entries, line, open) {
+  const above = entries.length - 1;
+  if (/^[-*+]\s/.test(line)) entries.push(line.slice(1).trimStart());
+  else if (above >= 0 && (open || /^\s/.test(line))) entries[above] += ' ' + line.trim();
+  else entries.push(line);
+}
+
+/**
  * The changelog as versions and entries. Any level-2 heading that is not a version, a version listed twice, or
  * a file without versions or entries is refused: a changed format must stop the job, not empty it.
  * @param {string} text @returns {Release[]}
  */
 export function parseChangelog(text) {
-  /** @type {Release[]} */
-  const out = [];
-  const seen = new Set();
+  /** @type {Map<string, string[]>} */
+  const versions = new Map();
+  /** @type {string[] | undefined} the entries of the version being read; none before the first heading */
+  let entries;
   let open = false;
   for (const [i, line] of text.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/).entries()) {
-    const heading = /^##(?!#)(.*)$/.exec(line);
-    if (heading) {
-      const version = heading[1].trim();
+    if (/^##(?!#)/.test(line)) {
+      const version = line.slice(2).trim();
       if (!VERSION.test(version)) throw new Error('line ' + (i + 1) + ' of the changelog is a heading that is not a version');
-      if (seen.has(version)) throw new Error('the changelog lists ' + version + ' twice');
-      seen.add(version);
-      out.push({ version, entries: [] });
+      if (versions.has(version)) throw new Error('the changelog lists ' + version + ' twice');
+      entries = [];
+      versions.set(version, entries);
       open = false;
-      continue;
+    } else {
+      const filled = line.trim() !== '';
+      if (entries && filled) addLine(entries, line, open);
+      open = filled;
     }
-    if (!line.trim()) {
-      open = false;
-      continue;
-    }
-    if (!out.length) continue; // the title, before the first version
-    const entries = out[out.length - 1].entries;
-    const bullet = /^[-*+]\s+(.*)$/.exec(line);
-    if (bullet) entries.push(bullet[1]);
-    // A wrapped or nested line belongs to the entry above it. Any other text is an entry of its own.
-    else if (entries.length && (open || /^\s/.test(line))) entries[entries.length - 1] += ' ' + line.trim();
-    else entries.push(line);
-    open = true;
   }
+  const out = [...versions].map(([version, listed]) => ({ version, entries: listed }));
   if (!out.length) throw new Error('the changelog has no version heading');
   if (!out.some((r) => r.entries.length)) throw new Error('the changelog has no entries');
   return out;
 }
 
-/** @type {Array<[string, RegExp]>} */
+/** @type {Array<[string, RegExp[]]>} an entry names the element when any of its patterns matches */
 const ELEMENTS = [
-  ['skill', /\bskills?\b|SKILL\.md/i],
-  ['slash command', /\bslash[- ]commands?\b|\bcustom commands?\b|\.claude\/commands/i],
-  ['agent', /\b(?:sub-?)?agents?\b(?!\.md)/i],
-  ['hook', /\bhooks?\b|\b(?:Pre|Post)ToolUse\w*|\bUserPromptSubmit\b|\bSession(?:Start|End)\b/i],
-  ['settings', /\bsettings?\b|\bsettings\.(?:local\.)?json\b|`(?:sandbox|env)\.[\w.]+/i],
-  ['permission', /\bpermissions?\b|\b(?:allow|deny|ask) rules?\b|\bpermissionMode\b/i],
-  ['plugin', /\bplugins?\b|\bmarketplaces?\b/i],
-  ['MCP', /\bMCP\b|\bmcp__|\bmcpServers\b|\.mcp\.json/i],
-  ['CLAUDE.md', /\bCLAUDE(?:\.local)?\.md\b|\bAGENTS\.md\b|\.claude\/rules/i],
-  ['memory', /\bmemory\b|\bmemories\b/i],
-  ['auto mode', /\bauto[- ]?mode\b/i],
-  ['model alias', /\balias(?:es)?\b|`(?:opus|sonnet|haiku|opusplan)(?:\[1m\])?`|\bdefault (?:opus|sonnet|haiku)\b|\bdefault\b[^.]{0,40}\bmodel\b|\bANTHROPIC_DEFAULT_[A-Z]+_MODEL\b/i],
+  ['skill', [/\bskills?\b/i]],
+  ['slash command', [/\bslash[- ]commands?\b/i, /\bcustom commands?\b/i, /\.claude\/commands/i]],
+  ['agent', [/\b(?:sub-?)?agents?\b(?!\.md)/i]],
+  ['hook', [/\bhooks?\b/i, /\b(?:Pre|Post)ToolUse/i, /\bUserPromptSubmit\b/i, /\bSession(?:Start|End)\b/i]],
+  ['settings', [/\bsettings?\b/i, /`(?:sandbox|env)\.\w/i]],
+  ['permission', [/\bpermissions?\b/i, /\b(?:allow|deny|ask) rules?\b/i, /\bpermissionMode\b/i]],
+  ['plugin', [/\bplugins?\b/i, /\bmarketplaces?\b/i]],
+  ['MCP', [/\bMCP\b/i, /\bmcp__/i, /\bmcpServers\b/i]],
+  ['CLAUDE.md', [/\bCLAUDE(?:\.local)?\.md\b/i, /\bAGENTS\.md\b/i, /\.claude\/rules/i]],
+  ['memory', [/\bmemory\b/i, /\bmemories\b/i]],
+  ['auto mode', [/\bauto[- ]?mode\b/i]],
+  ['model alias', [/\balias(?:es)?\b/i, /`(?:opus|sonnet|haiku|opusplan)(?:\[1m\])?`/i, /\bdefault (?:opus|sonnet|haiku)\b/i,
+    /\bdefault\b[^.]{0,40}\bmodel\b/i, /\bANTHROPIC_DEFAULT_[A-Z]+_MODEL\b/i]],
 ];
 // The computer's memory, not the configuration element.
-const RAM = /\b(?:out[- ]of|low|in|shared|system|resident)[- ]memory\b|\bmemory (?:leak\w*|usage|use|growth|grow\w*|grew|pressure|spikes?|footprint|allocations?|consumption|blowup|retention|limits?|cgroup)\b/gi;
+const RAM = [
+  /\b(?:out[- ]of|low|in|shared|system|resident)[- ]memory\b/gi,
+  /\bmemory (?:leak\w*|usage|use|growth|grow\w*|grew|pressure|spikes?|footprint)\b/gi,
+  /\bmemory (?:allocations?|consumption|blowup|retention|limits?|cgroup)\b/gi,
+];
 
 /** The configuration elements an entry names. @param {string} text @returns {string[]} */
 export function elementsIn(text) {
-  return ELEMENTS.filter(([name, re]) => re.test(name === 'memory' ? text.replace(RAM, ' ') : text)).map(([name]) => name);
+  const withoutRam = RAM.reduce((t, re) => t.replace(re, ' '), text);
+  return ELEMENTS.filter(([name, patterns]) => patterns.some((re) => re.test(name === 'memory' ? withoutRam : text))).map(([name]) => name);
 }
 
 /** @param {string} version @param {string} text @param {number} nth */
@@ -160,6 +172,7 @@ export function inert(raw) {
     .replace(/[\u0000-\u001F\u007F-\u009F\u2028\u2029]+/g, ' ')
     .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, '')
     .replaceAll('<!--', '<! --')
+    .replace(/`+/g, (run) => (run.length > RUN_LIMIT ? '`[a run of ' + run.length + ' backticks]`' : run))
     .replace(/\s+/g, ' ')
     .trim();
   if (text.length > ENTRY_LIMIT) {
@@ -182,8 +195,8 @@ const linesOf = (body) => (body ?? '').split(/\r?\n/);
 
 /** @param {string} reviewed */
 const introduction = (reviewed) => MARKER + '\n'
-  + 'Claude Code versions after **' + reviewed + '** changed the configuration elements below. The source is the [public changelog]('
-  + PAGE + ').\n\n'
+  + 'The changelog entries below are from Claude Code versions after **' + reviewed + '** and mention a configuration element. '
+  + 'They are picked by words, so some may not concern one. The source is the [public changelog](' + PAGE + ').\n\n'
   + 'Close each entry: write one verdict and its reason after it, then tick the box.\n\n'
   + '- *adopt*: mhw should use it. Name the Issue that will do it.\n'
   + '- *migrate*: something mhw already has must change. Name the Issue.\n'
@@ -191,6 +204,21 @@ const introduction = (reviewed) => MARKER + '\n'
   + 'Newer entries arrive as comments on this Issue. The job never edits what is already here. '
   + 'Once every entry is closed, here and in the comments, move `reviewed` in `.github/changelog-review.json` to the newest '
   + 'version listed, by pull request, and close this Issue after that merges. Closing it earlier makes the next run open a new one.\n';
+
+/**
+ * How many entries, from the first, fit in `room` bytes with their opening and id line.
+ * @param {string} version @param {Entry[]} entries @param {string} opening @param {number} room
+ */
+function fitting(version, entries, opening, room) {
+  let used = bytes(opening);
+  let n = 0;
+  for (const e of entries) {
+    used += bytes(entryLines(e));
+    if (used + bytes(idLine(version, entries.slice(0, n + 1).map((x) => x.id))) > room) break;
+    n++;
+  }
+  return n;
+}
 
 /**
  * The sections split into bodies of at most `limit` bytes. No entry is left out: what does not fit starts the
@@ -203,29 +231,25 @@ export function paginate(sections, first, limit = PART_LIMIT) {
   let body = first;
   let filled = false;
   for (const s of sections) {
-    /** @type {string[]} */
-    let ids = [];
     const heading = '\n### ' + s.version;
-    const count = '\n\n' + (s.partial ? 'Entries not listed here before: ' + s.entries.length + '.'
+    let opening = heading + '\n\n' + (s.partial ? 'Entries not listed here before: ' + s.entries.length + '.'
       : s.entries.length + ' of its ' + s.total + ' entries name a configuration element; the others are not listed.') + '\n\n';
-    let opening = heading + count;
-    for (const e of s.entries) {
-      const lines = entryLines(e);
-      const need = bytes((ids.length ? '' : opening) + lines + idLine(s.version, [...ids, e.id]));
-      if (filled && bytes(body) + need > limit) {
-        if (ids.length) {
-          body += idLine(s.version, ids);
-          opening = heading + ' (continued)\n\n';
-        }
+    let rest = s.entries;
+    while (rest.length) {
+      // An empty part takes at least one entry, whatever its size.
+      const n = fitting(s.version, rest, opening, limit - bytes(body)) || (filled ? 0 : 1);
+      if (n) {
+        body += opening + rest.slice(0, n).map(entryLines).join('') + idLine(s.version, rest.slice(0, n).map((e) => e.id));
+        opening = heading + ' (continued)\n\n';
+        rest = rest.slice(n);
+        filled = true;
+      }
+      if (rest.length) {
         parts.push(body);
         body = PART_MARKER + '\n';
-        ids = [];
+        filled = false;
       }
-      body += (ids.length ? '' : opening) + lines;
-      ids.push(e.id);
-      filled = true;
     }
-    if (ids.length) body += idLine(s.version, ids);
   }
   if (filled) parts.push(body);
   for (const p of parts) if (p.length >= HARD_LIMIT) throw new Error('a part is over GitHub\'s body limit');
@@ -331,7 +355,7 @@ export function githubApi(repo, call) {
 }
 
 /** @param {string[]} args @param {string} [input] */
-function gh(args, input) {
+export function gh(args, input) {
   const exe = onPath('gh', process.env);
   if (!exe) throw new Error('gh is not on PATH');
   const p = spawnSync(exe, args, { encoding: 'utf8', input: input ?? '', shell: false, maxBuffer: 64 * 1024 * 1024, timeout: 60000 });

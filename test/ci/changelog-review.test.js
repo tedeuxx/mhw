@@ -4,11 +4,12 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
-  BOT, HARD_LIMIT, MARKER, PART_LIMIT, RECORD, SOURCE, compareVersions, download, elementsIn, findIssue, githubApi, inert, listedIds,
+  BOT, HARD_LIMIT, MARKER, PART_LIMIT, RECORD, SOURCE, compareVersions, download, elementsIn, findIssue, gh, githubApi, inert, listedIds,
   paginate, parseChangelog, readRecord, review, select,
 } from '../../.github/scripts/changelog-review.js';
 
@@ -80,14 +81,18 @@ describe('reading the changelog', () => {
   test('each configuration element is recognised, and nothing else', () => {
     /** @type {Array<[string, string]>} */
     const cases = [
-      ['skill', 'Fixed skills not loading'], ['slash command', 'Added a slash command'], ['agent', 'Fixed a subagent stopping'],
-      ['hook', 'Fixed `PreToolUse` output'], ['settings', 'Added `sandbox.filesystem.ask`'], ['settings', 'Added a managed setting'],
-      ['permission', 'Fixed a deny rule'], ['plugin', 'Added a marketplace'], ['MCP', 'Fixed an MCP server'],
-      ['CLAUDE.md', 'Fixed AGENTS.md imports'], ['memory', 'Fixed memory files'], ['auto mode', 'Changed auto mode'],
-      ['model alias', 'Changed `opus` on one provider'], ['model alias', 'Changed the default model'],
+      ['skill', 'Fixed skills not loading'], ['slash command', 'Added a slash command'], ['slash command', 'Added custom commands'],
+      ['slash command', 'Read .claude/commands again'], ['agent', 'Fixed a subagent stopping'], ['hook', 'Added a hook'],
+      ['hook', 'Fixed `PreToolUse` output'], ['hook', 'Fixed UserPromptSubmit'], ['hook', 'Fixed `SessionStart`'],
+      ['settings', 'Added `sandbox.filesystem.ask`'], ['settings', 'Added a managed setting'], ['permission', 'Changed permissions'],
+      ['permission', 'Fixed a deny rule'], ['permission', 'Added permissionMode'], ['plugin', 'Fixed a plugin'], ['plugin', 'Added a marketplace'],
+      ['MCP', 'Fixed an MCP server'], ['MCP', 'Renamed `mcp__x`'], ['MCP', 'Read mcpServers'], ['CLAUDE.md', 'Fixed CLAUDE.local.md'],
+      ['CLAUDE.md', 'Fixed AGENTS.md imports'], ['CLAUDE.md', 'Read .claude/rules'], ['memory', 'Fixed memory files'], ['memory', 'Listed memories'],
+      ['auto mode', 'Changed auto mode'], ['model alias', 'Added an alias'], ['model alias', 'Changed `opus` on one provider'],
+      ['model alias', 'Changed the default Opus'], ['model alias', 'Changed the default model'], ['model alias', 'Read `ANTHROPIC_DEFAULT_OPUS_MODEL`'],
     ];
     for (const [name, text] of cases) assert.deepEqual(elementsIn(text), [name], text);
-    for (const text of ['Fixed a memory leak', 'Fixed high memory usage', 'Fixed running out of memory', 'Bug fixes', 'Fixed scrolling']) {
+    for (const text of ['Fixed a memory leak', 'Fixed high memory usage', 'Fixed running out of memory', 'Fixed memory allocation', 'Bug fixes', 'Fixed scrolling']) {
       assert.deepEqual(elementsIn(text), [], text);
     }
   });
@@ -106,6 +111,13 @@ describe('untrusted text', () => {
       assert.ok(!(m[2].match(/`+/g) ?? []).some((run) => run.length >= m[1].length), out);
       assert.doesNotMatch(out, /[\n\r\u2028]/);
     }
+  });
+  test('a long run of backticks is replaced by its length, so the fence stays far under the parser\'s limit of 80', () => {
+    for (const n of [11, 79, 80, 81, 1000]) {
+      const out = inert('a ' + '`'.repeat(n) + ' [x](https://e.example) @bob');
+      assert.equal(out, '`` a `[a run of ' + n + ' backticks]` [x](https://e.example) @bob ``');
+    }
+    assert.equal(inert('`'.repeat(10)), '`'.repeat(11) + ' ' + '`'.repeat(10) + ' ' + '`'.repeat(11));
   });
   test('comment openers are broken and invisible characters removed', () => {
     assert.equal(inert('a <!-- x --> b\u202Ec\u200Bd'), '` a <! -- x --> bcd `');
@@ -143,7 +155,7 @@ describe('the Issue', () => {
     assert.equal(body.split('\n')[0], MARKER);
     assert.equal(body.match(/^- \[ \] /gm)?.length, 2);
     assert.equal(body.match(/\*\*Verdict and reason:\*\*/g)?.length, 2);
-    for (const said of ['*adopt*', '*migrate*', '*nothing to do*', 'by pull request', '2 of its 3 entries']) assert.ok(body.includes(said), said);
+    for (const said of ['*adopt*', '*migrate*', '*nothing to do*', 'by pull request', '2 of its 3 entries', 'picked by words']) assert.ok(body.includes(said), said);
   });
   test('an update keeps every verdict: it adds a comment with the missing entries and edits nothing', () => {
     const g = fake();
@@ -212,6 +224,11 @@ describe('the body limit', () => {
     // Each part records exactly the entries it shows.
     for (const p of parts) assert.equal(listedIds([{ body: p, user: bot }]).size, p.match(/^- \[ \] /gm)?.length);
   });
+  test('an entry larger than a whole part still gets a part of its own, once', () => {
+    const entries = ['first', 'second'].map((id) => ({ id, text: id + ' hook ' + 'x'.repeat(300), elements: ['hook'] }));
+    const parts = paginate([{ version: '2.1.9', entries, total: 2, partial: false }], MARKER + '\n', 200);
+    assert.deepEqual(parts.map((p) => p.match(/(?:first|second) hook/g)), [['first hook'], ['second hook']]);
+  });
 });
 
 describe('the outside calls', () => {
@@ -227,6 +244,10 @@ describe('the outside calls', () => {
     assert.equal(seen[0][0], SOURCE);
     assert.equal(seen[0][1].redirect, 'error');
     await assert.rejects(download(answer(404)), /HTTP 404/);
+    /** @param {any} body @returns {any} */
+    const raw = (body) => async () => ({ status: 200, arrayBuffer: async () => body });
+    await assert.rejects(download(raw({ byteLength: 33 * 1024 * 1024 })), /is over \d+ bytes/);
+    await assert.rejects(download(raw(Uint8Array.of(0x61, 0xff).buffer)), /not valid/);
     await assert.rejects(download(async () => { throw new Error('offline'); }), /offline/);
   });
   test('gh gets the text on stdin only, and every page of a list is read', () => {
@@ -244,6 +265,24 @@ describe('the outside calls', () => {
     assert.deepEqual(calls.at(-2), { args: ['api', 'repos/o/r/issues', '--method', 'POST', '--input', '-'], input: '{"title":"T","body":"$(id) @bob"}' });
     assert.deepEqual(calls.at(-1), { args: ['api', 'repos/o/r/issues/3/comments', '--method', 'POST', '--input', '-'], input: '{"body":"`id`"}' });
     assert.throws(() => githubApi('', () => ''), /OWNER\/REPO/);
+  });
+  test('gh: its answer on success, an error on any other exit or when it is absent', { skip: process.platform === 'win32' && 'the stand-in is a POSIX executable' }, () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-758-gh-'));
+    const before = process.env.PATH;
+    try {
+      process.env.PATH = dir;
+      assert.throws(() => gh(['api', 'x']), /gh is not on PATH/);
+      fs.writeFileSync(path.join(dir, 'gh'), '#!' + process.execPath + `
+const input = require('node:fs').readFileSync(0, 'utf8');
+console.log(JSON.stringify({ args: process.argv.slice(2), input }));
+if (input === 'refuse') { console.error('HTTP 403'); process.exit(1); }
+`, { mode: 0o755 });
+      assert.deepEqual(JSON.parse(gh(['api', '$(id)'], '@bob')), { args: ['api', '$(id)'], input: '@bob' });
+      assert.throws(() => gh(['api', 'x'], 'refuse'), /gh api x failed: HTTP 403/);
+    } finally {
+      process.env.PATH = before;
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
   test('the command: red on an unreadable changelog, --reviewed only in a dry run', () => {
     /** @param {string[]} args */
@@ -264,6 +303,9 @@ describe('the workflow', () => {
     assert.ok(cron);
     assert.ok(![0, 30].includes(Number(cron[1])));
     assert.match(code, /^ {2}workflow_dispatch:$/m);
+  });
+  test('runs in this repository only, not in a fork', () => {
+    assert.match(code, /^ {4}if: github\.repository == 'tedeuxx\/mhw'$/m);
   });
   test('has no permission at the top and two on its one job, one run at a time', () => {
     assert.match(code, /^permissions: \{\}$/m);

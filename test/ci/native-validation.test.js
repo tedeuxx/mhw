@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { CAUGHT, KINDS, MISSED, ROOT, SOUND, check, installArgs, validatorEnv } from '../../.github/scripts/native-validation.js';
+import { CAUGHT, KINDS, MISSED, ROOT, SOUND, check, installArgs, realTools, validatorEnv } from '../../.github/scripts/native-validation.js';
 
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-758-native-'));
 after(() => fs.rmSync(work, { recursive: true, force: true }));
@@ -74,10 +74,12 @@ describe('the check', () => {
     assert.doesNotMatch(r.out, /UPSTREAM/);
     assert.deepEqual(r.specs, ['latest', '2.0.0']);
   });
-  test('a method only the latest version refuses is upstream\'s, and the message says so', () => {
+  test('a method only the latest version refuses: the validator changed, and the pull request is not cleared', () => {
     const r = run({ latest: () => ({ ok: false, output: 'new rule' }) });
     assert.equal(r.code, 3);
-    assert.match(r.out, /UPSTREAM, not this pull request: Claude Code 2\.0\.1 refuses what 2\.0\.0 accepts/);
+    assert.match(r.out, /Claude Code 2\.0\.1 refuses what 2\.0\.0 accepts, so its validator changed/);
+    assert.match(r.out, /If this pull request added or changed the file named above, fix it here\. If not, the cause is UPSTREAM/);
+    assert.doesNotMatch(r.out, /not (?:this|the method in this) pull request/);
     assert.match(r.out, /new rule/);
   });
   test('an install that fails is upstream\'s; a failed comparison claims nothing', () => {
@@ -117,7 +119,7 @@ describe('the exposure', () => {
     assert.deepEqual(Object.keys(validatorEnv('/h')).sort(), ['CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC', 'DISABLE_AUTOUPDATER', 'HOME', 'PATH']);
     assert.equal(validatorEnv('/h').HOME, '/h');
   });
-  test('its job is one delivery-ci needs, read-only, with no secret and nothing after the check', () => {
+  test('its job is one delivery-ci needs, read-only, with no secret and no later step of ours', () => {
     const yml = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'tests.yml'), 'utf8').replaceAll('\r\n', '\n');
     assert.ok(/^ {4}needs: \[([^\]]*)\]/m.exec(yml)?.[1].split(',').map((s) => s.trim()).includes('native-validation'));
     const job = /^ {2}native-validation:\n([\s\S]*?)(?=^ {2}[a-z#])/m.exec(yml)?.[1] ?? '';
@@ -125,5 +127,75 @@ describe('the exposure', () => {
     assert.match(job, /persist-credentials: false/);
     assert.doesNotMatch(job, /\$\{\{|continue-on-error/);
     assert.match(job, /run: node \.github\/scripts\/native-validation\.js\n*$/);
+  });
+});
+
+// The real tools against a stand-in npm on PATH, which installs a stand-in claude; both record how they were run.
+describe('the real tools', { skip: process.platform === 'win32' && 'the stand-ins are POSIX executables; the job runs on Linux' }, () => {
+  /** @param {{ audit?: number, install?: number, claude?: number }} [exits] */
+  function standIns({ audit = 0, install = 0, claude = 0 } = {}) {
+    const dir = fs.mkdtempSync(path.join(fs.realpathSync(work), 't-'));
+    const log = path.join(dir, 'log');
+    const record = "const fs = require('node:fs'), path = require('node:path');\nfs.appendFileSync(" + JSON.stringify(log)
+      + ", JSON.stringify({ tool: path.basename(__filename), args: process.argv.slice(2), env: process.env, cwd: process.cwd() }) + '\\n');\n";
+    const shebang = '#!' + process.execPath + '\n';
+    const claudeText = shebang + record + "console.log('claude spoke');\nprocess.exit(" + claude + ');\n';
+    fs.mkdirSync(path.join(dir, 'bin'));
+    fs.writeFileSync(path.join(dir, 'bin', 'npm'), shebang + record + `
+const args = process.argv.slice(2);
+if (args[0] === 'audit') process.exit(${audit});
+if (${install}) process.exit(${install});
+const scope = path.join(args[args.indexOf('--prefix') + 1], 'node_modules', '@anthropic-ai');
+const native = path.join(scope, 'claude-code-' + process.platform + '-' + process.arch);
+fs.mkdirSync(path.join(scope, 'claude-code'), { recursive: true });
+fs.mkdirSync(native);
+fs.writeFileSync(path.join(scope, 'claude-code', 'package.json'), '{"version":"9.9.9"}');
+fs.writeFileSync(path.join(native, 'claude'), ${JSON.stringify(claudeText)}, { mode: 0o755 });
+`, { mode: 0o755 });
+    /** @template T @param {(t: ReturnType<typeof realTools>) => T} act */
+    const during = (act) => {
+      const before = process.env.PATH;
+      process.env.PATH = path.join(dir, 'bin');
+      process.env.MHW_JOB_VARIABLE = 'of the job';
+      try {
+        return act(realTools(dir));
+      } finally {
+        process.env.PATH = before;
+        delete process.env.MHW_JOB_VARIABLE;
+      }
+    };
+    /** @returns {Array<{ tool: string, args: string[], env: Record<string, string>, cwd: string }>} */
+    const calls = () => fs.readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    return { dir, during, calls };
+  }
+
+  test('install runs npm with no install script, then audits the latest at high; the recorded version is not audited', () => {
+    const s = standIns();
+    const got = s.during((t) => [t.install('latest'), t.install('2.0.0')]);
+    assert.deepEqual(got.map((g) => g.version), ['9.9.9', '9.9.9']);
+    const [latest, old] = ['claude-latest', 'claude-2.0.0'].map((n) => path.join(s.dir, n));
+    assert.deepEqual(s.calls().map((c) => c.args), [
+      installArgs(latest, 'latest'), ['audit', '--prefix', latest, '--audit-level=high'], installArgs(old, '2.0.0'),
+    ]);
+  });
+  test('a failed install or audit stops the check', () => {
+    assert.throws(() => standIns({ install: 1 }).during((t) => t.install('latest')), /npm install failed/);
+    assert.throws(() => standIns({ audit: 1 }).during((t) => t.install('latest')), /npm audit failed/);
+  });
+  test('the validator is run strict, in the stage, with none of the job\'s variables and a home of its own', () => {
+    const s = standIns();
+    const answer = s.during((t) => t.validate(t.install('latest').bin, s.dir));
+    assert.deepEqual(answer, { ok: true, output: 'claude spoke\n' });
+    const run1 = /** @type {ReturnType<typeof s.calls>[number]} */ (s.calls().at(-1));
+    assert.equal(run1.tool, 'claude');
+    assert.deepEqual(run1.args, ['plugin', 'validate', '--strict', s.dir]);
+    assert.equal(run1.cwd, s.dir);
+    assert.equal(run1.env.MHW_JOB_VARIABLE, undefined);
+    assert.ok(run1.env.HOME.startsWith(path.join(s.dir, 'home-')), run1.env.HOME);
+    assert.equal(s.calls()[0].env.MHW_JOB_VARIABLE, 'of the job'); // the control: npm does inherit it
+  });
+  test('a validator that exits non-zero is a refusal, with its words', () => {
+    const s = standIns({ claude: 1 });
+    assert.deepEqual(s.during((t) => t.validate(t.install('latest').bin, s.dir)), { ok: false, output: 'claude spoke\n' });
   });
 });

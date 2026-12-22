@@ -6,9 +6,9 @@
 // defects in the copy and require the validator to refuse each one of CAUGHT, so a release that stopped reading
 // one of the three kinds cannot pass as green. The defects of MISSED are planted too, and only reported.
 //
-// A red run says whose fault it is: when the method fails on the latest version, the version recorded in
+// A red run helps find the cause: when the method fails on the latest version, the version recorded in
 // .github/changelog-review.json is installed and asked the same question. If that one accepts the method, the
-// upstream release changed the answer and the pull request did not.
+// validator changed; the message says how to tell whether this pull request is also a cause.
 //
 // What a green means: front matter that parses, and a description present, in each file. It does not mean that
 // a field, a tool, a model or a preloaded skill exists (MISSED), nor that a skill triggers or helps.
@@ -18,8 +18,8 @@
 // platform package, so the package's postinstall is never needed), npm audit at high, and the binary run with an
 // environment of PATH, a throwaway HOME and two switches, never the job's own.
 //
-// Usage: node .github/scripts/native-validation.js. Exit 0 accepted, 1 the method is refused, 3 the cause is
-// upstream (install, audit, a changed validator). node: modules and src/lib/onpath.js only; Linux and macOS.
+// Usage: node .github/scripts/native-validation.js. Exit 0 accepted, 1 the method is refused, 3 the
+// install or the audit failed, or the validator changed. node: modules and src/lib/onpath.js only; Linux and macOS.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -87,58 +87,51 @@ function plant(t, bin, dir, d) {
   return answer;
 }
 
+/** A cause outside the method's files. @param {Tools} t @param {string} message */
+function upstream(t, message) {
+  t.log('::error::native-validation: UPSTREAM, not the method in this pull request: ' + message);
+  return 3;
+}
+
 /**
- * @param {{ root: string, dir: string, reviewed: string, tools: Tools }} input `dir` is an empty directory
- * @returns {number} the exit code
+ * The latest version refused the method: ask the recorded one, and say what the two answers show.
+ * @param {Tools} t @param {string} latest its version @param {string} reviewed @param {string} dir
  */
-export function check({ root, dir, reviewed, tools: t }) {
-  /** @param {string} message */
-  const upstream = (message) => {
-    t.log('::error::native-validation: UPSTREAM, not this pull request: ' + message);
-    return 3;
-  };
-  stage(root, dir);
+function explain(t, latest, reviewed, dir) {
   /** @type {Installed} */
-  let latest;
+  let old;
   try {
-    latest = t.install('latest');
+    old = t.install(reviewed);
   } catch (e) {
-    return upstream('the latest Claude Code could not be installed: ' + /** @type {Error} */ (e).message);
-  }
-  t.log('Claude Code ' + latest.version + ' (latest), claude plugin validate --strict');
-  const real = t.validate(latest.bin, dir);
-  if (!real.ok) {
-    t.log(real.output);
-    /** @type {Installed} */
-    let old;
-    try {
-      old = t.install(reviewed);
-    } catch (e) {
-      t.log('::error::native-validation: Claude Code ' + latest.version + ' refuses the method. Whether an upstream release changed the answer is not known: '
-        + reviewed + ' could not be installed to compare (' + /** @type {Error} */ (e).message + ')');
-      return 1;
-    }
-    if (latest.version !== old.version && t.validate(old.bin, dir).ok) {
-      return upstream('Claude Code ' + latest.version + ' refuses what ' + old.version
-        + ' accepts. Read its changelog, then change the method, or this check, in a pull request of its own');
-    }
-    t.log('::error::native-validation: the method is refused by Claude Code ' + latest.version + (latest.version === old.version ? '' : ' and by ' + old.version)
-      + '; fix the file named above');
+    t.log('::error::native-validation: Claude Code ' + latest + ' refuses the method. Whether its validator changed is not known: '
+      + reviewed + ' could not be installed to compare (' + /** @type {Error} */ (e).message + ')');
     return 1;
   }
-  t.log('ok    the method is accepted');
+  if (latest !== old.version && t.validate(old.bin, dir).ok) {
+    t.log('::error::native-validation: Claude Code ' + latest + ' refuses what ' + old.version + ' accepts, so its validator changed. '
+      + 'If this pull request added or changed the file named above, fix it here. If not, the cause is UPSTREAM: read the changelog, '
+      + 'then change the method, or this check, in a pull request of its own');
+    return 3;
+  }
+  t.log('::error::native-validation: the method is refused by Claude Code ' + latest + (latest === old.version ? '' : ' and by ' + old.version)
+    + '; fix the file named above');
+  return 1;
+}
+
+/** Plant every defect, and require the refusals a green rests on. @param {Tools} t @param {Installed} latest @param {string} dir */
+function calibrate(t, latest, dir) {
   for (const d of SOUND) {
     const a = plant(t, latest.bin, dir, d);
     if (!a.ok) {
       t.log(a.output);
-      return upstream('Claude Code ' + latest.version + ' refuses a sound planted file under ' + d.kind);
+      return upstream(t, 'Claude Code ' + latest.version + ' refuses a sound planted file under ' + d.kind);
     }
   }
   for (const d of CAUGHT) {
     const a = plant(t, latest.bin, dir, d);
     // The refusal must name the planted file: any other error would prove nothing about it.
     if (a.ok || !a.output.includes('mhw-planted')) {
-      return upstream('Claude Code ' + latest.version + ' no longer refuses ' + d.what + ' under ' + d.kind
+      return upstream(t, 'Claude Code ' + latest.version + ' no longer refuses ' + d.what + ' under ' + d.kind
         + ', so a green here would mean less than it says');
     }
     t.log('ok    refuses, under ' + d.kind + ': ' + d.what);
@@ -148,6 +141,29 @@ export function check({ root, dir, reviewed, tools: t }) {
   }
   t.log('native-validation: PASS. It proves what the ok lines say and nothing about the gap lines');
   return 0;
+}
+
+/**
+ * @param {{ root: string, dir: string, reviewed: string, tools: Tools }} input `dir` is an empty directory
+ * @returns {number} the exit code
+ */
+export function check({ root, dir, reviewed, tools: t }) {
+  stage(root, dir);
+  /** @type {Installed} */
+  let latest;
+  try {
+    latest = t.install('latest');
+  } catch (e) {
+    return upstream(t, 'the latest Claude Code could not be installed: ' + /** @type {Error} */ (e).message);
+  }
+  t.log('Claude Code ' + latest.version + ' (latest), claude plugin validate --strict');
+  const real = t.validate(latest.bin, dir);
+  if (!real.ok) {
+    t.log(real.output);
+    return explain(t, latest.version, reviewed, dir);
+  }
+  t.log('ok    the method is accepted');
+  return calibrate(t, latest, dir);
 }
 
 /**
@@ -161,7 +177,7 @@ export const validatorEnv = (home) => ({
 });
 
 /** The tools of a real run, writing only under `work`. @param {string} work @returns {Tools} */
-function realTools(work) {
+export function realTools(work) {
   /** @param {string[]} args */
   const npm = (args) => {
     const exe = onPath('npm', process.env);
