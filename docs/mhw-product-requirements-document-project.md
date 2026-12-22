@@ -235,7 +235,7 @@ release is urgent.
   inside the VM and read its console. External sites opened only when the environment's network allows
   their hosts.
 - **Measured, 2026-12-22.** The `Default` environment has no setup script. The repository has no ruleset
-  applied. No skill mhw installs declares `user-invocable`.
+  applied. No skill mhw installed declared `user-invocable`; since decision 42 was built, every one does.
 - **Documented by the vendor, not measured here.** Cowork does not read `~/.claude`; account connectors
   and account plugins reach both Claude Code and Cowork.
 - **Not known.** Whether Cowork honours `user-invocable: false`; whether the desktop app shows a plugin's
@@ -858,13 +858,13 @@ Publication follows the workspace brief and the delivery gate; no command is nee
 
 ### Commands in each agent harness
 
-**Rule:** a command is something the owner invokes by hand, so it is rendered as each agent harness's
-**native command file** wherever one exists and works on every surface of that agent harness. Otherwise
-it is a skill. One source text per command is rendered into each format.
+**Rule:** a command is something the owner invokes by hand. It is a **skill** that declares
+`user-invocable: true` (decision 42); the vendor documents command files as the older form of the same
+thing. One source text per command, `method/skills/<name>/SKILL.md`, is rendered.
 
 | Agent harness | Native carrier (user level) | How the owner invokes `/new-issue` | Arguments |
 | --- | --- | --- | --- |
-| Claude Code | Command file `~/.claude/commands/new-issue.md` | `/new-issue fix the release script` | Yes (`$ARGUMENTS`) |
+| Claude Code | Skill `~/.claude/skills/new-issue/SKILL.md`, with `user-invocable: true` | `/new-issue fix the release script` | Yes (`$ARGUMENTS`) |
 | Kiro (CLI and IDE) | Skill `~/.kiro/skills/new-issue/SKILL.md`, a slash command in both | `/new-issue fix the release script` | Free text after the name; placeholder substitution is documented for the CLI only |
 | Codex (CLI and IDE) | Skill `~/.agents/skills/new-issue/`, with implicit invocation switched off so it behaves like a command | `$new-issue fix the release script`, or pick it from `/skills` | No documented syntax: the rest of the message is read as context |
 
@@ -875,9 +875,9 @@ it is a skill. One source text per command is rendered into each format.
   skill is a slash command in both ([enforcement matrix](native-enforcement-matrix.md), finding 3). A
   Kiro skill cannot switch off implicit invocation, so its description tells the agent to run it only
   when the owner types it.
-- **Claude Code note:** the vendor documents commands as merged into skills. The command file format
-  still works and gives the same `/name`. If it is ever removed, the same text moves to
-  `~/.claude/skills/` with no change in how the owner types it.
+- **Claude Code note:** `/name argument` works the same from a skill as it did from a command file
+  (measured in a cloud session, #757). When both exist under one name, the skill wins. Install removes
+  the command file an earlier release wrote; one the owner wrote himself stays, and the skill hides it.
 - **Same pattern for every command:** Claude Code and Kiro use `/name`; Codex uses `$name`.
 - **Text that differs per agent harness:** one source text per command still holds. Where a command must
   name its own agent harness, its body carries the token `{{agent-harness}}`, which the renderer replaces
