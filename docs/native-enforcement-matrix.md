@@ -1,5 +1,8 @@
 # Native enforcement matrix
 
+**A dated record.** It keeps what was measured on 2026-10-05. mhw configures Claude Code only, so the parts
+about other agent harnesses describe no control it renders.
+
 What each agent harness can carry with its own native components, and what stays instruction only.
 This is the deliverable of [#55](https://github.com/tedeuxx/mhw/issues/55)
 and section 10 of the [requirements document](mhw-product-requirements-document-project.md#10-native-enforcement-matrix).

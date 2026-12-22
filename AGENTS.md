@@ -7,7 +7,7 @@ This line only declares the sphere
 stop-on-undeclared default is not adopted, so a workspace without the line is not treated as client
 work on that ground.
 
-**This file is the brief for any agent harness that reads `AGENTS.md`** (Claude Code, Codex, Kiro and
+**This file is the brief for any agent harness that reads `AGENTS.md`** (Claude Code and
 whatever comes next). It is authored, not generated.
 
 ## Fundamental purpose
@@ -45,12 +45,10 @@ harness on his personal workstation (a Mac mini), and it is expressed as that wo
 configuration. It exists to protect him, as a private individual, from **individual, civil and
 intellectual-property risk** arising from his personal activity tied to his public professional persona.
 
-*Since #756 mhw installs its controls for Claude Code only; Codex and Kiro are retired (ADR-0074, proposed).*
-It covers **every agent surface of both vendor families**, not only the CLIs: Claude Code, the Claude
-desktop app including Cowork and its local MCP/extension config, Codex (CLI and app), the ChatGPT
-desktop app's agentic "work" surfaces, and Kiro IDE and Kiro CLI
-([ADR-0006](docs/adr/0006-coverage-scope-all-agent-surfaces.md)). Each surface's session-start default
-model and effort is standardised at user level
+It covers Claude Code, the Claude desktop app, including Cowork and its local MCP/extension config, and
+the ChatGPT desktop app's agentic "work" surfaces
+([ADR-0006](docs/adr/0006-coverage-scope-all-agent-surfaces.md); [ADR-0074](docs/adr/0074-codex-and-kiro-are-retired-and-their-files-cleaned.md),
+*proposed*, retires the rest). The session-start default model and effort is standardised at user level
 ([ADR-0007](docs/adr/0007-session-start-model-and-effort-defaults.md), ~~proposed~~ accepted 2026-11-17).
 
 Its job is to **sanitise prompts** in both directions it can reach:
@@ -78,12 +76,11 @@ employer or client reference, a credential or personal data in a bracketed paste
 harness sees it.~~ *Struck 2026-11-24 ([#590](https://github.com/tedeuxx/mhw/issues/590)): the owner
 reversed "tem que ser limpo sozinho" with* **«Só hook no envio»** *(only the hook on submit). There is no
 paste wrapper: nothing cleans a paste when it is pasted.* A pasted credential or other fixed-format
-finding is caught only when the prompt is **submitted**, by a prompt hook on Claude Code (and on Codex until #756):
+finding is caught only when the prompt is **submitted**, by a prompt hook on Claude Code:
 it blocks such a prompt and shows a redacted copy, which the
 owner resends *(since #600 the fixed-pattern check, an installed script, in every session; no hook command
-names `mhw`, and `mhw hook prompt` left the CLI)*; on Claude Code also a term listed in `MHW_BLOCK_TERMS`
-(#733). **Codex (since #756) and Kiro CLI have no paste protection:** Kiro CLI V3 does not
-block on a prompt-submit hook (measured once on #588), so a pasted secret reaches the model there
+names `mhw`, and `mhw hook prompt` left the CLI)*, and also a term listed in `MHW_BLOCK_TERMS`
+(#733)
 ([ADR-0047](docs/adr/0047-third-party-terms-judged-by-the-model.md), 2026-11-24 amendment;
 [ADR-0033](docs/adr/0033-paste-cleaning-wrapper-primary-hook-safety-net.md), ~~proposed~~ accepted 2026-11-17; it supersedes
 [ADR-0011](docs/adr/0011-clipboard-prompt-anonymisation.md), whose clipboard watcher was withdrawn on
@@ -183,7 +180,7 @@ nobody installs; tadeumendonca-skills mirrors it, regenerated weekly from `metho
 demands from Issues here labelled `method` through the sync (#62).)* "Last barrier" is the firewall's purpose. The global brief is a user-level
 instruction, and user level is low precedence in every harness. See
 [ADR-0014](docs/adr/0014-purpose-boundary-firewall-vs-plugin.md). Its first mechanical control, a
-user-level deny floor rendered to Claude Code and Codex, is accepted and was installed on the reference
+user-level deny floor rendered to Claude Code, is accepted and was installed on the reference
 workstation on 2026-10-01
 ([ADR-0016](docs/adr/0016-user-level-deny-floor-rendered-per-harness.md)). It is a prefix floor, not a
 wall.
@@ -254,8 +251,8 @@ The source of truth for every layer lives here, versioned; what is installed on 
   2026-10-11, [ADR-0037](docs/adr/0037-agents-md-is-the-only-root-brief.md), ~~proposed~~ accepted
   2026-10-11). Do not add a
   `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md`, not even an `@AGENTS.md` bridge: any one of them
-  makes Claude Code ignore `AGENTS.md` (measured, 2.1.296). Keep `AGENTS.md` under 32,768 bytes, where
-  Codex truncates it. `mhw status` names the first case only (since #756); it is a check you run, not a hook. The user-level
+  makes Claude Code ignore `AGENTS.md` (measured, 2.1.296). Keep `AGENTS.md` under 30,000 bytes
+  (the suite holds it). `mhw status` names the first case; it is a check you run, not a hook. The user-level
   brief stays `~/.claude/CLAUDE.md`.
 - **A control is reported at its real evidence level**: written, installed, loaded, enforced — four
   different claims. Never state the stronger one on evidence for the weaker.
@@ -290,23 +287,20 @@ leave a partial install; the next `mhw install`, in a terminal, offers to roll i
 journal of #550, after one `y` (*written and tested*, not installed).
 
 - **Session-start model and effort defaults** ([ADR-0035](docs/adr/0035-workstation-blueprint-reconciliation.md)
-  slice B, amending [ADR-0007](docs/adr/0007-session-start-model-and-effort-defaults.md)): each
-  harness's model pinned by ID, at medium effort (no effort on Kiro), from `overlay/model-defaults.json`
+  slice B, amending [ADR-0007](docs/adr/0007-session-start-model-and-effort-defaults.md)): Claude
+  Code's model pinned by ID, at medium effort, from `overlay/model-defaults.json`
   through ~~`global/models/model_defaults.py`~~ `src/render/model-defaults.js` (Node since
   [#481](https://github.com/tedeuxx/mhw/issues/481): same files and exit codes; the output differences are declared in
   `test/golden/S10/expected-differences.json`). *Written and tested* in throwaway homes; **not installed**
   on the reference machine, and no default checked in a new session. ~~macOS and Linux only.~~ Windows
   too since the #145 follow-up (~~`install.ps1`~~ ~~`mhw install-windows` since #497~~ the same installer
   under WSL or Git Bash since #606; under Git Bash the pins are *written*, not CI-tested, as the job runs
-  with no overlay). ~~On that
-  machine the owner holds his own Claude Code `model` and Codex `model_reasoning_effort`; install keeps
-  them, so those two pins take effect only after he deletes the keys.~~ *Struck 2026-10-11
-  ([#145](https://github.com/tedeuxx/mhw/issues/145)):* install writes the pin over any value, reports
+  with no overlay). Since [#145](https://github.com/tedeuxx/mhw/issues/145)
+  install writes the pin over any value, reports
   old -> new and records the replaced value, which uninstall restores. *Written and tested* in throwaway
   homes; not installed.
 - **Install applies every workstation setting itself** ([#145](https://github.com/tedeuxx/mhw/issues/145);
-  ADR-0035 amendment of 2026-10-11). Besides the model pins above, `mhw install` ~~removes the `aws-api`
-  MCP server from the Codex user configuration (`global/mcp/mcp_retire.py`),~~ removes the wildcard allows of
+  ADR-0035 amendment of 2026-10-11). Besides the model pins above, `mhw install` removes the wildcard allows of
   `find` and `awk` (`Bash(x *)`, `Bash(x:*)`, `Bash(x*)`) from the Claude Code user allow list
   (`global/allow-retired.conf`), and ~~adds the paste
   wrapper's block to `~/.zshrc` or `~/.bashrc` (on macOS also the bash login file, `~/.bash_profile` or
@@ -335,11 +329,9 @@ journal of #550, after one `y` (*written and tested*, not installed).
   actions only the owner can take are Issues in mhw labelled `owner-action`, and `mhw status` shows
   their open count, or `not read` with a reason, never a false 0. *Written and tested*; **not
   installed** on the reference machine. Not shown on Windows.
-- **Codex and Kiro are retired** ([#756](https://github.com/tedeuxx/mhw/issues/756),
-  [ADR-0074](docs/adr/0074-codex-and-kiro-are-retired-and-their-files-cleaned.md), *proposed*): `mhw install`
-  writes nothing for either and removes what an earlier release wrote. Every statement here about their
-  floor, hooks, brief, pins or MCP entries holds only for a machine still on an earlier release. *Written and
-  tested*; **not installed** on the reference machine. The renderers go in #756's second pull request.
+- **Codex and Kiro are retired** ([#756](https://github.com/tedeuxx/mhw/issues/756), ADR-0074, *proposed*):
+  `mhw install` writes nothing for either and removes what an earlier release wrote. *Written and tested*;
+  **not installed** on the reference machine.
 - **Windows.** *Amended 2026-11-21
   ([#497](https://github.com/tedeuxx/mhw/issues/497)):* `install.ps1` is deleted; on Windows `mhw install`,
   `check` and `status` run `mhw install-windows`, the same steps in Node (*written and CI-tested*)~~, and the

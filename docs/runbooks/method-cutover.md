@@ -8,8 +8,7 @@ scope~~. It is the owner's act, in a fresh session.
 *Amended 2026-10-18 ([#206](https://github.com/tedeuxx/mhw/issues/206)): the step that retired the
 plugin (`global/method/plugin_retire.py`) is removed. `mhw install --method` no longer edits any plugin
 record, and uninstall no longer restores one. Where `mhw status` still shows DUPLICATE, disable the
-plugin with the agent harness's own command (Claude Code `/plugin`; the Codex plugin commands; the Kiro
-Powers panel). Step 1's `CHANGED … -> absent` lines below no longer appear; the verification in step 2
+plugin with the agent harness's own command (`/plugin`). Step 1's `CHANGED … -> absent` lines below no longer appear; the verification in step 2
 is unchanged.*
 
 **Evidence level:** ~~written and tested in throwaway homes (`global/method/plugin_retire_test.py`, the
@@ -37,8 +36,7 @@ check on #206).
    line names the repositories that still enable the plugin themselves; each changes its own settings in
    its own pull request (tadeumendonca-io: its follow-up to #724).
 
-   The method is rendered into Claude Code only. Since [#756](https://github.com/tedeuxx/mhw/issues/756) install also removes
-   the copies an earlier release put in `~/.codex/agents`, `~/.agents/skills` and `~/.kiro`.
+   The method is rendered into Claude Code only.
 2. **Verify, in a fresh Claude Code session:**
    - the agents are listed once, under their bare names (Claude Code `/agents`), not twice;
    - `mhw status` shows the method line with **no DUPLICATE**.

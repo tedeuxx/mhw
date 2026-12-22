@@ -95,8 +95,7 @@ session in each affected harness; restart desktop applications when needed. Do n
 in a session that still has the old configuration. ~~On macOS and Linux, `mhw verify`~~ `mhw check --verify` (`mhw verify` until #596) first measures what needs no person and prints the
 manual step for each item it cannot measure (#429). Then follow the disposable fresh-session canary in
 [ADR-0022](adr/0022-restart-after-active-customization-changes.md) before claiming enforcement.
-The rule is an instruction on every route; no hook enforces it. mhw configures Claude Code only: it writes
-nothing for Codex or Kiro and removes what an earlier release wrote (#756).
+The rule is an instruction on every route; no hook enforces it. mhw configures Claude Code only.
 
 ## Current limits and updates
 
