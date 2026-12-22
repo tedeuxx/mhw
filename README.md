@@ -101,9 +101,10 @@ Windows are in [Install in detail](#install-in-detail).
 
 ## What it puts on your machine
 
-This list is **v10.1.1**, the release the install line above installs today. What v11 removes or
-moves is in the next section. v10.1.1 also writes to Codex and Kiro; [the next install removes those
-files](#codex-and-kiro-what-the-next-install-removes).
+This list is **v10.1.1**, an earlier release; the newest is on the
+[releases page](https://github.com/tedeuxx/mhw/releases). What v11 removes or moves is in the next section.
+Releases up to v11.4.0 also write to Codex and Kiro;
+[installing a later release removes those files](#codex-and-kiro-what-the-next-install-removes).
 
 - **The global brief**, the same instructions for every session: `~/.claude/CLAUDE.md`
   (macOS, Linux and Windows).
