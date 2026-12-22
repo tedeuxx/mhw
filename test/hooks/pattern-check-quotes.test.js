@@ -115,6 +115,8 @@ const REAL = [
   ['git add --edit', "git add --edit 'git push'"],
   ['git status with an unlisted option', "git status --column 'git push'"],
   ['an option given by a brace', "git diff {--output=x,y} 'git push'"],
+  ['a listed option beside a brace', "git diff {--output,x} 'git push'"],
+  ['a NUL that hides the heredoc delimiter', "cat <<'EOF'\nE\0OF\ngit push\nEOF"],
   ['an option given by a variable', 'git diff "$X" "git push"'],
   ['an unlisted git subcommand', "git rebase --exec 'git push' main"],
   ['rg --pre', "rg --pre ./x.sh 'git push'"],

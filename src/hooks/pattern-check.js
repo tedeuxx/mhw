@@ -504,6 +504,8 @@ function inert(words) {
 export function quotesOnly(text) {
   /** @type {string[][]} */
   const cmds = [[]];
+  // bash drops a NUL it reads from a file, which can turn a heredoc line into its delimiter.
+  if (/[^\P{Cc}\t\n]/u.test(text)) return false;
   TOKEN.lastIndex = 0;
   while (TOKEN.lastIndex < text.length) {
     const m = TOKEN.exec(text);
