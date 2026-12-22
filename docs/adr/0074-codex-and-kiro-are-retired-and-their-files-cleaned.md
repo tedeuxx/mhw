@@ -78,6 +78,14 @@ same judgement and the same copies.
   delete it, or to take his own content out and install again: mhw never removes it for him. While mhw's own files are still there the line is `STALE` and `check` exits 1, as for
   every other leftover; once only files left for the owner remain it is a `NOTE`, and not a failure.
 - With `--no-admin` the admin files stay and are named.
+- **Project files:** `mhw install --project=DIR` clears what an earlier release rendered from `DIR/.mhw/method/` into
+  DIR's own `.codex`, `.agents` and `.kiro`, by the rules of the user's files: each is copied first, to the same user
+  directory and never into the project, and named in its own line; a changed, linked, unparsable or foreign one stays
+  and is named. Claude Code's files there are not part of it, and a file Claude Code reads through a link stays. The
+  journal says what mhw wrote on this machine only: a file rendered elsewhere, such as one that came with a clone,
+  goes with a copy, and its line says that an edit there cannot be told. Nothing else clears a project: mhw keeps no
+  list of projects, so an install without `--project`, `mhw uninstall`, `check` and `status` neither touch nor name
+  one's files.
 - `mhw mcp render --surfaces=` refuses `codex` and `kiro`.
 
 Claude Code's own rules against reading or editing credential files of the two harnesses stay: the files may still

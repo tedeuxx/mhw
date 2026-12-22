@@ -6,6 +6,8 @@
 export const USER_LEFT = 'Codex and Kiro, no longer supported: ';
 /** The start of the admin layer's line, after STALE or NOTE in the same way. */
 export const ADMIN_LEFT = 'Codex and Kiro admin files: ';
+/** The start of a project's line, in an install or a user-layer check that names one with --project. */
+export const PROJECT_LEFT = 'Codex and Kiro project files: ';
 
 /** Whether a --check line is about those leftovers. @param {string} line */
 export const isLeftover = (line) => /^(STALE|NOTE) /.test(line) && [USER_LEFT, ADMIN_LEFT].some((w) => line.slice(8).startsWith(w));

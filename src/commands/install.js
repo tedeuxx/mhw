@@ -236,7 +236,8 @@ export function install(o, env, io, t = {}) {
   if (npx) changes.unshift(commandLine(version));
   if (project) {
     changes.push('Project ' + project + ': render its own agents and skills (.mhw/method/) into its carriers, '
-      + 'and install the working method at user level, as --method does');
+      + 'and install the working method at user level, as --method does. A Codex or Kiro file an earlier release rendered there, no longer '
+      + 'supported, is removed: a copy is kept outside the project, and one changed since mhw wrote it stays and is named');
   }
   // #620: the session-mode record, when absent or when scripted answers differ from it. The npx copy names no
   // file: the installed mhw it runs writes the record in its own overlay.

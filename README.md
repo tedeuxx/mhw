@@ -360,6 +360,12 @@ existing copy is overwritten.
 mhw **leaves and names** a file it cannot be sure about: one edited since mhw wrote it, a symbolic link, one it
 cannot parse, one it did not write, or a mhw skill or agent you copied under another name.
 
+**In a project**, `mhw install --project=DIR` removes what an earlier release rendered from `DIR/.mhw/method/` into the
+project's own `.codex`, `.agents` and `.kiro`, by the same rules: each file is copied first to the user directory above,
+never into the project, and named; one you changed stays and is named. Claude Code's files in the project are not part
+of this. Run it once for each such project: nothing else cleans or reports a project's files, `mhw uninstall`,
+`mhw check` and `mhw status` included.
+
 Some edits it cannot see, and they go with mhw's content. When mhw no longer has a record of what it wrote in a
 file, the file goes even if you edited it, and the output names the file. A value you changed, or an `env` entry you
 added, inside a server mhw wrote goes without being named, and so does a pattern you added inside one of mhw's own

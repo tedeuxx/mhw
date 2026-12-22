@@ -811,7 +811,8 @@ const UNSUPPORTED = 'codex,kiro';
  */
 export function retiredStep(ctx) {
   const node = stepNode(ctx, 'the Codex and Kiro cleanup', 'the Codex and Kiro cleanup: node (26 or later) is required');
-  if (node) raise(ctx, runNode(ctx, node, [ctx.scriptDir + '/../src/render/retired-harnesses.js', '--mode=' + ctx.mode]));
+  if (node) raise(ctx, runNode(ctx, node, [ctx.scriptDir + '/../src/render/retired-harnesses.js', '--mode=' + ctx.mode,
+    ...(ctx.project ? ['--project=' + ctx.project] : [])]));
 }
 
 /**

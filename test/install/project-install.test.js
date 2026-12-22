@@ -133,6 +133,7 @@ test('mhw install hands --project to the user layer and to its check, and names 
   assert.equal(code, 0, text);
   assert.ok(text.includes('Project ' + proj + ': render its own agents and skills'), text);
   assert.ok(text.includes('install the working method at user level, as --method does'), text);
+  assert.match(text, /A Codex or Kiro file an earlier release rendered there, no longer supported, is removed: a copy is kept outside the project, and one changed since mhw wrote it stays and is named/);
   const user = calls.filter((a) => a.includes('install-user'));
   const installs = user.filter((a) => !a.includes('--check'));
   const checks = user.filter((a) => a.includes('--check'));

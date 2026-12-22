@@ -687,3 +687,124 @@ test('editMember changes one member and no other byte', () => {
   assert.throws(() => editMember('{"a": 1, "a": 2}', ['a']), JsonEditError, 'a repeated key could mean either');
 });
 
+// ------------------------------------------------------------------------------------------------ a project's own files
+// The previous release rendered a project's agents and skills into its .codex, .agents and .kiro too.
+const project = path.join(home, 'work', 'proj');
+const P = (/** @type {string} */ rel) => path.join(project, rel);
+/** Each kind of file, by the agent or skill it renders: `same` stays as mhw wrote it, `edited` gets a line of the owner's. */
+const KINDS = {
+  'Codex agent': (/** @type {string} */ n) => '.codex/agents/' + n + '-a.toml',
+  'shared skill': (/** @type {string} */ n) => '.agents/skills/' + n + '-s/SKILL.md',
+  'Kiro agent': (/** @type {string} */ n) => '.kiro/agents/' + n + '-a.json',
+  'Kiro skill': (/** @type {string} */ n) => '.kiro/skills/' + n + '-s/SKILL.md',
+};
+const edit = (/** @type {string} */ f) => put(f, f.endsWith('.json') ? read(f).replace(/^\{/, '{\n  "mine": true,') : read(f) + '\n# mine\n');
+const files = (/** @type {string} */ n) => Object.values(KINDS).map((k) => P(k(n)));
+const inProject = (/** @type {string[]} */ ...more) => mhw('install', '--yes', '--no-admin', '--project=' + project, ...more);
+/** The copies of the newest backup directory, by the path below the home. */
+const copyOf = (/** @type {string} */ f) => path.join(data, 'retired-harnesses', /** @type {string} */ (backups().at(-1)), path.relative(home, f));
+
+/** The home and a project, both as the previous release left them. */
+function freshProject() {
+  fresh();
+  for (const n of ['same', 'edited']) {
+    put(P('.mhw/method/agents/' + n + '-a.md'), '---\nname: ' + n + '-a\ndescription: A project agent for the test.\ntools: Read\nskills:\n  - ' + n + '-s\n---\nAgent body.\n');
+    put(P('.mhw/method/skills/' + n + '-s/SKILL.md'), '---\nname: ' + n + '-s\ndescription: A project skill for the test. Use when the test asks.\n---\nSkill body.\n');
+  }
+  put(P('.kiro/agents/own.json'), '{"name":"own"}\n');
+  put(P('.codex/config.toml'), 'model = "his"\n');
+  const r = run(/** @type {string} */ (old), ['install', '--yes', '--method', '--project=' + project]);
+  assert.equal(r.code, 0, r.out);
+  for (const f of [...files('same'), ...files('edited')]) assert.ok(read(f).includes(MARKER), f);
+}
+
+test('a project: each file the previous release rendered for Codex and Kiro is copied outside it, removed and named; an edited one stays and is named', { skip }, () => {
+  freshProject();
+  files('edited').forEach(edit);
+  const was = snapshot(project);
+  const before = Object.fromEntries(files('same').map((f) => [f, read(f)]));
+  const c = mhw('install-user', '--check', '--managed-root=' + admin, '--project=' + project);
+  assert.equal(c.code, 1, c.out);
+  assert.match(c.out, /^STALE {3}Codex and Kiro project files: 4 file\(s\) .*; 4 file\(s\) left for you: /m);
+  const d = mhw('install-user', '--dry-run', '--managed-root=' + admin, '--project=' + project);
+  for (const f of files('same')) assert.ok(d.out.includes('WOULD REMOVE ' + f + ' '), d.out);
+  assert.deepEqual(snapshot(project), was, 'check and dry-run write nothing');
+
+  const r = inProject();
+  assert.equal(r.code, 0, r.out);
+  for (const [kind, at] of Object.entries(KINDS)) {
+    const same = P(at('same'));
+    assert.ok(!fs.existsSync(same), kind + ' stays\n' + r.out);
+    assert.equal(read(copyOf(same)), before[same], kind + ': the copy');
+    assert.equal(fs.statSync(copyOf(same)).mode & 0o777, 0o600, kind);
+    assert.ok(lines(r.out, /^ *RETIRED /).some((l) => l.endsWith(same + ': removed from the project')), kind + ' is not named\n' + r.out);
+    const mine = P(at('edited'));
+    assert.equal(snapshot(project)[mine], was[mine], kind + ': the edited one changed\n' + r.out);
+    assert.ok(lines(r.out, /^ *LEFT /).some((l) => l.includes(mine + ': changed since mhw wrote it')), kind + ' is not named\n' + r.out);
+  }
+  // Nothing new lands in the project, and Claude Code's copies and the owner's own files stay.
+  const now = snapshot(project);
+  assert.deepEqual(Object.keys(now).sort(), Object.keys(was).filter((f) => !files('same').includes(f)).sort());
+  for (const f of ['.claude/skills/same-s/SKILL.md', '.claude/agents/same-a.md']) assert.ok(read(P(f)).includes(MARKER), f);
+  for (const f of ['.kiro/agents/own.json', '.codex/config.toml']) assert.equal(now[P(f)], was[P(f)], f);
+  assert.ok(!fs.existsSync(P('.agents/skills/same-s')), 'an emptied directory goes');
+  // The journal has the copy and the removal of each, like the user layer's.
+  const journal = fs.readdirSync(journalDir(env)).sort().map((f) => read(path.join(journalDir(env), f))).at(-1) || '';
+  for (const f of files('same')) {
+    const entries = journal.split('\n').filter(Boolean).map((l) => JSON.parse(l));
+    assert.ok(entries.some((e) => JSON.stringify(e).includes('"remove"') && JSON.stringify(e).includes(JSON.stringify(f))), 'removal of ' + f);
+    assert.ok(entries.some((e) => JSON.stringify(e).includes('"backup"') && JSON.stringify(e).includes(JSON.stringify(copyOf(f)))), 'copy of ' + f);
+  }
+  // A second run changes nothing, in the project or in the copies, and still names what is left.
+  const copies = backups();
+  const again = inProject();
+  assert.equal(again.code, 0, again.out);
+  assert.deepEqual(snapshot(project), now);
+  assert.deepEqual(backups(), copies);
+  assert.doesNotMatch(again.out, /RETIRED /);
+  for (const f of files('edited')) assert.ok(again.out.includes(f), again.out);
+});
+
+test('a project: a linked, unparsable or renamed file stays and is named, and so does a skill Claude Code reads through a link', { skip }, () => {
+  freshProject();
+  const [codexAgent, skill, kiroAgent] = files('same');
+  fs.renameSync(codexAgent, P('kept.toml'));
+  fs.symlinkSync(P('kept.toml'), codexAgent);
+  put(kiroAgent, read(kiroAgent).replace(/\}\s*$/, ''));
+  put(P('.kiro/skills/renamed/SKILL.md'), read(P(KINDS['Kiro skill']('same'))));
+  fs.rmSync(P('.claude/skills/same-s'), { recursive: true });
+  fs.symlinkSync('../../.agents/skills/same-s', P('.claude/skills/same-s'));
+  const r = inProject();
+  assert.equal(r.code, 0, r.out);
+  for (const [f, why] of [[codexAgent, 'a symbolic link'], [kiroAgent, 'mhw cannot parse it'], [P('.kiro/skills/renamed/SKILL.md'), 'a copy of a mhw file under a name'],
+    [skill, 'Claude Code reads this same file through a link']]) {
+    assert.ok(fs.lstatSync(f), f);
+    assert.ok(lines(r.out, /^ *LEFT /).some((l) => l.includes(f + ': ' + why)), f + '\n' + r.out);
+  }
+  assert.ok(read(P('.claude/skills/same-s/SKILL.md')).includes(MARKER));
+  assert.ok(!fs.existsSync(P(KINDS['Kiro skill']('same'))), 'control: an ordinary one goes');
+});
+
+test('a project: with no record of what mhw wrote, the file goes with a copy and its line says an edit cannot be told; by another path the record is found', { skip }, () => {
+  freshProject();
+  const [edited] = files('edited');
+  edit(edited);
+  const link = path.join(home, 'by-link');
+  fs.symlinkSync(project, link);
+  assert.ok(planRetire(env, link).project.left.some((l) => l.file.endsWith('/' + KINDS['Codex agent']('edited'))), 'the edit is seen by another path');
+  fs.rmSync(journalDir(env), { recursive: true });
+  const text = read(edited);
+  const r = inProject();
+  assert.equal(r.code, 0, r.out);
+  assert.equal(read(copyOf(edited)), text);
+  assert.ok(lines(r.out, /^ *RETIRED /).some((l) => l.includes(edited + ': removed from the project; no record says what mhw wrote there')), r.out);
+});
+
+test('a project the method step refuses is not cleaned either', { skip }, () => {
+  freshProject();
+  assert.equal(planRetire(env, project).project.own.length, 8, 'control');
+  for (const dir of [home, path.join(home, '..'), path.join(home, 'absent')]) assert.equal(planRetire(env, dir).project.own.length, 0, dir);
+  fs.renameSync(P('.kiro'), path.join(home, 'elsewhere'));
+  fs.symlinkSync(path.join(home, 'elsewhere'), P('.kiro'));
+  assert.equal(planRetire(env, project).project.own.length, 0, 'a carrier that leaves the project');
+});
