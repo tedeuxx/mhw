@@ -207,6 +207,7 @@ His words are translated from Portuguese.
 | 57 | **Reviews run in parallel; merges run one at a time.** Each pull request has its own `quality-assurance`, in a separate context. After a merge, the next branch is updated, CI runs again on the new head, and `quality-assurance` rechecks what changed before giving the verdict at that head. This replaces the serial review gate | "I agree with parallel review" |
 | 58 | **CI holds a size ceiling on configuration elements.** Targets, in estimated tokens: 1,000 for an agent, 5,000 for a skill, 20,000 for everything an agent starts with. The elements are slimmed first; the ceiling is then set from the measured result and switched on. It measures size only: clarity stays with the `harness-engineer` review. Raising a ceiling is the owner's decision | "I agree with the ceiling" |
 | 59 | **CI on a harness project carries every quality and correctness protection over the configuration a pull request changes,** in four layers. (1) The rules of this revision: explicit `user-invocable`, no struck text, no record citation, the size ceiling, no name that hides a native feature. (2) Claude Code's own validation, on its latest version. (3) A protection that is removed or weakened is shown and needs the owner's go. (4) Behaviour: `claude plugin eval` runs the cases of the skills the pull request changes, several times, and blocks when they get worse than the version in force. Layer 4 needs a token the owner stores, and replaces the earlier ruling that the model-graded evaluation runs only on his machine and only informs; no evaluation case exists in the repository yet | "the CI solution of a harness project needs to have all quality and assertiveness protections over the configuration evaluated in the PR"; "agreed", to the recommended option |
+| 60 | **Acts through a connector are ruled by their effect.** Reading, and writing only for the owner, are free. An act that reaches another person, becomes public or deletes always asks him. Taking client or employer data out is blocked even when he asks. Two native mechanisms carry it: `permissions.ask` rules for the known tools, and `autoMode` rules in prose, which also cover a new connector. To test before it is built: whether both apply to connectors in a cloud session, and the tool names on each surface. Cowork is not covered | "I agree with the division" |
 
 ### What reaches each surface
 
@@ -256,7 +257,7 @@ This absorbs the vendor-facing half of [#734](https://github.com/tedeuxx/mhw/iss
 - **A macOS-only defect is found at the release candidate**, not on the slice that caused it.
 - **Cowork has no mechanical protection from mhw.** Whatever it does there rests on instructions.
 - **Connectors are outside the deny floor.** Its rules cover shell commands and files, not a connector
-  that sends an e-mail or shares a file. This is the widest gap of a cloud-first setup.
+  that sends an e-mail or shares a file. Decision 60 is the answer to it, not yet built.
 - **Lock 4 of ADR-0015 loses its ready-made tool.** The rule stays: evidence before production. No
   repository uses the delivery gates today.
 
@@ -280,7 +281,6 @@ This absorbs the vendor-facing half of [#734](https://github.com/tedeuxx/mhw/iss
 
 - A dedicated, persistent Chrome profile for the MCP server on the Mac mini, holding only the logins the
   agent may use. It would remove the approval prompt that today needs him in front of the Mac.
-- Asking before a connector sends something out.
 
 ### Open
 
