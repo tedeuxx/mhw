@@ -403,10 +403,13 @@ test('with no journal of what was written, an edited brief is still told by its 
   fresh();
   assert.ok(fs.existsSync(journalDir(env)), 'control: the previous release kept a journal');
   fs.rmSync(journalDir(env), { recursive: true });
-  for (const f of ['.codex/AGENTS.md', '.kiro/steering/workstation-global-brief.md', '.codex/agents/developer.toml']) fs.appendFileSync(H(f), 'mine\n');
+  for (const f of ['.codex/AGENTS.md', '.kiro/steering/workstation-global-brief.md', '.codex/agents/developer.toml']) fs.appendFileSync(H(f), '# mine\n');
   const plan = planRetire(env);
   assert.deepEqual(plan.left.map((l) => l.file).sort(), [H('.codex/AGENTS.md'), H('.kiro/steering/workstation-global-brief.md')]);
   assert.ok(plan.own.some((c) => c.file === H('.codex/agents/developer.toml')), 'its content is kept in the copy only');
+  // An edit that leaves it unparsable is told without a record: mhw's own always parses.
+  fs.appendFileSync(H('.codex/agents/developer.toml'), 'mine\n');
+  assert.ok(planRetire(env).left.some((l) => l.file === H('.codex/agents/developer.toml') && l.why === 'mhw cannot parse it'));
 });
 
 test('a table Codex wrote inside mhw\'s block, above the end marker, is the owner\'s: it stays with its env, and is named', { skip }, () => {
