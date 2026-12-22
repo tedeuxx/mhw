@@ -110,7 +110,7 @@ const ACTS = /** @type {Record<string, string[]>} */ ({
     'board_move_to_team', 'blog_post_create', 'blog_post_update'],
   Figma: ['send_feedback'],
   Bitly: ['bitly_publish_site', 'bitly_delete_short_link', 'bitly_delete_site', 'bitly_delete_site_block', 'bitly_delete_site_redirect'],
-  Postman: ['createMock', 'publishMock'],
+  Postman: ['createMock', 'updateMock', 'publishMock'],
   Adobe_for_creativity: ['asset_share_link', 'asset_invite_collaborators', 'asset_update_collaborators', 'asset_manage_access_requests', 'boards_delete',
     'acrobat_proxy'],
   'claude-artifacts': ['delete_artifact', 'delete_asset', 'reply_shared_comment'],
