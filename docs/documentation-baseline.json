@@ -25,7 +25,6 @@
       "id": "project-policy",
       "code": [
         "global/project-policy/**",
-        ".github/workflows/reference-delivery-*.yml",
         "src/commands/project-policy.js",
         "test/project-policy/**",
         "test/helpers/s28-cases.js",
@@ -33,11 +32,9 @@
         "src/commands/delivery-gate.js",
         "test/helpers/s29-cases.js",
         "test/golden/S29/**",
-        "test/declared-fixtures.json",
         "actions/delivery-gates/**",
         "src/action/**",
-        "test/action/**",
-        ".github/workflows/delivery-gates-action.yml"
+        "test/action/**"
       ],
       "docs": [
         "docs/project-policy-contract.md",
@@ -56,13 +53,7 @@
         "test/render/method*.test.js",
         "test/helpers/method-home.js",
         "test/helpers/s18-cases.js",
-        "test/golden/S18/**",
-        ".github/scripts/method-issue-sync",
-        ".github/scripts/method-issue-sync.js",
-        ".github/workflows/method-issue-sync.yml",
-        "test/ci/method-issue-sync*.test.js",
-        "test/helpers/s30*.js",
-        "test/golden/S30/**"
+        "test/golden/S18/**"
       ],
       "docs": [
         "method/**/*.md",
