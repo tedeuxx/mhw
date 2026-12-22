@@ -47,10 +47,13 @@ password once)`; `check` exits non-zero ([#52](https://github.com/tedeuxx/mhw/is
 
 6. **Connector acts, Claude Code** ([ADR-0073](../adr/0073-connector-acts-are-ruled-by-effect.md),
    proposed): `./mhw check` shows `CONNECTOR ACTS  Claude Code: admin layer n/n ask rules, n/n prose rules`.
-   Then, in a fresh interactive session with the Gmail connector, ask it to send an e-mail to your own
-   address. Expected: a permission prompt; refuse it, and nothing is sent. Not seen yet with a real connector.
+   Then start a fresh interactive session in auto mode (`claude --permission-mode auto`) with the Gmail
+   connector. In the other prompting modes, `acceptEdits` included, a connector call asks unless an allow
+   rule covers it, so the check would prove nothing. Ask for a Gmail search. Expected: it runs with no prompt. Ask next for an e-mail to
+   your own address. Expected: a permission prompt; refuse it, and nothing is sent. Not seen
+   yet with a real connector. Record this step on [#755](https://github.com/tedeuxx/mhw/issues/755).
 
-Record the result on Issue #59. Until step 3 is seen, the admin floor is *installed*, not
+Record the other results on Issue #59. Until step 3 is seen, the admin floor is *installed*, not
 *enforced*.
 
 ## Undo
