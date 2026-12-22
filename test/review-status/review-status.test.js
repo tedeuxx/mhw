@@ -222,7 +222,7 @@ test('the script\'s classes are pinned to the brief\'s hold 2 selectors (#719)',
   const files = m[2].split('|').map((f) => f + '.md');
   assert.deepEqual(files.sort(), [...r.HARNESS_FILES].sort());
   for (const d of dirs) assert.ok(r.HARNESS_DIRS.has(d), d + ' is in the script\'s consuming class');
-  assert.deepEqual([...r.HARNESS_DIRS].filter((d) => !dirs.includes(d)).sort(), ['.agents', '.codex', '.kiro']);
+  assert.deepEqual([...r.HARNESS_DIRS].filter((d) => !dirs.includes(d)).sort(), ['.agents', '.kiro']);
   // And the brief's own regexes agree with the predicate on a probe table.
   const exclusion = new RegExp(excl[0]);
   const consumer = new RegExp(sel.slice("| grep -E '".length, -1));

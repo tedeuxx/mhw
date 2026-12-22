@@ -115,7 +115,7 @@ describe('scrum-master reads the tracker read-only (#437)', () => {
     const live = liveText(BRIEF);
     for (const needle of ['**What you may run — the prefixes in your `shell-allowlist:`, and nothing else:**', 'gh issue list --repo',
       'gh pr view', '`git ls-remote` is off the list', '**no option starting `--o`**', '**`gh api` is not on the list**', '**What you never run, whatever the spelling:**',
-      'nothing narrows it', 'measured and is **not** honoured as a limit (Claude Code 2.1.337, ADR-0052)',
+      'nothing narrows it', 'measured and is **not** honoured as a limit (Claude Code 2.1.337)',
       'PROCESS-RECORD', 'read: <each repository you read']) {
       assert.ok(live.includes(needle), needle);
     }

@@ -515,7 +515,7 @@ no milestone.~~ **Struck 2026-12-05 (#437, ADR-0052): it holds `Read, Grep, Glob
 the tracker itself — no dispatch, no `Write`, no `Edit`, and a `Bash` limited by a `shell-allowlist` of
 reads.** Your lens escalated the whole-`Bash` grant; the owner ruled the middle path
 ([ruling](https://github.com/tedeuxx/mhw/issues/437#issuecomment-7445285588)): a `Bash(<prefix>:*)` agent entry was measured in Claude Code and is not honoured,
-so the list is an instruction (ADR-0052). Its `tools:` key stays explicit: **Written explicitly because OMITTING the key inherits every tool the parent holds** —
+so the list is an instruction. Its `tools:` key stays explicit, **because OMITTING the key inherits every tool the parent holds** —
 measured through `Task` against build 2.1.252 (#386), where the no-key spelling ran `Bash` and left a
 file on disk. In agent frontmatter, absence is inheritance, so a brief arguing from a missing key is
 arguing from the largest grant in the roster, not the smallest. It

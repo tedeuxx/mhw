@@ -1,6 +1,7 @@
 # Native enforcement matrix
 
-**A dated record.** It keeps what was measured on 2026-10-05. mhw configures Claude Code only, so the parts
+**A dated record.** It keeps what was measured from 2026-10-05 on; later entries carry their own
+date. mhw configures Claude Code only, so the parts
 about other agent harnesses describe no control it renders.
 
 What each agent harness can carry with its own native components, and what stays instruction only.

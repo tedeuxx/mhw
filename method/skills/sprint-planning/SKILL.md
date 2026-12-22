@@ -368,7 +368,7 @@ that an empty queue and an unread one do not look alike.
 **Since #699 the ranking is `product-lead`'s** (PRD revision 5, decision 20: `scrum-master` keeps only
 process, and choosing the next item moves to the product owner). Where this step and its record below
 still say `scrum-master` in a measurement or a quotation, that is the history of the act, not who runs
-it now. `product-lead` holds the same read-only tracker list (ADR-0052, extended 2026-12-19), and it
+it now. `product-lead` holds the same read-only tracker list, and it
 also holds `Write`, so only its brief keeps it from a write.
 
 **This rite dispatches ~~`scrum-master`~~ `product-lead` exactly once, to rank the ~~assembled~~ pool. It is the only dispatch

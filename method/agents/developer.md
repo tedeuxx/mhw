@@ -280,7 +280,7 @@ selection record — not a requirement, nothing enforces it — now holds for `p
 
 **It decides that you are next; it never decides what you build.** `scrum-master` ~~holds **no tools at
 all** — no dispatch, no `Edit`, no `Bash`, no label, no milestone —~~ holds **no dispatch, no `Write`, no
-`Edit`, and a `Bash` it uses only to read the tracker** (#437; held by its brief, ADR-0052) — and its whole output is a selection
+`Edit`, and a `Bash` it uses only to read the tracker** (#437; held by its brief) — and its whole output is a selection
 record naming one profile and one stage. You are the most frequent value of that record's `profile:`
 line.
 

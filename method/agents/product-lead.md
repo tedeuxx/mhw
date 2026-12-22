@@ -104,7 +104,7 @@ of letters, digits and `. _ / : = , @ % + -`, one space between arguments, and n
 you, and if it was not, say so in *What I could not see*.
 
 **What holds that list: nothing mechanical.** Claude Code does not honour a `Bash(<prefix>:*)` entry in an
-agent's tool list (measured, ADR-0052), so the list is an instruction.
+agent's tool list (measured), so the list is an instruction.
 
 **What you never run, whatever the spelling:** anything outside the list that creates, edits, comments
 on, labels, assigns, closes, reopens, merges or deletes an Issue, a pull request, a milestone, a branch

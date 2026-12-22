@@ -154,6 +154,7 @@ const INVALID = [
   ['blank-description', [{ edit: '{SRC}/commands/listy.md', from: 'description: A command whose hint and purpose are lists.', to: 'description: "   "' }]],
   ['multi-line-description', [{ edit: '{SRC}/skills/zeta/SKILL.md', from: 'description: Zeta: an unquoted description with a colon.', to: 'description: "two\\nlines"' }]],
   ['description-over-the-limit', [{ edit: '{SRC}/skills/zeta/SKILL.md', from: 'description: Zeta: an unquoted description with a colon.', to: 'description: ' + 'é'.repeat(1025) }]],
+  ['command-description-over-the-limit', [{ edit: '{SRC}/commands/listy.md', from: 'description: A command whose hint and purpose are lists.', to: 'description: ' + 'x'.repeat(1025) }]],
   ['no-commands', [{ rm: '{SRC}/commands/run-it.md' }, { rm: '{SRC}/commands/listy.md' }]],
   ['byte-order-mark', [{ bytes: '{SRC}/skills/zeta/SKILL.md', hex: 'efbbbf2d2d2d0a6e616d653a207a6574610a6465736372697074696f6e3a20640a2d2d2d0a780a' }]],
 ];

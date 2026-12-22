@@ -754,7 +754,7 @@ milestone acts is unchanged; the read is the one he chose to pre-authorise (mhw#
 workstation's `gh api` rule set renders, in every tier, ~~`Bash(gh api repos/*/milestones*)`~~
 `Bash(gh api repos/<owner>/<repo>/milestones*)` (read and write), one per repository the workstation
 overlay names and none when it names none (mhw PR #618), and denies the method-first write
-spellings. Its residuals are in ADR-0048 of mhw.
+spellings.
 **Since mhw#682 (ADR-0070 of mhw)** the same set also allows the `issues` and `pulls` endpoints, spelled
 endpoint first, per named repository, and denies, for every repository, ~~the merge and
 review endpoints~~ the review endpoint and any issues or pulls call carrying `DELETE`. ~~merging stays the
@@ -1689,7 +1689,7 @@ and what it drags in. **Neither alone can compose an honest option set for a tra
 
 **`scrum-master` NAMES the leads a decision needs; it cannot dispatch them.** ~~It holds `tools: []` — no
 dispatch, no `Bash`, no label —~~ It holds no dispatch, and its `Bash` is limited to reads
-(#437, ADR-0052: by instruction) — so the naming lands in its ~~selection record~~ process record (#699) and **the orchestrator
+(#437: by instruction) — so the naming lands in its ~~selection record~~ process record (#699) and **the orchestrator
 dispatches**. Read any wording that sounds like it consults them as the naming, never the act.
 
 **Bounded, or this is the product ceremony returning through a side door.** They are consulted **to
@@ -1829,7 +1829,7 @@ below were hooks that reported; they are now steps you run yourself.** By this l
    is not counted (it reads as never ran too, which is the visible direction); nothing compares a line's
    date with its report. `/funnel-review`, where the project carries a content lane, writes its line only for a report carrying
    `FUNNEL-REVIEW-RAN`, so a `FUNNEL-REVIEW-NOT-COLLECTED` report is still not a run. The milestone call
-   is spelled endpoint first: pre-authorised by the rendered rules (ADR-0048).
+   is spelled endpoint first: pre-authorised by the rendered rules.
 4. **Finished worktrees.** `git worktree list`, and name each whose branch is merged and so removable.
    Report; remove one only as part of the work it belongs to. The backlog of merged worktrees and
    branches is cleared by `/cleanup`, when the owner runs it (#435).

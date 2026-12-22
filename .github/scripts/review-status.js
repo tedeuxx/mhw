@@ -68,7 +68,8 @@ export const LENS_CLOSED = 'the lens is CLOSED';
 export const MERGE_LITERALS = Object.freeze(['APPROVE-AND-MERGE']);
 export const RETIRED_LITERALS = Object.freeze(['APPROVE-AND-MERGE-BOUNDARY']);
 export const TRUSTED_AUTHORS = Object.freeze(['OWNER', 'MEMBER', 'COLLABORATOR']);
-// The consuming-repository class: hold 2's harness-path list, at any depth, compared by path component,
+// The consuming-repository class: hold 2's harness-path list (`.claude/`, `.codex/`, `.github/`,
+// `AGENTS.md`, `CLAUDE.md`), at any depth, compared by path component,
 // plus `.agents/` and `.kiro/` from workspace/README.md (stricter than the brief, never looser).
 export const HARNESS_DIRS = Object.freeze(new Set(['.claude', '.codex', '.github', '.agents', '.kiro']));
 export const HARNESS_FILES = Object.freeze(new Set(['AGENTS.md', 'CLAUDE.md']));

@@ -1473,7 +1473,7 @@ not.
        repository. ~~**Apply the exclusion-list class**, the wider one. An unreadable ref must never
        select the narrower class.~~ **Struck 2026-09-27 (#522): neither class is the wider one.** The
        exclusion list drops `docs/**` and `powers/**`, while the harness-path list matches
-       `CLAUDE.md`, `AGENTS.md`, `.claude/` and `.github/` at any depth, so
+       `CLAUDE.md`, `AGENTS.md`, `.claude/`, `.codex/` and `.github/` at any depth, so
        `docs/CLAUDE.md` is in the consuming class and outside the exclusion-list class. **Apply the
        UNION of both classes: run both selectors below, and hold 2 applies when EITHER prints
        anything.** The union is the only filter that covers every path either class covers, so an
@@ -1511,7 +1511,7 @@ not.
      once, here. Both selectors below read the refs it fetched.
 
      **In a CONSUMING repository, the class is the harness-path list, and nothing else:**
-     `.claude/**` · `.github/**` · `AGENTS.md` · `CLAUDE.md`, **at any depth** — so
+     `.claude/**` · `.codex/**` · `.github/**` · `AGENTS.md` · `CLAUDE.md`, **at any depth** — so
      `apps/<unit>/CLAUDE.md` and `apps/<unit>/.claude/settings.json` are in it. The owner's list names
      the paths; the depth is this brief's reading, chosen because both are read by the harness where they sit — Claude Code reads a nested
      `CLAUDE.md` when it works in that subtree, and a nested `.claude/settings.json` is, by this
@@ -1519,7 +1519,7 @@ not.
 
      ```
      git -C <repo> diff --no-renames --name-only origin/<base>...<headRefOid> \
-       | grep -E '(^|/)(\.claude|\.github)/|(^|/)(AGENTS|CLAUDE)\.md$'
+       | grep -E '(^|/)(\.claude|\.codex|\.github)/|(^|/)(AGENTS|CLAUDE)\.md$'
      ```
 
      **This list is an ENUMERATION and it fails OPEN, which is the opposite of the plugin-repository
@@ -1535,8 +1535,8 @@ not.
      **In the PLUGIN repository, the class is EVERY PATH EXCEPT THE EXCLUSION LIST, and this paragraph
      is its canonical statement (owner ruling 2026-09-26 on #521 — *«Tudo, menos docs»*).** The struck five-path list
      above was five examples, not a class. Measured on sprint-04: `-skills` #517 and #518 changed a
-     permission floor's registration and adapter and matched none of the five, and
-     `.claude-plugin/**`, `.mcp.json`, `AGENTS.md`, `CLAUDE.md` and the rite
+     permission floor's registration and adapter and matched none of the five, and `.codex/**`,
+     `.codex-plugin/**`, `.claude-plugin/**`, `.mcp.json`, `AGENTS.md`, `CLAUDE.md` and the rite
      scripts under `scripts/` were all outside it. **The rule now fails closed:** a new top-level
      path is covered without anyone editing this list, and the cost the owner accepted is more
      markers.
@@ -1545,7 +1545,7 @@ not.
      `skills/`, gated by regeneration-and-diff) · `README.md` · `VERSION` · `.bumpversion.toml` ·
      `LICENSE`. ~~(the version files)~~ **— struck 2026-09-27: `.bumpversion.toml` bumps FOUR files, and
      this list excludes only two of them, `VERSION` and the config itself.** `.claude-plugin/plugin.json`
-     and every other plugin manifest stay inside the class — a manifest is machinery, and the class
+     and `.codex-plugin/plugin.json` stay inside the class — a manifest is machinery, and the class
      fails closed — and `powers/tadeumendonca-skills/plugin.json` is excluded by the `powers/` prefix,
      not as a version file. **Apply it with this selector. Any output means hold 2 applies; no output
      means it does not:**
@@ -1677,7 +1677,7 @@ not.
      # plugin repository — unchanged from the selector above
      grep -vE '^(docs/|powers/)|^(README\.md|VERSION|\.bumpversion\.toml|LICENSE)$'
      # consuming repository — the selector above, plus ^" (a QUOTED path is inside the class)
-     grep -E '^"|(^|/)(\.claude|\.github)/|(^|/)(AGENTS|CLAUDE)\.md$'
+     grep -E '^"|(^|/)(\.claude|\.codex|\.github)/|(^|/)(AGENTS|CLAUDE)\.md$'
      ```
 
      **Why `^"`.** `git diff --name-only` wraps a non-ASCII or special-character path in double
@@ -1688,7 +1688,7 @@ not.
      already keeps it, because no exclusion begins with `"`. **The owed-decision selector for a
      consuming repository, above, does NOT carry `^"`** — it is #521's and is left as it merged — so it
      does not ask for a marker on a quoted harness path. When a consuming-repository diff lists a
-     quoted path, read it: a quoted `.claude/`, `.github/`, `AGENTS.md` or `CLAUDE.md`
+     quoted path, read it: a quoted `.claude/`, `.codex/`, `.github/`, `AGENTS.md` or `CLAUDE.md`
      path owes the marker whatever that selector printed. **Why the filter's exit status:** `grep`
      exits 1 for "nothing matched", which is the carry, and 2 for an error, which prints nothing too
      and must refuse.
@@ -2176,7 +2176,7 @@ merge.** A `Write` to any path inside the repo is a defect in the review.
 keeps only process and returns a process record, landed in the same `docs/selection/<iteration>.md`.
 Read both as artifacts of the process: neither adds a criterion to your Definition of Done.
 
-**It runs before the work; you run after it.** `scrum-master` ~~holds **no tools at all**~~ holds **read-only tracker access and writes nothing** (#437; held by its brief, ADR-0052) and returns one
+**It runs before the work; you run after it.** `scrum-master` ~~holds **no tools at all**~~ holds **read-only tracker access and writes nothing** (#437; held by its brief) and returns one
 artifact — a selection record naming one profile and one stage, landed by the orchestrator at
 `docs/selection/<iteration>.md`. It judges whether the **process** ran; it never judges a diff.
 

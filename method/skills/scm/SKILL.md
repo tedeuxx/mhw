@@ -180,7 +180,7 @@ a headless session and a dispatched subagent refused it. So before downgrading a
 measure what an Ask does in the mode your humans run; where it is not honoured, keep the Deny.
 
 **The floor is the workstation's, and it matches prefixes.** On this workstation it is
-`global/deny-floor.conf`, rendered as native deny rules into Claude Code (ADR-0016). No guard hook backs it any more (#61). Two consequences:
+`global/deny-floor.conf`, rendered as native deny rules into Claude Code. No guard hook backs it any more (#61). Two consequences:
 
 - **A plain push to `main` is not denied by any layer here.** The floor denies force-pushes, not a
   fast-forward push, and branch protection does not stop an administrator credential when it exempts

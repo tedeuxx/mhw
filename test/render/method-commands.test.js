@@ -586,7 +586,7 @@ describe('method scripts', () => {
 
 // B2 on #170: every `CLAUDE.md` left in method/ is on this list, keyed by file and by a phrase of the line.
 const CLAUDE_MD_ALLOWED = [
-  ['agents/quality-assurance.md', '`CLAUDE.md`, `AGENTS.md`, `.claude/` and `.github/` at any depth'],
+  ['agents/quality-assurance.md', '`CLAUDE.md`, `AGENTS.md`, `.claude/`, `.codex/` and `.github/` at any depth'],
   ['agents/quality-assurance.md', '`docs/CLAUDE.md` is in the consuming class'],
   ['agents/quality-assurance.md', '`AGENTS.md` · `CLAUDE.md`, **at any depth**'],
   ['agents/quality-assurance.md', '`apps/<unit>/CLAUDE.md` and `apps/<unit>/.claude/settings.json`'],
@@ -596,7 +596,7 @@ const CLAUDE_MD_ALLOWED = [
   ['agents/quality-assurance.md', '`apps/fed/CLAUDE.md`), #647'],
   ['agents/quality-assurance.md', '`.mcp.json`, `AGENTS.md`, `CLAUDE.md` and the rite'],
   ['agents/quality-assurance.md', '`apps/café/CLAUDE.md` each carried'],
-  ['agents/quality-assurance.md', 'a quoted `.claude/`, `.github/`, `AGENTS.md` or `CLAUDE.md`'],
+  ['agents/quality-assurance.md', 'a quoted `.claude/`, `.codex/`, `.github/`, `AGENTS.md` or `CLAUDE.md`'],
   ['agents/quality-assurance.md', 'corrected in `CLAUDE.md` this round'],
   ['agents/product-lead.md', '# 5 issues -> README.md · CLAUDE.md'],
   ['commands/new-issue.md', '`apps/*/AGENTS.md` or `apps/*/CLAUDE.md`'],

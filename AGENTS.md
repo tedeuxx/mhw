@@ -34,7 +34,7 @@ in his personal professional activity. **Only his individual knowledge and learn
 environment, is his own property, and this project exists to help him respect that line. The working
 test for where the line falls is ~~proposed~~ ratified (2026-11-17) in
 [ADR-0009](docs/adr/0009-what-is-mine-individual-knowledge-vs-third-party-property.md). The mission is
-carried into every harness's user-level brief from one source, [`global/AGENTS.md`](global/AGENTS.md)
+carried into Claude Code's user-level brief from one source, [`global/AGENTS.md`](global/AGENTS.md)
 ([ADR-0010](docs/adr/0010-global-brief-rendered-to-each-harness.md)).
 
 ### How: the LLM firewall
@@ -178,7 +178,7 @@ method's source is `method/` here and the plugin becomes its generated copy; unt
 the plugin once `mhw install --method` carries the method. The plugin is then a generated distribution
 nobody installs; tadeumendonca-skills mirrors it, regenerated weekly from `method/`, and receives method
 demands from Issues here labelled `method` through the sync (#62).)* "Last barrier" is the firewall's purpose. The global brief is a user-level
-instruction, and user level is low precedence in every harness. See
+instruction, and user level is low precedence in Claude Code. See
 [ADR-0014](docs/adr/0014-purpose-boundary-firewall-vs-plugin.md). Its first mechanical control, a
 user-level deny floor rendered to Claude Code, is accepted and was installed on the reference
 workstation on 2026-10-01

@@ -517,13 +517,18 @@ export const marker = (where, stamp) => MARKER_ID + '; source: ' + where + '; ' 
 const documentFile = (/** @type {string} */ name, /** @type {string} */ text, /** @type {string} */ stamp) =>
   '<!-- ' + marker('method/scripts/' + name, stamp) + ' -->\n' + text;
 
+/** @param {string} where @param {string} description */
+function checkDescription(where, description) {
+  const n = pyLen(description);
+  if (n > DESCRIPTION_MAX) throw new SourceError(where + ': description is ' + n + ' characters; the limit is ' + DESCRIPTION_MAX);
+}
+
 /**
  * @param {string} name @param {string} description @param {Field} purpose @param {string} body
  * @param {string} where @param {string} stamp
  */
 export function skillMd(name, description, purpose, body, where, stamp) {
-  const n = pyLen(description);
-  if (n > DESCRIPTION_MAX) throw new SourceError(where + ': description is ' + n + ' characters; the limit is ' + DESCRIPTION_MAX);
+  checkDescription(where, description);
   const head = ['---', '# ' + marker(where, stamp), 'name: ' + q(name), 'description: ' + q(description)];
   if (purpose.length) head.push('metadata:', '  purpose: ' + q(purpose));
   return [...head, '---'].join('\n') + '\n' + body;
@@ -531,6 +536,7 @@ export function skillMd(name, description, purpose, body, where, stamp) {
 
 /** @param {Command} c @param {string} stamp */
 export function claudeCommand(c, stamp) {
+  checkDescription(c.where, c.description);
   const head = ['---', '# ' + marker(c.where, stamp), 'description: ' + q(c.description)];
   if (c.hint.length) head.push('argument-hint: ' + q(c.hint));
   return [...head, '---'].join('\n') + '\n' + c.body;

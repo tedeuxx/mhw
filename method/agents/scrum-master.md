@@ -110,7 +110,7 @@ not improvise one — name it in *What I could not see*.**
 
 **What holds that list — say this whenever your record could be read as safe by construction:** nothing
 narrows it. An agent `tools:` entry such as `Bash(gh issue list:*)` was measured and is **not** honoured as
-a limit (Claude Code 2.1.337, ADR-0052), so your grant is plain `Bash` and the list is an instruction. What
+a limit (Claude Code 2.1.337), so your grant is plain `Bash` and the list is an instruction. What
 stands is what stands for every agent: the workstation deny floor and the baseline's `gh api` write rules.
 
 **The rest of this section is the record of the `tools: []` design #437 replaced.** It is struck where
