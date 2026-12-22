@@ -529,12 +529,54 @@ beside an outbound act, such as `git tag -a -m … && git push`. A commit alone 
 is not scanned until its push. The residuals are the verbs `rebase`, `pull`, `stash`, `tag` and
 `notes`, a git alias (`git ci`, or `git -c alias.p=push p`), a variable as the program word, a wrapper,
 function or script that commits and pushes without naming both in the command text, and a push from the owner's own
-terminal. It over-refuses on the safe side, for example: a commit message that quotes a literal
-`git push`, a `merge`, `cherry-pick` or `revert` that creates no commit, a text search for `git commit`
+terminal. It over-refuses on the safe side, for example: ~~a commit message that quotes a literal
+`git push`,~~ *(struck 2026-12-22, #759, below)* a `merge`, `cherry-pick` or `revert` that creates no commit, a text search for `git commit`
 beside a push, and, in the text after a value-taking git option, a commit verb or `push` read anywhere
 before the next `git` word, because a quoted value is cut into words there. Each costs one extra call,
 or a message moved to `git commit -F <file>`. *Written and tested* by
 calling the exported functions; not probed in a session.
+
+*Amended 2026-12-22 ([#759](https://github.com/tedeuxx/mhw/issues/759), PRD decision 62), **proposed**:*
+the `PreToolUse(Bash)` check now passes a call that only **quotes** `git push` or `gh pr create`, when the
+whole call has one small shape. This narrows the control: two cases it used to scan are no longer seen
+(*What it costs*, below).
+Until now it read such a quotation as a push from the working directory, and a quoted commit then push as
+one call that does both. That over-refusal was the recorded choice above. It also stopped searches, commit
+messages and notes, so this amendment reverses it for one small shape of call, matched whole (`quotesOnly`):
+
+- every word is plain (letters, digits and `. / : @ % + , - _`) or quoted from end to end, and a double-quoted
+  word holds no `$`, backtick or backslash;
+- every command is `cat`, `echo`, `head`, `tail`, `wc`, `ls` or `cd`; `grep` or `rg` with short options other
+  than `-z` and `-Q`; or `git`, with at most one `-C DIR`, then `commit`, `add`, `status`, `log`, `show`,
+  `diff` or `grep`, each with a few listed options (never `-c`, `--ext-diff`, `--output` or `grep -O`);
+- the only redirections are `2>&1` and `2>/dev/null`, and at most one `<<'EOF'` heredoc, which must end the
+  call. `cat` may write that heredoc to a file when only `cd` comes before it, because the file could be a git
+  hook or a program that the same call runs.
+
+Any other call keeps the refusal above.
+
+*Rejected:* skipping quoted text in general (`sh -c 'git push'` is quoted text); a list of dangerous
+programs (one forgotten program is a missed push); and a reader of the shell grammar, with `$(…)`, variables
+and unquoted heredocs, which was built first and dropped: it was 300 lines to maintain in a security check, and
+bash 3.2 probably reads a heredoc inside `$(…)` differently (not verified). `printf`, `tee` and `gh` are left out: zsh evaluates a
+numeric `printf` argument, and `printf -v` assigns a variable; `tee` writes files; and `gh` sends its own
+arguments out, so its text is worth the scan.
+
+*What it costs.* Two cases the check used to scan are no longer seen:
+
+- a file written with a push in it (a script, a git hook) is no longer read as a push at that moment, and the
+  later call that runs the file names no push; that was already so for a file written by another tool;
+- a listed program can still run what was configured **before** the call: a git hook, filter, `fsmonitor`,
+  commit editor, external diff, textconv or signing program, or a shell alias or function that replaces a listed name.
+
+A call that quotes a push outside this shape is still refused when the branch or the command text holds a
+finding, when it names a commit and then a push, or when the check itself cannot run. That includes a message
+given as `git commit -m "$(cat <<'EOF' …)"` (use `git commit -F - <<'EOF'`), any `$` or backtick in double
+quotes, a comment, an unquoted `*` or `=`, a long option of `grep` or `rg`, `gh api … -f body="run git push"`,
+`sed`, and a heredoc followed by any other command.
+
+*Written and tested* by calling the exported functions; the calls that must pass were also run under bash
+with a stub git. Not probed in a session, and not installed.
 
 ## Amendment 2026-10-10: implementing decision 9 (owner-action queue)
 
