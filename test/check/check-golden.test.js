@@ -44,7 +44,7 @@ after(() => h.cleanup());
 
 /** Why the cases cannot run here, or ''. */
 function missing() {
-  if (!POSIX) return 'POSIX only: the throwaway trees of this suite are POSIX; Windows (WSL or Git Bash since #606) is measured by the Git Bash leg of the windows job';
+  if (!POSIX) return 'POSIX only: the throwaway trees of this suite are POSIX; Windows is not tested by CI';
   for (const t of [...FULL_TOOLS, ...BARE_TOOLS]) if (!which(t)) return t + ' is not on PATH';
   return '';
 }

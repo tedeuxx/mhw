@@ -1,5 +1,5 @@
 {
-  "description": "The portable/macOS boundary of the local pass (#442, ADR-0068). The portable leg runs the whole suite in the container (test/portable/Containerfile), as the ubuntu-latest leg of the tests workflow's node job does. The macOS leg runs the files listed under macos on the host Mac. A file is listed when its own text, or the text of a test-local module it imports (transitively, inside test/), names darwin: its expectations branch on macOS, or it injects the macOS branch. The list is derived by macosFiles() in run.js, and test/portable/run.test.js fails when this file and the derivation disagree, in either direction. What the rule does not see: a file whose behaviour differs on macOS only through the BSD tools a subprocess runs (sh, tar, find, du, sed) and that never names darwin. That class runs on macOS in CI only.",
+  "description": "The portable/macOS boundary of the local pass (#442, ADR-0068). The portable leg runs the whole suite in the container (test/portable/Containerfile), as the tests workflow's node job does. The macOS leg runs the files listed under macos on the host Mac. A file is listed when its own text, or the text of a test-local module it imports (transitively, inside test/), names darwin: its expectations branch on macOS, or it injects the macOS branch. The list is derived by macosFiles() in run.js, and test/portable/run.test.js fails when this file and the derivation disagree, in either direction. What the rule does not see: a file whose behaviour differs on macOS only through the BSD tools a subprocess runs (sh, tar, find, du, sed) and that never names darwin. That class runs on macOS in CI only, in the release candidate's macos-node job.",
   "macos": [
     { "path": "test/check/check-golden.test.js", "reason": "its golden arm compares against transcripts recorded on macOS and runs only there" },
     { "path": "test/check/prerequisites.test.js", "reason": "imports test/check/cases.js, whose admin and drop-in paths branch on darwin" },
@@ -32,8 +32,8 @@
       "reason": "ADR-0017 allows the real /usr/bin/security only on the ephemeral macOS runner; the opt-in is set in the tests workflow and nowhere else, and run.js never passes it"
     },
     {
-      "what": "the other jobs of the tests workflow (shellcheck, runtime-guard, skills-structural-check, native-validation, profiles, suites, git-route, windows, isolation-smoke, prod-canary-installed-not-enforced)",
-      "reason": "the local pass reproduces the node job only; the others stay CI's"
+      "what": "the other jobs of the tests workflow (shellcheck, runtime-guard, skills-structural-check, native-validation, profiles, suites, git-route, prod-canary-installed-not-enforced, and the release candidate's macos-node, macos-suites, macos-canary)",
+      "reason": "the local pass reproduces the node job, and on the Mac the macOS-specific files, only; the others stay CI's"
     }
   ]
 }

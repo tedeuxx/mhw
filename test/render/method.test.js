@@ -976,7 +976,7 @@ describe('render', () => {
   });
 });
 
-describe('through the installer', { skip: !POSIX && 'POSIX only: the throwaway trees of this suite are POSIX; Windows (WSL or Git Bash since #606) is measured by the Git Bash leg of the windows job' }, () => {
+describe('through the installer', { skip: !POSIX && 'POSIX only: the throwaway trees of this suite are POSIX; Windows is not tested by CI' }, () => {
   // mhw install-user (install.sh until #503) runs the method as its own step, with its own stamp, by the
   // node that runs mhw; uninstall removes it. The admin root is a throwaway directory, as every installer run here.
   /** @param {string} home @param {string[]} args */

@@ -88,7 +88,7 @@ for (const rel of ['.claude/settings.json', '.claude/settings.local.json']) {
     assert.ok(!clear.out.includes(CATEGORY), clear.out);
   });
 
-  test('mhw status --project names ' + rel + ' in both views, exit 0, never the value; removing it clears it', { skip: !POSIX && 'POSIX only: the throwaway trees of this suite are POSIX; Windows (WSL or Git Bash since #606) is measured by the Git Bash leg of the windows job' }, () => {
+  test('mhw status --project names ' + rel + ' in both views, exit 0, never the value; removing it clears it', { skip: !POSIX && 'POSIX only: the throwaway trees of this suite are POSIX; Windows is not tested by CI' }, () => {
     const { w, home } = workspace({ [rel]: SETTINGS });
     for (const view of [[], ['--summary']]) {
       const r = mhw(['status', '--project=' + w, ...view], w, home);

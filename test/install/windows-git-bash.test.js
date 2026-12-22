@@ -5,9 +5,8 @@
 //
 // What this suite measures: the win32 branch of install-user, run on this POSIX runner with process.platform
 // read as 'win32' (a preload), in a throwaway HOME and admin root. It is a simulation of the platform word only:
-// the file system, the path module and the shell are still POSIX here. The real Git Bash route is measured by
-// the windows job in .github/workflows/tests.yml, on a Windows runner. Skipped on Windows itself, where that
-// job is the measurement.
+// the file system, the path module and the shell are still POSIX here. CI has no Windows
+// runner, so nothing here measures the real Git Bash route. Skipped on Windows itself.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -19,7 +18,7 @@ import { WINDOWS_HOOKS_NOTE } from '../../src/commands/install-user.js';
 import { adminSupported } from '../../src/lib/environment.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const skip = process.platform === 'win32' && 'on Windows the Git Bash leg of the windows job measures the real route';
+const skip = process.platform === 'win32' && 'a simulation of the platform word on a POSIX runner; CI does not run on Windows';
 const base = fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-win-git-bash-'));
 after(() => fs.rmSync(base, { recursive: true, force: true }));
 const FAKE = path.join(base, 'fake-win32.mjs');
@@ -64,7 +63,7 @@ test('under Git Bash, uninstall does not print the install NOTE, and removes the
   assert.equal(installUser('win32-uninstall', 'win32').code, 0);
   const r = installUser('win32-uninstall', 'win32', ['--uninstall']);
   // The exit is not asserted: the settings backup's win32 branch runs icacls (src/lib/private-copy.js), which
-  // this POSIX runner lacks, so it refuses here. The windows job's real uninstall exits 0.
+  // this POSIX runner lacks, so it refuses here.
   assert.match(r.out, /^REMOVED .*CLAUDE\.md$/m, r.out);
   assert.ok(!r.out.includes(WINDOWS_HOOKS_NOTE), r.out);
   assert.ok(!fs.existsSync(path.join(r.home, '.claude', 'CLAUDE.md')), 'the brief is removed');
