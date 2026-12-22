@@ -767,7 +767,7 @@ function jsonEqual(a, b) {
 export const JOURNAL_RUN = /^\.local\/state\/personal-multi-harness-workstation-configuration\/journal\/[0-9]{8}T[0-9]{9}Z-[0-9]+\.jsonl$/;
 
 /** A copy kept from before mhw left Codex and Kiro, relative to HOME or to the admin root. */
-export const KEPT_COPY = /(^|\/)personal-multi-harness-workstation-configuration\/retired-harnesses\/[0-9]+\//;
+export const KEPT_COPY = /(^|\/)personal-multi-harness-workstation-configuration\/retired-harnesses\/\d+\//;
 
 /**
  * A file uninstall may leave in HOME, relative to it: a backup, a run file of the write journal, or an empty

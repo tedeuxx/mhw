@@ -76,7 +76,7 @@ export function installPlan(adminWanted, userWanted, env, run = capture) {
     const [code, lines] = run(NODE, installArgs(['--check', '--hooks=' + hooksMode(env)], env), env);
     const retired = lines.find((l) => l.startsWith('STALE   ' + USER_LEFT));
     plan.user = issues(lines.filter((l) => l !== retired)) || (code && !retired ? 1 : 0);
-    if (retired) plan.retired = /\d+ file\(s\)/.exec(retired)?.[0] || 'some files';
+    if (retired) plan.retired = /^\d+ file\(s\)/.exec(retired.slice(('STALE   ' + USER_LEFT).length))?.[0] || 'some files';
   }
   if (adminWanted && adminSupported()) {
     if (!adminPresent(env)) {
@@ -97,7 +97,7 @@ export function installPlan(adminWanted, userWanted, env, run = capture) {
 function retiredStep(env, noAdmin, cmd) {
   if (!noAdmin || !adminSupported() || !retiredAdminPresent(env)) return [];
   return ['System-wide files mhw installed for Codex or Kiro, no longer supported, are still there. Run `' + cmd
-    + ' install` without --no-admin to remove them; it asks for your administrator password.'];
+    + ' install` without --no-admin to remove them (one that holds content of yours stays, and is named); it asks for your administrator password.'];
 }
 
 /** The line the npx route adds to the plan (Issue #584). @param {string} version */

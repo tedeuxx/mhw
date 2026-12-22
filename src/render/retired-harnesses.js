@@ -58,7 +58,8 @@ import { USER_LEFT } from '../lib/retired.js';
 export const RETIRED = 'RETIRED ';
 export const LEFT = 'LEFT    ';
 /** What an owner who still runs either harness must know. */
-export const UNPROTECTED = 'Codex and Kiro are no longer supported: if either is still installed, mhw\'s protections no longer cover it (no deny floor, no hooks, no brief)';
+export const UNPROTECTED = 'Codex and Kiro are no longer supported: do not rely on mhw to protect either one. '
+  + 'The deny rules, hooks and brief removed here no longer apply; a file mhw left, or a system-wide file still there, may still apply but is no longer updated';
 const MODES = ['install', 'check', 'dry-run', 'uninstall'];
 /** The MCP active set with nothing declared: what mhw turned off is turned back on. */
 const NOTHING_OFF = /** @type {import('../commands/mcp-active.js').ActiveSet} */ (/** @type {unknown} */ ({ declared: false, outside: () => false }));
@@ -72,10 +73,16 @@ function lstat(p) {
   }
 }
 
+/** The order sort() gives by default, by code unit, whatever the locale. @param {string} a @param {string} b */
+const byCode = (a, b) => {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+};
+
 /** The names in a directory, none when it cannot be listed. @param {string} dir */
 function names(dir) {
   try {
-    return fs.readdirSync(dir).sort();
+    return fs.readdirSync(dir).sort(byCode);
   } catch {
     return [];
   }
@@ -265,9 +272,11 @@ export function codexConfig(raw, rec) {
     else delete servers[n].enabled;
     on.push(n);
   });
-  if (on.length) what.push('MCP server(s) turned back on: ' + on.sort().join(', '));
+  if (on.length) what.push('MCP server(s) turned back on: ' + on.toSorted(byCode).join(', '));
 
+  /** @type {Set<string>} */
   const gone = new Set();
+  /** @type {Set<string>} */
   const kept = new Set();
   for (const kind of [POLICY_BLOCK, LOCAL_BLOCK]) {
     const block = blockOf(lines, kind);
@@ -295,11 +304,11 @@ export function codexConfig(raw, rec) {
     if (begin > 0 && lines[begin - 1].kind === 'blank') next[begin - 1] = ''; // the one mhw put above its block
   }
   if (gone.size) {
-    what.push(removedWords([...gone].sort().map((n) => [n, Object.keys(servers[n])])));
+    what.push(removedWords([...gone].sort(byCode).map((n) => [n, Object.keys(servers[n])])));
     for (const n of gone) delete servers[n];
     if (!Object.keys(servers).length) delete want.mcp_servers;
   }
-  if (kept.size) notes.push([...kept].sort().join(', ') + ' stood inside mhw\'s block and is not on mhw\'s record; kept as yours');
+  if (kept.size) notes.push([...kept].sort(byCode).join(', ') + ' stood inside mhw\'s block and is not on mhw\'s record; kept as yours');
 
   /** @type {Array<[string, string | null]>} */
   const undone = [];
@@ -318,7 +327,7 @@ export function codexConfig(raw, rec) {
       const { raw: line, comment } = lines[i];
       const from = line.indexOf('=') + 1;
       const value = line.slice(from, comment < 0 ? undefined : comment);
-      next[i] = line.slice(0, from) + (/^\s*/.exec(value)?.[0] || ' ') + JSON.stringify(back) + (/\s*$/.exec(value)?.[0] || '')
+      next[i] = line.slice(0, from) + (value.slice(0, value.length - value.trimStart().length) || ' ') + JSON.stringify(back) + value.slice(value.trimEnd().length)
         + (comment < 0 ? '' : line.slice(comment));
       want[key] = back;
     }
@@ -373,7 +382,7 @@ function kiroMcp(raw, active, managed) {
 }
 
 /** The comment lines the Kiro floor renderer writes above the document, without the one that carries the stamp. */
-const KIRO_HEADER = emit({ rules: [], policies: null }, '', '').split('\n').filter((l) => l.startsWith('# ') && !l.includes(MARKER_ID));
+const KIRO_HEADER = new Set(emit({ rules: [], policies: null }, '', '').split('\n').filter((l) => l.startsWith('# ') && !l.includes(MARKER_ID)));
 
 /**
  * The lines of each rule in a permissions.yaml, as [first, after the last], in order.
@@ -392,7 +401,7 @@ function ruleLines(lines) {
     if (indent < 0 && l.trimStart().startsWith('- ')) indent = lead;
     if (indent < 0 || lead < indent || (lead === indent && !l.trimStart().startsWith('- '))) break;
     if (lead === indent) out.push([i, i + 1]);
-    else out[out.length - 1][1] = i + 1;
+    else /** @type {[number, number]} */ (out.at(-1))[1] = i + 1;
   }
   return { at, out };
 }
@@ -414,7 +423,7 @@ function kiroRules(raw, owned) {
   for (const i of drop) for (let k = out[i][0]; k < out[i][1]; k++) cut.add(k);
   if ([...cut].some((k) => lines[k].trimStart().startsWith('#'))) throw new KiroRefuse('a comment sits inside a rule mhw wrote');
   const kept = lines.map((l, k) => (k === at && drop.size && !rules.length ? l.replace('rules:', 'rules: []') : l))
-    .filter((l, k) => !cut.has(k) && !(l.startsWith('# ') && (l.includes(MARKER_ID) || KIRO_HEADER.includes(l.trimEnd()))));
+    .filter((l, k) => !cut.has(k) && !(l.startsWith('# ') && (l.includes(MARKER_ID) || KIRO_HEADER.has(l.trimEnd()))));
   const text = kept.join('');
   const want = { rules, policies: doc.policies };
   if (!same(parseYaml(text.replaceAll('\r\n', '\n')), want)) throw new KiroRefuse('the edit would change another rule');
@@ -580,8 +589,8 @@ export function planRetire(env) {
     }
   }
   if (manifestOk) {
-    const gone = [...(codexDone ? ['codex'] : []), ...(kiroDone ? ['kiro'] : [])];
-    const next = dict(MANIFEST_KEYS.map((k) => [k, dict([...get(manifest, k, dict())].filter(([s]) => !gone.includes(s)))]));
+    const gone = new Set([...(codexDone ? ['codex'] : []), ...(kiroDone ? ['kiro'] : [])]);
+    const next = dict(MANIFEST_KEYS.map((k) => [k, dict([...get(manifest, k, dict())].filter(([s]) => !gone.has(s)))]));
     if (keysOf(next.get('active')).every((k) => k === 'stamp')) next.set('active', dict());
     const before = dict(MANIFEST_KEYS.map((k) => [k, get(manifest, k, dict())]));
     if (!pyEq(next, before)) planRecord(plan, mfile, MANIFEST_KEYS.some((k) => truthy(next.get(k))) ? manifestText(next) : null);

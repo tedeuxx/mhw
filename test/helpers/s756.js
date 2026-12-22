@@ -61,7 +61,7 @@ const JOINT = [
 ];
 
 /** mhw's data directory itself. */
-const DATA = /\/personal-multi-harness-workstation-configuration$/;
+const DATA = '/personal-multi-harness-workstation-configuration';
 
 /** Output without either harness. @param {string} text */
 export function stripHarnesses(text) {
@@ -85,7 +85,7 @@ export function stripRetired(runs) {
     if (record(r.tree)) emptied = !record(tree);
     const text = (/** @type {string} */ t) => stripHarnesses(t).split('\n').filter((l) => !(emptied && /^(WROTE|OK|REMOVED) .*\/model-defaults\.json/.test(l))).join('\n');
     // An uninstall keeps the data directory while it holds the copies the cleanup made: nothing else is in it.
-    const kept = tree.filter((e) => !(DATA.test(e.path) && !tree.some((x) => x.path.startsWith(e.path + '/'))));
+    const kept = tree.filter((e) => !(e.path.endsWith(DATA) && !tree.some((x) => x.path.startsWith(e.path + '/'))));
     return { ...r, stdout: text(r.stdout), stderr: text(r.stderr), tree: kept };
   });
 }

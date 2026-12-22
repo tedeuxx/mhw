@@ -343,7 +343,9 @@ reference machine and not on macOS.
 - **your user files**: the global brief, the deny floor and allow rules, the hook files, the model pins, the
   method's agents, skills and prompts, the MCP entries mhw wrote, and mhw's own ownership records;
 - **the system-wide files**: `/etc/codex/requirements.toml` and Kiro's `managed-settings.json`, under the same
-  single confirmation and password as the rest of the admin layer. Their copies stay under mhw's admin directory.
+  single confirmation and password as the rest of the admin layer. Their copies are in
+  `/Library/Application Support/personal-multi-harness-workstation-configuration/retired-harnesses/<n>/` (Linux:
+  `/etc/personal-multi-harness-workstation-configuration/retired-harnesses/<n>/`), readable only by root.
 
 In a file you share with mhw (`config.toml`, `permissions.yaml`, `mcp.json`, `cli.json`), only the entries on mhw's
 record go; your settings stay, and so does an MCP server you or Codex added inside mhw's block of `config.toml`.
@@ -355,12 +357,19 @@ run. Each removed or changed user file is first copied to
 `~/.local/share/personal-multi-harness-workstation-configuration/retired-harnesses/<n>/`, readable only by you; no
 existing copy is overwritten.
 
-mhw **leaves and names** a file it cannot be sure about: one edited since mhw wrote it, a symbolic link, one
-it cannot parse, one it did not write, or a mhw skill or agent you copied under another name. One case it cannot
-see: when mhw no longer has a record of what it wrote in a file, the file goes even if you edited it; the output
-names it, and your text is in the copy. Until those are resolved, `mhw check` and `mhw status` print one
-line saying so and the command that clears them. With `--no-admin` the system-wide files stay and are named.
-A run that stops part-way is offered for rollback by the next `mhw install`, like any other.
+mhw **leaves and names** a file it cannot be sure about: one edited since mhw wrote it, a symbolic link, one it
+cannot parse, one it did not write, or a mhw skill or agent you copied under another name.
+
+Some edits it cannot see, and they go with mhw's content. When mhw no longer has a record of what it wrote in a
+file, the file goes even if you edited it, and the output names the file. A value you changed, or an `env` entry you
+added, inside a server mhw wrote goes without being named, and so does a pattern you added inside one of mhw's own
+system-wide deny rules. In every case your text is in the copy.
+
+While something is left, `mhw check` and `mhw status` each print one line for your files and one for the system-wide
+files, naming what is left for you. For your files the line gives the command that clears it once you have resolved
+it. mhw never removes a system-wide file it left for you: the line says to delete it, or to take your content out and
+install again. With `--no-admin` the system-wide files stay and are named. A run that
+stops part-way is offered for rollback by the next `mhw install`, like any other.
 
 ## Install in detail
 

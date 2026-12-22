@@ -13,7 +13,7 @@ import * as st from '../../src/commands/status.js';
 import { keyVerdict, readKey, mismatchLine } from '../../src/lib/readers/version-key.js';
 import { readHooks, hooksText, LEFTOVER, GUARD, OLD_PASTE, oldPasteLeftover, hookPromptLeftover, hookNodeText, termListsState } from '../../src/lib/readers/hooks.js';
 import { adminState, adminInstalled, adminDropin, adminStamp, adminPresent, issues } from '../../src/lib/readers/admin.js';
-import { USER_LEFT } from '../../src/lib/retired.js';
+import { USER_LEFT, ADMIN_LEFT } from '../../src/lib/retired.js';
 import { readSettings, methodState, permissionsText, unreadSources } from '../../src/lib/readers/settings.js';
 import { rootBriefFindings, mainCheckoutOf, workspace } from '../../src/lib/readers/workspace.js';
 import * as oa from '../../src/lib/readers/owner-actions.js';
@@ -903,6 +903,10 @@ describe('what an earlier release left for Codex and Kiro (#756)', () => {
     const out = st.renderStatus(f).filter((l) => /Codex|Kiro/.test(l));
     assert.equal(out.length, 1, out.join('\n'));
     assert.match(out[0], /^ {2}leftovers {8}.*mhw install/);
+    // One line for each layer, and a file left for the owner (a NOTE) is shown too.
+    const both = st.renderStatus(facts({ user_lines: [user], user_issues: 1, admin_lines: ['NOTE    ' + ADMIN_LEFT + '1 file(s) left for you: /a'] })).filter((l) => /Codex|Kiro/.test(l));
+    assert.deepEqual(both.map((l) => l.slice(0, 19)), ['  leftovers        ', '  leftovers        ']);
+    assert.ok(both[1].endsWith('left for you: /a'));
     assert.ok(!st.renderStatus(facts()).some((l) => /leftovers|Codex|Kiro/.test(l)));
     assert.ok(row(st.renderSummary(f, ENV), 'protections').includes('Codex and Kiro leftovers'));
   });

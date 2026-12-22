@@ -126,8 +126,9 @@ test('check and status name what is left in one line per layer, with the command
   assert.match(said[0], /^STALE {3}Codex and Kiro, no longer supported: \d+ file\(s\) still hold what an earlier release installed; .*mhw install clears them$/);
   assert.match(said[1], /^STALE {3}Codex and Kiro admin files: no longer supported, .*mhw install removes .*requirements\.toml and .*managed-settings\.json$/);
   const s = lines(mhw('status').out, /codex|kiro/i);
-  assert.equal(s.length, 1, s.join('\n'));
+  assert.equal(s.length, 2, s.join('\n'));
   assert.match(s[0], /^ {2}leftovers {8}.*mhw install clears them/);
+  assert.match(s[1], /^ {2}leftovers {8}Codex and Kiro admin files: .*mhw install removes /);
 });
 
 test('install removes everything mhw wrote for Codex and Kiro in both layers, says so, keeps a private copy of each, and a second run does nothing', { skip }, () => {
@@ -148,7 +149,7 @@ test('install removes everything mhw wrote for Codex and Kiro in both layers, sa
   assert.match(r.out, /^ *RETIRED .*\.codex\/config\.toml: .*model back to "my-model"; model_reasoning_effort removed/m);
   assert.match(r.out, /^ *RETIRED \d+ file\(s\) mhw had installed for Codex and Kiro removed/m);
   assert.match(r.out, /^ *RETIRED 2 system-wide file\(s\) mhw had installed for Codex and Kiro/m);
-  assert.match(r.out, /if either is still installed, mhw's protections no longer cover it \(no deny floor, no hooks, no brief\)/);
+  assert.match(r.out, /do not rely on mhw to protect either one\. The deny rules, hooks and brief removed here no longer apply;/);
   // The copies: private, and byte for byte what was there.
   assert.deepEqual(backups(), ['1']);
   const dir = path.join(data, 'retired-harnesses', '1');
@@ -479,6 +480,27 @@ test('mhw mcp render --mode=uninstall leaves both harnesses\' files to install a
   const was = files.map(read);
   for (const kind of ['--policy', '--active']) assert.equal(mhw('mcp', 'render', kind, '--mode=uninstall').code, 0);
   assert.deepEqual(files.map(read), was);
+});
+
+test('check and status name an admin file left for the owner in one line, and what he can do; the cleanup claims no more than it did', { skip }, () => {
+  fresh();
+  put(adminFiles.codex, read(adminFiles.codex) + '\n[mine]\nx = 1\n');
+  const i = mhw('install', '--yes');
+  assert.equal(i.code, 0, i.out);
+  assert.match(i.out, /RETIRED Codex and Kiro are no longer supported: do not rely on mhw to protect either one\. .*a file mhw left, or a system-wide file still there, may still apply but is no longer updated/);
+  const text = 'Codex and Kiro admin files: no longer supported, 1 file(s) left for you: ' + adminFiles.codex
+    + ' (it holds more than mhw wrote); mhw does not remove what may be yours: delete the file, or take your own content out and ';
+  for (const [verb, start] of [['check', 'NOTE    '], ['status', '  leftovers        ']]) {
+    const said = lines(mhw(verb).out, /codex|kiro/i);
+    assert.equal(said.length, 1, verb + '\n' + said.join('\n'));
+    assert.ok(said[0].startsWith(start + text) && said[0].endsWith('mhw install removes the rest'), said[0]);
+  }
+  assert.equal(mhw('check').code, 0);
+  // The second way out it offers works: without his content the file is mhw's again, and goes.
+  put(adminFiles.codex, read(adminFiles.codex).replace('\n[mine]\nx = 1\n', ''));
+  assert.equal(mhw('install', '--yes').code, 0);
+  assert.ok(!fs.existsSync(adminFiles.codex));
+  assert.equal(lines(mhw('status').out, /codex|kiro/i).length, 0);
 });
 
 test('uninstall keeps a copy of each admin file it removes', { skip }, () => {

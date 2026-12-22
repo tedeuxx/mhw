@@ -24,6 +24,13 @@ function headerPath(text) {
   });
 }
 
+/** What a line that starts a statement is. @param {boolean} header @param {string} body the line without its comment @param {number} comment @returns {Line['kind']} */
+function kindOf(header, body, comment) {
+  if (header) return 'table';
+  if (body) return 'key';
+  return comment < 0 ? 'blank' : 'comment';
+}
+
 /** @param {string} text @returns {Line[]} */
 export function tomlLines(text) {
   /** @type {Line[]} */
@@ -63,8 +70,7 @@ export function tomlLines(text) {
     }
     const body = (comment < 0 ? raw : raw.slice(0, comment)).trim();
     if (header) table = headerPath(body);
-    const kind = !open ? 'rest' : header ? 'table' : body ? 'key' : comment < 0 ? 'blank' : 'comment';
-    out.push({ raw, open, kind, table, comment });
+    out.push({ raw, open, kind: open ? kindOf(header, body, comment) : 'rest', table, comment });
   }
   return out;
 }

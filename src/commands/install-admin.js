@@ -296,17 +296,17 @@ function codexOnlyOurs(d, base) {
 }
 
 /** The comments mhw writes in the Codex requirements, below the managed-by line: the same in every release. */
-const OUR_COMMENTS = ['# ADR-0025. No allow_managed_hooks_only and no [features] pin: user and plugin hooks keep running.',
+const OUR_COMMENTS = new Set(['# ADR-0025. No allow_managed_hooks_only and no [features] pin: user and plugin hooks keep running.',
   '# The workstation deny floor (ADR-0016). One rule per line; a prefix matches the command words',
-  '# from the program name on, so another spelling, a wrapper or a script is not matched.'];
+  '# from the program name on, so another spelling, a wrapper or a script is not matched.']);
 /** Whether every comment in the requirements is mhw's, which are all whole lines: one after a value or a header never is. @param {string} text */
 const onlyOurComments = (text) => tomlLines(text).every((l) => l.comment < 0
-  || (l.kind === 'comment' && (l.raw.includes(MARKER_ID) || OUR_COMMENTS.includes(l.raw.replace(/\n$/, '')))));
+  || (l.kind === 'comment' && (l.raw.includes(MARKER_ID) || OUR_COMMENTS.has(l.raw.replace(/\n$/, '')))));
 
 /** Whether a Kiro managed-settings document holds only mhw's stamp and plain deny rules, one per capability as mhw writes them. @param {any} d */
 function kiroOnlyOurs(d) {
   return Object.keys(d).every((k) => k === NAME || k === 'rules') && Array.isArray(d.rules)
-    && d.rules.every((/** @type {any} */ r) => r && r.effect === 'deny' && Object.keys(r).every((k) => ['capability', 'effect', 'match'].includes(k)))
+    && d.rules.every((/** @type {any} */ r) => r?.effect === 'deny' && Object.keys(r).every((k) => ['capability', 'effect', 'match'].includes(k)))
     && new Set(d.rules.map((/** @type {any} */ r) => r.capability)).size === d.rules.length;
 }
 
@@ -547,11 +547,14 @@ function checkMode(ctx) {
     }
     compare(path.join(st, 'claude.json'), t.claude);
     const retired = retiredAdmin(ctx);
+    // One line for this layer, which mhw status prints too: STALE while install would remove something, else NOTE.
+    const cmd = (ctx.env.MHW_CMD || './mhw') + ' install';
+    const his = retired.left.length ? retired.left.length + ' file(s) left for you: ' + retired.left.map((l) => l.file + ' (' + l.why + ')').join(', ')
+      + '; mhw does not remove what may be yours: delete the file, or take your own content out and ' + cmd + ' removes the rest' : '';
     if (retired.ours.length) {
-      say(ctx, 'STALE   ' + ADMIN_LEFT + 'no longer supported, ' + (ctx.env.MHW_CMD || './mhw') + ' install removes ' + retired.ours.join(' and '));
+      say(ctx, 'STALE   ' + ADMIN_LEFT + 'no longer supported, ' + cmd + ' removes ' + retired.ours.join(' and ') + (his ? '; ' + his : ''));
       status = 1;
-    }
-    sayLeft(ctx, retired.left);
+    } else if (his) say(ctx, 'NOTE    ' + ADMIN_LEFT + 'no longer supported, ' + his);
     return status;
   } finally {
     fs.rmSync(st, { recursive: true, force: true });

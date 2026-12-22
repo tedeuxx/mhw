@@ -74,7 +74,8 @@ same judgement and the same copies.
 - The user-layer writes are in the write journal ([ADR-0053](0053-install-records-every-write-in-a-journal.md)), so
   a stopped run can be rolled back or finished.
 - `mhw check` and `mhw status` say nothing about either harness except one line per layer while something is left,
-  with the command that clears it. While mhw's own files are still there the line is `STALE` and `check` exits 1, as for
+  with the command that clears it. For a system-wide file left for the owner, the line names the file and says to
+  delete it, or to take his own content out and install again: mhw never removes it for him. While mhw's own files are still there the line is `STALE` and `check` exits 1, as for
   every other leftover; once only files left for the owner remain it is a `NOTE`, and not a failure.
 - With `--no-admin` the admin files stay and are named.
 - `mhw mcp render --surfaces=` refuses `codex` and `kiro`.

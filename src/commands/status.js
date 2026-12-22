@@ -31,7 +31,7 @@ import { workspaceFindings as baseUrlFindings } from '../lib/base-url.js';
 import { statusText as chromeStatus, systemName } from '../render/chrome-debugging.js';
 import { cmpStr, isPyWs } from '../lib/py.js';
 import { incompleteRun } from '../lib/journal.js';
-import { isLeftover, leftoverText } from '../lib/retired.js';
+import { isLeftover, leftoverTexts } from '../lib/retired.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export { MARKER };
@@ -479,8 +479,7 @@ function renderRest(f, verbose, lines) {
   // The leftovers have their own line, so an admin layer that differs in nothing else is not reported again.
   const adminOther = adminLines.length === f.admin_lines.length || issues(adminLines) ? adminCode : 0;
   lines.push(...adminReport(adminLines, adminOther, '  admin layer      ', { source: W.source, next: W.adminNext }));
-  const leftovers = leftoverText([...f.user_lines, ...f.admin_lines]);
-  if (leftovers) lines.push('  leftovers        ' + leftovers);
+  for (const l of leftoverTexts([...f.user_lines, ...f.admin_lines])) lines.push('  leftovers        ' + l);
   if (!f.admin && (f.admin_state ?? 'absent') === 'absent' && !f.admin_lines.length) {
     // A package npm installed and `mhw install` never ran from (Issue #68): absent is a next step, not silence.
     lines.push('  admin layer      not installed; ' + W.adminNext);

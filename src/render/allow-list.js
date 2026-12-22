@@ -1066,8 +1066,8 @@ export function uninstall(ctx) {
   if (jqOnlySettings(ctx)) return;
   const t = targets(ctx);
   // --absent: a harness's files are the retirement's to judge (src/render/retired-harnesses.js).
-  const absent = (ctx.opts['--absent'] || '').split(',');
-  for (const u of [...(absent.includes('codex') ? [] : [t.rules, t.profile]), ...(absent.includes('kiro') ? [] : [t.kiro])]) {
+  const absent = new Set((ctx.opts['--absent'] || '').split(','));
+  for (const u of [...(absent.has('codex') ? [] : [t.rules, t.profile]), ...(absent.has('kiro') ? [] : [t.kiro])]) {
     if (isFile(u) && managed(u)) {
       journaled('remove', u, () => fs.rmSync(u, { force: true }));
       ctx.out('REMOVED ' + u + '\n');
