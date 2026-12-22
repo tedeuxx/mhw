@@ -118,6 +118,35 @@ The owner ruled on #596 that the CLI keeps six public commands
 outcome, Consequences), read `check --verify --overlay=none`: the job runs that, and asserts the same one
 `prompt hooks` line. Nothing else in this record changes.
 
+## Amendment 2026-12-22: CI does not run on Windows, and runs on macOS on the release candidate only ([#759](https://github.com/tedeuxx/mhw/issues/759), proposed)
+
+**Proposed, for the owner's ratification.** The direction is his: [PRD](../mhw-product-requirements-document-project.md) decision 45. Nothing above is rewritten; where
+this record names the windows CI job as what measures Git Bash, this amendment replaces it once ratified.
+
+- **Linux** runs every suite on every pull request.
+- **macOS** runs only on the pull request into `main`, in three jobs, `macos-node`, `macos-suites` and
+  `macos-canary`. `delivery-ci` accepts them as skipped on a pull request into `rc/next` and fails when one
+  is skipped, failed or was cancelled on a pull request into `main`.
+- **Windows** has no job. The windows job and the Windows legs of the `node` and `profiles` jobs are removed.
+  Windows still means WSL or Git Bash; that decision does not change.
+
+**Rejected:** keeping macOS on every slice, which finds a macOS defect one step earlier and pays for macOS
+runners on every push.
+
+**Consequences.**
+
+- Good: a slice waits for Linux only.
+- Bad: a defect only macOS shows is found at the release candidate, among all the slices it carries. The
+  golden suites recorded on macOS compare only there. The optional local pass on the Mac
+  ([ADR-0068](0068-a-local-pass-marker-at-the-head-is-a-review-precondition.md)) is the one earlier check.
+- Bad: Git Bash support becomes *written*, no longer *CI-tested*. A break there is found by whoever runs it.
+- Bad: the owner chose on 2026-11-07 to run the install canary on every pull request
+  ([ADR-0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md), Links). Its Linux half still
+  does; its macOS half does not.
+
+**Evidence level.** *Written and tested*: `test/ci/delivery-ci.test.js` runs the workflow's own script on each
+result, base branch and job, mutation-checked. The workflow has not run on GitHub at this change.
+
 ## Links
 
 - [#606](https://github.com/tedeuxx/mhw/issues/606), the owner's decision of 2026-11-23 on it.

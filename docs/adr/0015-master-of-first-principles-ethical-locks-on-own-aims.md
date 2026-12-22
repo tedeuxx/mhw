@@ -312,3 +312,7 @@ declares them.
   `global/project-policy/project-policy.schema.json`.
 - The carrier moves to native elements (2026-12-19, ~~proposed~~ accepted): Issue #692, implementation #700
   (removal) and #698 (the risk rule in the `scm` skill); requirements document revision 5, section 0a.
+- mhw's own PROD test on macOS (2026-12-22, proposed): [#759](https://github.com/tedeuxx/mhw/issues/759), [PRD](../mhw-product-requirements-document-project.md) decision 45. The canary runs on Linux on every pull
+  request and on macOS, as `macos-canary`, on the release candidate only. The lock's reference workflows are
+  removed ([ADR-0046](0046-delivery-gates-as-a-reusable-github-action.md), 2026-12-22 amendment); the lock
+  itself does not change.

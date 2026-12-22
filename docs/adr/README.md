@@ -42,6 +42,7 @@ Each is raised one at a time, when a slice reaches it.
    ([#62](https://github.com/tedeuxx/mhw/issues/62)):
    create it, scoped to the plugin repository only, and store it as a secret here. The agent names it
    and never sees the value.
+   *Moot once ask 19 is ratified: nothing here uses it.*
 4. **The agent runtime interview** ([#79](https://github.com/tedeuxx/mhw/issues/79)):
    local containers, cloud-ready, a web console. A new idea, not yet a slice; it goes through the
    requirements route first.
@@ -129,6 +130,12 @@ Each is raised one at a time, when a slice reaches it.
 18. **Ratify [ADR-0074](0074-codex-and-kiro-are-retired-and-their-files-cleaned.md)**
    ([#756](https://github.com/tedeuxx/mhw/issues/756)): retiring both harnesses is his (2026-12-22); how install
    cleans up, what it leaves and names, and which older records it amends are the agents', for his ratification.
+19. **Ratify the 2026-12-22 amendments of [ADR-0055](0055-windows-through-wsl-or-git-bash.md),
+   [ADR-0046](0046-delivery-gates-as-a-reusable-github-action.md),
+   [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md) and
+   [ADR-0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md)**
+   ([#759](https://github.com/tedeuxx/mhw/issues/759)): macOS in CI on the release candidate only, no Windows,
+   and the method Issue sync and three delivery-gates workflows removed. The direction is his; the text is the agents'.
 
 ## Index
 

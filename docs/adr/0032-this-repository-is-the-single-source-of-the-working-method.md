@@ -1230,6 +1230,23 @@ in `scm` cites that verdict's URL, or the record's, with the merge commit and `m
 `test/review-status/review-status.test.js` shows the post-merge record is not read as a verdict). Not
 installed on the reference machine.
 
+## Amendment 2026-12-22: the method Issue sync is removed ([#759](https://github.com/tedeuxx/mhw/issues/759), proposed)
+
+**Proposed, for the owner's ratification.** The direction is his: [PRD](../mhw-product-requirements-document-project.md) decision 45. It reverses the backlog-sync half of
+the 2026-10-12 amendment (#62), and the 2026-11-21 amendment on its script (#500) goes with it.
+
+- `method-issue-sync.yml`, its script, runbook and suites are removed. An mhw Issue labelled `method` no
+  longer creates or closes a twin in `tadeumendonca-skills`.
+- The plugin is still a generated distribution nobody installs, regenerated from `method/`. That does not change.
+
+**Consequences.**
+
+- Good: no model runs in this repository's CI, and no workflow here writes to another repository.
+- Bad: a method demand reaches `tadeumendonca-skills` only when someone carries it there. A twin already open
+  is closed by hand.
+- The secrets `MHW_MIRROR_APP_ID` and `MHW_MIRROR_APP_PRIVATE_KEY`, the token `CLAUDE_CODE_OAUTH_TOKEN` and
+  the GitHub App `tedeuxx-mhw-mirror` have no use left in this repository's workflows. Removing them is the owner's act.
+
 ## Links
 
 - [Requirements document, section 6](../mhw-product-requirements-document-project.md#6-working-method-user-layer)
