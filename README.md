@@ -336,21 +336,26 @@ measured.
 *Written and tested* against homes written by the real v11.4.0, in throwaway directories; not run on the
 reference machine and not on macOS.
 
-`mhw install` over an earlier release removes, for both harnesses:
+`mhw install` over an earlier release removes, for both harnesses (`mhw uninstall` does the same, by the same rules):
 
 - **your user files**: the global brief, the deny floor and allow rules, the hook files, the model pins, the
   method's agents, skills and prompts, the MCP entries mhw wrote, and mhw's own ownership records;
 - **the system-wide files**: `/etc/codex/requirements.toml` and Kiro's `managed-settings.json`, under the same
   single confirmation and password as the rest of the admin layer. Their copies stay under mhw's admin directory.
 
-In a file you share with mhw (`config.toml`, `permissions.yaml`, `mcp.json`, `cli.json`), only mhw's entries
-go and your own stay byte for byte. A model mhw had replaced comes back, unless you changed it since. Each
+In a file you share with mhw (`config.toml`, `permissions.yaml`, `mcp.json`, `cli.json`), only the entries on
+mhw's record go; your settings and comments stay, and so does an MCP server you or Codex added inside mhw's block
+of `config.toml`. `permissions.yaml` is written out again, with your rules kept. A model mhw had replaced comes back,
+unless you changed it since. A `CODEX_HOME` you used at an earlier install is cleaned too, when it is inside your
+home; outside it, mhw names it and the command to run. Each
 removed or changed user file is first copied to
 `~/.local/share/personal-multi-harness-workstation-configuration/retired-harnesses/<n>/`, readable only by you;
 no existing copy is overwritten.
 
 mhw **leaves and names** a file it cannot be sure about: one edited since mhw wrote it, a symbolic link, one
-it cannot parse, or one it did not write. Until those are resolved, `mhw check` and `mhw status` print one
+it cannot parse, one it did not write, or a mhw skill or agent you copied under another name. One case it cannot
+see: when mhw no longer has a record of what it wrote in a file, the file goes even if you edited it; the output
+names it, and your text is in the copy. Until those are resolved, `mhw check` and `mhw status` print one
 line saying so and the command that clears them. With `--no-admin` the system-wide files stay and are named.
 A run that stops part-way is offered for rollback by the next `mhw install`, like any other.
 

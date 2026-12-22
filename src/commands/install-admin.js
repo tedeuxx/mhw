@@ -294,10 +294,18 @@ function codexOnlyOurs(d, base) {
   return (d.rules?.prefix_rules || []).every((/** @type {any} */ r) => typeof r.justification === 'string' && r.justification.startsWith('workstation deny floor'));
 }
 
-/** Whether a Kiro managed-settings document holds only mhw's stamp and plain deny rules. @param {any} d */
+/** The comments mhw writes in the Codex requirements, below the managed-by line: the same in every release. */
+const OUR_COMMENTS = ['# ADR-0025. No allow_managed_hooks_only and no [features] pin: user and plugin hooks keep running.',
+  '# The workstation deny floor (ADR-0016). One rule per line; a prefix matches the command words',
+  '# from the program name on, so another spelling, a wrapper or a script is not matched.'];
+/** Whether every comment line of an admin file is mhw's; JSON has none. @param {string} text */
+const onlyOurComments = (text) => text.split('\n').every((l) => !l.trimStart().startsWith('#') || l.includes(MARKER_ID) || OUR_COMMENTS.includes(l));
+
+/** Whether a Kiro managed-settings document holds only mhw's stamp and plain deny rules, one per capability as mhw writes them. @param {any} d */
 function kiroOnlyOurs(d) {
   return Object.keys(d).every((k) => k === NAME || k === 'rules') && Array.isArray(d.rules)
-    && d.rules.every((/** @type {any} */ r) => r && r.effect === 'deny' && Object.keys(r).every((k) => ['capability', 'effect', 'match'].includes(k)));
+    && d.rules.every((/** @type {any} */ r) => r && r.effect === 'deny' && Object.keys(r).every((k) => ['capability', 'effect', 'match'].includes(k)))
+    && new Set(d.rules.map((/** @type {any} */ r) => r.capability)).size === d.rules.length;
 }
 
 /**
@@ -326,7 +334,8 @@ export function retiredAdmin(ctx) {
     }
     let mine = false;
     try {
-      mine = only(fs.readFileSync(file, 'utf8'));
+      const text = fs.readFileSync(file, 'utf8');
+      mine = only(text) && onlyOurComments(text);
     } catch {
       left.push({ file, why: 'mhw cannot parse it' });
       return;
@@ -662,7 +671,7 @@ function install(ctx, work) {
     put(path.join(work, 'bin', f), t.bin + '/' + f, 0o644);
   }
   put(path.join(work, 'claude.json'), t.claude, 0o644);
-  retireAdmin(ctx, own);
+  retireAdmin(ctx);
   // What an earlier release installed for the restart guard, the breaking-glass switches (ADR-0028) and the
   // HITL picker guard (ADR-0013, 2026-10-05 amendment).
   for (const f of LEGACY) rmF(ctx, t.bin + '/' + f);
@@ -674,9 +683,12 @@ function install(ctx, work) {
 /**
  * Remove the admin files an earlier release installed for Codex and Kiro, each copied first, 0600, into a new
  * directory under the admin directory. Only root writes there, so the copy is as protected as the file was.
- * @param {Ctx} ctx @param {(p: string) => void} own
+ * @param {Ctx} ctx
  */
-function retireAdmin(ctx, own) {
+function retireAdmin(ctx) {
+  const own = (/** @type {string} */ p) => {
+    if (!ctx.root) fs.chownSync(p, 0, 0);
+  };
   const { ours, left, foreign } = retiredAdmin(ctx);
   // A file of someone else is worth naming only beside one of mhw's that goes.
   sayLeft(ctx, ours.length ? [...left, ...foreign] : left);
@@ -711,11 +723,9 @@ function removeMode(ctx) {
   for (const d of ['hook/src/commands', 'hook/src/lib', 'hook/src/hooks', 'hook/src', 'hook']) rmdirQuiet(t.bin + '/' + d);
   rmJson(ctx, t.switches);
   rmF(ctx, t.claude);
-  if (exists(t.codex) && !codexForeign(t.codex)) rmF(ctx, t.codex);
-  if (kiroForeign(t.kiro)) say(ctx, 'NOTE    ' + t.kiro + ' is NOT managed by this project; left alone');
-  else if (exists(t.kiro)) rmF(ctx, t.kiro);
+  retireAdmin(ctx);
   for (const d of [t.switches, t.bin, t.base]) rmdirQuiet(d);
-  if (lexists(t.base + '/retired-harnesses')) say(ctx, 'NOTE    ' + t.base + '/retired-harnesses kept: copies of the Codex and Kiro files an install removed');
+  if (lexists(t.base + '/retired-harnesses')) say(ctx, 'NOTE    ' + t.base + '/retired-harnesses kept: copies of the Codex and Kiro files mhw removed');
   say(ctx, 'REMOVED the admin-layer hooks; run mhw install-user as yourself to restore the user-level ones');
   return 0;
 }

@@ -50,11 +50,22 @@ hold the owner's settings beside mhw's.
 Option 1. A fresh install writes nothing for either harness. Over an earlier release, install removes what mhw
 wrote for them, under the confirmation and the one password step it already has.
 
-- **Whole files** go when they carry mhw's mark and are unchanged as far as mhw can tell.
-- **Shared files** lose only mhw's entries. Every other byte stays. A model value mhw had replaced comes back,
-  unless the owner changed it since.
-- **Left and named:** a file changed since mhw wrote it, a symbolic link, a file that does not parse, and a file mhw
-  did not write.
+The rule for every doubt: what may be the owner's stays, and is named. `mhw uninstall` runs the same cleanup with the
+same judgement and the same copies.
+
+- **Whole files** go when they carry mhw's mark and no record shows an edit. When no record says what mhw wrote (the
+  write journal keeps only the last runs), the file still goes, and the output names it and points at its copy.
+- **Shared files** lose only what mhw's records list. The rest of the content stays. In `config.toml`, `mcp.json` and
+  `cli.json` no other byte moves, except the blank line mhw put above its block and the blank lines inside its own
+  tables; `permissions.yaml` is written out again, with the owner's rules kept. In `config.toml` a comment on a line
+  that goes stays on a line of its own, and a table inside mhw's block that mhw's record does not list stays and is
+  named: `codex mcp add` writes there. The result must parse to the old content with only mhw's entries gone, or the
+  file is left. A model value mhw had replaced comes back, unless the owner changed it since.
+- **Left and named:** a file changed since mhw wrote it, a symbolic link, a file that does not parse, a file mhw
+  did not write, and a mhw skill or agent under a name mhw did not give it. An admin file stays when it holds a key, a
+  rule or a comment mhw does not write.
+- **Every Codex directory on record** is cleaned, not only the one `CODEX_HOME` names now. One outside the home stays,
+  with the command that cleans it, and so do the records that say what in it is mhw's.
 - **Copies:** each user file is first copied, readable only by the owner, into a new directory under
   `<data dir>/retired-harnesses/`; each admin file under the admin directory. No earlier copy is replaced.
 - The user-layer writes are in the write journal ([ADR-0053](0053-install-records-every-write-in-a-journal.md)), so
@@ -73,7 +84,8 @@ be on the machine.
 | Claim | Level |
 | --- | --- |
 | Cleanup of a home and an admin root written by the real v11.4.0 | written and tested, on Linux, in throwaway directories |
-| Edited, linked, unparsable and foreign files are kept | written and tested |
+| Edited, linked, unparsable and foreign files are kept, by install and by uninstall | written and tested |
+| A table `codex mcp add` writes inside mhw's block is kept | written and tested on that layout; Codex itself was not run by the test |
 | A killed run is rolled back, or finished by the next one | written and tested |
 | macOS | not measured |
 | The owner's machine | not run |
@@ -83,7 +95,8 @@ be on the machine.
 - Good: one command leaves the machine with one supported harness and nothing stale.
 - Good: the renderers can be deleted afterwards without stranding files.
 - Bad: **Codex and Kiro, if still used, have no protection from mhw.** Install says so when it removes them.
-- Bad: a file with no recorded digest that was edited by hand counts as mhw's. Its content is only in the copy.
+- Bad: a file with no recorded digest that was edited by hand is removed. The output names it; its content is only in
+  the copy. In an admin file an added pattern inside one of mhw's own deny rules cannot be told either.
 - Bad: a file left and named keeps its line in `mhw check` until the owner deals with it.
 - Bad: the parts of uninstall that read the old records must stay for as long as machines may update from v11.4.0 or
   earlier.

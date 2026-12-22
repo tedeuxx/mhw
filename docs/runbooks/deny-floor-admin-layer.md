@@ -42,8 +42,8 @@ password once)`; `check` exits non-zero ([#52](https://github.com/tedeuxx/mhw/is
 4. **Pass, Claude Code**, same session: `npm --version` runs.
 5. **Codex and Kiro are gone** ([#756](https://github.com/tedeuxx/mhw/issues/756)): on a machine an earlier
    release installed, `./mhw check` shows no `Codex and Kiro` line, and `/etc/codex/requirements.toml` and Kiro's
-   `managed-settings.json` are gone, unless you had put something of your own in them; then they stay and the
-   line names them. Codex or Kiro, if still installed, run with none of mhw's protections.
+   `managed-settings.json` are gone, unless you had put a key, a rule or a comment of your own in them; then they
+   stay and the line names them. `mhw uninstall` judges them the same way. Codex or Kiro, if still installed, run with none of mhw's protections.
 
 6. **Connector acts, Claude Code** ([ADR-0073](../adr/0073-connector-acts-are-ruled-by-effect.md),
    proposed): `./mhw check` shows `CONNECTOR ACTS  Claude Code: admin layer n/n ask rules, n/n prose rules`.

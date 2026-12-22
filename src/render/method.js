@@ -1179,7 +1179,6 @@ export function run(argv, opts = {}) {
     }
   }
   if (mode === 'uninstall') {
-    ctx.skip = [];
     for (const file of candidateFiles(ctx)) {
       if (ours(file, null)) {
         remove(file, ctx);

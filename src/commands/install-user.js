@@ -805,7 +805,7 @@ function removeJson(dir) {
 const UNSUPPORTED = 'codex,kiro';
 
 /**
- * What earlier releases installed for Codex and Kiro (src/render/retired-harnesses.js): install clears it, --check
+ * What earlier releases installed for Codex and Kiro (src/render/retired-harnesses.js): install and uninstall clear it, --check
  * says in one line whether something is left. It runs first, so the owner's values are back before any other step.
  * @param {Ctx} ctx
  */
@@ -907,8 +907,7 @@ export function mergeSettings(ctx) {
  */
 export function uninstallUser(ctx) {
   const p = ctx.paths;
-  for (const dest of [p.claudeBrief, p.codexBrief, p.kiroBrief, p.hookDest, p.hookConfDest, p.codexRules, p.clipDest, p.clipConfDest,
-    p.codexHooks, p.kiroHook, p.kiroPattern, ...patternDests(p), ...sessionDests(p), p.wrapDest, p.snippetDest, p.restartDest, p.glassDest, p.glasscmdDest,
+  for (const dest of [p.claudeBrief, p.hookDest, p.hookConfDest, p.clipDest, p.clipConfDest, ...patternDests(p), ...sessionDests(p), p.wrapDest, p.snippetDest, p.restartDest, p.glassDest, p.glasscmdDest,
     p.clipPlist]) {
     if (isFile(dest) && isManaged(dest)) {
       rmF(dest);
@@ -932,7 +931,7 @@ export function uninstallUser(ctx) {
   }
   if (rmdir(p.sessionDir)) say(ctx, 'REMOVED ' + p.sessionDir + ' (empty)');
   if (isDir(ctx.dataDir + '/retired-harnesses')) {
-    say(ctx, 'NOTE    ' + ctx.dataDir + '/retired-harnesses kept: 0600 copies of the Codex and Kiro files install removed; delete it when you no longer need it');
+    say(ctx, 'NOTE    ' + ctx.dataDir + '/retired-harnesses kept: 0600 copies of the Codex and Kiro files mhw removed; delete it when you no longer need it');
   }
   if (rmdir(ctx.dataDir)) say(ctx, 'REMOVED ' + ctx.dataDir + ' (empty)');
   if (isFile(p.kiroHook + '.pmhwc-backup')) {
@@ -986,7 +985,7 @@ export function methodStep(ctx) {
   // The project target (#576): the renderer writes the project carriers before any user-level removal, so a
   // moved agent stays dispatchable by name. Project carriers are never skipped: they serve every machine.
   if (ctx.project) args.push('--project=' + ctx.project);
-  if (ctx.mode !== 'uninstall') args.push('--skip=' + UNSUPPORTED);
+  args.push('--skip=' + UNSUPPORTED);
   raise(ctx, runNode(ctx, node, args));
 }
 
@@ -999,20 +998,8 @@ export function modelsStep(ctx) {
   const node = stepNode(ctx, 'the session-start model defaults', 'the session-start model defaults: node (26 or later) is required');
   if (!node) return;
   const policy = ctx.overlay && isFile(ctx.overlay + '/model-defaults.json') ? ctx.overlay + '/model-defaults.json' : 'none';
-  const skip = ctx.mode === 'uninstall' ? [] : ['--skip=' + UNSUPPORTED];
-  raise(ctx, runNode(ctx, node, [ctx.scriptDir + '/../src/render/model-defaults.js', '--mode=' + ctx.mode, '--stamp=' + ctx.stamp, '--policy=' + policy, ...skip]));
-}
-
-/**
- * Uninstall: the deny floor an earlier release merged into Kiro's permissions.yaml (src/render/kiro-permissions.js).
- * An install takes it out with retiredStep.
- * @param {Ctx} ctx
- */
-export function kiroStep(ctx) {
-  const node = stepNode(ctx, 'the Kiro deny floor', 'the Kiro deny floor: node (26 or later) is required');
-  if (!node) return;
-  raise(ctx, runNode(ctx, node, [ctx.scriptDir + '/../src/render/kiro-permissions.js', '--mode=' + ctx.mode, '--stamp=' + ctx.stamp,
-    '--floor=' + ctx.floor, '--floor-from=' + ctx.floorFrom]));
+  raise(ctx, runNode(ctx, node, [ctx.scriptDir + '/../src/render/model-defaults.js', '--mode=' + ctx.mode, '--stamp=' + ctx.stamp, '--policy=' + policy,
+    '--skip=' + UNSUPPORTED]));
 }
 
 /**
@@ -1025,7 +1012,7 @@ export function mcpStep(ctx) {
   if (!node) return;
   for (const which of ['--policy', '--active']) {
     raise(ctx, runNode(ctx, node, [ctx.scriptDir + '/../src/render/mcp.js', which, '--mode=' + ctx.mode, '--stamp=' + ctx.stamp,
-      ...(ctx.mode === 'uninstall' ? [] : ['--skip=' + UNSUPPORTED])]));
+      '--skip=' + UNSUPPORTED]));
   }
 }
 
@@ -1093,7 +1080,7 @@ export function allowUninstall(ctx) {
     return;
   }
   const rc = runNode(ctx, /** @type {string} */ (ctx.allowNode), [ctx.scriptDir + '/../src/render/allow-list.js', '--phase=uninstall',
-    '--settings=' + p.settings, '--home=' + ctx.home, '--codex-home=' + (ctx.env.CODEX_HOME || '')]);
+    '--settings=' + p.settings, '--home=' + ctx.home, '--codex-home=' + (ctx.env.CODEX_HOME || ''), '--absent=' + UNSUPPORTED]);
   if (rc !== 0) {
     warn(ctx, 'REFUSE  uninstall: the allow-list step failed (exit ' + rc + '), and the deny floor must not leave from beside its allow rules; '
       + 'nothing else uninstalled. Fix ' + p.settings + ' (or move it aside) and re-run');
@@ -1307,10 +1294,10 @@ export function run(ctx) {
   const p = ctx.paths;
   if (ctx.mode === 'uninstall') {
     allowUninstall(ctx);
+    retiredStep(ctx); // the same cleanup as an install, with its judgement and its copies: the steps below skip both harnesses
     modelsStep(ctx);
     mcpStep(ctx);
     chromeStep(ctx);
-    kiroStep(ctx);
     startupStep(ctx); // before uninstallUser, which removes the data directory once it is empty
     termListsStep(ctx); // before uninstallUser, for the same reason (#589)
     uninstallUser(ctx);

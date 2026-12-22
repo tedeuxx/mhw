@@ -81,9 +81,11 @@ function adminBaseUsed(env) {
  * @param {Env} env
  */
 export function adminPresent(env) {
-  if (exists(adminDropin(env)) || adminBaseUsed(env)) return true;
-  return retiredAdminPresent(env);
+  return protectionsPresent(env) || retiredAdminPresent(env);
 }
+
+/** Whether mhw's own admin layer is there, a Codex or Kiro file left for the owner aside. @param {Env} env */
+export const protectionsPresent = (env) => exists(adminDropin(env)) || adminBaseUsed(env);
 
 /** Kiro's administration file. @param {Env} env */
 export function kiroManaged(env) {

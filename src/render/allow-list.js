@@ -1065,7 +1065,9 @@ export function uninstall(ctx) {
   // deny floor stays beside whatever allow rules the file holds (PR #519 QA B1, lens A3).
   if (jqOnlySettings(ctx)) return;
   const t = targets(ctx);
-  for (const u of [t.rules, t.profile, t.kiro]) {
+  // --absent: a harness's files are the retirement's to judge (src/render/retired-harnesses.js).
+  const absent = (ctx.opts['--absent'] || '').split(',');
+  for (const u of [...(absent.includes('codex') ? [] : [t.rules, t.profile]), ...(absent.includes('kiro') ? [] : [t.kiro])]) {
     if (isFile(u) && managed(u)) {
       journaled('remove', u, () => fs.rmSync(u, { force: true }));
       ctx.out('REMOVED ' + u + '\n');

@@ -169,8 +169,8 @@ const UNSUPPORTED_SURFACE = 'mcp render: Codex and Kiro are no longer supported;
 export function supportedSurfaces(argv) {
   if (argv.includes('-h') || argv.includes('--help')) return argv;
   if (argv.includes('--policy') || argv.includes('--active')) {
-    // Removing is still allowed for every surface.
-    return argv.includes('--mode=uninstall') ? argv : [...argv, '--skip=codex,kiro'];
+    // Removing too: only mhw install and uninstall take mhw's entries out of those files, since they keep the owner's.
+    return [...argv, '--skip=codex,kiro'];
   }
   const named = argv.filter((a) => a.startsWith('--surfaces=')).flatMap((a) => a.slice(11).split(','));
   if (named.includes('codex') || named.includes('kiro')) return null;

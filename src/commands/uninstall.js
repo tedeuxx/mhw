@@ -4,7 +4,7 @@
 // Without a terminal it only says what it would do, unless --yes. In an npm install it runs before
 // `npm uninstall -g mhw` (npm runs no uninstall script, measured with npm 11.13.0), and it names that step
 // only when the admin layer is gone: the package holds the only tool able to remove it. node: modules only.
-import { adminPresent } from '../lib/readers/admin.js';
+import { adminPresent, protectionsPresent } from '../lib/readers/admin.js';
 import {
   NODE, FRESH, ADMIN, capture, installArgs, show, heading, nextSteps, styled, interactive, confirm, adminAccess, asRoot,
 } from '../lib/lifecycle.js';
@@ -58,6 +58,7 @@ export function uninstall(o, env, io, t = {}) {
   }
   /** @type {string[]} */
   const failed = [];
+  let removed = false; // whether the admin removal ran and succeeded
   /** @type {string[]} */
   const steps = [];
   if (admin) {
@@ -66,6 +67,7 @@ export function uninstall(o, env, io, t = {}) {
       const [exe, args] = asRoot([NODE, ...ADMIN, '--remove'], env);
       const [acode, alines] = run(exe, args, env);
       show(alines, verbose, io);
+      removed = acode === 0;
       if (acode !== 0) failed.push('System-wide protections (exit ' + acode + '; `' + cmd + ' uninstall --verbose` shows why)');
     } else {
       steps.push('Run `' + cmd + ' uninstall` in a terminal to remove the system-wide protections; it asks for your administrator password.');
@@ -94,7 +96,8 @@ export function uninstall(o, env, io, t = {}) {
   else supersede(env, 'uninstall');
   // The admin layer still on disk (skipped or failed): not a success, and the package that holds the only
   // tool able to remove it (mhw install-admin --remove) must stay (PR #114 lens).
-  const left = admin && adminPresent(env);
+  // What a removal that ran left for the owner to judge (a Codex or Kiro file he edited) is his, and was named.
+  const left = admin && (removed ? protectionsPresent(env) : adminPresent(env));
   io.out('\n');
   if (failed.length) {
     io.out(styled('31;1', 'Uninstall incomplete:', env, io) + '\n');
