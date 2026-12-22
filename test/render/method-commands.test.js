@@ -28,9 +28,6 @@ const REQUIRED = {
   blueprint: [...SHARED, '## export', '## import', '## Alignment interview'],
   handoff: [...SHARED, '## The arguments', '## When to use', '## Build the prompt', '## The prompt', '## Print it'],
   'need-me': [...SHARED, '## The rules this command runs', '## Gather what is pending', '## When nothing is pending', '## Ask one at a time', '## After he answers'],
-  // #441: the session's lessons, from its tracker artifacts only.
-  'session-lessons': [...SHARED, '## When to use', '## The evidence: tracker artifacts only', '## Read the evidence', '## Sensitive content',
-    '## Search before proposing', '## The proposal', '## Ask the owner, one item at a time', '## After he answers'],
   // #435: merged worktrees and branches, one confirmation, a re-check per item.
   // #436: tool caches, unused container images and old backups, in the same scan and confirmation.
   cleanup: [...SHARED, '## When to use', '## The base: what "merged" means here', '## The proof, per item', '## The other classes: proof per item',
@@ -73,8 +70,6 @@ const PHRASES = {
     '## Quote it', '## Check it', 'and nothing after it', 'claude --continue', '*Hypothesis, not measured:*'],
   'need-me': ['**Escalating to the owner**', '**owner overlay**', 'Exactly **three** authored, mutually exclusive', 'one line, the act and the link',
     'Put **only the first** to him', '**Never manufacture an ask**', '--state open --label owner-action', 'queue was **not read**', '--body-file', 'quoting his'],
-  'session-lessons': ['**Never read:** any agent harness', 'Do not ask the harness for one.', '**No URL, no lesson;**', '**At most three lessons.**', '--state open --search',
-    '**An empty result is not yet "no duplicate":**', '**note on that Issue**', '**Keep no record of what you detected**', '--body-file'],
   cleanup: ['`git -C WORKTREE status --porcelain --ignored --untracked-files=normal`', '`git -C WORKTREE ls-files -v`', '**The confirmation covers exactly the items listed in the scan.**',
     'Never `--force`, `-f` or `-D`.', '**The remote is not touched**', '**Old backups are held, never deleted.**', 'On a container engine, never `-f`, `--force` or a `prune`.'],
   'backlog-grooming': ['*Product Backlog refinement*', '--limit 200', '**If the count equals 200, stop and say so**', 'partitioned read-only dispatches',
@@ -212,65 +207,6 @@ describe('/need-me', () => {
     assert.ok(never.includes('It never asks two things in one message'));
     assert.ok(!body.includes('gh issue create'));
     assert.ok(!body.includes('--add-label'));
-  });
-});
-
-describe('/session-lessons', () => {
-  // #441: the session's lessons from its tracker artifacts only (owner, 2026-12-05: "Artefatos do tracker"),
-  // at most a short list each citing an artifact, the open Issues searched first, nothing opened unconfirmed.
-  const text = read(path.join(SOURCE, 'commands', 'session-lessons.md')).replace(/\r\n/g, '\n');
-  const body = text.split('\n---\n').slice(1).join('\n---\n');
-  /** @param {string} from @param {string} to */
-  const between = (from, to) => body.split(from)[1].split(to)[0];
-  const ASK = '## Ask the owner, one item at a time';
-  test('reads the tracker and no agent harness transcript', () => {
-    const evidence = between('## The evidence: tracker artifacts only', '## Read the evidence');
-    assert.ok(evidence.includes('**Never read:** any agent harness\'s native transcript'));
-    assert.ok(evidence.includes('It is never\n  evidence'));
-    // No transcript or session store is named as something to read.
-    for (const needle of ['.jsonl', '~/.claude', '/resume']) assert.ok(!body.includes(needle), needle);
-    // Every command run before the ask is a read.
-    const reads = [...body.split(ASK)[0].matchAll(/\bgh (\w+) (\w+)/g)].map((m) => m[1] + ' ' + m[2]);
-    assert.ok(reads.length >= 4);
-    assert.deepEqual(reads.filter((r) => !/ (view|list)$/.test(r)), []);
-  });
-  test('the four kinds of evidence', () => {
-    const kinds = [...between('## Read the evidence', '## Sensitive content').matchAll(/^\| \*\*([a-z ]+)\*\* \|/gm)].map((m) => m[1]);
-    assert.deepEqual(kinds, ['block', 'rework', 'owner correction', 'rule not followed']);
-  });
-  test('at most three lessons, each citing an artifact', () => {
-    const proposal = between('## The proposal', ASK);
-    assert.ok(proposal.includes('**At most three lessons.**'));
-    assert.ok(proposal.includes('the URL of the artifact you read in this run. **No URL, no lesson;**'));
-    const flat = text.replaceAll('*', '').replace(/\s+/g, ' ').toLowerCase();
-    assert.doesNotMatch(flat, /\b(at most|up to|no more than) (four|five|ten|4|5|10) lessons\b/);
-  });
-  test('searches the open Issues before proposing, and an existing Issue gets a note', () => {
-    assert.ok(body.indexOf('## Search before proposing') < body.indexOf('## The proposal'));
-    const search = between('## Search before proposing', '## The proposal');
-    assert.match(search, /gh issue list --repo <owner\/repo> --state open --search /);
-    assert.ok(search.includes('confirm it is found'));
-    assert.ok(flatten(search).includes('or any open Issue in the repository when none in scope is open'));
-    assert.ok(search.includes('the proposal is a **note on that Issue**, never a new one'));
-  });
-  test('opens and posts nothing before the owner confirms', () => {
-    const [before] = body.split(ASK);
-    for (const write of ['gh issue comment', 'gh issue create', 'gh issue edit', 'gh pr comment', '--add-label', '--milestone']) {
-      assert.ok(!before.includes(write), write);
-    }
-    assert.ok(between('## After he answers', '## What this command never does').includes('gh issue comment <n> --repo <owner/repo> --body-file'));
-    assert.ok(flatten(between('## After he answers', '## What this command never does')).includes("do not apply `ready`, whatever `new-issue`'s step 4 says"));
-    assert.ok(flatten(between('## What this command never does', 'This is an instruction')).includes("posts no comment without the owner's confirmation of that item"));
-  });
-  test('sensitive content is cited by link and never recorded', () => {
-    const sensitive = between('## Sensitive content', '## Search before proposing');
-    for (const phrase of ['cite it by link only, do not repeat it', '**Keep no record of what you detected**', 'never the content itself', '**Check every body before you post it.**']) {
-      assert.ok(sensitive.includes(phrase), phrase);
-    }
-  });
-  test('the seam with the retrospective', () => {
-    assert.ok(between('## When to use', '## The evidence').includes('It\n  does not replace the retrospective'));
-    assert.ok(String(text.split('\n---\n')[0]).includes('Does not replace sprint-retrospective.'));
   });
 });
 

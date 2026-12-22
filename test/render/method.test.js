@@ -61,10 +61,10 @@ describe('the source shape', () => {
       // The four rites moved at #130 (owner, 2026-10-12) and became skills on 2026-10-26 (owner: "para mim sao skills").
       // #577: published-voice, content-publishing, positioning-sync and funnel-review left for project level.
       'sprint-planning', 'sprint-review', 'sprint-retrospective'].sort(byCode));
-    // #198 added /handoff; #522 added /backlog-grooming; #432 added /welcome; #441 added /session-lessons;
+    // #198 added /handoff; #522 added /backlog-grooming; #432 added /welcome;
     // #435 added /cleanup.
     assert.deepEqual(COMMANDS, ['autonomy', 'new-issue', 'new-prd', 'prd-to-issues', 'what-else', 'blueprint', 'handoff', 'need-me',
-      'backlog-grooming', 'welcome', 'session-lessons', 'cleanup'].sort(byCode));
+      'backlog-grooming', 'welcome', 'cleanup'].sort(byCode));
   });
 
   test('no old command name is left', () => {
@@ -646,7 +646,7 @@ describe('render', () => {
   test('commands carry their argument hint', () => {
     for (const c of COMMANDS) {
       // #196: argument-hint only on the plugin standard's allowlisted owner-typed commands.
-      const hinted = !['prd-to-issues', 'new-prd', 'what-else', 'need-me', 'backlog-grooming', 'welcome', 'session-lessons', 'cleanup'].includes(c);
+      const hinted = !['prd-to-issues', 'new-prd', 'what-else', 'need-me', 'backlog-grooming', 'welcome', 'cleanup'].includes(c);
       assert.equal(frontMatter(h.p('.claude/commands/' + c + '.md')).join('\n').includes('argument-hint:'), hinted, c);
     }
   });

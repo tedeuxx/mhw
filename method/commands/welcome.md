@@ -93,12 +93,6 @@ test suite fail while the block is stale.
 
 **Example:** `/prd-to-issues weekly-digest`
 
-### `/session-lessons`
-
-**What it is for:** lessons from one session become a short, evidenced list the owner can act on the same day, without waiting for the retrospective and without a finding turning into tracked work he did not decide.
-
-**Example:** `/session-lessons`
-
 ### `/welcome`
 
 **What it is for:** a first-time user learns every owner command and the loop's terms from one generated tour, so the policy set can be picked up by someone who did not build it.
