@@ -587,7 +587,7 @@ export function retiredRoots(ctx, project = null) {
  * @param {string} file @param {string[]} roots @param {string} platform
  */
 function linkedInto(file, roots, platform) {
-  return basename(file, platform) === 'SKILL.md' && isLink(parentOf(file, platform)) && roots.some((r) => isUnder(real(r), real(file), platform));
+  return inLinkedDir(file, platform) && roots.some((r) => isUnder(real(r), real(file), platform));
 }
 
 /**
@@ -736,28 +736,76 @@ function sourceOf(text) {
 // --------------------------------------------------------------------------------------------------
 // Modes.
 
-/** Is dir a link that leads nowhere? Nothing can be written below it. @param {string} dir */
-const deadLink = (dir) => isLink(dir) && !fs.existsSync(dir);
+/** The link that leads nowhere among the directories above file, or null. Nothing can be written below one. @param {string} file */
+function deadLinkOver(file) {
+  let d = path.dirname(file);
+  while (!fs.existsSync(d) && path.dirname(d) !== d) {
+    if (isLink(d)) return d;
+    d = path.dirname(d);
+  }
+  return null;
+}
 
-/** Is something at file that this step did not write: another's file, any link, or a directory that is a link leading nowhere? @param {string} file @param {string} [tag] */
-const notManaged = (file, tag) => isLink(file) || deadLink(path.dirname(file)) || (fs.existsSync(file) && !ours(file, tag));
+/** Is file a skill whose own directory is a link? @param {string} file @param {string} platform */
+const inLinkedDir = (file, platform) => basename(file, platform) === 'SKILL.md' && isLink(parentOf(file, platform));
+
+/**
+ * The skills to render whose directory is a link into another skill's directory, each with that directory: one under
+ * the same skills directory, or one another rendered or former skill is linked to as well. Writing there would replace
+ * that other skill. A link that leads anywhere else is the user's own place for this skill, and is written through.
+ * @param {Target[]} wanted @param {string[]} candidates @param {string} platform @returns {Map<string, string>}
+ */
+function linkedToAnother(wanted, candidates, platform) {
+  const files = wanted.map(([f]) => f);
+  const all = [...files, ...candidates.filter((f) => RENAMED_SKILLS.has(renderedName(f, platform)))];
+  /** @type {Map<string, string>} */
+  const out = new Map();
+  for (const file of files) {
+    if (!inLinkedDir(file, platform)) continue;
+    const dir = parentOf(file, platform);
+    const to = real(dir);
+    const shared = all.some((f) => key(f, platform) !== key(file, platform) && real(parentOf(f, platform)) === to);
+    if (shared || within(real(parentOf(dir, platform)), to)) out.set(file, to);
+  }
+  return out;
+}
+
+/**
+ * What keeps a target from being written, or null: a link above it that leads nowhere, its directory being a link into
+ * another skill's, or a file this step did not write (any link included).
+ * @typedef {{ kind: 'dead', link: string } | { kind: 'shared', to: string } | { kind: 'other' }} Obstacle
+ * @param {string} file @param {string | undefined} tag @param {Map<string, string>} shared @returns {Obstacle | null}
+ */
+function obstacleTo(file, tag, shared) {
+  const link = deadLinkOver(file);
+  if (link !== null) return { kind: 'dead', link };
+  const to = shared.get(file);
+  if (to !== undefined) return { kind: 'shared', to };
+  return isLink(file) || (fs.existsSync(file) && !ours(file, tag)) ? { kind: 'other' } : null;
+}
 
 /**
  * What a refused target is told: what is in the way, and what to do.
- * @param {string} file @param {string | null} held the former copy of a renamed skill, which stays while its new name is taken
+ * @param {string} file @param {Obstacle} o @param {string | null} held the former copy of a renamed skill, which stays while its new name is taken
  * @param {string} platform
  */
-function refusalOf(file, held, platform) {
+function refusalOf(file, o, held, platform) {
   const dir = parentOf(file, platform);
-  const dead = deadLink(dir);
-  const what = dead ? dir + ' is a link that leads nowhere, so nothing can be written there; ' : 'exists and is NOT managed by this project\'s method step; ';
-  if (held === null) return what + (dead ? 'remove or repair the link, then run install again' : 'move it aside or merge it by hand');
-  const [blocker, until, act] = dead
-    ? ['that link', 'finds no skill', 'Remove or repair the link']
-    : ['your own skill in ' + dir, 'gets your skill, not mhw\'s', 'Rename or move your directory'];
-  return what + blocker + ' blocks the new name of mhw\'s skill ' + renderedName(held, platform) + ', so mhw\'s copy stays in ' + held
-    + '. Until then an agent that loads ' + renderedName(file, platform) + ' ' + until + '. ' + act + ', then run install again: it finishes the rename';
+  const say = {
+    dead: () => ({ what: DEAD, act: 'remove or repair the link', blocker: 'that link', until: 'finds no skill' }),
+    shared: (/** @type {string} */ to) => ({ what: ' is a link to ' + to + ', which is another skill\'s directory, so writing there would replace that skill; ',
+      act: 'remove the link', blocker: 'that link', until: 'gets what the link leads to' }),
+    other: () => ({ what: 'exists and is NOT managed by this project\'s method step; ', act: 'rename or move your directory',
+      blocker: 'your own skill in ' + dir, until: 'gets your skill, not mhw\'s' }),
+  };
+  const t = o.kind === 'shared' ? say.shared(o.to) : say[o.kind]();
+  const what = (o.kind === 'other' ? '' : dir) + t.what;
+  if (held === null) return what + (o.kind === 'other' ? 'move it aside or merge it by hand' : t.act + ', then run install again');
+  return what + t.blocker + ' blocks the new name of mhw\'s skill ' + renderedName(held, platform) + ', so mhw\'s copy stays in ' + held
+    + '. Until then an agent that loads ' + renderedName(file, platform) + ' ' + t.until + '. ' + t.act[0].toUpperCase() + t.act.slice(1)
+    + ', then run install again: it finishes the rename';
 }
+const DEAD = ' is a link that leads nowhere, so nothing can be written there; ';
 
 /** How the text on disk compares with the wanted one. @param {string} file @param {string} text @returns {'missing' | 'same' | 'stamp' | 'drift'} */
 function stateOf(file, text) {
@@ -786,16 +834,31 @@ function writeTarget(file, text, restamp, platform) {
 }
 
 /**
- * @typedef {{ mode: string, stamp: string, say: (s: string) => void, warn: (s: string) => void, platform: string }} Run
+ * One run. shared: linkedToAnother's answer for the targets being written. dead: the links above whole directories
+ * already refused, each said once and not once per file.
+ * @typedef {{ mode: string, stamp: string, say: (s: string) => void, warn: (s: string) => void, platform: string,
+ *   shared: Map<string, string>, dead: Set<string> }} Run
  */
+
+/** Say why a target is refused. @param {Run} r @param {string} file @param {Obstacle} o @param {string | null} held */
+function refuse({ warn, platform, dead }, file, o, held) {
+  if (o.kind !== 'dead' || (basename(file, platform) === 'SKILL.md' && o.link === path.dirname(file))) {
+    warn('REFUSE  ' + file + ': ' + refusalOf(file, o, held, platform));
+  } else if (!dead.has(o.link)) {
+    dead.add(o.link);
+    warn('REFUSE  ' + o.link + ':' + DEAD + 'remove or repair the link, then run install again');
+  }
+}
 
 /**
  * @param {{ status: number }} st @param {Run} r @param {Target} target
  * @param {string | null} [held] the former copy of a renamed skill, which stays while its new name is taken
  */
-function processTarget(st, { mode, stamp, say, warn, platform }, [file, text, tag = SOURCE_TAG], held = null) {
-  if (notManaged(file, tag)) {
-    warn('REFUSE  ' + file + ': ' + refusalOf(file, held, platform));
+function processTarget(st, r, [file, text, tag = SOURCE_TAG], held = null) {
+  const { mode, stamp, say, platform } = r;
+  const obstacle = obstacleTo(file, tag, r.shared);
+  if (obstacle !== null) {
+    refuse(r, file, obstacle, held);
     st.status = Math.max(st.status, 3);
     return;
   }
@@ -837,6 +900,16 @@ function remove(file, ctx, stops = null) {
   }
 }
 
+/**
+ * The files a removal pass decides on: a skill directory that is a link to another one listed here is only a second
+ * name for it, so the pass acts on the directory itself and never through the link.
+ * @param {string[]} files @param {string} platform
+ */
+function withoutAliases(files, platform) {
+  const direct = new Set(files.filter((f) => !inLinkedDir(f, platform)).map(real));
+  return files.filter((f) => !inLinkedDir(f, platform) || !direct.has(real(f)));
+}
+
 /** The skills whose name changed: the former name, then the current one. Install removes the former copy. */
 export const RENAMED_SKILLS = new Map([
   ['scm', 'github'], ['ci', 'github-actions'], ['provisioning', 'terraform'], ['onboard', 'repository-onboarding'],
@@ -846,9 +919,9 @@ export const RENAMED_SKILLS = new Map([
 /**
  * The renamed skills whose new name the user's own file or link holds: the refused target, then mhw's former copy. That
  * copy stays, so a refusal leaves mhw's skill installed under its old name; a run after the name is free moves it.
- * @param {Target[]} wanted @param {string[]} candidates @param {string} platform @returns {Map<string, string>}
+ * @param {Target[]} wanted @param {string[]} candidates @param {Map<string, string>} shared @param {string} platform @returns {Map<string, string>}
  */
-function blockedRenames(wanted, candidates, platform) {
+function blockedRenames(wanted, candidates, shared, platform) {
   /** @type {Map<string, string>} */
   const out = new Map();
   for (const old of candidates) {
@@ -856,7 +929,7 @@ function blockedRenames(wanted, candidates, platform) {
     if (now === undefined || !ours(old)) continue;
     const to = join(platform, parentOf(parentOf(old, platform), platform), now, 'SKILL.md');
     const t = wanted.find(([f]) => key(f, platform) === key(to, platform));
-    if (t && notManaged(t[0], t[2])) out.set(t[0], old);
+    if (t && obstacleTo(t[0], t[2], shared) !== null) out.set(t[0], old);
   }
   return out;
 }
@@ -954,14 +1027,15 @@ export function run(argv, opts = {}) {
   }
   const st = { status: 0 };
   if (mode === 'uninstall' && project !== null) {
-    for (const file of projectCandidates(project, platform)) {
-      if (linkedInto(file, retiredRoots(ctx, project), platform)) continue;
+    for (const file of withoutAliases(projectCandidates(project, platform), platform)) {
+      // Gone already when two paths lead to one file.
+      if (!lexists(file) || linkedInto(file, retiredRoots(ctx, project), platform)) continue;
       remove(file, ctx, [projectClaude(project, platform)]);
       say('REMOVED ' + file);
     }
   }
   if (mode === 'uninstall') {
-    for (const file of candidateFiles(ctx)) {
+    for (const file of withoutAliases(candidateFiles(ctx), platform)) {
       if (ours(file) && !linkedInto(file, retiredRoots(ctx), platform)) {
         remove(file, ctx);
         say('REMOVED ' + file);
@@ -989,7 +1063,7 @@ export function run(argv, opts = {}) {
   const shown = sourceArg === null ? DEFAULT_SOURCE : pyPath(sourceArg, platform);
   const source = sourceArg === null ? DEFAULT_SOURCE : path.resolve(ctx.cwd, sourceArg);
   /** @type {Run} */
-  const r = { mode, stamp, say, warn, platform };
+  const r = { mode, stamp, say, warn, platform, shared: new Map(), dead: new Set() };
   /** @type {Target[]} */
   let wanted;
   /** @type {Target[]} */
@@ -1024,11 +1098,13 @@ export function run(argv, opts = {}) {
   let holdRemovals = false;
   if (project !== null) {
     const pst = { status: 0 };
+    r.shared = linkedToAnother(projectWanted, projectCandidates(project, platform), platform);
     for (const t of projectWanted) processTarget(pst, r, t);
     const pkeep = new Set(projectWanted.map((t) => key(t[0], platform)));
+    const pkept = new Set(projectWanted.map((t) => real(t[0])));
     const why = ' (no longer in ' + PROJECT_PREFIX + ')';
-    for (const file of projectCandidates(project, platform)) {
-      if (pkeep.has(key(file, platform)) || linkedInto(file, retiredRoots(ctx, project), platform)) continue;
+    for (const file of withoutAliases(projectCandidates(project, platform), platform)) {
+      if (!lexists(file) || pkeep.has(key(file, platform)) || pkept.has(real(file)) || linkedInto(file, retiredRoots(ctx, project), platform)) continue;
       if (mode === 'check') {
         say('STALE   ' + file + ': rendered by an earlier project source; install removes it');
         pst.status = Math.max(pst.status, 1);
@@ -1055,12 +1131,15 @@ export function run(argv, opts = {}) {
     const m = movedOf(file, ctx);
     return m === null || moves.some((pr) => projectCopy(m.counterpart(pr)));
   };
-  const blocked = blockedRenames(wanted, candidateFiles(ctx), platform);
+  r.shared = linkedToAnother(wanted, candidateFiles(ctx), platform);
+  const blocked = blockedRenames(wanted, candidateFiles(ctx), r.shared, platform);
   for (const t of wanted) processTarget(st, r, t, blocked.get(t[0]));
   const heldNames = new Set(blocked.values());
   const keep = new Set(wanted.map((t) => key(t[0], platform)));
+  // By real path too: a link can lead from a name mhw no longer carries to a file this run keeps.
+  const kept = new Set([...wanted.map((t) => t[0]), ...heldNames].map(real));
   const written = writtenDigests(ctx.env);
-  for (const file of candidateFiles(ctx)) {
+  for (const file of withoutAliases(candidateFiles(ctx), platform)) {
     if (keep.has(key(file, platform)) || !ours(file) || linkedInto(file, retiredRoots(ctx), platform)) continue;
     if (holdRemovals && mode !== 'check' && mode !== 'dry-run') {
       say('HELD    ' + file + ': a project file was refused, so this user-level copy stays until the project copy is in place');
@@ -1077,13 +1156,14 @@ export function run(argv, opts = {}) {
       say('HELD    ' + file + ': the skill is now ' + RENAMED_SKILLS.get(renderedName(file, platform)) + ', a name something of yours holds, so this copy stays until that name is free');
       continue;
     }
+    if (kept.has(real(file))) continue;
     const bak = editedCopy(file, written);
-    const kept = bak === null ? '' : '; mhw has no record that it wrote this text, so install will keep a copy in ' + bak;
+    const copied = bak === null ? '' : '; mhw has no record that it wrote this text, so install will keep a copy in ' + bak;
     if (mode === 'check') {
-      say('STALE   ' + file + ': rendered by an earlier method; install removes it' + kept);
+      say('STALE   ' + file + ': rendered by an earlier method; install removes it' + copied);
       st.status = Math.max(st.status, 1);
     } else if (mode === 'dry-run') {
-      say('WOULD REMOVE ' + file + ' (no longer in method/)' + kept);
+      say('WOULD REMOVE ' + file + ' (no longer in method/)' + copied);
     } else {
       if (bak !== null) {
         journaled('backup', bak, () => privateCopy(file, bak, { platform, env: ctx.env }), { env: ctx.env });
