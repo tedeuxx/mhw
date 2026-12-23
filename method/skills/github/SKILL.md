@@ -306,7 +306,7 @@ That is the runner trade-off the allow list already accepts for a repository scr
     "hooks": ["src/hooks/", "src/commands/install-user.js"],
     "global brief": ["global/AGENTS.md", "overlay/AGENTS.md", "overlay/desktop-instructions.md"],
     "admin installer": ["src/commands/install-admin.js", "src/lib/admin-paths.js"],
-    "merge route": ["method/skills/github/SKILL.md", "method/skills/scm/SKILL.md", ".github/scripts/release-risk.js", "method/skills/workflow/SKILL.md", "method/skills/definition-of-done/SKILL.md", "method/skills/quality-gate/SKILL.md", "method/agents/quality-assurance.md", "src/lib/merge-authority.js", "src/commands/release-bump.js", ".github/workflows/review-status.yml", ".github/workflows/pr-edited.yml", ".github/scripts/review-status.js", ".github/workflows/semver-label.yml", ".github/workflows/version-main.yml", "workspace/README.md"]
+    "merge route": ["method/skills/github/SKILL.md", "method/skills/scm/SKILL.md", ".github/scripts/release-risk.js", "method/skills/workflow/SKILL.md", "method/skills/definition-of-done/SKILL.md", "method/skills/quality-gate/SKILL.md", "method/agents/quality-assurance.md", "src/lib/merge-authority.js", "src/commands/release-bump.js", ".github/workflows/review-status.yml", ".github/workflows/pr-edited.yml", ".github/scripts/review-status.js", "method/scripts/hold-2.mjs", ".github/workflows/semver-label.yml", ".github/workflows/version-main.yml", "workspace/README.md"]
   },
   "load-closure-of": ["src/hooks/", "src/render/allow-list.js", "src/render/gh-api.js", "src/render/settings-merge.js", "src/render/floor-report.js"]
 }

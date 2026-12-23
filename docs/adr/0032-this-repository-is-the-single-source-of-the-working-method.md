@@ -965,7 +965,8 @@ by `install.sh` and `install.ps1` on the node that runs mhw (`MHW_NODE`, else th
 are deleted, and the suites run as `node:test` (`test/render/method.test.js`,
 `test/render/method-commands.test.js`). Every file, line and exit code is the original's, held by
 golden transcripts recorded from it (`test/golden/S18/`), with one intended difference (D9 of #470):
-**no method script is installed.** The rites run `mhw` commands since #475 to #478, so the renderer
+~~**no method script is installed.**~~ *(Struck 2026-12-23, #757, proposed: one is, by the last
+amendment below.)* The rites run `mhw` commands since #475 to #478, so the renderer
 reads no `method/scripts/*.py` or `*.sh`; a `{{method-scripts}}/<name>` must name a document one
 directory down (the #181 amendment), or the render stops. The scripts directory is still read for
 `STALE`: a script an earlier version installed carries the managed-by line with `source: method/`, so
@@ -1324,3 +1325,37 @@ revision 6, decision 51). How its two readers share one skill is the agents' pro
 - Good: the review method is written in one place, and the gate's brief is shorter.
 - Bad: `developer` loads the gate's part too, and only the text says that the part is not its own.
 - Bad: a release candidate that changes the skill waits for the owner.
+
+## Amendment 2026-12-23: a brief may name a script, and install carries it (#757)
+
+**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** It reverses one
+sentence of the 2026-11-21 amendment above, that no method script is installed.
+
+- **What is installed.** `method/scripts/<name>.mjs`, only when a brief or a skill names it as
+  `{{method-scripts}}/<name>.mjs`, into the directory the named documents already use. It carries the managed-by
+  line, is not executable, and imports `node:` modules only, because it is copied alone. `check`, `STALE` and
+  uninstall treat it as any rendered file. A `*.py`, `*.sh` or `*.js` named there still stops the render.
+- **The first one is `hold-2.mjs`.** The gate detects a harness change with no lens marker by running it, where
+  its brief used to print six commands and how to read each. The gate works in every repository from the user's
+  home, so a script kept only in this repository would not reach it.
+- **One implementation.** `.github/scripts/review-status.js` imports the same functions, so the gate and the
+  review status cannot read the same marker or class differently. The status stays stricter: the strict header, a
+  closed lens, and two more directories in a consuming repository.
+- **The script is on the high-risk list of the release risk rule**, in the merge route class, as the brief that
+  held this text is.
+- No hold, verdict, header line or carry-forward rule changes, and no permission entry is added.
+
+**Considered and not chosen.** Keep the commands in the brief: the installed text is all the gate needs, but it is
+about 35 KB of the brief and each command is a place to read an empty output as a clear one. A `mhw` subcommand:
+[ADR-0057](0057-the-cli-only-distributes-six-public-commands.md) keeps the CLI to distribution.
+
+**Consequences.**
+
+- Good: the detection is tested as code, and every failure reads as "the hold applies".
+- Bad: the method now installs a program, which runs with the session's permissions.
+- Bad: without an allow entry, a session may ask before each run.
+- Bad: only this renderer replaces `{{method-scripts}}`. A copy of the brief that reaches a session another way, as
+  the plugin mirror might, names no file, and its gate then holds every pull request (*the mirror was not checked*).
+
+*Evidence level:* written and tested in throwaway homes and repositories; not installed, and not yet run on a real
+pull request by a gate session.

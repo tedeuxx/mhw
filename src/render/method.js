@@ -31,10 +31,11 @@
 //                  so a rite carries the contract its driver reads (#181). In a rendered body,
 //                  {{method-scripts}} becomes that directory; a {{method-scripts}}/<name> naming no such
 //                  document stops the render.
-//     Scripts      none since #489: the rites call gh api, and no method/scripts/*.py or *.sh is read or
-//                  installed. A copy an earlier version installed carries the managed-by line with
-//                  "source: method/", so check reports it STALE and install removes it, as for any file no
-//                  longer rendered.
+//     Scripts      method/scripts/<name>.mjs is installed in the same directory, not executable, only when a rendered
+//                  body names it as {{method-scripts}}/<name>.mjs. It is copied alone, so it imports node: modules
+//                  only. No other file at that level is read: a *.py, *.sh or *.js named there stops the render, and
+//                  a script an earlier version installed carries the managed-by line with "source: method/", so
+//                  check reports it STALE and install removes it, as for any file no longer rendered.
 //
 // Every rendered file carries the managed-by line with the stamp, "source: method/...", as a comment. A file
 // without that line is never overwritten or removed. Output lines use install.sh's
@@ -493,10 +494,13 @@ function documentName(name) {
   return SEGMENT_HEAD.test(stem[0]) && FILE_REST.test(stem.slice(1));
 }
 
+/** Whether a name is a script's: <name>.mjs, directly in method/scripts/. @param {string} name */
+export const scriptName = (name) => /^\w[\w.-]*\.mjs$/.test(name);
+
 /**
- * name -> text for the Markdown documents one directory down: method/scripts/<dir>/<name>.md. Only the
- * ones a rendered body names are installed (targets). A document that is a symbolic link, or sits in a
- * directory that is one, is not loaded, so a body naming it stops the render.
+ * name -> text for the Markdown documents one directory down, method/scripts/<dir>/<name>.md, and the scripts,
+ * method/scripts/<name>.mjs. Only the ones a rendered body names are installed (targets). One that is a
+ * symbolic link, or sits in a directory that is one, is not loaded, so a body naming it stops the render.
  * @param {string} source @param {string} platform
  * @returns {Map<string, string>}
  */
@@ -511,12 +515,16 @@ export function loadDocuments(source, platform) {
       documents.set(name, readText(file));
     }
   }
+  for (const file of glob(base, '*.mjs', platform)) {
+    const name = basename(file, platform);
+    if (isFile(file) && !isLink(file) && !isLink(base) && scriptName(name)) documents.set(name, readText(file));
+  }
   return documents;
 }
 
 /**
  * Replace {{method-scripts}} with the installed directory; every name it prefixes must be a document in
- * method/scripts/<dir>/, which is then recorded in `used` so it is installed.
+ * method/scripts/<dir>/ or a script in method/scripts/, which is then recorded in `used` so it is installed.
  * @param {string} text @param {string} where @param {string} directory
  * @param {Map<string, string>} documents @param {Set<string>} used
  */
@@ -535,9 +543,9 @@ export function resolveScripts(text, where, directory, documents, used) {
 /** @param {string} where @param {string} stamp */
 export const marker = (where, stamp) => MARKER_ID + '; source: ' + where + '; ' + stamp + '; do not edit, re-run the installer';
 
-/** The document with the managed-by line as an HTML comment first (invisible when rendered). */
+/** The document with the managed-by line first: an HTML comment (invisible when rendered), or a line comment in a script. */
 const documentFile = (/** @type {string} */ name, /** @type {string} */ text, /** @type {string} */ stamp) =>
-  '<!-- ' + marker('method/scripts/' + name, stamp) + ' -->\n' + text;
+  (scriptName(name) ? '// ' + marker('method/scripts/' + name, stamp) : '<!-- ' + marker('method/scripts/' + name, stamp) + ' -->') + '\n' + text;
 
 /** @param {string} where @param {string} description */
 function checkDescription(where, description) {
@@ -1206,9 +1214,10 @@ export function run(argv, opts = {}) {
     const live = moves.filter((pr) => pr === project || projectCandidates(pr, platform).some((f) => MOVED_TO_PROJECT.has(renderedName(f, platform))));
     if (JSON.stringify(live) !== JSON.stringify(movesBefore)) writeMoves(ctx, live, say);
   }
+  const scripts = wanted.filter((t) => scriptName(basename(t[0], platform))).length;
   say('METHOD  installed: ' + counts.agents + ' agents, ' + counts.skills + ' skills (' + counts.typed + ' typed by the user as /<name>) from method/ into '
     + 'Claude Code; the documents its rites name in ' + homes(ctx).scripts
-    + ' (no scripts: the rites run mhw commands)');
+    + (scripts ? ', with ' + scripts + (scripts === 1 ? ' script' : ' scripts') : ' (no scripts: the rites run mhw commands)'));
   if (project !== null) {
     say('PROJECT installed: ' + projectCounts.agents + ' agents, ' + projectCounts.skills + ' skills from ' + PROJECT_PREFIX + ' into '
       + project + ' (.claude)');

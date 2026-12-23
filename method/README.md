@@ -44,8 +44,14 @@ The owner's ruling that `positioning-sync` and `funnel-review` go with the lane 
 renders it through `mhw install-user` (~~`global/install.sh`~~ until #503; ~~on Windows `mhw install-windows --method`, `global/install.ps1 -Method` until #497~~; on Windows the same `mhw install --method` under WSL or Git Bash since #606), which runs
 ~~`global/method/method_render.py`~~ `src/render/method.js` (Node since #489) as its own step.
 `./mhw check`, `status` and `uninstall` cover it the same way. Every rendered file carries the
-provenance stamp (ADR-0029). No script is installed: the rites run `mhw` commands, and a script an
-earlier version installed is reported `STALE` by `check` and removed by the next install.
+provenance stamp (ADR-0029).
+
+**A script reaches a home only when a brief or a skill names it.** `scripts/<name>.mjs`, named as
+`{{method-scripts}}/<name>.mjs`, is copied alone and not executable to
+`~/.local/share/personal-multi-harness-workstation-configuration/method/scripts/` (or under `XDG_DATA_HOME`), so it
+imports `node:` modules only. Today that is `scripts/hold-2.mjs`, which `quality-assurance` runs to detect a harness
+change with no lens marker. The other files in `scripts/` are run from a checkout or the npm package and are not
+installed. A script no text names any more is reported `STALE` by `check` and removed by the next install.
 
 **The first-run tour, `/welcome` (#432), is generated.** `method/skills/welcome/SKILL.md` ends with a
 block that `node src/render/welcome.js` writes from the `purpose` and `example` of every skill that
