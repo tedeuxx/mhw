@@ -151,14 +151,10 @@ Each is raised one at a time, when a slice reaches it.
 24. ~~**Ratify the 2026-12-23 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
    *the copy review has its own skill***~~
    Done 2026-12-23 ([ratification](https://github.com/tedeuxx/mhw/pull/776#issuecomment-8009230122)).
-25. **Ratify the 2026-12-23 amendments of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
+25. ~~**Ratify the 2026-12-23 amendments of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
    *`scrum-master` keeps the sprint moving, and every escalation passes through it* and *the copy lens posts its own
-   verdict*, and of
-   [ADR-0052](0052-scrum-master-reads-the-tracker-read-only.md)** ([#757](https://github.com/tedeuxx/mhw/issues/757)):
-   it assesses every escalation before it reaches you, cannot hold back an act only you may perform, a lens
-   `ESCALATE`, or a confidentiality or safety finding, and may comment on an Issue to record its own acts;
-   `product-lead` posts its own copy verdict; and both use `gh api`, which works in a cloud session. The readings
-   to confirm are listed in the first amendment.
+   verdict*, and of [ADR-0052](0052-scrum-master-reads-the-tracker-read-only.md)**~~
+   Done 2026-12-23 ([ratification](https://github.com/tedeuxx/mhw/pull/777#issuecomment-8010052782)).
 26. **Ratify the 2026-12-23 amendments of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
    *how a project adjusts an mhw skill* and *clarifications to escalations, copy verdicts and tracker text*, and of
    [ADR-0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md), *no project overrides the risk rule***

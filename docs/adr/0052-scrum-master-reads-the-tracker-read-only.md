@@ -193,7 +193,8 @@ rendered Codex instructions say so. Written and tested (`test/render/method.test
 
 ## Amendment 2026-12-23: `gh api` for both agents, and one comment for their own acts (#757)
 
-**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** Two things changed. Whoever
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-23
+([ratification](https://github.com/tedeuxx/mhw/pull/777#issuecomment-8010052782)).** Two things changed. Whoever
 acts writes the record of the act (decision 55 of the requirements document), and `scrum-master` now acts. And in a
 Claude Code cloud session every `gh issue` and `gh pr` command is refused (HTTP 403, no GraphQL), so there neither agent
 could read the tracker at all.

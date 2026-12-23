@@ -1428,7 +1428,8 @@ format it never writes or checks. Preload the skill in `product-lead` too: most 
 
 ## Amendment 2026-12-23: `scrum-master` keeps the sprint moving, and every escalation passes through it (#757)
 
-**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** It carries out decisions 54,
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-23
+([ratification](https://github.com/tedeuxx/mhw/pull/777#issuecomment-8010052782)).** It carries out decisions 54,
 55 and 56 of the requirements document's revision 6, and replaces the read-only profile that returned a record and
 stopped.
 
@@ -1479,7 +1480,8 @@ urgent: that is a direct route by another name, so it is limited to the kinds th
 
 ## Amendment 2026-12-23: the copy lens posts its own verdict (#757)
 
-**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** Whoever acted writes the
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-23
+([ratification](https://github.com/tedeuxx/mhw/pull/777#issuecomment-8010052782)).** Whoever acted writes the
 record (decision 55 of the requirements document). The amendment above that gives the copy review its own skill kept the
 main session as the one that posts the copy verdict, and in practice `product-lead` already did it.
 
