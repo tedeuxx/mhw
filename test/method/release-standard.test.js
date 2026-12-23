@@ -38,14 +38,15 @@ test('github states the standard', () => {
 });
 
 test('github-actions wires the same standard and sends the rules to github', () => {
-  const live = flatten(section(ACTIONS, 'The version gate and the release'));
+  const live = flatten(section(ACTIONS, 'The version gate and the release') + section(ACTIONS, 'Tool section'));
   for (const clause of ['the version travels in the pull request, and nothing is pushed to the trunk after the merge',
     '**The version gate is a required check on every pull request into the trunk.**', 'on the merge commit and never on the trunk\'s tip',
     'pushes one tag and publishes the release. It needs its own job token with contents write, and no stored credential.',
     '**Deploy and apply jobs come after the release job in the same run**, and check out the same merge commit.',
-    '**Releases run one at a time, with the concurrency group on the job, never on the workflow**', '**A cancelled release must be re-run**: it tags and publishes, and it deploys only under the next rule.',
+    '**Releases run one at a time, with the concurrency group on the job, never on the workflow**', '**The group queues every waiting run and cancels none in progress.**', '**a cancelled or failed release is re-run**',
+    '`concurrency:` on each job, with `cancel-in-progress: false` and `queue: max` (without it, one run waits and a newer one cancels it)',
     "**Each of them first compares the merge commit with the trunk's tip, inside its own concurrency group, and runs only when they are the same.**", 'the job does nothing, says so and names the tip. When the tip cannot be read, it fails.',
-    "**The tip's run deploys and applies everything the tip holds**, never only what its own pull request changed", 'so whoever merged checks that it finished and re-runs it if not.']) {
+    "**The tip's run deploys and applies everything the tip holds**, never only what its own pull request changed", 'Whoever merged checks that it finished, and re-runs it if not.']) {
     assert.ok(live.includes(clause), clause);
   }
 });

@@ -1535,6 +1535,9 @@ project was loaded, also when a user-level agent preloads it. "Works" means that
   `.claude/agents/` counts; so does a `.claude/agents/` above the folder the session started in, up to the top of the
   repository and not beyond it. Two more places count ([measured in the review](https://github.com/tedeuxx/mhw/pull/778#issuecomment-8010437630)): the main checkout's
   `.claude/agents/`, when a linked worktree has none, and that of a folder added to the session.
+  The check is two plain commands, a list of the worktrees and a search for agent files, because Claude Code `2.1.357`
+  asked for approval of `$(...)` and of `find -exec` (default mode, one local test with a mock model). It also asks for
+  a path outside the session's folders, which no form avoids.
 - **The line in `AGENTS.md` needs `AGENTS.md` to be read.** [On the same version](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8010422137), a `CLAUDE.md`, a `.claude/CLAUDE.md` or a
   `CLAUDE.local.md` in the project makes Claude Code ignore it.
 - **A skill that mhw does not have needs no mechanism.** If mhw later takes its name, the project's copy is ignored.

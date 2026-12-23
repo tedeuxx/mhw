@@ -2361,18 +2361,23 @@ not dispatch or load one, and say so.
 
 **No project replaces `quality-assurance` or `harness-engineer`. Before dispatching either, the main session checks that
 the checkout's `.claude/agents/` defines neither; if it does, stop and tell the owner.** A project agent of the same name
-is dispatched in place of mhw's, with no warning. From the checkout the session runs in, and again in each folder added
-to the session (`--add-dir`):
+is dispatched in place of mhw's, with no warning. Run two commands, each as its own call:
 
 ```
-find -L "$(git rev-parse --show-toplevel)" "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")" -path '*/.claude/agents/*' -name '*.md' -exec grep -HniE "name['\"]?[[:space:]]*:" {} +
+git worktree list
+find -L <checkout> <main checkout> <added folder> -path '*/.claude/agents/*' -name '*.md'
 ```
+
+The first prints the main checkout on its first line, and the top folder of the checkout the session runs in on one of
+the lines. In the second, type those paths, the main checkout only when it is another folder, and every folder added to
+the session (`--add-dir`). Then read the `name:` field of each file it prints. In Claude Code's default mode, neither
+command asks for approval, except for a path outside the session's folders, such as the main checkout of a worktree.
 
 **The `name:` field decides, never the file name**, and Claude Code also reads folders nested inside `.claude/agents/`,
 every `.claude/agents/` between the folder the session started in and the top of the repository, the main checkout's when
-a linked worktree has none, and those of an added folder. Read each name that the command prints: a name you cannot read
-counts as one of the two, and no output from any of them, with no error, means that there is no project agent. It can
-print a line twice, or name an agent of the main checkout that is not loaded: count it as loaded. This is an instruction;
+a linked worktree has none, and those of an added folder. A name you cannot read counts as one of the two. No file printed, with
+no error and no path left out, means that there is no project agent. An agent of the main checkout may not be loaded:
+count it as loaded. This is an instruction;
 nothing runs it but you.
 
 ### Before the gate: the head the builder reported is the head under review (#439)

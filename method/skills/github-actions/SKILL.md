@@ -71,16 +71,15 @@ pushed to the trunk after the merge. The wiring:
 - **Both read the label from the API when they run**, never from the event, which a re-run replays. A failed read stops
   them.
 - **Releases run one at a time, with the concurrency group on the job, never on the workflow**, so that a pull request
-  closed without merging never enters it. A group keeps one waiting run by default, so a third merge can cancel a waiting
-  release. **A cancelled release must be re-run**: it tags and publishes, and it deploys only under the next rule.
+  closed without merging never enters it. **The group queues every waiting run and cancels none in progress.** The queue
+  has a maximum, so **a cancelled or failed release is re-run**. Do not rely on its order.
 - **Deploy and apply jobs come after the release job in the same run**, and check out the same merge commit. A tag pushed
   with the job token starts no other workflow, so a deploy that waits for the tag never runs.
 - **Each of them first compares the merge commit with the trunk's tip, inside its own concurrency group, and runs only
   when they are the same.** When they differ, the job does nothing, says so and names the tip. When the tip cannot be
   read, it fails.
 - **The tip's run deploys and applies everything the tip holds**, never only what its own pull request changed: an earlier
-  merge may have been cancelled or skipped. That run can be cancelled too, by an older one that enters the group after it,
-  so whoever merged checks that it finished and re-runs it if not.
+  merge may have been cancelled or skipped. Whoever merged checks that it finished, and re-runs it if not.
 
 **A project whose release workflow still pushes a version commit to its trunk has not moved to this standard.** Keep its
 release workflow, its labels, its credential and its protection bypass exactly as they are, and add no version commit to
@@ -132,7 +131,8 @@ The trust policy pins the repository's **immutable** OIDC subject,
 - `semver-label.yml`: on `pull_request` into `main`, types `opened`, `reopened`, `synchronize`, `labeled` and
   `unlabeled`; `contents: read` and `pull-requests: read`; the default checkout, which is the merge commit, with
   `fetch-depth: 0`.
-- `version-main.yml`: on `pull_request` into `main`, type `closed`, only when `merged` is true; `concurrency:` on each job;
+- `version-main.yml`: on `pull_request` into `main`, type `closed`, only when `merged` is true; `concurrency:` on
+  each job, with `cancel-in-progress: false` and `queue: max` (without it, one run waits and a newer one cancels it);
   `contents: write` and `pull-requests: read`; checkout of `merge_commit_sha` with `fetch-depth: 0`; then push the tag and
   run `gh release create <tag> --verify-tag --generate-notes` when the release is missing. Deploy jobs follow with
   `needs:`, and compare `merge_commit_sha` with `git ls-remote origin refs/heads/main`.

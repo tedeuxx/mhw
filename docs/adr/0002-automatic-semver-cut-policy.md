@@ -489,15 +489,22 @@ for mhw. That wiring is written on `rc/next` and has never run: `main` still pus
   the trunk; a project that deploys does it in the same run, after the tag, from the merge commit.
 - **Only the trunk's tip is deployed.** A late re-run of an older merge tags and publishes, and says that it does not
   deploy: it would put old code and infrastructure over newer ones. The tip's run deploys everything the tip holds.
-- **The concurrency group is on the job.** On the workflow, a pull request closed without merging could cancel a waiting
-  release. A third merge still can, so a cancelled release is re-run.
+- **The concurrency group is on the job, with `cancel-in-progress: false` and `queue: max`.** On the workflow, a pull
+  request closed without merging would enter it. GitHub's published workflow schema (npm `@actions/workflow-parser`
+  0.3.62, `workflow-v1.0`, `concurrency-mapping`) says of `queue`: "When set to `max`, workflows or jobs will wait in a
+  queue for the concurrency group up to the maximum queue length. Default: `single` meaning at most one item can be
+  pending." It gives neither the maximum nor the order, so a cancelled or failed release is still re-run. Documented, not
+  run.
 - `bump-my-version`, `VERSION_BUMP_TOKEN`, the loop guard, the separate workflow for a deliberate minor or major, and the
   patch on every merge into `develop` are no longer instructions. The label makes a deliberate release.
 - Release notes are the ones GitHub writes. They list the merged pull requests by title.
 - The example of `.bumpversion.toml` is now one that `release-bump.js` accepts. It refused the old one, which had no
   `search` and `replace`.
 
-**What does not change:** the cut table, mhw's own workflows and `release-bump.js`.
+**What changes in mhw's own release:** `version-main.yml` follows the concurrency rule. It deploys nothing, so the tip rule
+does not apply to it.
+
+**What does not change:** the cut table, the rest of mhw's workflows and `release-bump.js`.
 
 **A project that has not moved** keeps its release workflow, labels, credential and protection bypass as they are until one
 pull request moves the whole release. It adds no version commit to its pull requests, and nobody re-runs its release before

@@ -50,5 +50,9 @@ test('the loop guard: only a merged pull request into main starts a cut', () => 
   assert.match(on[1], /branches: \[main\]/);
   assert.match(on[1], /types: \[closed\]/);
   assert.match(CODE, /if: github\.event\.pull_request\.merged == true/);
-  assert.match(CODE, /concurrency:\n\s+group: version-main\n\s+cancel-in-progress: false/);
+});
+
+test('releases queue one behind another: the group is on the job, never on the workflow, and a waiting release is not cancelled (#757)', () => {
+  assert.match(CODE, /^ {2}release:\n {4}if: [^\n]*\n {4}concurrency:\n {6}group: version-main\n {6}cancel-in-progress: false\n {6}queue: max\n/m);
+  assert.equal(CODE.match(/concurrency:/g)?.length, 1);
 });
