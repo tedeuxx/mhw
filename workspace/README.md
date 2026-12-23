@@ -120,7 +120,8 @@ pending; a pause for questions publishes nothing.
    red. `quality-assurance` must open its comment with these four lines, the method's required verdict
    shape. Line 2 is `APPROVE-AND-MERGE`, the one clearance literal; any other literal refuses, and the
    boundary literal retired at #134 is refused by name (a verdict is head-scoped, so a merge always
-   needs a fresh one). Line 4 is `owner-check: none` or `owner-check:` followed by the one live act the
+   needs a fresh one). The verdict's whole shape, with what follows line 4, is in the `quality-gate` skill,
+   *The verdict*. Line 4 is `owner-check: none` or `owner-check:` followed by the one live act the
    owner should do after the merge; a verdict without it is malformed and refuses. Anything may follow
    line 4.
 
