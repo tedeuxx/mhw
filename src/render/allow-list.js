@@ -148,7 +148,8 @@ export function why(f, floor) {
 /** The tier, the kind and at least one word. @param {string[]} f */
 function shapeWhy(f) {
   if (f[0] !== 'narrow' && f[0] !== 'wide') return 'tier must be narrow or wide';
-  if (!KINDS.has(f[1])) return 'kind must be cmd, runner, route, script or deny';
+  // The words of the recorded transcripts; a script entry has its own reason below.
+  if (!KINDS.has(f[1])) return 'kind must be cmd, runner, route or deny';
   return f.length < 3 ? 'no words' : '';
 }
 
