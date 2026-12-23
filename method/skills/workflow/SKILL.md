@@ -2133,7 +2133,7 @@ action before ending the turn, or say plainly that there is none.
 - **Merge with a real merge commit, never squash** — each thin slice's conventional commits are the
   changelog and the slice-by-slice trail.
 - **The regression suite must functionally cover 100% of implemented features.** Which suites that
-  means is per repo — E2E always; an API suite only where an API exists.
+  means is per repo — E2E wherever there is a UI; an API suite only where an API exists.
 - **Something irreversible always asks.** The models differ on *which* act is the point of no return,
   never on whether one exists.
 
