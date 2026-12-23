@@ -28,6 +28,7 @@ import { adminInstalled, adminDropin } from '../lib/readers/admin.js';
 // In process since #596 (ADR-0057): `mhw profile` and `mhw chrome-debugging` left the CLI.
 import { run as profileRun } from './profile.js';
 import { main as chromeMain } from '../render/chrome-debugging.js';
+import { homes } from '../render/method.js';
 
 /** @typedef {Record<string, string | undefined>} Env */
 /** @typedef {{ out: (text: string | Buffer) => void, err: (text: string | Buffer) => void }} Io */
@@ -982,6 +983,8 @@ export function allowStep(ctx) {
     '--retired=' + ctx.scriptDir + '/allow-retired.conf', '--floor-words=' + ctx.floorWords, '--floor-claude=' + ctx.floorClaude,
     '--managed-root=' + (ctx.managedRoot || '/'), '--settings=' + ctx.paths.settings, '--home=' + ctx.home,
     '--codex-home=' + (ctx.env.CODEX_HOME || ''), '--repo-root=' + ctx.repoRoot, '--cmd=' + ctx.cmd,
+    // Where methodStep puts the method's scripts, computed by the same function.
+    '--scripts-dir=' + homes({ cwd: process.cwd(), env: ctx.env, platform: process.platform, home: '' }).scripts,
     // #593 (ADR-0048): the baseline's gh api rule set, and the retirement of the hand-kept "Bash(gh api:*)",
     // whenever its source is beside the others (a tree assembled from older frozen sources has none).
     ...(fs.existsSync(ctx.scriptDir + '/gh-api.conf') ? ['--gh-api=' + ctx.scriptDir + '/gh-api.conf'] : [])]));

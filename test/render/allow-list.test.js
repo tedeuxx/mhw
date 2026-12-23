@@ -552,7 +552,7 @@ function adminFloor(home, root) {
 const parsedRepo = parseList(SOURCE, FLOOR.cmd).parsed;
 // install-user renders the gh api rule set (#593, ADR-0048) in every tier, beside the list.
 const N_NARROW = words(parsedRepo, 'narrow', ['cmd', 'runner', 'route']).length + ghApi.claudeAllow.length;
-const N_WIDE = words(parsedRepo, 'wide', ['cmd', 'runner', 'route']).length + ghApi.claudeAllow.length;
+const N_WIDE = words(parsedRepo, 'wide', ['cmd', 'runner', 'route', 'script']).length + ghApi.claudeAllow.length;
 
 test('install.sh: narrow without an admin floor, wide with it, narrow again without it', { skip: E2E }, () => {
   const d = freshDir('e2e');
@@ -589,6 +589,16 @@ test('install.sh: narrow without an admin floor, wide with it, narrow again with
   r = install(h, ['--hooks=user', '--managed-root=' + root]);
   assert.equal(r.code, 0, r.out);
   assert.equal(allowOf(s).length, N_WIDE);
+  // #757: the one installed script, at the path where this install would put it.
+  const installed = '/.local/share/personal-multi-harness-workstation-configuration/method/scripts/hold-2.mjs';
+  const script = h + installed;
+  const h2 = path.join(d, 'home-method');
+  fs.mkdirSync(h2);
+  assert.deepEqual(allowOf(s).filter((a) => a.includes('hold-2')), ['Bash(node "' + script + '":*)']);
+  assert.ok(denyOf(s).includes('Edit(/' + script + ')'));
+  assert.equal(spawnSync(process.execPath, [path.join(ROOT, 'src/render/method.js'), '--mode=install', '--stamp=' + STAMP, '--opt-in'],
+    { encoding: 'utf8', env: env(h2) }).status, 0);
+  assert.ok(fs.existsSync(h2 + installed), 'the rule names the file the method step installs');
   assert.equal(permsOf(s).get('defaultMode'), 'acceptEdits');
   assert.doesNotMatch(r.stdout, /^RISK /m);
   assert.equal(install(h, ['--check', '--hooks=user', '--managed-root=' + root]).code, 0, 'check clean on the wide tier');
@@ -922,4 +932,50 @@ test('#733: the allow list\'s dry run never prints a settings env value (the own
   assert.match(r.out, /WOULD MERGE /);
   assert.match(r.out, /"MHW_BLOCK_TERMS": "<value hidden>"/, 'the key stays visible');
   for (const v of [value, 'Examplecorp', 'examplecorp', 'Zelia', 'zelia', 'placeholder']) assert.ok(!(r.out + r.err).includes(v), v);
+});
+
+// ---- #757: the installed hold-2.mjs ----------------------------------------------------------------
+const OVERLAY_ENTRY = 'wide script hold-2.mjs';
+const SCRIPTS = '/home/o/.local/share/personal-multi-harness-workstation-configuration/method/scripts';
+
+test('#757: a script entry is a closed set of one, wide tier only', () => {
+  assert.ok(read('overlay/allow-list.conf').split('\n').includes(OVERLAY_ENTRY));
+  assert.ok(!/^\s*(narrow|wide) script/m.test(read('global/allow-list.conf')), 'only the owner\'s overlay carries it');
+  assert.equal(why(fields(OVERLAY_ENTRY), FLOOR.cmd), '');
+  for (const bad of ['narrow script hold-2.mjs', 'wide script other.mjs', 'wide script hold-2.mjs.bak', 'wide script hold-2.mjs --x', 'wide script *',
+    'wide script ../hold-2.mjs', 'wide script /x/hold-2.mjs', 'wide script', 'wide runner node hold-2.mjs']) {
+    assert.equal(parseList(bad + '\n', FLOOR.cmd).errors.length, 1, bad);
+  }
+});
+
+test('#757: the step writes the exact path, quoted as the github skill writes it, and denies editing it', { skip: !POSIX && 'POSIX paths' }, () => {
+  /** @param {string | undefined} dir @param {boolean} [admin] */
+  const rendered = (dir, admin = true) => {
+    const { home, args } = stepArgs(freshDir('script'));
+    if (dir !== undefined) args['--scripts-dir'] = dir;
+    if (!admin) args['--managed-root'] = '';
+    const r = run(argv(args), 'linux');
+    assert.equal(r.code, 0, r.err);
+    const p = JSON.parse(fs.readFileSync(home + '/.claude/settings.json', 'utf8')).permissions;
+    const about = (/** @type {string[]} */ l) => l.filter((x) => /^Bash\(node\b(?! \.github)|hold-2|method\/scripts/.test(x));
+    // A second run changes nothing, and uninstall takes both rules out.
+    assert.match(run(argv(args), 'linux').out, /OK {6}.*allow list/);
+    run(['--phase=uninstall', '--settings=' + args['--settings'], '--home=' + home], 'linux');
+    assert.ok(!fs.readFileSync(home + '/.claude/settings.json', 'utf8').includes('hold-2'));
+    return { allow: about(p.allow), deny: about(p.deny), out: r.out };
+  };
+  const rule = 'Bash(node "' + SCRIPTS + '/hold-2.mjs":*)';
+  const r = rendered(SCRIPTS);
+  assert.deepEqual(r.allow, [rule]);
+  assert.deepEqual(r.deny, ['Edit(/' + SCRIPTS + '/hold-2.mjs)']);
+  const line = /^ *(node "\{\{method-scripts\}\}\/hold-2\.mjs".*)$/m.exec(read('method/skills/github/SKILL.md'));
+  assert.ok(line, 'the command in the skill');
+  assert.ok(line[1].replace('{{method-scripts}}', SCRIPTS).startsWith(rule.slice(5, -3) + ' '), 'the rule is the start of the command');
+  assert.deepEqual(rendered('/Users/a b/x').allow, ['Bash(node "/Users/a b/x/hold-2.mjs":*)']);
+  assert.deepEqual(rendered(SCRIPTS, false).allow, [], 'the narrow tier has none');
+  for (const dir of [undefined, '', 'rel/x', '/a/*', '/a/$HOME', '/a/`x`', '/a/"x', '/a/x)', '/a\\b', '/a/../b', '/a/b/', '/a:b']) {
+    const none = rendered(dir);
+    assert.deepEqual([none.allow, none.deny], [[], []], String(dir));
+    assert.match(none.out, /NOTE .*no allow rule for hold-2\.mjs/, String(dir));
+  }
 });

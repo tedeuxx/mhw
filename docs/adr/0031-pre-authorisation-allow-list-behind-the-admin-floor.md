@@ -305,6 +305,27 @@ the rule does not match. `NODE_OPTIONS=… node …` is an environment prefix, w
 either. The matching is checked by `test/render/allow-list.test.js` against a word-prefix model of
 Claude Code's `:*` rule, not against Claude Code. Evidence level: *written and tested*; not installed.
 
+## Amendment 2026-12-23: the installed `hold-2.mjs` ([#757](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8011578662))
+
+**Status of this amendment: accepted 2026-12-23 for the decision; the mechanism below is the agent's.** Asked whether the
+script that `quality-assurance` runs before every merge may run without asking him, the owner chose «Liberar só esse
+script» ("allow only this script"), over the whole folder and over asking each time.
+
+- **A new kind, `script`, is a closed set of one**, `hold-2.mjs`, in the wide tier only. `overlay/allow-list.conf` carries it.
+- **The installer renders the exact path**, `Bash(node "<installed folder>/hold-2.mjs":*)`, for Claude Code. The folder comes
+  from the same function that installs the script, `XDG_DATA_HOME` included. When it is not a plain absolute path, no rule is
+  written and a line says so.
+- **The quotes are part of the rule.** Measured on Claude Code 2.1.357, in a throwaway home with a mock model: a rule without
+  them does not match the command that the `github` skill writes, and one with them does. The same runs refused another script
+  in the folder, a longer file name, an option of `node` before the path, an environment prefix, a path with `..`, a chained
+  command, a command substitution, and a redirect outside the working folder.
+- **An agent's edit of that file is denied**, as for the other files that decide what runs without a prompt.
+
+**What it costs**, as he was shown: a change made to that file any other way, such as by a shell command, runs with no
+warning. So does whatever the script itself runs, which is `git` and `gh`.
+
+Evidence level: *written and tested*; not installed.
+
 ## Links
 
 

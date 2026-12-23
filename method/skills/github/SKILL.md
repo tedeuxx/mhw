@@ -507,7 +507,9 @@ decide who merges: merge is deploy there, so holding a merge gives nobody a prev
    node "{{method-scripts}}/hold-2.mjs" --dir=<repo> --repo=<owner/repo> --pr=<n> --head=<headRefOid>
    ```
 
-   It reads the pull request's own base, fetches it and the head, and changes nothing on the forge.
+   Run it as its own command, with the path in double quotes and nothing before it, as above: where the workstation
+   allows it without a prompt, the rule matches that text only. It reads the pull request's own base, fetches it and the
+   head, and changes nothing on the forge.
 
    **What decides, in words:**
 
