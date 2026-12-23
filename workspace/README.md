@@ -266,7 +266,9 @@ docker (`CONTAINER_RUNTIME`).
    merge with `main` must carry exactly `main`'s version bumped by the label, and `main`'s version must be
    the highest release tag. A missing bump, a double one and one made stale by a label change are all red.
    **If the label changes after this step, run the step again** with the new part, on a new branch:
-   `prepare` counts from `main`, so it corrects the version and never adds to it.
+   `prepare` counts from `main`, so it corrects the version and never adds to it. **If the two files
+   disagree** (a bump that reached only one of them), run it again too: it sets both. It refuses only a
+   file without exactly one version line, and names the line to write by hand.
 1. Open or update the PR `rc/next` → `main` with one semver label. **Classify it:** run
    `node .github/scripts/release-risk.js --label=<its label> --base=origin/main --head=origin/rc/next`
    and paste its output into the verdict; line 1 says `low` or `high`, and what it cannot compute is
@@ -320,7 +322,9 @@ docker (`CONTAINER_RUNTIME`).
 3. `version-main` tags the merge commit with the version it carries and creates the published GitHub Release
    in the same CI job, with `src/commands/release-bump.js tag`. It pushes that tag and never a branch, with
    the job's own token. It refuses, and tags nothing, when the merge does not carry `main`'s previous version
-   bumped by the label, or when that tag is at another commit. Tag-triggered downstream workflows are not
+   bumped by the label, or when that tag is at another commit. Both workflows read the label the PR carries
+   when they run. A label edited after the merge therefore never changes the version: it makes a run refuse
+   until the label is put back. Tag-triggered downstream workflows are not
    assumed: the Actions token normally does not trigger them. The `main` ruleset keeps one bypass, the
    repository admin role, in `pull_request` mode
    ([«Bypass só via PR»](https://github.com/tedeuxx/mhw/pull/708#issuecomment-7872960828)): the role may
@@ -358,7 +362,21 @@ If CI fails, fix the failure, push and let fresh checks run. If publishing fails
 missing release, so a re-run never cuts a second version. Until the tag exists, `semver-label` is red on the
 next candidate, because `main` then carries a version no tag names; it does not see a tag whose release is
 missing, which step 4 does. A run that refuses because the merge
-carries the wrong version tagged nothing. After an unbumped merge the next candidate releases both. After a
+carries the wrong version tagged nothing.
+
+**If the re-run cannot push the tag** (the merge is on `main`, correctly bumped, and GitHub refuses the
+job's token), the owner pushes it by hand, then re-runs the same run, which keeps the tag and creates the
+release. `<sha>` is the PR's merge commit and `<version>` the one it carries:
+
+```
+git fetch origin && git tag -a v<version> -m "bump: <previous> → <version>" <sha> && git push origin v<version>
+```
+
+This is not expected. The old workflow pushed the bump and its tag together, and the last fifteen of those
+pushes (read on 2026-12-23) were made by `github-actions[bot]`, the job token's identity; one was v11.0.0, a
+release that changed eleven workflow files.
+
+After an unbumped merge the next candidate releases both. After a
 wrongly bumped one `main` stays on a version no tag names, so every next candidate is red until the owner
 decides the repair.
 

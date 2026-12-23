@@ -1,6 +1,8 @@
 # On every merged PR into main, tag the version the merge carries and publish its GitHub Release (ADR-0002).
 # The bump is already in the release candidate (#607; semver-label.yml checks it before the merge). This
 # workflow pushes one tag and never a branch. A re-run finds the tag and the release and changes nothing.
+# A label edited after the merge never changes the version: the merge already carries it, so a label that
+# names another part makes this run refuse. Put the label back and re-run.
 name: version-main
 
 on:
@@ -20,12 +22,21 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: read
     steps:
       - name: Resolve the released part from the PR label
         id: part
         env:
-          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
         run: |
+          # The labels now, not the event's: a re-run replays its event, so an older run would judge a label
+          # that has since changed. A failed or malformed read stops here.
+          if ! LABELS="$(gh api "repos/$GH_REPO/pulls/$PR" --jq '[.labels[].name]')" || ! jq -e 'type == "array"' >/dev/null <<<"$LABELS"; then
+            echo "::error::could not read the pull request's labels; no version cut"
+            exit 1
+          fi
           parts="$(jq -r '.[] | select(test("^semver:(major|minor|patch)$")) | sub("^semver:"; "")' <<<"$LABELS")"
           if [ "$(printf '%s\n' "$parts" | grep -c .)" -ne 1 ]; then
             echo "::error::merged PR does not carry exactly one semver label; no version cut"

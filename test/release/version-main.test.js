@@ -29,7 +29,7 @@ test('it pushes one tag and never a branch, with the job token only (#607)', () 
   assert.deepEqual(pushes, ['git push origin "refs/tags/$TAG"']);
   assert.doesNotMatch(CODE, /secrets\./, 'no credential but the job token');
   assert.deepEqual([...CODE.matchAll(/^\s*permissions:.*(?:\n\s+[a-z-]+: (?:read|write)$)*/gm)].map((m) => m[0].trim().split(/\s+/).join(' ')),
-    ['permissions: {}', 'permissions: contents: write']);
+    ['permissions: {}', 'permissions: contents: write pull-requests: read']);
 });
 
 test('every action is pinned by a full commit SHA', () => {

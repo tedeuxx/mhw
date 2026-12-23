@@ -32,7 +32,8 @@ function step(file, name) {
 }
 
 const GH = `#!/bin/bash
-# release view TAG ... prints isDraft or fails; release create TAG ... appends "TAG false".
+# api repos/o/r/pulls/7 --jq ... prints GH_LABELS, or fails; release view TAG ... prints isDraft or fails; release create TAG ... appends "TAG false".
+if [ "$1" = api ]; then [ "$2" = repos/o/r/pulls/7 ] && [ "$3 $4" = "--jq [.labels[].name]" ] || exit 9; [ -z "$GH_FAIL" ] || exit 1; printf '%s' "$GH_LABELS"; exit 0; fi
 if [ "$2" = view ]; then line="$(grep "^$3 " "$GH_DB")" || { echo "release not found" >&2; exit 1; }; echo "\${line#* }"; exit 0; fi
 if [ "$2" = create ]; then echo "$3 false" >> "$GH_DB"; exit 0; fi
 exit 9
@@ -240,10 +241,67 @@ test('the version step runs only into main, reads the label just checked, and wr
   for (const [, u] of code.matchAll(/uses:\s*(\S+)/g)) assert.match(u, /@[0-9a-f]{40}$/, u);
 });
 
+test('a partial bump, either way round, is red, and prepare completes it', { skip }, () => {
+  for (const [wrong, right] of [['package.json', '.bumpversion.toml'], ['.bumpversion.toml', 'package.json']]) {
+    const w = world();
+    w.git('switch', '-q', 'rc/next');
+    w.save(right, fs.readFileSync(path.join(w.repo, right), 'utf8').replace('1.4.2', '1.4.3'));
+    w.git('push', '-q', 'origin', 'rc/next');
+    assert.equal(w.check('patch').status, 2, wrong);
+    const p = w.slice('patch', 'release/fix');
+    assert.equal(p.stdout, 'v1.4.3\n', p.stderr);
+    assert.deepEqual(w.git('diff', '--name-only', 'HEAD^', 'HEAD'), wrong, 'only the wrong file changes');
+    assert.equal(w.git('log', '-1', '--format=%s'), 'bump: 1.4.2 → 1.4.3');
+    w.merge('release/fix', 'rc/next');
+    const c = w.check('patch');
+    assert.equal(c.status, 0, c.stderr);
+  }
+});
+
+test('both workflows judge the labels the pull request has now, and stop when they cannot read them', { skip }, () => {
+  const w = world();
+  const out = path.join(w.repo, '.git/output');
+  for (const [file, name] of [['semver-label.yml', 'Require exactly one semver label'], ['version-main.yml', 'Resolve the released part from the PR label']]) {
+    const code = fs.readFileSync(path.join(ROOT, '.github/workflows', file), 'utf8').split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+    assert.doesNotMatch(code, /event\.pull_request\.labels/, file + ': the event is replayed by a re-run');
+    assert.match(code, /^ {6}pull-requests: read$/m, file);
+    const run = (/** @type {Record<string, string>} */ extra) => {
+      fs.writeFileSync(out, '');
+      const p = w.sh(step(file, name), { GH_REPO: 'o/r', PR: '7', GITHUB_OUTPUT: out, ...extra });
+      return [p.status, fs.readFileSync(out, 'utf8')];
+    };
+    assert.deepEqual(run({ GH_LABELS: '["loop","semver:minor"]' }), [0, 'part=minor\n'], file);
+    for (const labels of ['[]', '["loop"]', '["semver:minor","semver:patch"]', '["semver:none"]', '', 'null', '{}', 'not json']) {
+      assert.deepEqual(run({ GH_LABELS: labels }), [1, ''], file + ': ' + labels);
+    }
+    assert.deepEqual(run({ GH_FAIL: '1', GH_LABELS: '["semver:minor"]' }), [1, ''], file + ': a failed read');
+  }
+});
+
+test('after the merge: a label edited later refuses and cuts no second version', { skip }, () => {
+  const w = world();
+  w.slice('patch', 'release/a');
+  w.merge('release/a', 'rc/next');
+  const sha = w.merge('rc/next', 'main');
+  assert.equal(w.publish(sha, 'patch').status, 0);
+  const [refs, releases] = [w.remote(), w.releases()];
+  assert.match(w.publish(sha, 'minor').stderr, /bumped wrongly/);
+  assert.deepEqual([w.remote(), w.releases()], [refs, releases]);
+  assert.equal(w.publish(sha, 'patch').status, 0, 'the label put back');
+  // The hand fallback of workspace/README.md: a tag at the merge, pushed by the owner, then the re-run.
+  w.setReleases('v1.4.2 false\n');
+  w.git('push', '-q', 'origin', ':refs/tags/v1.4.3');
+  w.git('tag', '-d', 'v1.4.3');
+  w.git('tag', '-a', 'v1.4.3', '-m', 'bump: 1.4.2 → 1.4.3', sha);
+  w.git('push', '-q', 'origin', 'v1.4.3');
+  assert.equal(w.publish(sha, 'patch').status, 0);
+  assert.deepEqual(w.releases(), ['v1.4.2 false', 'v1.4.3 false']);
+});
+
 test('the label step hands the version step the part', { skip }, () => {
   const w = world();
   const out = path.join(w.repo, '.git/output');
-  const p = w.sh(step('semver-label.yml', 'Require exactly one semver label'), { LABELS: '["loop","semver:minor"]', GITHUB_OUTPUT: out });
+  const p = w.sh(step('semver-label.yml', 'Require exactly one semver label'), { GH_LABELS: '["loop","semver:minor"]', GH_REPO: 'o/r', PR: '7', GITHUB_OUTPUT: out });
   assert.equal(p.status, 0, p.stderr);
   assert.equal(fs.readFileSync(out, 'utf8'), 'part=minor\n');
 });

@@ -296,9 +296,13 @@ test('refuses a tag that already exists, before committing', g, () => {
   refuses(f, ['patch'], /tag v10\.1\.1 already exists/);
 });
 
-test('refuses a configured file that does not carry the current version, before writing any file', g, () => {
-  const f = fixture({ ...INPUTS, 'package.json': INPUTS['package.json'].replace('"version": "10.1.0"', '"version": "9.9.9"') });
-  refuses(f, ['patch'], /did not find "\\"version\\": \\"10\.1\.0\\"" in package\.json/);
+test('a configured file at another version is set too; without exactly one version line it is refused before writing', g, () => {
+  const at = (/** @type {string} */ to) => fixture({ ...INPUTS, 'package.json': INPUTS['package.json'].replace('"version": "10.1.0"', to) });
+  const f = at('"version": "9.9.9"');
+  assert.equal(prepare(f.repo, f.env, ['patch']).stdout, 'v10.1.1\n');
+  assert.match(fs.readFileSync(path.join(f.repo, 'package.json'), 'utf8'), /"version": "10\.1\.1"/);
+  refuses(at('"version": "next"'), ['patch'], /did not find "\\"version\\": \\"10\.1\.0\\"" in package\.json.*found 0.*write "\\"version\\": \\"10\.1\.1\\"" there by hand/);
+  refuses(at('"version": "9.9.9", "version": "9.9.8"'), ['patch'], /found 2/);
 });
 
 test('refuses configuration it does not implement', g, () => {

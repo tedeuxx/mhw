@@ -71,7 +71,8 @@ The version workflow bumps with bump-my-version (the scheme and `.bumpversion.to
   candidate already carries the bump (`/scm`), so the workflow bumps nothing. On the merged pull request it
   tags the merge commit with the version it carries and publishes the release. It pushes a tag and never a
   branch, needs only the job token with contents write, and a re-run changes nothing. It refuses when the
-  version is not the previous one bumped by the label. The loop guard and the token below do not apply.
+  version is not the previous one bumped by the label. Read the label from the API at run time, never from
+  the event, which a re-run replays. The loop guard and the token below do not apply.
 - **`gitflow-multi-env`**: every push to `develop` bumps the patch; `main` bumps by label.
 - **A deliberate release** (a semver-pinned library, or a minor/major on demand) is a manually
   dispatched workflow, not a push.

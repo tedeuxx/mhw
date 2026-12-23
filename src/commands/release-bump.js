@@ -8,7 +8,8 @@
 //   prepare  before the release candidate merges, on a branch that contains --base (default origin/main):
 //            rewrite the configured files to the version --base carries plus the part, in one commit with
 //            the configured message. It counts from --base, not from the tree, so a second run after a
-//            label change corrects the version and never adds to it. It makes no tag.
+//            label change corrects the version and never adds to it, and one after a bump that reached
+//            only some of the files completes it. It makes no tag.
 //   check    on the release candidate's merge commit (HEAD^1 is main): HEAD must carry exactly the version
 //            of HEAD^1 plus the part, and the highest vX.Y.Z tag must be HEAD^1's version.
 //            .github/workflows/semver-label.yml runs it. It writes nothing.
@@ -23,6 +24,8 @@
 //   - a current version that is not exactly MAJOR.MINOR.PATCH is refused (bump-my-version 1.5.1 matched
 //     the parse pattern as a prefix and dropped a suffix: "10.1.0-rc1" became "10.1.1");
 //   - a tag that already exists is refused before the commit (bump-my-version committed, then failed);
+//   - (the one lenient difference) a configured file at another version than the configuration is set to the
+//     new one, where bump-my-version refused; a file without exactly one version line is still refused.
 //   - a configuration key it does not implement is refused, rather than silently ignored.
 // git is run by an absolute path (--git, or found once on PATH), never through a shell. node: modules and
 // this repository's own files only.
@@ -140,7 +143,8 @@ export function nextVersion(cfg, part) {
 /**
  * Every file change, computed in memory before anything is written: the configuration's own
  * current_version line, then each configured file with every occurrence of search replaced (Python's
- * str.replace). A search that is not found refuses, as bump-my-version did.
+ * str.replace). A file that carries another version there (a partial bump, #607) gets the new one too, when
+ * exactly one place in it matches search with any version; otherwise it is refused.
  * @param {string} repo
  * @param {string} configText
  * @param {ReturnType<typeof readConfig>} cfg
@@ -165,8 +169,18 @@ export function plannedChanges(repo, configText, cfg, next) {
     } catch (e) {
       throw new Refusal('cannot read ' + f.filename + ' (' + (e instanceof Error ? e.message : String(e)) + ')');
     }
-    if (!before.includes(search)) throw new Refusal('did not find ' + JSON.stringify(search) + ' in ' + f.filename);
-    const after = before.split(search).join(replace);
+    let found = search;
+    if (!before.includes(search)) {
+      const parts = format(f.search, { ...ctx, current_version: '\0' }, f.filename + ' search').split('\0');
+      const any = new RegExp(parts.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\d+\\.\\d+\\.\\d+'), 'g');
+      const others = before.match(any) || [];
+      if (others.length !== 1) {
+        throw new Refusal('did not find ' + JSON.stringify(search) + ' in ' + f.filename + ', nor one other version there (found '
+          + others.length + '); write ' + JSON.stringify(replace) + ' there by hand, commit it and run this again');
+      }
+      found = others[0];
+    }
+    const after = before.split(found).join(replace);
     if (prior) prior.after = after;
     else changes.push({ filename: f.filename, before, after });
   }
@@ -251,18 +265,23 @@ export function prepare(o) {
   if (git.code(['merge-base', '--is-ancestor', base, 'HEAD']) !== 0) {
     throw new Refusal('this branch does not contain ' + o.base + '; merge it first, or the release candidate stays behind main');
   }
-  const next = nextVersion(configAt(git, base), o.part);
-  if (cfg.current === next) throw new Refusal('the tree already carries ' + next + ', the ' + o.part + ' release after ' + o.base);
-  const ctx = { current_version: cfg.current, new_version: next };
+  const released = configAt(git, base);
+  const next = nextVersion(released, o.part);
+  const changes = plannedChanges(o.repo, configText, cfg, next);
+  if (changes.every((c) => c.before === c.after)) {
+    throw new Refusal('the tree already carries ' + next + ', the ' + o.part + ' release after ' + o.base);
+  }
+  // Completing a bump whose configuration is already right: the message counts from the released version.
+  const from = cfg.current === next ? released.current : cfg.current;
+  const ctx = { current_version: from, new_version: next };
   const tagName = format(cfg.tagName, ctx, 'tag_name');
   const message = format(cfg.message, ctx, 'message');
   if (git.code(['rev-parse', '--quiet', '--verify', 'refs/tags/' + tagName]) === 0) throw new Refusal('tag ' + tagName + ' already exists');
-  const changes = plannedChanges(o.repo, configText, cfg, next);
   for (const c of changes) fs.writeFileSync(path.join(o.repo, c.filename), c.after, 'utf8');
   git.ok(['add', '--update', '--', ...changes.map((c) => c.filename)]);
   // The same commit command as bump-my-version (git commit -F), the message on stdin, and the same two
   // variables it exports to git hooks.
-  git.ok(['commit', '-F', '-'], message, { BUMPVERSION_CURRENT_VERSION: cfg.current, BUMPVERSION_NEW_VERSION: next });
+  git.ok(['commit', '-F', '-'], message, { BUMPVERSION_CURRENT_VERSION: from, BUMPVERSION_NEW_VERSION: next });
   return tagName;
 }
 
@@ -283,7 +302,9 @@ function mergedVersion(git, part) {
   }
   for (const f of cfg.files) {
     const line = format(f.search, { current_version: next, new_version: next }, f.filename + ' search');
-    if (!git.ok(['show', 'HEAD:' + f.filename]).includes(line)) throw new Refusal(f.filename + ' does not carry ' + next);
+    if (!git.ok(['show', 'HEAD:' + f.filename]).includes(line)) {
+      throw new Refusal(f.filename + ' does not carry ' + next + '. See workspace/README.md, Releasing the candidate, step 0');
+    }
   }
   const ctx = { current_version: before.current, new_version: next };
   return { released: before.current, tagName: format(cfg.tagName, ctx, 'tag_name'), tagMessage: format(cfg.tagMessage, ctx, 'tag_message') };

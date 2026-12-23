@@ -425,12 +425,16 @@ is the agent's.
 - After the merge, `version-main` tags the merge commit with the version it carries and publishes the
   release. It pushes one tag and never a branch, uses the job token only (`VERSION_BUMP_TOKEN` is no longer
   read), and a re-run changes nothing.
+- Both workflows read the label from the API when they run (`pull-requests: read`), because a re-run replays
+  the labels of its own event; a failed read stops them. A label edited after the merge never changes the
+  version: `version-main` refuses until it is put back.
 - One slice per release still merges `main` into `rc/next`, because the release's merge commit exists only
   on `main` and the ruleset requires an up-to-date head. It is the same slice that carries the bump, so it
   replaces the sync slice rather than adding one.
 
 **What does not change:** the cut table, the numeric-only versions, the single label, the message and tag
 formats, and the files bumped. `prepare` followed by `tag` still matches the bump-my-version transcripts.
+Where the two files disagree, `prepare` now sets both; bump-my-version refused.
 
 ### Considered options
 

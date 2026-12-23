@@ -3,7 +3,7 @@
 # there, where the removed mhw delivery merge read the label itself.
 # On a PR into main, the release candidate, the same check also requires the version (#607): the merge must
 # carry exactly main's version bumped by the label. It runs again when the label changes, so a bump the new
-# label made stale is red before the merge.
+# label made stale is red before the merge. It reads the labels the pull request carries when it runs.
 name: semver-label
 
 on:
@@ -18,12 +18,21 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: read
     steps:
       - name: Require exactly one semver label
         id: label
         env:
-          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
         run: |
+          # The labels now, not the event's: a re-run replays its event, so an older run would judge a label
+          # that has since changed. A failed or malformed read stops here.
+          if ! LABELS="$(gh api "repos/$GH_REPO/pulls/$PR" --jq '[.labels[].name]')" || ! jq -e 'type == "array"' >/dev/null <<<"$LABELS"; then
+            echo "::error::could not read the pull request's labels; re-run this check"
+            exit 1
+          fi
           count="$(jq '[.[] | select(test("^semver:(major|minor|patch)$"))] | length' <<<"$LABELS")"
           if [ "$count" -ne 1 ]; then
             echo "::error::expected exactly one semver:major|minor|patch label, found $count"
