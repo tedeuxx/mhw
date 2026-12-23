@@ -1363,7 +1363,8 @@ pull request by a gate session.
 
 ## Amendment 2026-12-23: the merge contract is stated once, in the `github` skill (#757)
 
-**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** It removes the copies
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-23
+([owner's ratification](https://github.com/tedeuxx/mhw/pull/775#issuecomment-8006717112)).** It removes the copies
 of the merge contract that the method kept beside the canonical one.
 
 - **One home.** The contract block, the two classes, what each hold covers, the four verdicts, the owner's
