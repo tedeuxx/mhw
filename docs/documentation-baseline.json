@@ -67,6 +67,8 @@
         "workspace/**",
         "test/delivery/**",
         ".github/scripts/review-status.js",
+        "method/scripts/hold-2.mjs",
+        "test/render/hold2-detection.test.js",
         ".github/scripts/release-risk.js",
         ".github/workflows/review-status.yml",
         ".github/workflows/semver-label.yml",

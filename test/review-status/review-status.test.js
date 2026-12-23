@@ -197,42 +197,6 @@ test('the first check uses the repository\'s class: method/** owes the lens in a
   assert.match(r.lensDecision([], HEAD, ['docs/CLAUDE.md'], history(), 'method'), /^no harness path changed \(method class\)/);
 });
 
-/** Hold 2's lines in the brief, trimmed. */
-const holdLines = () => fs.readFileSync(path.join(ROOT, 'method', 'agents', 'quality-assurance.md'), 'utf8')
-  .replaceAll('\r\n', '\n').split('\n').map((l) => l.trim());
-
-test('the script\'s classes are pinned to the brief\'s hold 2 selectors (#719)', () => {
-  const lines = holdLines();
-  // The method class: every `grep -vE '…'` in the brief is the script's exclusion, character for character.
-  const excl = lines.flatMap((l) => [...l.matchAll(/grep -vE '([^']+)'/g)].map((m) => m[1]));
-  assert.ok(excl.length >= 2, 'the brief states the exclusion selector');
-  for (const e of excl) assert.equal(e, r.METHOD_EXCLUDED, 'the brief\'s exclusion selector and the script\'s');
-  // The detection paths: both `ls-tree` calls name exactly the script's markers, in order.
-  const calls = lines.filter((l) => /^git -C <repo> ls-tree --name-only \S+ -- /.test(l));
-  assert.equal(calls.length, 2, calls.join('\n'));
-  for (const c of calls) assert.deepEqual(c.split(' -- ')[1].split(' '), [...r.METHOD_MARKERS], c);
-  assert.ok(calls[0].includes(' origin/<base> ') && calls[1].includes(' <headRefOid> '), 'read at the base and at the head');
-  // The consuming class: the brief's harness-path selector names the script's files and a subset of its
-  // directories; the script adds only workspace/README.md's two, so it is never looser than the brief.
-  const sel = lines.find((l) => l.startsWith("| grep -E '(^|/)(\\.claude"));
-  assert.ok(sel, 'the consuming selector is in the brief');
-  const m = /^\| grep -E '\(\^\|\/\)\(([^)]+)\)\/\|\(\^\|\/\)\(([^)]+)\)\\\.md\$'$/.exec(sel);
-  assert.ok(m, sel);
-  const dirs = m[1].split('|').map((d) => d.replace(/^\\/, ''));
-  const files = m[2].split('|').map((f) => f + '.md');
-  assert.deepEqual(files.sort(), [...r.HARNESS_FILES].sort());
-  for (const d of dirs) assert.ok(r.HARNESS_DIRS.has(d), d + ' is in the script\'s consuming class');
-  assert.deepEqual([...r.HARNESS_DIRS].filter((d) => !dirs.includes(d)).sort(), ['.agents', '.kiro']);
-  // And the brief's own regexes agree with the predicate on a probe table.
-  const exclusion = new RegExp(excl[0]);
-  const consumer = new RegExp(sel.slice("| grep -E '".length, -1));
-  for (const p of ['method/a.md', 'docs/a.md', 'powers/x', 'README.md', 'a/README.md', 'VERSION', 'LICENSE', '.bumpversion.toml',
-    'AGENTS.md', 'x/CLAUDE.md', '.github/w.yml', 'a/.claude/s.json', '.codex/h.json', 'src/x.js', 'docs/CLAUDE.md']) {
-    assert.equal(r.harnessPaths([p], 'method').length === 1, !exclusion.test(p), 'method ' + p);
-    if (consumer.test(p)) assert.equal(r.harnessPaths([p], 'consumer').length, 1, 'consumer ' + p);
-  }
-});
-
 /** @param {string[]} args @param {string} cwd */
 function git(args, cwd) {
   const env = { PATH: process.env.PATH || '', GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_AUTHOR_NAME: 't',
@@ -418,7 +382,7 @@ test('main classifies the repository from the base and the head it fetched, and 
   assert.equal(runEvent({ pull_request: { number: 7 } }, method).code, 1, 'method/** owes the lens in a method repository');
   assert.equal(field(posts(method.calls)[2], 'state'), 'pending');
   const ls = method.calls.filter((c) => c[1] === 'ls-tree');
-  assert.deepEqual(ls.map((c) => c[3]), ['origin/rc/next', HEAD], 'read at the base and at the head');
+  assert.deepEqual(ls.map((c) => c[3]), ['refs/remotes/origin/rc/next', HEAD], 'read at the base and at the head');
   for (const c of ls) assert.deepEqual(c.slice(4), ['--', ...r.METHOD_MARKERS]);
   const fetchAt = method.calls.findIndex((c) => c[1] === 'fetch');
   assert.ok(method.calls.findIndex((c) => c[1] === 'ls-tree') > fetchAt, 'classified after the fetch');

@@ -1232,8 +1232,8 @@ line names the `headRefOid` the gate read for its own verdict. **Since 2026-09-2
 marker of the same PR also satisfies it when its commit is an ancestor of the head, the PR's base
 (its merge-base with the trunk) has not moved since it, and the tree delta from it touches no hold-2
 path.** Only the newest lens marker may carry, and anything the gate
-cannot read refuses — an unclassifiable repository included. The rule and its commands
-are in hold 2; this sentence only keeps the preload from overstating the requirement.
+cannot read refuses — an unclassifiable repository included. The rule is in hold 2, and
+the script it names detects it; this sentence only keeps the preload from overstating the requirement.
 
 **The repair is NOT the one this paragraph predicted, and the difference is the finding.** It said the
 repair was *"an added condition inside rule 7c, which is the floor"*. **It is not in the floor, and a
@@ -2133,7 +2133,7 @@ action before ending the turn, or say plainly that there is none.
 - **Merge with a real merge commit, never squash** — each thin slice's conventional commits are the
   changelog and the slice-by-slice trail.
 - **The regression suite must functionally cover 100% of implemented features.** Which suites that
-  means is per repo — E2E always; an API suite only where an API exists.
+  means is per repo — E2E wherever there is a UI; an API suite only where an API exists.
 - **Something irreversible always asks.** The models differ on *which* act is the point of no return,
   never on whether one exists.
 

@@ -373,9 +373,8 @@ function notShipped(text) {
 }
 
 describe('method scripts', () => {
-  // #170 shipped the rites' executables with the method; #489 (D9 of #470) ships none: the rites run mhw
-  // commands, and the directory receives only the documents a rite names. Every rendered rite's path into
-  // it exists after a throwaway-home install.
+  // The directory receives only what a rendered body names: since #757 the script of the gate's hold 2. The
+  // rites run no script of their own (#489). Every rendered path into it exists after a throwaway-home install.
   /** @type {ReturnType<typeof rendered>} */
   let r;
   let dir = '';
@@ -386,11 +385,10 @@ describe('method scripts', () => {
   const sourceScripts = fs.readdirSync(path.join(SOURCE, 'scripts')).filter((n) => /\.(?:py|sh)$/.test(n));
 
   test('render succeeds', () => assert.equal(r.code, 0, r.out));
-  test('no script is installed, only the documents a rite names', () => {
-    // The source holds no script since #478; one added back is not installed either (#489).
+  test('the hold 2 script is installed, and nothing else', () => {
+    // The source holds no *.py or *.sh since #478; one added back is not installed either (#489).
     assert.deepEqual(sourceScripts, [], 'method/scripts/ holds a script again; a rite runs an mhw command instead');
-    // #599: the funnel-review store contract, the one document a rite named, left with mhw funnel-review.
-    assert.deepEqual(filesUnder(dir).map((f) => path.relative(dir, f).split(path.sep).join('/')), []);
+    assert.deepEqual(filesUnder(dir).map((f) => path.relative(dir, f).split(path.sep).join('/')), ['hold-2.mjs']);
   });
   test('rendered paths into the scripts directory exist', () => {
     const files = filesUnder(r.home.p('.claude'));
@@ -408,10 +406,9 @@ describe('method scripts', () => {
       }
     }
     assert.deepEqual(missing, []);
-    // #599: the funnel-review store contract was the one document a rite named, and it left with
-    // mhw funnel-review, so no rendered file points into the scripts directory. The mechanism is exercised
-    // on a source copy below (uninstall) and in test/render/method.test.js and the S18 goldens.
-    assert.equal(refs, 0, 'a rendered file points into the scripts directory again: restore the calibration');
+    // Calibration: the one reference is quality-assurance's command. The document half is exercised on a source
+    // copy below (uninstall) and in test/render/method.test.js and the S18 goldens.
+    assert.equal(refs, 1);
     const planning = read(r.home.p('.claude/skills/sprint-planning/SKILL.md'));
     // #475, #476: the milestone routes were mhw commands; the rite names no installed script. #594: the
     // worklog is the worklog skill, and `mhw worklog` survives only struck. #593: the milestone calls are
@@ -425,7 +422,7 @@ describe('method scripts', () => {
     assert.ok(!planning.includes(prefix + 'milestone-'));
   });
   test('source references are shipped or listed', () => {
-    // QA's table on #170: every `{{method-scripts}}/<name>` names a shipped document, and every remaining
+    // QA's table on #170: every `{{method-scripts}}/<name>` names a shipped document or script, and every remaining
     // `scripts/<name>` (QA's selector) is listed in that file's not-shipped note.
     const problems = [];
     let tokens = 0;
@@ -434,14 +431,14 @@ describe('method scripts', () => {
       const rel = path.relative(ROOT, md);
       for (const m of text.matchAll(/\{\{method-scripts\}\}\/([A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*)/g)) {
         tokens++;
-        if (!(m[1].includes('/') && fs.existsSync(path.join(SOURCE, 'scripts', ...m[1].split('/'))))) problems.push(rel + ': ' + TOKEN + '/' + m[1] + ' is not in method/scripts/');
+        if (!((m[1].includes('/') || m[1].endsWith('.mjs')) && fs.existsSync(path.join(SOURCE, 'scripts', ...m[1].split('/'))))) problems.push(rel + ': ' + TOKEN + '/' + m[1] + ' is not in method/scripts/');
       }
       const listed = notShipped(text);
       for (const m of text.matchAll(SCRIPT_SELECTOR)) if (!listed.has(m[1])) problems.push(rel + ': scripts/' + m[1] + ' is neither shipped nor listed as not shipped');
     }
     assert.deepEqual(problems, []);
-    // None since #599 (see above); a token added back must name a shipped document, which the loop checks.
-    assert.equal(tokens, 0);
+    // The gate's hold 2 command (#757).
+    assert.equal(tokens, 1);
   });
   test('no live instruction runs an installed method script with python3 (#489)', () => {
     // The Issue's criterion: `git grep -nE 'python3 .*method/scripts' method/` returns no live instruction.
@@ -495,18 +492,7 @@ describe('method scripts', () => {
 
 // B2 on #170: every `CLAUDE.md` left in method/ is on this list, keyed by file and by a phrase of the line.
 const CLAUDE_MD_ALLOWED = [
-  ['agents/quality-assurance.md', '`CLAUDE.md`, `AGENTS.md`, `.claude/`, `.codex/` and `.github/` at any depth'],
-  ['agents/quality-assurance.md', '`docs/CLAUDE.md` is in the consuming class'],
-  ['agents/quality-assurance.md', '`AGENTS.md` · `CLAUDE.md`, **at any depth**'],
-  ['agents/quality-assurance.md', '`apps/<unit>/CLAUDE.md` and `apps/<unit>/.claude/settings.json`'],
-  ['agents/quality-assurance.md', '`CLAUDE.md` when it works in that subtree'],
-  ['agents/quality-assurance.md', 'a product diff that edits `.github/workflows/` or `CLAUDE.md`'],
-  ['agents/quality-assurance.md', '`-io` #667 (`CLAUDE.md`,'],
-  ['agents/quality-assurance.md', '`apps/fed/CLAUDE.md`), #647'],
-  ['agents/quality-assurance.md', '`.mcp.json`, `AGENTS.md`, `CLAUDE.md` and the rite'],
-  ['agents/quality-assurance.md', '`apps/café/CLAUDE.md` each carried'],
-  ['agents/quality-assurance.md', 'a quoted `.claude/`, `.codex/`, `.github/`, `AGENTS.md` or `CLAUDE.md`'],
-  ['agents/quality-assurance.md', 'corrected in `CLAUDE.md` this round'],
+  ['agents/quality-assurance.md', '`.claude/`, `.codex/`, `.github/`, `AGENTS.md` and `CLAUDE.md`,'],
   ['agents/product-lead.md', '# 5 issues -> README.md · CLAUDE.md'],
   ['skills/new-issue/SKILL.md', '`apps/*/AGENTS.md` or `apps/*/CLAUDE.md`'],
 ];

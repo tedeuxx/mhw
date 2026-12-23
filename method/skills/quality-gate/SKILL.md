@@ -165,7 +165,7 @@ another word; a different case or prefix.
   `git -C` and `npm --prefix` instead of `cd`, one command per call. If your change makes a convention impossible to
   follow, the change is wrong.
 - Run lint, typecheck, build, the suites you touched and the ones you did not, and the functional
-  regression: E2E always, an API suite only where an API exists. Paste what they printed.
+  regression: E2E wherever there is a UI, an API suite only where an API exists. Paste what they printed.
 - **Do not propose a script or a hook to enforce what "finished" means**: that is judgement, and a check on
   a command's text cannot read it. A hook is only for an existential risk, such as a breach of
   third-party confidentiality; an act that cannot be undone belongs to the deny floor. A shell script that supports

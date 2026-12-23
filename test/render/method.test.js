@@ -16,11 +16,11 @@ import {
 } from '../helpers/method-home.js';
 
 const POSIX = process.platform !== 'win32';
-// Stated, not derived from the renderer: the documents a rite names and the render installs (#181). None
-// since #599: the funnel-review store contract left with `mhw funnel-review`, and the rite carries the
-// collection file's shape itself. The mechanism stays, exercised on a source copy below and in S18.
+// Stated, not derived from the renderer: the files under method/scripts/ that a rendered body names and the render
+// installs. Today that is the script of the gate's hold 2 (#757). No document is named since #599; that half
+// is exercised on a source copy below and in S18.
 /** @type {string[]} */
-const DOCUMENTS = [];
+const DOCUMENTS = ['hold-2.mjs'];
 // The old command names, kept for one release as deprecated aliases (2026-10-26) and removed at #524 once
 // that release had shipped. Stated, so the regression below names exactly what an earlier install left.
 /** @type {Record<string, string>} */
@@ -613,12 +613,15 @@ describe('render', () => {
     assert.ok(first.out.includes('METHOD  installed: ' + Object.keys(AGENTS).length + ' agents, ' + SKILLS.length + ' skills (' + COMMANDS.length + ' typed by the user as /<name>)'));
   });
 
-  test('no method script is installed, and the summary says so (#489)', () => {
-    // D9 of #470: the rites run mhw commands, so the scripts directory receives the documents a rite names
-    // and nothing else.
+  test('only the script a brief names is installed, not executable, and the summary counts it (#757)', () => {
     const dir = h.p(SCRIPTS_DIR);
     assert.deepEqual(filesUnder(dir).map((f) => path.relative(dir, f).split(path.sep).join('/')), DOCUMENTS);
-    assert.ok(first.out.includes('; the documents its rites name in ' + dir + ' (no scripts: the rites run mhw commands)'), first.out.slice(-300));
+    assert.ok(first.out.includes('; the documents its rites name in ' + dir + ', with 1 script'), first.out.slice(-300));
+    const installed = path.join(dir, 'hold-2.mjs');
+    const [stamp, ...rest] = read(installed).split('\n');
+    assert.ok(stamp.startsWith('// ' + MARKER) && stamp.includes('; source: method/scripts/hold-2.mjs; '), stamp);
+    assert.equal(rest.join('\n'), read(src('scripts/hold-2.mjs')), 'the script is the source, below its stamp');
+    if (POSIX) assert.equal(fs.statSync(installed).mode & 0o111, 0);
   });
 
   test('every rendered file carries the stamp', () => {
@@ -921,6 +924,23 @@ describe('render', () => {
     const installed = path.join(home.p(SCRIPTS_DIR), 'probe-contract', 'README.md');
     assert.ok(fs.statSync(installed).isFile(), 'the named document was not installed');
     assert.equal(fs.statSync(installed).mode & 0o111, 0);
+  });
+
+  test('a script nothing names is not installed, and one through a symbolic link stops the render (#757)', () => {
+    const copy = sourceCopy('script-source');
+    fs.writeFileSync(path.join(copy, 'scripts', 'other.mjs'), 'export {};\n');
+    const home = methodHome();
+    assert.equal(home.run(['--mode=install', '--source=' + copy]).code, 0);
+    assert.ok(!fs.existsSync(path.join(home.p(SCRIPTS_DIR), 'other.mjs')));
+    if (!POSIX) return;
+    const file = path.join(copy, 'scripts', 'hold-2.mjs');
+    fs.renameSync(file, path.join(copy, 'scripts', 'real.mjs'));
+    fs.symlinkSync('real.mjs', file);
+    const linked = methodHome();
+    const r = linked.run(['--mode=install', '--source=' + copy]);
+    assert.equal(r.code, 2, r.out);
+    assert.ok(r.out.includes('hold-2.mjs names no file'), r.out);
+    assert.deepEqual(linked.files(), []);
   });
 
   test('a document through a symbolic link stops the render', { skip: !POSIX && 'symbolic links' }, () => {

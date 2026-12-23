@@ -97,7 +97,7 @@ features.** A slice that changes user-visible behaviour and leaves the journey f
 and it will not even reach a verdict — the gate requires a green E2E story for exactly that class of
 change.
 
-Which suites that means is **per repo, and never invented**: E2E always; an **API suite only where an
+Which suites that means is **per repo, and never invented**: E2E wherever there is a UI; an **API suite only where an
 API exists**. On a backend-less static site there is no API to test, and writing that obligation as
 though there were is the same disease as a criterion answered `n/a → pass` every time — it trains the
 loop to fake evidence. **When a backend exists, API testing is yours too.**

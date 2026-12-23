@@ -141,7 +141,9 @@ pending; a pause for questions publishes nothing.
    so this repository's `method/**` and `test/**` owe the lens. A **consuming repository** carries
    neither; there the harness paths are `.claude/`, `.codex/`, `.github/`, `.agents/`, `.kiro/`,
    `AGENTS.md` and `CLAUDE.md`, at any depth. When either read fails, the repository is unclassified and
-   the status applies the union of both classes. A test pins these classes to the brief's selectors. Lines 1 and 2 are the plugin's required marker shape. **Line 3
+   the status applies the union of both classes. The gate detects the hold with
+   `method/scripts/hold-2.mjs`, and the status imports the same functions, so the two share one implementation; a
+   test pins the brief's words to its lists. Lines 1 and 2 are the plugin's required marker shape. **Line 3
    is this repository's contract, not the plugin's:** the plugin brief asks the lens to say
    `the lens is CLOSED` in those words but fixes no position, so a marker that follows only the
    plugin brief is refused here (fail closed) until line 3 is exactly that sentence. Any other
