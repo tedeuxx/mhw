@@ -121,7 +121,7 @@ return.**
 | Lint + typecheck | — | required |
 | **Full regression** | runs (local pre-push + staging post-deploy); not a merge-blocker *into* staging | **required, blocking check on the promotion PR** |
 | Human review + branch protection | — | required |
-| Version bump label | — | required (drives tag + Release) |
+| Version | — | required: one `semver:` label, and the version it gives (`github`) |
 | **Manual approval** | — | **required — promotion always asks** |
 
 #### `trunk-single-env`
@@ -133,7 +133,7 @@ return.**
 | Lint + typecheck | **required** |
 | **Full regression** | **required, blocking** |
 | Human review + branch protection | required |
-| Version bump | on merge (auto-bump + tag + Release) |
+| Version | **required**: one `semver:` label, and the version it gives; the merge is then tagged and released (`github`) |
 | **The gatekeeper approves** | **required, every pull request**: `quality-assurance`, with both lenses in one pass |
 | **Merge asks a HUMAN** | **only for a hold**, not for the boundary class as such: `github`, *Merge authority* |
 | **`delivery-ci` on the merged head** | **required after every merge, whoever merged**: a merge can land before the tests finish, so the after-merge proof in `github` reads its conclusion on the merged head; `merged_by` does not attribute the merge |

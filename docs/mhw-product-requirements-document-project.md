@@ -615,6 +615,11 @@ In the owner's words (translated, #52 and #60): "only make pull requests for rel
   single `semver:` label. It is the only pull request into `main`, and only the owner merges it. Its
   merge cuts the purely numeric tag and the GitHub Release ([ADR-0002](adr/0002-automatic-semver-cut-policy.md),
   unchanged: every merge to `main` still cuts a tag).
+- **One release standard for every project (amended 2026-12-23,
+  [his choice](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8010101221)).** The version travels in the pull request
+  into the trunk, or in the release candidate where there is one. After the merge a job tags the merge commit and publishes,
+  and nothing is pushed to the trunk. A project that has not moved keeps its own release workflow until one pull request
+  moves all of it.
 - **After it.** The owner installs the release in a fresh session and runs the canary. Only that
   release is ever installed on his machines.
 - **Carrier.** The workspace brief and ~~`workspace/delivery.py`~~ `mhw delivery` (Node since #474), whose checked merge refuses a pull

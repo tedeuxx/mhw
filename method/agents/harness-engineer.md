@@ -91,7 +91,7 @@ exact case reason 1 below says to leave unloaded. It's loaded anyway, because yo
 forge and pipeline content around it is operational enough that reading it live, per dispatch, costs
 more than the staleness risk buys — the same trade `workflow` already accepted (reason 2
 below), extended here. **You own `.github/workflows/version-main.yml` too**: its rules arrive in `github-actions`
-(the workflow and its loop guard) and `github` (the numeric SemVer scheme and the cut label).
+(the workflow) and `github` (the numeric SemVer scheme and the cut label).
 
 Before this batch it was `skills: []`, and the three reasons below argued for staying empty. Read them as
 *still the rule for anything not named above*, not as overruled:

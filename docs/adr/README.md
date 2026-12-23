@@ -163,6 +163,10 @@ Each is raised one at a time, when a slice reaches it.
    rules are never adjustable, and no project replaces `quality-assurance` or `harness-engineer`; and in any repository
    other than mhw's own, every release candidate is high risk. The direction is yours; the text, and
    the last point, are the agents'.
+27. **Ratify the second 2026-12-23 amendment of [ADR-0002](0002-automatic-semver-cut-policy.md), *one release standard for
+   every project*** ([#757](https://github.com/tedeuxx/mhw/issues/757)): the version travels in the pull request, nothing is
+   pushed to the trunk after the merge, and a project that has not moved keeps its release workflow as it is until then.
+   The direction is yours; the text is the agents'.
 
 ## Index
 
