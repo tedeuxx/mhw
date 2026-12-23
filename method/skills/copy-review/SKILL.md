@@ -34,8 +34,8 @@ that a generator writes into a post, generated output, output visible only in a 
   nobody thought to add, and no check can notice an omission.
 - **The type never exempts a diff**, `loop` included. Only `content` changes what is owed, as follows.
 
-**On a `content`-typed diff no copy verdict is owed**, where the project carries a content lane: its
-`content-reviewer` repairs the draft in place. The artifact is that review's file on the branch,
+**On a `content`-typed diff no copy verdict is owed**, where the project carries a content lane: that
+lane's own reviewer repairs the draft in place. The artifact is that review's file on the branch,
 `docs/content-review/<slug>.md`, at the head under review. Do not dispatch the lens there.
 
 ## The main session: before the gate

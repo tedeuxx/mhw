@@ -2371,7 +2371,7 @@ not dispatch or load one, and say so.
 
 - **The gate runs on every merge request, under both of its lenses.** Routing never narrows a gate
   criterion, never removes a hold and never changes a verdict literal.
-- **The reader-facing copy criterion fires whatever the type** (`copy-review`).
+- **The reader-facing copy criterion fires whatever the type.** `copy-review` holds it.
 - **A lens the row does not name needs its reason in the dispatch.**
 - **A lens's stop condition bounds one pass. Routing bounds how many passes run. No rule keys on a
   round count.**

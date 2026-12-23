@@ -1110,7 +1110,7 @@ describe('product-lead: the core stays, the market side is the project\'s (#578)
   });
   test('an orchestrator-loaded surface says to name the root brief in the dispatch', () => {
     const flat = (/** @type {string} */ s) => s.replace(/\s+/g, ' ');
-    assert.ok(flat(read(src('skills/workflow/SKILL.md'))).includes("Where the consuming project's root brief carries a market rule for it (mhw#578), name that brief's path and section in the dispatch;"), 'workflow');
+    assert.ok(flat(read(src('skills/copy-review/SKILL.md'))).includes("Where the project's root brief gives it a market rule, name that brief's path and section in the dispatch."), 'copy-review');
     assert.ok(flat(read(src('skills/new-issue/SKILL.md'))).includes("When you want the market half, name the project's root-brief path and its market section in the `product-lead` dispatch."), 'new-issue');
   });
 });
