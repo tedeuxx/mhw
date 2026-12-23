@@ -140,6 +140,30 @@ export function nextVersion(cfg, part) {
   return version;
 }
 
+/** Text as a literal inside a regular expression. @param {string} text */
+const literal = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+
+/**
+ * The text to replace in a configured file: search as configured, or, in a file that carries another version
+ * there, the one place that matches search with any version. Refused when there is not exactly one.
+ * @param {ReturnType<typeof readConfig>['files'][number]} f
+ * @param {string} before the file's text
+ * @param {{ current_version: string, new_version: string }} ctx
+ * @returns {string}
+ */
+function versionText(f, before, ctx) {
+  const search = format(f.search, ctx, f.filename + ' search');
+  if (before.includes(search)) return search;
+  const parts = format(f.search, { ...ctx, current_version: '\0' }, f.filename + ' search').split('\0');
+  const others = before.match(new RegExp(parts.map(literal).join(String.raw`\d+\.\d+\.\d+`), 'g')) || [];
+  if (others.length !== 1) {
+    throw new Refusal('did not find ' + JSON.stringify(search) + ' in ' + f.filename + ', nor one other version there (found '
+      + others.length + '); write ' + JSON.stringify(format(f.replace, ctx, f.filename + ' replace'))
+      + ' there by hand, commit it and run this again');
+  }
+  return others[0];
+}
+
 /**
  * Every file change, computed in memory before anything is written: the configuration's own
  * current_version line, then each configured file with every occurrence of search replaced (Python's
@@ -152,15 +176,13 @@ export function nextVersion(cfg, part) {
  * @returns {Array<{ filename: string, before: string, after: string }>}
  */
 export function plannedChanges(repo, configText, cfg, next) {
-  const esc = cfg.current.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const line = new RegExp('^(current_version[ \\t]*=[ \\t]*")' + esc + '"', 'gm');
+  const line = new RegExp(String.raw`^(current_version[ \t]*=[ \t]*")` + literal(cfg.current) + '"', 'gm');
   const hits = configText.match(line) || [];
   if (hits.length !== 1) throw new Refusal(CONFIG + ': expected one current_version line, found ' + hits.length);
   /** @type {Array<{ filename: string, before: string, after: string }>} */
   const changes = [{ filename: CONFIG, before: configText, after: configText.replace(line, '$1' + next + '"') }];
   const ctx = { current_version: cfg.current, new_version: next };
   for (const f of cfg.files) {
-    const search = format(f.search, ctx, f.filename + ' search');
     const replace = format(f.replace, ctx, f.filename + ' replace');
     const prior = changes.find((c) => c.filename === f.filename);
     let before;
@@ -169,18 +191,7 @@ export function plannedChanges(repo, configText, cfg, next) {
     } catch (e) {
       throw new Refusal('cannot read ' + f.filename + ' (' + (e instanceof Error ? e.message : String(e)) + ')');
     }
-    let found = search;
-    if (!before.includes(search)) {
-      const parts = format(f.search, { ...ctx, current_version: '\0' }, f.filename + ' search').split('\0');
-      const any = new RegExp(parts.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\d+\\.\\d+\\.\\d+'), 'g');
-      const others = before.match(any) || [];
-      if (others.length !== 1) {
-        throw new Refusal('did not find ' + JSON.stringify(search) + ' in ' + f.filename + ', nor one other version there (found '
-          + others.length + '); write ' + JSON.stringify(replace) + ' there by hand, commit it and run this again');
-      }
-      found = others[0];
-    }
-    const after = before.split(found).join(replace);
+    const after = before.split(versionText(f, before, ctx)).join(replace);
     if (prior) prior.after = after;
     else changes.push({ filename: f.filename, before, after });
   }
@@ -208,10 +219,10 @@ export function parseArgs(argv) {
     else if (a.startsWith('-')) throw new Refusal('unknown option ' + a);
     else words.push(a);
   }
-  const [command, part, ...more] = words;
-  if (command === undefined || part === undefined) {
+  if (words.length < 2) {
     throw new Refusal('usage: release-bump.js prepare|check|tag major|minor|patch [--base=REF] [--git=/absolute/path/to/git] [--repo=DIR]');
   }
+  const [command, part, ...more] = words;
   if (!COMMANDS.includes(command)) throw new Refusal('unknown command ' + JSON.stringify(command) + '; use prepare, check or tag');
   if (more.length) throw new Refusal('one part only');
   if (!PARTS.includes(part)) throw new Refusal('unknown part ' + JSON.stringify(part) + '; use major, minor or patch');
@@ -344,8 +355,8 @@ export function tag(o) {
 export function main(argv) {
   try {
     const o = parseArgs(argv);
-    const name = o.command === 'prepare' ? prepare(o) : o.command === 'check' ? check(o) : tag(o);
-    process.stdout.write(name + '\n');
+    const run = { prepare, check, tag }[/** @type {'prepare' | 'check' | 'tag'} */ (o.command)];
+    process.stdout.write(run(o) + '\n');
     return 0;
   } catch (e) {
     const refused = e instanceof Refusal;
