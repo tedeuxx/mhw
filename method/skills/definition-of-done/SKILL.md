@@ -92,12 +92,12 @@ project-specific DoD can be checked against them rather than re-derived. A crite
   real output, a passing check's name, a line in the diff. "I looked and it's fine" is not evidence; a
   named artifact is.
 
-**A concrete instance of this rule, rather than an abstract restatement of it:** this plugin's own
-CI/CD-gates section (below; the `quality-gates` skill until #698) states its review discipline as *"a finding blocks only if it names a criterion and
-a falsifier"* — the exact same property, applied at the point a finding is judged rather than at the
+**A concrete instance of this rule, rather than an abstract restatement of it:** the `quality-gate`
+skill states its review discipline as *a blocking finding names the criterion or the stated requirement it
+fails, and its falsifier* — the exact same property, applied at the point a finding is judged rather than at the
 point a criterion is written. Read that skill for the worked, mechanical form (evidence required per
 criterion, a stated falsifier, severity set by whoever found it) rather than re-deriving it here; this
-skill states the general rule, the gates section is one project's concrete implementation of it.
+skill states the general rule, `quality-gate` is the concrete implementation of it.
 
 ## Common DoD shapes
 

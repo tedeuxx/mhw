@@ -1265,7 +1265,8 @@ user's own skill holds a new name.
 
 Text, preload order and `user-invocable: false` do not change. Records written before this one keep the names
 they were written with. What decision 51 adds to `quality-gate`, the criteria, the evidence and the verdict,
-is content that moves from other files and is not part of this change.
+is content that moves from other files and is not part of this change. *(The evidence and the verdict moved
+in the second amendment of this date, below.)*
 
 - **The release risk rule is read at one path, never at two.** `release-risk.js` reads the rule from the
   trunk, at `method/skills/github/SKILL.md`. It reads the former path, `method/skills/scm/SKILL.md`, only when
@@ -1297,3 +1298,24 @@ is content that moves from other files and is not part of this change.
   and [section 4a](../mhw-product-requirements-document-project.md#4a-hook-budget)
 - [Native enforcement matrix](../native-enforcement-matrix.md)
 - [`method/README.md`](../../method/README.md)
+
+## Amendment 2026-12-23: `quality-gate` holds how a change is checked and how the verdict is written (#757)
+
+**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** That the skill holds
+the evidence and the verdict is his ([requirements document](../mhw-product-requirements-document-project.md),
+revision 6, decision 51). How its two readers share one skill is the agents' proposal.
+
+- **One skill, two parts.** The author's pass is `developer`'s and gives no verdict; the gate's review is
+  `quality-assurance`'s. What both need, the evidence rules and the production axes, is written once.
+- **`quality-assurance` now preloads it.** Its brief said why it did not; that reason ended when the review
+  method left the brief for the skill.
+- **The criteria do not move there.** Decision 51 also names them, and they stay in `definition-of-done`: the
+  gate's own list is still in its brief, for a later slice.
+- **The skill is on the high-risk list of the release risk rule**, in the merge route class.
+- No verdict literal, header line, hold, executor or criterion changes.
+
+**Consequences.**
+
+- Good: the review method is written in one place, and the gate's brief is shorter.
+- Bad: `developer` loads the gate's part too, and only the text says that the part is not its own.
+- Bad: a release candidate that changes the skill waits for the owner.

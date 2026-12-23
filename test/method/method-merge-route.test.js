@@ -170,7 +170,7 @@ test('each class the owner named classifies high on its own paths (lens F1 on PR
   }
   for (const p of ['.github/workflows/version-main.yml', '.github/workflows/semver-label.yml', 'src/commands/release-bump.js',
     'src/render/settings-merge.js', 'global/gh-api.conf', 'src/render/gh-api.js',
-    riskScript.RULE_FILE, riskScript.FORMER_RULE_FILE, 'global/allow-list.conf', 'src/lib/merge-authority.js', 'method/skills/workflow/SKILL.md', 'method/skills/definition-of-done/SKILL.md']) {
+    riskScript.RULE_FILE, riskScript.FORMER_RULE_FILE, 'global/allow-list.conf', 'src/lib/merge-authority.js', 'method/skills/workflow/SKILL.md', 'method/skills/definition-of-done/SKILL.md', 'method/skills/quality-gate/SKILL.md']) {
     assert.equal(classify(rule, { labels: [], paths: [p] }), 'high', p);
   }
   // Every file under a listed directory is high, as the directory entry says (global/, overlay/, src/hooks/).

@@ -306,7 +306,7 @@ That is the runner trade-off the allow list already accepts for a repository scr
     "hooks": ["src/hooks/", "src/commands/install-user.js"],
     "global brief": ["global/AGENTS.md", "overlay/AGENTS.md", "overlay/desktop-instructions.md"],
     "admin installer": ["src/commands/install-admin.js", "src/lib/admin-paths.js"],
-    "merge route": ["method/skills/github/SKILL.md", "method/skills/scm/SKILL.md", ".github/scripts/release-risk.js", "method/skills/workflow/SKILL.md", "method/skills/definition-of-done/SKILL.md", "method/agents/quality-assurance.md", "src/lib/merge-authority.js", "src/commands/release-bump.js", ".github/workflows/review-status.yml", ".github/workflows/pr-edited.yml", ".github/scripts/review-status.js", ".github/workflows/semver-label.yml", ".github/workflows/version-main.yml", "workspace/README.md"]
+    "merge route": ["method/skills/github/SKILL.md", "method/skills/scm/SKILL.md", ".github/scripts/release-risk.js", "method/skills/workflow/SKILL.md", "method/skills/definition-of-done/SKILL.md", "method/skills/quality-gate/SKILL.md", "method/agents/quality-assurance.md", "src/lib/merge-authority.js", "src/commands/release-bump.js", ".github/workflows/review-status.yml", ".github/workflows/pr-edited.yml", ".github/scripts/review-status.js", ".github/workflows/semver-label.yml", ".github/workflows/version-main.yml", "workspace/README.md"]
   },
   "load-closure-of": ["src/hooks/", "src/render/allow-list.js", "src/render/gh-api.js", "src/render/settings-merge.js", "src/render/floor-report.js"]
 }
@@ -865,8 +865,8 @@ cites, besides the above, the merge commit and `merged_at`
      head**, the verdict whose `head:` line equals the `headRefOid` the merge was pinned to. **When the
      owner merged a held slice himself (#737)**, read it from the newest `APPROVE-PENDING-HUMAN`
      verdict at the merged head instead, or, in the fallback, from the post-merge record. The gate
-     writes that line with the Issues it verified delivered (the `quality-assurance` brief, the
-     verdict shape). With no `closes:` line, close nothing and report that. Never widen the set from
+     writes that line with the Issues it verified delivered (the verdict shape
+     is in `quality-gate`). With no `closes:` line, close nothing and report that. Never widen the set from
      the PR body: a `Refs #N` there may name an Issue the PR does not deliver.
   2. **You may cross-check it** with the gate's owner-check Issue selector (criterion 11 of the
      `quality-assurance` brief). An Issue the selector returns and `closes:` does not name stays

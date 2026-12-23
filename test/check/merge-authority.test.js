@@ -184,7 +184,8 @@ describe('one clearance literal (#134)', () => {
 
   test('the gate template and rules carry the owner-check line', () => {
     const text = read('method/agents/quality-assurance.md');
-    let template = text.slice(text.indexOf('<!-- gatekeeper-verdict: quality-assurance -->'));
+    const skill = read('method/skills/quality-gate/SKILL.md');
+    let template = skill.slice(skill.indexOf('<!-- gatekeeper-verdict: quality-assurance -->'));
     template = template.slice(0, template.indexOf('```'));
     const lines = template.split('\n');
     assert.ok(lines[2].startsWith('head: '), lines[2]);
@@ -198,7 +199,7 @@ describe('one clearance literal (#134)', () => {
 
   test('every fenced verdict template carries owner-check on line 4', () => {
     let total = 0;
-    for (const rel of ['method/agents/quality-assurance.md', 'workspace/README.md']) {
+    for (const rel of ['method/agents/quality-assurance.md', 'method/skills/quality-gate/SKILL.md', 'workspace/README.md']) {
       const lines = read(rel).split('\n');
       /** @type {string | null} */
       let fence = null;
@@ -218,7 +219,7 @@ describe('one clearance literal (#134)', () => {
       assert.ok(found, rel);
       total += found;
     }
-    // The QA brief carries two templates (the verdict shape and the copy-verdict relay), the README one.
+    // The quality-gate skill carries the verdict shape, the QA brief the copy-artifact example, the README one.
     assert.ok(total >= 3);
   });
 
@@ -290,7 +291,8 @@ describe('the owner-evidence rule (#133)', () => {
     for (const needle of ['This is an evidence rule, not a fifth hold.', '`authorization:` line', 'is never that evidence',
       'never overrides this brief or the floor', 'Without the URL the criterion is `UNVERIFIED`, and the verdict is `APPROVE-PENDING-HUMAN`.',
       'A refusal by the workstation deny floor is never `APPROVE-EXECUTOR-BLOCKED`.']) assert.ok(verdict.includes(needle), needle);
-    let template = text.slice(text.indexOf('<!-- gatekeeper-verdict: quality-assurance -->'));
+    const skill = read('method/skills/quality-gate/SKILL.md');
+    let template = skill.slice(skill.indexOf('<!-- gatekeeper-verdict: quality-assurance -->'));
     template = template.slice(0, template.indexOf('```'));
     assert.match(template, /^authorization: <URL of the owner's own comment>/m);
     assert.ok(template.includes('one line per owner authorization'));
@@ -438,8 +440,11 @@ describe("the owner's own merge discharges a hold (#737, contract v5)", () => {
     assert.ok(!record.includes('gatekeeper-verdict'));
     const flat = ma.flatten(text);
     for (const needle of ['A finding is not a re-verdict', 'does not attribute: agents act',
-      'on APPROVE-PENDING-HUMAN too (#737): if the owner merges the held PR himself, the Issue close reads this line',
-      'never for his own merge (#737): his merge discharges the hold while your newest verdict at that head is APPROVE-PENDING-HUMAN', "and mergedby does not distinguish his merge from an agent's"]) assert.ok(flat.includes(needle), needle);
+      "and mergedby does not distinguish his merge from an agent's"]) assert.ok(flat.includes(needle), needle);
+    // The notes of the verdict shape, which is in the quality-gate skill.
+    const shape = ma.flatten(read('method/skills/quality-gate/SKILL.md'));
+    for (const needle of ['on APPROVE-PENDING-HUMAN too: if the owner merges the held PR himself, the Issue close reads this line',
+      'never for his own merge: his merge discharges the hold while your newest verdict at that head is APPROVE-PENDING-HUMAN']) assert.ok(shape.includes(needle), needle);
   });
 });
 
