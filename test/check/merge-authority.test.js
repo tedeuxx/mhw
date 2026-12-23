@@ -229,7 +229,7 @@ describe('the contract', () => {
   test('the gate is told to load the contract, can, and its description carries the mapping', () => {
     const fields = frontMatter(read('method/agents/quality-assurance.md'));
     assert.ok(String(fields.tools).split(', ').includes('Skill'));
-    assert.ok(ma.flatten(read('method/agents/quality-assurance.md')).includes('If you cannot load one that you need, do not review: return that.'));
+    assert.ok(ma.flatten(read('method/agents/quality-assurance.md')).includes('If you cannot load one that you need, do not review or merge: return that.'));
     const desc = String(fields.description).toLowerCase();
     for (const key of ['safe', 'boundary', 'on-hold']) assert.ok(desc.includes(TRUNK[key].toLowerCase()), key);
     assert.ok(desc.includes('the ' + { 4: 'four', 5: 'five' }[/** @type {4 | 5} */ (TRUNK.holds.length)] + ' holds'));
