@@ -334,7 +334,7 @@ export function renderFindings(root, render = targets) {
       } catch (e) {
         found.push('renders: the merge-authority contract does not parse: ' + /** @type {Error} */ (e).message);
       }
-    } else if (/^\s*(?:`{3,}|~{3,})merge-authority-contract/m.test(text)) {
+    } else if (/^[ \t]*(?:`{3,}|~{3,})merge-authority-contract/m.test(text)) {
       found.push('renders: ' + one.rel + ': a second merge-authority contract block; its one home is ' + home);
     }
     if (text.includes(PROJECTION_BEGIN)) {

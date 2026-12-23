@@ -83,7 +83,7 @@ main ←── release/* ←── develop ←── feature/*
 - **Merge commits only — never squash, never rebase.** The owner, 2026-10-05: *"nao podemos trabalhar
   com squash"*. Squashing collapses the per-commit conventional history the release notes are built
   from, and a rebase merge rewrites the commits a reviewer verified.
-- **Who merges which class** is the gatekeeper's call (`/definition-of-done`, `/workflow`); a
+- **Who merges which class** is the gatekeeper's call (*Merge authority*, below); a
   permission rule cannot read the class of a diff, because `merge 331` looks the same for a typo fix and
   an infrastructure change. **The classification is the gate**, held by `quality-assurance`.
 
@@ -671,7 +671,7 @@ persona snapshot, checking the first record a changed mechanism produces. The re
 exist yet* and the `owner-check:` line both produce one, and any other line of the verdict can.
 
 - **The form is one line plus the link to the verdict comment:**
-  `Owner action after /plugin update: <the act>. <verdict comment URL>`. It is an act, so it carries no options.
+  `Owner action after mhw install: <the act>. <verdict comment URL>`. It is an act, so it carries no options.
   Where the verdict's line is a genuine question, keep it a question, still on one line.
 - **The order is verdict, then Issue comment, then merge.** The line links the verdict, and an Issue that
   closes at the merge already carries it.
@@ -814,9 +814,10 @@ verdicts, the holds or the evidence rule: each points here. The `quality-assuran
 of its own mandate. An agent that must merge, classify a change, read a gate verdict or tell the owner that a
 merge waits for him loads this skill first.
 
-Three programs read it or carry its literals: `mhw check --project` parses the contract block,
-`.github/scripts/release-risk.js` the risk rule's block, and `.github/scripts/review-status.js` holds the
-clearance literal and the place of the `owner-check:` line in its own code. `test/check/merge-authority.test.js`
+These programs read it or carry its literals: `mhw check --project` parses the contract block,
+`.github/scripts/release-risk.js` the risk rule's block, `.github/scripts/review-status.js` holds the
+clearance literal and the place of the `owner-check:` line in its own code, and
+`method/scripts/effectiveness-report.js` holds the verdict literals it counts. `test/check/merge-authority.test.js`
 holds the code to the contract, and refuses in every other method file a contract block, a generated copy, a
 list of the holds, a retired verdict in live prose and the known legacy phrases. **That is a check over
 strings**: it does not catch a paraphrase worded differently.

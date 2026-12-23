@@ -370,7 +370,7 @@ not dispatch or load one, and say so.
 | ready → **in progress** | `loop` | `harness-engineer` (ADR-0002, record 0015's Corollary 1) | an open PR |
 | in progress → **drafted** | `content` only | where the project carries a content lane, its `content-reviewer`, at most **two** rounds against `published-voice`, **repairing the draft in place rather than blocking or handing back** (ADR-0002, seventeenth and thirty-second amendments) | **`docs/content-review/<slug>.md` on the branch** — one `## Round` section per round, each closed with `CONTENT-REVIEW-FINDINGS` or `CONTENT-REVIEW-CLEAR`; terminal on the first `CLEAR` or the second section, whichever comes first; one file per article, a later correction appending `## Correction <N>` with its own two-round cap (mhw#139) |
 | in progress → **reviewed** | `product` · `content` | `quality-assurance`, against the full two-lens DoD | **a `<!-- gatekeeper-verdict: … -->` comment on the PR, carrying the head SHA it read** |
-| in progress → **reviewed** | `loop` | `quality-assurance`, against the full two-lens DoD **exactly as on any other lane**, **plus** the `harness-engineer` verdict marker that hold 2 in `github` requires (ADR-0002, record 0015's Corollary 2). The marker is an **added** control, never a substitute for the DoD | **a `<!-- gatekeeper-verdict: … -->` comment on the PR, carrying the head SHA it read** |
+| in progress → **reviewed** | `loop` | `quality-assurance`, against the full two-lens DoD **exactly as on any other lane**, **plus** the `harness-engineer` verdict marker that hold 2 in `github` requires. The marker is an **added** control, never a substitute for the DoD | **a `<!-- gatekeeper-verdict: … -->` comment on the PR, carrying the head SHA it read** |
 | reviewed → **closed** | all | `quality-assurance`; on a hold, only as `github`, *Merge authority*, says | the merge, and on the pull request the verdict or record that `github` names for it |
 | **any → blocked → back** | all | anyone, on discovering it waits on the owner or on something outside the loop | **`blocked` label** |
 
@@ -555,8 +555,7 @@ for once on exactly this operation.
 
 **This section is in the preload rather than only in `README.md` because the README is prose no agent
 carries.** `README.md` states the same three deviations for the plural external audience the owner
-named, which does not read this file — the same deliberate two-home shape the four merge holds
-already use. A gate arm asserts this section exists and carries its clauses; **it asserts the
+named, which does not read this file. A gate arm asserts this section exists and carries its clauses; **it asserts the
 disclaimer is WRITTEN, never that it is true.**
 
 ## The iteration is the unit of work
