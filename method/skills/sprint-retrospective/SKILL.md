@@ -301,8 +301,8 @@ can return zero**: the same query for the literal `<!-- product-lead-verdict:` r
 no such marker exists.
 
 **What it attests, exactly: `gatekeeper-verdict` → `quality-assurance` ran; `harness-lead-verdict` →
-`harness-engineer` ran.** Nothing else. `product-lead` posts no marker (rule 5e denies it the comment
-subcommands), and `developer`, `tech-lead` and the content pair post none either, so ~~**their presence
+`harness-engineer` ran.** Nothing else. `product-lead` posts its copy verdict as a comment, which this selector does
+not read, and `developer`, `tech-lead` and the content pair post none, so ~~**their presence
 still comes from the records alone** — the second source raises the floor for two personas and leaves
 the lower bound a lower bound.~~ **no live source attests their presence** *(struck 2026-11-01, #138:
 the records stopped with #61)*. Add each of them by hand when the owner or the iteration's PRs show
@@ -396,8 +396,8 @@ measure it.
    run between two markers.
 3. **The count does not depend on the host.** The marker is a PR comment the persona writes, wherever
    its session ran.
-4. **`product-lead`, `tech-lead`, `developer` and the content pair post no marker**, so their rounds are
-   not in these figures.
+4. **`tech-lead`, `developer` and the content pair post no marker**, and `product-lead`'s copy verdict is a comment
+   this selector does not read, so their rounds are not in these figures.
 5. **The comment list is the PR's conversation only.** A verdict posted as a review or on the Issue is
    not read, and hold 2 does not read it either.
 

@@ -1307,7 +1307,7 @@ ADR-0004 records for the permission floor. **The reason: it ranks the pool.** A 
 which item is worked next and also assigns that item its weight is grading its own ruler, and the
 median it would join is the smallest one (`loop`, two names), where a third voice would move the answer
 most. ~~It has no tool to apply a label with either, so this is what the design already implies~~
-*(struck 2026-12-05, #437: it holds a shell limited to reads now; applying a label is outside that list,
+*(struck 2026-12-05, #437: it holds a shell limited to tracker reads and one comment now; applying a label is outside that list,
 held by instruction)*, so this is a rule written down where a reader looks for it.
 
 **Since #699 `scrum-master` no longer ranks (PRD revision 5, decision 20): `product-lead` selects the next
@@ -2377,8 +2377,8 @@ the merge refuse; this step only stops a review round being spent on it.
 
 ### Before the gate: the copy review
 
-**Before you dispatch `quality-assurance` on any pull request, load `copy-review`** and leave on the pull request
-the artifact it requires.
+**Before you dispatch `quality-assurance` on any pull request, load `copy-review`** and, where it says one
+is owed, check that `product-lead`'s verdict is on the pull request.
 
 ### After the gate: its verdict is on the pull request
 

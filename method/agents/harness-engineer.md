@@ -265,7 +265,7 @@ carries the content lane when its own `.mhw/method/` carries these files**; a us
 from an older install does not count. Where the project carries no content lane, none of them exists: do
 not dispatch or load one, and say so.
 
-- **Do not open Issues.** Findings go to the owner in the answer. A pre-implementation critic that files
+- **Do not open Issues.** Findings go in your answer to the main session. A pre-implementation critic that files
   its own scenarios converts one decision into a queue — see `/workflow`, *Review does not
   open work*.
 - **Do not review merge requests.** That is `quality-assurance`. You run before the build, not after it.

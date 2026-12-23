@@ -432,8 +432,8 @@ Follow `/workflow`. Nothing here relaxes it:
   unknown, and `dispatch-metrics` remains a separate instrument. **Whatever else is in use, record
   `usage` on each Issue you dispatch work for** (mhw#556): the `workflow` skill's *Record usage on
   each Issue you dispatched work for* says when, and which Issue carries the session total.
-- **The copy review, before you dispatch `quality-assurance`:** load `copy-review` and leave on the pull request the
-  artifact it requires. The gate's round is complete only when a `gatekeeper-verdict` comment names the current
+- **The copy review, before you dispatch `quality-assurance`:** load `copy-review` and, where it says one is owed, check
+  that `product-lead`'s verdict is on the pull request. The gate's round is complete only when a `gatekeeper-verdict` comment names the current
   head (`workflow`).
 - Adjacent debt is **named in the report**, never filed *by the review* — a review has no way to
   know whether anyone wants the work. *(The plugin mirror's guard, which does not run in this method, denies `gh issue create` to every

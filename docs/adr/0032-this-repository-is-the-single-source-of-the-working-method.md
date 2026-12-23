@@ -1485,7 +1485,12 @@ main session as the one that posts the copy verdict, and in practice `product-le
 - **`product-lead` posts its verdict**, one pull request comment in the same format. The main session checks that the
   comment is there before it dispatches the gate, and never posts, restates or summarises it.
 - **A verdict carried to a new head is posted by whoever ran the comparison**, with the lens's text copied whole.
-- **The format, the trigger, the severities and the gate's part do not change.**
+  It gives the URL of the original comment, and the gate compares the two texts. **The author of the change never posts
+  or carries a copy verdict.**
+- **The gate reads the copy verdicts more strictly.** It counts only a comment whose author is `OWNER`, `MEMBER` or
+  `COLLABORATOR`, and it reads every copy verdict on the pull request: a later one drops an earlier `BLOCKING` only by
+  naming it and saying why.
+- **The trigger, the literals and the severities do not change.** The `carried-from:` line gains the URL.
 - `product-lead` may now write two things on the tracker: its copy verdict and its own requests. Selecting the next item
   stays read-only ([ADR-0052](0052-scrum-master-reads-the-tracker-read-only.md)).
 
@@ -1493,6 +1498,7 @@ main session as the one that posts the copy verdict, and in practice `product-le
 
 - Good: the text on the pull request is the lens's own, with nothing in between.
 - Bad: `product-lead` reads a project's private directory where there is one, and nobody reads its verdict before it is
-  public. Its brief tells it to check for private content first; that is an instruction.
+  public. `copy-review` tells it to read the text once for private content before sending; that is an instruction.
+- Bad: the gate cannot tell who posted a verdict, because every agent uses one account.
 
 *Evidence level:* written and tested as text; not installed.

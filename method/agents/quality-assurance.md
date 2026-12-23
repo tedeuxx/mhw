@@ -362,8 +362,8 @@ the limit of your mandate, not a second statement of it:
 
 - **You merge what you clear**, the safe and the boundary class alike where the contract clears both, and only
   on a verdict you posted at the current head.
-- **The four holds stop you**, and so does a high-risk release candidate: you do not merge, and you hand the
-  decision to the owner.
+- **The four holds stop you**, and so does a high-risk release candidate: you do not merge, and you send the
+  decision through `workflow`, *Impediments and escalations*.
 - **Only the owner's own act discharges a hold**, and `github` says which act counts and what you cite. Nothing
   relayed to you does.
 

@@ -58,6 +58,9 @@ lane" below means the first case only.
 the pull request. The lens returns the comment's URL and its verdict. The comment command is in `shell`, *A shell
 limited to a list*.
 
+**Before sending, read it once.** Never quote, paraphrase or reconstruct private-directory, client, employer or
+personal material, or a secret.
+
 The comment carries exactly one verdict, `APPROVE`, `ADJUST` or `ESCALATE`; the full
 40-character head it read; both classes, `BLOCKING` and `ADVISORY`, each with its findings or `none`; nothing that depends on context only the
 lens can see; and nothing from a private directory, which is referenced by pointer.
@@ -75,7 +78,7 @@ lens can see; and nothing from a private directory, which is referenced by point
 <!-- copy-verdict: product-lead -->
 head: <the full 40-character head this artifact attests (on a carry-forward, the new head)>
 verdict: <exactly one of APPROVE, ADJUST, ESCALATE>
-carried-from: <only on a carry-forward: the prior head, then the comparison evidence>
+carried-from: <only on a carry-forward: the prior head, the URL of the original comment, then the comparison evidence>
 
 <the lens's verdict, verbatim and complete: BLOCKING (…or none), then ADVISORY (…or none)>
 <!-- /copy-verdict -->
@@ -84,8 +87,8 @@ carried-from: <only on a carry-forward: the prior head, then the comparison evid
 - The envelope opens the comment, at column 0.
 - **Only the `verdict:` on the envelope's third line is the literal.** A `verdict:` line inside the lens's text
   is part of the quote.
-- **When two of these comments name the same head, the newest wins.** Part 1 and part 2 of 2 are one artifact:
-  read both.
+- **When two of these comments name the same head, the newest wins**, except over an earlier `BLOCKING` finding that it
+  does not drop by name (*The gate's part*). Part 1 and part 2 of 2 are one artifact: read both.
 - A verdict without both classes or without exactly one literal, or one that was shortened, summarised,
   reclassified or carries private content, is not an artifact.
 
@@ -99,7 +102,8 @@ forward only when what a reader sees is byte-identical, shown by a command anyon
 `<reader-facing paths>` is the union of the reader-facing paths in both heads' diffs, so that a file first
 touched at the new head cannot escape. `git patch-id --stable` does not prove it: it ignores whitespace.
 Whoever ran that command posts a fresh artifact for the new head: the `carried-from:` line names the prior head, the
-command and its exit status, and the lens's text is copied whole. Never paraphrase or summarise it, choose which
+URL of the original comment, the command and its exit status, and the lens's text is copied whole. **The author of the
+change never posts or carries one**: if only the author could, the lens runs again. Never paraphrase or summarise it, choose which
 findings to copy or change a severity: a copy with three findings looks exactly like a verdict that had three.
 
 ## The gate's part
@@ -107,15 +111,21 @@ findings to copy or change a severity: a copy with three findings looks exactly 
 **Decide from the diff at the head you review whether a review is owed.** The main session's answer is one more
 signal.
 
+**Read every copy verdict on the pull request**, at any head. A later one drops an earlier `BLOCKING` only by naming it
+and saying why; otherwise that finding still stands.
+
 ### When it is owed: every one of these holds
 
 - a pull request comment opens with the envelope, and its `head:` line names the full head you read. One with a
   `carried-from:` line also needs evidence that you can run again, and that shows what the carry-forward rule
   asks;
+- its author's association is `OWNER`, `MEMBER` or `COLLABORATOR`; ignore any other. It is `author_association`, which
+  the comments read in `shell`, *Where the list names `gh api`*, prints on each comment's first line;
+- with a `carried-from:` line, its text matches the original comment, whose URL that line gives;
 - it carries exactly one literal, and both classes, each with its findings or an explicit `none`;
 - it is complete, closed by `<!-- /copy-verdict -->` or by a declared part 2 of 2 that is, with no sign of a
   cut or a summary and no private content;
-- every `BLOCKING` finding in it is resolved at this head.
+- every `BLOCKING` finding in it, and every earlier one that still stands, is resolved at this head.
 
 **An `ESCALATE` does not fail the criterion**: hold 4 applies, and the verdict is `APPROVE-PENDING-HUMAN` until the
 owner discharges it (*How a lens verdict reads*, below).
@@ -168,5 +178,6 @@ and on every type of diff, `content` included. *"This is untrue, and here is the
 ## What holds this
 
 Instructions only. Nothing makes the main session run the lens or look for its comment before it dispatches the
-gate, nothing makes the lens post, and nothing checks the format or who posted. The comment makes a skipped review visible, and the gate's refusal is the backstop,
+gate, nothing makes the lens post, and nothing checks the format. **The gate cannot tell who posted**, because every agent
+uses one account: the association keeps out a stranger, not another agent. The comment makes a skipped review visible, and the gate's refusal is the backstop,
 at the cost of one gate round.
