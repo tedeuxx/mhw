@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { run, splitFrontMatter } from '../../src/render/method.js';
 import { isPyWs } from '../../src/lib/py.js';
@@ -28,6 +29,41 @@ export function tempDir(label) {
   const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-s18-' + label + '-')));
   cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
+}
+
+/** Is dir an existing directory strictly under the OS temporary directory, by real path? @param {string | undefined} dir */
+function throwaway(dir) {
+  if (!dir || !path.isAbsolute(dir) || !fs.existsSync(dir)) return false;
+  const rel = path.relative(fs.realpathSync(os.tmpdir()), fs.realpathSync(dir));
+  return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
+}
+
+/**
+ * Why a run of mhw must not be spawned, or null. As root, `mhw uninstall --yes` removes the machine's own admin
+ * layer, so HOME and WORKSTATION_MANAGED_ROOT must both be throwaway directories. The two internal installers do
+ * not read that variable, so their own flag must name the same directory.
+ * @param {string[]} args @param {Record<string, string | undefined>} env @returns {string | null}
+ */
+export function notIsolated(args, env) {
+  const root = env.WORKSTATION_MANAGED_ROOT;
+  if (!throwaway(env.HOME)) return 'HOME is not a throwaway directory';
+  if (!root || !throwaway(root)) return 'WORKSTATION_MANAGED_ROOT is not a throwaway directory';
+  const flag = args[0] === 'install-admin' ? '--root=' : '--managed-root=';
+  const named = args.filter((a) => /^--(?:managed-)?root=/.test(a));
+  if (named.some((a) => a !== flag + root)) return 'a root flag names another directory';
+  if (/^install-(?:admin|user)$/.test(args[0] ?? '') && !named.length) return args[0] + ' needs ' + flag + ' with the same directory';
+  return null;
+}
+
+/**
+ * Run an mhw entry as a process, refusing (throwing, nothing spawned) unless it is isolated.
+ * @param {string} bin @param {string[]} args @param {{ env: Record<string, string | undefined>, cwd: string }} o
+ */
+export function spawnMhw(bin, args, { env, cwd }) {
+  const why = notIsolated(args, env);
+  if (why) throw new Error('not spawned: mhw ' + args.join(' ') + ': ' + why);
+  const r = spawnSync(process.execPath, [bin, ...args], { cwd, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  return { code: r.status, out: r.stdout + r.stderr };
 }
 
 /**

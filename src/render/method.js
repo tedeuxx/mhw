@@ -736,15 +736,20 @@ function sourceOf(text) {
 // --------------------------------------------------------------------------------------------------
 // Modes.
 
+/** Is something at file that this step did not write: another's file, or any link? @param {string} file @param {string} [tag] */
+const notManaged = (file, tag) => isLink(file) || (fs.existsSync(file) && !ours(file, tag));
+
 /**
  * @param {{ status: number }} st @param {string} mode @param {Target} target @param {string} stamp
  * @param {(s: string) => void} say @param {(s: string) => void} warn @param {string} platform
+ * @param {string | null} [held] the former copy of a renamed skill, which stays while the user's own file holds the new name
  */
-function processTarget(st, mode, [file, text, tag = SOURCE_TAG], stamp, say, warn, platform) {
-  const link = isLink(file);
-  const exists = fs.existsSync(file) || link;
-  if (exists && (link || !ours(file, tag))) {
-    warn('REFUSE  ' + file + ': exists and is NOT managed by this project\'s method step; move it aside or merge it by hand');
+function processTarget(st, mode, [file, text, tag = SOURCE_TAG], stamp, say, warn, platform, held = null) {
+  const exists = fs.existsSync(file) || isLink(file);
+  if (notManaged(file, tag)) {
+    warn('REFUSE  ' + file + ': exists and is NOT managed by this project\'s method step; ' + (held === null ? 'move it aside or merge it by hand'
+      : 'your own skill in ' + parentOf(file, platform) + ' blocks the new name of mhw\'s skill ' + renderedName(held, platform) + ', so mhw\'s copy stays in ' + held
+        + '. Until then an agent that loads ' + renderedName(file, platform) + ' gets your skill, not mhw\'s. Rename or move your directory, then run install again: it finishes the rename'));
     st.status = Math.max(st.status, 3);
     return;
   }
@@ -805,6 +810,24 @@ export const RENAMED_SKILLS = new Map([
   ['scm', 'github'], ['ci', 'github-actions'], ['provisioning', 'terraform'], ['onboard', 'repository-onboarding'],
   ['code-review', 'quality-gate'],
 ]);
+
+/**
+ * The renamed skills whose new name the user's own file holds: the refused target, then mhw's former copy. That
+ * copy stays, so a refusal leaves mhw's skill installed under its old name; a run after the name is free moves it.
+ * @param {Target[]} wanted @param {string[]} candidates @param {string} platform @returns {Map<string, string>}
+ */
+function blockedRenames(wanted, candidates, platform) {
+  /** @type {Map<string, string>} */
+  const out = new Map();
+  for (const old of candidates) {
+    const now = basename(old, platform) === 'SKILL.md' ? RENAMED_SKILLS.get(renderedName(old, platform)) : undefined;
+    if (now === undefined || !ours(old)) continue;
+    const to = join(platform, parentOf(parentOf(old, platform), platform), now, 'SKILL.md');
+    const t = wanted.find(([f]) => key(f, platform) === key(to, platform));
+    if (t && notManaged(t[0], t[2])) out.set(t[0], old);
+  }
+  return out;
+}
 
 /**
  * Where the text of a renamed skill's former copy is kept when mhw cannot show that it wrote that text: beside
@@ -997,7 +1020,9 @@ export function run(argv, opts = {}) {
     const m = movedOf(file, ctx);
     return m === null || moves.some((pr) => projectCopy(m.counterpart(pr)));
   };
-  for (const t of wanted) processTarget(st, mode, t, stamp, say, warn, platform);
+  const blocked = blockedRenames(wanted, candidateFiles(ctx), platform);
+  for (const t of wanted) processTarget(st, mode, t, stamp, say, warn, platform, blocked.get(t[0]));
+  const heldNames = new Set(blocked.values());
   const keep = new Set(wanted.map((t) => key(t[0], platform)));
   const written = writtenDigests(ctx.env);
   for (const file of candidateFiles(ctx)) {
@@ -1011,6 +1036,10 @@ export function run(argv, opts = {}) {
       say('HELD    ' + file + ': ' + m.name + ' moved to project level (mhw#' + MOVED_TO_PROJECT.get(m.name) + ') and no recorded '
         + 'project carries its copy yet; this user-level copy stays until ' + (ctx.env.MHW_CMD || './mhw')
         + ' install --project=<dir> renders it there');
+      continue;
+    }
+    if (heldNames.has(file)) {
+      say('HELD    ' + file + ': the skill is now ' + RENAMED_SKILLS.get(renderedName(file, platform)) + ', a name your own skill holds, so this copy stays until that name is free');
       continue;
     }
     const bak = editedCopy(file, written);

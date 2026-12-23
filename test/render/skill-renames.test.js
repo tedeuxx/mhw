@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { ROOT, SOURCE, MARKER, methodHome, tempDir, fieldsOf, read } from '../helpers/method-home.js';
+import { ROOT, SOURCE, MARKER, methodHome, tempDir, fieldsOf, read, spawnMhw, notIsolated } from '../helpers/method-home.js';
 import { previousRelease } from '../helpers/previous-release.js';
 import { RENAMED_SKILLS } from '../../src/render/method.js';
 import { FORMER_RULE_FILE } from '../../.github/scripts/release-risk.js';
@@ -70,15 +70,14 @@ const file = (/** @type {string} */ name) => '.claude/skills/' + name + '/SKILL.
 /** A home the previous release's own CLI installed the method into. @param {string} label */
 function upgraded(label) {
   const home = methodHome(label);
-  const env = { PATH: process.env.PATH || '', HOME: home.root };
+  // The admin root is a directory of the test: as root, `mhw uninstall --yes` would remove the machine's own.
+  const env = { PATH: process.env.PATH || '', HOME: home.root, WORKSTATION_MANAGED_ROOT: tempDir(label + '-admin') };
   /** @param {string} bin @param {string[]} args */
-  const mhw = (bin, args) => {
-    const r = spawnSync(process.execPath, [bin, ...args], { cwd: home.root, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-    return { code: r.status, out: r.stdout + r.stderr };
-  };
+  const mhw = (bin, args) => spawnMhw(bin, args, { cwd: home.root, env });
   const first = mhw(String(old), ['install', '--yes', '--no-admin', '--method']);
   for (const [was] of RENAMES) assert.ok(read(home.p(file(was))).includes(MARKER), 'the previous release installed ' + was + '\n' + first.out.slice(-2000));
-  return { home, install: (/** @type {string[]} */ ...more) => mhw(path.join(ROOT, 'bin', 'mhw.js'), ['install', '--yes', '--no-admin', '--method', ...more]) };
+  const now = (/** @type {string[]} */ args) => mhw(path.join(ROOT, 'bin', 'mhw.js'), args);
+  return { home, mhw: now, install: (/** @type {string[]} */ ...more) => now(['install', '--yes', '--no-admin', '--method', ...more]) };
 }
 
 describe('an install over the previous release', { skip: SKIP }, () => {
@@ -125,10 +124,58 @@ describe('an install over the previous release', { skip: SKIP }, () => {
     const r = install();
     assert.equal(read(home.p(file('provisioning'))), mine);
     assert.equal(read(home.p(file('github'))), mine);
-    assert.ok(r.out.includes('REFUSE  ' + home.p(file('github')) + ': exists and is NOT managed'), r.out);
+    const refusal = [...new Set(r.out.split('\n').filter((l) => l.includes('REFUSE')))];
+    assert.equal(refusal.length, 1, r.out);
+    for (const part of ['REFUSE  ' + home.p(file('github')) + ': exists and is NOT managed', 'your own skill in ' + home.p('.claude/skills/github') + ' blocks the new name',
+      'stays in ' + home.p(file('scm')), 'Rename or move your directory, then run install again']) assert.ok(refusal[0].includes(part), refusal[0]);
+    assert.ok(refusal[0].includes('an agent that loads github gets your skill, not mhw\'s'), refusal[0]);
     assert.equal(r.code, 1, 'the refusal is loud');
-    // The old copy goes all the same, so mhw's skill is then under neither name until the user moves his own.
-    assert.ok(!fs.existsSync(home.p(file('scm'))));
+  });
+
+  test('while the new name is blocked the old copy stays, on every run; once it is free the next install moves it', () => {
+    const { home, install, mhw } = upgraded('up-blocked');
+    const was = home.p(file('scm'));
+    const before = read(was);
+    const mine = '---\nname: "github"\ndescription: "mine"\n---\nmine\n';
+    fs.mkdirSync(home.p('.claude/skills/github'), { recursive: true });
+    fs.writeFileSync(home.p(file('github')), mine);
+    for (let n = 0; n < 2; n++) {
+      const r = install('--verbose');
+      assert.equal(r.code, 1);
+      assert.equal(read(was), before, 'run ' + n + ' leaves the old copy as it was');
+      assert.ok(r.out.includes('HELD    ' + was), r.out);
+      assert.ok(!r.out.includes('REMOVED ' + was) && !r.out.includes('LEFT    ' + was), r.out);
+      assert.ok(!fs.existsSync(home.p(file('ci'))), 'a name that is free moves all the same');
+    }
+    const c = mhw(['check']);
+    assert.notEqual(c.code, 0, 'check reports the refusal');
+    assert.ok(c.out.includes('REFUSE  ' + home.p(file('github'))), c.out);
+    assert.ok(c.out.includes('HELD    ' + was), c.out);
+    assert.ok(!c.out.includes('STALE   ' + was), c.out);
+    const s = mhw(['status', '--verbose']);
+    assert.match(s.out, /^  check +1 target\(s\) differ/m, s.out);
+    assert.ok(s.out.includes('HELD    ' + was), s.out);
+    assert.ok(!s.out.includes('STALE   ' + was), s.out);
+    fs.renameSync(home.p('.claude/skills/github'), home.p('.claude/skills/my-github'));
+    const done = install('--verbose');
+    assert.equal(done.code, 0, done.out);
+    assert.ok(done.out.includes('REMOVED ' + was), done.out);
+    assert.ok(!fs.existsSync(path.dirname(was)), 'moved with no backup: the journal shows mhw wrote it');
+    assert.ok(read(home.p(file('github'))).includes(MARKER));
+    assert.equal(read(home.p(file('my-github'))), mine);
+  });
+
+  test('uninstall removes the kept old copy, names it, and leaves the user\'s own skill', () => {
+    const { home, install, mhw } = upgraded('up-uninstall');
+    fs.mkdirSync(home.p('.claude/skills/github'), { recursive: true });
+    fs.writeFileSync(home.p(file('github')), 'mine\n');
+    install();
+    assert.ok(fs.existsSync(home.p(file('scm'))));
+    const u = mhw(['uninstall', '--yes', '--verbose']);
+    assert.ok(u.out.includes('REMOVED ' + home.p(file('scm'))), u.out);
+    assert.ok(!u.out.includes('REMOVED ' + home.p(file('github'))), u.out);
+    assert.ok(!fs.existsSync(home.p('.claude/skills/scm')));
+    assert.equal(read(home.p(file('github'))), 'mine\n');
   });
 });
 
@@ -146,4 +193,51 @@ test('an old copy the write journal does not name is kept as a backup too, and c
   assert.ok(!fs.existsSync(was));
   assert.equal(read(was + '.pmhwc-backup'), 'an earlier backup\n', 'a backup is never overwritten');
   assert.equal(read(was + '.pmhwc-backup.2'), text);
+});
+
+test('a hand-edited old copy whose new name is blocked stays as it is, with no backup, and check and dry-run agree', () => {
+  const home = methodHome('blocked-edited');
+  assert.equal(home.run(['--mode=install']).code, 0);
+  const was = home.p(file('scm'));
+  fs.renameSync(home.p('.claude/skills/github'), path.dirname(was));
+  fs.appendFileSync(was, 'my own note\n');
+  const text = read(was);
+  fs.mkdirSync(home.p('.claude/skills/github'));
+  fs.writeFileSync(home.p(file('github')), 'mine\n');
+  for (const mode of ['check', 'dry-run', 'install']) {
+    const r = home.run(['--mode=' + mode]);
+    assert.equal(r.code, 3, mode);
+    assert.ok(r.out.includes('HELD    ' + was), r.out);
+    assert.doesNotMatch(r.out, /^(?:STALE|WOULD REMOVE|REMOVED|LEFT) /m, mode);
+    assert.equal(read(was), text, mode);
+    assert.deepEqual(fs.readdirSync(path.dirname(was)), ['SKILL.md'], mode);
+  }
+});
+
+test('the helper spawns no mhw run whose HOME or admin root is the machine\'s own', () => {
+  const HOME = tempDir('iso-home');
+  const root = tempDir('iso-admin');
+  const ok = { HOME, WORKSTATION_MANAGED_ROOT: root };
+  assert.equal(notIsolated(['uninstall', '--yes'], ok), null);
+  assert.equal(notIsolated(['install-admin', '--remove', '--root=' + root], ok), null);
+  assert.equal(notIsolated(['install-user', '--managed-root=' + root], ok), null);
+  /** @type {Array<[string[], Record<string, string | undefined>]>} */
+  const refused = [
+    [['uninstall', '--yes'], { HOME }], [['install', '--yes'], { HOME, WORKSTATION_MANAGED_ROOT: '' }],
+    [['uninstall', '--yes'], { HOME, WORKSTATION_MANAGED_ROOT: '/' }], [['uninstall', '--yes'], { HOME, WORKSTATION_MANAGED_ROOT: ROOT }],
+    [['uninstall', '--yes'], { HOME, WORKSTATION_MANAGED_ROOT: path.dirname(root) }],
+    [['uninstall', '--yes'], { WORKSTATION_MANAGED_ROOT: root }], [['uninstall', '--yes'], { HOME: ROOT, WORKSTATION_MANAGED_ROOT: root }],
+    [['install-admin', '--remove'], ok], [['install-admin', '--remove', '--root='], ok], [['install-admin', '--remove', '--managed-root=' + root], ok],
+    [['install-user', '--uninstall'], ok],
+  ];
+  // The entry leaves a file when it runs, so a refusal is shown to have spawned nothing.
+  const ran = path.join(root, 'ran');
+  const entry = path.join(root, 'entry.mjs');
+  fs.writeFileSync(entry, 'import fs from "node:fs"; fs.writeFileSync(' + JSON.stringify(ran) + ', "");\n');
+  for (const [args, env] of refused) {
+    assert.throws(() => spawnMhw(entry, args, { env, cwd: HOME }), /^Error: not spawned: /, args.join(' ') + ' ' + JSON.stringify(env));
+    assert.ok(!fs.existsSync(ran), args.join(' '));
+  }
+  assert.equal(spawnMhw(entry, ['uninstall', '--yes'], { env: ok, cwd: HOME }).code, 0);
+  assert.ok(fs.existsSync(ran));
 });

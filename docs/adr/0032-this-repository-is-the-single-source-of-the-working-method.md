@@ -1274,12 +1274,16 @@ is content that moves from other files and is not part of this change.
   digests in the write journal ([ADR-0053](0053-install-records-every-write-in-a-journal.md)). When none matches, or the journal does not
   name the file, the text stays beside it as `SKILL.md.pmhwc-backup`, a name Claude Code does not load, and
   install says so. A backup already there is never overwritten.
+- **A refused new name keeps the former copy.** When the user's own skill already holds the new name, install
+  refuses it, names his directory and what to do, and leaves mhw's copy under the old name, `HELD`, on every run.
+  The first install after the name is free finishes the move.
 
 **Consequences.**
 
 - Good: a name says which tool a skill configures, and no install carries both names of one skill.
-- Bad: a user's own skill already called `github` or another new name is refused, not replaced. The old copy
-  still goes, so until he moves his own, the method's skill is under neither name; install exits 1 and says so.
+- Bad: a user's own skill already called `github` or another new name is refused, not replaced, and install exits
+  1. Until he moves his own, the method's copy stays under the old name with its earlier text, and the agents,
+  which preload the new name, would get his skill instead.
 - Bad: a project-level skill that overrode one of these by its old name overrides nothing until it is renamed.
 
 ## Links
