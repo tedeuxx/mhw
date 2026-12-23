@@ -1508,7 +1508,8 @@ main session as the one that posts the copy verdict, and in practice `product-le
 
 ## Amendment 2026-12-23: how a project adjusts an mhw skill (#757)
 
-**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** The owner asked that a
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-23
+([ratification](https://github.com/tedeuxx/mhw/pull/778#issuecomment-8011237712)).** The owner asked that a
 project-level override be viable, with no mechanism built: «o ponto é o override nivel de projeto ser viavel»; «o
 cenario de override é possivel, mas nao temos um caso hoje para tal.»; «hoje queremos ter uniformidade nos projetos.»
 
@@ -1535,7 +1536,7 @@ project was loaded, also when a user-level agent preloads it. "Works" means that
   `.claude/agents/` counts; so does a `.claude/agents/` above the folder the session started in, up to the top of the
   repository and not beyond it. Two more places count ([measured in the review](https://github.com/tedeuxx/mhw/pull/778#issuecomment-8010437630)): the main checkout's
   `.claude/agents/`, when a linked worktree has none, and that of a folder added to the session.
-  The check is two plain commands, a list of the worktrees and a search for agent files, because Claude Code `2.1.357`
+  *Added after the ratification, wording of the command only:* the check is two plain commands, a list of the worktrees and a search for agent files, because Claude Code `2.1.357`
   asked for approval of `$(...)` and of `find -exec` (default mode, one local test with a mock model). It also asks for
   a path outside the session's folders, which no form avoids.
 - **The line in `AGENTS.md` needs `AGENTS.md` to be read.** [On the same version](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8010422137), a `CLAUDE.md`, a `.claude/CLAUDE.md` or a
@@ -1556,7 +1557,8 @@ project's own gate.
 
 ## Amendment 2026-12-23: clarifications to escalations, copy verdicts and tracker text (#757)
 
-**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** They come from the review of
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-23
+([ratification](https://github.com/tedeuxx/mhw/pull/778#issuecomment-8011237712)).** They come from the review of
 the slice that changed `scrum-master` ([verdict](https://github.com/tedeuxx/mhw/pull/777#issuecomment-8009500809)).
 
 - **A safety finding is defined**: a defect or an act that could cause harm beyond the work itself. Keeping one off the
