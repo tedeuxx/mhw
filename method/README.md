@@ -8,7 +8,7 @@ decision and the carrier map are in
 
 | Directory | Holds | Rendered to |
 | --- | --- | --- |
-| `agents/<name>.md` | one agent: `name`, `description`, `purpose`, `tools` (an explicit `[]` for none), optional `disallowed-tools` (`mcp__<server>__<tool>` of a granted server), `skills` (preloads), then its brief | `~/.claude/agents/` |
+| `agents/<name>.md` | one agent: `name`, `description`, `purpose`, `tools` (an explicit `[]` for none), optional `disallowed-tools` (`mcp__<server>__<tool>` of a granted server), optional `model` (`opus` or `sonnet`) and `effort` (`medium` or `high`), `skills` (preloads), then its brief. Any other front-matter field stops the render | `~/.claude/agents/` |
 | `skills/<name>/SKILL.md` | one skill: `name`, `description`, `user-invocable` (`true` or `false`, always declared), `purpose`, then its body. A skill the owner types may also carry `argument-hint` and `example` (a one-line example for the first-run tour; not rendered). Any other front-matter field stops the render | `~/.claude/skills/` |
 
 **Every skill declares who invokes it.** `user-invocable: true` means the owner types `/<name>`, with its
@@ -17,7 +17,12 @@ slash menu and typing it does nothing; the model loads the skill when the task m
 and an agent may preload it. A new skill declares `false` unless the owner asked for a command. The field
 defaults to true in Claude Code, so the render and the structural check refuse a skill that omits it. The rule also holds for a project's own
 `.mhw/method/skills`: until each one declares the field, `mhw install --project=<dir>` renders nothing. mhw
-11.4.0 and earlier refuse the field, so a project adds it in the same change as the upgrade.
+11.4.0 and earlier refuse the field, so a project adds it in the same change as the upgrade. The same holds for
+`model`, `effort` and the `Skill` tool in a project's agents.
+
+**An agent loads a skill it does not preload only when its `tools` name `Skill`**; every agent here does. The
+grant covers every skill, the owner's commands included. `model` is an alias, never a model ID, so each
+family's new version arrives on its own; an agent that omits `model` or `effort` runs with the session's.
 
 **There is no `commands/` directory.** A command is a skill that declares `user-invocable: true`; a file in
 `commands/` stops the render. An install removes a command file an earlier version rendered.

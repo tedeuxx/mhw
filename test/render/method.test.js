@@ -89,7 +89,7 @@ describe('the source shape', () => {
   test('every agent declares tools and preloads known skills', () => {
     for (const [name, a] of Object.entries(AGENTS)) for (const s of a.skills) assert.ok(SKILLS.includes(s), name);
     // #437 (ADR-0052): scrum-master reads the tracker itself; it holds no Write and no Edit.
-    assert.deepEqual(AGENTS['scrum-master'].tools, ['Read', 'Grep', 'Glob', 'Bash']);
+    assert.deepEqual(AGENTS['scrum-master'].tools, ['Read', 'Grep', 'Glob', 'Bash', 'Skill']);
     // the browser grant stays read-only natively: the input-carrying tools are excluded
     assert.ok(AGENTS['product-lead'].excluded.includes('mcp__chrome-devtools__evaluate_script'));
   });
@@ -948,7 +948,7 @@ describe('render', () => {
 
   test('a shell-allowlist without Bash, or with a non-literal entry, is refused (#437)', () => {
     for (const [from, to, said] of [
-      ['tools: "Read, Grep, Glob, Bash"', 'tools: "Read, Grep, Glob"', 'shell-allowlist needs Bash in tools'],
+      ['tools: "Read, Grep, Glob, Bash, Skill"', 'tools: "Read, Grep, Glob, Skill"', 'shell-allowlist needs Bash in tools'],
       [', git log,', ', git log.*,', 'invalid shell-allowlist entry'],
       [', git log,', ', git,', 'invalid shell-allowlist entry'],
     ]) {
@@ -963,6 +963,51 @@ describe('render', () => {
       assert.ok(r.out.includes(said), r.out);
       assert.deepEqual(home.files(), []);
     }
+  });
+
+  test('every installed agent may load a skill on demand, and carries the model and effort of its role', () => {
+    // PRD decision 61. developer is the role it names software-engineer.
+    const roles = { developer: 'sonnet medium', 'harness-engineer': 'opus medium', 'product-lead': 'opus medium',
+      'quality-assurance': 'opus high', 'scrum-master': 'sonnet medium', 'tech-lead': 'opus medium' };
+    assert.deepEqual(Object.keys(AGENTS).sort(byCode), Object.keys(roles).sort(byCode));
+    const home = methodHome();
+    assert.equal(home.run(['--mode=install']).code, 0);
+    for (const [name, role] of Object.entries(roles)) {
+      const fm = frontMatter(home.p('.claude/agents/' + name + '.md'));
+      const one = (/** @type {string} */ key) => {
+        const found = fm.filter((l) => l.startsWith(key + ': '));
+        assert.equal(found.length, 1, name + ' ' + key);
+        return found[0].slice(key.length + 2);
+      };
+      assert.ok(one('tools').split(', ').includes('Skill'), name);
+      assert.equal(one('model') + ' ' + one('effort'), role, name);
+    }
+  });
+
+  test('a pinned model ID, an unknown effort or a scoped Skill is refused, and an agent may omit both fields', () => {
+    const edit = (/** @type {RegExp} */ from, /** @type {string} */ to) => {
+      const copy = sourceCopy();
+      const f = path.join(copy, 'agents', 'developer.md');
+      const text = fs.readFileSync(f, 'utf8');
+      assert.match(text, from);
+      fs.writeFileSync(f, text.replace(from, to));
+      const home = methodHome();
+      return { home, r: home.run(['--mode=install', '--source=' + copy]) };
+    };
+    const model = 'model must be opus or sonnet (an alias, never a model ID)';
+    for (const [from, to, says] of /** @type {Array<[RegExp, string, string]>} */ ([
+      [/^model: .*$/m, 'model: claude-sonnet-5-6', model], [/^model: .*$/m, 'model: inherit', model],
+      [/^model: .*$/m, 'model:\n  - sonnet', model], [/^effort: .*$/m, 'effort: max', 'effort must be medium or high'],
+      [/, Skill"$/m, ', Skill(shell)"', "invalid tool name 'Skill(shell)'"], [/, Skill"$/m, ', Task"', 'unknown tool Task'],
+    ])) {
+      const { home, r } = edit(from, to);
+      assert.equal(r.code, 2, to + ' ' + r.out);
+      assert.ok(r.out.includes('method/agents/developer.md: ' + says), r.out);
+      assert.ok(!fs.existsSync(home.p('.claude')), to);
+    }
+    const { home, r } = edit(/^model: .*\neffort: .*\n/m, '');
+    assert.equal(r.code, 0, r.out);
+    assert.deepEqual(frontMatter(home.p('.claude/agents/developer.md')).filter((l) => /^(model|effort):/.test(l)), []);
   });
 
   test('a source agent without tools is refused', () => {

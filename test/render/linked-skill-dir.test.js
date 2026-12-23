@@ -36,7 +36,7 @@ describe('linked skill directories', { skip: process.platform === 'win32' && 'PO
       const r = home.run(['--mode=' + mode]);
       assert.equal(r.code, 3, mode + r.out);
       for (const part of ['REFUSE  ' + home.p(at('github')) + ': ' + home.p(DIR + 'github') + ' is a link to ', "another skill's directory",
-        'Remove the link, then run install again', 'HELD    ' + home.p(at(OLD))]) assert.ok(r.out.includes(part), mode + r.out);
+        'Remove the link only (what it leads to stays), then run install again', 'HELD    ' + home.p(at(OLD))]) assert.ok(r.out.includes(part), mode + r.out);
       assert.equal(read(home.p(at(OLD))), was, mode);
       assert.deepEqual(fs.readdirSync(home.p(DIR + OLD)), ['SKILL.md'], 'no backup piles up');
     }
@@ -53,7 +53,7 @@ describe('linked skill directories', { skip: process.platform === 'win32' && 'PO
     fs.appendFileSync(home.p(at('github')), 'drift\n');
     const r = install();
     assert.equal(r.code, 3, r.out);
-    assert.ok(r.out.includes('REFUSE  ' + home.p(at('shell'))) && r.out.includes('; remove the link, then run install again'), r.out);
+    assert.ok(r.out.includes('REFUSE  ' + home.p(at('shell'))) && r.out.includes('; until that is fixed an agent that loads shell gets what the link leads to; remove the link only (what it leads to stays), then run install again'), r.out);
     assert.equal(read(home.p(at('github'))), text);
   });
 
@@ -124,7 +124,7 @@ describe('linked skill directories', { skip: process.platform === 'win32' && 'PO
     link(DIR + 'shell', '.store/shell');
     const r = install();
     assert.equal(r.code, 3, r.out);
-    assert.match(r.out, /which is inside the skills directory, so mhw does not write there; remove the link, or move what it leads to outside the skills directory and link there, then run install again/);
+    assert.match(r.out, /which is inside the skills directory, so mhw does not write there; until that is fixed an agent that loads \S+ gets what the link leads to; remove the link only \(what it leads to stays\); to keep a store of your own, move it outside the skills directory and link there, then run install again/);
     assert.ok(!r.out.includes('another skill'), r.out);
     move(DIR + '.store', 'store');
     fs.unlinkSync(home.p(DIR + 'shell'));

@@ -264,7 +264,7 @@ test('a link that leads nowhere at a new name is refused by name, in every mode,
   fs.symlinkSync(home.p('nowhere'), dir);
   const r = home.run(['--mode=install']);
   assert.equal(r.code, 3);
-  assert.match(r.out, /leads nowhere, so nothing can be written there; remove or repair the link, then run install again$/m);
+  assert.match(r.out, /leads nowhere, so nothing can be written there; until that is fixed an agent that loads \S+ finds no skill; remove or repair the link, then run install again$/m);
 });
 
 test('a project agent that preloads an old name stops the install, unless the project carries its own skill of that name', () => {

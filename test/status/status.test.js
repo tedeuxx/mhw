@@ -909,6 +909,7 @@ describe('the drift category is what the line says it is, not the file several c
     // A real floor drift is always called one.
     [MERGE, ' deny-floor rule(s) missing; or a hook entry is missing or stale; ', 'DRIFT   ' + S + ' (185 deny-floor rule(s) missing; or a hook entry is missing or stale; none)', 'deny floor'],
     [MERGE, ' deny-floor rule(s) missing; or a hook entry is missing or stale; ', 'DRIFT   ' + S + ' (1 deny-floor rule(s) missing; or a hook entry is missing or stale; release: v9.9.9; commit: aaaaaaa)', 'deny floor'],
+    [MERGE, ' deny-floor rule(s) missing; or a hook entry is missing or stale; ', 'DRIFT   ' + S + ' (10 deny-floor rule(s) missing; or a hook entry is missing or stale; none)', 'deny floor'],
     [MERGE, "'MISSING ' + f.settings", 'MISSING ' + S, 'deny floor'],
     [MERGE, ': not a readable JSON object; left untouched', 'REFUSE  ' + S + ': not a readable JSON object; left untouched', 'deny floor'],
     [MERGE, ': not readable by the settings merge (jq reads it, strict JSON does not: ', 'REFUSE  ' + S + ': not readable by the settings merge (jq reads it, strict JSON does not: NaN, a byte-order mark, several documents, nesting past 256 levels or the like); left untouched', 'deny floor'],
@@ -919,10 +920,10 @@ describe('the drift category is what the line says it is, not the file several c
     [MERGE, ' deny-floor rule(s) missing; or a hook entry is missing or stale; ', 'DRIFT   ' + S + ' (0 deny-floor rule(s) missing; or a hook entry is missing or stale; none)', 'hooks or a retired deny rule'],
     [MERGE, ": the removed HITL picker guard's PreToolUse(AskUserQuestion) entry; install removes it", 'STALE   ' + S + ": the removed HITL picker guard's PreToolUse(AskUserQuestion) entry; install removes it", 'removed controls'],
     // The allow list, whose tier also carries the gh api and credential-file denies, and the gh api rules.
-    [ALLOW, ' (allow list or permission mode differs from the ', 'DRIFT   ' + S + ' (allow list or permission mode differs from the narrow tier)', 'allow list, its denies or permission mode'],
-    [ALLOW, ': install would change permissions.allow ', 'DRIFT   ' + S + ': install would change permissions.allow Bash(find:*) present -> absent (retired, ADR-0035 decision 4)', 'allow list, its denies or permission mode'],
-    [ALLOW, ': its permissions section has an unexpected shape; allow list not merged', 'REFUSE  ' + S + ': its permissions section has an unexpected shape; allow list not merged', 'allow list, its denies or permission mode'],
-    [ALLOW, ': not readable by the allow-list step (', 'REFUSE  ' + S + ': not readable by the allow-list step (jq reads it, strict JSON does not: NaN, a byte-order mark, several documents or the like); left untouched', 'allow list, its denies or permission mode'],
+    [ALLOW, ' (allow list or permission mode differs from the ', 'DRIFT   ' + S + ' (allow list or permission mode differs from the narrow tier)', 'allow list with its denies or permission mode'],
+    [ALLOW, ': install would change permissions.allow ', 'DRIFT   ' + S + ': install would change permissions.allow Bash(find:*) present -> absent (retired, ADR-0035 decision 4)', 'allow list with its denies or permission mode'],
+    [ALLOW, ': its permissions section has an unexpected shape; allow list not merged', 'REFUSE  ' + S + ': its permissions section has an unexpected shape; allow list not merged', 'allow list with its denies or permission mode'],
+    [ALLOW, ': not readable by the allow-list step (', 'REFUSE  ' + S + ': not readable by the allow-list step (jq reads it, strict JSON does not: NaN, a byte-order mark, several documents or the like); left untouched', 'allow list with its denies or permission mode'],
     [ALLOW, ' (moved into the baseline, ADR-0048)', 'DRIFT   ' + S + ': install would change permissions.deny Bash(gh api:*) present -> absent (moved into the baseline, ADR-0048)', 'gh api rules'],
     // The model defaults.
     [MODELS, ': install would change ', 'DRIFT   ' + S + ': install would change model "a" -> "b" (model defaults claude-code)', 'models'],
@@ -930,9 +931,9 @@ describe('the drift category is what the line says it is, not the file several c
     [MODELS, ': not readable as its format; model defaults left untouched', 'REFUSE  ' + S + ': not readable as its format; model defaults left untouched', 'models'],
     [MODELS, ' holds a value mhw cannot read, the policy says ', 'REFUSE  ' + S + ': model holds a value mhw cannot read, the policy says "b" (model defaults claude-code); not readable, so not overwritten', 'models'],
     // The MCP active set, with server names that look like another control.
-    [ACTIVE, 'turned off by mhw and no longer outside the set: ', 'DRIFT   claude-code: turned off by mhw and no longer outside the set: plugin:data:definite (1); install turns them back on (' + S + ') (MCP active set)', 'MCP'],
-    [ACTIVE, 'on outside the set: ', 'DRIFT   claude-code: on outside the set: paste-model, 3 deny-floor rule(s) missing, hook (3); install turns them off (' + S + ') (MCP active set)', 'MCP'],
-    [ACTIVE, "'REFUSE  ' + surface + ': ' + msg", 'REFUSE  claude-code: not readable JSON (JSONDecodeError); left untouched (' + S + ') (MCP active set)', 'MCP'],
+    [ACTIVE, 'turned off by mhw and no longer outside the set: ', 'DRIFT   claude-code: turned off by mhw and no longer outside the set: plugin:data:definite (1); install turns them back on (' + S + ') (MCP active set)', 'MCP servers'],
+    [ACTIVE, 'on outside the set: ', 'DRIFT   claude-code: on outside the set: paste-model, 3 deny-floor rule(s) missing, hook (3); install turns them off (' + S + ') (MCP active set)', 'MCP servers'],
+    [ACTIVE, "'REFUSE  ' + surface + ': ' + msg", 'REFUSE  claude-code: not readable JSON (JSONDecodeError); left untouched (' + S + ') (MCP active set)', 'MCP servers'],
   ]);
   for (const [writer, words, line, category] of rows) {
     test(category + ': ' + line.slice(0, 110), () => {
@@ -942,9 +943,9 @@ describe('the drift category is what the line says it is, not the file several c
   }
   test('other files with the same confusion', () => {
     for (const [line, category] of [
-      ['REFUSE  /h/.claude.json: server(s) paste-x, model-hook already exist and were not written by mhw (by hand, or by `claude mcp add`). Remove them, then re-run; nothing was written', 'MCP'],
-      ['DRIFT   /h/.claude.json: install would change paste absent -> /bin/hook (policy MCP servers, ADR-0038)', 'MCP'],
-      ['DRIFT   /h/.codex/config.toml: install would change paste absent -> /bin/hook (policy MCP servers, ADR-0038)', 'MCP'],
+      ['REFUSE  /h/.claude.json: server(s) paste-x, model-hook already exist and were not written by mhw (by hand, or by `claude mcp add`). Remove them, then re-run; nothing was written', 'MCP servers'],
+      ['DRIFT   /h/.claude.json: install would change paste absent -> /bin/hook (policy MCP servers, ADR-0038)', 'MCP servers'],
+      ['DRIFT   /h/.codex/config.toml: install would change paste absent -> /bin/hook (policy MCP servers, ADR-0038)', 'MCP servers'],
       ['REFUSE  the Kiro deny floor: MHW_NODE (/opt/paste/node) is not an executable file; nothing written', 'deny floor'],
       ['MISSING /h/.claude/skills/model-hook/SKILL.md', 'method'],
       ['STALE   /h/.claude/skills/old-one/SKILL.md: rendered by an earlier method; install removes it', 'method'],
@@ -955,7 +956,8 @@ describe('the drift category is what the line says it is, not the file several c
       ['DRIFT   /h/.local/share/personal-multi-harness-workstation-configuration/pattern-check/lib/clean.js (none)', 'hooks'],
       ['DRIFT   /h/.claude/CLAUDE.md (none)', 'brief'],
       ['DRIFT   /h/.kiro/settings/permissions.yaml (none)', 'deny floor'],
-      ['MISSING /h/.codex/rules/workstation-allow-list.rules', 'allow list, its denies or permission mode'],
+      ['MISSING /h/.local/share/personal-multi-harness-workstation-configuration/mcp-managed.json', 'MCP servers'],
+      ['MISSING /h/.codex/rules/workstation-allow-list.rules', 'allow list with its denies or permission mode'],
       ['MISSING /etc/personal-multi-harness-workstation-configuration/bin/hook/src/commands/hook-entry.js', 'hooks'],
       ['DRIFT   /h/.codex/rules/workstation-deny-floor.rules (none)', 'deny floor'],
       ['REFUSE  the deny floor /tmp/method/hooks/floor cannot be read; /h/.claude/settings.json left untouched', 'deny floor'],
@@ -963,7 +965,7 @@ describe('the drift category is what the line says it is, not the file several c
   });
   test('a missing gh api or credential-file deny is not called the allow list alone', () => {
     const line = 'DRIFT   ' + S + ' (allow list or permission mode differs from the narrow tier)';
-    assert.equal(st.driftText([line], [], 0, env), 'drift: 1 target(s) in allow list, its denies or permission mode — next: ' + W.cmd + ' install');
+    assert.equal(st.driftText([line], [], 0, env), 'drift: 1 target(s) in allow list with its denies or permission mode — next: ' + W.cmd + ' install');
   });
   test('an admin document that does not validate is the admin deny floor', () => {
     const words = 'REFUSE  the rendered admin document does not validate';
