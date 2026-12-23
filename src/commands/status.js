@@ -315,16 +315,16 @@ export function cannotOverride(f) {
 // The first match wins, in lower case: the words only one writer prints come before the file several of them share,
 // and the deny floor before any looser word, so its drift is never called something milder.
 const DRIFT_CATEGORIES = /** @type {Array<[string, string[]]>} */ ([
-  ['MCP', ['(mcp active set)', '(policy mcp servers', 'a policy server (', 'the mcp ', '/.claude.json', 'claude_desktop_config.json']],
+  ['MCP servers', ['(mcp active set)', '(policy mcp servers', 'a policy server (', 'the mcp ', '/.claude.json', 'claude_desktop_config.json']],
   ['models', ['model defaults', '/model-defaults.json']],
   ['hooks or a retired deny rule', ['(0 deny-floor rule(s) missing']],
-  ['allow list, its denies or permission mode', ['the allow list', '(allow list or ', 'permissions.allow ', 'allow-list step', 'allow list not merged', '-allow-list.rules']],
+  ['allow list with its denies or permission mode', ['the allow list', '(allow list or ', 'permissions.allow ', 'allow-list step', 'allow list not merged', '-allow-list.rules']],
   ['gh api rules', ['(moved into the baseline, adr-0048)']],
   ['deny floor or connector acts', ['managed-settings.d']], // the Claude Code drop-in carries both (ADR-0073)
   ['deny floor', ['deny-floor', 'deny floor', '/.claude/settings.json', 'permissions.yaml', 'managed-settings', 'admin document does not validate']],
   ['method', ['the working method', 'rendered by an earlier ', '/skills/', '/agents/', '/.claude/commands/', '/prompts/', '/method/']],
   ['hooks', ['paste filter: ', 'hook', 'clipboard', 'pattern-check']], // pattern-check: the fixed-pattern check's files (#588)
-  ['MCP', ['mcp']],
+  ['MCP servers', ['mcp']],
   ['paste wrapper', ['paste']],
 ]);
 const DRIFT_WORDS = ['DRIFT', 'MISSING', 'STALE', 'REFUSE', 'STAMP'];
