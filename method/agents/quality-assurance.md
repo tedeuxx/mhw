@@ -102,8 +102,7 @@ disappear: **taste still has no route to a blocker here.** Your ruler stays exte
 the leads agreed and the DoD — and a finding grounded only in the principles section rather than in a
 DoD criterion or a stated requirement is not a blocker, exactly as before.
 
-`Skill` is not grantable through `tools:` (#177) and `printenv CLAUDE_PLUGIN_ROOT` exits 1 in a subagent
-shell, so this list is the whole channel. One exclusion remains, and it is not about size:
+Load any other skill you need with the `Skill` tool. One exclusion is deliberate, and it is not about size:
 
 - **`quality-gate`** — ~~`(19,680 B)`~~, **dropped 2026-09-03 for the reason `agents/tech-lead.md`
   already gives about its own two figures**: true when published on 2026-08-10

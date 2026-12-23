@@ -138,8 +138,8 @@ preloads it.
 
 `new-issue` is still yours and deliberately **not** `tech-lead`'s: the Issue description is one artifact,
 you draft its shape, and the form of a well-posed Issue is what you and `tech-lead` are jointly judged on
-at intake. You reach its content by **reading it on demand** — `Read skills/new-issue/SKILL.md` — the same
-discipline as any other non-preloaded reference; do not assume its guidance is already in context.
+at intake. Load it, like any other skill you do not preload, with the `Skill` tool; do not assume its guidance is
+already in context.
 
 **Everything else in `skills/` is excluded, and that is a finding rather than a gap** —
 the ones you do not carry are the remaining implementation guides for an architecture you do not judge,

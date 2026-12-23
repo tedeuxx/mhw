@@ -46,9 +46,7 @@ principles, delivery versus hygiene). Where this brief used to name `dev-loop` a
 larger than the whole list, and inlined here anyway — both halves are now **loaded**, not withheld,
 and carried by every profile rather than reasoned about as a deprivation unique to you.
 
-**And there is no other channel.** `Skill` is not grantable through `tools:` (#177), and `printenv
-CLAUDE_PLUGIN_ROOT` exits 1 inside a subagent shell — nothing tells you where the library is. So what is
-not on that list you genuinely cannot reach.
+Load any other skill you need with the `Skill` tool.
 
 **`github`, `github-actions` and `terraform` close the former withheld-and-paid-for gap for your three globs.**
 They were one `devops` skill (#227) until #97 split it by capability, and you carry the three that match
