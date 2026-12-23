@@ -1309,8 +1309,9 @@ revision 6, decision 51). How its two readers share one skill is the agents' pro
   `quality-assurance`'s. What both need, the evidence rules and the production axes, is written once.
 - **`quality-assurance` now preloads it.** Its brief said why it did not; that reason ended when the review
   method left the brief for the skill.
-- **The criteria do not move there.** Decision 51 also names them, and they stay in `definition-of-done`: the
-  gate's own list is still in its brief, for a later slice.
+- **The criteria have not moved.** Decision 51 names them too, but `definition-of-done` already holds a list of
+  them, and the gate's own list is still in its brief. Which skill keeps them is the owner's to settle, in a
+  later slice.
 - **The skill is on the high-risk list of the release risk rule**, in the merge route class.
 - No verdict literal, header line, hold, executor or criterion changes.
 
