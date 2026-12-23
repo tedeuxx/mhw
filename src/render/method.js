@@ -750,37 +750,44 @@ function deadLinkOver(file) {
 const inLinkedDir = (file, platform) => basename(file, platform) === 'SKILL.md' && isLink(parentOf(file, platform));
 
 /**
- * The skills to render whose directory is a link into another skill's directory, each with that directory: one under
- * the same skills directory, or one another rendered or former skill is linked to as well. Writing there would replace
- * that other skill. A link that leads anywhere else is the user's own place for this skill, and is written through.
- * @param {Target[]} wanted @param {string[]} candidates @param {string} platform @returns {Map<string, string>}
+ * Where a skill's linked directory leads when it is not written through. another: it is another skill's directory, so
+ * writing there would replace that skill; otherwise it is only inside the skills directory.
+ * @typedef {{ to: string, another: boolean }} Shared
+ */
+
+/**
+ * The skills to render whose directory is a link to a directory under the same skills directory, or to one another
+ * rendered or former skill is linked to as well. A link that leads anywhere else is the user's own place for this
+ * skill, and is written through.
+ * @param {Target[]} wanted @param {string[]} candidates @param {string} platform @returns {Map<string, Shared>}
  */
 function linkedToAnother(wanted, candidates, platform) {
   const files = wanted.map(([f]) => f);
   const all = [...files, ...candidates.filter((f) => RENAMED_SKILLS.has(renderedName(f, platform)))];
-  /** @type {Map<string, string>} */
+  /** @type {Map<string, Shared>} */
   const out = new Map();
   for (const file of files) {
     if (!inLinkedDir(file, platform)) continue;
     const dir = parentOf(file, platform);
     const to = real(dir);
+    const skills = real(parentOf(dir, platform));
     const shared = all.some((f) => key(f, platform) !== key(file, platform) && real(parentOf(f, platform)) === to);
-    if (shared || within(real(parentOf(dir, platform)), to)) out.set(file, to);
+    if (shared || within(skills, to)) out.set(file, { to, another: shared || (path.dirname(to) === skills && fs.existsSync(path.join(to, 'SKILL.md'))) });
   }
   return out;
 }
 
 /**
- * What keeps a target from being written, or null: a link above it that leads nowhere, its directory being a link into
- * another skill's, or a file this step did not write (any link included).
- * @typedef {{ kind: 'dead', link: string } | { kind: 'shared', to: string } | { kind: 'other' }} Obstacle
- * @param {string} file @param {string | undefined} tag @param {Map<string, string>} shared @returns {Obstacle | null}
+ * What keeps a target from being written, or null: a link above it that leads nowhere, its directory being a link
+ * linkedToAnother names, or a file this step did not write (any link included).
+ * @typedef {{ kind: 'dead', link: string } | ({ kind: 'shared' } & Shared) | { kind: 'other' }} Obstacle
+ * @param {string} file @param {string | undefined} tag @param {Map<string, Shared>} shared @returns {Obstacle | null}
  */
 function obstacleTo(file, tag, shared) {
   const link = deadLinkOver(file);
   if (link !== null) return { kind: 'dead', link };
-  const to = shared.get(file);
-  if (to !== undefined) return { kind: 'shared', to };
+  const at = shared.get(file);
+  if (at !== undefined) return { kind: 'shared', ...at };
   return isLink(file) || (fs.existsSync(file) && !ours(file, tag)) ? { kind: 'other' } : null;
 }
 
@@ -793,12 +800,13 @@ function refusalOf(file, o, held, platform) {
   const dir = parentOf(file, platform);
   const say = {
     dead: () => ({ what: DEAD, act: 'remove or repair the link', blocker: 'that link', until: 'finds no skill' }),
-    shared: (/** @type {string} */ to) => ({ what: ' is a link to ' + to + ', which is another skill\'s directory, so writing there would replace that skill; ',
-      act: 'remove the link', blocker: 'that link', until: 'gets what the link leads to' }),
+    shared: (/** @type {Shared} */ { to, another }) => ({ what: ' is a link to ' + to + (another ? ', which is another skill\'s directory, so writing there would replace that skill; '
+      : ', which is inside the skills directory, so mhw does not write there; '),
+      act: another ? 'remove the link' : 'remove the link, or move what it leads to outside the skills directory and link there', blocker: 'that link', until: 'gets what the link leads to' }),
     other: () => ({ what: 'exists and is NOT managed by this project\'s method step; ', act: 'rename or move your directory',
       blocker: 'your own skill in ' + dir, until: 'gets your skill, not mhw\'s' }),
   };
-  const t = o.kind === 'shared' ? say.shared(o.to) : say[o.kind]();
+  const t = o.kind === 'shared' ? say.shared(o) : say[o.kind]();
   const what = (o.kind === 'other' ? '' : dir) + t.what;
   if (held === null) return what + (o.kind === 'other' ? 'move it aside or merge it by hand' : t.act + ', then run install again');
   return what + t.blocker + ' blocks the new name of mhw\'s skill ' + renderedName(held, platform) + ', so mhw\'s copy stays in ' + held
@@ -837,7 +845,7 @@ function writeTarget(file, text, restamp, platform) {
  * One run. shared: linkedToAnother's answer for the targets being written. dead: the links above whole directories
  * already refused, each said once and not once per file.
  * @typedef {{ mode: string, stamp: string, say: (s: string) => void, warn: (s: string) => void, platform: string,
- *   shared: Map<string, string>, dead: Set<string> }} Run
+ *   shared: Map<string, Shared>, dead: Set<string> }} Run
  */
 
 /** Say why a target is refused. @param {Run} r @param {string} file @param {Obstacle} o @param {string | null} held */
@@ -919,7 +927,7 @@ export const RENAMED_SKILLS = new Map([
 /**
  * The renamed skills whose new name the user's own file or link holds: the refused target, then mhw's former copy. That
  * copy stays, so a refusal leaves mhw's skill installed under its old name; a run after the name is free moves it.
- * @param {Target[]} wanted @param {string[]} candidates @param {Map<string, string>} shared @param {string} platform @returns {Map<string, string>}
+ * @param {Target[]} wanted @param {string[]} candidates @param {Map<string, Shared>} shared @param {string} platform @returns {Map<string, string>}
  */
 function blockedRenames(wanted, candidates, shared, platform) {
   /** @type {Map<string, string>} */
@@ -1137,9 +1145,12 @@ export function run(argv, opts = {}) {
   const heldNames = new Set(blocked.values());
   const keep = new Set(wanted.map((t) => key(t[0], platform)));
   // By real path too: a link can lead from a name mhw no longer carries to a file this run keeps.
-  const kept = new Set([...wanted.map((t) => t[0]), ...heldNames].map(real));
+  const found = candidateFiles(ctx);
+  const unplaced = found.filter((f) => ours(f) && !placed(f));
+  const kept = new Set([...wanted.map((t) => t[0]), ...heldNames, ...unplaced].map(real));
   const written = writtenDigests(ctx.env);
-  for (const file of withoutAliases(candidateFiles(ctx), platform)) {
+  // A held copy is named even when its own directory is the link.
+  for (const file of new Set([...withoutAliases(found, platform), ...unplaced])) {
     if (keep.has(key(file, platform)) || !ours(file) || linkedInto(file, retiredRoots(ctx), platform)) continue;
     if (holdRemovals && mode !== 'check' && mode !== 'dry-run') {
       say('HELD    ' + file + ': a project file was refused, so this user-level copy stays until the project copy is in place');

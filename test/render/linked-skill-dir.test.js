@@ -94,6 +94,44 @@ describe('linked skill directories', { skip: process.platform === 'win32' && 'PO
     assert.equal(install().code, 0);
   });
 
+  test('a skill that moved to project level stays held when a second name leads to its directory', () => {
+    const { home, link, install } = installed('alias-moved');
+    const copy = (/** @type {string} */ to) => fs.cpSync(home.p(DIR + 'shell'), home.p(to), { recursive: true });
+    const stays = (/** @type {string} */ store) => {
+      for (const mode of ['check', 'dry-run', 'install', 'install']) {
+        const r = home.run(['--mode=' + mode]);
+        assert.equal(r.code, 0, mode + r.out);
+        assert.equal(count(r.out, 'HELD    ' + home.p(at('published-voice'))), 1, mode + r.out);
+        assert.ok(fs.existsSync(home.p(store + '/SKILL.md')), mode + r.out);
+      }
+    };
+    copy(DIR + 'mine');
+    link(DIR + 'published-voice', 'mine');
+    stays(DIR + 'mine');
+    fs.unlinkSync(home.p(DIR + 'published-voice'));
+    assert.equal(install().code, 0);
+    assert.ok(!fs.existsSync(home.p(DIR + 'mine')), 'control: with nothing held there, the stale copy goes');
+    copy('outside');
+    link(DIR + 'published-voice', '../../outside');
+    link(DIR + 'foo', '../../outside');
+    stays('outside');
+  });
+
+  test('a skill linked to a store inside the skills directory is refused as that, and one outside is written through', () => {
+    const { home, install, link, move } = installed('store');
+    fs.mkdirSync(home.p(DIR + '.store'));
+    move(DIR + 'shell', DIR + '.store/shell');
+    link(DIR + 'shell', '.store/shell');
+    const r = install();
+    assert.equal(r.code, 3, r.out);
+    assert.match(r.out, /which is inside the skills directory, so mhw does not write there; remove the link, or move what it leads to outside the skills directory and link there, then run install again/);
+    assert.ok(!r.out.includes('another skill'), r.out);
+    move(DIR + '.store', 'store');
+    fs.unlinkSync(home.p(DIR + 'shell'));
+    link(DIR + 'shell', '../../store/shell');
+    assert.equal(install().code, 0, 'what the refusal says to do works');
+  });
+
   test('a user name linked to a held copy does not remove that copy', () => {
     const { home, install, link, move, has } = installed('alias-held');
     move(DIR + 'github', DIR + OLD);
