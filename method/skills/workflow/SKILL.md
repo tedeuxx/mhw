@@ -51,8 +51,8 @@ paragraph by paragraph:** *would this still be true in a project that does not r
 there and the enforcement here, once each.
 
 Four companion skills carry adjacent ground and are **not** folded in here: `/engineering-standards`
-(the judgment), `/definition-of-done` (what "done" means — the criteria, and which of them a gate
-proves), `/definition-of-done` (the CI/CD gates and their tables) and
+(the judgment), `/definition-of-done` (what "done" means — the criteria, the CI/CD gates and
+their tables), `/quality-gate` (what proves each criterion) and
 `/github`, `/github-actions` and `/terraform` (the former `/devops`, split by capability at #97: the branching
 topology, the permission zones and the deny floor that makes the irreversible boundary mechanical; the
 pipelines; the infrastructure state). The single-
@@ -447,7 +447,7 @@ flagged as unsupported.** Reinforcing it: nobody else in the roster orders a `co
 what it is worth to the reader.
 
 ~~**Its BLOCKING truth veto on published claims survives untouched** — it fires at the merge gate, relayed
-by `quality-assurance` under criterion 10, rather than inside a round. **Only the craft opinion left, and
+by `quality-assurance` under the published-content criterion, rather than inside a round. **Only the craft opinion left, and
 what that costs is WHEN those checks land, not WHETHER they run:** they arrive on a finished draft
 instead of inside a round where acting on them costs a paragraph.~~ **Struck 2026-09-03 (ADR-0002,
 thirty-second amendment).** The owner moved the copy lens off this persona for the `content` stream
@@ -2613,7 +2613,7 @@ Do not dispatch `quality-assurance` before it is.**
    completes nothing. Never post the gate's verdict yourself; re-dispatch it or report the failure.
 
 **What holds this, at its real level: an instruction.** No available layer can intercept an agent
-dispatch. The pull request comment makes compliance observable, and the gate's refusal of criterion 10
+dispatch. The pull request comment makes compliance observable, and the gate's refusal of the published-content criterion
 on a missing, stale, incomplete or unsafe artifact is the merge backstop. **The open scenario, stated
 rather than hidden:** a relay by the orchestrator has failed before. The gate's brief records it
 forgotten five times in one session, which is why the relay moved into the gate. This rule moves it
@@ -2778,8 +2778,7 @@ enumerate, which is most of them.
 
 See also: `/engineering-standards` (the judgment applied inside all of this — the two tiers, the
 twelve principles, delivery versus hygiene, the human residual), `/definition-of-done` (the Definition
-of Done — the criteria and the seam table), `/definition-of-done` (the CI/CD gate tables per loop model and
-the merge-class rules), `/github` (branching, the path to the trunk, the release flow, the
+of Done — the criteria, and the CI/CD gate tables per loop model), `/quality-gate` (what proves each criterion), `/github` (branching, the path to the trunk, the release flow, the
 permission zones), `/github-actions` (OIDC, the deploy and version workflows), `/terraform` (infrastructure state
 and the pipeline-only floor), `/definition-of-ready` (the
 SDLC-generic bar this loop's intake chain reaches), and `/documentation-standard` (the ADR practice

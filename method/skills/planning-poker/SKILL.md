@@ -92,8 +92,7 @@ divergence is actually likely to surface something.
 ## Failure modes — four, named together
 
 All four are real, all four happen in practice, and none of them is *the* one — naming them together
-rather than picking a winner is deliberate, the same posture `/definition-of-done`'s own failure-modes
-section takes for exactly the same reason: ranking them would imply a team that has fixed the top one is
+rather than picking a winner is deliberate: ranking them would imply a team that has fixed the top one is
 safe from the rest, and it is not.
 
 - **Anchoring.** A strong or senior voice states a number out loud before the round — or reveals early,
@@ -168,8 +167,7 @@ estimating — the direct connection to `/definition-of-ready`'s own flagship fa
 convergence (everyone plays close numbers to avoid friction, so the divergence that is the whole point of
 the technique never surfaces); and the empty ritual (the session happens, but the number it produces
 doesn't actually influence prioritization or planning afterward). All four are real, all four happen, and
-none of them is singled out as "the" one — the same reason `/definition-of-done`'s own failure-modes
-section states its four together.
+none of them is singled out as "the" one.
 
 **No war story here, deliberately.** Unlike the concrete failure pattern behind `/definition-of-ready`'s
 flagship section, he did not offer a specific incident for this skill, and asked directly, confirmed this

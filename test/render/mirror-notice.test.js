@@ -99,8 +99,9 @@ describe('the plugin mirror notice in the method files (#579)', () => {
     assert.deepEqual(missing, []);
     // Seven briefs carried the notice on 2026-11-23 (tech-lead never did), and thirteen skills and
     // commands; #577 moved two of each (content-writer, content-reviewer, content-publishing, funnel-review)
-    // to project level, so five and eleven. Fewer means one lost it.
+    // to project level, so five and eleven. #757: definition-of-done names no plugin hook any more, so ten.
+    // Fewer means one lost it.
     assert.ok(noticed.agents >= 5, String(noticed.agents));
-    assert.ok(noticed.others >= 11, String(noticed.others));
+    assert.ok(noticed.others >= 10, String(noticed.others));
   });
 });
