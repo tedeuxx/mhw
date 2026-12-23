@@ -41,7 +41,7 @@
 //   usage                  the worklog skill's events (<!-- worklog-event:v1 --> and a json fence) on the
 //                          Issues a PR references, from trusted authors, summed; coverage is complete, partial
 //                          or none, never a silent 0.
-// Which Issues a PR references: the quality-assurance brief's anchored selector (Refs, closes, fixes or
+// Which Issues a PR references: the github skill's anchored selector (Refs, closes, fixes or
 // resolves #N at a line start, leading backtick, * or _ allowed) united with the forge's closing set, kept
 // only where the forge names this repository.
 //

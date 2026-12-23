@@ -30,7 +30,8 @@ Hand the wheel to the loop, or take it back, or read where the sprint stands.
 command used to restate: the state machine and the intake chain, the loop-mode contract, the review
 route by type, how to ask the owner (every owner act with its full URL, never a bare `#N`), the rework
 loop (a criterion not met goes back to `developer` on the same Issue and the same pull request) and the
-basis the gate merges on. Who merges and the release candidate's risk rule are in `github`; the criteria
+basis the gate merges on. **Load `github` too before anything about a merge**: who merges, the holds, the
+verdicts and the release candidate's risk rule are there and nowhere else; the criteria
 and the CI gates are in `definition-of-done`. **Where this command and those skills ever differ, the
 skills win.** This command carries only what each mode does, and the commands its blocks run.
 
@@ -416,7 +417,7 @@ Follow `/workflow`. Nothing here relaxes it:
 - Every gate green with real evidence (a skipped job counts only when the repository's aggregate check
   accepts that skip for the pull request's base branch), and the `quality-assurance` on every PR. It merges the safe
   class ~~and escalates the boundary class~~ **and the boundary class, escalating only the four holds
-  named in `agents/quality-assurance.md` (ADR-0002 amendment #16)**; a green CI is not a substitute
+  named in `github`, *Merge authority***; a green CI is not a substitute
   for it. **What that changes for an autonomous run:** a content or loop slice no longer parks waiting
   for the owner — it ships, and the owner reviews it live. So the thing to surface at the next natural
   break is *what went live*, not *what is waiting*.
@@ -509,27 +510,12 @@ request's base branch; any other skipped job is a gate that did not pass. A PR
 whose pipeline is still running does not qualify however green it looks so far; a red pipeline is the
 loop's to fix without involving him.
 
-**Mechanically, "ready for him" is a verdict literal, not a hold count.** `agents/quality-assurance.md`'s
-*"Your verdict — exactly one of"* enumerates **five** since #374, and **two** of them mean the remaining
-~~act~~ step is the owner's: **`APPROVE-PENDING-HUMAN`**, posted when one of the four surviving holds fired or a
-criterion resting on his authorization has no cited comment URL (the contract's evidence rule, #133;
-not a hold) — what it waits for is his own comment authorizing the merge, after which the gate
-re-verdicts citing that comment's URL and executes the merge itself (#133, owner decision 2026-11-01),
-or his own merge while that verdict is the newest at the head, which is his go with no comment and no
-re-verdict (#737, owner decision 2026-12-20; a merge with no such verdict gets a post-merge `quality-assurance`
-record, and whoever merged, `delivery-ci` must succeed on the merged head) —
-and
-**`APPROVE-EXECUTOR-BLOCKED`**, posted when the gate cleared the diff and could not execute the merge —
-the decision made, only the act outstanding.
-`REQUEST-CHANGES` is also non-merging and is emphatically *not* an owner summons — it routes to the
-builder. `APPROVE-AND-MERGE` is the clearance the gate acts on itself, for the safe and the boundary
-class alike since #134 (ADR-0002 amendment #16), which is why almost every open PR is one he has nothing
-to do with. Its `owner-check:` line names the one live act he should do after the merge, or `none`; a
-value other than `none` reaches him on the referenced Issue, not as a merge summons.
-
-**The executor, the verdicts and the holds are the `merge-authority` contract in `github`** (#195; the
-`merge-authority` skill until #698). This command does not restate them: since #698 it loads `workflow`
-and `github` instead of carrying a copy of the contract.
+**Mechanically, "ready for him" is a verdict literal, not a hold count.** Two of the literals in `github`,
+*The four verdicts*, mean that the remaining step is the owner's: **`APPROVE-PENDING-HUMAN`**, where the
+decision is his, and **`APPROVE-EXECUTOR-BLOCKED`**, where only the act is. `REQUEST-CHANGES` is
+emphatically *not* an owner summons: it routes to the builder. `APPROVE-AND-MERGE` is the clearance the gate acts
+on itself. What discharges a hold, what evidence of his decision counts, and what an `owner-check:` line asks of
+him are in `github`, *Merge authority*, and no copy is here.
 
 **And the rule has an inverse (#374).** A turn that ends while one of those two
 literals sits at an open, green PR's head, and surfaces no link, is a turn that ended owing him one —

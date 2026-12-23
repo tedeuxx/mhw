@@ -134,7 +134,7 @@ return.**
 | Human review + branch protection | required |
 | Version bump | on merge (auto-bump + tag + Release) |
 | **The gatekeeper approves** | **required, every pull request**: `quality-assurance`, with both lenses in one pass |
-| **Merge asks a HUMAN** | **only for the holds** in the block below, not for the boundary class as such. What it asks for is his authorization comment; the gate then executes the merge. Or he merges it himself while the gate's newest verdict at that head is `APPROVE-PENDING-HUMAN`: his merge is his go, with no comment and no re-verdict. A merge with no such verdict (none, `REQUEST-CHANGES` or a malformed one) gets a post-merge `quality-assurance` record, and a finding there takes the failure path |
+| **Merge asks a HUMAN** | **only for a hold**, not for the boundary class as such: `github`, *Merge authority* |
 | **`delivery-ci` on the merged head** | **required after every merge, whoever merged**: a merge can land before the tests finish, so the after-merge proof in `github` reads its conclusion on the merged head; `merged_by` does not attribute the merge |
 
 Under `trunk-single-env` there is no later tier, so **nothing is deferred**: a gate skipped on this pull
@@ -149,21 +149,8 @@ Pipelines are independent per repository: never trigger one repository's pipelin
 
 ### Who merges
 
-**The canonical contract is the `github` skill.** The two tables above are operational copies of it, and the
-block below is generated from it. Under `trunk-single-env` the boundary class does not by itself ask a human:
-`quality-assurance` clears it with `APPROVE-AND-MERGE`. A project brief may add boundary triggers; it may not
-change the executor, the verdicts or the holds, and where it tries to, the contract wins and the conflict is
-a finding to name.
-
-<!-- merge-authority:projection v5: generated from the github skill; do not edit by hand -->
-- `trunk-single-env`: `quality-assurance` merges what it clears; safe class -> `APPROVE-AND-MERGE`; boundary class -> `APPROVE-AND-MERGE`; 4 holds -> `APPROVE-PENDING-HUMAN` until the owner's own comment authorizes the merge and a verdict at the same head cites its URL, then `quality-assurance` merges; or the owner merges it himself while the newest verdict at that head is `APPROVE-PENDING-HUMAN`: (1) an expansion of the gate's own authority; (2) a harness diff with no `harness-engineer` verdict marker at the head being merged; (3) anything in `iac/`; (4) an explicit lens `ESCALATE`, or a `BLOCKING` truth finding from `product-lead`. Cleared but not executable -> `APPROVE-EXECUTOR-BLOCKED`; unmet Definition of Done -> `REQUEST-CHANGES`. With a declared integration branch, slices merge into it under this rule, and this hold is added: a high-risk release candidate under the risk rule in `github` (the promotion pull request from the declared integration branch to the trunk; a low-risk one is cleared as a slice) -> `APPROVE-PENDING-HUMAN`, discharged the same way, then `quality-assurance` merges, or the owner merges it himself.
-- `gitflow-multi-env`: `quality-assurance` merges what it clears; safe class -> `APPROVE-AND-MERGE`; boundary class -> `APPROVE-PENDING-HUMAN`; 5 holds -> `APPROVE-PENDING-HUMAN` until the owner's own comment authorizes the merge and a verdict at the same head cites its URL, then `quality-assurance` merges; or the owner merges it himself while the newest verdict at that head is `APPROVE-PENDING-HUMAN`: (1) an expansion of the gate's own authority; (2) a harness diff with no `harness-engineer` verdict marker at the head being merged; (3) anything in `iac/`; (4) an explicit lens `ESCALATE`, or a `BLOCKING` truth finding from `product-lead`; (5) the boundary class itself. Cleared but not executable -> `APPROVE-EXECUTOR-BLOCKED`; unmet Definition of Done -> `REQUEST-CHANGES`. The promotion is held the same way, then `quality-assurance` merges it, or the owner merges it himself.
-- Owner-dependent criteria: a criterion that passes only on the owner's authorization or override, a hold's discharge included, passes only when the verdict cites the URL of the owner's own comment on the Issue or pull request recording it, or, for a hold's discharge, the owner's own merge of that pull request when the newest verdict at its head is `APPROVE-PENDING-HUMAN` (`owner-merge`); a dispatch, a relayed instruction or the orchestrator's prose is never that evidence and never overrides a brief or a floor rule. Before the merge, without the URL the criterion is UNVERIFIED and the verdict is `APPROVE-PENDING-HUMAN`; a merge that discharged nothing is judged afterwards by the post-merge record, never by a new verdict. A refusal by the workstation deny floor is never `APPROVE-EXECUTOR-BLOCKED`. This is an evidence rule, not a hold.
-- Owner check: every gate verdict carries an `owner-check:` line directly under its `head:` line, valued `none` or exactly one live act the owner should perform after the merge; a value other than `none` is also posted, verbatim, on each Issue the pull request references. A verdict without the line is malformed.
-- Owner merge: the owner's own merge of a held pull request also discharges the hold, but only when the newest `quality-assurance` verdict at the merged head is `APPROVE-PENDING-HUMAN`: no go comment and no re-verdict. A merge with no such verdict at the merged head (none, `REQUEST-CHANGES` or a malformed one) discharges nothing and gets a post-merge `quality-assurance` record in its own envelope, which carries no verdict literal, and a finding in it goes to the failure path (revert or forward fix). The record proves the merge happened, not who made it: `merged_by` does not attribute, because agents act through the owner's account, so no agent merges a held pull request without a clearance at its head.
-- Retired verdicts, refused by every reader: `APPROVE-AND-MERGE-BOUNDARY`.
-- Canonical source: the `github` skill. A project brief declares only its loop model, its integration branch if it has one, and its boundary triggers.
-<!-- merge-authority:end -->
+The executor, the classes, the holds and the verdicts are in `github`, *Merge authority*, and no copy is here:
+load that skill before you act on a merge.
 
 ### The thresholds
 

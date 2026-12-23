@@ -406,7 +406,7 @@ describe('method scripts', () => {
       }
     }
     assert.deepEqual(missing, []);
-    // Calibration: the one reference is quality-assurance's command. The document half is exercised on a source
+    // Calibration: the one reference is the github skill's hold 2 command. The document half is exercised on a source
     // copy below (uninstall) and in test/render/method.test.js and the S18 goldens.
     assert.equal(refs, 1);
     const planning = read(r.home.p('.claude/skills/sprint-planning/SKILL.md'));
@@ -492,7 +492,7 @@ describe('method scripts', () => {
 
 // B2 on #170: every `CLAUDE.md` left in method/ is on this list, keyed by file and by a phrase of the line.
 const CLAUDE_MD_ALLOWED = [
-  ['agents/quality-assurance.md', '`.claude/`, `.codex/`, `.github/`, `AGENTS.md` and `CLAUDE.md`,'],
+  ['skills/github/SKILL.md', '`.claude/`, `.codex/`, `.github/`, `AGENTS.md` and `CLAUDE.md`,'],
   ['agents/product-lead.md', '# 5 issues -> README.md · CLAUDE.md'],
   ['skills/new-issue/SKILL.md', '`apps/*/AGENTS.md` or `apps/*/CLAUDE.md`'],
 ];

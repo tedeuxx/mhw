@@ -1,6 +1,6 @@
 // The merge-authority contract (#195), moved from global/merge_authority_test.py with the check (#494, S23
-// of #470): the method's operational copies against the canonical contract, and `mhw check --project=DIR`
-// against a project brief. Throwaway HOMEs and project directories only; nothing outside TMPDIR is written.
+// of #470): the contract has one home, the github skill, and no other method file restates it (#757); and
+// `mhw check --project=DIR` against a project brief. Throwaway HOMEs and project directories only; nothing outside TMPDIR is written.
 //
 // Every negative case mutates the SUBJECT (a method file's text, a project brief, an installed copy),
 // asserts red, restores it and asserts green. These are checks over strings and one bounded block: they
@@ -25,14 +25,6 @@ const readText = (p) => fs.readFileSync(p, 'utf8').replaceAll('\r\n', '\n');
 const read = (rel) => readText(path.join(REPO, rel));
 const CONTRACT = ma.parseContract(readText(SKILL), 'source');
 const TRUNK = CONTRACT.models['trunk-single-env'];
-// Each operational copy, and the verdicts it must still name outside its projection block. definition-of-done
-// names only the clearance literal in its prose; the projection block carries the rest.
-/** @type {Record<string, string[]>} */
-const CONSUMERS = {
-  'method/agents/quality-assurance.md': CONTRACT.verdicts,
-  'method/skills/workflow/SKILL.md': CONTRACT.verdicts,
-  'method/skills/definition-of-done/SKILL.md': [TRUNK.boundary],
-};
 /** Every .md under a directory, recursively. @param {string} dir @returns {string[]} */
 function markdown(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -52,7 +44,164 @@ const SOURCES = [...markdown(path.join(REPO, 'method')), path.join(REPO, 'worksp
  */
 const frontMatter = (text) => Object.fromEntries(splitFrontMatter(text, 'qa').fields);
 
-describe('the method copies match the contract', () => {
+const HOME = 'method/skills/' + ma.SKILL + '/SKILL.md';
+/** Every method source but the contract's home, and the workspace route, by path. */
+const OTHERS = SOURCES.map((p) => path.relative(REPO, p).split(path.sep).join('/')).filter((rel) => rel !== HOME);
+
+/** What names one hold, for a paragraph that lists them. */
+const HOLD_WORDS = [/expan(?:sion|ds?) of (?:the gate's|your|its) own authority/i, /\bharness diff\b[^.]*\bmarker\b/i,
+  /\b(?:anything|any change|a diff) in iac\//i, /\blens ESCALATE\b|\bESCALATE from a lens\b|\bBLOCKING truth finding\b/];
+/** Another actor than the gate executing a merge. "the owner merges it himself" is the contract's own wording. */
+const OTHER_EXECUTOR = /\bthe owner merges\b(?! it himself)|the owner only on the four surviving holds|gate still never merges them|promotion is the owner's|only the owner merges it|\b(?:the main session|the orchestrator|developer|tech-lead|product-lead|scrum-master|harness-engineer) (?:merges|executes the merge)\b/gi;
+
+/**
+ * How a file restates the contract, in its live prose: a contract block, a generated copy, a list of the
+ * holds, another count of them, another executor, a class mapped to a verdict, a verdict the contract does
+ * not have, or a known legacy phrase. A check over strings: a paraphrase in other words is not caught.
+ * @param {string} text @returns {string[]}
+ */
+function restatements(text) {
+  /** @type {string[]} */
+  const found = [];
+  if (/^\s*(?:`{3,}|~{3,})merge-authority-contract/m.test(text)) found.push('a contract block');
+  if (text.includes(ma.PROJECTION_BEGIN)) found.push('a generated copy');
+  const live = ma.liveProse(text);
+  for (const block of live.split(/\n\s*\n/)) {
+    const flat = ma.flatten(block);
+    if (HOLD_WORDS.filter((w) => w.test(flat)).length > 1) found.push('a list of the holds: ' + flat.slice(0, 60));
+  }
+  const flat = ma.flatten(live);
+  for (const m of flat.matchAll(/\b(two|three|five|six|seven) (?:surviving )?holds\b|\b(?:a|the) (?:fifth|sixth) hold\b/gi)) found.push('another count of the holds: ' + m[0]);
+  for (const m of flat.matchAll(OTHER_EXECUTOR)) found.push('another executor: ' + m[0]);
+  for (const m of flat.matchAll(/\b(?:safe|boundary)(?: class)? ?(?:->|→|merges under|returns|is) ?(APPROVE-[A-Z-]+|REQUEST-CHANGES)/gi)) found.push('a class mapped to a verdict: ' + m[0]);
+  for (const m of flat.matchAll(/\bAPPROVE-[A-Z]+(?:-[A-Z]+)*/g)) {
+    if (!CONTRACT.verdicts.includes(m[0])) found.push('a verdict the contract does not have: ' + m[0]);
+  }
+  found.push(...ma.legacyFindings(text));
+  return found;
+}
+
+/** Rules that moved to the contract's home, each by words that carry it. */
+const MOVED = [
+  'the in-pattern implementation of an already-approved spec or ADR',
+  "a pull request that creates or changes an ADR's decision",
+  'Significance beats in-pattern: a change that crosses a significance boundary is boundary class even when it looks routine.',
+  'When it is unclear whether a hold applies, it applies.',
+  'merging it would mean the gate ratified its own mandate',
+  'Detect it with the script, never by eye.',
+  'Only the newest lens marker counts.',
+  'holding the merge is what lets a human read it',
+  'An ESCALATE holds the merge whatever its findings are marked',
+  'The gate merges only on a verdict it posted at the current head.',
+  'Attempt the authorised merge once per head',
+  'Once per head, never in a retry loop.',
+  'Do not route around the refusal',
+  'Never for a refusal by the workstation deny floor.',
+  'One act, not a list.',
+  'Post it before the merge',
+  'The order is verdict, then Issue comment, then merge.',
+  'A reference in the middle of a line is missed.',
+  'write the line although the forge closes nothing',
+  'A negated keyword still links.',
+  'A finding is not a re-verdict',
+  'The post-merge record.',
+];
+
+describe('the contract has one home (#757)', () => {
+  test('one contract block, in the github skill, and no other file restates it', () => {
+    assert.equal(read(HOME).split('```merge-authority-contract\n').length, 2);
+    assert.ok(!read(HOME).includes(ma.PROJECTION_BEGIN));
+    assert.ok(OTHERS.length > 25);
+    for (const rel of OTHERS) assert.deepEqual(restatements(read(rel)), [], rel);
+  });
+
+  test('each way of restating it is found, in every file, and history is not', () => {
+    const plants = [
+      ['```merge-authority-contract\n{}\n```', 'a contract block'],
+      [ma.projection(CONTRACT), 'a generated copy'],
+      ["1. **An expansion of the gate's own authority.**\n2. **A harness diff with no `harness-engineer` marker.**", 'a list of the holds'],
+      ['The gate stops on anything in `iac/` and on an explicit lens `ESCALATE`.', 'a list of the holds'],
+      ['It merges unless one of the three holds applies.', 'another count of the holds'],
+      ['The release candidate is the fifth hold.', 'another count of the holds'],
+      ['On a hold the owner merges.', 'another executor'],
+      ['When the checks are green, the orchestrator merges.', 'another executor'],
+      ['A boundary class -> `APPROVE-PENDING-HUMAN`.', 'a class mapped to a verdict'],
+      ['Boundary class merges under `APPROVE-AND-MERGE-BOUNDARY`.', 'a verdict the contract does not have'],
+      ['Post `APPROVE-WITH-NOTES`.', 'a verdict the contract does not have'],
+      ['The gate escalates the boundary class to the owner.', 'boundary class'],
+    ];
+    for (const rel of OTHERS) {
+      const original = read(rel);
+      // Above its first section and at its end: a fence or a strike in between must not hide a plant.
+      const at = original.search(/^## /m);
+      for (const [plant, what] of plants) {
+        for (const planted of [original + '\n\n' + plant + '\n', ...(at < 0 ? [] : [original.slice(0, at) + plant + '\n\n' + original.slice(at)])]) {
+          assert.ok(restatements(planted).some((f) => f.includes(what)), rel + ': ' + plant.slice(0, 50));
+        }
+      }
+    }
+    assert.deepEqual(restatements('~~On a hold the owner merges.~~\n\n> On a hold the owner merges.\n'), []);
+  });
+
+  test('each moved rule is in the home, once, and in no other file', () => {
+    const home = ma.flatten(ma.liveProse(read(HOME)));
+    const rest = OTHERS.map((rel) => /** @type {const} */ ([rel, ma.flatten(read(rel))]));
+    for (const rule of MOVED) {
+      const words = ma.flatten(rule);
+      assert.equal(home.split(words).length - 1, 1, rule);
+      for (const [rel, text] of rest) assert.ok(!text.includes(words), rel + ': ' + rule);
+    }
+  });
+
+  test('every file that needs the rules names the skill and a section it has', () => {
+    const headings = new Set([...read(HOME).matchAll(/^#{2,6} (.+)$/gm)].map((m) => ma.flatten(m[1])));
+    // *Merge authority* is the short name of its section, used by every pointer.
+    assert.ok([...headings].some((h) => h.startsWith('Merge authority')));
+    const pointers = { 'method/agents/quality-assurance.md': 'Merge authority', 'method/skills/workflow/SKILL.md': 'Merge authority',
+      'method/skills/definition-of-done/SKILL.md': 'Merge authority', 'method/skills/autonomy/SKILL.md': 'Merge authority',
+      'method/skills/quality-gate/SKILL.md': 'Merge authority', 'method/skills/terraform/SKILL.md': 'Merge authority',
+      'method/skills/new-issue/SKILL.md': 'The two classes', 'method/agents/harness-engineer.md': 'What each hold covers' };
+    for (const [rel, title] of Object.entries(pointers)) {
+      const flat = read(rel).split(/\s+/).join(' ');
+      assert.ok(new RegExp('`/?github`, \\*' + title + '\\*').test(flat), rel + ': ' + title);
+      assert.ok([...headings].some((h) => h === title || h.startsWith(title + ' ')), title);
+    }
+  });
+
+  test('whoever reads a pointer has the skill, or is told to load it and can', () => {
+    const load = { 'method/skills/workflow/SKILL.md': 'load that skill before you merge, classify a change, read a gate verdict, or tell the owner that a merge waits for him.',
+      'method/skills/definition-of-done/SKILL.md': 'load that skill before you act on a merge.',
+      'method/skills/autonomy/SKILL.md': 'Load `github` too before anything about a merge',
+      'method/skills/new-issue/SKILL.md': 'load that skill to classify',
+      'method/agents/quality-assurance.md': 'If you cannot see its *Merge authority* section, load it before you review' };
+    for (const [rel, words] of Object.entries(load)) assert.ok(read(rel).split(/\s+/).join(' ').includes(words), rel);
+    const agents = OTHERS.filter((rel) => rel.startsWith('method/agents/'));
+    assert.ok(agents.length > 5);
+    for (const rel of agents) {
+      const fields = frontMatter(read(rel));
+      assert.ok(fields.skills.includes(ma.SKILL) || String(fields.tools).split(', ').includes('Skill'), rel);
+    }
+  });
+
+  test('a refusal by the forge is never an executor-blocked merge', () => {
+    const flat = read('method/skills/github/SKILL.md').split(/\s+/).join(' ');
+    assert.ok(flat.includes('**A merge that the harness refuses to dispatch**, before it reaches the forge:'));
+    assert.ok(flat.includes('**A refusal by the forge is another case, and never `APPROVE-EXECUTOR-BLOCKED`**'));
+  });
+
+  test("the gate's brief keeps the limit of its mandate, and no more", () => {
+    const text = read('method/agents/quality-assurance.md');
+    const start = text.indexOf('## Classify — who may merge\n');
+    const part = text.slice(start, text.indexOf('\n## ', start + 5));
+    const flat = part.split(/\s+/).join(' ');
+    for (const words of ['**You merge what you clear**, the safe and the boundary class alike where the contract clears both, and only on a verdict you posted at the current head.',
+      '**The four holds stop you**, and so does a high-risk release candidate: you do not merge, and you hand the decision to the owner.',
+      "**Only the owner's own act discharges a hold**"]) assert.ok(flat.includes(words), words);
+    assert.ok(flat.length < 1300, String(flat.length));
+  });
+});
+
+describe('the contract', () => {
   test('the contract maps both models', () => {
     assert.deepEqual(Object.keys(CONTRACT.models).sort(), ['gitflow-multi-env', 'trunk-single-env']);
     assert.equal(TRUNK.executor, 'quality-assurance');
@@ -73,38 +222,6 @@ describe('the method copies match the contract', () => {
     // The rc/next variant (github): a declared integration branch adds the release-candidate hold.
     assert.deepEqual(TRUNK['with-integration-branch'], { holds: ['release-candidate'], 'promotion-executor': 'quality-assurance' });
     assert.ok(ma.projection(CONTRACT).includes('release candidate'));
-  });
-
-  test('every operational copy is green: its projection block is the one Node generates from the contract', () => {
-    for (const [rel, verdicts] of Object.entries(CONSUMERS)) {
-      const text = read(rel);
-      assert.deepEqual(ma.methodCopyFindings(text, CONTRACT, verdicts), [], rel);
-      assert.equal(ma.projectionBlock(text), ma.projection(CONTRACT), rel);
-    }
-  });
-
-  test('every copy goes red on each mutation and green on restore', () => {
-    // Scenario 6: an executor, a verdict literal and a hold, mutated in each copy independently.
-    const mutations = [
-      ['`quality-assurance` merges what it clears', '`owner` merges what it clears', 'executor'],
-      ['boundary class -> `APPROVE-AND-MERGE`', 'boundary class -> `APPROVE-PENDING-HUMAN`', 'verdict'],
-      ['(3) anything in `iac/`; ', '', 'hold removed'],
-      ['4 holds -> ', '5 holds -> ', 'hold count'],
-    ];
-    for (const [rel, verdicts] of Object.entries(CONSUMERS)) {
-      const original = read(rel);
-      for (const [old, now, what] of mutations) {
-        assert.ok(original.includes(old), rel + ' ' + what);
-        assert.ok(ma.methodCopyFindings(original.replace(old, now), CONTRACT, verdicts).length, rel + ' ' + what + ' stayed green');
-        assert.deepEqual(ma.methodCopyFindings(original, CONTRACT, verdicts), []);
-      }
-      const v = verdicts[verdicts.length - 1];
-      const block = /** @type {string} */ (ma.projectionBlock(original));
-      const prose = original.replace(block, '@@BLOCK@@');
-      const mutated = prose.replaceAll(v, 'DELETED').replace('@@BLOCK@@', block);
-      assert.ok(ma.methodCopyFindings(mutated, CONTRACT, verdicts).includes('no longer names ' + v), rel);
-      assert.ok(ma.methodCopyFindings(original + '\n\nThe gate escalates the boundary class to the owner.\n', CONTRACT, verdicts).length, rel);
-    }
   });
 
   test('the gate preloads the contract and its description carries the mapping', () => {
@@ -132,46 +249,6 @@ describe('one clearance literal (#134)', () => {
     assert.ok(text.includes('- Retired verdicts, refused by every reader: `APPROVE-AND-MERGE-BOUNDARY`.'));
   });
 
-  test('each copy goes red when the retired literal returns to its live prose, and history stays green', () => {
-    for (const [rel, verdicts] of Object.entries(CONSUMERS)) {
-      const original = read(rel);
-      const live = original + '\n\nBoundary class merges under `APPROVE-AND-MERGE-BOUNDARY`.\n';
-      const fenced = original + '\n\n```\nBoundary class merged under `APPROVE-AND-MERGE-BOUNDARY`.\n```\n';
-      const quoted = original + '\n\n> Boundary class merged under `APPROVE-AND-MERGE-BOUNDARY`.\n';
-      assert.ok(ma.methodCopyFindings(live, CONTRACT, verdicts).includes('its live prose names the retired verdict APPROVE-AND-MERGE-BOUNDARY'), rel);
-      assert.deepEqual(ma.methodCopyFindings(fenced, CONTRACT, verdicts), [], rel);
-      assert.deepEqual(ma.methodCopyFindings(quoted, CONTRACT, verdicts), [], rel);
-      assert.deepEqual(ma.methodCopyFindings(original, CONTRACT, verdicts), [], rel);
-    }
-  });
-
-  test('a retired literal planted above any heading of any copy goes red', () => {
-    // Gate round 2 on PR #423 (B2): a list-indented fence once inverted every strike pairing after it.
-    const plant = 'Boundary class merges under `APPROVE-AND-MERGE-BOUNDARY` again.\n\n';
-    for (const [rel, verdicts] of Object.entries(CONSUMERS)) {
-      const original = read(rel);
-      const positions = [...original.matchAll(/^## /gm)].map((m) => /** @type {number} */ (m.index));
-      assert.ok(positions.length, rel);
-      for (const pos of positions) {
-        const mutated = original.slice(0, pos) + plant + original.slice(pos);
-        assert.ok(ma.methodCopyFindings(mutated, CONTRACT, verdicts).includes('its live prose names the retired verdict APPROVE-AND-MERGE-BOUNDARY'),
-          rel + ' ' + original.slice(pos, original.indexOf('\n', pos)).slice(0, 50));
-      }
-    }
-  });
-
-  test('each copy goes red when the owner-check rule is dropped or weakened in its block', () => {
-    const line = '- Owner check: ' + CONTRACT['owner-check'] + '.\n';
-    for (const [rel, verdicts] of Object.entries(CONSUMERS)) {
-      const original = read(rel);
-      assert.ok(original.includes(line), rel);
-      const weakened = line.replace('A verdict without the line is malformed', 'A verdict without the line is fine');
-      for (const mutated of [original.replace(line, ''), original.replace(line, weakened)]) {
-        assert.ok(ma.methodCopyFindings(mutated, CONTRACT, verdicts).includes('the projection block differs from the contract'), rel);
-      }
-    }
-  });
-
   test('no method or workspace file names the retired literal in live prose', () => {
     for (const p of SOURCES) {
       const text = readText(p);
@@ -183,7 +260,7 @@ describe('one clearance literal (#134)', () => {
   });
 
   test('the gate template and rules carry the owner-check line', () => {
-    const text = read('method/agents/quality-assurance.md');
+    const text = read(HOME);
     const skill = read('method/skills/quality-gate/SKILL.md');
     let template = skill.slice(skill.indexOf('<!-- gatekeeper-verdict: quality-assurance -->'));
     template = template.slice(0, template.indexOf('```'));
@@ -191,9 +268,9 @@ describe('one clearance literal (#134)', () => {
     assert.ok(lines[2].startsWith('head: '), lines[2]);
     assert.ok(lines[3].startsWith('owner-check: none'), lines[3]);
     const flat = ma.flatten(text);
-    for (const needle of ['The owner-check: line is mandatory, on line 4, in every verdict whatever its literal (#134).',
-      'When the value is not none, post it verbatim on each Issue the PR references, before you merge',
-      'A verdict without the line is malformed, and the review/quality-assurance status refuses it']) assert.ok(flat.includes(needle), needle.slice(0, 40));
+    for (const needle of ['Every gate verdict carries it, on the line directly under head:, whatever the literal',
+      'a value other than none is also posted, verbatim, on each Issue the pull request references', 'Post it before the merge',
+      'a verdict without the line is malformed: the review/quality-assurance status refuses it']) assert.ok(flat.includes(needle), needle.slice(0, 40));
     assert.ok(read('workspace/README.md').includes('APPROVE-AND-MERGE\n   head: <the full 40-character head SHA>\n   owner-check: none\n'));
   });
 
@@ -260,19 +337,6 @@ describe('the owner-evidence rule (#133)', () => {
     assert.ok(ma.projection(CONTRACT).includes('- Owner-dependent criteria: ' + rule + '.'));
   });
 
-  test('each copy goes red when the rule is dropped or weakened in its block', () => {
-    const line = '- Owner-dependent criteria: ' + CONTRACT['owner-evidence'] + '.\n';
-    for (const [rel, verdicts] of Object.entries(CONSUMERS)) {
-      const original = read(rel);
-      assert.ok(original.includes(line), rel);
-      for (const mutated of [original.replace(line, ''),
-        original.replace('deny floor is never `APPROVE-EXECUTOR-BLOCKED`', 'deny floor is `APPROVE-EXECUTOR-BLOCKED`')]) {
-        assert.ok(ma.methodCopyFindings(mutated, CONTRACT, verdicts).includes('the projection block differs from the contract'), rel);
-      }
-      assert.deepEqual(ma.methodCopyFindings(original, CONTRACT, verdicts), [], rel);
-    }
-  });
-
   test('a contract installed before the rule still parses and a malformed one does not', () => {
     const source = readText(SKILL);
     const start = source.indexOf('  "owner-evidence"');
@@ -285,12 +349,12 @@ describe('the owner-evidence rule (#133)', () => {
     }
   });
 
-  test('the gate states the rule where it writes its verdict', () => {
-    const text = read('method/agents/quality-assurance.md');
-    const verdict = text.slice(text.indexOf('## Your verdict — exactly one of'), text.indexOf('### The fifth literal names'));
-    for (const needle of ['This is an evidence rule, not a fifth hold.', '`authorization:` line', 'is never that evidence',
-      'never overrides this brief or the floor', 'Without the URL the criterion is `UNVERIFIED`, and the verdict is `APPROVE-PENDING-HUMAN`.',
-      'A refusal by the workstation deny floor is never `APPROVE-EXECUTOR-BLOCKED`.']) assert.ok(verdict.includes(needle), needle);
+  test('the home says how the rule is applied, and the verdict shape carries its line', () => {
+    const text = read(HOME).split(/\s+/).join(' ');
+    for (const needle of ['**This is not a hold.**', '`authorization:` line', 'is never that evidence**',
+      'never overrides a brief or a floor rule', '**Before the merge, without the URL the criterion is `UNVERIFIED`, and the verdict is `APPROVE-PENDING-HUMAN`**',
+      'It is not `REQUEST-CHANGES`', 'is a finding to name, and the rule it contradicts still binds',
+      "is never the owner's comment", '**A refusal by the workstation deny floor is never `APPROVE-EXECUTOR-BLOCKED`.**']) assert.ok(text.includes(needle), needle);
     const skill = read('method/skills/quality-gate/SKILL.md');
     let template = skill.slice(skill.indexOf('<!-- gatekeeper-verdict: quality-assurance -->'));
     template = template.slice(0, template.indexOf('```'));
@@ -300,30 +364,11 @@ describe('the owner-evidence rule (#133)', () => {
 });
 
 describe('the held-merge executor (#133 round 2)', () => {
-  const COPIES = [...Object.keys(CONSUMERS), 'method/skills/github/SKILL.md'];
-  // #737: "the owner merges it himself" (after the gate's verdict) is the new rule, not the old wording.
-  const OLD = /\bthe owner merges\b(?! it himself)|the owner only on the four surviving holds|gate still never merges them|promotion is the owner's|only the owner merges it/gi;
-
   test('the contract names the discharge', () => {
     assert.ok(CONTRACT.version >= 2);
     assert.equal(CONTRACT['hold-discharge'], "the owner's own comment authorizes the merge and a verdict at the same head cites its URL");
     assert.deepEqual(CONTRACT['declaration-versions'], [1]);
     assert.equal(TRUNK.holds.length, 4);
-  });
-
-  test('every copy carries the executor rule for both models', () => {
-    const rule = 'until ' + CONTRACT['hold-discharge'] + ', then `quality-assurance` merges';
-    for (const rel of Object.keys(CONSUMERS)) {
-      const block = /** @type {string} */ (ma.projectionBlock(read(rel)));
-      assert.equal(block.split(rule).length - 1, 2, rel);
-      assert.ok(block.includes('discharged the same way, then `quality-assurance` merges'), rel);
-      assert.ok(block.includes('The promotion is held the same way, then `quality-assurance` merges it, or the owner merges it himself.'), rel);
-      assert.ok(block.startsWith(ma.PROJECTION_BEGIN + ' v' + CONTRACT.version + ':'), rel);
-    }
-  });
-
-  test('the old owner-merges wording is gone or struck', () => {
-    for (const rel of COPIES) assert.deepEqual(ma.flatten(ma.liveProse(read(rel))).match(OLD) || [], [], rel);
   });
 
   test('a v1 contract still renders the v1 wording', () => {
@@ -335,23 +380,14 @@ describe('the held-merge executor (#133 round 2)', () => {
     assert.ok(!text.includes("until the owner's own comment"));
   });
 
-  test('the gate and the states table say who executes', () => {
-    const gate = ma.flatten(read('method/agents/quality-assurance.md'));
-    assert.ok(gate.includes('His go is his own comment authorizing the merge; the act stays yours'));
-    assert.ok(gate.includes("It means waiting for the owner's comment"));
-    assert.ok(gate.includes('If he merges it himself while this verdict is your newest at that head, his merge discharges the hold: post no re-verdict and ask for no comment'));
-    let blocked = gate.slice(gate.indexOf('APPROVE-EXECUTOR-BLOCKED — DoD green'));
-    blocked = blocked.slice(0, blocked.indexOf('REQUEST-CHANGES — one or more'));
-    assert.ok(blocked.includes('Never for a refusal by the workstation deny floor.'));
-    const conf = ma.flatten(read('method/skills/workflow/SKILL.md'));
-    for (const needle of ["on the four surviving holds, quality-assurance too, once the owner's own comment authorizes the merge",
-      "until the owner's own comment authorizes the merge; then it re-verdicts at the same head",
-      'A refusal by the workstation deny floor is never this state (#133)',
-      'only a cited URL of his own comment counts, and without it the verdict is APPROVE-PENDING-HUMAN',
-      'With the URL cited, the gate executes the held merge itself.']) assert.ok(conf.includes(needle), needle.slice(0, 40));
-    const auto = ma.flatten(read('method/skills/autonomy/SKILL.md'));
-    assert.ok(auto.includes("what it waits for is his own comment authorizing the merge, after which the gate "
-      + "re-verdicts citing that comment's URL and executes the merge itself"));
+  test('the home says who executes, and its live prose has no older wording', () => {
+    const home = ma.flatten(ma.liveProse(read(HOME)));
+    assert.deepEqual(home.match(OTHER_EXECUTOR) || [], []);
+    const text = ma.flatten(read(HOME));
+    for (const needle of ["The owner's comment is his go; the act is the gate's.",
+      'with his authorization comment cited by URL, quality-assurance executes a held merge on any branch, the release candidate into the trunk included',
+      'Nobody asks him for a go comment, and the gate posts no re-verdict for that merge.',
+      'The decision is made and only the act is outstanding']) assert.ok(text.includes(needle), needle);
   });
 });
 
@@ -407,27 +443,10 @@ describe("the owner's own merge discharges a hold (#737, contract v5)", () => {
     assert.ok(text.includes('The promotion is held the same way, then `quality-assurance` merges it.'));
   });
 
-  test('each copy carries the v5 rule and goes red when it is dropped or weakened in its block', () => {
-    const line = '- Owner merge: ' + RULE + '.\n';
-    for (const [rel, verdicts] of Object.entries(CONSUMERS)) {
-      const original = read(rel);
-      const block = /** @type {string} */ (ma.projectionBlock(original));
-      assert.ok(block.startsWith(ma.PROJECTION_BEGIN + ' v5:'), rel);
-      assert.ok(original.includes(line), rel);
-      for (const mutated of [original.replace(line, ''),
-        original.replace(line, line.replace('`merged_by` does not attribute', '`merged_by` attributes')),
-        original.replace('; or the owner merges it himself while the newest verdict at that head is `APPROVE-PENDING-HUMAN`: (1)', ': (1)'),
-        original.replace(line, line.replace('is `APPROVE-PENDING-HUMAN`: no go comment', 'is any verdict: no go comment'))]) {
-        assert.ok(ma.methodCopyFindings(mutated, CONTRACT, verdicts).includes('the projection block differs from the contract'), rel);
-      }
-      assert.deepEqual(ma.methodCopyFindings(original, CONTRACT, verdicts), [], rel);
-    }
-  });
-
-  test('the gate brief carries the post-merge record template with its fields and no verdict literal', () => {
-    const text = read('method/agents/quality-assurance.md');
-    let record = text.slice(text.indexOf('<!-- post-merge-record: quality-assurance -->'));
-    assert.ok(record.length > 0 && text.includes('<!-- post-merge-record: quality-assurance -->'));
+  test('the home carries the post-merge record template with its fields and no verdict literal', () => {
+    const text = read(HOME);
+    assert.equal(text.split('\n<!-- post-merge-record: quality-assurance -->\n').length, 2, 'one template');
+    let record = text.slice(text.indexOf('\n<!-- post-merge-record: quality-assurance -->\n') + 1);
     record = record.slice(0, record.indexOf('```'));
     const lines = record.split('\n');
     for (const [i, key] of ['pr: ', 'merge_commit_sha: ', 'merged_at: ', 'merged_by: ', 'newest-verdict: ', 'merged-head: ', 'delivery-ci: ', 'finding: ', 'closes: '].entries()) {
@@ -439,8 +458,7 @@ describe("the owner's own merge discharges a hold (#737, contract v5)", () => {
     for (const v of [...CONTRACT.verdicts, ...CONTRACT['retired-verdicts']]) assert.ok(!record.includes(v), v);
     assert.ok(!record.includes('gatekeeper-verdict'));
     const flat = ma.flatten(text);
-    for (const needle of ['A finding is not a re-verdict', 'does not attribute: agents act',
-      "and mergedby does not distinguish his merge from an agent's"]) assert.ok(flat.includes(needle), needle);
+    for (const needle of ['A finding is not a re-verdict', 'mergedby does not attribute. Agents act']) assert.ok(flat.includes(needle), needle);
     // The notes of the verdict shape, which is in the quality-gate skill.
     const shape = ma.flatten(read('method/skills/quality-gate/SKILL.md'));
     for (const needle of ['on APPROVE-PENDING-HUMAN too: if the owner merges the held PR himself, the Issue close reads this line',

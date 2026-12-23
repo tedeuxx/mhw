@@ -136,7 +136,7 @@ const sectionOf = (/** @type {string} */ text, /** @type {string} */ heading) =>
   return body.split(/\s+/).filter(Boolean).join(' ');
 };
 
-/** @param {string} skill the skill text @param {string} qa the quality-assurance brief text */
+/** @param {string} skill the github skill @param {string} qa it and the quality-gate skill */
 function assertCloseStep(skill, qa) {
   const after = sectionOf(skill, 'After the merge');
   const step = after.split('**A slice into the declared integration branch (`rc/next` here): close the Issues it delivered** (#434).')[1];
@@ -164,16 +164,16 @@ function assertCloseStep(skill, qa) {
   assert.ok(close.includes('"Delivered into INTEGRATION_BRANCH by #N'));
   // The gate writes the line on such a slice, with only the Issues it verified delivered.
   const shape = qa.replace(/\r\n?/g, '\n').split(/\s+/).join(' ');
-  assert.ok(shape.includes('**On a slice into the declared integration branch (`rc/next` here), write the line although the forge closes nothing (#434).**'));
-  assert.ok(shape.includes('Name on `closes:` the Issues you verified this PR delivers at this head, and only those'));
+  assert.ok(shape.includes('**On a slice into the declared integration branch (`rc/next` here), write the line although the forge closes nothing.**'));
+  assert.ok(shape.includes('**It names the Issues the gate verified this pull request delivers at this head, and only those.**'));
   assert.ok(shape.includes('closes: <every Issue number this PR delivers, space-separated'));
   assert.ok(shape.includes('A stray closing keyword in a commit message still closes its Issue when the release candidate merges'));
 }
 
 test('the merge skill closes a slice\'s Issues after its merge into rc/next, citing the merge commit (#434)', () => {
   const skill = read('method/skills/github/SKILL.md');
-  // The closes: rules are in the gate's brief, the verdict shape in the quality-gate skill.
-  const qa = read('method/agents/quality-assurance.md') + '\n' + read('method/skills/quality-gate/SKILL.md');
+  // The closes: rules are in the same skill, the verdict shape in the quality-gate skill.
+  const qa = skill + '\n' + read('method/skills/quality-gate/SKILL.md');
   assertCloseStep(skill, qa);
   assertCloseStep(skill.replace(/\n/g, '\r\n'), qa.replace(/\n/g, '\r\n'));
   assert.ok(sectionOf(skill, 'What holds this, at its real level')

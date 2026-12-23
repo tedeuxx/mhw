@@ -142,9 +142,12 @@ Each is raised one at a time, when a slice reaches it.
    and `version-main` only tags and releases. The direction is his; the mechanism is the agents'.
 21. ~~**Ratify the second 2026-12-23 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md)**~~
    Done 2026-12-23 ([ratification](https://github.com/tedeuxx/mhw/pull/772#issuecomment-8000082990)).
-22. **Ratify the 2026-12-23 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
-   *a brief may name a script, and install carries it*** ([#757](https://github.com/tedeuxx/mhw/issues/757)): the
-   method installs one script, which the gate runs to detect a harness change with no lens marker.
+22. ~~**Ratify the 2026-12-23 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
+   *a brief may name a script, and install carries it***~~
+   Done 2026-12-23 ([ratification](https://github.com/tedeuxx/mhw/pull/774#issuecomment-8003925685)).
+23. **Ratify the 2026-12-23 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
+   *the merge contract is stated once, in the `github` skill*** ([#757](https://github.com/tedeuxx/mhw/issues/757)):
+   the copies in the gate's brief, `workflow` and `definition-of-done` are removed, and no rule changes.
 
 ## Index
 

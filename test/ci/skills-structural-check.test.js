@@ -5,8 +5,8 @@
 //   calibration: on a throwaway copy of method/ and docs/adr/, each arm goes red under its own mutation and a
 //                clean copy stays green beside it: front-matter (a missing description, an unknown field, an
 //                unknown preload), references (a dangling link, an unknown /name, a stale entry of each
-//                kind), renders (a renderer corrupted per carrier, a dropped file, a lost stamp, a drifted
-//                merge-authority projection, no projection at all).
+//                kind), renders (a renderer corrupted per carrier, a dropped file, a lost stamp, a second
+//                home for the merge-authority contract, a contract that does not parse).
 //   wiring:      tests.yml runs it in its own job and delivery-ci needs that job.
 import { test, after, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -285,28 +285,33 @@ describe('renders arm', () => {
     assert.deepEqual(renderFindings(ROOT, corrupt(() => false, (t) => t)), []);
   });
 
-  test('red: a merge-authority projection block that drifts from the contract', () => {
-    const root = copy();
-    edit(root, 'method/skills/definition-of-done/SKILL.md', 'safe class -> `APPROVE-AND-MERGE`', 'safe class -> `APPROVE-PENDING-HUMAN`');
-    assert.deepEqual(renderFindings(root), ['renders: method/skills/definition-of-done/SKILL.md: the merge-authority projection block differs from the contract']);
-  });
-
-  test('red: a second, drifted projection block in a file whose first block is current', () => {
-    const root = copy();
-    const file = path.join(root, 'method', 'agents', 'quality-assurance.md');
-    const text = fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
-    const at = text.indexOf('\n<!-- merge-authority:projection') + 1;
-    const block = text.slice(at, text.indexOf('<!-- merge-authority:end -->', at) + '<!-- merge-authority:end -->'.length);
-    fs.writeFileSync(file, text + '\n' + block.replace('safe class -> `APPROVE-AND-MERGE`', 'safe class -> `APPROVE-PENDING-HUMAN`') + '\n');
-    assert.deepEqual(renderFindings(root), ['renders: method/agents/quality-assurance.md: the merge-authority projection block differs from the contract']);
-  });
-
-  test('red: no source carries a projection block, so that half would check nothing', () => {
-    const root = copy();
-    for (const rel of ['method/skills/workflow/SKILL.md', 'method/skills/definition-of-done/SKILL.md', 'method/agents/quality-assurance.md']) {
-      edit(root, rel, '\n<!-- merge-authority:projection', '\n<!-- merge-authority:projectio');
+  const CONTRACT_HOME = 'method/skills/github/SKILL.md';
+  test('red: a generated copy of the merge-authority contract comes back, in any source, the home included', () => {
+    for (const rel of ['method/agents/quality-assurance.md', 'method/skills/workflow/SKILL.md', CONTRACT_HOME]) {
+      const root = copy();
+      fs.appendFileSync(path.join(root, rel), '\n<!-- merge-authority:projection v5: generated -->\n<!-- merge-authority:end -->\n');
+      assert.deepEqual(renderFindings(root), ['renders: ' + rel + ': a generated copy of the merge-authority contract; point to ' + CONTRACT_HOME + ' instead']);
     }
-    assert.deepEqual(renderFindings(root), ['renders: no source carries a merge-authority projection block']);
+  });
+
+  test('red: a second contract block, in another source and in the home', () => {
+    const block = '\n```merge-authority-contract\n{}\n```\n';
+    let root = copy();
+    fs.appendFileSync(path.join(root, 'method/skills/definition-of-done/SKILL.md'), block);
+    assert.deepEqual(renderFindings(root), ['renders: method/skills/definition-of-done/SKILL.md: a second merge-authority contract block; its one home is ' + CONTRACT_HOME]);
+    root = copy();
+    fs.appendFileSync(path.join(root, CONTRACT_HOME), block);
+    const found = renderFindings(root);
+    assert.equal(found.length, 1, found.join('\n'));
+    assert.match(found[0], /^renders: the merge-authority contract does not parse: /);
+  });
+
+  test('red: the home has no readable contract', () => {
+    const root = copy();
+    edit(root, CONTRACT_HOME, '\n```merge-authority-contract\n', '\n```json\n');
+    const found = renderFindings(root);
+    assert.equal(found.length, 1, found.join('\n'));
+    assert.match(found[0], /^renders: the merge-authority contract does not parse: /);
   });
 });
 

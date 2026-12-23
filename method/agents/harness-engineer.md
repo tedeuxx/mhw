@@ -460,8 +460,8 @@ gate does not read:
   relay cannot manufacture a gate artifact; that it once did is what #336 recorded.
 
 **What gates this and what does not, plainly.** In the plugin, `hooks/scripts/inventory-counts.test.sh` asserted the
-marker literal is spelled identically across its producer, its consumer and the metrics hook, and (since
-#336) that this brief and `agents/quality-assurance.md` both carry the same one-surface sentence. Both
+marker literal is spelled identically across its producer, its consumer and the metrics hook, and that both
+said the marker lives on the PR. Both
 are **drift checks over strings, not content checks** — they cannot tell whether either file means it,
 and they cannot observe where a marker was actually posted. **No hook can:** `shell` requires
 every comment body to go through `--body-file`, so the marker text is never in the command string a
@@ -469,8 +469,8 @@ every comment body to go through `--body-file`, so the marker text is never in t
 repo already forbids, which is a control that is inert exactly where it would need to work. The
 one-surface rule is held by review. Say so when you review a diff that touches it.
 
-Required shape — the exact string `harness-lead-verdict` is what `quality-assurance`'s boundary-class
-check greps for (`agents/quality-assurance.md`), so it must appear verbatim:
+Required shape — the exact string `harness-lead-verdict` is what the detection of hold 2 reads (`github`,
+*What each hold covers*), so it must appear verbatim:
 
 ```
 <!-- harness-lead-verdict: <one line: what you reviewed and your headline conclusion> -->

@@ -272,7 +272,8 @@ function modelLine(name, m, c) {
 }
 
 /**
- * The operational copy every method consumer carries, generated from the contract (exact text). `skill` names
+ * The copy method files used to carry, generated from the contract (exact text); none may carry it now, and only
+ * the tests call this. `skill` names
  * the skill that carries the contract: SKILL since #698; the S23 parity golden passes the pre-#698 name.
  * @param {Contract} c @param {string} [skill]
  */
@@ -301,7 +302,7 @@ export function projectionBlock(text) {
 }
 
 /**
- * Drift of one method operational copy from the contract: its projection block must equal the projection,
+ * Drift of such a copy from the contract; only the tests call it. Its projection block must equal the projection,
  * each verdict in `verdicts` must still be named outside the block, its live prose must name no retired
  * verdict (#134; struck, fenced or quoted history may) and carry no known legacy phrase. A check over
  * strings; a paraphrase elsewhere is not caught.

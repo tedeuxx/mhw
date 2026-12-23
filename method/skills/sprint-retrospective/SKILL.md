@@ -323,8 +323,8 @@ For *which personas ran* that over-reads in the safe direction, a persona alread
 - **the wall-clock ceiling** = the time from the PR's creation to its last marker, with the gaps
   between consecutive markers (the first gap runs from creation to the first marker).
 
-**The column-0 rule is hold 2's reading** (`newestLens` in `hold-2.mjs`, the script that hold 2 in the
-`quality-assurance` brief names): the line opens with the envelope at column 0, outside a fenced code
+**The column-0 rule is hold 2's reading** (`newestLens` in `hold-2.mjs`, the script that hold 2 in
+`github` names): the line opens with the envelope at column 0, outside a fenced code
 block, and the comment's author association is `OWNER`, `MEMBER` or `COLLABORATOR`. A marker quoted
 inside a fence, indented, put in a blockquote or written mid-line does not count. One deliberate
 difference: a comment is counted once, and a gatekeeper line wins, so a gate verdict that quotes a lens

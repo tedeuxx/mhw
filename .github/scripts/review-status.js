@@ -41,13 +41,13 @@
 // no harness path. Anything that cannot be read refuses.
 //
 // Which paths are harness paths is hold 2's class for the repository (Issue #719; hold 2 in
-// method/agents/quality-assurance.md, #521 and #522). A METHOD repository carries, at its root, the brief's
+// method/skills/github/SKILL.md, #521 and #522). A METHOD repository carries, at its root, the brief's
 // own source or the plugin mirror's manifest, read with `git ls-tree` at the base and at the head (objects
 // only, never checked out or run): there every path is a harness path except the exclusion list. A
 // CONSUMING repository carries neither: there the harness-path list applies. When either read fails the
 // repository is unclassified: the first check applies the union of both classes, and nothing carries.
 // The lens reading, the classes and the carry-forward rule are method/scripts/hold-2.mjs, the script the gate
-// runs for hold 2, imported here so the two cannot disagree; test/render/hold2-detection.test.js pins the brief's
+// runs for hold 2, imported here so the two cannot disagree; test/render/hold2-detection.test.js pins the skill's
 // words to its lists. This status is stricter in two ways: it wants the
 // marker in the strict header and CLOSED, and it counts two more directories (HARNESS_DIRS).
 import fs from 'node:fs';

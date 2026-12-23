@@ -127,9 +127,9 @@ test('a post-merge record (#737) is never read as a gate verdict or a lens marke
   assert.equal(r.gateDecision([gate(), record], HEAD), 'APPROVE-AND-MERGE at this head', 'it does not withdraw a clearance');
   refuses(() => r.gateDecision([gate({ literal: 'APPROVE-PENDING-HUMAN' }), record], HEAD), 'failure', /does not authorize/);
   assert.equal(r.newestLens([record]), null);
-  // The brief's own template is the one these fields come from.
-  const brief = fs.readFileSync(path.join(ROOT, 'method', 'agents', 'quality-assurance.md'), 'utf8');
-  assert.match(brief, /^<!-- post-merge-record: quality-assurance -->\r?$/m, 'CRLF-safe: a Windows checkout has CRLF');
+  // The github skill's own template is the one these fields come from.
+  const skill = fs.readFileSync(path.join(ROOT, 'method', 'skills', 'github', 'SKILL.md'), 'utf8');
+  assert.match(skill, /^<!-- post-merge-record: quality-assurance -->\r?$/m, 'CRLF-safe: a Windows checkout has CRLF');
   assert.ok(!'<!-- post-merge-record: quality-assurance -->'.startsWith(r.GATE_PREFIX));
 });
 
