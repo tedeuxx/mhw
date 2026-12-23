@@ -148,9 +148,9 @@ Each is raised one at a time, when a slice reaches it.
 23. ~~**Ratify the 2026-12-23 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
    *the merge contract is stated once, in the `github` skill***~~
    Done 2026-12-23 ([ratification](https://github.com/tedeuxx/mhw/pull/775#issuecomment-8006717112)).
-24. **Ratify the 2026-12-23 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
-   *the copy review has its own skill*** ([#757](https://github.com/tedeuxx/mhw/issues/757)): the rules of the copy
-   review leave `workflow` and the gate's brief for `copy-review`, and no rule changes.
+24. ~~**Ratify the 2026-12-23 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
+   *the copy review has its own skill***~~
+   Done 2026-12-23 ([ratification](https://github.com/tedeuxx/mhw/pull/776#issuecomment-8009230122)).
 25. **Ratify the 2026-12-23 amendments of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
    *`scrum-master` keeps the sprint moving, and every escalation passes through it* and *the copy lens posts its own
    verdict*, and of

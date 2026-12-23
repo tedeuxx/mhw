@@ -1399,7 +1399,8 @@ them drifted, which is how the three texts above came to disagree.
 
 ## Amendment 2026-12-23: the copy review has its own skill (#757)
 
-**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** It moves the rules of the
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-23
+([ratification](https://github.com/tedeuxx/mhw/pull/776#issuecomment-8009230122)).** It moves the rules of the
 2026-11-07 amendment above (#197) out of `workflow` and the `quality-assurance` brief, which each held a version.
 
 - **One home.** `copy-review` holds what makes a diff owe the review, the artifact and its format, how it is carried
