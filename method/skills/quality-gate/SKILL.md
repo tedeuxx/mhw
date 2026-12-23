@@ -233,7 +233,7 @@ relationship, a dependency with a risky tree) goes to `tech-lead`.
 ### What makes a finding blocking
 
 **A blocking finding names the criterion or the stated requirement it fails, and its falsifier**: the command, line or file that would
-show you wrong. A finding with no criterion, or with no falsifier that runs in the loop as configured
+show you wrong. A finding with no criterion or stated requirement, or with no falsifier that runs in the loop as configured
 today, is **advisory**: it goes in the verdict and never produces `REQUEST-CHANGES`. Taste has no route to
 a blocker. Report everything you see all the same.
 
