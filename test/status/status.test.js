@@ -918,11 +918,11 @@ describe('the drift category is what the line says it is, not the file several c
     // The same writer with every floor rule present, and its removed guard.
     [MERGE, ' deny-floor rule(s) missing; or a hook entry is missing or stale; ', 'DRIFT   ' + S + ' (0 deny-floor rule(s) missing; or a hook entry is missing or stale; none)', 'hooks or a retired deny rule'],
     [MERGE, ": the removed HITL picker guard's PreToolUse(AskUserQuestion) entry; install removes it", 'STALE   ' + S + ": the removed HITL picker guard's PreToolUse(AskUserQuestion) entry; install removes it", 'removed controls'],
-    // The allow list and the gh api rules.
-    [ALLOW, ' (allow list or permission mode differs from the ', 'DRIFT   ' + S + ' (allow list or permission mode differs from the narrow tier)', 'allow list'],
-    [ALLOW, ': install would change permissions.allow ', 'DRIFT   ' + S + ': install would change permissions.allow Bash(find:*) present -> absent (retired, ADR-0035 decision 4)', 'allow list'],
-    [ALLOW, ': its permissions section has an unexpected shape; allow list not merged', 'REFUSE  ' + S + ': its permissions section has an unexpected shape; allow list not merged', 'allow list'],
-    [ALLOW, ': not readable by the allow-list step (', 'REFUSE  ' + S + ': not readable by the allow-list step (jq reads it, strict JSON does not: NaN, a byte-order mark, several documents or the like); left untouched', 'allow list'],
+    // The allow list, whose tier also carries the gh api and credential-file denies, and the gh api rules.
+    [ALLOW, ' (allow list or permission mode differs from the ', 'DRIFT   ' + S + ' (allow list or permission mode differs from the narrow tier)', 'allow list, its denies or permission mode'],
+    [ALLOW, ': install would change permissions.allow ', 'DRIFT   ' + S + ': install would change permissions.allow Bash(find:*) present -> absent (retired, ADR-0035 decision 4)', 'allow list, its denies or permission mode'],
+    [ALLOW, ': its permissions section has an unexpected shape; allow list not merged', 'REFUSE  ' + S + ': its permissions section has an unexpected shape; allow list not merged', 'allow list, its denies or permission mode'],
+    [ALLOW, ': not readable by the allow-list step (', 'REFUSE  ' + S + ': not readable by the allow-list step (jq reads it, strict JSON does not: NaN, a byte-order mark, several documents or the like); left untouched', 'allow list, its denies or permission mode'],
     [ALLOW, ' (moved into the baseline, ADR-0048)', 'DRIFT   ' + S + ': install would change permissions.deny Bash(gh api:*) present -> absent (moved into the baseline, ADR-0048)', 'gh api rules'],
     // The model defaults.
     [MODELS, ': install would change ', 'DRIFT   ' + S + ': install would change model "a" -> "b" (model defaults claude-code)', 'models'],
@@ -954,7 +954,21 @@ describe('the drift category is what the line says it is, not the file several c
       ['MISSING /h/.local/share/personal-multi-harness-workstation-configuration/model-defaults.json', 'models'],
       ['DRIFT   /h/.local/share/personal-multi-harness-workstation-configuration/pattern-check/lib/clean.js (none)', 'hooks'],
       ['DRIFT   /h/.claude/CLAUDE.md (none)', 'brief'],
+      ['DRIFT   /h/.kiro/settings/permissions.yaml (none)', 'deny floor'],
+      ['MISSING /h/.codex/rules/workstation-allow-list.rules', 'allow list, its denies or permission mode'],
+      ['MISSING /etc/personal-multi-harness-workstation-configuration/bin/hook/src/commands/hook-entry.js', 'hooks'],
+      ['DRIFT   /h/.codex/rules/workstation-deny-floor.rules (none)', 'deny floor'],
+      ['REFUSE  the deny floor /tmp/method/hooks/floor cannot be read; /h/.claude/settings.json left untouched', 'deny floor'],
     ]) assert.equal(st.driftCategory(line, env), category, line);
+  });
+  test('a missing gh api or credential-file deny is not called the allow list alone', () => {
+    const line = 'DRIFT   ' + S + ' (allow list or permission mode differs from the narrow tier)';
+    assert.equal(st.driftText([line], [], 0, env), 'drift: 1 target(s) in allow list, its denies or permission mode — next: ' + W.cmd + ' install');
+  });
+  test('an admin document that does not validate is the admin deny floor', () => {
+    const words = 'REFUSE  the rendered admin document does not validate';
+    assert.ok(fs.readFileSync(path.join(ROOT, 'src/commands/install-admin.js'), 'utf8').includes(words));
+    assert.equal(st.driftText([], [words], 1, env), 'drift: 1 target(s) in admin deny floor — next: ' + W.cmd + ' install');
   });
   test('the name of the home directory never decides, and a line no writer claims on settings.json is the deny floor', () => {
     for (const home of ['/Users/paste', '/Users/hook-model', 'D:\\allow-list\\mcp']) {
