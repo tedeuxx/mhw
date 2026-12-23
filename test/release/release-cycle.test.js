@@ -160,7 +160,7 @@ test('two releases in a row: each candidate contains main, is bumped once and is
 
 test('before the merge: a missing, a double and a stale bump are red, and prepare corrects the last two', { skip }, () => {
   const w = world();
-  assert.match(w.check('patch').stderr, /not bumped: main carries 1\.4\.2 and the label says patch, so the merge must carry 1\.4\.3/);
+  assert.match(w.check('patch').stderr, /not bumped: main carries 1\.4\.2 and the label says patch, so the merge must carry 1\.4\.3.*Releasing the candidate, step 0/);
 
   w.slice('patch', 'release/a');
   w.merge('release/a', 'rc/next');
@@ -169,7 +169,7 @@ test('before the merge: a missing, a double and a stale bump are red, and prepar
   assert.equal(stale.status, 2);
   assert.match(stale.stderr, /bumped wrongly: .* the label says minor, so the merge must carry 1\.5\.0, not 1\.4\.3/);
 
-  assert.match(w.slice('patch', 'release/again').stderr, /already carries 1\.4\.3/, 'a second run never adds to the first');
+  assert.match(w.slice('patch', 'release/again').stderr, /already carries 1\.4\.3.*; nothing to commit\. If the label changed, run prepare with its part/, 'a second run never adds to the first');
   assert.equal(w.slice('minor', 'release/b').stdout, 'v1.5.0\n', 'counted from main, not from 1.4.3');
   w.merge('release/b', 'rc/next');
   assert.equal(w.check('minor').status, 0);
@@ -210,9 +210,9 @@ test('after the merge: an unbumped merge, a wrong label and a tag elsewhere cut 
   w.slice('patch', 'release/a');
   w.merge('release/a', 'rc/next');
   const sha = w.merge('rc/next', 'main');
-  assert.match(w.publish(sha, 'minor').stderr, /bumped wrongly/);
+  assert.match(w.publish(sha, 'minor').stderr, /bumped wrongly.*edited after the merge, put it back and re-run/);
   w.git('tag', '-a', 'v1.4.3', '-m', 'elsewhere', unbumped);
-  assert.match(w.publish(sha, 'patch').stderr, /tag v1\.4\.3 already exists at/);
+  assert.match(w.publish(sha, 'patch').stderr, /tag v1\.4\.3 already exists at .*; do not move it, the owner decides the repair/);
   assert.deepEqual(w.releases(), ['v1.4.2 false']);
 });
 

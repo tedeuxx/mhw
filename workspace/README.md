@@ -262,7 +262,8 @@ docker (`CONTAINER_RUNTIME`).
    `docs-baseline` check fails the `workstation` capability. `package.json` is a harness path in a method
    repository, so the slice needs the `harness-engineer` marker as well as the gate's verdict.
 
-   **What refuses a wrong version:** `semver-label`, already a required check, on the candidate's PR. Its
+   **What refuses a wrong version:** `semver-label`, on the candidate's PR. The merge route already waits
+   for it; GitHub itself refuses the merge only once the rulesets are applied. Its
    merge with `main` must carry exactly `main`'s version bumped by the label, and `main`'s version must be
    the highest release tag. A missing bump, a double one and one made stale by a label change are all red.
    **If the label changes after this step, run the step again** with the new part, on a new branch:
@@ -366,7 +367,8 @@ carries the wrong version tagged nothing.
 
 **If the re-run cannot push the tag** (the merge is on `main`, correctly bumped, and GitHub refuses the
 job's token), the owner pushes it by hand, then re-runs the same run, which keeps the tag and creates the
-release. `<sha>` is the PR's merge commit and `<version>` the one it carries:
+release. `<sha>` is the PR's merge commit, `<version>` is `current_version` in
+`git show <sha>:.bumpversion.toml`, and `<previous>` is the same line in `git show <sha>^1:.bumpversion.toml`:
 
 ```
 git fetch origin && git tag -a v<version> -m "bump: <previous> → <version>" <sha> && git push origin v<version>

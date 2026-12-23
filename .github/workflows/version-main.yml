@@ -34,12 +34,12 @@ jobs:
           # The labels now, not the event's: a re-run replays its event, so an older run would judge a label
           # that has since changed. A failed or malformed read stops here.
           if ! LABELS="$(gh api "repos/$GH_REPO/pulls/$PR" --jq '[.labels[].name]')" || ! jq -e 'type == "array"' >/dev/null <<<"$LABELS"; then
-            echo "::error::could not read the pull request's labels; no version cut"
+            echo "::error::could not read the pull request's labels; no version cut; re-run this run"
             exit 1
           fi
           parts="$(jq -r '.[] | select(test("^semver:(major|minor|patch)$")) | sub("^semver:"; "")' <<<"$LABELS")"
           if [ "$(printf '%s\n' "$parts" | grep -c .)" -ne 1 ]; then
-            echo "::error::merged PR does not carry exactly one semver label; no version cut"
+            echo "::error::merged PR does not carry exactly one semver label; no version cut; set exactly one and re-run this run"
             exit 1
           fi
           echo "part=$parts" >> "$GITHUB_OUTPUT"
