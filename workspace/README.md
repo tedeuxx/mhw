@@ -21,7 +21,7 @@ The owner's rule (2026-10-05, Issue #60): *"os agentes mergeiam no rc/next, só 
   executes it (#133), **or his own merge of it** while the gate's newest verdict at its head is
   `APPROVE-PENDING-HUMAN`: that merge is his go, and nobody asks him for a comment or posts a re-verdict (#737, owner decision 2026-12-20,
   https://github.com/tedeuxx/mhw/issues/737#issuecomment-7889334071). High risk is `semver:major`, or a change to the deny floor, the hooks, the global
-  brief, the admin installer or the merge route itself, as the `scm` skill's rule states and
+  brief, the admin installer or the merge route itself, as the `github` skill's rule states and
   `node .github/scripts/release-risk.js` computes; what it cannot compute is high. After that merge, the
   install and the fresh-session canary are his.
 - **Every request for an owner act carries its full URL** (decision 31): a go, a ratification, an
@@ -79,7 +79,7 @@ pending; a pause for questions publishes nothing.
    session ran.**~~ *(Struck #699: with no local pass required there is nothing to be exempt from. Until
    a release carrying this change is installed, a gate reading an older brief still asks for the line,
    so a cloud-built PR keeps it at column 0 until then.)*
-3. After CI and the review gate, the executor merges by the `scm` method skill
+3. After CI and the review gate, the executor merges by the `github` method skill
    (#591, [ADR-0045](../docs/adr/0045-delivery-route-on-github-rulesets-and-a-skill.md)).
    ~~run `./mhw delivery merge --pr NUMBER` from the slice branch checkout~~ *(struck 2026-11-23:
    `mhw delivery` left the CLI.)* The skill names every condition the removed command checked and says
@@ -294,7 +294,7 @@ docker (`CONTAINER_RUNTIME`).
    answers and grader text and this repository is public (`evals/results/` is gitignored for the default
    location). Its result goes on this PR as a comment: the command with its options, the CLI version, the
    head, and the score per case with the threshold result; no prompts, transcripts or grader text.
-2. ~~On the owner's go,~~ `quality-assurance` merges by the `scm` skill (~~`./mhw delivery merge
+2. ~~On the owner's go,~~ `quality-assurance` merges by the `github` skill (~~`./mhw delivery merge
    --pr NUMBER` from a checkout of `rc/next`~~, struck 2026-11-23, #591): **a low-risk candidate on its
    verdict alone** (#699, decision 6), **a high-risk one on the owner's go**, his own comment on the PR
    authorizing the merge; `quality-assurance` then posts a verdict at the same head citing that
@@ -352,7 +352,7 @@ the release that puts `.github/workflows/review-status.yml` on `main`, because c
 default branch's copy. That release must also carry the renamed evaluator (`review/harness-engineer`,
 #699): the `rc/next` ruleset requires that context, and a `main` still running the copy that posts
 the lens status under its old name would hold every slice at "expected". Until they are applied, no status is required by anything and the
-`scm` skill's conditions are the whole check; GitHub reported `main` unprotected when
+`github` skill's conditions are the whole check; GitHub reported `main` unprotected when
 the removed command was written. The evaluator is tested against synthetic payloads only; no real PR
 has exercised it yet. Nothing mechanical stops an agent from merging a high-risk release candidate
 without the owner's go, nor tells his own merge from an agent's (`merged_by` does not attribute, #737): that rule, and the risk classification it rests on, are instructions. No background watcher, detached agent or scheduler is

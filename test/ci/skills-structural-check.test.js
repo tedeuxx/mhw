@@ -79,8 +79,8 @@ describe('front-matter arm', () => {
   /** @type {Array<[string, string, string, string]>} */
   const cases = [
     ['a skill without its description', 'method/skills/shell/SKILL.md', '\ndescription: ', '\nx-description: '],
-    ['a skill carrying an unknown field', 'method/skills/scm/SKILL.md', '\nname: "scm"\n', '\nname: "scm"\nversion: 1\n'],
-    ['a skill whose name differs from its directory', 'method/skills/ci/SKILL.md', '\nname: "ci"\n', '\nname: "cii"\n'],
+    ['a skill carrying an unknown field', 'method/skills/github/SKILL.md', '\nname: "github"\n', '\nname: "github"\nversion: 1\n'],
+    ['a skill whose name differs from its directory', 'method/skills/github-actions/SKILL.md', '\nname: "github-actions"\n', '\nname: "github-action"\n'],
     ['an agent preloading a skill that does not exist', 'method/agents/developer.md', '\n  - shell\n', '\n  - no-such-skill\n'],
     ['a command with an unterminated front matter', 'method/skills/cleanup/SKILL.md', '\n---\n', '\n'],
   ];
@@ -138,7 +138,7 @@ describe('references arm', () => {
       '```', '[f](fenced.md)', '```', '~~~~', '[g](tilde.md)', '~~~~', '[h](after.md)',
     ].join('\n');
     assert.deepEqual(relativeLinks(text), [[1, 'real.md#part'], [8, 'after.md']]);
-    assert.deepEqual(slashNames('`/ci` and `/autonomy on` and /scm and `/x-y`\n```\n`/fenced`\n```'), [[1, 'ci'], [1, 'x-y']]);
+    assert.deepEqual(slashNames('`/github-actions` and `/autonomy on` and /github and `/x-y`\n```\n`/fenced`\n```'), [[1, 'github-actions'], [1, 'x-y']]);
     assert.equal(rawBody('---\nname: x\n---\nbody\n'), 'body\n');
     assert.equal(rawBody('no front matter'), null);
   });
@@ -159,7 +159,7 @@ describe('references arm', () => {
 
   test('red: a backticked /name that names no method skill (a renamed skill left behind)', () => {
     const root = copy();
-    edit(root, 'method/agents/developer.md', '`/code-review`', '`/code-reviews`');
+    edit(root, 'method/agents/developer.md', '`/quality-gate`', '`/code-reviews`');
     const found = referenceFindings(root, REAL);
     assert.ok(found.length >= 1);
     assert.ok(found.every((f) => /\/code-reviews names no method skill$/.test(f)), found.join('\n'));
@@ -169,8 +169,8 @@ describe('references arm', () => {
     const root = copy();
     const links = { ...REAL, links: [...REAL.links, { file: 'method/skills/shell/SKILL.md', target: '../gone.md', reason: 'r' }] };
     assert.deepEqual(referenceFindings(root, links), ['references: stale allowance entry: method/skills/shell/SKILL.md -> ../gone.md']);
-    const names = { ...REAL, names: [...REAL.names, { name: 'scm', reason: 'resolves, so the entry exempts nothing' }] };
-    assert.deepEqual(referenceFindings(root, names), ['references: stale allowance entry: /scm']);
+    const names = { ...REAL, names: [...REAL.names, { name: 'github', reason: 'resolves, so the entry exempts nothing' }] };
+    assert.deepEqual(referenceFindings(root, names), ['references: stale allowance entry: /github']);
   });
 
   test('the fence reader closes a fence only with its own character', () => {
@@ -252,12 +252,12 @@ describe('renders arm', () => {
   const cases = [
     ['a skill body loses its last line', (f) => f.endsWith('.claude/skills/shell/SKILL.md'),
       (t) => t.replace(/\n[^\n]*\n?$/, '\n'), /\.claude\/skills\/shell\/SKILL\.md \(from method\/skills\/shell\/SKILL\.md\): the body is not the source body/],
-    ['a skill description changes', (f) => f.endsWith('.claude/skills/scm/SKILL.md'),
-      (t) => t.replace(/^description: "/m, 'description: "X'), /\.claude\/skills\/scm\/SKILL\.md .*the description differs/],
-    ['a skill is dropped', (f) => f.endsWith('.claude/skills/ci/SKILL.md'), () => null,
-      /method\/skills\/ci\/SKILL\.md has 0 rendered files; expected 1/],
-    ['a rendered file loses its provenance stamp', (f) => f.endsWith('.claude/skills/ci/SKILL.md'),
-      (t) => t.replace(/source: method\/[^;]+;/, ''), /\.claude\/skills\/ci\/SKILL\.md carries no provenance stamp/],
+    ['a skill description changes', (f) => f.endsWith('.claude/skills/github/SKILL.md'),
+      (t) => t.replace(/^description: "/m, 'description: "X'), /\.claude\/skills\/github\/SKILL\.md .*the description differs/],
+    ['a skill is dropped', (f) => f.endsWith('.claude/skills/github-actions/SKILL.md'), () => null,
+      /method\/skills\/github-actions\/SKILL\.md has 0 rendered files; expected 1/],
+    ['a rendered file loses its provenance stamp', (f) => f.endsWith('.claude/skills/github-actions/SKILL.md'),
+      (t) => t.replace(/source: method\/[^;]+;/, ''), /\.claude\/skills\/github-actions\/SKILL\.md carries no provenance stamp/],
     ['a command body is cut', (f) => f.endsWith('.claude/skills/cleanup/SKILL.md'),
       (t) => t.slice(0, -40), /\.claude\/skills\/cleanup\/SKILL\.md .*the body is not the source body/],
     ['an agent loses a preload', (f) => f.endsWith('.claude/agents/developer.md'),

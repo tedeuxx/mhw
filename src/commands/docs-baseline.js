@@ -1,8 +1,8 @@
 // The documentation baseline check (Issue #523): the documentation baseline a repository declares, and
 // the pull-request check that keeps it current. Since #592 (ADR-0046) the check is not a CLI command: it
 // is the delivery gates Action's `docs-baseline` gate (src/action/gates.js), with the arguments below.
-// `mhw onboard`, the onboarding entry point, left the CLI at #599: it is the method skill `onboard`
-// (method/skills/onboard/SKILL.md), which names this gate and the Action's contract gate.
+// `mhw onboard`, the onboarding entry point, left the CLI at #599: it is the method skill `repository-onboarding`
+// (method/skills/repository-onboarding/SKILL.md), which names this gate and the Action's contract gate.
 //
 //   mhw docs-baseline check --base=REF [--head=REF] [--body-file=PATH] [--project=DIR] [--manifest=PATH]
 //

@@ -188,13 +188,13 @@ test('a passing gate appends only its key=value lines to $GITHUB_OUTPUT (QA A2 o
 // QA B1 on #611: live text that presents a removed command (`mhw policy check`, `mhw delivery-gate`,
 // `mhw docs-baseline check`) as current. One row per member file the verdict named; every line there
 // that names one must also mark it as history. The S28/S29-pinned messages of src/commands/ are the
-// exit contract and are not members; the onboard skill's output lines (mhw onboard's until #599) are
+// exit contract and are not members; the repository-onboarding skill's output lines (mhw onboard's until #599) are
 // checked below.
 const REMOVED = /(?:mhw|bin\/mhw\.js) (?:policy|delivery-gate|docs-baseline)/;
 const HISTORY = /#592|until|left the CLI|~~|it was|was `|were three|removed|no longer|replaces/;
 for (const file of ['docs/project-policy-contract.md', 'docs/recovery-reference.md', 'README.md',
   'docs/native-enforcement-matrix.md', 'global/project-policy/project-policy.schema.json',
-  'docs/deployment-lock-coverage.md', 'method/skills/documentation-standard/SKILL.md', 'method/skills/onboard/SKILL.md']) {
+  'docs/deployment-lock-coverage.md', 'method/skills/documentation-standard/SKILL.md', 'method/skills/repository-onboarding/SKILL.md']) {
   test('no live instruction names a removed command: ' + file, () => {
     const lines = fs.readFileSync(path.join(ROOT, ...file.split('/')), 'utf8').split(/\r?\n/);
     const live = lines.map((l, i) => [i + 1, l]).filter(([, l]) => REMOVED.test(String(l)) && !HISTORY.test(String(l)));
@@ -202,9 +202,9 @@ for (const file of ['docs/project-policy-contract.md', 'docs/recovery-reference.
   });
 }
 
-test('the onboard skill names the Action\'s contract gate for project-policy.json, and no removed command', () => {
+test('the repository-onboarding skill names the Action\'s contract gate for project-policy.json, and no removed command', () => {
   // mhw onboard printed these two lines until #599; the skill now carries them as the lines it reports.
-  const text = fs.readFileSync(path.join(ROOT, 'method', 'skills', 'onboard', 'SKILL.md'), 'utf8').replaceAll('\r\n', '\n');
+  const text = fs.readFileSync(path.join(ROOT, 'method', 'skills', 'repository-onboarding', 'SKILL.md'), 'utf8').replaceAll('\r\n', '\n');
   const flat = text.replace(/\n\s*/g, ' ');
   assert.ok(flat.includes("`GAP   project-policy.json is not JSON; validate it with the delivery gates Action's contract gate`"));
   assert.ok(flat.includes("`NOTE  project-policy.json is present; the delivery gates Action's contract gate validates it, this skill does not`"));

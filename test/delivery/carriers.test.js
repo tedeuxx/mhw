@@ -1,5 +1,5 @@
 // The repository-content cases of the deleted workspace/delivery_test.py (#474), unchanged in what they
-// assert, plus what the moves add: since #591 the carriers name the scm skill and its one
+// assert, plus what the moves add: since #591 the carriers name the github skill and its one
 // pinned gh pr merge, no live instruction names the Python route, and `mhw delivery` is an unknown
 // command.
 import { test } from 'node:test';
@@ -75,13 +75,13 @@ test('the session-finish skill stays removed (PR #233)', () => {
   assert.ok(!flat('AGENTS.md').includes('$session-finish'));
 });
 
-test('the carriers route every merge through the scm skill, pinned to the head (#591)', () => {
+test('the carriers route every merge through the github skill, pinned to the head (#591)', () => {
   for (const carrier of ['workspace/README.md', 'AGENTS.md']) {
-    assert.ok(flat(carrier).includes('scm'), carrier);
+    assert.ok(flat(carrier).includes('`github`'), carrier);
     assert.ok(flat(carrier).includes('gh pr merge N --merge --match-head-commit'), carrier);
     assert.ok(!/\.\/mhw delivery (merge|verify)/.test(liveOf(carrier)), carrier + ': a live mention of the removed command');
   }
-  assert.ok(exists('method/skills/scm/SKILL.md'));
+  assert.ok(exists('method/skills/github/SKILL.md'));
   assert.ok(!exists('src/commands/delivery.js'));
   assert.ok(!exists('workspace/delivery.py'));
   assert.ok(!exists('workspace/delivery_test.py'));
@@ -126,7 +126,7 @@ test('the global brief and its renderings carry no rule to run mhw scan (#600)',
 /** The `## <heading>` section of a Markdown text, CRLF normalised, whitespace collapsed. */
 const sectionOf = (/** @type {string} */ text, /** @type {string} */ heading) => {
   const t = text.replace(/\r\n?/g, '\n');
-  // Any heading level (#698 moved the merge skill's sections into scm, two levels down); the section ends
+  // Any heading level (#698 moved the merge skill's sections into github, two levels down); the section ends
   // at the next heading of the same or a higher level.
   const m = new RegExp('\\n(#{2,6}) ' + heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).exec(t);
   if (!m) return '';
@@ -171,7 +171,7 @@ function assertCloseStep(skill, qa) {
 }
 
 test('the merge skill closes a slice\'s Issues after its merge into rc/next, citing the merge commit (#434)', () => {
-  const skill = read('method/skills/scm/SKILL.md');
+  const skill = read('method/skills/github/SKILL.md');
   const qa = read('method/agents/quality-assurance.md');
   assertCloseStep(skill, qa);
   assertCloseStep(skill.replace(/\n/g, '\r\n'), qa.replace(/\n/g, '\r\n'));

@@ -53,7 +53,8 @@ import { fileURLToPath } from 'node:url';
 import { MARKER_ID } from '../lib/marker.js';
 import { loads, dumps, pyStrip, pyRepr, pyLen, isPyWs, isDict, cmpStr } from '../lib/py.js';
 import { pyPath } from './model-defaults.js';
-import { journaled } from '../lib/journal.js';
+import { journaled, digest, writtenDigests } from '../lib/journal.js';
+import { privateCopy } from '../lib/private-copy.js';
 import { RETIRED_DIRS } from '../lib/retired.js';
 
 const SOURCE_TAG = 'source: method/';
@@ -735,42 +736,79 @@ function sourceOf(text) {
 // --------------------------------------------------------------------------------------------------
 // Modes.
 
+/** Is dir a link that leads nowhere? Nothing can be written below it. @param {string} dir */
+const deadLink = (dir) => isLink(dir) && !fs.existsSync(dir);
+
+/** Is something at file that this step did not write: another's file, any link, or a directory that is a link leading nowhere? @param {string} file @param {string} [tag] */
+const notManaged = (file, tag) => isLink(file) || deadLink(path.dirname(file)) || (fs.existsSync(file) && !ours(file, tag));
+
 /**
- * @param {{ status: number }} st @param {string} mode @param {Target} target @param {string} stamp
- * @param {(s: string) => void} say @param {(s: string) => void} warn @param {string} platform
+ * What a refused target is told: what is in the way, and what to do.
+ * @param {string} file @param {string | null} held the former copy of a renamed skill, which stays while its new name is taken
+ * @param {string} platform
  */
-function processTarget(st, mode, [file, text, tag = SOURCE_TAG], stamp, say, warn, platform) {
-  const link = isLink(file);
-  const exists = fs.existsSync(file) || link;
-  if (exists && (link || !ours(file, tag))) {
-    warn('REFUSE  ' + file + ': exists and is NOT managed by this project\'s method step; move it aside or merge it by hand');
+function refusalOf(file, held, platform) {
+  const dir = parentOf(file, platform);
+  const dead = deadLink(dir);
+  const what = dead ? dir + ' is a link that leads nowhere, so nothing can be written there; ' : 'exists and is NOT managed by this project\'s method step; ';
+  if (held === null) return what + (dead ? 'remove or repair the link, then run install again' : 'move it aside or merge it by hand');
+  const [blocker, until, act] = dead
+    ? ['that link', 'finds no skill', 'Remove or repair the link']
+    : ['your own skill in ' + dir, 'gets your skill, not mhw\'s', 'Rename or move your directory'];
+  return what + blocker + ' blocks the new name of mhw\'s skill ' + renderedName(held, platform) + ', so mhw\'s copy stays in ' + held
+    + '. Until then an agent that loads ' + renderedName(file, platform) + ' ' + until + '. ' + act + ', then run install again: it finishes the rename';
+}
+
+/** How the text on disk compares with the wanted one. @param {string} file @param {string} text @returns {'missing' | 'same' | 'stamp' | 'drift'} */
+function stateOf(file, text) {
+  if (!fs.existsSync(file)) return 'missing';
+  const current = readText(file);
+  if (current === text) return 'same';
+  return unstamp(current) === unstamp(text) ? 'stamp' : 'drift';
+}
+
+/** The check line of a target that differs. @param {string} file @param {'missing' | 'stamp' | 'drift'} state @param {string} stamp */
+function differs(file, state, stamp) {
+  if (state === 'missing') return 'MISSING ' + file;
+  const carried = stampOf(markerLine(file));
+  if (state === 'stamp') return 'STAMP   ' + file + ': content matches, but it carries (' + carried + ') and the source is (' + stamp + ')';
+  return 'DRIFT   ' + file + ' (' + carried + ')';
+}
+
+/** Write a target through a temporary file, in the journal. @param {string} file @param {string} text @param {boolean} restamp @param {string} platform */
+function writeTarget(file, text, restamp, platform) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = file + '.new.' + process.pid;
+  journaled(restamp ? 'restamp' : 'write', file, () => {
+    writeText(tmp, text, platform);
+    fs.renameSync(tmp, file);
+  });
+}
+
+/**
+ * @typedef {{ mode: string, stamp: string, say: (s: string) => void, warn: (s: string) => void, platform: string }} Run
+ */
+
+/**
+ * @param {{ status: number }} st @param {Run} r @param {Target} target
+ * @param {string | null} [held] the former copy of a renamed skill, which stays while its new name is taken
+ */
+function processTarget(st, { mode, stamp, say, warn, platform }, [file, text, tag = SOURCE_TAG], held = null) {
+  if (notManaged(file, tag)) {
+    warn('REFUSE  ' + file + ': ' + refusalOf(file, held, platform));
     st.status = Math.max(st.status, 3);
     return;
   }
-  let restamp = false;
-  if (exists) {
-    const current = readText(file);
-    if (current === text) {
-      say('OK      ' + file + ' (' + stamp + ')');
-      return;
-    }
-    if (unstamp(current) === unstamp(text)) restamp = true;
-  }
-  if (mode === 'check') {
-    if (restamp) say('STAMP   ' + file + ': content matches, but it carries (' + stampOf(markerLine(file)) + ') and the source is (' + stamp + ')');
-    else if (exists) say('DRIFT   ' + file + ' (' + stampOf(markerLine(file)) + ')');
-    else say('MISSING ' + file);
+  const state = stateOf(file, text);
+  if (state === 'same') say('OK      ' + file + ' (' + stamp + ')');
+  else if (mode === 'check') {
+    say(differs(file, state, stamp));
     st.status = Math.max(st.status, 1);
   } else if (mode === 'dry-run') {
     say('WOULD WRITE ' + file + ' (' + Buffer.byteLength(text, 'utf8') + ' bytes, from ' + sourceOf(text) + ')');
   } else {
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    const tmp = file + '.new.' + process.pid;
-    journaled(restamp ? 'restamp' : 'write', file, () => {
-      writeText(tmp, text, platform);
-      fs.renameSync(tmp, file);
-    });
-    say((restamp ? 'RESTAMPED' : 'WROTE  ') + ' ' + file + ' (' + stamp + ')');
+    writeTarget(file, text, state === 'stamp', platform);
+    say((state === 'stamp' ? 'RESTAMPED' : 'WROTE  ') + ' ' + file + ' (' + stamp + ')');
   }
 }
 
@@ -797,6 +835,48 @@ function remove(file, ctx, stops = null) {
       return;
     }
   }
+}
+
+/** The skills whose name changed: the former name, then the current one. Install removes the former copy. */
+export const RENAMED_SKILLS = new Map([
+  ['scm', 'github'], ['ci', 'github-actions'], ['provisioning', 'terraform'], ['onboard', 'repository-onboarding'],
+  ['code-review', 'quality-gate'],
+]);
+
+/**
+ * The renamed skills whose new name the user's own file or link holds: the refused target, then mhw's former copy. That
+ * copy stays, so a refusal leaves mhw's skill installed under its old name; a run after the name is free moves it.
+ * @param {Target[]} wanted @param {string[]} candidates @param {string} platform @returns {Map<string, string>}
+ */
+function blockedRenames(wanted, candidates, platform) {
+  /** @type {Map<string, string>} */
+  const out = new Map();
+  for (const old of candidates) {
+    const now = basename(old, platform) === 'SKILL.md' ? RENAMED_SKILLS.get(renderedName(old, platform)) : undefined;
+    if (now === undefined || !ours(old)) continue;
+    const to = join(platform, parentOf(parentOf(old, platform), platform), now, 'SKILL.md');
+    const t = wanted.find(([f]) => key(f, platform) === key(to, platform));
+    if (t && notManaged(t[0], t[2])) out.set(t[0], old);
+  }
+  return out;
+}
+
+/**
+ * Where the text of a renamed skill's former copy is kept when mhw cannot show that it wrote that text: beside
+ * it, under a name that should not load as a skill. Null for any other file, and when the write journal holds the
+ * file's own digest, so nothing of the user's is in it. A copy the journal does not name counts as unknown,
+ * never as mhw's.
+ * @param {string} file @param {Map<string, Set<string>>} written
+ * @returns {string | null}
+ */
+function editedCopy(file, written) {
+  if (path.basename(file) !== 'SKILL.md' || !RENAMED_SKILLS.has(path.basename(path.dirname(file)))) return null;
+  if (written.get(path.resolve(file))?.has(String(digest(file)))) return null;
+  /** @param {number} n */
+  const nth = (n) => file + '.pmhwc-backup' + (n === 1 ? '' : '.' + n);
+  let n = 1;
+  while (lexists(nth(n))) n++;
+  return nth(n);
 }
 
 /**
@@ -908,6 +988,8 @@ export function run(argv, opts = {}) {
   }
   const shown = sourceArg === null ? DEFAULT_SOURCE : pyPath(sourceArg, platform);
   const source = sourceArg === null ? DEFAULT_SOURCE : path.resolve(ctx.cwd, sourceArg);
+  /** @type {Run} */
+  const r = { mode, stamp, say, warn, platform };
   /** @type {Target[]} */
   let wanted;
   /** @type {Target[]} */
@@ -942,7 +1024,7 @@ export function run(argv, opts = {}) {
   let holdRemovals = false;
   if (project !== null) {
     const pst = { status: 0 };
-    for (const t of projectWanted) processTarget(pst, mode, t, stamp, say, warn, platform);
+    for (const t of projectWanted) processTarget(pst, r, t);
     const pkeep = new Set(projectWanted.map((t) => key(t[0], platform)));
     const why = ' (no longer in ' + PROJECT_PREFIX + ')';
     for (const file of projectCandidates(project, platform)) {
@@ -973,8 +1055,11 @@ export function run(argv, opts = {}) {
     const m = movedOf(file, ctx);
     return m === null || moves.some((pr) => projectCopy(m.counterpart(pr)));
   };
-  for (const t of wanted) processTarget(st, mode, t, stamp, say, warn, platform);
+  const blocked = blockedRenames(wanted, candidateFiles(ctx), platform);
+  for (const t of wanted) processTarget(st, r, t, blocked.get(t[0]));
+  const heldNames = new Set(blocked.values());
   const keep = new Set(wanted.map((t) => key(t[0], platform)));
+  const written = writtenDigests(ctx.env);
   for (const file of candidateFiles(ctx)) {
     if (keep.has(key(file, platform)) || !ours(file) || linkedInto(file, retiredRoots(ctx), platform)) continue;
     if (holdRemovals && mode !== 'check' && mode !== 'dry-run') {
@@ -988,12 +1073,22 @@ export function run(argv, opts = {}) {
         + ' install --project=<dir> renders it there');
       continue;
     }
+    if (heldNames.has(file)) {
+      say('HELD    ' + file + ': the skill is now ' + RENAMED_SKILLS.get(renderedName(file, platform)) + ', a name something of yours holds, so this copy stays until that name is free');
+      continue;
+    }
+    const bak = editedCopy(file, written);
+    const kept = bak === null ? '' : '; mhw has no record that it wrote this text, so install will keep a copy in ' + bak;
     if (mode === 'check') {
-      say('STALE   ' + file + ': rendered by an earlier method; install removes it');
+      say('STALE   ' + file + ': rendered by an earlier method; install removes it' + kept);
       st.status = Math.max(st.status, 1);
     } else if (mode === 'dry-run') {
-      say('WOULD REMOVE ' + file + ' (no longer in method/)');
+      say('WOULD REMOVE ' + file + ' (no longer in method/)' + kept);
     } else {
+      if (bak !== null) {
+        journaled('backup', bak, () => privateCopy(file, bak, { platform, env: ctx.env }), { env: ctx.env });
+        say('LEFT    ' + bak + ': the text of ' + file + ', which mhw has no record of writing; the skill is now ' + RENAMED_SKILLS.get(path.basename(path.dirname(file))) + ', so move what is yours to a skill of your own');
+      }
       remove(file, ctx);
       say('REMOVED ' + file + ' (no longer in method/)');
     }

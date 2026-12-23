@@ -32,7 +32,7 @@
 // `mhw launch-line` (#476), `mhw funnel-review` (#478) and `mhw onboard` (#523) left at #599 (the same
 // section): /handoff writes the launch command itself or uses the harness's native resume, the
 // funnel-review skill writes the report with each figure citing its source, and onboarding is the
-// method skill `onboard`. All three are unknown subcommands.
+// method skill `repository-onboarding`. All three are unknown subcommands.
 // `mhw milestone` (#475) left at #593 (the same section, ADR-0048): the method skills call `gh api` under
 // the baseline's gh api rule set, so `milestone` is an unknown subcommand as well. `mhw rite-cadence` (#477)
 // left at #598 (the same section): each rite's skill writes a dated line into the iteration's milestone and
@@ -150,7 +150,7 @@ export const REFUSED = {
 // the fixed-pattern check on submit (#588), which blocks and shows a redacted copy, so the word is unknown.
 // `mhw docs-baseline check`, `mhw policy check` and `mhw delivery-gate` left the CLI at #592 (ADR-0046):
 // they are the delivery gates Action (actions/delivery-gates/). `mhw onboard` (#523) left at #599: it is
-// the method skill `onboard`. Each word is an unknown subcommand like any other.
+// the method skill `repository-onboarding`. Each word is an unknown subcommand like any other.
 
 // `mcp check` tests connections (it starts processes); `mcp render --check` checks drift (it starts none).
 export const MCP_USAGE = 'usage: mhw mcp check [--timeout=SECONDS]   connection test: start each MCP active-set server and say\n'
@@ -189,7 +189,7 @@ function mcpMain(argv, env) {
  * @returns {number}
  */
 export function main(argv, env, opts = {}) {
-  // `mhw delivery` (#474) left the CLI at #591 (ADR-0045): GitHub rulesets and the scm skill
+  // `mhw delivery` (#474) left the CLI at #591 (ADR-0045): GitHub rulesets and the github skill
   // carry the delivery route, so the word is an unknown subcommand like any other; so did `mhw scan` and
   // `mhw hook` at #600, and `mhw worklog` at #594.
   const word = argv[0];

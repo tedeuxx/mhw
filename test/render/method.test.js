@@ -49,15 +49,15 @@ describe('the source shape', () => {
       'quality-assurance', 'scrum-master', 'tech-lead']);
     // harness-engineer was named agents-lead until #699 (PRD revision 5, decision 21).
     // #577: content-writer and content-reviewer left for project level with the content lane.
-    // #698: workflow absorbed agents-configuration and orchestration, scm absorbed merge-authority (#195) and
+    // #698: workflow absorbed agents-configuration and orchestration, github absorbed merge-authority (#195) and
     // merge-pull-request (#591), definition-of-done absorbed quality-gates.
     // The skills the owner does not type: every one declares user-invocable: false (PRD decision 42).
     assert.deepEqual(SKILLS.filter((s) => !COMMANDS.includes(s)), ['workflow', 'shell', 'documentation-standard', 'engineering-standards', 'definition-of-ready',
-      'definition-of-done', 'scm', 'ci', 'provisioning', 'planning-poker', 'code-review',
+      'definition-of-done', 'github', 'github-actions', 'terraform', 'planning-poker', 'quality-gate',
       // #594: the worklog, which replaced mhw worklog.
       'worklog',
       // #599: onboarding, which replaced mhw onboard.
-      'onboard',
+      'repository-onboarding',
       // The four rites moved at #130 (owner, 2026-10-12) and became skills on 2026-10-26 (owner: "para mim sao skills").
       // #577: published-voice, content-publishing, positioning-sync and funnel-review left for project level.
       'sprint-planning', 'sprint-review', 'sprint-retrospective'].sort(byCode));
@@ -179,11 +179,11 @@ describe('scrum-master reads the tracker read-only (#437)', () => {
 // tool switch replaces that section only. Vendor words outside both are the regression.
 /** @type {Record<string, [string, RegExp]>} */
 const CAPABILITY_SKILLS = {
-  // #698: `gh-api` is a file name of this repository in scm's release risk rule (gh-api.js, gh-api.conf), not the tool.
-  scm: ['GitHub', /\bGitHub\b|\bgh\b(?!-api\.)/],
-  ci: ['GitHub Actions', /\bGitHub\b|\.github\/|workflow_dispatch|\buses:/],
+  // #698: `gh-api` is a file name of this repository in github's release risk rule (gh-api.js, gh-api.conf), not the tool.
+  github: ['GitHub', /\bGitHub\b|\bgh\b(?!-api\.)/],
+  'github-actions': ['GitHub Actions', /\bGitHub\b|\.github\/|workflow_dispatch|\buses:/],
   'definition-of-done': ['SonarCloud', /Sonar|SONAR_/],
-  provisioning: ['Terraform Cloud', /[Tt]erraform|\bTFC\b|TF_WORKSPACE/],
+  terraform: ['Terraform Cloud', /[Tt]erraform|\bTFC\b|TF_WORKSPACE/],
 };
 const DISCLAIMER_RE = /^> \*\*Written for the selected tool: (.+?)\.\*\*/;
 
@@ -225,14 +225,15 @@ describe('capability skills', () => {
       assert.deepEqual(p.section.slice(1).filter((l) => l.startsWith('## ')), [], name + ': the tool section must be the last section');
     }
   });
-  test('scm keeps the two layers and deny wins', () => {
-    const text = capabilityParts('scm').rest.join('\n');
+  test('github keeps the two layers and deny wins', () => {
+    const text = capabilityParts('github').rest.join('\n');
     assert.ok(text.includes('Deny from any layer wins'));
     assert.ok(text.includes('settings.local.json'));
   });
   test('no tool word outside the disclaimer and the tool section', () => {
     for (const [name, [, pattern]] of Object.entries(CAPABILITY_SKILLS)) {
-      assert.deepEqual(capabilityParts(name).rest.filter((l) => pattern.test(l)), [], name + ': tool-specific text outside its tool section');
+      // A skill named after its tool says that name in its own `name:` field only.
+      assert.deepEqual(capabilityParts(name).rest.filter((l) => l !== 'name: "' + name + '"' && pattern.test(l)), [], name + ': tool-specific text outside its tool section');
     }
   });
 });

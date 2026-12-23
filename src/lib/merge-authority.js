@@ -1,8 +1,8 @@
 // The merge-authority contract (#195), moved from global/merge_authority.py (#494, S23 of #470): parse it,
 // project it, and validate a project brief against it.
 //
-// The contract is a fenced `merge-authority-contract` JSON block in the method's `scm` skill
-// (method/skills/scm/SKILL.md). `mhw check --project=DIR` calls checkProject(), which reads the
+// The contract is a fenced `merge-authority-contract` JSON block in the method's `github` skill
+// (method/skills/github/SKILL.md). `mhw check --project=DIR` calls checkProject(), which reads the
 // INSTALLED copies of that skill and the project's root AGENTS.md, and reports:
 //
 //   - fail closed (exit 2) when no installed copy carries a readable contract, the copies disagree, or the
@@ -26,7 +26,7 @@ import { loads, isDict, isPyWs, pyStrip, pyRepr, pyStr, cmpStr, PyFloat, codePoi
 import { pathlibJoin } from '../render/chrome-debugging.js';
 
 export const FENCE_INFO = 'merge-authority-contract';
-export const SKILL = 'scm'; // the merge-authority skill until #698; #700 removes this reader
+export const SKILL = 'github'; // the merge-authority skill until #698; #700 removes this reader
 export const BEGIN = '<!-- merge-authority:begin -->';
 export const END = '<!-- merge-authority:end -->';
 export const PROJECTION_BEGIN = '<!-- merge-authority:projection';

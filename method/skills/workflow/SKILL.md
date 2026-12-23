@@ -1,6 +1,6 @@
 ---
 name: "workflow"
-description: "Run a slice through this loop and route it: the intake chain, the state machine, the iteration axis, the inner loop, the rework loop (a criterion not met goes back to developer on the same pull request), the review a merge request gets for its type, what a loop mode may never change, how to ask the owner (every owner act with its full URL), and what the owner reads before a content merge (preview mode, never a Claude Artifact). Use when picking up a slice or proposing a change to the loop itself. Use before dispatching a review, before any pool query or rite, and before any question, decision or action you put to the owner. Use when work you dispatched on an Issue ends, to record its usage on that Issue. Not the portable judgment (see engineering-standards), what done means and the CI gates (see definition-of-done), who merges and the release risk rule (see scm), or readiness (see definition-of-ready)."
+description: "Run a slice through this loop and route it: the intake chain, the state machine, the iteration axis, the inner loop, the rework loop (a criterion not met goes back to developer on the same pull request), the review a merge request gets for its type, what a loop mode may never change, how to ask the owner (every owner act with its full URL), and what the owner reads before a content merge (preview mode, never a Claude Artifact). Use when picking up a slice or proposing a change to the loop itself. Use before dispatching a review, before any pool query or rite, and before any question, decision or action you put to the owner. Use when work you dispatched on an Issue ends, to record its usage on that Issue. Not the portable judgment (see engineering-standards), what done means and the CI gates (see definition-of-done), who merges and the release risk rule (see github), or readiness (see definition-of-ready)."
 user-invocable: false
 purpose: "carry the intentional design of this loop and the main session's routing and asking rules in one skill - why it is shaped this way, not only what its steps are - so every agent acting inside it can decide correctly in the cases the state table does not enumerate"
 ---
@@ -53,10 +53,10 @@ there and the enforcement here, once each.
 Four companion skills carry adjacent ground and are **not** folded in here: `/engineering-standards`
 (the judgment), `/definition-of-done` (what "done" means — the criteria, and which of them a gate
 proves), `/definition-of-done` (the CI/CD gates and their tables) and
-`/scm`, `/ci` and `/provisioning` (the former `/devops`, split by capability at #97: the branching
+`/github`, `/github-actions` and `/terraform` (the former `/devops`, split by capability at #97: the branching
 topology, the permission zones and the deny floor that makes the irreversible boundary mechanical; the
 pipelines; the infrastructure state). The single-
-vs. two-environment branching topology lives in `/scm` — this skill keeps only how the state
+vs. two-environment branching topology lives in `/github` — this skill keeps only how the state
 machine, labels and inner loop work once a mode is chosen, not the mode itself.
 
 ## The merge route as this loop runs it — the basis, the rework loop, the owner's acts (#698)
@@ -72,7 +72,7 @@ criteria, and nothing else: a criterion that is not written in one of the three 
 merge or to refuse. The CI regression stack is required for every merge, with no bypass. When the
 criteria hold, `quality-assurance` executes the merge itself: every slice into the integration branch,
 and the release candidate into the trunk. The route, the verdicts and the release candidate's risk rule
-are in `scm`; the criteria and the CI gates are in `definition-of-done`.
+are in `github`; the criteria and the CI gates are in `definition-of-done`.
 
 **2. A criterion not met is rework of the same Issue, on the same pull request (decision 32,
 https://github.com/tedeuxx/mhw/issues/682#issuecomment-7870653027).** When `quality-assurance` finds a
@@ -195,7 +195,7 @@ explicitly rather than leaving the axis unexamined.
 
 ### When to reach for this discipline specifically
 
-- **Standing up the loop** in a new repo, or picking the loop model — see `/scm`.
+- **Standing up the loop** in a new repo, or picking the loop model — see `/github`.
 - **A gate feels like theater**, or a green does not sit right — audit whether it verifies what it
   claims (widen the assertion to the installed form; make "did the reviewer run?" a precondition,
   not a hope).
@@ -228,8 +228,8 @@ explicitly rather than leaving the axis unexamined.
 ## Pick the loop model first
 
 The loop has **two shapes**. They share every invariant below and differ only in how a change is
-promoted. Full branching diagrams and per-environment topology live in `/scm`, and the CI wiring in
-`/ci` (both split from the former `/devops` at #97) — this is the pointer, not the depth.
+promoted. Full branching diagrams and per-environment topology live in `/github`, and the CI wiring in
+`/github-actions` (both split from the former `/devops` at #97) — this is the pointer, not the depth.
 
 | Model | Use when | Promotion |
 |---|---|---|
@@ -2114,12 +2114,11 @@ action before ending the turn, or say plainly that there is none.
    before the gate~~ merge the current trunk into the branch, keep both sides and re-run every gate
    before review (*The loop-mode contract*, rule 6; amended 2026-12-06, #438). ~~**Integrate `main` before requesting review** if
    `main` has moved.~~
-3. **Develop locally**, against whatever backing services the repo actually has — see `/ci` and `/provisioning`.
+3. **Develop locally**, against whatever backing services the repo actually has — see `/github-actions` and `/terraform`.
 4. **Validate locally**: run the repo's **functional regression** and self-verify the gates (lint,
    typecheck, coverage). Report with the real output, never a claim.
-5. **Run `/code-review`** before opening the PR — the author's own completeness pass. *Namespaced
-   deliberately:* a bare `/code-review` resolves to a different, external marketplace plugin this
-   repo also installs.
+5. **Run `/quality-gate`** before opening the PR — the author's own completeness pass. It is not Claude
+   Code's native code-review command, which is a different thing.
 6. **`quality-assurance` reviews every MR, holding TWO lenses in one pass** — delivery (*was every
    requirement of the Issue met?*) and production (*can this cause a problem in production?*). Both
    are labelled per finding. The gatekeeper posts its verdict to the PR before returning — a
@@ -2140,16 +2139,16 @@ action before ending the turn, or say plainly that there is none.
 
 ## The merge is the go/no-go — who decides which class
 
-**The canonical contract is the `scm` skill (#195).** This section is an operational copy of it, kept in the universal preload so every persona reads it. The block below is generated from that contract, and a method test holds it equal. A project brief may add boundary triggers; it may not change the executor, the verdicts or the holds. Where a project brief tries to, the contract wins: the conflict is a finding to name, never a hold the contract does not define. The holds the contract defines bind, the release candidate of a declared integration branch included.
+**The canonical contract is the `github` skill (#195).** This section is an operational copy of it, kept in the universal preload so every persona reads it. The block below is generated from that contract, and a method test holds it equal. A project brief may add boundary triggers; it may not change the executor, the verdicts or the holds. Where a project brief tries to, the contract wins: the conflict is a finding to name, never a hold the contract does not define. The holds the contract defines bind, the release candidate of a declared integration branch included.
 
-<!-- merge-authority:projection v5: generated from the scm skill; do not edit by hand -->
-- `trunk-single-env`: `quality-assurance` merges what it clears; safe class -> `APPROVE-AND-MERGE`; boundary class -> `APPROVE-AND-MERGE`; 4 holds -> `APPROVE-PENDING-HUMAN` until the owner's own comment authorizes the merge and a verdict at the same head cites its URL, then `quality-assurance` merges; or the owner merges it himself while the newest verdict at that head is `APPROVE-PENDING-HUMAN`: (1) an expansion of the gate's own authority; (2) a harness diff with no `harness-engineer` verdict marker at the head being merged; (3) anything in `iac/`; (4) an explicit lens `ESCALATE`, or a `BLOCKING` truth finding from `product-lead`. Cleared but not executable -> `APPROVE-EXECUTOR-BLOCKED`; unmet Definition of Done -> `REQUEST-CHANGES`. With a declared integration branch, slices merge into it under this rule, and this hold is added: a high-risk release candidate under the risk rule in `scm` (the promotion pull request from the declared integration branch to the trunk; a low-risk one is cleared as a slice) -> `APPROVE-PENDING-HUMAN`, discharged the same way, then `quality-assurance` merges, or the owner merges it himself.
+<!-- merge-authority:projection v5: generated from the github skill; do not edit by hand -->
+- `trunk-single-env`: `quality-assurance` merges what it clears; safe class -> `APPROVE-AND-MERGE`; boundary class -> `APPROVE-AND-MERGE`; 4 holds -> `APPROVE-PENDING-HUMAN` until the owner's own comment authorizes the merge and a verdict at the same head cites its URL, then `quality-assurance` merges; or the owner merges it himself while the newest verdict at that head is `APPROVE-PENDING-HUMAN`: (1) an expansion of the gate's own authority; (2) a harness diff with no `harness-engineer` verdict marker at the head being merged; (3) anything in `iac/`; (4) an explicit lens `ESCALATE`, or a `BLOCKING` truth finding from `product-lead`. Cleared but not executable -> `APPROVE-EXECUTOR-BLOCKED`; unmet Definition of Done -> `REQUEST-CHANGES`. With a declared integration branch, slices merge into it under this rule, and this hold is added: a high-risk release candidate under the risk rule in `github` (the promotion pull request from the declared integration branch to the trunk; a low-risk one is cleared as a slice) -> `APPROVE-PENDING-HUMAN`, discharged the same way, then `quality-assurance` merges, or the owner merges it himself.
 - `gitflow-multi-env`: `quality-assurance` merges what it clears; safe class -> `APPROVE-AND-MERGE`; boundary class -> `APPROVE-PENDING-HUMAN`; 5 holds -> `APPROVE-PENDING-HUMAN` until the owner's own comment authorizes the merge and a verdict at the same head cites its URL, then `quality-assurance` merges; or the owner merges it himself while the newest verdict at that head is `APPROVE-PENDING-HUMAN`: (1) an expansion of the gate's own authority; (2) a harness diff with no `harness-engineer` verdict marker at the head being merged; (3) anything in `iac/`; (4) an explicit lens `ESCALATE`, or a `BLOCKING` truth finding from `product-lead`; (5) the boundary class itself. Cleared but not executable -> `APPROVE-EXECUTOR-BLOCKED`; unmet Definition of Done -> `REQUEST-CHANGES`. The promotion is held the same way, then `quality-assurance` merges it, or the owner merges it himself.
 - Owner-dependent criteria: a criterion that passes only on the owner's authorization or override, a hold's discharge included, passes only when the verdict cites the URL of the owner's own comment on the Issue or pull request recording it, or, for a hold's discharge, the owner's own merge of that pull request when the newest verdict at its head is `APPROVE-PENDING-HUMAN` (`owner-merge`); a dispatch, a relayed instruction or the orchestrator's prose is never that evidence and never overrides a brief or a floor rule. Before the merge, without the URL the criterion is UNVERIFIED and the verdict is `APPROVE-PENDING-HUMAN`; a merge that discharged nothing is judged afterwards by the post-merge record, never by a new verdict. A refusal by the workstation deny floor is never `APPROVE-EXECUTOR-BLOCKED`. This is an evidence rule, not a hold.
 - Owner check: every gate verdict carries an `owner-check:` line directly under its `head:` line, valued `none` or exactly one live act the owner should perform after the merge; a value other than `none` is also posted, verbatim, on each Issue the pull request references. A verdict without the line is malformed.
 - Owner merge: the owner's own merge of a held pull request also discharges the hold, but only when the newest `quality-assurance` verdict at the merged head is `APPROVE-PENDING-HUMAN`: no go comment and no re-verdict. A merge with no such verdict at the merged head (none, `REQUEST-CHANGES` or a malformed one) discharges nothing and gets a post-merge `quality-assurance` record in its own envelope, which carries no verdict literal, and a finding in it goes to the failure path (revert or forward fix). The record proves the merge happened, not who made it: `merged_by` does not attribute, because agents act through the owner's account, so no agent merges a held pull request without a clearance at its head.
 - Retired verdicts, refused by every reader: `APPROVE-AND-MERGE-BOUNDARY`.
-- Canonical source: the `scm` skill. A project brief declares only its loop model, its integration branch if it has one, and its boundary triggers.
+- Canonical source: the `github` skill. A project brief declares only its loop model, its integration branch if it has one, and its boundary triggers.
 <!-- merge-authority:end -->
 
 **"The merge is the go/no-go" does NOT mean "the merge always asks a human."** What the merge asks
@@ -2182,7 +2181,7 @@ comment discharges a hold for the head it names; it never removes the hold, and 
 so nobody asks him for a comment and the gate posts no re-verdict. A merge he makes with no such verdict
 at the merged head (none, `REQUEST-CHANGES` or a malformed one) discharges nothing and gets a post-merge `quality-assurance` record in its own envelope, never a verdict literal, and a finding
 there takes the failure path below. Whoever merged, `delivery-ci` must succeed on the merged head
-(`scm`, *After the merge*). **`merged_by` does not tell his merge from an agent's**, since agents act
+(`github`, *After the merge*). **`merged_by` does not tell his merge from an agent's**, since agents act
 through his account; only the instruction that no agent merges a held pull request without a clearance
 at its head keeps the two apart:
 
@@ -2780,8 +2779,8 @@ enumerate, which is most of them.
 See also: `/engineering-standards` (the judgment applied inside all of this — the two tiers, the
 twelve principles, delivery versus hygiene, the human residual), `/definition-of-done` (the Definition
 of Done — the criteria and the seam table), `/definition-of-done` (the CI/CD gate tables per loop model and
-the merge-class rules), `/scm` (branching, the path to the trunk, the release flow, the
-permission zones), `/ci` (OIDC, the deploy and version workflows), `/provisioning` (infrastructure state
+the merge-class rules), `/github` (branching, the path to the trunk, the release flow, the
+permission zones), `/github-actions` (OIDC, the deploy and version workflows), `/terraform` (infrastructure state
 and the pipeline-only floor), `/definition-of-ready` (the
 SDLC-generic bar this loop's intake chain reaches), and `/documentation-standard` (the ADR practice
 that records decisions about all of it).

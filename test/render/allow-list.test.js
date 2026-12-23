@@ -867,17 +867,17 @@ test('install.sh: the retired allows are removed with a backup, and uninstall le
 });
 
 // ---- Issue #727: the one node runner ---------------------------------------------------------------
-// The owner chose option A: one allow entry scoped to exactly the scm skill's release risk command, with a
+// The owner chose option A: one allow entry scoped to exactly the github skill's release risk command, with a
 // test that it cannot widen to any `node <path>`. The matcher below is a model of Claude Code's `:*` rule,
-// which the scm skill records as a token boundary (measured on 2.1.261); this test does not run Claude Code.
+// which the github skill records as a token boundary (measured on 2.1.261); this test does not run Claude Code.
 
 const NODE_RULE = 'Bash(node .github/scripts/release-risk.js:*)';
-/** Claude Code's prefix rule, as a word-wise prefix (the scm skill's measured token boundary). @param {string} rule @param {string} c */
+/** Claude Code's prefix rule, as a word-wise prefix (the github skill's measured token boundary). @param {string} rule @param {string} c */
 const matches = (rule, c) => prefix(rule.slice(5, -3), c);
 
-test('#727: the node runner is a closed set of one, spelled as the scm skill names it', () => {
-  const scm = read('method/skills/scm/SKILL.md');
-  assert.ok(scm.includes('node .github/scripts/release-risk.js --label='), 'the scm skill names the command this entry allows');
+test('#727: the node runner is a closed set of one, spelled as the github skill names it', () => {
+  const github = read('method/skills/github/SKILL.md');
+  assert.ok(github.includes('node .github/scripts/release-risk.js --label='), 'the github skill names the command this entry allows');
   assert.equal(why(fields('wide runner node .github/scripts/release-risk.js'), FLOOR.cmd), '');
   for (const bad of ['wide runner node', 'wide runner node x.js', 'wide runner node .github/scripts/other.js',
     'wide runner node .github/scripts/release-risk.jsx', 'wide runner node ./.github/scripts/release-risk.js',
@@ -894,7 +894,7 @@ test('#727: the repository list renders exactly one node rule, wide tier only', 
   assert.deepEqual(words(PARSED, 'narrow', ['cmd', 'runner', 'route']).filter((x) => x.startsWith('node')), []);
 });
 
-test('#727: the rule admits the scm command and no other node invocation', () => {
+test('#727: the rule admits the github command and no other node invocation', () => {
   const wide = words(PARSED, 'wide', ['cmd', 'runner', 'route']).map((x) => 'Bash(' + x + ':*)');
   const any = (/** @type {string} */ c) => wide.some((r) => matches(r, c));
   for (const c of ['node .github/scripts/release-risk.js --label=semver:patch --base=origin/main --head=origin/rc/next',

@@ -53,7 +53,7 @@
     },
     {
       "name": "install-github-app",
-      "reason": "Claude Code's own command that installs the Claude Code GitHub App (scm, the runbook step)."
+      "reason": "Claude Code's own command that installs the Claude Code GitHub App (github, the runbook step)."
     },
     {
       "name": "backend",
@@ -73,7 +73,7 @@
     },
     {
       "name": "devops",
-      "reason": "The former devops skill, split at #97 into scm, ci, quality-gates (in definition-of-done since #698) and provisioning; named as history."
+      "reason": "The former devops skill, split at #97 into four: the skills now named github, github-actions and terraform, and quality-gates (in definition-of-done since #698); named as history."
     },
     {
       "name": "new-idea",

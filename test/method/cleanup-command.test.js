@@ -13,7 +13,7 @@ import { tempDir } from '../helpers/method-home.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const COMMAND = fs.readFileSync(path.join(ROOT, 'method/skills/cleanup/SKILL.md'), 'utf8').replace(/\r\n?/g, '\n');
-const MERGE_SKILL = fs.readFileSync(path.join(ROOT, 'method/skills/scm/SKILL.md'), 'utf8').replace(/\r\n?/g, '\n');
+const MERGE_SKILL = fs.readFileSync(path.join(ROOT, 'method/skills/github/SKILL.md'), 'utf8').replace(/\r\n?/g, '\n');
 
 /** Whitespace collapsed. @param {string} s */
 const flat = (s) => s.split(/\s+/).filter(Boolean).join(' ');
