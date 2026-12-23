@@ -87,8 +87,7 @@ test('the verdict envelope is the one the status workflow and the merge step rea
     "authorization: <URL of the owner's own comment> — <the criterion or hold it discharges, and for which head>",
   ]);
   assert.ok(fence[1].includes('APPROVE-AND-MERGE   ← or APPROVE-PENDING-HUMAN, or APPROVE-EXECUTOR-BLOCKED, or REQUEST-CHANGES'));
-  assert.ok(section(text(BRIEF), 'Your verdict is an ARTIFACT on the PR, not something you tell the caller')
-    .includes('**Its shape is in `quality-gate`, *The verdict*.** Write those lines exactly: a machine reads them.'));
+  assert.ok(flat(text(BRIEF)).includes('`quality-gate` holds how you review and write the verdict.'));
 });
 
 test('the skill states only the rule in force', () => {
@@ -107,19 +106,4 @@ test('both agents that work to the skill preload it, and only the gate is told t
   const developer = flat(text('method/agents/developer.md'));
   assert.ok(developer.includes("**Run `/quality-gate`, *For both* and *The author's pass*, before opening the MR.**"));
   assert.ok(developer.includes("*The gate's review*, is `quality-assurance`'s: you give no verdict."));
-  assert.ok(flat(text(BRIEF)).includes("Its *The author's pass* is the author's, and it is never evidence for you."));
-});
-
-test('the brief keeps what says whether the gate may act', () => {
-  const source = text(BRIEF);
-  const brief = flat(source);
-  for (const needle of ['**Never open an Issue.** Only the owner opens work.', '**If you cannot post your verdict, do not merge.**',
-    '**You have no edit tool', '**Two rounds is the budget.**', '**Post it as a PR comment before you return.',
-    'Do not write or edit code.', 'whatever the diff touches', "**taste still has no route to a blocker here.**"]) {
-    assert.ok(brief.includes(needle), needle);
-  }
-  const tools = /^tools: "(.+)"$/m.exec(source);
-  assert.ok(tools);
-  const discipline = section(source, 'Tool discipline (enforces ADR-0004 mechanically)');
-  for (const tool of tools[1].split(', ')) assert.match(discipline, new RegExp('\\b' + tool + '\\b'), tool);
 });

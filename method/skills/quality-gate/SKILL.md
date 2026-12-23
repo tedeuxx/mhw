@@ -230,12 +230,23 @@ external call, a permission, a public route, a place a secret could leak) and wh
 and mitigated, in proportion. Whatever needs a security decision record (a new auth boundary, a new trust
 relationship, a dependency with a risky tree) goes to `tech-lead`.
 
+### A recheck after the base moved
+
+When the branch took in its base after a verdict, the head is new, and so is the verdict.
+
+- **Read what changed since the head of the last verdict**: how each conflict was resolved, and what the base brought
+  that meets this diff. The two sides can be right apart and wrong together, with no conflict to show it.
+- **Read again, at the new head, everything a head decides**: CI, hold 2, and the copy artifact where one is owed.
+- **Keep an earlier line only when nothing that changed touches it**, and say in the verdict which lines you kept and
+  the URL of the verdict they come from. The new verdict is whole: every criterion has its line.
+
 ### What makes a finding blocking
 
 **A blocking finding names the criterion or the stated requirement it fails, and its falsifier**: the command, line or file that would
 show you wrong. A finding with no criterion or stated requirement, or with no falsifier that runs in the loop as configured
 today, is **advisory**: it goes in the verdict and never produces `REQUEST-CHANGES`. Taste has no route to
-a blocker. Report everything you see all the same.
+a blocker. Report everything you see all the same. A missing or wrong selection or process record is not a
+finding on the diff.
 
 - **A blocking finding is a task you are closing**: criterion, evidence, falsifier, cause.
 - **An advisory finding is a note**: one line, no rationale, no patch.
@@ -283,6 +294,9 @@ the regression test the fix must bring; you do not fix it.
 
 ### The verdict
 
+**Post it on every review, one with no finding included, before you return and before any merge.** Write its body to a
+file in the session scratchpad. If you cannot post it, do not merge: return its whole text and the reason.
+
 It is a pull request comment that opens with these lines, in this order, at column 0:
 
 ```
@@ -323,9 +337,25 @@ Lead with the verdict, then, in order:
 
 Never approve on impression: every approval cites what you verified.
 
+### What a verdict never quotes
+
+**It is public, and deleting it does not take it back.** Never quote, paraphrase or reconstruct private material or a
+secret: name the file and the rule. Quoting the line that leaks is itself the leak.
+
+- **A finding you cannot state without the quote** goes to the main session as a confidentiality finding.
+- **Every safety finding is in the verdict.** For one that is already live, give its category, its severity and what
+  it blocks; how to exploit it goes only to the main session, for the owner.
+
 ### Rounds, and when to stop
 
-- **State the round number you were given, or say that it is unavailable.** Never guess or reconstruct it.
+- **State the round number you were given, or say that it is unavailable.** Never guess or reconstruct it. A recheck
+  after the base moved is not a round.
+- **Two rounds is the budget. From the third, add a decision request to the verdict**: the rounds used, what remains,
+  the choice (push through, park or narrow the scope), and **what merging as it is would cost** a reader or
+  the next maintainer. Pushing through never means merging a known defect.
+- **The request changes nothing else**: the verdict is what the diff earns, no finding is left out, and the count is
+  never a hold. On a held pull request it takes the route in `workflow`, *Impediments and escalations*; on any other it
+  goes with the verdict.
 - **The lenses' stop rule is not yours.** `harness-engineer` and `product-lead` close when nothing false
   remains. Your delivery ruler is a set that is met or not, and your production question has no last item,
   so you never declare that nothing is left to find.

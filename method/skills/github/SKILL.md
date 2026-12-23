@@ -1010,6 +1010,26 @@ its decision record (ADR-0045 there). They are not restated here.
     head. A merge with no such verdict at the merged head discharges nothing and gets the post-merge
     record (the contract's `owner-merge`).
 
+**On a release candidate, also do what the repository's own delivery route asks before the merge**, such as an evaluation
+to run and post on the pull request. *A step.*
+
+#### One merge at a time
+
+**Reviews run side by side; merges do not.** The gate merges only with the turn, which the main session gives
+(`workflow`, *The loop-mode contract*, rule 5). With it, right before the merge, read the base again:
+
+```
+git fetch origin BASE HEAD_BRANCH
+git merge-base --is-ancestor origin/BASE HEAD_SHA
+```
+
+- **Exit 0**: the head contains the base as it is now. Merge.
+- **Anything else, a failed fetch included: do not merge.** The base moved, and what CI and the verdict saw is not what
+  the merge would produce. Say so; the author takes in the base, and the merge waits for a verdict at the new head.
+- **Waiting for the turn is not a hold**, and it changes no verdict.
+- **The merge command pins the head, not the base.** Until the ruleset that requires an up-to-date head is applied,
+  nothing catches a base that moves between this read and the merge, such as by the owner's own merge.
+
 **When a status is missing although the comment is there.** The statuses are posted by a workflow that
 ~~runs from the base branch on a push and from the default branch on a comment. Until that workflow is on
 the base and default branches~~ runs from the default branch when a pull request's `tests` run completes,

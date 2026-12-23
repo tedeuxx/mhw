@@ -90,7 +90,7 @@ const RULES = {
     '**The gate does not wait for this route.** It posts its verdict on the pull request first, `APPROVE-PENDING-HUMAN` included',
     '**A confidentiality or safety finding never goes in a tracker comment or into a meeting**: not the request, not the record.',
     '**A safety finding** is a defect or an act that could cause harm beyond the work itself: an exposed credential, a weakness someone could exploit, a protection already in use that no longer works, or an act that destroys data or cannot be undone.',
-    "**This covers only the request and `scrum-master`'s record, never a verdict.** The gate states every safety finding in its verdict on the pull request, and never quotes private material or a secret. For one that is already live, the verdict gives its category, its severity and what it blocks; how to exploit it goes only to the main session, for the owner. A finding the gate cannot state without quoting goes to the main session as a confidentiality finding."],
+    "**This covers only the request and `scrum-master`'s record, never a verdict.** The gate states every safety finding in its verdict, in the form that `quality-gate`, *What a verdict never quotes*, sets."],
   "At the session's close": ["**The main session's closing message lists every request that was declined**, each with its full URL and the rule or the decision cited, **what each meeting settled**, each with a link to its record, and every request still waiting."],
   'The meeting': ['**The decision belongs to the agent whose mandate holds it.** `scrum-master` never takes it for that agent.', '**When they disagree, there is one more round**',
     'when the choice trades time, cost or scope, or when two of them share the mandate that holds the decision, as the two leads do at intake.', 'Otherwise the one agent whose mandate holds it has the last word.',
@@ -113,9 +113,9 @@ test('every rule is in its part of the workflow section', () => {
   assert.ok(template.endsWith('\n\nPROCESS-RECORD'));
 });
 
-test('review stays serial, and How to ask the owner keeps the form', () => {
+test('merges stay one at a time, and How to ask the owner keeps the form', () => {
   const contract = flatten(text(WORKFLOW).split('\n## ').filter((p) => p.startsWith('The loop-mode contract\n'))[0]);
-  assert.ok(contract.includes('At most one merge request is in review at a time'));
+  assert.ok(contract.includes('merges run one at a time.'));
   const ask = flatten(text(WORKFLOW).split('\n## ').filter((p) => p.startsWith('How to ask the owner\n'))[0]);
   assert.ok(ask.includes('**What work on a filed Issue raises reaches this section only through *Impediments and escalations*.**'));
 });
@@ -129,11 +129,9 @@ const POINTERS = [
   ['method/skills/autonomy/SKILL.md', 'escalates immediately, through `scrum-master` (the `workflow` skill, *Impediments and escalations*)'],
   ['method/skills/need-me/SKILL.md', 'goes through it before you put it to him, where the `workflow` skill is installed (*Impediments and escalations*)'],
   ['method/skills/quality-gate/SKILL.md', 'which reach him by `workflow`, *Impediments and escalations*'],
-  ['method/agents/quality-assurance.md', '**Your verdict does not wait for that**: post it first, `APPROVE-PENDING-HUMAN` included.'],
-  ['method/agents/quality-assurance.md', '`scrum-master` cannot hold back an act that only the owner may perform, and it can neither change nor discharge a verdict.'],
-  ['method/agents/quality-assurance.md', '**A safety finding always goes in your verdict.** For one that is already live, give its category, its severity and what it blocks; how to exploit it goes only to the main session, for the owner.'],
+  ['method/skills/quality-gate/SKILL.md', 'On a held pull request it takes the route in `workflow`, *Impediments and escalations*'],
   ['method/skills/autonomy/SKILL.md', '**Requests declined, settled in a meeting, or still waiting**'],
-  ['method/agents/quality-assurance.md', 'as a request, by `workflow`, *Impediments and escalations*'],
+  ['method/agents/quality-assurance.md', 'you send the decision through `workflow`, *Impediments and escalations*.'],
   ['method/agents/developer.md', 'You never put a question to the owner yourself.'],
   ['method/agents/tech-lead.md', '(`workflow`, *Impediments and escalations*)'],
   ['method/agents/product-lead.md', '(`workflow`, *Impediments and escalations*)'],

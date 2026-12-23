@@ -51,8 +51,7 @@ test('definition-of-done holds the eleven criteria in one numbered list', () => 
 });
 
 test('no other text of the method holds a copy of the list', () => {
-  const brief = section(text(BRIEF), '## The criteria');
-  assert.ok(flat(brief).includes('They are in `definition-of-done`, *The criteria*: one list, one numbering, and no copy here.'));
+  assert.ok(flat(text(BRIEF)).includes('load `definition-of-done` for the criteria,'));
   for (const rel of [BRIEF, GATE]) {
     for (const { name } of LIST) assert.doesNotMatch(text(rel), new RegExp('^[> ]*\\d+\\. \\*\\*' + name, 'm'), rel + ': ' + name);
   }

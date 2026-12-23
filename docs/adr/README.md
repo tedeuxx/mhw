@@ -173,6 +173,11 @@ Each is raised one at a time, when a slice reaches it.
    `gitflow-multi-env` a staging build has no version number of its own; a project that has not moved keeps its release
    workflow, labels and credential until one pull request moves the whole release; and a merge is deployed only while it is
    still the trunk's tip.
+28. **Ratify the 2026-12-23 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md), *the
+   gate's brief holds its mandate only, and reviews run in parallel*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). The
+   direction is yours; the text is the agents'. Four points are their readings: the main session gives the turn to merge; only
+   the next pull request in line takes in the base; the recheck after that is not a review round; and a pull request that waits
+   for you passes its turn.
 
 ## Index
 

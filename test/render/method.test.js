@@ -272,7 +272,7 @@ const FORMER_POINTERS = [
   ['agents/product-lead.md', 'two branches whose verdicts each attest a head', '*The loop-mode contract* of the `workflow` skill', 'The loop-mode contract'],
   ['skills/workflow/SKILL.md', 'Two artifacts carry it and neither is this file.', '*The loop-mode contract* in the `workflow` skill', 'The loop-mode contract'],
   ['skills/workflow/SKILL.md', 'These rows route INTAKE. The REVIEW chain is routed too', 'It lives in the `workflow` skill, *Review is routed by type*', 'Review is routed by type'],
-  ['skills/workflow/SKILL.md', 'THE REVIEW GATE DOES NOT', '*The loop-mode contract* of the `workflow` skill', 'The loop-mode contract'],
+  ['skills/workflow/SKILL.md', 'MERGES DO NOT', '*The loop-mode contract* of the `workflow` skill', 'The loop-mode contract'],
 ];
 
 /** One `## heading` section of the workflow skill; whitespace-flattened unless flat is false. @param {string} heading */
@@ -317,32 +317,32 @@ describe('orchestration owns the blocks', () => {
     const section = orchestrationSection('The loop-mode contract');
     for (const clause of ['never a permission rule', 'the permission floor', 'the gate and its lenses', 'head-scoped verdicts', 'only-the-owner-opens-work',
       '(`sp:N` in both modes)', "the routing labels or the container's existence", '`content` has no second mode', 'never on an empty pool',
-      'Development parallelises; review does not.', 'The later merge request merges its base, keeps both sides and re-runs every gate before review.', '`docs/loop-mode.md`', 'this contract wins',
-      'One issue, one git worktree; no count bounds development.', 'At most one merge request is in review at a time',
+      'Development and review run in parallel; merges run one at a time.', 'The later pull request merges its base, keeps both sides and re-runs every gate before it merges.', '`docs/loop-mode.md`', 'this contract wins',
+      'One issue, one git worktree; no count bounds development.', 'only the next in line takes in the base',
       "Remove a slice's worktree after its merge."]) {
       assert.ok(section.includes(clause), clause);
     }
   });
-  test('shared files bar no parallel slice; the later one merges its base and review stays serial', () => {
+  test('shared files bar no parallel slice; the later one merges its base and merges run one at a time', () => {
     // Issue #438 (PRD section 3.2, the owner's answer: maximal parallelism).
     const contract = liveText(ORCHESTRATION);
-    for (const clause of ['merges the current trunk into itself with a real merge commit', 'keeping the intent of both sides',
-      'regenerates generated files from their sources', 're-runs the tests and CI checks on the merged head; then the review gate reviews that head',
+    for (const clause of ['merges the current trunk into it with a real merge commit', 'keeping the intent of both sides',
+      'regenerates generated files from their sources', 're-runs the tests and CI checks on the merged head; then the review gate rechecks that head',
       'is not merged: it is a trade, raised under the escalation standard', 'Shared files do not bar parallel development']) {
       assert.ok(contract.includes(clause), clause);
     }
     // The restatements carry the new rule, not only the absence of the old one.
-    assert.ok(liveText(src('skills/workflow/SKILL.md')).includes('merge the current trunk into the branch, keep both sides and re-run every gate before review'),
+    assert.ok(liveText(src('skills/workflow/SKILL.md')).includes('merge the current trunk into the branch, keep both sides and re-run every gate before it merges'),
       'workflow inner loop: merge-base sentence');
     const autonomy = liveText(src('skills/autonomy/SKILL.md'));
-    for (const clause of ['the later merge request merges its base, keeps both sides and re-runs every gate before review',
+    for (const clause of ['the later pull request merges its base, keeps both sides and re-runs every gate before it merges',
       'not the same Issue and not the merge request in review']) {
       assert.ok(autonomy.includes(clause), 'autonomy.md: ' + clause);
     }
     // #699: the selection rules moved from scrum-master to product-lead.
     const sm = liveText(src('agents/product-lead.md'));
     for (const clause of ['shared files no longer bar a selection between the drain\'s own slices', 'both go into the set',
-      '**Review stays serial**', '`shared-files:` is a note for that merge, not a criterion']) {
+      '**Merges run one at a time**', '`shared-files:` is a note for that merge, not a criterion']) {
       assert.ok(sm.includes(clause), clause);
     }
     // The retired rule may survive only inside a struck span, anywhere in the method.
@@ -467,12 +467,12 @@ function preGateCarriers(home) {
 // The copy review's own rules are held by test/method/copy-review-skill.test.js; this is what install does with them.
 describe('the copy review reaches the installed files', () => {
   const clause = '**Do not dispatch `quality-assurance` until the artifact the diff requires is on the pull request.**';
-  test('the installed skill, and the gate preloads it', () => {
+  test('the installed skill, and the gate is told to load it', () => {
     const home = methodHome();
     const r = home.run(['--mode=install']);
     assert.equal(r.code, 0, r.out);
     assert.ok(preGateCarriers(home)[1].includes(clause));
-    assert.match(read(home.p('.claude/agents/quality-assurance.md')), /\n {2}- copy-review\n/);
+    assert.match(read(home.p('.claude/agents/quality-assurance.md')), /\n- `copy-review`, unless the diff changes no word or image that anyone could see;\n/);
   });
   test('a clause deleted from the source is missing from the installed skill', () => {
     const copy = sourceCopy();

@@ -123,8 +123,7 @@ test('the read the gate needs prints the association of each comment', () => {
 
 /** Each pointer: the file, its words, and the section it names, if it names one. @type {[string, string, string?][]} */
 const POINTERS = [
-  ['method/agents/quality-assurance.md', "**The rules are in `copy-review`, and no copy is here**: follow its *The gate's part*", "The gate's part"],
-  ['method/agents/quality-assurance.md', 'If you cannot see those sections, load the skill before you review', 'How a lens verdict reads'],
+  ['method/agents/quality-assurance.md', '- `copy-review`, unless the diff changes no word or image that anyone could see;'],
   ['method/agents/product-lead.md', '**Invoked as the copy lens on a diff**: load `copy-review` with the `Skill` tool before you write the verdict, and post what its *What the lens posts* asks for.', 'What the lens posts'],
   ['method/agents/product-lead.md', '**What each class does to the merge is in `copy-review`, *How a lens verdict reads*.**', 'How a lens verdict reads'],
   ['method/agents/product-lead.md', 'YOUR COPY VERDICT REACHES THE PR BECAUSE YOU POST IT: `copy-review` says when and what it must carry.'],
@@ -142,12 +141,12 @@ test('each pointer is written, and the section it names exists', () => {
   }
 });
 
-test('the gate preloads the skill; the lens does not, and can load it', () => {
+test('no agent preloads the skill; the gate and the lens can load it', () => {
   /** @param {string} name */
   const front = (name) => text('method/agents/' + name + '.md').split('\n---\n')[0];
   const carriers = fs.readdirSync(path.join(ROOT, 'method', 'agents')).map((f) => f.slice(0, -3)).filter((n) => front(n).includes('\n  - copy-review'));
-  assert.deepEqual(carriers, ['quality-assurance']);
-  assert.match(front('product-lead'), /^tools: ".*\bSkill"$/m);
+  assert.deepEqual(carriers, []);
+  for (const name of ['product-lead', 'quality-assurance']) assert.match(front(name), /^tools: ".*\bSkill"$/m);
 });
 
 test('the round still ends on the gate verdict, which workflow holds', () => {
