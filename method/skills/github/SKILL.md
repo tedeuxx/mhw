@@ -442,7 +442,7 @@ a project declaring a format the installed method does not know is refused rathe
   comment, cited by URL; then `quality-assurance` executes it, into the trunk included, or the owner
 merges it himself while the newest verdict at its head is `APPROVE-PENDING-HUMAN` (#737). The project turns it on by declaring `integration-branch`; it
   cannot turn it off.
-- Cleared but the merge could not be executed → `APPROVE-EXECUTOR-BLOCKED`; this is not a hold. An
+- Cleared but the harness refused to dispatch the merge → `APPROVE-EXECUTOR-BLOCKED`; this is not a hold. An
   unmet Definition of Done → `REQUEST-CHANGES`.
 
 **`gitflow-multi-env`** (an integration branch and more than one environment): the trunk rule is **not**
@@ -541,7 +541,7 @@ The literal is exactly one of these. `quality-gate`, *The verdict*, holds the li
   and hand the go or no-go to the owner. **The decision is his.** Carry the `closes:` line on this verdict
   too: the Issue close after his own merge reads it.
 - **`APPROVE-EXECUTOR-BLOCKED`**: the Definition of Done is met and no hold applies, so the verdict would have
-  been `APPROVE-AND-MERGE`, and the gate **could not execute the merge**. The decision is made and **only the
+  been `APPROVE-AND-MERGE`, and the harness **refused to dispatch the gate's merge**. The decision is made and **only the
   act is outstanding**, so the act is the owner's, by exception. Name what blocked it, and say plainly that
   this is not a hold and not a finding on the diff. Never for a refusal by the workstation deny floor. Nobody
   merges on this literal.
@@ -554,7 +554,7 @@ it does not merge: it fixes the precondition and runs again, or says so and hand
 owner. Nothing else checks this on the workstation, and a merge with no readable verdict looks exactly like a
 clean one.
 
-**A merge that is refused:**
+**A merge that the harness refuses to dispatch**, before it reaches the forge:
 
 - **Attempt the authorised merge once per head, by the route in *The merge*, even when a classifier is known
   to refuse it.** A refusal nobody attempted leaves no record, and a state nothing records is one nobody can
@@ -562,6 +562,10 @@ clean one.
 - **Once per head, never in a retry loop.**
 - **Do not route around the refusal**, even when its text says that other tools may be used: for a merge they
   are a back door around the single executor. Post `APPROVE-EXECUTOR-BLOCKED` and stop.
+
+**A refusal by the forge is another case, and never `APPROVE-EXECUTOR-BLOCKED`**: the head moved, a required
+status is red, a conflict. A condition of the merge does not hold, so read the conditions again (*Before the
+merge*), and give the verdict that what you find earns.
 
 #### Who executes a held merge (#133, owner decision 2026-11-01)
 

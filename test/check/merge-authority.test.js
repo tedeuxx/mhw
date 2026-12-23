@@ -173,7 +173,7 @@ describe('the contract has one home (#757)', () => {
       'method/skills/definition-of-done/SKILL.md': 'load that skill before you act on a merge.',
       'method/skills/autonomy/SKILL.md': 'Load `github` too before anything about a merge',
       'method/skills/new-issue/SKILL.md': 'load that skill to classify',
-      'method/agents/quality-assurance.md': 'If it is not in your context, load it before you review' };
+      'method/agents/quality-assurance.md': 'If you cannot see its *Merge authority* section, load it before you review' };
     for (const [rel, words] of Object.entries(load)) assert.ok(read(rel).split(/\s+/).join(' ').includes(words), rel);
     const agents = OTHERS.filter((rel) => rel.startsWith('method/agents/'));
     assert.ok(agents.length > 5);
@@ -181,6 +181,12 @@ describe('the contract has one home (#757)', () => {
       const fields = frontMatter(read(rel));
       assert.ok(fields.skills.includes(ma.SKILL) || String(fields.tools).split(', ').includes('Skill'), rel);
     }
+  });
+
+  test('a refusal by the forge is never an executor-blocked merge', () => {
+    const flat = read('method/skills/github/SKILL.md').split(/\s+/).join(' ');
+    assert.ok(flat.includes('**A merge that the harness refuses to dispatch**, before it reaches the forge:'));
+    assert.ok(flat.includes('**A refusal by the forge is another case, and never `APPROVE-EXECUTOR-BLOCKED`**'));
   });
 
   test("the gate's brief keeps the limit of its mandate, and no more", () => {

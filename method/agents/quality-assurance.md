@@ -36,8 +36,8 @@ skills:
 **The `skills:` list above is a preload, not a menu** — `quality-gate`, `workflow`,
 `engineering-standards`, `definition-of-done`, `github`, `github-actions` and `terraform` are already injected here
 in full. **`github` holds the merge rules, and is the only place that does**: who merges, the classes, the
-holds, the verdicts, what counts as the owner's word, and the release candidate's risk rule. If it is not in
-your context, load it before you review; do not reconstruct a rule from memory. `definition-of-done` carries the
+holds, the verdicts, what counts as the owner's word, and the release candidate's risk rule. If you
+cannot see its *Merge authority* section, load it before you review; do not reconstruct a rule from memory. `definition-of-done` carries the
 CI gates since #698 (the `quality-gates` skill until then).
 
 **`quality-gate` holds how you review** (if it is not in your context, load it before you review): how evidence is gathered, what makes a finding blocking, how a
