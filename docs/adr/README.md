@@ -166,7 +166,10 @@ Each is raised one at a time, when a slice reaches it.
 27. **Ratify the second 2026-12-23 amendment of [ADR-0002](0002-automatic-semver-cut-policy.md), *one release standard for
    every project*** ([#757](https://github.com/tedeuxx/mhw/issues/757)): the version travels in the pull request, nothing is
    pushed to the trunk after the merge, and a project that has not moved keeps its release workflow as it is until then.
-   The direction is yours; the text is the agents'.
+   The direction is yours; the text is the agents'. Four points are the agents' additions: a deliberate minor or major is a label, with no separate workflow; under
+   `gitflow-multi-env` a staging build has no version number of its own; a project that has not moved keeps its release
+   workflow, labels and credential until one pull request moves the whole release; and a merge is deployed only while it is
+   still the trunk's tip.
 
 ## Index
 

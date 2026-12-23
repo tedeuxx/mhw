@@ -64,18 +64,29 @@ pushed to the trunk after the merge. The wiring:
 
 - **The version gate is a required check on every pull request into the trunk.** It runs again when a label changes. It
   checks out the merge of the pull request with the trunk, with full history and tags, and needs only read access.
-- **The release job runs when a pull request into the trunk is merged**, one at a time, on the merge commit and never on
-  the trunk's tip, so a late re-run cannot tag a later commit. It applies the same version rule, pushes one tag and
-  publishes the release. It needs its own job token with contents write, and no stored credential. A tag that is already
-  on that commit stays, and a tag on another commit stops it.
+- **The release job runs when a pull request into the trunk is merged**, on the merge commit and never on the trunk's tip, so a
+  late re-run cannot tag a later commit. It applies the same version rule, pushes one tag and publishes the release. It
+  needs its own job token with contents write, and no stored credential. A tag that is already on that commit stays, and
+  a tag on another commit stops it.
 - **Both read the label from the API when they run**, never from the event, which a re-run replays. A failed read stops
   them.
-- **Deploy jobs come after the release job in the same run**, and check out the same merge commit. A tag pushed with the
-  job token starts no other workflow, so a deploy that waits for the tag never runs.
+- **Releases run one at a time, with the concurrency group on the job, never on the workflow**, so that a pull request
+  closed without merging never enters it. A group keeps one waiting run by default, so a third merge can cancel a waiting
+  release. **A cancelled release must be re-run**: it tags and publishes, and it deploys only under the next rule.
+- **Deploy and apply jobs come after the release job in the same run**, and check out the same merge commit. A tag pushed
+  with the job token starts no other workflow, so a deploy that waits for the tag never runs.
+- **Each of them first compares the merge commit with the trunk's tip, inside its own concurrency group, and runs only
+  when they are the same.** When they differ, the job does nothing, says so and names the tip. When the tip cannot be
+  read, it fails.
+- **The tip's run deploys and applies everything the tip holds**, never only what its own pull request changed: an earlier
+  merge may have been cancelled or skipped. That run can be cancelled too, by an older one that enters the group after it,
+  so whoever merged checks that it finished and re-runs it if not.
 
-**A project whose release workflow still pushes a version commit to its trunk has not moved to this standard: keep its
-release workflow, its labels and its credential exactly as they are, and change them only in the one pull request that
-moves the whole release.**
+**A project whose release workflow still pushes a version commit to its trunk has not moved to this standard.** Keep its
+release workflow, its labels, its credential and its protection bypass exactly as they are, and add no version commit to
+its pull requests. Before any re-run, look at what the first run did: the version commit, the tag or the release may
+already exist, and a second run can bump twice. Change any of this only in the one pull request that moves the whole
+release.
 
 ## Pros & cons
 **Pros:** every gate is a required check that cannot be skipped by a path filter; no long-lived cloud
@@ -121,10 +132,13 @@ The trust policy pins the repository's **immutable** OIDC subject,
 - `semver-label.yml`: on `pull_request` into `main`, types `opened`, `reopened`, `synchronize`, `labeled` and
   `unlabeled`; `contents: read` and `pull-requests: read`; the default checkout, which is the merge commit, with
   `fetch-depth: 0`.
-- `version-main.yml`: on `pull_request` into `main`, type `closed`, only when `merged` is true; a `concurrency:` group;
+- `version-main.yml`: on `pull_request` into `main`, type `closed`, only when `merged` is true; `concurrency:` on each job;
   `contents: write` and `pull-requests: read`; checkout of `merge_commit_sha` with `fetch-depth: 0`; then push the tag and
   run `gh release create <tag> --verify-tag --generate-notes` when the release is missing. Deploy jobs follow with
-  `needs:`.
+  `needs:`, and compare `merge_commit_sha` with `git ls-remote origin refs/heads/main`.
+- Before a project that deploys moves, check that its deployment environment's branch rules and its cloud role's trust
+  accept a run started by `pull_request`. Rules limited to `main`, or a trust limited to `refs/heads/main`, may refuse it.
+  This is a hypothesis, not tested.
 
 ### The Claude Code GitHub App workflows
 Both use `anthropics/claude-code-action` (major version v1), pinned to a full commit SHA like every

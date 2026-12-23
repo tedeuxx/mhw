@@ -101,11 +101,17 @@ main ←── release/* ←── develop ←── feature/*
    takes in the trunk and sets its version again.
 4. **After the merge, a job tags the merge commit and publishes the release, with its own token.** It never pushes to a
    branch, and running it again changes nothing.
-5. **A project that deploys does it in the same run, after the tag, from the merge commit.**
+5. **A project that deploys does it in the same run, after the tag, from the merge commit, and only while that commit is
+   still the trunk's tip.** An older merge, re-run late, is tagged and published but never deployed: it would put old code
+   and old infrastructure over newer ones. The run says so and names the tip, whose own run deploys.
+6. **Whoever merged checks that the tip's run finished its deploy**, and re-runs it when it was cancelled or failed.
+   Nothing else deploys the tip. If the tip has no such run, stop and tell the owner.
 
-**A project whose release workflow still pushes a version commit to its trunk has not moved to this standard: keep its
-release workflow, its labels and its credential exactly as they are, and change them only in the one pull request that
-moves the whole release.**
+**A project whose release workflow still pushes a version commit to its trunk has not moved to this standard.** Keep its
+release workflow, its labels, its credential and its protection bypass exactly as they are, and add no version commit to
+its pull requests. Before any re-run, look at what the first run did: the version commit, the tag or the release may
+already exist, and a second run can bump twice. Change any of this only in the one pull request that moves the whole
+release.
 
 **An automatic dependency update cannot set the version.** An agent adds the label and the version commit to that pull
 request before the review. This is not tested yet: try it on one such pull request before a project depends on it.
@@ -838,7 +844,7 @@ Everything below is specific to GitHub and its CLI, `gh`. A tool switch replaces
 
 ### Branch protection and the trunk
 - `main` (and `develop` under `gitflow-multi-env`) is protected: pull request required, 0 approvals, no
-  force-push or deletion. No release needs a bypass. **Where `enforce_admins` is `false`, branch protection does not
+  force-push or deletion. No release under this standard needs a bypass. **Where `enforce_admins` is `false`, branch protection does not
   stop an agent's push**: agents act
   through an administrator credential. Read it with
   `gh api repos/<owner>/<repo>/branches/main/protection --jq '.enforce_admins.enabled'`; the workstation's
@@ -1126,8 +1132,9 @@ cites, besides the above, the merge commit and `merged_at`
      `git merge-base --is-ancestor MERGE_COMMIT TAG`);
   5. `delivery-ci` succeeded on the merged head, whoever merged (#737; the command above).
 
-  If publishing failed after a tag was pushed, inspect the tag and the failed step, then re-run the
-  same run: it keeps the existing tag and creates the missing release.
+  If publishing failed after a tag was pushed, inspect the tag and the failed step. When the release follows
+  *Versioning and the release flow*, re-run the same run: it keeps the existing tag and creates the missing release.
+  When the project has not moved to it, a second run can bump twice: follow that section's paragraph on such a project first.
 
 #### What holds this, at its real level
 

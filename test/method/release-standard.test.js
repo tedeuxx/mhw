@@ -28,7 +28,9 @@ test('github states the standard', () => {
     "**The version changes in that pull request**, in one commit: the trunk's version plus the label. Where the project has an integration branch, only the release candidate carries it",
     "**A required check refuses a version that is not the trunk's plus the label**", 'The branch must be up to date with the trunk to merge',
     '**After the merge, a job tags the merge commit and publishes the release, with its own token.** It never pushes to a branch',
-    '**A project that deploys does it in the same run, after the tag, from the merge commit.**',
+    "**A project that deploys does it in the same run, after the tag, from the merge commit, and only while that commit is still the trunk's tip.**",
+    'An older merge, re-run late, is tagged and published but never deployed', 'The run says so and names the tip, whose own run deploys.',
+    "**Whoever merged checks that the tip's run finished its deploy**, and re-runs it when it was cancelled or failed.", 'If the tip has no such run, stop and tell the owner.',
     '**An automatic dependency update cannot set the version.** An agent adds the label and the version commit to that pull request before the review. This is not tested yet',
     '**The gap: another project has no supported way to run that script.**', 'Do not copy it into a project: the copy ages.']) {
     assert.ok(live.includes(clause), clause);
@@ -40,14 +42,26 @@ test('github-actions wires the same standard and sends the rules to github', () 
   for (const clause of ['the version travels in the pull request, and nothing is pushed to the trunk after the merge',
     '**The version gate is a required check on every pull request into the trunk.**', 'on the merge commit and never on the trunk\'s tip',
     'pushes one tag and publishes the release. It needs its own job token with contents write, and no stored credential.',
-    '**Deploy jobs come after the release job in the same run**, and check out the same merge commit.']) {
+    '**Deploy and apply jobs come after the release job in the same run**, and check out the same merge commit.',
+    '**Releases run one at a time, with the concurrency group on the job, never on the workflow**', '**A cancelled release must be re-run**: it tags and publishes, and it deploys only under the next rule.',
+    "**Each of them first compares the merge commit with the trunk's tip, inside its own concurrency group, and runs only when they are the same.**", 'the job does nothing, says so and names the tip. When the tip cannot be read, it fails.',
+    "**The tip's run deploys and applies everything the tip holds**, never only what its own pull request changed", 'so whoever merged checks that it finished and re-runs it if not.']) {
     assert.ok(live.includes(clause), clause);
   }
 });
 
 test('a project that has not moved is told, in the same words in both skills, to leave its release alone', () => {
-  const line = '**A project whose release workflow still pushes a version commit to its trunk has not moved to this standard: keep its release workflow, its labels and its credential exactly as they are, and change them only in the one pull request that moves the whole release.**';
+  const line = '**A project whose release workflow still pushes a version commit to its trunk has not moved to this standard.** Keep its release workflow, its labels, its credential and its protection bypass exactly as they are, and add no version commit to its pull requests. Before any re-run, look at what the first run did: the version commit, the tag or the release may already exist, and a second run can bump twice. Change any of this only in the one pull request that moves the whole release.';
   for (const rel of [GITHUB, ACTIONS]) assert.equal(flatten(text(rel)).split(line).length, 2, rel);
+});
+
+test('a project that has not moved is exempt from both Version rows and from the plain re-run', () => {
+  const rows = text('method/skills/definition-of-done/SKILL.md').split('\n').filter((l) => l.startsWith('| Version |'));
+  assert.equal(rows.length, 2);
+  for (const row of rows) assert.ok(row.includes('; not in a project that has not moved to that standard (`github`)'), row);
+  const live = flatten(text(GITHUB));
+  assert.ok(live.includes("When the project has not moved to it, a second run can bump twice: follow that section's paragraph on such a project first."));
+  assert.ok(live.includes('No release under this standard needs a bypass.'));
 });
 
 test('no method file instructs the old way', () => {
