@@ -57,7 +57,7 @@ When a change fits more than one row, the highest row wins.
 - `.github/workflows/version-main.yml`: when a PR into `main` is merged, it re-reads the label and runs
   ~~`bump-my-version bump <part>`~~ `node src/commands/release-bump.js <part>` (since 2026-11-18),
   which commits and creates an annotated tag. It then pushes both with
-  `--follow-tags`. *(Proposed change, 2026-12-23: the bump moves into the release candidate and this
+  `--follow-tags`. *(Changed 2026-12-23: the bump moves into the release candidate and this
   workflow pushes only the tag; see the amendment of that date.)* A concurrency group serializes runs. Third-party actions are pinned to full commit
   SHAs~~, and bump-my-version is pinned by version~~.
 
@@ -407,7 +407,8 @@ CI message.
 
 ## Amendment 2026-12-23: the bump is inside the release candidate ([#607](https://github.com/tedeuxx/mhw/issues/607))
 
-**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** The direction is
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-23
+([ratification](https://github.com/tedeuxx/mhw/pull/779#issuecomment-8011501219)).** The direction is
 the owner's: on 2026-12-22 he picked *«Dentro do PR da release»* ("inside the release pull request"),
 [recorded on #607](https://github.com/tedeuxx/mhw/issues/607#issuecomment-7971587770). The mechanism below
 is the agent's.
@@ -469,7 +470,8 @@ throwaway repository with a stub `gh`. No real release has used it.
 
 ## Amendment 2026-12-23: one release standard for every project ([#757](https://github.com/tedeuxx/mhw/issues/757))
 
-**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** The direction is the owner's:
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-23
+([ratification](https://github.com/tedeuxx/mhw/pull/779#issuecomment-8011501219)).** The direction is the owner's:
 asked which release standard applies to all his projects, he chose «Versão dentro do PR» ("the version inside the pull
 request"), [recorded on #757](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8010101221). The text below is the
 agent's. Four points are the agents' additions: a deliberate minor or major is a label, with no separate workflow; under

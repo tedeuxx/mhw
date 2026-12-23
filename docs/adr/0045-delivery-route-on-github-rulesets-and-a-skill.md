@@ -107,7 +107,7 @@ repository admin role, ~~because `version-main` pushes the bump commit and tag t
 *(Amended 2026-12-19, the owner's decision on PR #708, [«Bypass só via PR»](https://github.com/tedeuxx/mhw/pull/708#issuecomment-7872960828): its
 `bypass_mode` is `pull_request`, so the role passes the ruleset only through a pull request, and a direct
 push to `main`, `version-main`'s bump push included, is refused once the rulesets are applied.)*
-*(Proposed change, 2026-12-23: the release makes no such push; see the amendment of that date.)*
+*(Changed 2026-12-23: the release makes no such push; see the amendment of that date.)*
 
 **Applying them is the owner's act**, recorded as an `owner-action` Issue with the one-line command. It
 should follow the release that puts the workflow on `main`.
@@ -266,7 +266,8 @@ checkout and the absence of any checkout of the head.
 
 ## Amendment 2026-12-23: the release needs no push to `main` (#607)
 
-**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** ~~A direct push to
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-23
+([ratification](https://github.com/tedeuxx/mhw/pull/779#issuecomment-8011501219)).** ~~A direct push to
 `main`, `version-main`'s bump push included, is refused once the rulesets are applied.~~ The refusal stands,
 and nothing in the release meets it any more: the version is bumped inside the release candidate, and
 `version-main` pushes only the tag, which no ruleset here covers
