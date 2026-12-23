@@ -1410,7 +1410,8 @@ them drifted, which is how the three texts above came to disagree.
 - **It is on the high-risk list of the release risk rule**, in the merge route class, as the texts it came from are.
 - **Nothing in the rules changes**: the triggers, the envelope and its literals, who posts it, the severities and what
   holds a merge are the same. Where two texts differed, the stricter reading stays, and the difference is listed for
-  the owner on the pull request.
+  the owner on the pull request. One silent case is now stated: a `content`-typed diff in a project with no content
+  lane owes a copy verdict.
 
 **Considered and not chosen.** Put the rules in `quality-gate`: `developer` preloads it, and would carry an artifact
 format it never writes or checks. Preload the skill in `product-lead` too: most of its dispatches are not the copy lens.

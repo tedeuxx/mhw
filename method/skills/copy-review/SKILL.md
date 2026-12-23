@@ -32,11 +32,13 @@ that a generator writes into a post, generated output, output visible only in a 
 - **It is a rule, not a list.** The Issue's type, the `reader-facing` label, a file extension and a
   repository's list of content paths are signals, and none of them settles it. A list misses the next file
   nobody thought to add, and no check can notice an omission.
-- **The type never exempts a diff**, `loop` included. Only `content` changes what is owed, as follows.
+- **The type never exempts a diff**, `loop` included. Only `content` can change what is owed, as follows.
 
 **On a `content`-typed diff no copy verdict is owed**, where the project carries a content lane: that
 lane's own reviewer repairs the draft in place. The artifact is that review's file on the branch,
 `docs/content-review/<slug>.md`, at the head under review. Do not dispatch the lens there.
+**Where the project carries no such lane, a `content`-typed diff owes a copy verdict like any other.** "In the
+lane" below means the first case only.
 
 ## The main session: before the gate
 
@@ -45,7 +47,8 @@ lane's own reviewer repairs the draft in place. The artifact is that review's fi
 1. **Dispatch `product-lead` as the copy lens.** Where the project's root brief gives it a market rule, name
    that brief's path and section in the dispatch.
 2. **Post its verdict verbatim, as one pull request comment**, in the format below. That comment is the one
-   copy on the pull request.
+   copy on the pull request. If the head it says it read is not the current one, do not post it as current: apply
+   *Carrying it to a new head*.
 
 **Verbatim is the whole safeguard.** The words are the lens's and only the envelope is yours. Never paraphrase,
 summarise, choose which findings to quote or change a severity: a quote of three findings looks exactly like a
@@ -57,8 +60,8 @@ comment cannot be posted, the gate waits.
 
 ## What the lens returns
 
-A text that can be posted as it stands: exactly one verdict first, `APPROVE`, `ADJUST` or `ESCALATE`; then both
-classes, `BLOCKING` and `ADVISORY`, each with its findings or `none`; nothing that depends on context only the
+A text that can be posted as it stands: exactly one verdict first, `APPROVE`, `ADJUST` or `ESCALATE`; the full
+40-character head it read; both classes, `BLOCKING` and `ADVISORY`, each with its findings or `none`; nothing that depends on context only the
 lens can see; and nothing from a private directory, which is referenced by pointer.
 
 ## The artifact
@@ -76,7 +79,8 @@ carried-from: <only on a carry-forward: the prior head, then the comparison evid
 - The envelope opens the comment, at column 0.
 - **Only the `verdict:` on the envelope's third line is the literal.** A `verdict:` line inside the lens's text
   is part of the quote.
-- **When two of these comments name the same head, the newest wins.**
+- **When two of these comments name the same head, the newest wins.** Part 1 and part 2 of 2 are one artifact:
+  read both.
 - A verdict without both classes or without exactly one literal, or one that was shortened, summarised,
   reclassified or carries private content, is not an artifact.
 
@@ -105,9 +109,10 @@ signal.
 - it carries exactly one literal, and both classes, each with its findings or an explicit `none`;
 - it is complete, closed by `<!-- /copy-verdict -->` or by a declared part 2 of 2 that is, with no sign of a
   cut or a summary and no private content;
-- every `BLOCKING` finding in it is resolved at this head.
+- every `BLOCKING` finding in it is resolved at this head;
+- its literal is not `ESCALATE`, or the owner has discharged that hold (*How a lens verdict reads*, below).
 
-**On a `content`-typed diff** check the review's file instead: it exists on the branch, it has at least one
+**On a `content`-typed diff in the lane** check the review's file instead: it exists on the branch, it has at least one
 `## Round` section under the part this pull request adds or changes (the first review, or the newest
 `## Correction <N>`), and that part closes with `CONTENT-REVIEW-FINDINGS` or `CONTENT-REVIEW-CLEAR`. This shows
 that the file is there, and nothing about whether the round was honest or a repair well founded: do not let a
@@ -117,7 +122,8 @@ pass stand in for that.
 
 **An artifact that is absent, at another head, incomplete, malformed or unsafe leaves the criterion unverified,
 and your verdict is `REQUEST-CHANGES`**, naming the missing step and the condition that failed. An unresolved
-`BLOCKING` finding fails the criterion the same way. So does a missing review file on a `content`-typed diff.
+`BLOCKING` finding fails the criterion the same way. So does a missing review file on a
+`content`-typed diff in the lane.
 
 **Refuse; do not fill the gap**, even when you were dispatched with nothing before you. Do not dispatch the
 lens, post its verdict or quote one handed to you in the dispatch: that is a claim, not the artifact.
@@ -130,7 +136,7 @@ One line under the published-content criterion, in your own verdict, and no seco
 10 · copy-artifact: <URL of the canonical pre-gate copy-verdict comment, or "not owed (<why>)">
 ```
 
-*Why* says why nothing a reader sees changed, or `content-typed`. Leaving the line out reads as coverage that
+*Why* says why nothing a reader sees changed, or `content-typed, in the lane`. Leaving the line out reads as coverage that
 never happened.
 
 ### What you find yourself

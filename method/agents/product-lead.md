@@ -135,7 +135,8 @@ already in context.
 
 **Everything else in `skills/` is excluded, and that is a finding rather than a gap** —
 the ones you do not carry are the remaining implementation guides for an architecture you do not judge,
-plus `autonomy`, which is a skill the owner types rather than a guide. The one real candidate was
+plus `autonomy`, which is a skill the owner types rather than a guide, and `copy-review`, which you load only
+when dispatched as the copy lens. The one real candidate was
 **`documentation-standard`** (which, since #260, also carries the ADR practice formerly its own `adr`
 skill), and it was cut: its consumer is whoever *writes* the doc, not the persona reviewing whether a
 published claim is true.
