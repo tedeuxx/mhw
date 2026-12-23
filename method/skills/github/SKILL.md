@@ -322,9 +322,8 @@ release risk rule's label read*):
 git diff --name-only --no-renames $(git merge-base origin/main origin/rc/next) origin/rc/next
 ```
 
-**The paths are this workstation repository's.** The method is installed at user level, and a
-repository whose own high-risk paths differ overrides this skill through its harness's own hierarchy, a
-project-level skill of the same name (PRD revision 5, decision 10); it never loosens the firewall. A
+**The paths are this workstation repository's, and no project adjusts this rule.** A project skill with this skill's
+name is not loaded. In any repository other than mhw's own, every release candidate is `high`. A
 `semver:major` carried by one slice makes the candidate's label `semver:major` too, since a release
 candidate carries the largest label among its changes: #678 is the check that refuses an unjustified
 major on a slice.

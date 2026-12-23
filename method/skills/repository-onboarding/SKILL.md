@@ -1,6 +1,6 @@
 ---
 name: "repository-onboarding"
-description: "Onboard a repository onto the documentation baseline: validate docs/documentation-baseline.json and the five baseline items read-only and report each gap, or, when asked to scaffold, first write the missing default files (never one that exists, never an ADR record). Use when a repository is new to the method, when the owner asks what documentation a repository is missing, or before its first pull request runs the delivery gates Action's docs-baseline gate. It reports; it opens no Issue and posts nothing."
+description: "Onboard a repository onto the documentation baseline: validate docs/documentation-baseline.json and the five baseline items read-only and report each gap, or, when asked to scaffold, first write the missing default files (never one that exists, never an ADR record). Use when a repository is new to the method, when the owner asks what documentation a repository is missing, or before its first pull request runs the delivery gates Action's docs-baseline gate. It reports; it opens no Issue and posts nothing. Use it also when a project needs to work differently from one of mhw's skills or agents, or to add a skill of its own: it says what works and what does not."
 user-invocable: false
 purpose: "a repository can be brought onto the documentation baseline from inside any agent harness, with no CLI in the path, and the delivery gates Action stays the one authority that judges it"
 ---
@@ -11,7 +11,8 @@ purpose: "a repository can be brought onto the documentation baseline from insid
 `documentation-standard` skill declares (*The documentation baseline*), and reports each gap as one
 line. Asked to scaffold, it first writes the missing files of the default proposal. It was
 `mhw onboard [--project=DIR] [--scaffold]` until mhw#599; this skill carries the procedure that command
-ran, and you run it yourself.
+ran, and you run it yourself. It also says how a project adjusts mhw or adds a skill of its own (*How a project
+adjusts an mhw skill or agent*, below).
 
 **What decides, and what does not.** **The delivery gates Action is the authority**: its
 `docs-baseline` gate judges the manifest and every pull request against it, and its `contract` gate
@@ -150,6 +151,37 @@ gaps you report are your reading of the tree. The checks that *are* mechanical r
 request, in the delivery gates Action (`docs-baseline` and `contract`), and they are why a missed gap
 here still surfaces. The write checks in step 2 are yours to make before writing; no layer refuses a
 write through a link, so the order you make them in is the whole of that protection.
+
+## How a project adjusts an mhw skill or agent
+
+**Every project works the same way unless it has a real case.** Adjust a skill or an agent only when the standard is
+wrong for this project in a concrete situation, and write that situation in the adjustment. When a second project has
+the same case, propose a change to mhw instead.
+
+Checked on one Claude Code version: the text reaches the agent. Whether the agent follows it was not measured.
+
+**A skill that mhw does not have is the normal case and needs none of this.** Put it in the project's
+`.claude/skills/<name>/SKILL.md`, under a name that no mhw skill uses.
+
+| What the project needs | What to do | What to know |
+|---|---|---|
+| One skill to work differently | Write a project skill **under another name**, and add one line to the project's `AGENTS.md`: `For <subject>, follow <project skill>; here it replaces mhw's <skill>.` | An agent that preloads mhw's skill still carries it, so it has both texts in front of it. Only the line in `AGENTS.md` tells it which one to follow, and Claude Code does not read `AGENTS.md` where the project has a `CLAUDE.md`, a `.claude/CLAUDE.md` or a `CLAUDE.local.md` |
+| One agent to work differently | Write `.claude/agents/<name>.md` in the project, with the same `name:`. Start from a copy of `~/.claude/agents/<name>.md`, without its `managed-by` line. Never `quality-assurance` or `harness-engineer` (below) | It replaces the whole mhw agent in that project. mhw's later changes to that agent do not arrive, so the project keeps it up to date |
+
+**What does not work: a project skill with the same name as an mhw skill.** Claude Code loads mhw's copy and ignores
+the project's, with no warning. The same happens when mhw later takes a name that a project already uses: rename the
+project's skill.
+
+**What is not built:** an mhw skill that reads a file of adjustments kept in the project. It was tried and it can work,
+but no mhw skill does it, so do not write such a file. Take a case that needs it to the owner.
+
+**What no project adjusts, by any of these ways:** the merge rules, the Definition of Done, the holds, the verdicts and
+the safety rules in `~/.claude/CLAUDE.md`. A project may add to them, a criterion to the Definition of Done for example,
+and never loosens one. Nothing mechanical refuses one that does, so whoever reviews it checks.
+
+**No project replaces `quality-assurance` or `harness-engineer`.** Before dispatching either, the main session checks
+that the checkout's `.claude/agents/` defines neither; if it does, stop and tell the owner. The `name:` field decides, not
+the file name. The command is in `workflow`, *Before every dispatch of the gate or the harness lens*.
 
 ## What this skill never does
 
