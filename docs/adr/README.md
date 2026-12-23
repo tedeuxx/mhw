@@ -151,6 +151,11 @@ Each is raised one at a time, when a slice reaches it.
 24. **Ratify the 2026-12-23 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
    *the copy review has its own skill*** ([#757](https://github.com/tedeuxx/mhw/issues/757)): the rules of the copy
    review leave `workflow` and the gate's brief for `copy-review`, and no rule changes.
+25. **Ratify the 2026-12-23 amendments of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
+   *`scrum-master` keeps the sprint moving, and every escalation passes through it*, and of
+   [ADR-0052](0052-scrum-master-reads-the-tracker-read-only.md)** ([#757](https://github.com/tedeuxx/mhw/issues/757)):
+   it assesses every escalation before it reaches you, cannot hold back two kinds, and may comment on an Issue to
+   record its own acts.
 
 ## Index
 

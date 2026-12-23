@@ -315,7 +315,7 @@ admitted items carrying no `sp:N`, so what this preflight refuses on is already 
 refuses.
 
 **Two things this preflight is not.** It is **not a mid-drain check** — a pendency discovered *during* the
-drain escalates immediately and the item is parked while the others continue, which is a different rule
+drain escalates immediately, through `scrum-master` (the `workflow` skill, *Impediments and escalations*), and the item is parked while the others continue, which is a different rule
 with a different reason (*"todo momento que estiver atuando AFK em dreno e tiver uma pendencia HITL voce
 deve escalar para mim o quanto antes"*). And it is **not a mechanism**: nothing fires it, nothing records
 that it ran, and a session that skipped it looks exactly like one that found the set empty.
@@ -382,8 +382,9 @@ That is the timing. What follows is the exception path for what you *discover* m
 
 ## When a slice hits an owner decision it did not expect
 
-1. **Do not stop.** Write the question **on the issue**, in the form the owner answers in one line,
-   with the trade-off named.
+1. **Do not stop.** Send the question through the `workflow` skill's *Impediments and escalations*. If it
+   comes back for the owner, write it **on the issue**, in the form he answers in one line, with the
+   trade-off named, unless it is a confidentiality finding, which never goes on the tracker.
 2. **Decide whether the slice can still finish end to end.** The invariant is not negotiable: a slice
    is merged or it is not started. If the remainder is genuinely independent, cut the slice down to
    that and merge it, and let the blocked part become its own issue. If it is not, **close the branch

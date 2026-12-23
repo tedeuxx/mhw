@@ -200,6 +200,25 @@ more than once in a single session before the rule was written down. `--body` is
 file genuinely cannot be written by any route, that's a posting failure to report as one, not a prompt to
 start deleting characters until the inline command survives the shell.
 
+## A shell limited to a list
+
+An agent whose `shell-allowlist:` names commands runs those prefixes and nothing else. **Claude Code does not
+enforce the list**: the grant is the whole `Bash`, so the list is an instruction to follow.
+
+- **Name the repository after the subcommand**: `gh issue view <n> --repo <owner>/<repo>`. Put `--limit 200` on
+  every list: the default page is 30, and a truncated list reads as complete.
+- **Read `--json <fields>` and no output program.** Never `--jq`, `-q`, `--template` or `-t`: a `jq` program can
+  print the process environment, credentials included.
+- **Keep a read plain**: arguments made only of letters, digits and `. _ / : = , @ % + -`, one space between them,
+  no redirect, and no option that starts with `--o`, because `--output=<file>` makes `git log` and `git show` write
+  a file. Use `--format=…` instead of `--oneline`.
+- **`git log` and `git show` run in the directory you were given.** Branch names come from
+  `gh pr list --json headRefName`; `git ls-remote` can run a program.
+- **`gh api` is outside such a list**, so a milestone's description has to be handed to you.
+- **Where the list has a comment command, the text goes on standard input**: `--body-file -` with a quoted
+  heredoc. It needs no file, so it needs no `Write`. Never add an option that edits or deletes a comment.
+- **A read you need that is not on the list is not improvised.** Say what you could not see.
+
 ## Using this skill
 
 Preload this in any persona's `skills:` list that writes files or runs shell commands — which, in

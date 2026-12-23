@@ -102,7 +102,7 @@ with a *Your mandate* row — what it does and what it never does — and the ma
 | `harness-engineer` (named `agents-lead` until #699) | the lens on harness paths | merges |
 | `quality-assurance` | judges readiness on the written criteria and the CI, executes the merge (slice, low-risk release candidate, and a high-risk one once the owner's go is cited) | merges on a criterion that is not written |
 | `product-lead` | orders the work and selects the next item (decision 20) | builds, merges |
-| `scrum-master` | the process: rites, states, impediments (decision 20) | selects or ranks the next item |
+| `scrum-master` | keeps the sprint moving: the drain, the rites, the parallelism plan, impediments, every escalation to the owner (*Impediments and escalations*) | selects or ranks the next item, builds, gives a verdict, merges, loosens a criterion |
 | owner | ratifies, gives the go on a high-risk release candidate, does owner-only acts | the routine merge |
 
 **The main session is the orchestrator and nothing more:** when a slice needs building it dispatches
@@ -1409,10 +1409,9 @@ and still cannot observe a snapshot going empty.)* It says a rite is owed; it ca
 NOTICING moved from impossible-looking to built; FIRING did not move.**
 By this loop's own test — *would something stop me, or only my memory?* — **neither rite is engineered.**
 A notice does not change that: it is a report, and a report is not a bound.
-**And the one profile whose mandate is *"did the rite run"* — `scrum-master` (#375) — cannot fire it
-either.** ~~It holds no tools, so~~ It dispatches nothing and its shell is read-only (#437), so it can only *say* a rite is owed, in a selection record nothing reads.
-That is a smaller claim than "the gap is closed" and it is the honest one: the rite went from
-*unobserved* to *observable by a profile somebody has to remember to dispatch*.
+**`scrum-master` watches for a rite that is owed and cannot fire it either.** It dispatches nothing, so it names the
+rite in its process record and the main session runs it. The rite is observed only when somebody dispatches
+`scrum-master`.
 Stated here rather than only in the rite because this is the file all eight personas carry always-on, so
 it is where a persona learns the rite exists, and learning that without learning that nothing fires it is
 how a promise becomes a belief.
@@ -1514,7 +1513,7 @@ local: who composes the options here, and what this harness does and does not ha
 
 **The five clauses, so a persona acting mid-dispatch does not have to leave this file. ALL FIVE, or it
 is not an escalation:** (1) a loop is running — a filed Issue is being worked; (2) a **dispatched
-subagent** hits something on *that Issue*; (3) it rises **subagent → main session → the owner**;
+subagent** hits something on *that Issue*; (3) it rises **subagent → main session → `scrum-master` → main session → the owner** (*Impediments and escalations*);
 (4) the trigger is a **trade** of time (work *plus* wait hours), cost (tokens) or scope (what the Issue
 promises) for that item — **anything moving scope is a candidate, not an automatic escalation**; (5) the
 form is a tweet at most, **at most four direct options**, his technical register, terse first, depth
@@ -1626,31 +1625,10 @@ principal»*, *«relacionados a issues em andamento em um sprint»*, *«se nao t
 entenda-se como horas de trabalho e espera»*, *«coisa que mexem em escopo viram potencial decisao
 necessaria escalonamento hitl»*, *«voce deveria levar sempre opcoes de decisao»*.
 
-### Who composes the options — the leads, NAMED by `scrum-master`, dispatched by the orchestrator
+### Who composes the options
 
-*(Unchanged by #699: naming the leads an escalation needs is process — an impediment and who removes
-it — so it stays `scrum-master`'s; only choosing the next item moved to `product-lead`.)*
-
-**The reduction to at most four options is the loop's work, and on a scope escalation it may need both
-leads first.** The owner's words: *«para isso o scrum master pode precisar envolver antes o product
-lead e o technical lead»*.
-
-**The pairing is the trade itself.** The escalation trades time, cost and scope. `product-lead` holds
-what the scope is worth and where it sits against the queue; `tech-lead` holds what it costs to build
-and what it drags in. **Neither alone can compose an honest option set for a trade with both halves.**
-
-**`scrum-master` NAMES the leads a decision needs; it cannot dispatch them.** ~~It holds `tools: []` — no
-dispatch, no `Bash`, no label —~~ It holds no dispatch, and its `Bash` is limited to reads
-(#437: by instruction) — so the naming lands in its ~~selection record~~ process record (#699) and **the orchestrator
-dispatches**. Read any wording that sounds like it consults them as the naming, never the act.
-
-**Bounded, or this is the product ceremony returning through a side door.** They are consulted **to
-produce the option set for ONE escalation and its trade — nothing else.** Not a slice review, not an
-ordering pass, not an intake. At most four direct options come back.
-
-**When the two leads disagree, the disagreement IS the trade and it goes to him as the options.**
-`scrum-master` does not resolve it and neither does the orchestrator — the same shape intake already
-uses, where an unsettled disagreement goes **up** rather than **down** as competing briefs.
+The leads, in a meeting that `scrum-master` holds and the main session dispatches: *Impediments and escalations*,
+*The meeting*.
 
 ### What is instrumented here, and what does not exist
 
@@ -1880,7 +1858,7 @@ reporting is the source (enforcement matrix, usage row; #76).
 ## Opening a session — decisions before work
 
 **Collect the pending owner decisions across the whole queue and ask them as a batch, before choosing
-what to build.** One question at a time, in one sitting. Asking a decision when a slice hits it
+what to build.** One that work on an Issue raised takes the route in *Impediments and escalations* first. One question at a time, in one sitting. Asking a decision when a slice hits it
 produces one stall per slice; asking them up front produces one conversation and unblocks everything
 at once.
 
@@ -2465,7 +2443,139 @@ record and this contract disagree, this contract wins and the disagreement is a 
 active milestone ends an iteration in one mode and means nothing in the other, and the two outputs
 are byte-identical.
 
+## Impediments and escalations
+
+**`scrum-master` assesses everything that work on a filed Issue raises for the owner, before it reaches him.** No
+other agent escalates to him, and neither does the main session on its own account. A question written in a
+verdict or a report is a request like any other. These are not escalations and do not take this route: a rite's
+own confirmation, an intake interview, a permission prompt, an answer to something he asked, and the report of an
+intervention that the user brief requires.
+
+### The route
+
+An agent has no channel to another agent, so the main session carries each message, word for word.
+
+1. **The agent to the main session: a request.** The agent stops only the part that waits and returns: what it
+   needs; the full URL of the Issue or pull request; its class (a decision, an act only the owner may perform, or a
+   confidentiality or safety finding); what it already tried; and the choices it sees.
+2. **The main session to `scrum-master`: the request, at once.** With it go the answers of any meeting already
+   held on it. The main session does not answer the request, filter it or soften it.
+3. **`scrum-master` to the main session: one of three answers.**
+   - **`resolved`**: a written rule, or a decision that belongs to an agent, settles it. It cites the rule or
+     the decision and says who acts. This is also how it declines a question that is not the owner's.
+   - **`meeting`**: the agents concerned can settle it. It calls the meeting (below).
+   - **`to the owner`**: the message ready to send, in the form *How to ask the owner* sets, with the full URL.
+4. **The main session to the owner: that message**, one ask at a time. It changes the language and the form where
+   his rules require it, never the substance.
+5. **The owner's answer comes back the same way.** The main session records it on the Issue or pull request,
+   quoting his words, and hands it to the agent that asked.
+
+### What `scrum-master` cannot hold back
+
+**An act that only the owner may perform, and a confidentiality or safety finding.** Every act a gate verdict
+leaves to the owner is one, and so are a ratification, an install and a credential.
+
+- **The answer is `to the owner`, in the same dispatch**: no meeting first, no refusal, no waiting. It may add its
+  own advice, marked as its own.
+- **The class the requesting agent gave stands** unless `scrum-master` raises it to one of these two. When it is
+  unclear whether a request is one of these, it is.
+- **If the answer holds one back or is incomplete, or `scrum-master` cannot run, the main session sends the request
+  to the owner itself**, in the same turn, and says that it was not assessed.
+- **The gate does not wait for this route.** It posts its verdict on the pull request first,
+  `APPROVE-PENDING-HUMAN` included, and the escalation only adds a message.
+- **A confidentiality finding never goes on the tracker, into a meeting or into a quotation.** Name its category
+  and its place, and record nothing about it.
+
+### The meeting
+
+`scrum-master` holds it, and the main session dispatches it.
+
+1. **The call** carries one question, the Issue's URL, the agents concerned, and what each is asked.
+2. **The main session dispatches each agent separately**, in parallel, with the call as written, and returns every
+   answer to `scrum-master` word for word.
+3. **The decision belongs to the agent whose mandate holds it.** `scrum-master` never takes it for that agent.
+   When they agree, the answer is `resolved`, with what was agreed and who acts.
+4. **When they disagree, there is one more round**, each agent reading the others' answers. If they still
+   disagree and the choice trades time, cost or scope, it goes `to the owner`, and the disagreement is the options.
+   Otherwise the agent whose mandate holds the decision has the last word.
+
+**Where the owner's options need composing, the meeting composes them**: `product-lead` holds what the scope is
+worth, `tech-lead` what it costs to build. It returns the options for that one escalation and nothing else.
+
+**A meeting never changes** a criterion, a verdict, a hold, the `ready` label, the order of work or what the sprint
+contains. A criterion not met is rework on the same pull request, not an impediment. Work outside what the Issue
+promised is the owner's to accept.
+
+### The parallelism plan
+
+**`scrum-master` assesses it when a sprint or a drain starts, and again when an item merges or stops.** It reads
+the eligible Issues and names those that can run now, and for each other one what it waits for: a result that is
+not merged yet, or a decision that is still open. Shared files are not a reason to wait.
+
+**It then presses the leads to agree a plan, in a meeting**: `product-lead` and `tech-lead`, with
+`harness-engineer` for `loop` items. The plan says which Issues start together, what each waiting Issue waits for,
+and in which order their branches are integrated. It is the leads' plan: `product-lead` keeps the order of work, and
+rules 5 and 6 of *The loop-mode contract* apply unchanged. What they agree on starts without waiting for the rest.
+An Issue that could run and is not in the plan is named in the process record, with the reason given.
+
+### What it watches
+
+For each of these it names what must happen and whose act it is:
+
+- a closing rite that is owed and did not run, or ran out of order (*What exhaustion means now* holds the order;
+  *The loop-mode contract* says which mode runs rites at a boundary);
+- an eligible Issue nobody started, or a branch or pull request that stopped;
+- a pull request with no gate verdict at its current head;
+- an Issue whose work merged and which is still open, or one still `blocked` after its cause is gone;
+- eligible `loop` items left behind;
+- the main session doing work it should have dispatched.
+
+**A planned date is never a reason to wait, and finishing early is never a reason to cut a criterion.** Which item
+comes next stays `product-lead`'s. A defect in the machinery goes to `harness-engineer`.
+
+### The process record
+
+When it is dispatched to look at the sprint rather than to answer a request, `scrum-master` returns this text. The
+main session appends it, unedited, to `docs/selection/<iteration-title>.md`.
+
+```
+## Process <N> — <YYYY-MM-DD>
+iteration: <the milestone title>   mode: <scrum | kanban, read from docs/loop-mode.md>
+read: <each repository, and the query run on it, with its --limit>
+
+### Rites owed
+- <the rite, in order, or "none">
+### Work that stopped
+- <the Issue or pull request, why, and whose act moves it, or "none">
+### Can run in parallel
+- <the Issues that can run now; for each other one, what it waits for; the plan agreed, or the meeting called>
+### Impediments
+- <what stands in the way, and the answer: resolved, meeting or to the owner; or "none">
+### What I could not see
+- <what could not be read>
+
+PROCESS-RECORD
+```
+
+### What it writes on the tracker
+
+**Whoever acted writes the record, so `scrum-master` writes only its own acts**: one comment on the Issue that a
+meeting settled, or whose request it resolved or prepared for the owner. An act about the whole sprint stays in the
+process record. The agents who met record their own work; it never writes a state change, evidence or a verdict for
+them, and nobody posts its record for it.
+
+```
+scrum-master record
+act: <meeting | resolved | to the owner>
+result: <what was agreed or cited, and who acts next>
+```
+
+It posts with `gh issue comment <n> --repo <owner>/<repo> --body-file -`, the text on standard input, and never
+edits or deletes a comment. If the post is refused, it says `record not posted` in what it returns.
+
 ## How to ask the owner
+
+**What work on a filed Issue raises reaches this section only through *Impediments and escalations*.**
 
 **Rule 1 governs every ask directed to the owner: decisions and actions, inside or outside work in
 flight.** A design conversation or an ad-hoc request is not thereby an escalation. Rules 2 to 5 govern
@@ -2545,17 +2655,16 @@ its event, and a missing one shows only as partial usage coverage when the Issue
 
 ## What holds these rules
 
-**Nothing mechanical. All three sections are instructions**, held by review: no hook, permission rule
+**Nothing mechanical. All these sections are instructions**, held by review: no hook, permission rule
 or check reads a route, a mode or the form of a question. A test in the repository that renders this
-method asserts that this skill carries them, that each of the eleven pointer sites the move wrote in
-method files (ten repointed from a root brief, one added) names this skill, and that none keeps the old
+method asserts that this skill carries them, that each pointer to them that the test lists names this skill, and that none keeps the old
 root-brief wording. A pointer written elsewhere, in new wording, is not checked. The same test asserts
 that the owner-read sentence is identical in its two method copies and that no method file matches the
 pattern `ARTIFACT_READ` in that test, which recognises two phrasings of an Artifact for the owner's
 read. Other phrasings pass. It also asserts that the sentence on reporting a `content` piece as
 published is in *How to ask the owner* (mhw#238); `content-publishing`, which carries the definition and
 the order in its steps 9 and 10, left the method with the content lane (mhw#577), so no method test reads
-it. Another test holds `copy-review` as the one home
+it. Another test holds *Impediments and escalations*, the `scrum-master` brief and the pointers to them. Another holds `copy-review` as the one home
 of the copy review and checks the pointers to it. The first test also pins the clauses of *the head the builder reported* and the matching clause in each builder brief (mhw#439). A second test pins the clauses of *Record usage on each Issue you dispatched work for* and the pointers to it in `worklog` and `autonomy` (mhw#556). It asserts the rules are *written*, never that a session followed them.
 
 ## Using this skill

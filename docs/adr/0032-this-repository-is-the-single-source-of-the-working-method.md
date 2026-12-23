@@ -1424,3 +1424,45 @@ format it never writes or checks. Preload the skill in `product-lead` too: most 
 - Bad: the check reads strings. A restatement in other words passes, and is left to review.
 
 *Evidence level:* written and tested; not installed, and no session has run a copy review from the skill.
+
+## Amendment 2026-12-23: `scrum-master` keeps the sprint moving, and every escalation passes through it (#757)
+
+**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** It carries out decisions 54,
+55 and 56 of the requirements document's revision 6, and replaces the read-only profile that returned a record and
+stopped.
+
+- **The mandate.** The brief states one goal, finishing the sprint as early as possible, what the agent does, what it
+  never does, and what it cannot hold back. It never writes code, gives a verdict, merges, loosens a criterion or
+  chooses the next item.
+- **How it works is in `workflow`, *Impediments and escalations***: the route, the meeting, the parallelism plan, what
+  it watches, and the records. *How to ask the owner* and the user brief keep the form of a question, unchanged.
+- **The route.** An agent has no channel to another, so the main session carries every message: the requesting agent,
+  the main session, `scrum-master`, the main session, the owner.
+- **The limit.** An act only the owner may perform, and a confidentiality or safety finding, always go to him, in the
+  same dispatch. When `scrum-master` holds one back or cannot run, the main session sends it. The gate posts
+  `APPROVE-PENDING-HUMAN` without waiting for the route.
+- **One write.** `gh issue comment`, for the record of its own act on the Issue it concerns
+  ([ADR-0052](0052-scrum-master-reads-the-tracker-read-only.md), amended the same day). No `Write`: the text goes on
+  standard input.
+- **The other briefs change only where they became false**, and the rules of a listed shell move from the brief to
+  `shell`. Review stays serial: decision 57 is another slice.
+
+**Where the decisions were silent, the narrower reading was taken:** a meeting has at most two rounds; a disagreement
+reaches the owner only when it trades time, cost or scope; the class the requesting agent gave can be raised and not
+lowered; an act about the whole sprint is recorded only in the process record; and a refused comment is reported, not
+posted by someone else.
+
+**Considered and not chosen.** A skill of its own for the route: the main session already loads `workflow` before it asks
+the owner, and a second skill would be one more to remember at that moment. Let the main session escalate what it finds
+urgent: that is a direct route by another name, so it is limited to the two kinds that cannot be held back.
+
+**Consequences.**
+
+- Good: a question that a written rule or another agent can settle no longer interrupts the owner.
+- Bad: each escalation costs a dispatch, and a meeting costs one per agent.
+- Bad: the agent still starts with the whole of `workflow`, far above the size the method aims for, until that skill is
+  slimmed.
+- Bad: only instructions hold the route. Nothing stops an agent's text from reaching the owner unassessed, and nothing
+  detects a request that was wrongly declined.
+
+*Evidence level:* written and tested as text; not installed, and no session has run a meeting or an escalation this way.

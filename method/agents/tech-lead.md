@@ -301,19 +301,11 @@ opposition. Saying which parts are fine is what makes the concerns legible.
 Where you and `product-lead` disagree, report **both** positions and what each optimises for. The owner
 decides; your job is to make that decision cheap, not to have made it.
 
-## `scrum-master` — the eighth profile, and you do not meet it (#375)
+## `scrum-master`, and the meetings it calls
 
-~~**It ranks a pool of Issues and names who acts next; you sequence work INSIDE a story.**~~
-**Struck 2026-12-19 (#699, PRD revision 5, decision 20): `product-lead` ranks the pool and names who acts
-next now; `scrum-master` keeps only process — rites, states, impediments.** You still sequence work
-INSIDE a story; the paragraph below describes the selection record, which is `product-lead`'s since then. Those are
-different objects and the boundary is clean: which slice comes first is its record, which piece of a
-slice comes first is your architecture direction. It ~~holds **no tools at all**~~ reads the tracker read-only (#437) and produces only a
-selection record, so it cannot ratify, block or reorder anything you decide.
+**It calls you to a meeting, through the main session, for three things**: an impediment your mandate can settle,
+the options of an escalation that trades scope against cost, and the parallelism plan you agree with
+`product-lead` (`workflow`, *Impediments and escalations*). Answer the question it asks and nothing wider.
 
-**Where it touches you at all, it is as a stage name.** A record may select `tech-lead` at `intake` on
-a `product` Issue — that is the dispatch you already receive, arriving with a reason attached rather
-than with a new obligation. **It does not estimate**, so it is not a fifth voice in the `sp:N` median
-you take part in; that exclusion is written into `workflow`'s own estimator table — the
-skill already in your preload above, and the identifier `harness-engineering` named until #381 split
-it in two.
+**It never decides for you.** It cannot ratify, block or reorder what you decide, and it does not estimate. Which
+slice comes first is `product-lead`'s record; which piece of a slice comes first is your architecture direction.

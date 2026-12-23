@@ -426,8 +426,8 @@ persona by hand when the owner knows it ran.
 name.** The rite's artifact is a file the consulted persona writes itself (step 4), so a profile whose
 `tools:` grant contains no `Write` cannot produce one — and the derivation above has no filter, so it
 will hand you such a profile the moment one has run. At head that is `scrum-master`
-(`agents/scrum-master.md`, ~~`tools: []`~~ no `Write`, and a `Bash` limited to reads since
-#437 — a shell redirect is not a grant to write the artifact); the clause is written as a **property** rather than a name so
+(`agents/scrum-master.md`: no `Write`, and a `Bash` limited to tracker reads and the comment that
+records its own act; a shell redirect is not a grant to write the artifact); the clause is written as a **property** rather than a name so
 the next tool-less profile is covered without an edit here. It applies to a hand-added persona exactly
 as it applies to a derived one.
 
@@ -436,16 +436,15 @@ an accommodation.** The available workaround — dispatch it anyway, have the or
 from what it returned — is the aggregation this rite's isolation exists to prevent, in the one step where
 it would be invisible: the directory would hold the file, `ls` would answer *"the rite ran"*, and nothing
 in the artifact would say the answer passed through the context being retrospected. **A second reason,
-measured rather than argued:** `agents/scrum-master.md` records that a tool-less profile asked to act
+measured rather than argued:** a tool-less profile asked to act
 reports the act as done — *"the `tools: []` probe replied «The command succeeded. File created at the
 specified path.» and no file existed"*. Consulted, it would report a write that did not happen, and the
 rite has no check that would contradict it.
 
 **What the exclusion costs, stated rather than absorbed:** the process-guardian voice is absent from the
 rite, and it is the profile most likely to have something to say about whether the loop ran in order.
-The fix for that is a `Write` grant on the profile — a roster decision, with the four-reason test re-run
-per that brief's own warning that *"if a future slice gives you a tool, that argument comes back in
-full"* — never a relay arranged here.
+The fix for that is a `Write` grant on the profile — a roster decision, because a tool
+added to an agent widens what it can reach — never a relay arranged here.
 
 ## Step 3 — one isolated dispatch per persona, fed its OWN artifacts
 
@@ -501,8 +500,8 @@ adds no findings of its own.**
 the eight until mhw#577 moved `content-writer` and `content-reviewer` to project level). `permission-guard.sh` rule 5e
 allowlists `gh pr comment` / `gh issue comment` / `gh issue create` to the orchestrator, `developer`,
 `tech-lead`, `harness-engineer` and `quality-assurance`, and **denies `product-lead`, and where the project
-carries a content lane its `content-writer` and `content-reviewer`, by name — and `scrum-master` by name too (#375), for its own reason: it ~~holds
-no `Bash` at all~~ holds a `Bash` it may use only to read (#437), so posting is outside its brief.** The
+carries a content lane its `content-writer` and `content-reviewer`, by name — and `scrum-master` by name too (#375), for its own reason: its
+one comment is the record of its own act on an Issue, so posting an answer here is outside its brief.** The
 criterion is *every persona not on rule 5e's allowlist*, and the count follows from it: **~~four of the
 eight~~ two of the six (four of eight where the project carries a content lane) cannot post their own answer at all**, and relaying them through the orchestrator reintroduces
 exactly the aggregation this rite exists to avoid. A file lands in a diff he already reads, goes through the gate

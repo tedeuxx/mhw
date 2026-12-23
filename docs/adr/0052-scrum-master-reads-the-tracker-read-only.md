@@ -191,6 +191,20 @@ and V3, documented, not run on a Kiro build), an instruction on Claude Code (the
 report files), so on Codex it keeps no read-only sandbox, and there its list is an instruction too; the
 rendered Codex instructions say so. Written and tested (`test/render/method.test.js`); not installed.
 
+## Amendment 2026-12-23: `scrum-master` may write one thing, the record of its own act (#757)
+
+**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** Whoever acts writes the
+record of the act (decision 55 of the requirements document), and `scrum-master` now acts: it holds meetings and assesses
+escalations. Its `shell-allowlist` gains `gh issue comment`, and nothing else. `product-lead`'s list stays read-only.
+~~It writes nothing~~ no longer describes `scrum-master` in this record.
+
+The capability does not change, because nothing in Claude Code narrows the shell to the list (measured above): what
+changes is what its instructions allow. `gh issue comment` can also edit or delete the last comment, and the `shell` skill
+forbids both. The text goes on standard input, so the agent still holds no `Write`. In a session where the forge
+refuses the command, the agent reports that the record was not posted.
+
+*Evidence level:* written and tested as text; not installed, and no comment has been posted this way.
+
 ## Links
 
 - [#437](https://github.com/tedeuxx/mhw/issues/437) and the
