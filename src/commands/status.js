@@ -312,31 +312,38 @@ export function cannotOverride(f) {
 }
 
 // Issue #38: the summary names --check drift by CATEGORY only, never a path or a file's content.
+// The first match wins, in lower case: the words only one writer prints come before the file several of them share,
+// and the deny floor before any looser word, so its drift is never called something milder.
 const DRIFT_CATEGORIES = /** @type {Array<[string, string[]]>} */ ([
-  ['paste wrapper', ['paste']],
-  ['allow list', ['allow list', 'permissions.allow', 'allow-list']],
+  ['MCP', ['(mcp active set)', '(policy mcp servers', 'a policy server (', 'the mcp ', '/.claude.json', 'claude_desktop_config.json']],
+  ['models', ['model defaults', '/model-defaults.json']],
+  ['hooks or a retired deny rule', ['(0 deny-floor rule(s) missing']],
+  ['allow list, its denies or permission mode', ['the allow list', '(allow list or ', 'permissions.allow ', 'allow-list step', 'allow list not merged', '-allow-list.rules']],
+  ['gh api rules', ['(moved into the baseline, adr-0048)']],
   ['deny floor or connector acts', ['managed-settings.d']], // the Claude Code drop-in carries both (ADR-0073)
-  ['deny floor', ['deny-floor', 'deny floor', '/.claude/settings.json', 'permissions.yaml', 'managed-settings']],
-  ['hooks', ['hooks.json', 'clipboard', 'hook', 'pattern-check']], // pattern-check: the fixed-pattern check's files (#588)
-  ['MCP', ['mcp', 'claude.json', 'claude-code:']],
-  ['models', ['model']],
-  ['method', ['/skills/', '/agents/', '/commands/', '/prompts/', '/method/']],
+  ['deny floor', ['deny-floor', 'deny floor', '/.claude/settings.json', 'permissions.yaml', 'managed-settings', 'admin document does not validate']],
+  ['method', ['the working method', 'rendered by an earlier ', '/skills/', '/agents/', '/.claude/commands/', '/prompts/', '/method/']],
+  ['hooks', ['paste filter: ', 'hook', 'clipboard', 'pattern-check']], // pattern-check: the fixed-pattern check's files (#588)
+  ['MCP', ['mcp']],
+  ['paste wrapper', ['paste']],
 ]);
 const DRIFT_WORDS = ['DRIFT', 'MISSING', 'STALE', 'REFUSE', 'STAMP'];
 
 /**
- * The category of one --check problem line: removed controls, brief, paste wrapper, ..., or other.
+ * The category of one --check problem line: removed controls, brief, paste wrapper, ..., or other. The home directory
+ * is taken out first, so its name never decides.
  * @param {string} line
  * @param {Env} env
  */
 export function driftCategory(line, env) {
   if (isLeftover(line)) return 'Codex and Kiro leftovers';
-  if (line.startsWith('STALE')) return 'removed controls';
+  const home = slashed(env.HOME || '');
+  const text = home.length > 1 ? slashed(line).replaceAll(home + '/', '~/') : slashed(line);
+  if (/^STALE(?!.*(?:model[ -]defaults|: rendered by an earlier ))/.test(text)) return 'removed controls';
   if (Object.values(briefPaths(env)).some((p) => slashed(line).includes(slashed(p)))) return 'brief';
-  const low = line.toLowerCase();
-  for (const [name, needles] of DRIFT_CATEGORIES) {
-    if (needles.some((n) => low.includes(n.toLowerCase()))) return name;
-  }
+  const low = text.toLowerCase();
+  const found = DRIFT_CATEGORIES.find(([, needles]) => needles.some((n) => low.includes(n)));
+  if (found) return found[0];
   return 'other';
 }
 
