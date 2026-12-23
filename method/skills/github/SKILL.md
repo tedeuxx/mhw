@@ -46,8 +46,7 @@ main ←── feature/*
   required, no force-push, no deletion).
 - **No `develop`, no `release/*`, no `hotfix/*`.** A hotfix is just another short-lived branch.
 - **The merge deploys or publishes**, so it is the go/no-go. Never configure auto-merge into `main`.
-- **Two variants of what "ships" means:** a *deployed app*, where the merge triggers the deploy and the
-  patch bumps on push; a *distributed artifact* (a plugin, a policy set), where every merge publishes a
+- **Two variants of what "ships" means:** a *deployed app*, where the merge triggers the deploy; a *distributed artifact* (a plugin, a policy set), where every merge publishes a
   release because consumers can only adopt a published version. Publishing is not forcing adoption;
   each consumer opts in.
 
@@ -81,8 +80,7 @@ main ←── release/* ←── develop ←── feature/*
 - **Work reaches `main` only through a pull request.** No direct push to the trunk, and **no
   force-push** to it or to any shared branch. Branch and open a pull request instead.
 - **Merge commits only — never squash, never rebase.** The owner, 2026-10-05: *"nao podemos trabalhar
-  com squash"*. Squashing collapses the per-commit conventional history the release notes are built
-  from, and a rebase merge rewrites the commits a reviewer verified.
+  com squash"*. Squashing collapses the per-commit history a reviewer read, and a rebase merge rewrites the commits a reviewer verified.
 - **Who merges which class** is the gatekeeper's call (*Merge authority*, below); a
   permission rule cannot read the class of a diff, because `merge 331` looks the same for a typo fix and
   an infrastructure change. **The classification is the gate**, held by `quality-assurance`.
@@ -92,56 +90,75 @@ main ←── release/* ←── develop ←── feature/*
 **Scheme:** `MAJOR.MINOR.PATCH` only — **no `-dev` or other pre-release suffix** (explicitly rejected).
 `VERSION` starts at `0.1.0`. Tags are `vX.Y.Z`. Same scheme in every repo, never a per-repo variant.
 
-**Who acts on the number decides the trigger.** A consumer resolving a dependency → deliberate release.
-An operator identifying a running build, or a consumer adopting a published artifact → every merge to
-`main` is a tagged version. The trigger workflows are pipeline wiring and live in `/github-actions`.
+**Every project releases the same way: the version travels in the pull request, and nothing is pushed to the trunk.**
 
-**The cut is declared on the pull request** as exactly one `semver:major|minor|patch` label; it bumps
-**that** part (resetting lower parts), and the merge to `main` is tagged and released. A pull request
-without exactly one label fails a check. **Where the bump is made depends on the trunk.** Where every
-change to the trunk needs a pull request, a release candidate from an integration branch carries the bump:
-it is committed on the integration branch before the merge, a required check on the candidate refuses a
-version that is not the trunk's version bumped by the label, and the version workflow only tags and
-releases the merge. Where the version workflow may push to the trunk, it bumps after the merge. The default is plain SemVer: **major** for a breaking
-change (something a consumer must change), **minor** for an incremental feature, **patch** for a bug
-fix or a change with no behaviour change (docs, tests, CI). Where a repository records its own cut policy (this workstation's is its ADR-0002, which since
-2026-10-10 reserves **minor** for a new functionality and counts an incremental change to something
-that already exists as **patch**, docs, tests and CI included), that table decides which label applies. A pull request that bundles several
-changes, such as a release candidate, carries the largest part among them.
+1. **Every pull request into the trunk carries exactly one `semver:major|minor|patch` label**, set by the agent that
+   opens it. It bumps that part and resets the lower ones.
+2. **The version changes in that pull request**, in one commit: the trunk's version plus the label. Where the project has
+   an integration branch, only the release candidate carries it, and the commit is made on the integration branch.
+3. **A required check refuses a version that is not the trunk's plus the label**, a missing label and a second one. The
+   branch must be up to date with the trunk to merge, or two open pull requests carry the same number: the later one
+   takes in the trunk and sets its version again.
+4. **After the merge, a job tags the merge commit and publishes the release, with its own token.** It never pushes to a
+   branch, and running it again changes nothing.
+5. **A project that deploys does it in the same run, after the tag, from the merge commit, and only while that commit is
+   still the trunk's tip.** An older merge, re-run late, is tagged and published but never deployed: it would put old code
+   and old infrastructure over newer ones. The run says so and names the tip, whose own run deploys.
+6. **Whoever merged checks that the tip's run finished its deploy**, and re-runs it when it was cancelled or failed.
+   Nothing else deploys the tip. If the tip has no such run, stop and tell the owner.
 
-### `.bumpversion.toml` (same in every repo)
+**A project whose release workflow still pushes a version commit to its trunk has not moved to this standard.** Keep its
+release workflow, its labels, its credential and its protection bypass exactly as they are, and add no version commit to
+its pull requests. Before any re-run, look at what the first run did: the version commit, the tag or the release may
+already exist, and a second run can bump twice. Change any of this only in the one pull request that moves the whole
+release.
+
+**An automatic dependency update cannot set the version.** An agent adds the label and the version commit to that pull
+request before the review. This is not tested yet: try it on one such pull request before a project depends on it.
+
+**The part.** **major** for a breaking change (something a consumer must change), **minor** for an incremental feature,
+**patch** for a bug fix or a change with no behaviour change (docs, tests, CI). Where a repository records its own cut
+policy, that policy decides the label. A pull request that bundles several changes, such as a release candidate, carries
+the largest part among them.
+
+### The version files and the script
+
+`.bumpversion.toml` holds the version and the list of files that carry it, and mhw's `src/commands/release-bump.js` reads
+it: `prepare <part>` makes the version commit, `check <part>` is the required check, `tag <part>` tags the merge.
 ```toml
 [tool.bumpversion]
 current_version = "0.1.0"
 parse           = "(?P<major>\\d+)\\.(?P<minor>\\d+)\\.(?P<patch>\\d+)"
-serialize       = ["{major}.{minor}.{patch}"]     # numeric only — no pre-release part
+serialize       = ["{major}.{minor}.{patch}"]     # numeric only, no pre-release part
 tag             = true
 tag_name        = "v{new_version}"
 commit          = true
-message         = "bump: {current_version} → {new_version}"   # MUST match the loop guard in /github-actions
+message         = "bump: {current_version} → {new_version}"
 tag_message     = "bump: {current_version} → {new_version}"
 allow_dirty     = false
 
 [[tool.bumpversion.files]]
 filename = "VERSION"
+search   = "{current_version}"
+replace  = "{new_version}"
 ```
-Add a `[[tool.bumpversion.files]]` entry per file that **also** carries the version (`package.json`,
-an OpenAPI document, a plugin manifest) so they bump in lockstep. The version is the contract stamp: a
-published API contract's version equals the `VERSION` of the repo that ships it, generated from it at
-build time, never typed twice.
+Add a `[[tool.bumpversion.files]]` entry per file that **also** carries the version (`package.json`, an OpenAPI document,
+a plugin manifest), so they change in the same commit. A published API contract's version equals the version of the
+repository that ships it, generated from it at build time, never typed twice.
+
+**The gap: another project has no supported way to run that script.** mhw's package carries it, but no `mhw` command runs
+it, and its refusals point at mhw's own documents. Do not copy it into a project: the copy ages. Settle how the project
+runs it before the project moves.
 
 ### Release notes
-Notes are **categorized from the conventional-commit subjects** since the **previous release** —
-`feat`→Features, `fix`→Fixes, `docs`→Documentation, `refactor`→Refactoring,
-`ci|chore|build|test`→CI & chores, plus a full-changelog compare link. Use the previous *release*, not
-the previous tag: under `gitflow-multi-env`, `develop` tags every commit, so a tag-to-tag range is
-nearly empty. **Commit messages are the changelog** — write `type: subject`.
 
-### Post-release back-merge (`gitflow-multi-env` only)
-The bump commit and tag land on `main` only, so back-merge `main` into `develop` once per release:
-```bash
-git checkout develop && git merge --no-ff origin/main -m "chore: back-merge main into develop" && git push
-```
+The forge writes them from the merged pull requests, so **a pull request's title is its line in the notes**: write
+`type: subject`, as in a commit.
+
+### The release's merge commit returns to the integration branch
+
+It exists only on the trunk. Where the project has an integration branch, the pull request that sets the next version
+also merges the trunk into it.
 
 ## Labels and issues
 
@@ -827,8 +844,8 @@ Everything below is specific to GitHub and its CLI, `gh`. A tool switch replaces
 
 ### Branch protection and the trunk
 - `main` (and `develop` under `gitflow-multi-env`) is protected: pull request required, 0 approvals, no
-  force-push or deletion, `enforce_admins=false` so the owner and the version-bump actor can push the
-  bump commit. **That setting is why branch protection does not stop an agent's push**: agents act
+  force-push or deletion. No release under this standard needs a bypass. **Where `enforce_admins` is `false`, branch protection does not
+  stop an agent's push**: agents act
   through an administrator credential. Read it with
   `gh api repos/<owner>/<repo>/branches/main/protection --jq '.enforce_admins.enabled'`; the workstation's
   `gh api` rule set denies the write methods spelled before the endpoint and asks for this read (since
@@ -854,10 +871,9 @@ Everything below is specific to GitHub and its CLI, `gh`. A tool switch replaces
 - Open a slice with `gh pr create --base rc/next --body-file <file>` (the body always via
   `--body-file`, per `/shell`), and give it exactly one `semver:major|minor|patch` label
   (`gh pr edit <n> --add-label semver:minor`). On a PR into `main`, the `semver-label` workflow fails
-  without exactly one.
-- The merge to `main` creates a **GitHub Release** for the tag. Its notes come from the commit range
-  since the previous release, found with `gh release list` (`--generate-notes` alone would show only
-  the lone release PR). `gh release create|edit|delete|upload` are in the deny floor: CI cuts the
+  without exactly one, or when the version is not `main`'s plus that label.
+- The merge to `main` creates a **GitHub Release** for the tag. Its notes are GitHub's own
+  (`--generate-notes`). `gh release create|edit|delete|upload` are in the deny floor: CI cuts the
   release, an agent does not. A tag push is not in the floor; not pushing tags by hand is an
   instruction.
 - Audit secrets with `gh secret list -R <repo>` and `--env <name>`; writing one is denied.
@@ -1116,9 +1132,9 @@ cites, besides the above, the merge commit and `merged_at`
      `git merge-base --is-ancestor MERGE_COMMIT TAG`);
   5. `delivery-ci` succeeded on the merged head, whoever merged (#737; the command above).
 
-  If publishing failed after a tag was pushed, inspect the tag and the failed step before any re-run. A
-  version workflow that bumps after the merge could bump twice; one that only tags the version the merge
-  carries keeps the existing tag and creates the missing release.
+  If publishing failed after a tag was pushed, inspect the tag and the failed step. When the release follows
+  *Versioning and the release flow*, re-run the same run: it keeps the existing tag and creates the missing release.
+  When the project has not moved to it, a second run can bump twice: follow that section's paragraph on such a project first.
 
 #### What holds this, at its real level
 

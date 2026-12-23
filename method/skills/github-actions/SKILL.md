@@ -15,9 +15,6 @@ Wire the continuous-integration capability for any `<project>` repo. Pick the lo
 
 Context: $ARGUMENTS
 
-**Split out of the former `devops` skill at #97**, together with `github`, `definition-of-done` and
-`terraform`, so an agent wiring a pipeline loads the pipeline and nothing else.
-
 ## Rules that hold on any CI system
 
 - **Pipelines are independent per repo** — never trigger one repo's pipeline from another.
@@ -42,9 +39,8 @@ Context: $ARGUMENTS
 |---|---|---|
 | Build/test gate | every pull request | lint, typecheck, coverage ≥85%, E2E, the quality-gate analysis (`/definition-of-done`) |
 | Infrastructure gate | pull request touching `iac/` | policy scan (`checkov`), format/validate, plan (`/terraform`) |
-| Deploy / apply | merge to `main` | deploy the app; apply the infrastructure plan |
-| Version | merge to `main` (or `develop` under `gitflow-multi-env`) | numeric SemVer bump, tag, release (`/github` for the rules) |
-| Release (deliberate) | on demand | a minor or major cut, or a library's release |
+| Version gate | pull request into `main` | one `semver:` label, and `main`'s version plus that label (`/github` for the rules) |
+| Release, then deploy or apply | merge to `main` | tag the merge commit and publish the release; then, in the same run, deploy the app and apply the infrastructure plan |
 | AI assistant and AI review | mention, and every pull-request revision | advisory, never blocking |
 
 **Roles by repository shape.** A static site needs an **infrastructure runner** role (broad
@@ -57,38 +53,45 @@ roles are per environment, so a leaked staging token cannot assume the productio
 Two axes: **scope** (does the value change per environment?) and **name**.
 - **Environment secret** = every cloud OIDC role ARN.
 - **Repository secret** = the same value for every environment, reserved for account- or org-wide
-  tooling tokens (`TFC_API_TOKEN`, `SONAR_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, `VERSION_BUMP_TOKEN`).
-- **Naming:** `AWS_<LAYER>_OIDC_ROLE_ARN`, `LAYER` ∈ `INFRA`/`FED`/`BFF` — no legacy `AWS_ROLE_ARN`, no
-  generic `AWS_OIDC_ROLE_ARN`.
+  tooling tokens (`TFC_API_TOKEN`, `SONAR_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`).
+- **Naming:** `AWS_<LAYER>_OIDC_ROLE_ARN`, `LAYER` ∈ `INFRA`/`FED`/`BFF`.
 - Writing a secret is the owner's act; the deny floor forbids it to agents.
 
-## The version workflow — the loop guard is critical
+## The version gate and the release
 
-The version workflow bumps with bump-my-version (the scheme and `.bumpversion.toml` are in `/github`):
-- **`trunk-single-env`**: every push to `main` bumps the part the merged pull request's `semver:` label
-  names, tags it and publishes the release.
-- **`trunk-single-env` with an integration branch, where the trunk takes only pull requests**: the release
-  candidate already carries the bump (`/github`), so the workflow bumps nothing. On the merged pull request it
-  tags the merge commit with the version it carries and publishes the release. It pushes a tag and never a
-  branch, needs only the job token with contents write, and a re-run changes nothing. It refuses when the
-  version is not the previous one bumped by the label. Read the label from the API at run time, never from
-  the event, which a re-run replays. The loop guard and the token below do not apply.
-- **`gitflow-multi-env`**: every push to `develop` bumps the patch; `main` bumps by label.
-- **A deliberate release** (a semver-pinned library, or a minor/major on demand) is a manually
-  dispatched workflow, not a push.
+The rules are in `/github`, *Versioning and the release flow*: the version travels in the pull request, and nothing is
+pushed to the trunk after the merge. The wiring:
 
-**Loop guard, where the workflow pushes the bump.** Bump commits carry the message `bump: {current} → {new}`, and **every version workflow
-skips a commit whose message starts with `bump:`**. The bump is pushed with a token that re-triggers CI,
-so the message and the guard must stay aligned, or CI loops forever.
+- **The version gate is a required check on every pull request into the trunk.** It runs again when a label changes. It
+  checks out the merge of the pull request with the trunk, with full history and tags, and needs only read access.
+- **The release job runs when a pull request into the trunk is merged**, on the merge commit and never on the trunk's tip, so a
+  late re-run cannot tag a later commit. It applies the same version rule, pushes one tag and publishes the release. It
+  needs its own job token with contents write, and no stored credential. A tag that is already on that commit stays, and
+  a tag on another commit stops it.
+- **Both read the label from the API when they run**, never from the event, which a re-run replays. A failed read stops
+  them.
+- **Releases run one at a time, with the concurrency group on the job, never on the workflow**, so that a pull request
+  closed without merging never enters it. **The group queues every waiting run and cancels none in progress.** The queue
+  has a maximum, so **a cancelled or failed release is re-run**. Do not rely on its order.
+- **Deploy and apply jobs come after the release job in the same run**, and check out the same merge commit. A tag pushed
+  with the job token starts no other workflow, so a deploy that waits for the tag never runs.
+- **Each of them first compares the merge commit with the trunk's tip, inside its own concurrency group, and runs only
+  when they are the same.** When they differ, the job does nothing, says so and names the tip. When the tip cannot be
+  read, it fails.
+- **The tip's run deploys and applies everything the tip holds**, never only what its own pull request changed: an earlier
+  merge may have been cancelled or skipped. Whoever merged checks that it finished, and re-runs it if not.
 
-**Required secret, where the workflow pushes the bump:** `VERSION_BUMP_TOKEN`, a fine-grained token with contents and workflows write, so
-the bump commit and tag can be pushed past protection by an administrator actor.
+**A project whose release workflow still pushes a version commit to its trunk has not moved to this standard.** Keep its
+release workflow, its labels, its credential and its protection bypass exactly as they are, and add no version commit to
+its pull requests. Before any re-run, look at what the first run did: the version commit, the tag or the release may
+already exist, and a second run can bump twice. Change any of this only in the one pull request that moves the whole
+release.
 
 ## Pros & cons
 **Pros:** every gate is a required check that cannot be skipped by a path filter; no long-lived cloud
-keys; one secrets standard; a loop-guarded automatic version on every merge.
+keys; one secrets standard; the merge that was reviewed is the one tagged and deployed.
 **Cons:** review and analysis cost scale with push count; a pinned SHA must be bumped by hand or by an
-update bot; the bump token is a standing credential.
+update bot; two open pull requests compete for the same version, so the later one sets it again.
 
 ## Tool section — GitHub Actions
 
@@ -96,9 +99,10 @@ Everything below is specific to GitHub Actions. A tool switch replaces this sect
 
 ### Files and conventions
 - Workflows live in `.github/workflows/`. The usual set: `build-test.yml` (pull request),
-  `infra-plan.yml` (pull request, `iac/`), `deploy.yml` and `infra-apply.yml` (merge to `main`),
-  `version-main.yml` (and `version-develop.yml` under GitFlow), `release.yml` (`workflow_dispatch`),
-  `claude.yml` and `claude-code-review.yml`.
+  `infra-plan.yml` (pull request, `iac/`), `semver-label.yml` (pull request), `version-main.yml` (merge to
+  `main`: release, then deploy and apply), `claude.yml` and `claude-code-review.yml`.
+- Dispatching a workflow (`workflow_dispatch`) is the owner's act: the deny floor forbids `gh workflow run` to
+  agents.
 - `permissions:` per job, least privilege; `concurrency:` groups on deploys; third-party actions pinned
   `uses: owner/action@<40-char-sha>` (every `@<sha>` below means that pin, never a tag such as `@v4`).
 
@@ -123,17 +127,18 @@ The trust policy pins the repository's **immutable** OIDC subject,
 `repo:<org>@<org_id>/<repo>@<repo_id>:*`, on the pre-existing GitHub OIDC provider. Audit secrets with
 `gh secret list -R <repo>` and `--env <name>`.
 
-### The version workflows
-- `version-main.yml`: on push to `main`, skip if the head commit message starts with `bump:`, read the
-  merged pull request's `semver:` label, run `bump-my-version bump <part>`, push the commit and tag with
-  `VERSION_BUMP_TOKEN`, and create the GitHub Release. Where the candidate carries the bump: on the pull
-  request closed and merged, check out its merge commit, tag it, push the tag, and create the release if it
-  is missing.
-- A `semver-label` workflow fails a pull request into `main` that carries not exactly one
-  `semver:major|minor|patch` label and, where the candidate carries the bump, one whose merge does not carry
-  `main`'s version bumped by that label.
-- `release.yml` (`workflow_dispatch`) cuts a deliberate minor or major. Dispatching it is the owner's
-  act: the deny floor forbids `gh workflow run` to agents.
+### The version gate and the release
+- `semver-label.yml`: on `pull_request` into `main`, types `opened`, `reopened`, `synchronize`, `labeled` and
+  `unlabeled`; `contents: read` and `pull-requests: read`; the default checkout, which is the merge commit, with
+  `fetch-depth: 0`.
+- `version-main.yml`: on `pull_request` into `main`, type `closed`, only when `merged` is true; `concurrency:` on
+  each job, with `cancel-in-progress: false` and `queue: max` (without it, one run waits and a newer one cancels it);
+  `contents: write` and `pull-requests: read`; checkout of `merge_commit_sha` with `fetch-depth: 0`; then push the tag and
+  run `gh release create <tag> --verify-tag --generate-notes` when the release is missing. Deploy jobs follow with
+  `needs:`, and compare `merge_commit_sha` with `git ls-remote origin refs/heads/main`.
+- Before a project that deploys moves, check that its deployment environment's branch rules and its cloud role's trust
+  accept a run started by `pull_request`. Rules limited to `main`, or a trust limited to `refs/heads/main`, may refuse it.
+  This is a hypothesis, not tested.
 
 ### The Claude Code GitHub App workflows
 Both use `anthropics/claude-code-action` (major version v1), pinned to a full commit SHA like every

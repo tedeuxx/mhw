@@ -12,13 +12,15 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: version-main
-  cancel-in-progress: false
-
 jobs:
   release:
     if: github.event.pull_request.merged == true
+    # On the job, so a pull request closed without merging never enters the group; queue: max, so a newer
+    # release does not cancel one that waits. The queue has a maximum: re-run a cancelled release.
+    concurrency:
+      group: version-main
+      cancel-in-progress: false
+      queue: max
     runs-on: ubuntu-latest
     permissions:
       contents: write

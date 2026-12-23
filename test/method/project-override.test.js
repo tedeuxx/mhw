@@ -44,42 +44,62 @@ const CHECK = "Before dispatching either, the main session checks that the check
 const DISPATCH = 'Before every dispatch of the gate or the harness lens';
 test('no project replaces the gate or the harness lens: the rule is where a project reads it and where the main session dispatches', () => {
   assert.ok(flatten(SECTION).includes('**No project replaces `quality-assurance` or `harness-engineer`.** ' + CHECK));
-  assert.ok(flatten(SECTION).includes('The command is in `workflow`, *' + DISPATCH + '*.'));
+  assert.ok(flatten(SECTION).includes('The commands are in `workflow`, *' + DISPATCH + '*.'));
   const workflow = live('method/skills/workflow/SKILL.md');
   assert.ok(text('method/skills/workflow/SKILL.md').includes('\n### ' + DISPATCH + ': the project does not replace them\n'));
   assert.ok(workflow.includes('**No project replaces `quality-assurance` or `harness-engineer`. ' + CHECK + '**'));
   assert.ok(workflow.includes('**The `name:` field decides, never the file name**'));
-  assert.ok(workflow.includes('a name you cannot read counts as one of the two'));
+  assert.ok(workflow.includes('A name you cannot read counts as one of the two.'));
+  for (const clause of ['type those paths, the main checkout only when it is another folder, and every folder added to the session (`--add-dir`)',
+    'Then read the `name:` field of each file it prints.', "the main checkout's when a linked worktree has none, and those of an added folder", 'No file printed, with no error and no path left out, means that there is no project agent.']) {
+    assert.ok(workflow.includes(clause), clause);
+  }
+  assert.ok(flatten(SECTION).includes("above all a project's own `product-lead`, which can block a merge, or `scrum-master`, which carries requests to the owner."));
   const prd = live('docs/mhw-product-requirements-document-project.md');
   assert.ok(prd.includes("its Definition of Ready, criteria added to its Definition of Done, the profiles' mandates (never those of `quality-assurance` and `harness-engineer`)"));
   assert.ok(prd.includes('its Definition of Done may only add criteria'));
 });
 
-test('the command in workflow prints the name of each project agent, nested, quoted or in the main checkout of a worktree, and nothing when there is none', { skip: process.platform === 'win32' }, () => {
-  const command = /```\n(find -L [^\n]*)\n```/.exec(text('method/skills/workflow/SKILL.md'))?.[1];
-  assert.ok(command);
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-agents-'));
-  const tree = dir + '-tree';
-  const run = (cwd = path.join(dir, 'src')) => spawnSync('bash', ['-c', command], { cwd, encoding: 'utf8' }).stdout;
-  /** @param {string} rel @param {string} body */
-  const put = (rel, body) => { fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); fs.writeFileSync(path.join(dir, rel), body); };
+test('the two commands in workflow find each project agent, nested, linked, in an added folder or in the main checkout of a worktree, and nothing when there is none', { skip: process.platform === 'win32' }, () => {
+  const block = /```\n(git worktree list)\n(find -L [^\n]*)\n```/.exec(text('method/skills/workflow/SKILL.md'));
+  assert.ok(block);
+  // Claude Code asks for approval of a command with either.
+  assert.doesNotMatch(block[0], /\$\(|-exec|\|/);
+  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-agents-')));
+  const [main, tree, added] = ['main', 'tree', 'added'].map((d) => path.join(base, d));
+  /** @param {string} command @param {string} cwd */
+  const sh = (command, cwd) => {
+    const r = spawnSync('bash', ['-c', command], { cwd, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout.split('\n').filter(Boolean);
+  };
+  /** Both commands as the text says, from a checkout. @param {string} checkout */
+  const run = (checkout) => {
+    const listed = sh(block[1], checkout).map((l) => l.split(/\s/)[0]);
+    assert.ok(listed.includes(checkout));
+    return sh(block[2].replace('<checkout>', `'${checkout}'`).replace('<main checkout>', listed[0] === checkout ? '' : `'${listed[0]}'`)
+      .replace('<added folder>', `'${added}'`), checkout).map((f) => path.relative(base, f)).sort();
+  };
+  /** @param {string} rel */
+  const put = (rel) => { fs.mkdirSync(path.dirname(path.join(base, rel)), { recursive: true }); fs.writeFileSync(path.join(base, rel), '---\nname: x\n---\n'); };
+  /** @param {string[]} args */
+  const git = (...args) => assert.equal(spawnSync('git', ['-C', main, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args]).status, 0);
   try {
-    put('src/keep', '');
-    assert.equal(spawnSync('git', ['init', '-q', dir]).status, 0);
-    put('method/agents/quality-assurance.md', '---\nname: quality-assurance\n---\n');
-    assert.equal(run(), '', 'control: a file outside .claude/agents is not a project agent');
-    put('.claude/agents/a/other.md', '---\nname: "quality-assurance"\n---\n');
-    put('src/.claude/agents/z.md', '---\r\n"name" : harness-engineer\r\n---\r\n');
-    assert.match(run(), /a\/other\.md:2:name: "quality-assurance"/);
-    assert.match(run(), /src\/\.claude\/agents\/z\.md:2:"name" : harness-engineer/);
-    // Claude Code loads the main checkout's agents in a linked worktree that has none, so the command reads both.
-    /** @param {string[]} args */
-    const git = (...args) => assert.equal(spawnSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args]).status, 0);
+    put('main/method/agents/quality-assurance.md');
+    put('added/keep.md');
+    git('init', '-q');
     git('commit', '-q', '--allow-empty', '-m', 'x');
     git('worktree', 'add', '-q', '--detach', tree);
-    assert.equal(fs.existsSync(path.join(tree, '.claude')), false);
-    assert.match(run(tree), /a\/other\.md:2:name: "quality-assurance"/);
-  } finally { for (const d of [dir, tree]) fs.rmSync(d, { recursive: true, force: true }); }
+    assert.deepEqual(run(main), [], 'control: a file outside .claude/agents is not a project agent');
+    put('main/.claude/agents/a/other.md');
+    put('main/src/.claude/agents/z.md');
+    fs.symlinkSync(path.join(main, 'method/agents'), path.join(main, '.claude/agents/linked'));
+    const inMain = ['main/.claude/agents/a/other.md', 'main/.claude/agents/linked/quality-assurance.md', 'main/src/.claude/agents/z.md'];
+    assert.deepEqual(run(main), inMain);
+    assert.deepEqual(run(tree), inMain, 'a linked worktree that has none');
+    put('added/.claude/agents/y.md');
+    assert.deepEqual(run(tree), ['added/.claude/agents/y.md', ...inMain]);
+  } finally { fs.rmSync(base, { recursive: true, force: true }); }
 });
 
 test('the release risk rule is adjusted by no project', () => {

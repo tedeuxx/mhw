@@ -269,7 +269,8 @@ declares them.
 
 #### Amendment — no project overrides the risk rule (2026-12-23, Issue #757)
 
-- **Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** It corrects a claim of the
+- **Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-23
+  ([ratification](https://github.com/tedeuxx/mhw/pull/778#issuecomment-8011237712)).** It corrects a claim of the
   amendment above and narrows what a project may change. The lock does not change.
 - **The claim was false for skills.** On Claude Code 2.1.357 a project skill with the name of a user-level skill is
   ignored, with no warning ([measured in a throwaway home](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8007210240)). A

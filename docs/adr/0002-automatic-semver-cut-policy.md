@@ -466,3 +466,77 @@ released by the new workflow and must already carry its version.
 
 **Evidence level.** *Written and tested*: `test/release/release-cycle.test.js` runs the workflow steps on a
 throwaway repository with a stub `gh`. No real release has used it.
+
+## Amendment 2026-12-23: one release standard for every project ([#757](https://github.com/tedeuxx/mhw/issues/757))
+
+**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** The direction is the owner's:
+asked which release standard applies to all his projects, he chose «Versão dentro do PR» ("the version inside the pull
+request"), [recorded on #757](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8010101221). The text below is the
+agent's. Four points are the agents' additions: a deliberate minor or major is a label, with no separate workflow; under
+`gitflow-multi-env` a staging build has no version number of its own; a project that has not moved keeps its release
+workflow, labels and credential until one pull request moves the whole release; and a merge is deployed only while it is
+still the trunk's tip.
+
+**Why.** The method's skills described two ways: a version written on the trunk after the merge, with a stored credential
+and a guard against loops, and the version inside the release candidate, which the amendment above proposes
+for mhw. That wiring is written on `rc/next` and has never run: `main` still pushes the bump after the merge.
+
+**What changes in the method.**
+
+- `github` and `github-actions` state one standard: one `semver:` label per pull request into the trunk; the version
+  changes in that pull request, or in the release candidate where there is an integration branch; a required check refuses
+  any other version; after the merge a job with its own token tags the merge commit and publishes; nothing is pushed to
+  the trunk; a project that deploys does it in the same run, after the tag, from the merge commit.
+- **Only the trunk's tip is deployed.** A late re-run of an older merge tags and publishes, and says that it does not
+  deploy: it would put old code and infrastructure over newer ones. The tip's run deploys everything the tip holds.
+- **The concurrency group is on the job, with `cancel-in-progress: false` and `queue: max`.** On the workflow, a pull
+  request closed without merging would enter it. GitHub's published workflow schema (npm `@actions/workflow-parser`
+  0.3.62, `workflow-v1.0`, `concurrency-mapping`) says of `queue`: "When set to `max`, workflows or jobs will wait in a
+  queue for the concurrency group up to the maximum queue length. Default: `single` meaning at most one item can be
+  pending." It gives neither the maximum nor the order, so a cancelled or failed release is still re-run. Documented, not
+  run.
+- `bump-my-version`, `VERSION_BUMP_TOKEN`, the loop guard, the separate workflow for a deliberate minor or major, and the
+  patch on every merge into `develop` are no longer instructions. The label makes a deliberate release.
+- Release notes are the ones GitHub writes. They list the merged pull requests by title.
+- The example of `.bumpversion.toml` is now one that `release-bump.js` accepts. It refused the old one, which had no
+  `search` and `replace`.
+
+**What changes in mhw's own release:** `version-main.yml` follows the concurrency rule. It deploys nothing, so the tip rule
+does not apply to it.
+
+**What does not change:** the cut table, the rest of mhw's workflows and `release-bump.js`.
+
+**A project that has not moved** keeps its release workflow, labels, credential and protection bypass as they are until one
+pull request moves the whole release. It adds no version commit to its pull requests, and nobody re-runs its release before
+looking at what the first run did, because the old way can bump twice. The site is one: its
+workflow still pushes the version after the merge. It moves in its own repository.
+
+**What is not settled.**
+
+- **An automatic dependency update cannot set the version.** The rule is that an agent adds the version commit before the
+  review. Not tested.
+- **No supported way runs `release-bump.js` from another project.** It worked there from an unpacked package, on Node 22
+  and 26, in one local test with a corrected configuration. But no `mhw` command runs it, its refusals name mhw's own
+  documents, and it refused the site's present `.bumpversion.toml`, which has no `allow_dirty`, `search` or `replace`.
+- **A deploy from a `pull_request` run may be refused.** A hypothesis to check when the site moves: environment branch
+  rules, or a cloud trust limited to `refs/heads/main`, may not accept it.
+
+### Considered options
+
+1. **The version inside the pull request (his choice).** Nothing is pushed to the trunk and no stored credential is
+   needed. Trade-off: two open pull requests compete for one number, and an update bot cannot set it.
+2. **The version written after the merge.** No competing numbers. Rejected: every project needs an identity that skips the
+   ruleset.
+3. **Move the site only after a test.** Rejected by his choice. The line for a project that has not moved
+   covers the interval.
+
+### Consequences
+
+- Good: one text for every project, and what was reviewed is what is tagged and deployed.
+- Bad: until the site moves, its agents read a standard that its workflow does not follow. Only the line above tells them to
+  leave that workflow alone.
+- Bad: nothing deploys the tip when its own run was cancelled or failed. Whoever merged checks, and that is an instruction.
+- Bad: under `gitflow-multi-env` a staging build no longer has its own version number; its commit identifies it.
+
+**Evidence level.** *Written and tested* as text; the example configuration runs `prepare`, `check` and `tag` in a throwaway
+repository. No project has moved.
