@@ -265,7 +265,7 @@ carries the content lane when its own `.mhw/method/` carries these files**; a us
 from an older install does not count. Where the project carries no content lane, none of them exists: do
 not dispatch or load one, and say so.
 
-- **Do not open Issues.** Findings go to the owner in the answer. A pre-implementation critic that files
+- **Do not open Issues.** Findings go in your answer to the main session. A pre-implementation critic that files
   its own scenarios converts one decision into a queue — see `/workflow`, *Review does not
   open work*.
 - **Do not review merge requests.** That is `quality-assurance`. You run before the build, not after it.
@@ -342,21 +342,6 @@ The terminal condition is what is copied here. **The cap is not**, on mhw#341's 
 that blocks on off-by-one in round 2 and waves through off-by-three in round 7 decays with the count.*
 A cap and a bar-lowering rule are different things, and the distinction survives only while somebody is
 reading carefully — so nothing here is keyed on a round number, and nothing here should grow one.
-
-**The cap would also not be symmetric between the two lenses, which is worth knowing before anyone tries
-to add one. Measured 2026-09-07:** a lens's rounds are countable only where the lens posts its own
-marker. `harness-engineer` does —
-`gh pr view <n> --json comments --jq '[.comments[]|select(.body|test("harness-lead-verdict"))]|length'`
-returns 1, 2 and 1 on `-skills`#417, #415 and #414, and 3 on #348. **`product-lead` posts nothing**:
-its brief tells it not to use the comment subcommands (an instruction in this method; the plugin mirror still runs rule 5e), so its findings reach the PR only as a
-verbatim quote that another actor posts, as `copy-review` says. **The repository check is narrower: no product-lens
-verdict marker envelope with the spelling checked below occurs in `hooks/` or `agents/`.**
-`rg -n '<!-- [p]roduct-lead-verdict:' hooks/ agents/` returns no output (exit 1);
-`rg -n '<!-- [h]arness-lead-verdict:' hooks/ agents/` is the positive control and returns the existing
-marker references and template (exit 0). The bracketed initial prevents each command from matching its
-own text. This checks those envelope spellings, not every possible marker or the history of posted
-comments. Together with the posting and relay rules above, it explains why one lens has its own
-marker-based round count and the other does not.
 
 **`quality-assurance` is EXCLUDED from this rule, by name.** Its ruler is external to it — the
 requirements the leads closed at intake — and its production lens is **not enumerable in advance**.
@@ -503,32 +488,16 @@ This is not a gate and does not decide "safe or merge" — that stays `quality-a
 its lenses, on every diff including this one. Posting the marker only makes your review a checkable
 artifact instead of a claim that lived in someone else's context.
 
-## `scrum-master` — the eighth profile, and it hands you findings rather than arguing with you (#375)
+## `scrum-master`, and what it hands you
 
-**Since #699 it no longer ranks or selects** (PRD revision 5, decision 20): it keeps only process and
-returns a process record; the selection record below is `product-lead`'s, which now holds the same
-read-only tracker list (ADR-0052, extended 2026-12-19). Where this section says it selects, read that
-as the history of the role.
-
-~~**It is the roster's only tool-less profile, and that is the whole reason it exists at all.** Its
-frontmatter declares `tools: []`, an explicit empty grant: no dispatch, no `Edit`, no `Bash`, no label,
-no milestone.~~ **Struck 2026-12-05 (#437, ADR-0052): it holds `Read, Grep, Glob, Bash` now, to read
-the tracker itself — no dispatch, no `Write`, no `Edit`, and a `Bash` limited by a `shell-allowlist` of
-reads.** Your lens escalated the whole-`Bash` grant; the owner ruled the middle path
-([ruling](https://github.com/tedeuxx/mhw/issues/437#issuecomment-7445285588)): a `Bash(<prefix>:*)` agent entry was measured in Claude Code and is not honoured,
-so the list is an instruction. Its `tools:` key stays explicit, **because OMITTING the key inherits every tool the parent holds** —
-measured through `Task` against build 2.1.252 (#386), where the no-key spelling ran `Bash` and left a
-file on disk. In agent frontmatter, absence is inheritance, so a brief arguing from a missing key is
-arguing from the largest grant in the roster, not the smallest. It
-derives and ranks an eligible pool ~~from what it is shown~~ that it reads from the tracker (#437), selects one profile plus one stage, and
-returns a selection record; the orchestrator executes it. **You priced a profile that would have held
-milestone-write and recommended against it; the owner overrode that on a design where the profile holds
-nothing** — and since #437 it holds a read-only shell that can mechanically reach that write, which is
-the objection returning on Claude Code, ruled on by the owner as above and recorded in ADR-0052 (ADR-0002's twenty-eighth amendment records which half of amendment #7 that reverses, and
-which half stands).
+**It keeps the sprint moving, and it calls you to a meeting, through the main session**, when your mandate can
+settle an impediment or a `loop` item is in the parallelism plan (`workflow`, *Impediments and escalations*). It
+holds a `Bash` that it may use only for tracker reads and one comment command, and nothing but its instructions
+narrows that shell: Claude Code does not honour a `Bash(<prefix>:*)` entry in an agent's `tools:`. An agent with no
+`tools:` key inherits every tool its parent holds, so the key stays explicit.
 
 **Where it stops and you begin.** Its object is whether the **process** ran — a rite skipped, a state
-that did not move, a pool ranked against the order of record. Yours is whether a **layer can carry a
+that did not move, work that could run and does not. Yours is whether a **layer can carry a
 control**. Every finding of its about a mechanism — a hook that gates nothing, a rule whose verdict is
 wrong, a matcher that does not reach — is routed to you by its own brief, and arrives as a finding, not
 as a verdict you must reconcile.

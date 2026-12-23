@@ -272,24 +272,13 @@ still matters for the permission matcher, per `shell`'s own rule.
    sends back was reachable here.
 7. **Your report of done names the full forty-character head your work is on, and declares that no background process you started is still running** (mhw#439). Stop what you started first; a process that can still push makes the review spend a round on a head that will move.
 
-## `scrum-master` — the eighth profile, and what it is to you (#375)
+## `scrum-master`, and what it is to you
 
-**Since #699 the selection record below is `product-lead`'s, not `scrum-master`'s** (PRD revision 5,
-decision 20: `scrum-master` keeps only process — rites, states, impediments — and returns a process
-record; choosing the next item moved to the product owner). Everything this section says about the
-selection record — not a requirement, nothing enforces it — now holds for `product-lead`'s record.
+**What stops your work goes through it.** Return the impediment or the question in your report, in the form
+`workflow`, *Impediments and escalations*, gives a request. It may settle it from a written rule, call a meeting
+you are asked to answer in, or prepare it for the owner. You never put a question to the owner yourself.
 
-**It decides that you are next; it never decides what you build.** `scrum-master` ~~holds **no tools at
-all** — no dispatch, no `Edit`, no `Bash`, no label, no milestone —~~ holds **no dispatch, no `Write`, no
-`Edit`, and a `Bash` it uses only to read the tracker** (#437; held by its brief) — and its whole output is a selection
-record naming one profile and one stage. You are the most frequent value of that record's `profile:`
-line.
-
-**Two things follow, and the second is the one to hold on to.** First, a selection record is **not a
-requirement**: the Issue's closed description is still the only thing that says what a slice must
-deliver, and a record that appeared to add scope is a record you ignore and report. Second, **nothing
-enforces it** — the record has no machine reader, so if you were dispatched without one, that is not a
-defect you must stop for.
-
-**It never reviews you.** `quality-assurance` gates your merge request on both lenses; `scrum-master`
-judges whether the process ran, never whether the work is right.
+**It never decides what you build and never reviews you.** The Issue's closed description is the only thing that
+says what a slice must deliver, and `quality-assurance` gates your merge request. A selection record is
+`product-lead`'s: it says that you are next, it is not a requirement, and if you were dispatched without one, that
+is not a defect you must stop for.

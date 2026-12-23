@@ -316,8 +316,8 @@ Lead with the verdict, then, in order:
 2. **the surface delta**: what the change adds to the attack surface, or the production findings, written
    out;
 3. **the prescribed fixes**, exact enough for the author to apply mechanically;
-4. **the escalations**: decisions the owner must make, and records owed, routed through `tech-lead`, which
-   writes them;
+4. **the escalations**: decisions the owner must make, which reach him by `workflow`, *Impediments and
+   escalations*; and records owed, routed through `tech-lead`, which writes them;
 5. **the handoffs** to the author: `iac/` and workflow edits, mechanical analysis findings;
 6. **the specific next action**, on a boundary class or a `REQUEST-CHANGES`.
 

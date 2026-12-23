@@ -365,8 +365,7 @@ that an empty queue and an unread one do not look alike.
 
 ## Step 2 — the ranking is DISPATCHED to ~~`scrum-master`~~ `product-lead`, and here is why
 
-**Since #699 the ranking is `product-lead`'s** (PRD revision 5, decision 20: `scrum-master` keeps only
-process, and choosing the next item moves to the product owner). Where this step and its record below
+**The ranking is `product-lead`'s**, and `scrum-master` never chooses the next item. Where this step and its record below
 still say `scrum-master` in a measurement or a quotation, that is the history of the act, not who runs
 it now. `product-lead` holds the same read-only tracker list, and it
 also holds `Write`, so only its brief keeps it from a write.
@@ -378,10 +377,9 @@ condition of building this rite at all.
 
 **Why dispatched rather than ranked in place.** The orchestrator has seen the whole session and is
 therefore the context least able to see its own bias in an ordering it produces. That is the same
-argument `/sprint-retrospective` already accepts as its mechanism, applied one step earlier —
-`agents/scrum-master.md` states it in its own words (the argument now carries `product-lead`'s ranking, #699): *"Selection is otherwise decided by the
-orchestrator, which has seen the whole session and is therefore the context least able to see its own
-bias in a ranking."*
+argument `/sprint-retrospective` already accepts as its mechanism, applied one step earlier: selection is
+otherwise decided by the orchestrator, which has seen the whole session and is therefore the context least able to see its own
+bias in a ranking.
 
 ~~**Why dispatching it cannot leak placement, which is the property that makes this safe.** It holds
 `tools: []` — no `Bash`, no `Edit`, no dispatch — so it cannot assign a milestone, file an Issue or

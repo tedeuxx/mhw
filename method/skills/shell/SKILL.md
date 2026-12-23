@@ -200,6 +200,85 @@ more than once in a single session before the rule was written down. `--body` is
 file genuinely cannot be written by any route, that's a posting failure to report as one, not a prompt to
 start deleting characters until the inline command survives the shell.
 
+## A shell limited to a list
+
+An agent whose `shell-allowlist:` names commands runs those prefixes and nothing else. **Claude Code does not
+enforce the list**: the grant is the whole `Bash`, so the list is an instruction to follow.
+
+- **Name the repository after the subcommand**: `gh issue view <n> --repo <owner>/<repo>`. Put `--limit 200` on
+  every list: the default page is 30, and a truncated list reads as complete.
+- **Read `--json <fields>` and no output program.** Never `--jq`, `-q`, `--template` or `-t`: a `jq` program can
+  print the process environment, credentials included. The only programs you may run are the ones written below.
+- **Keep a read plain**: outside those programs, arguments made only of letters, digits and `. _ / : = , @ % + -`, one space between them,
+  no redirect, and no option that starts with `--o`, because `--output=<file>` makes `git log` and `git show` write
+  a file. Use `--format=…` instead of `--oneline`.
+- **`git log` and `git show` run in the directory you were given.** Branch names come from
+  `gh pr list --json headRefName`; `git ls-remote` can run a program.
+- **A read you need that is not on the list is not improvised.** Say what you could not see.
+
+### Where the list names `gh api`
+
+**Use it in a cloud session**, where every `gh issue` and `gh pr` command is refused with HTTP 403; it works on a local
+machine too. **Run only the commands below, as written.** Fill in `<owner>/<repo>`, `<n>` and `<page>`, and change
+nothing else: never compose, extend or shorten a `--jq` program.
+
+**The permission rule does not hold you to them.** The rule that lets these commands run also lets other writes on the
+same endpoints run: editing or closing an Issue, changing a pull request, merging one. Only this instruction stops
+you.
+
+The Issues of a repository. `state` takes `open`, `closed` or `all`; for one milestone, add `-f milestone=<n>` after it:
+
+```
+gh api repos/<owner>/<repo>/issues -X GET -f state=open -f per_page=100 -f page=<page> --jq '"\(length) on this page", (.[] | [.number, (if .pull_request then "pull" else "issue" end), .state, (.milestone.title // "-"), ([.labels[].name] | join(",")), .title] | @tsv)'
+```
+
+One Issue, with its body:
+
+```
+gh api repos/<owner>/<repo>/issues/<n> -X GET --jq '([.number, .state, (.milestone.title // "-"), ([.labels[].name] | join(",")), .title] | @tsv), (.body // "")'
+```
+
+The comments of an Issue or of a pull request, where the verdicts are:
+
+```
+gh api repos/<owner>/<repo>/issues/<n>/comments -X GET -f per_page=100 -f page=<page> --jq '"\(length) on this page", (.[] | ([.id, .user.login, .author_association, .created_at, .html_url] | @tsv), (.body // ""))'
+```
+
+The pull requests of a repository:
+
+```
+gh api repos/<owner>/<repo>/pulls -X GET -f state=open -f per_page=100 -f page=<page> --jq '"\(length) on this page", (.[] | [.number, .state, .head.sha, .head.ref, .base.ref, .draft, .title] | @tsv)'
+```
+
+One pull request, with its body:
+
+```
+gh api repos/<owner>/<repo>/pulls/<n> -X GET --jq '([.number, .state, .head.sha, .head.ref, .base.ref, .mergeable_state, (.merged_at // "-"), .title] | @tsv), (.body // "")'
+```
+
+The milestones, with their descriptions:
+
+```
+gh api repos/<owner>/<repo>/milestones -X GET -f state=all -f per_page=100 -f page=<page> --jq '"\(length) on this page", (.[] | ([.number, .state, .open_issues, .closed_issues, (.due_on // "-"), .title] | @tsv), (.description // ""))'
+```
+
+**The one write, a comment on an Issue or a pull request**, only where your brief says what you may post:
+
+```
+gh api repos/<owner>/<repo>/issues/<n>/comments -X POST -F body=@- --jq .html_url <<'EOF'
+<the text>
+EOF
+```
+
+- **The endpoint comes first, then the method.** The other order is refused.
+- **`-X GET` is never left out**: `-f` without it sends a POST.
+- **Read page 1, 2 and so on until a page says fewer than 100.** Never `--paginate`: in a cloud session it can stop
+  early without an error, and a cut list reads as complete.
+- **The text of a comment goes on standard input**, in a heredoc whose marker is quoted. It needs no file, so it needs
+  no `Write`. Never edit or delete a comment.
+- **A comment that contains `..`, `hostname` or `DELETE` can be refused** by a permission rule. Word the text without
+  them; do not look for another way to send it.
+
 ## Using this skill
 
 Preload this in any persona's `skills:` list that writes files or runs shell commands — which, in

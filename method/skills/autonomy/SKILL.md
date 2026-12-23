@@ -315,7 +315,7 @@ admitted items carrying no `sp:N`, so what this preflight refuses on is already 
 refuses.
 
 **Two things this preflight is not.** It is **not a mid-drain check** — a pendency discovered *during* the
-drain escalates immediately and the item is parked while the others continue, which is a different rule
+drain escalates immediately, through `scrum-master` (the `workflow` skill, *Impediments and escalations*), and the item is parked while the others continue, which is a different rule
 with a different reason (*"todo momento que estiver atuando AFK em dreno e tiver uma pendencia HITL voce
 deve escalar para mim o quanto antes"*). And it is **not a mechanism**: nothing fires it, nothing records
 that it ran, and a session that skipped it looks exactly like one that found the set empty.
@@ -382,8 +382,9 @@ That is the timing. What follows is the exception path for what you *discover* m
 
 ## When a slice hits an owner decision it did not expect
 
-1. **Do not stop.** Write the question **on the issue**, in the form the owner answers in one line,
-   with the trade-off named.
+1. **Do not stop.** Write the question **on the issue** at once, in the form the owner answers in one line,
+   with the trade-off named, unless it is a confidentiality or safety finding, which never goes in a tracker
+   comment. Then send it through the `workflow` skill's *Impediments and escalations*.
 2. **Decide whether the slice can still finish end to end.** The invariant is not negotiable: a slice
    is merged or it is not started. If the remainder is genuinely independent, cut the slice down to
    that and merge it, and let the blocked part become its own issue. If it is not, **close the branch
@@ -431,8 +432,8 @@ Follow `/workflow`. Nothing here relaxes it:
   unknown, and `dispatch-metrics` remains a separate instrument. **Whatever else is in use, record
   `usage` on each Issue you dispatch work for** (mhw#556): the `workflow` skill's *Record usage on
   each Issue you dispatched work for* says when, and which Issue carries the session total.
-- **The copy review, before you dispatch `quality-assurance`:** load `copy-review` and leave on the pull request the
-  artifact it requires. The gate's round is complete only when a `gatekeeper-verdict` comment names the current
+- **The copy review, before you dispatch `quality-assurance`:** load `copy-review` and, where it says one is owed, check
+  that `product-lead`'s verdict is on the pull request. The gate's round is complete only when a `gatekeeper-verdict` comment names the current
   head (`workflow`).
 - Adjacent debt is **named in the report**, never filed *by the review* — a review has no way to
   know whether anyone wants the work. *(The plugin mirror's guard, which does not run in this method, denies `gh issue create` to every
@@ -862,6 +863,8 @@ narration), reused here rather than restated differently:
   owner, blocked).
 - **Blocked on the owner** — queried via `gh issue list --label blocked`, not assembled by re-reading
   the queue.
+- **Requests declined, or still waiting** — listed as the `workflow` skill says (*Impediments and
+  escalations*, *At the session's close*).
 - **Product vs. loop vs. content**, per mode `on`'s own delivery framing: a session with zero
   product slices is a finding, not a status — say so if it applies here too.
 

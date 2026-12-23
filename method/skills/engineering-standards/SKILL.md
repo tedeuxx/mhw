@@ -329,7 +329,8 @@ about. That is not hypothetical: it is what happened to this standard while it w
 
 1. **A loop is running** — a filed work item is being worked.
 2. **A dispatched subagent** hits something on *that item*.
-3. **It rises through the protocol** — subagent → main session → the human. Not laterally, and not from
+3. **It rises through the protocol** — subagent → main session → the human, assessed on the way by the
+   role the loop names for it, where it names one. Not laterally, and not from
    a context that was never dispatched.
 4. **The trigger is a TRADE** of time, cost or scope against each other, for that item.
 5. **The form is the contract below** — which of the two forms depends on whether the human is

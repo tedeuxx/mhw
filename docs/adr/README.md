@@ -148,9 +148,17 @@ Each is raised one at a time, when a slice reaches it.
 23. ~~**Ratify the 2026-12-23 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
    *the merge contract is stated once, in the `github` skill***~~
    Done 2026-12-23 ([ratification](https://github.com/tedeuxx/mhw/pull/775#issuecomment-8006717112)).
-24. **Ratify the 2026-12-23 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
-   *the copy review has its own skill*** ([#757](https://github.com/tedeuxx/mhw/issues/757)): the rules of the copy
-   review leave `workflow` and the gate's brief for `copy-review`, and no rule changes.
+24. ~~**Ratify the 2026-12-23 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
+   *the copy review has its own skill***~~
+   Done 2026-12-23 ([ratification](https://github.com/tedeuxx/mhw/pull/776#issuecomment-8009230122)).
+25. **Ratify the 2026-12-23 amendments of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
+   *`scrum-master` keeps the sprint moving, and every escalation passes through it* and *the copy lens posts its own
+   verdict*, and of
+   [ADR-0052](0052-scrum-master-reads-the-tracker-read-only.md)** ([#757](https://github.com/tedeuxx/mhw/issues/757)):
+   it assesses every escalation before it reaches you, cannot hold back an act only you may perform, a lens
+   `ESCALATE`, or a confidentiality or safety finding, and may comment on an Issue to record its own acts;
+   `product-lead` posts its own copy verdict; and both use `gh api`, which works in a cloud session. The readings
+   to confirm are listed in the first amendment.
 
 ## Index
 

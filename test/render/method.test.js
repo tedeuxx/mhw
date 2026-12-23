@@ -95,51 +95,67 @@ describe('the source shape', () => {
   });
 });
 
-// Issue #437 (ADR-0052): scrum-master reads the pool from the tracker itself, read-only, on the owner's
-// middle path (issuecomment-7445285588): the list is held by instruction (measured: a Bash(<prefix>:*)
-// agent entry is not honoured). The string checks assert the rule is WRITTEN; the render checks are in 'render'.
+// Issue #437 (ADR-0052): scrum-master reads the tracker itself; since #757 it also writes one comment, the
+// record of its own act. The list is an instruction in Claude Code (a `Bash(<prefix>:*)` agent entry is not
+// honoured). The string checks assert the rule is WRITTEN; the render checks are in 'render'. What its mandate
+// says is in test/method/scrum-master-mandate.test.js.
 // git ls-remote is off the list: --upload-pack=<program> runs a program (#635 lens, measured).
-const SM_SHELL = ['gh issue list', 'gh issue view', 'gh pr list', 'gh pr view', 'gh pr checks', 'gh pr diff', 'git log', 'git show'];
-describe('scrum-master reads the tracker read-only (#437)', () => {
+const READ_SHELL = ['gh issue list', 'gh issue view', 'gh pr list', 'gh pr view', 'gh pr checks', 'gh pr diff', 'git log', 'git show'];
+describe('scrum-master reads the tracker and writes only its own record (#437, #757)', () => {
   const BRIEF = src('agents/scrum-master.md');
-  test('it is granted reads and a narrowed shell, never Write or Edit, and preloads shell', () => {
+  test('it is granted reads and gh api, never Write or Edit, and preloads shell', () => {
     const a = AGENTS['scrum-master'];
     assert.ok(a.tools.includes('Bash'));
     for (const t of ['Write', 'Edit']) assert.ok(!a.tools.includes(t), t);
-    assert.deepEqual(a.shell, SM_SHELL);
-    for (const c of a.shell) assert.ok(/^(gh (issue|pr) (list|view|checks|diff)|git (log|show))$/.test(c), c);
+    assert.deepEqual(a.shell, [...READ_SHELL, 'gh api']);
     assert.ok(a.skills.includes('shell'));
-    // #699: product-lead holds the same list to select the next item (ADR-0052, extended 2026-12-19); no other agent declares one.
-    assert.deepEqual(AGENTS['product-lead'].shell, SM_SHELL);
+    // #699: product-lead holds the reads to select the next item (ADR-0052, extended 2026-12-19), and gh api, which alone works in a cloud session; no other agent declares a list.
+    assert.deepEqual(AGENTS['product-lead'].shell, [...READ_SHELL, 'gh api']);
     for (const [name, other] of Object.entries(AGENTS)) if (!['scrum-master', 'product-lead'].includes(name)) assert.deepEqual(other.shell, [], name);
   });
-  test('its brief lists the reads and what holds them, with its evidence', () => {
-    const live = liveText(BRIEF);
-    for (const needle of ['**What you may run — the prefixes in your `shell-allowlist:`, and nothing else:**', 'gh issue list --repo',
-      'gh pr view', '`git ls-remote` is off the list', '**no option starting `--o`**', '**`gh api` is not on the list**', '**What you never run, whatever the spelling:**',
-      'nothing narrows it', 'measured and is **not** honoured as a limit (Claude Code 2.1.337)',
-      'PROCESS-RECORD', 'read: <each repository you read']) {
+  test('the shell skill says how a listed shell is used, and what holds the list', () => {
+    const live = liveText(src('skills/shell/SKILL.md'));
+    for (const needle of ['## A shell limited to a list', '**Claude Code does not enforce the list**', 'Put `--limit 200` on every list',
+      'Never `--jq`, `-q`, `--template` or `-t`', 'no option that starts with `--o`', '`git ls-remote` can run a program', 'The only programs you may run are the ones written below.',
+      'Never edit or delete a comment.', '**A read you need that is not on the list is not improvised.**']) {
       assert.ok(live.includes(needle), needle);
     }
-    for (const c of SM_SHELL) assert.ok(live.includes('`' + c), c);
-    assert.ok(!live.includes('pool-as-shown'));
-    const d = String(fieldsOf(BRIEF).get('description'));
-    assert.ok(d.includes('Reads the tracker itself, read-only'));
-    assert.ok(!d.includes('holds NO tools'));
+  });
+  // #757 (ADR-0052, 2026-12-23): gh api in closed shapes, because a cloud session refuses gh issue and gh pr.
+  test('the gh api commands are a closed set: the endpoint first, a method always, one write, nothing paginated', () => {
+    const part = read(src('skills/shell/SKILL.md')).split('\n### Where the list names `gh api`\n')[1].split('\n## ')[0];
+    const commands = [...part.matchAll(/^```\n([\s\S]*?)\n```$/gm)].map((m) => m[1]);
+    const R = 'gh api repos/<owner>/<repo>/';
+    assert.deepEqual(commands.map((c) => c.split(' --jq ')[0]), [
+      R + 'issues -X GET -f state=open -f per_page=100 -f page=<page>', R + 'issues/<n> -X GET',
+      R + 'issues/<n>/comments -X GET -f per_page=100 -f page=<page>', R + 'pulls -X GET -f state=open -f per_page=100 -f page=<page>',
+      R + 'pulls/<n> -X GET', R + 'milestones -X GET -f state=all -f per_page=100 -f page=<page>',
+      R + 'issues/<n>/comments -X POST -F body=@-']);
+    const programs = commands.map((c) => c.split(' --jq ')[1]);
+    assert.equal(programs.pop(), ".html_url <<'EOF'\n<the text>\nEOF");
+    for (const p of programs) {
+      assert.match(p, /^'[^']+'$/);
+      assert.doesNotMatch(p, /\benv\b|\$|\binput|\.\.|hostname|DELETE/, 'a program that reads the environment, or that a permission rule refuses');
+    }
+    for (const c of commands) assert.equal(c.includes('per_page=100'), c.includes('on this page'), 'a paged read says how many it returned');
+    const live = flatten(part);
+    for (const needle of ['**Run only the commands below, as written.**', 'never compose, extend or shorten a `--jq` program.', '**The permission rule does not hold you to them.**',
+      'also lets other writes on the same endpoints run: editing or closing an Issue, changing a pull request, merging one. Only this instruction stops you.',
+      '**The endpoint comes first, then the method.**', '**`-X GET` is never left out**', 'Never `--paginate`', 'only where your brief says what you may post']) assert.ok(live.includes(needle), needle);
   });
   // #699 (PRD revision 5, decision 20): selecting the next item moved to product-lead, and the record with it.
   test('scrum-master keeps only process; product-lead selects and carries the selection-record format (#699)', () => {
     const sm = String(fieldsOf(BRIEF).get('description'));
-    assert.ok(sm.includes('It does NOT choose the next item'), sm);
+    assert.ok(sm.includes('It never chooses the next item'), sm);
     assert.ok(!sm.includes('selects ONE profile plus stage'), sm);
     assert.ok(!liveText(BRIEF).includes('pool-as-read:'), 'the selection-record format left scrum-master');
     const PL = src('agents/product-lead.md');
     const pl = liveText(PL);
     for (const needle of ['## Selection <N> — <YYYY-MM-DD>', 'pool-as-read:', '### Eligible pool, ranked', 'profile: <one persona name>',
-      'SELECTION-RECORD', '**Your `shell-allowlist:` is the same list `scrum-master` holds**', 'issuecomment-7870167513']) {
+      'SELECTION-RECORD', '**When you select, you only read**', 'issuecomment-7870167513']) {
       assert.ok(pl.includes(needle), needle);
     }
-    for (const c of SM_SHELL) assert.ok(pl.includes('`' + c + '`'), c);
+    for (const c of READ_SHELL) assert.ok(pl.includes('`' + c + '`'), c);
     assert.ok(String(fieldsOf(PL).get('description')).includes('SELECTING the next item'));
   });
   test('no live sentence still says it holds no tools, or that the owner priced the grant', () => {
@@ -245,7 +261,7 @@ const ROOT_BRIEF_BLOCKS = /loop-mode-contract|hitl-escalation-format|review-chai
 const CONSUMER_WORDS = /tadeumendonca|tedeuxx|apps\/fed|\.brand\b|-io\b/gi;
 // The prose forms the pointers took before #176, when they sent a reader to a project's root brief.
 const ROOT_BRIEF_PROSE = /root brief's \(`AGENTS\.md`\)|each repository's root brief \(`AGENTS\.md`\)|the root brief \(`AGENTS\.md`\), or the record|`AGENTS\.md`'s escalation section|`AGENTS\.md` wins|The root brief is where those rules bind/g;
-// Every pointer site #176 wrote: ten repointed from a root brief, one added (new-issue.md).
+// The pointer sites #176 wrote that are still in the method; one was added (new-issue.md).
 const FORMER_POINTERS = [
   ['skills/autonomy/SKILL.md', 'it lives in `docs/loop-mode.md`, and it is READ before the pool predicate', "the `workflow` skill's *The loop-mode contract* section", 'The loop-mode contract'],
   ['skills/autonomy/SKILL.md', 'surfaces what is missing', "the `workflow` skill's *How to ask the owner* section", 'How to ask the owner'],
@@ -253,7 +269,6 @@ const FORMER_POINTERS = [
   // Added by #176, not repointed: before it this site named only the user-level brief.
   ['skills/new-issue/SKILL.md', 'This is the interview half of the HITL escalation format', "the method's `workflow` skill, *How to ask the owner*", 'How to ask the owner'],
   ['skills/sprint-planning/SKILL.md', 'It is not an independent source', "the `workflow` skill's *How to ask the owner*", 'How to ask the owner'],
-  ['agents/scrum-master.md', 'and `scrum` is one value of a closed enum of two', '*The loop-mode contract* in the `workflow` skill', 'The loop-mode contract'],
   ['agents/product-lead.md', 'two branches whose verdicts each attest a head', '*The loop-mode contract* of the `workflow` skill', 'The loop-mode contract'],
   ['skills/workflow/SKILL.md', 'Two artifacts carry it and neither is this file.', '*The loop-mode contract* in the `workflow` skill', 'The loop-mode contract'],
   ['skills/workflow/SKILL.md', 'These rows route INTAKE. The REVIEW chain is routed too', 'It lives in the `workflow` skill, *Review is routed by type*', 'Review is routed by type'],

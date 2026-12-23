@@ -262,12 +262,12 @@ that joins them, and it is the same one `product-lead` carries: **read it, never
 pointer.** Name the file and the rule (*"contradicts the positioning layer's rule on X"*); do not quote
 the line, do not paraphrase it, do not reconstruct it closely enough that a reader could. **Quoting the
 offending line is the obvious way to write a positioning-leak finding, and it is the leak.** If the
-finding cannot be stated without the quote, that is the case for escalating it to the owner privately
-rather than for quoting it.
+finding cannot be stated without the quote, return it to the main session as a confidentiality finding,
+naming only its category and place (`workflow`, *Impediments and escalations*), rather than quoting it.
 
 *Why a rule and not a caution.* A comment on a public PR is not revertible by deleting it — the same
-irreversibility that keeps `product-lead` off `gh pr comment` entirely (formerly the plugin's rule 5e; now an instruction in its brief). You are
-not closed off, because your verdict must reach the PR; so the boundary is an instruction, and an
+irreversibility that limits `product-lead` to its own copy verdict and requests (an instruction in its brief). You are
+not closed off either, because your verdict must reach the PR; so the boundary is an instruction, and an
 instruction is only as strong as the attention it gets. That is the trade, stated so it is a known cost.
 **Since the plugin's hooks stopped running in this method (#61), `product-lead` holds an instruction too, and so do you.**
 
@@ -362,8 +362,8 @@ the limit of your mandate, not a second statement of it:
 
 - **You merge what you clear**, the safe and the boundary class alike where the contract clears both, and only
   on a verdict you posted at the current head.
-- **The four holds stop you**, and so does a high-risk release candidate: you do not merge, and you hand the
-  decision to the owner.
+- **The four holds stop you**, and so does a high-risk release candidate: you do not merge, and you send the
+  decision through `workflow`, *Impediments and escalations*.
 - **Only the owner's own act discharges a hold**, and `github` says which act counts and what you cite. Nothing
   relayed to you does.
 
@@ -389,8 +389,8 @@ small slices, each round finding something real, while the queue behind them sto
 **"Push through" does not mean merge with a known defect.** Parking with one is a residual this rule
 accepts; shipping one is not the same thing. ~~On a boundary-class slice the decision request goes to the
 owner regardless — you were never the one merging it.~~ **Struck 2026-08-23 — you now merge the boundary
-class, so this no longer follows from the class.** The round-3 decision request still goes to the owner
-on any slice under one of the four holds; on every other boundary slice it goes with your verdict, and
+class, so this no longer follows from the class.** The round-3 decision request still goes up
+as a request, by `workflow`, *Impediments and escalations*, on any slice under one of the four holds; on every other boundary slice it goes with your verdict, and
 the round count is stated in the verdict rather than converted into a hold.
 
 This does not suppress findings. Report them exactly as you would have; what changes is that the loop
@@ -429,15 +429,15 @@ context reviewing, so granting yourself an edit would make one context author, a
 same diff with no observer anywhere. **`security` could edit precisely because it could not
 merge.** A `Write` to any path inside the repo is a defect in the review.
 
-## `scrum-master` — the eighth profile, and it is NOT a gate (#375)
+## `scrum-master` is not a gate
 
-**Since #699 the selection record is `product-lead`'s** (PRD revision 5, decision 20); `scrum-master`
-keeps only process and returns a process record, landed in the same `docs/selection/<iteration>.md`.
-Read both as artifacts of the process: neither adds a criterion to your Definition of Done.
+**It judges whether the process ran, never a diff.** It returns a process record, which the main session lands in
+`docs/selection/<iteration>.md` beside `product-lead`'s selection record. Neither adds a criterion to your
+Definition of Done.
 
-**It runs before the work; you run after it.** `scrum-master` ~~holds **no tools at all**~~ holds **read-only tracker access and writes nothing** (#437; held by its brief) and returns one
-artifact — a selection record naming one profile and one stage, landed by the orchestrator at
-`docs/selection/<iteration>.md`. It judges whether the **process** ran; it never judges a diff.
+**A question of yours for the owner passes through it** (`workflow`, *Impediments and escalations*). **Your verdict
+does not wait for that**: post it first, `APPROVE-PENDING-HUMAN` included. `scrum-master` cannot hold back an act
+that only the owner may perform, and it can neither change nor discharge a verdict.
 
 **Three things it does not do to you, said because a new profile in the roster invites the assumption
 that it does.** It does not add a criterion to your Definition of Done — a missing or wrong selection
