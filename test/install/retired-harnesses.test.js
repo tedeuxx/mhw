@@ -24,8 +24,14 @@ const NAME = 'personal-multi-harness-workstation-configuration';
 const MARKER = 'managed-by: ' + NAME;
 const POSIX = process.platform !== 'win32';
 const base = POSIX ? fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 's756-'))) : '';
+/**
+ * Remove a tree a program that mhw started may still be writing in (seen once in CI, ENOTEMPTY after a
+ * `mhw status`; the writer was not identified). The retry is bounded; what outlasts it still fails the test.
+ * @param {string} dir
+ */
+const remove = (dir) => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 after(() => {
-  if (base) fs.rmSync(base, { recursive: true, force: true });
+  if (base) remove(base);
 });
 const old = POSIX && which('git') && which('tar') ? previousRelease(path.join(base, 'previous')) : null;
 const skip = (!POSIX && 'POSIX') || (typeof process.getuid === 'function' && process.getuid() === 0 && 'never as root') || (!old && 'this checkout does not hold ' + PREVIOUS);
@@ -41,6 +47,8 @@ const adminFiles = {
 };
 /** @type {Record<string, string>} */
 const env = { PATH: path.dirname(process.execPath) + ':/usr/bin:/bin', HOME: home, WORKSTATION_MANAGED_ROOT: admin, TMPDIR: path.join(base, 'tmp'), SHELL: '/bin/sh', LANG: 'C',
+  // `mhw status` runs the real gh where there is one; a newer gh may leave a telemetry process writing in HOME.
+  GH_TELEMETRY: 'false',
   // No prerequisite: which programs this machine carries is not under test.
   WORKSTATION_PREREQUISITES: path.join(base, 'prerequisites.json') };
 
@@ -113,7 +121,7 @@ before(() => {
 
 /** The home as the previous release left it. */
 function fresh() {
-  fs.rmSync(station, { recursive: true, force: true });
+  remove(station);
   fs.cpSync(path.join(base, 'pristine'), station, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
 }
 
@@ -286,7 +294,7 @@ test('--no-admin cleans the user layer, leaves the admin files and says so with 
 
 test('a fresh install writes nothing for either harness, whether or not it is on the machine', { skip }, () => {
   for (const there of [false, true]) {
-    fs.rmSync(station, { recursive: true, force: true });
+    remove(station);
     fs.mkdirSync(admin, { recursive: true });
     fs.mkdirSync(home, { recursive: true });
     if (there) for (const d of ['.codex', '.kiro']) fs.mkdirSync(H(d));
@@ -354,7 +362,7 @@ test('killed part-way through the cleanup, the run is rolled back byte for byte 
 });
 
 test('a CODEX_HOME elsewhere is cleaned too, and stays as a directory', { skip }, () => {
-  fs.rmSync(station, { recursive: true, force: true });
+  remove(station);
   const elsewhere = path.join(station, 'codex-home');
   for (const d of [admin, home, elsewhere, H('.kiro')]) fs.mkdirSync(d, { recursive: true });
   const more = { CODEX_HOME: elsewhere };
@@ -561,7 +569,7 @@ test('a key the owner added inside a server mhw wrote goes with it, and is named
 
 /** A home the previous release installed with CODEX_HOME at dir, one of the owner's servers switched off there. @param {string} dir */
 function withCodexHome(dir) {
-  fs.rmSync(station, { recursive: true, force: true });
+  remove(station);
   for (const d of [admin, home, dir]) fs.mkdirSync(d, { recursive: true });
   assert.equal(run(/** @type {string} */ (old), ['install', '--yes', '--no-admin', '--method'], { CODEX_HOME: dir }).code, 0);
   const off = '\n[mcp_servers.own]\ncommand = "x"\nenabled = false  # ' + MARKER + ' (mcp active set)\n';

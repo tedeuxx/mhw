@@ -172,7 +172,8 @@ function assertCloseStep(skill, qa) {
 
 test('the merge skill closes a slice\'s Issues after its merge into rc/next, citing the merge commit (#434)', () => {
   const skill = read('method/skills/github/SKILL.md');
-  const qa = read('method/agents/quality-assurance.md');
+  // The closes: rules are in the gate's brief, the verdict shape in the quality-gate skill.
+  const qa = read('method/agents/quality-assurance.md') + '\n' + read('method/skills/quality-gate/SKILL.md');
   assertCloseStep(skill, qa);
   assertCloseStep(skill.replace(/\n/g, '\r\n'), qa.replace(/\n/g, '\r\n'));
   assert.ok(sectionOf(skill, 'What holds this, at its real level')

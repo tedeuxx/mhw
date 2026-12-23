@@ -234,7 +234,7 @@ not dispatch or load one, and say so.
 
   **This is not a licence to arrive unfinished.** Checking your slice for COMPLETENESS is not judging it:
   *is every requirement met, does every assertion fail when it should, what did this make false* are
-  questions with mechanical answers, and they are yours. `/quality-gate` is that pass, and step 6
+  questions with mechanical answers, and they are yours. `/quality-gate`, *The author's pass*, is that pass, and step 6
   runs it. What stays with the gatekeeper is the **verdict** — whether the work is right, and whether it
   ships. Deferring the checkable half to it outsources your work and costs a round, a re-ratification
   and the owner's attention.
@@ -263,7 +263,8 @@ still matters for the permission matcher, per `shell`'s own rule.
    something other than what you changed.
 5. **Report what you did not do.** Scope you cut, a gate you could not run, an assumption you made.
    The reviewer will find it; finding it in your own report is cheaper for everyone.
-6. **Run `/quality-gate` before opening the MR.** Your own completeness pass, anticipating
+6. **Run `/quality-gate`, *For both* and *The author's pass*, before opening the MR.** The rest of that skill,
+   *The gate's review*, is `quality-assurance`'s: you give no verdict. It is your own completeness pass, anticipating
    **both of the gatekeeper's lenses** while fixing is still free — delivery *and* can-this-break-
    production: every requirement marked met or unmet individually, every DoD item verified with real
    output, every new assertion mutation-checked, the dependency/IAM/secret/action-pin axes named, and

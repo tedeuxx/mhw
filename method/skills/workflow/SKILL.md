@@ -2117,7 +2117,7 @@ action before ending the turn, or say plainly that there is none.
 3. **Develop locally**, against whatever backing services the repo actually has — see `/github-actions` and `/terraform`.
 4. **Validate locally**: run the repo's **functional regression** and self-verify the gates (lint,
    typecheck, coverage). Report with the real output, never a claim.
-5. **Run `/quality-gate`** before opening the PR — the author's own completeness pass. It is not Claude
+5. **Run `/quality-gate`, *The author's pass*,** before opening the PR — the author's own completeness pass. It is not Claude
    Code's native code-review command, which is a different thing.
 6. **`quality-assurance` reviews every MR, holding TWO lenses in one pass** — delivery (*was every
    requirement of the Issue met?*) and production (*can this cause a problem in production?*). Both

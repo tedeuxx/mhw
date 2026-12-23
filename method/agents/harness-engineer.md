@@ -360,10 +360,10 @@ comments. Together with the posting and relay rules above, it explains why one l
 marker-based round count and the other does not.
 
 **`quality-assurance` is EXCLUDED from this rule, by name.** Its ruler is external to it — the
-requirements the leads closed at intake — and its production lens is, in its own brief's words, *"not
-enumerable in advance"*. **"Nothing left to find" is not a state it may declare over a set that cannot
-be enumerated.** The exclusion is written into `agents/quality-assurance.md` in words rather than left
-to be inferred from its absence, so that nobody adds it there later as an oversight-correction.
+requirements the leads closed at intake — and its production lens is **not enumerable in advance**.
+**"Nothing left to find" is not a state it may declare over a set that cannot be enumerated.** The
+exclusion is written in the `quality-gate` skill, *Rounds, and when to stop*, so that nobody adds the rule
+to the gate later as an oversight-correction.
 
 **What nothing enforces, and it belongs where the instruction lands rather than only in a PR body: a
 lens told how to stop is still a lens choosing to stop.** This is influence, not enforcement. Nothing
