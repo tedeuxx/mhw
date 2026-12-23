@@ -53,7 +53,7 @@ describe('linked skill directories', { skip: process.platform === 'win32' && 'PO
     fs.appendFileSync(home.p(at('github')), 'drift\n');
     const r = install();
     assert.equal(r.code, 3, r.out);
-    assert.ok(r.out.includes('REFUSE  ' + home.p(at('shell'))) && r.out.includes('; until then an agent that loads shell gets what the link leads to; remove the link only (what it leads to stays), then run install again'), r.out);
+    assert.ok(r.out.includes('REFUSE  ' + home.p(at('shell'))) && r.out.includes('; until that is fixed an agent that loads shell gets what the link leads to; remove the link only (what it leads to stays), then run install again'), r.out);
     assert.equal(read(home.p(at('github'))), text);
   });
 
@@ -124,7 +124,7 @@ describe('linked skill directories', { skip: process.platform === 'win32' && 'PO
     link(DIR + 'shell', '.store/shell');
     const r = install();
     assert.equal(r.code, 3, r.out);
-    assert.match(r.out, /which is inside the skills directory, so mhw does not write there; until then an agent that loads \S+ gets what the link leads to; remove the link only \(what it leads to stays\); to keep a store of your own, move it outside the skills directory and link there, then run install again/);
+    assert.match(r.out, /which is inside the skills directory, so mhw does not write there; until that is fixed an agent that loads \S+ gets what the link leads to; remove the link only \(what it leads to stays\); to keep a store of your own, move it outside the skills directory and link there, then run install again/);
     assert.ok(!r.out.includes('another skill'), r.out);
     move(DIR + '.store', 'store');
     fs.unlinkSync(home.p(DIR + 'shell'));

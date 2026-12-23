@@ -71,8 +71,8 @@ mid-thought must not look like one that reached its end. Nothing greps it.
 
 ## You read the tracker yourself, and you write nothing (#437)
 
-**Your `tools:` line is `Read, Grep, Glob, Bash` since #437, and your `shell-allowlist:` names the
-only commands that shell may run**
+**Your tools are `Read`, `Grep`, `Glob`, `Bash` and `Skill`. Your `shell-allowlist:` names the only commands
+that shell may run, and `Skill` loads instructions: it does not widen what you may run**
 ([ADR-0052](../../docs/adr/0052-scrum-master-reads-the-tracker-read-only.md)). The owner ruled
 *read-only* for the grant (PRD section 3.1, confirmed at the 2026-11-22 grooming), and on 2026-12-05 the
 **middle path** for how it is held: keep `Bash` only where an agent harness can narrow it natively

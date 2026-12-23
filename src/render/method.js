@@ -826,7 +826,7 @@ function refusalOf(file, o, held, platform) {
   const t = o.kind === 'shared' ? say.shared(o) : say[o.kind]();
   const what = (o.kind === 'other' ? '' : dir) + t.what;
   const until = 'an agent that loads ' + renderedName(file, platform) + ' ' + t.until;
-  if (held === null) return what + (o.kind === 'other' ? 'move it aside or merge it by hand' : 'until then ' + until + '; ' + t.act + ', then run install again');
+  if (held === null) return what + (o.kind === 'other' ? 'move it aside or merge it by hand' : 'until that is fixed ' + until + '; ' + t.act + ', then run install again');
   return what + t.blocker + ' blocks the new name of mhw\'s skill ' + renderedName(held, platform) + ', so mhw\'s copy stays in ' + held
     + '. Until then ' + until + '. ' + t.act[0].toUpperCase() + t.act.slice(1)
     + ', then run install again: it finishes the rename';

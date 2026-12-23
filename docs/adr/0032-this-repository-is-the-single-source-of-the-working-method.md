@@ -1279,8 +1279,8 @@ is content that moves from other files and is not part of this change.
   install says so. A backup already there is never overwritten.
 - **A refused new name keeps the former copy.** When the user's own skill already holds the new name, install
   refuses it, names his directory and what to do, and leaves mhw's copy under the old name, `HELD`, on every run.
-  A link that leads nowhere at the new name is refused the same way. The first install after the name is
-  free finishes the move.
+  *(Added after the ratification; the ratified code already did this.)* A link that leads nowhere at the new
+  name is refused the same way. The first install after the name is free finishes the move.
 
 **Consequences.**
 

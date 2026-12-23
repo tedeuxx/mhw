@@ -17,7 +17,8 @@ slash menu and typing it does nothing; the model loads the skill when the task m
 and an agent may preload it. A new skill declares `false` unless the owner asked for a command. The field
 defaults to true in Claude Code, so the render and the structural check refuse a skill that omits it. The rule also holds for a project's own
 `.mhw/method/skills`: until each one declares the field, `mhw install --project=<dir>` renders nothing. mhw
-11.4.0 and earlier refuse the field, so a project adds it in the same change as the upgrade.
+11.4.0 and earlier refuse the field, so a project adds it in the same change as the upgrade. The same holds for
+`model`, `effort` and the `Skill` tool in a project's agents.
 
 **An agent loads a skill it does not preload only when its `tools` name `Skill`**; every agent here does. The
 grant covers every skill, the owner's commands included. `model` is an alias, never a model ID, so each
