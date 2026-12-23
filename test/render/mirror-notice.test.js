@@ -13,7 +13,7 @@ import { SOURCE, read, methodFiles } from '../helpers/method-home.js';
 const under = (/** @type {string} */ dir) => methodFiles('.md', path.join(SOURCE, dir)).map((rel) => path.join(SOURCE, dir, ...rel.split('/')));
 const AGENTS = under('agents');
 // The owner extended #579 to the skills and commands on PR #601 ("Estender o #601", 2026-11-23).
-const OTHERS = [...under('skills'), ...under('commands')];
+const OTHERS = under('skills');
 
 /** A brief as one line: blockquote markers dropped, whitespace collapsed, so a rewrap cannot hide a phrase. */
 const flat = (/** @type {string} */ text) => text.split('\n').map((l) => l.replace(/^>\s?/, '')).join(' ').replace(/\s+/g, ' ');

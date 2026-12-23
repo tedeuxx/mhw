@@ -1,6 +1,7 @@
 ---
 name: "quality-gates"
 description: "Apply THIS loop's CI/CD gate policy — the gate table per loop model, merge-class rules, thresholds (lint/typecheck zero, coverage ≥85%, contract/E2E, dependency and secret scanning, SAST) and the static-analysis gate (setup, mode, CI step, new-code thresholds). Use when calibrating gates, deciding who merges a class, or diagnosing a red quality gate. Not for what makes a slice complete (see definition-of-done), the pre-merge pass (see code-review), or workflow wiring (see ci)."
+user-invocable: false
 purpose: "state the CI/CD gates this loop runs and where each sits, so a merge decision rests on mechanical checks rather than on impression"
 ---
 

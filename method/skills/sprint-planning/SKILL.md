@@ -1,6 +1,7 @@
 ---
 name: "sprint-planning"
-description: "Assemble everything that could enter the next iteration — the eligible open work plus the proposals the closing rites produced — have it ranked by a context that did not run the session, compose the iteration from that ranking against the ratified rules, and put the WHOLE composition to the owner as ONE activation he confirms or changes. Use when an iteration is about to open, or when the drain hands off at its terminal condition. It assembles, ranks and proposes; it never places. It takes the title of the iteration being composed as its argument, typed after its name."
+description: "Assemble everything that could enter the next iteration — the eligible open work plus the proposals the closing rites produced — have it ranked by a context that did not run the session, compose the iteration from that ranking against the ratified rules, and put the WHOLE composition to the owner as ONE activation he confirms or changes. Use when an iteration is about to open, or when the drain hands off at its terminal condition. It assembles, ranks and proposes; it never places. It takes the title of the iteration being composed, named in the request."
+user-invocable: false
 purpose: "give iteration composition an object, so the pool the owner rules on is assembled and ranked by a fresh context rather than remembered by the session that produced it, and so the retrospective's proposals reach a moment where they can be ruled on at all"
 ---
 
@@ -26,13 +27,12 @@ purpose: "give iteration composition an object, so the pool the owner rules on i
 > the scripts the plugin carried before #537 as the predecessors of the Python routes, since deleted
 > there too; named below only as history.
 
-> **A skill, not a command, since 2026-10-26** (the owner: *"para mim sao skills"*). Invoke it by name:
-> `/sprint-planning`. The model may also load it
-> on its own when the task matches its description; the rite's steps and its owner acts are
-> unchanged by that.
+> **The owner does not type this skill's name.** It declares `user-invocable: false`, so typing
+> `/sprint-planning` does nothing. He asks for the rite in his own words, or `/autonomy` reaches it, or the
+> model loads it when the task matches its description. The rite's steps and its owner acts are the same
+> on every route.
 
-Run the planning rite for the iteration the owner named when he invoked this skill: the text
-after its name. If he named none, ask him for its title before step 1.
+Run the planning rite for the iteration the owner named in his request. If he named none, ask him for its title before step 1.
 
 **This rite is the consumer the closing rites never had.** `skills/sprint-retrospective/SKILL.md` produces
 per-persona proposal files whose stated consumer is *"a proposal the owner rules on at planning"* — and
@@ -170,10 +170,10 @@ creation is `gh api repos/<owner>/<repo>/milestones -X POST …`, pre-authorised
 
 **Two routes, and neither is mechanical.**
 
-- **The drain's handoff.** `commands/autonomy.md` states that *"the session's stop is the planning
+- **The drain's handoff.** `skills/autonomy/SKILL.md` states that *"the session's stop is the planning
   handoff, which is the owner's"* — this rite is what that handoff hands off to. It runs **after**
   `/sprint-retrospective`, because the retrospective's proposals are one of this rite's two inputs.
-- **The owner types it**, against an iteration he is about to open. That is the ordinary route while the
+- **The owner asks for it**, against an iteration he is about to open. That is the ordinary route while the
   loop is being reconfigured outside any iteration, and it is not a lesser path.
 
 **Nothing fires it.** No registered hook reads the queue — ~~every `gh issue` call there is a write
@@ -217,7 +217,7 @@ grep -m1 '^loop-mode: ' ../<sibling-repo>/docs/loop-mode.md   # only for a sibli
 
 **Run it in ~~BOTH trees~~ every repository `loop-mode-repos` names and stop on a disagreement**, naming which repository says what. A mode is a
 **workspace** property and the record is a **repository** object, so the copies can disagree; the drain
-already makes this comparison at entry (`commands/autonomy.md`) and **halts** on a mismatch, before the
+already makes this comparison at entry (`skills/autonomy/SKILL.md`) and **halts** on a mismatch, before the
 pool predicate. A planning that composes an iteration under a mode the sibling does not share has
 produced a composition the drain will refuse to enter.
 
@@ -896,7 +896,7 @@ it leaves will ordinarily refuse the first drain**.
 collide and nothing but this sentence separates them. The hook is #342's dependency door-check;
 measured, `grep -cE 'sp:|milestone|iteration' hooks/scripts/preflight.sh` returns **0**, so it has no
 opinion about estimates, iterations or this rite. **The estimate preflight is prose in
-`commands/autonomy.md` executed by the session**, which means the word *refuses* here describes a rule
+`skills/autonomy/SKILL.md` executed by the session**, which means the word *refuses* here describes a rule
 someone follows, not a hook that fires.
 
 **That is correct rather than a defect, and naming it is the whole obligation here.** The rite closes by
@@ -995,7 +995,7 @@ a known next act instead of a surprise at the drain's door.
 ## What was never elicited — the questions, left as questions (#393)
 
 **This rite was authored without the elicitation step this repository's own process mandates** —
-*scaffold, elicit the owner's layer, iterate* — which governs `commands/` as much as `skills/`. The
+*scaffold, elicit the owner's layer, iterate* — which governs every skill. The
 owner's diagnosis, verbatim: *«voce saiu desenhando ritos sem me entrevistar como gostaria de trabalhar
 no scrum movido pelo loop»*. The fifteen-turn walk was a consequence of that, not the whole of it.
 

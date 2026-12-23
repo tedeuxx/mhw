@@ -262,7 +262,7 @@ test("the owner's own merge after a verdict discharges a hold, in every surface 
       '**Never unless the newest verdict at that head is `APPROVE-PENDING-HUMAN`** (#737)', '**`merged_by` does not tell his merge from an agent\'s**'],
     'method/skills/definition-of-done/SKILL.md': ['Or he merges it himself while the gate\'s newest verdict at that head is `APPROVE-PENDING-HUMAN`: his merge is his go, with no comment and no re-verdict',
       '| **`delivery-ci` on the merged head** | **required after every merge, whoever merged** (#737)'],
-    'method/commands/autonomy.md': ['or his own merge while that verdict is the newest at the head, which is his go with no comment and no re-verdict (#737'],
+    'method/skills/autonomy/SKILL.md': ['or his own merge while that verdict is the newest at the head, which is his go with no comment and no re-verdict (#737'],
     'README.md': ['his own merge while the gate\'s newest verdict at its head is `APPROVE-PENDING-HUMAN`, with no comment and no re-verdict'],
   };
   for (const [rel, clauses] of Object.entries(surfaces)) {
@@ -328,7 +328,7 @@ test('every request for an owner act carries its full URL: the global brief and 
 });
 
 test('/autonomy loads workflow and restates no copy of the contract', () => {
-  const autonomy = text('method/commands/autonomy.md');
+  const autonomy = text('method/skills/autonomy/SKILL.md');
   const load = section(autonomy, 'Load `workflow` first (#698)');
   assert.ok(load.includes('**Before any mode runs, load the `workflow` skill, and follow it.**'));
   assert.ok(load.includes('**Where this command and those skills ever differ, the skills win.**'));
@@ -344,7 +344,7 @@ test('install removes the retired skills from the user-level skills directory', 
   for (const name of RETIRED) {
     fs.mkdirSync(path.join(old, 'skills', name), { recursive: true });
     fs.writeFileSync(path.join(old, 'skills', name, 'SKILL.md'),
-      '---\nname: "' + name + '"\ndescription: "The pre-#698 skill. Use when the test asks."\npurpose: "stand-in"\n---\nBody.\n');
+      '---\nname: "' + name + '"\ndescription: "The pre-#698 skill. Use when the test asks."\nuser-invocable: false\npurpose: "stand-in"\n---\nBody.\n');
   }
   const h = methodHome('pre-698');
   const dirs = ['.claude/skills'];

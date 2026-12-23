@@ -1,6 +1,7 @@
 ---
 name: "code-review"
 description: "Run the author's own completeness pass before opening a merge request — every requirement marked met or unmet, every new assertion mutation-checked, what the change made false, alternative spellings of anything parsed, and the gates run with real output. Use when a slice is finished and not yet submitted, or when anticipating both of the gate's lenses. Not for the definition of done itself (see definition-of-done), or the CI/CD gates it anticipates (see definition-of-done)."
+user-invocable: false
 purpose: "make the author verify their own completeness before a gate does, so a merge request arrives carrying its evidence rather than its claims"
 ---
 

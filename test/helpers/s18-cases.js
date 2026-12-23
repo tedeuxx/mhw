@@ -1,8 +1,8 @@
 // The S18 golden cases (#489, S18 of #470): what the deleted global/method/method_render.py did, on a small
 // synthetic method source and throwaway homes, so the Node renderer is held to it after the
 // deletion (Claude Code only since #756).
-// The fixture exercises every source form the renderer reads: quoted and plain scalars, lists, an
-// argument hint, a purpose, tools as a list and as a comma list, an MCP grant narrowed by exclusions, a
+// The fixture exercises every source form the renderer reads: quoted and plain scalars, lists, a skill
+// the user types with an argument hint, a purpose, tools as a list and as a comma list, an MCP grant narrowed by exclusions, a
 // skill preload, {{method-scripts}} naming a document (and one
 // document no body names), non-ASCII text, and two names whose sort differs by path part and by string
 // (zeta, zeta-two). Every value is synthetic.
@@ -22,6 +22,7 @@ export const FIXTURE = {
     '---',
     'name: alpha',
     'description: "Alpha skill: reads \\"quoted\\" text, a backslash \\\\ and ção; use it first."',
+    'user-invocable: false',
     'purpose: Plain purpose text',
     '---',
     '# Alpha',
@@ -30,14 +31,16 @@ export const FIXTURE = {
     'Ünïcødé line ✓ and an astral 🎉.',
     '',
   ].join('\n'),
-  'skills/zeta/SKILL.md': ['---', 'name: zeta', 'description: Zeta: an unquoted description with a colon.', '---', 'Zeta body.', ''].join('\n'),
+  'skills/zeta/SKILL.md': ['---', 'name: zeta', 'description: Zeta: an unquoted description with a colon.', 'user-invocable: false', '---', 'Zeta body.', ''].join('\n'),
   'skills/zeta-two/SKILL.md': [
-    '---', 'name: "zeta-two"', 'description: "Zeta two."', 'purpose: "Quoted purpose"', '', '---', '', 'Zeta two body.', '',
+    '---', 'name: "zeta-two"', 'description: "Zeta two."', 'user-invocable: "false"', 'purpose: "Quoted purpose"', '', '---', '', 'Zeta two body.', '',
   ].join('\n'),
-  'commands/run-it.md': [
+  'skills/run-it/SKILL.md': [
     '---',
     'name: run-it',
     'description: "Runs it, owner-typed."',
+    'user-invocable: true',
+    'example: "/run-it all"',
     'argument-hint: "[target] [--flag]"',
     'purpose: Run',
     '---',
@@ -50,8 +53,8 @@ export const FIXTURE = {
     'It never merges, publishes or adds a hook.',
     '',
   ].join('\n'),
-  'commands/listy.md': [
-    '---', 'name: listy', 'description: A command whose hint and purpose are lists.', 'argument-hint:', '  - one', '  - "two"',
+  'skills/listy/SKILL.md': [
+    '---', 'name: listy', 'description: A command whose hint and purpose are lists.', 'user-invocable: true', 'argument-hint:', '  - one', '  - "two"',
     'purpose:', '  - a', '  - b', '---', 'Listy body, no leading newline.', '',
   ].join('\n'),
   'agents/builder.md': [
@@ -127,11 +130,11 @@ const ALIAS_FILES = Object.entries(ALIASES).flatMap(([alias, target]) => {
  * @type {Array<[string, object[]]>}
  */
 const INVALID = [
-  ['unknown-field-deprecated-aliases', [{ edit: '{SRC}/commands/run-it.md', from: '\npurpose: Run\n', to: '\npurpose: Run\ndeprecated-aliases:\n  - new-idea\n' }]],
+  ['unknown-field-deprecated-aliases', [{ edit: '{SRC}/skills/run-it/SKILL.md', from: '\npurpose: Run\n', to: '\npurpose: Run\ndeprecated-aliases:\n  - new-idea\n' }]],
   ['unknown-field-skill', [{ edit: '{SRC}/skills/zeta/SKILL.md', from: '\n---\nZeta', to: '\ncolour: blue\nzz-top: x\n---\nZeta' }]],
   ['unknown-field-agent', [{ edit: '{SRC}/agents/builder.md', from: 'purpose: build\n', to: 'purpose: build\ncolour: blue\n' }]],
   ['agent-without-tools', [{ edit: '{SRC}/agents/builder.md', from: 'tools: Read, Grep, Glob, Write, Edit, Bash\n', to: '' }]],
-  ['script-token-naming-nothing', [{ edit: '{SRC}/commands/listy.md', from: 'Listy body', to: 'Run `python3 {{method-scripts}}/nope.py`. Listy body' }]],
+  ['script-token-naming-nothing', [{ edit: '{SRC}/skills/listy/SKILL.md', from: 'Listy body', to: 'Run `python3 {{method-scripts}}/nope.py`. Listy body' }]],
   ['script-token-naming-an-unnamed-depth', [{ edit: '{SRC}/skills/zeta/SKILL.md', from: 'Zeta body.', to: 'See {{method-scripts}}/a/b/c.md.' }]],
   ['document-not-markdown', [{ write: '{SRC}/scripts/alpha-contract/data.json', text: '{}\n' }, { edit: '{SRC}/skills/zeta/SKILL.md', from: 'Zeta body.', to: 'See {{method-scripts}}/alpha-contract/data.json.' }]],
   ['duplicate-key', [{ edit: '{SRC}/skills/zeta/SKILL.md', from: 'name: zeta\n', to: 'name: zeta\nname: zeta\n' }]],
@@ -142,20 +145,22 @@ const INVALID = [
   ['invalid-quoted-value', [{ edit: '{SRC}/skills/zeta/SKILL.md', from: 'description: Zeta', to: 'description: "unterminated Zeta' }]],
   ['quoted-value-extra-data', [{ edit: '{SRC}/skills/zeta/SKILL.md', from: 'description: Zeta: an unquoted description with a colon.', to: 'description: "a" "b"' }]],
   ['skill-name-mismatch', [{ edit: '{SRC}/skills/zeta/SKILL.md', from: 'name: zeta\n', to: 'name: zed\n' }]],
-  ['command-name-mismatch', [{ edit: '{SRC}/commands/listy.md', from: 'name: listy\n', to: 'name: Listy\n' }]],
+  ['command-name-mismatch', [{ edit: '{SRC}/skills/listy/SKILL.md', from: 'name: listy\n', to: 'name: Listy\n' }]],
   ['agent-name-mismatch', [{ edit: '{SRC}/agents/looker.md', from: 'name: looker\n', to: 'name: "looker2"\n' }]],
   ['invalid-tool-name', [{ edit: '{SRC}/agents/builder.md', from: 'Edit, Bash', to: "Edit, Bash, it's" }]],
   ['disallowed-of-an-ungranted-server', [{ edit: '{SRC}/agents/browser.md', from: 'mcp__chrome-devtools__fill', to: 'mcp__other__fill' }]],
   ['disallowed-not-an-mcp-tool', [{ edit: '{SRC}/agents/browser.md', from: 'mcp__chrome-devtools__fill', to: 'Bash' }]],
   ['preload-of-an-unknown-skill', [{ edit: '{SRC}/agents/builder.md', from: '  - zeta\n', to: '  - zeta\n  - nowhere\n' }]],
   ['skills-not-a-list', [{ edit: '{SRC}/agents/builder.md', from: 'skills:\n  - alpha\n  - zeta\n', to: 'skills: alpha\n' }]],
-  ['skill-and-command-share-a-name', [{ write: '{SRC}/commands/zeta.md', text: '---\nname: zeta\ndescription: d\n---\nx\n' }]],
-  ['missing-description', [{ edit: '{SRC}/commands/listy.md', from: 'description: A command whose hint and purpose are lists.\n', to: '' }]],
-  ['blank-description', [{ edit: '{SRC}/commands/listy.md', from: 'description: A command whose hint and purpose are lists.', to: 'description: "   "' }]],
+  ['skill-without-user-invocable', [{ edit: '{SRC}/skills/zeta/SKILL.md', from: 'user-invocable: false\n', to: '' }]],
+  ['skill-user-invocable-not-a-boolean', [{ edit: '{SRC}/skills/zeta/SKILL.md', from: 'user-invocable: false\n', to: 'user-invocable: no\n' }]],
+  ['skill-argument-hint-nobody-types', [{ edit: '{SRC}/skills/zeta/SKILL.md', from: 'user-invocable: false\n', to: 'user-invocable: false\nargument-hint: x\n' }]],
+  ['command-source', [{ write: '{SRC}/commands/zeta-three.md', text: '---\nname: zeta-three\ndescription: d\n---\nx\n' }]],
+  ['missing-description', [{ edit: '{SRC}/skills/listy/SKILL.md', from: 'description: A command whose hint and purpose are lists.\n', to: '' }]],
+  ['blank-description', [{ edit: '{SRC}/skills/listy/SKILL.md', from: 'description: A command whose hint and purpose are lists.', to: 'description: "   "' }]],
   ['multi-line-description', [{ edit: '{SRC}/skills/zeta/SKILL.md', from: 'description: Zeta: an unquoted description with a colon.', to: 'description: "two\\nlines"' }]],
   ['description-over-the-limit', [{ edit: '{SRC}/skills/zeta/SKILL.md', from: 'description: Zeta: an unquoted description with a colon.', to: 'description: ' + 'é'.repeat(1025) }]],
-  ['command-description-over-the-limit', [{ edit: '{SRC}/commands/listy.md', from: 'description: A command whose hint and purpose are lists.', to: 'description: ' + 'x'.repeat(1025) }]],
-  ['no-commands', [{ rm: '{SRC}/commands/run-it.md' }, { rm: '{SRC}/commands/listy.md' }]],
+  ['command-description-over-the-limit', [{ edit: '{SRC}/skills/listy/SKILL.md', from: 'description: A command whose hint and purpose are lists.', to: 'description: ' + 'x'.repeat(1025) }]],
   ['byte-order-mark', [{ bytes: '{SRC}/skills/zeta/SKILL.md', hex: 'efbbbf2d2d2d0a6e616d653a207a6574610a6465736372697074696f6e3a20640a2d2d2d0a780a' }]],
 ];
 
@@ -230,7 +235,7 @@ export const CASES = [
     steps: [
       { write: '{HOME}/.claude/agents/builder.md', text: "owner's own agent\n" },
       { mkdir: '{HOME}/.claude/agents/looker.md' },
-      { bytes: '{HOME}/.claude/commands/run-it.md', hex: 'ff fe 00 0a'.replaceAll(' ', '') },
+      { bytes: '{HOME}/.claude/skills/run-it/SKILL.md', hex: 'ff fe 00 0a'.replaceAll(' ', '') },
       { run: 'install' }, { run: 'check' }, { run: 'dry-run' },
     ],
   },
@@ -347,7 +352,7 @@ export const CASES = [
     name: 'a-token-naming-a-shipped-script',
     steps: [
       { write: '{SRC}/scripts/tool.py', text: '#!/usr/bin/env python3\nprint("tool")\n' },
-      { edit: '{SRC}/commands/listy.md', from: 'Listy body', to: 'Run `python3 {{method-scripts}}/tool.py`. Listy body' },
+      { edit: '{SRC}/skills/listy/SKILL.md', from: 'Listy body', to: 'Run `python3 {{method-scripts}}/tool.py`. Listy body' },
       { run: 'install' },
     ],
   },

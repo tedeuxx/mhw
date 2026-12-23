@@ -347,7 +347,7 @@ describe('the held-merge executor (#133 round 2)', () => {
       'A refusal by the workstation deny floor is never this state (#133)',
       'only a cited URL of his own comment counts, and without it the verdict is APPROVE-PENDING-HUMAN',
       'With the URL cited, the gate executes the held merge itself.']) assert.ok(conf.includes(needle), needle.slice(0, 40));
-    const auto = ma.flatten(read('method/commands/autonomy.md'));
+    const auto = ma.flatten(read('method/skills/autonomy/SKILL.md'));
     assert.ok(auto.includes("what it waits for is his own comment authorizing the merge, after which the gate "
       + "re-verdicts citing that comment's URL and executes the merge itself"));
   });

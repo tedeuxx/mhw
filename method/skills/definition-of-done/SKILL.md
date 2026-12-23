@@ -1,6 +1,7 @@
 ---
 name: "definition-of-done"
 description: "Design or evaluate a Definition of Done, and apply THIS loop's own — the criteria a slice calls finished, the CI/CD gates and thresholds that are criteria of it (lint and typecheck zero, coverage ≥85%, contract and E2E, scans, SAST and the static-analysis gate, required on every merge with no bypass), and the table naming which of them a gate proves. Use when checking a slice against this loop's criteria, calibrating gates, or diagnosing a red quality gate or a review that reads as subjective. Not for who merges (see scm), the pre-merge pass (see code-review), workflow wiring (see ci), or a work item's readiness (see definition-of-ready)."
+user-invocable: false
 purpose: "teach what makes a Definition of Done a ruler rather than a phrase, and hold this loop's own criteria and CI gates in one place, so a merge decision rests on written, mechanical checks rather than on impression"
 ---
 

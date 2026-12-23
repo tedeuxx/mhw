@@ -28,9 +28,6 @@ const REQUIRED = {
   blueprint: [...SHARED, '## export', '## import', '## Alignment interview'],
   handoff: [...SHARED, '## The arguments', '## When to use', '## Build the prompt', '## The prompt', '## Print it'],
   'need-me': [...SHARED, '## The rules this command runs', '## Gather what is pending', '## When nothing is pending', '## Ask one at a time', '## After he answers'],
-  // #441: the session's lessons, from its tracker artifacts only.
-  'session-lessons': [...SHARED, '## When to use', '## The evidence: tracker artifacts only', '## Read the evidence', '## Sensitive content',
-    '## Search before proposing', '## The proposal', '## Ask the owner, one item at a time', '## After he answers'],
   // #435: merged worktrees and branches, one confirmation, a re-check per item.
   // #436: tool caches, unused container images and old backups, in the same scan and confirmation.
   cleanup: [...SHARED, '## When to use', '## The base: what "merged" means here', '## The proof, per item', '## The other classes: proof per item',
@@ -53,7 +50,7 @@ const RITES = {
 const RITE_RE = '(sprint-planning|sprint-review|sprint-retrospective|funnel-review)';
 // The only lines in method/ that may still name a rite's retired command path, keyed by file and phrase.
 const RITE_COMMAND_HISTORY = [
-  ['commands/autonomy.md', 'git cat-file -e 5cfea0b:commands/sprint-retrospective.md'],
+  ['skills/autonomy/SKILL.md', 'git cat-file -e 5cfea0b:commands/sprint-retrospective.md'],
   ['skills/sprint-planning/SKILL.md', "`grep -c 'loop-mode' commands/sprint-planning.md` returned"],
 ];
 // The old names, removed at #524. None may render in any carrier.
@@ -73,15 +70,13 @@ const PHRASES = {
     '## Quote it', '## Check it', 'and nothing after it', 'claude --continue', '*Hypothesis, not measured:*'],
   'need-me': ['**Escalating to the owner**', '**owner overlay**', 'Exactly **three** authored, mutually exclusive', 'one line, the act and the link',
     'Put **only the first** to him', '**Never manufacture an ask**', '--state open --label owner-action', 'queue was **not read**', '--body-file', 'quoting his'],
-  'session-lessons': ['**Never read:** any agent harness', 'Do not ask the harness for one.', '**No URL, no lesson;**', '**At most three lessons.**', '--state open --search',
-    '**An empty result is not yet "no duplicate":**', '**note on that Issue**', '**Keep no record of what you detected**', '--body-file'],
   cleanup: ['`git -C WORKTREE status --porcelain --ignored --untracked-files=normal`', '`git -C WORKTREE ls-files -v`', '**The confirmation covers exactly the items listed in the scan.**',
     'Never `--force`, `-f` or `-D`.', '**The remote is not touched**', '**Old backups are held, never deleted.**', 'On a container engine, never `-f`, `--force` or a `prune`.'],
   'backlog-grooming': ['*Product Backlog refinement*', '--limit 200', '**If the count equals 200, stop and say so**', 'partitioned read-only dispatches',
     '**exactly one** verdict', '**"Premise no longer holds" needs a measured command and its output.**', 'never consolidate across repositories',
     '`docs/backlog-grooming/<YYYY-MM-DD>.md`', 'verbatim', '**No comment, label, edit or close happens before step 6.**', '## Consolidated from #N',
     "grep -F -- '<line>'", '/blob/<commit SHA>/', '`quality-assurance` dispatches, the median', '`loop-mode-repos`',
-    '**This command creates no milestone and admits nothing to one**', '`/sprint-planning <iteration title>`', '--body-file'],
+    '**This command creates no milestone and admits nothing to one**', 'run sprint planning for `<iteration title>`', '`/sprint-planning` is not a name he types', '--body-file'],
   // #432: it writes nothing, and the tour reaches every carrier with its glossary.
   welcome: ['It writes no file, edits nothing and changes no setting.', 'It runs no tool', 'It posts nothing',
     '<!-- welcome:tour:begin', '#### Loop terms', '| canary |', '**Example:** `/what-else`',
@@ -103,7 +98,7 @@ const skillCarriers = (root, name) => ({
 });
 /** The rendered file that carries the command. @param {string} root @param {string} name */
 const carriers = (root, name) => ({
-  claude: path.join(root, '.claude', 'commands', name + '.md'),
+  claude: path.join(root, '.claude', 'skills', name, 'SKILL.md'),
 });
 /** The text before the closing front-matter fence. @param {string} file */
 const head = (file) => read(file).split('\n---\n', 1)[0];
@@ -176,7 +171,7 @@ describe('commands', () => {
 describe('/need-me', () => {
   // The owner's /need-me (2026-10-26): it runs the escalation rules in force and restates none of them in a
   // weaker form, asks one item at a time, and writes only the record of his answer.
-  const text = read(path.join(SOURCE, 'commands', 'need-me.md'));
+  const text = read(path.join(SOURCE, 'skills', 'need-me', 'SKILL.md'));
   const body = text.split('\n---\n').slice(1).join('\n---\n');
   test('defers to the rules in force', () => {
     assert.ok(body.includes('This command adds no escalation rule of its own'));
@@ -215,68 +210,9 @@ describe('/need-me', () => {
   });
 });
 
-describe('/session-lessons', () => {
-  // #441: the session's lessons from its tracker artifacts only (owner, 2026-12-05: "Artefatos do tracker"),
-  // at most a short list each citing an artifact, the open Issues searched first, nothing opened unconfirmed.
-  const text = read(path.join(SOURCE, 'commands', 'session-lessons.md')).replace(/\r\n/g, '\n');
-  const body = text.split('\n---\n').slice(1).join('\n---\n');
-  /** @param {string} from @param {string} to */
-  const between = (from, to) => body.split(from)[1].split(to)[0];
-  const ASK = '## Ask the owner, one item at a time';
-  test('reads the tracker and no agent harness transcript', () => {
-    const evidence = between('## The evidence: tracker artifacts only', '## Read the evidence');
-    assert.ok(evidence.includes('**Never read:** any agent harness\'s native transcript'));
-    assert.ok(evidence.includes('It is never\n  evidence'));
-    // No transcript or session store is named as something to read.
-    for (const needle of ['.jsonl', '~/.claude', '/resume']) assert.ok(!body.includes(needle), needle);
-    // Every command run before the ask is a read.
-    const reads = [...body.split(ASK)[0].matchAll(/\bgh (\w+) (\w+)/g)].map((m) => m[1] + ' ' + m[2]);
-    assert.ok(reads.length >= 4);
-    assert.deepEqual(reads.filter((r) => !/ (view|list)$/.test(r)), []);
-  });
-  test('the four kinds of evidence', () => {
-    const kinds = [...between('## Read the evidence', '## Sensitive content').matchAll(/^\| \*\*([a-z ]+)\*\* \|/gm)].map((m) => m[1]);
-    assert.deepEqual(kinds, ['block', 'rework', 'owner correction', 'rule not followed']);
-  });
-  test('at most three lessons, each citing an artifact', () => {
-    const proposal = between('## The proposal', ASK);
-    assert.ok(proposal.includes('**At most three lessons.**'));
-    assert.ok(proposal.includes('the URL of the artifact you read in this run. **No URL, no lesson;**'));
-    const flat = text.replaceAll('*', '').replace(/\s+/g, ' ').toLowerCase();
-    assert.doesNotMatch(flat, /\b(at most|up to|no more than) (four|five|ten|4|5|10) lessons\b/);
-  });
-  test('searches the open Issues before proposing, and an existing Issue gets a note', () => {
-    assert.ok(body.indexOf('## Search before proposing') < body.indexOf('## The proposal'));
-    const search = between('## Search before proposing', '## The proposal');
-    assert.match(search, /gh issue list --repo <owner\/repo> --state open --search /);
-    assert.ok(search.includes('confirm it is found'));
-    assert.ok(flatten(search).includes('or any open Issue in the repository when none in scope is open'));
-    assert.ok(search.includes('the proposal is a **note on that Issue**, never a new one'));
-  });
-  test('opens and posts nothing before the owner confirms', () => {
-    const [before] = body.split(ASK);
-    for (const write of ['gh issue comment', 'gh issue create', 'gh issue edit', 'gh pr comment', '--add-label', '--milestone']) {
-      assert.ok(!before.includes(write), write);
-    }
-    assert.ok(between('## After he answers', '## What this command never does').includes('gh issue comment <n> --repo <owner/repo> --body-file'));
-    assert.ok(flatten(between('## After he answers', '## What this command never does')).includes("do not apply `ready`, whatever `new-issue`'s step 4 says"));
-    assert.ok(flatten(between('## What this command never does', 'This is an instruction')).includes("posts no comment without the owner's confirmation of that item"));
-  });
-  test('sensitive content is cited by link and never recorded', () => {
-    const sensitive = between('## Sensitive content', '## Search before proposing');
-    for (const phrase of ['cite it by link only, do not repeat it', '**Keep no record of what you detected**', 'never the content itself', '**Check every body before you post it.**']) {
-      assert.ok(sensitive.includes(phrase), phrase);
-    }
-  });
-  test('the seam with the retrospective', () => {
-    assert.ok(between('## When to use', '## The evidence').includes('It\n  does not replace the retrospective'));
-    assert.ok(String(text.split('\n---\n')[0]).includes('Does not replace sprint-retrospective.'));
-  });
-});
-
 describe('/backlog-grooming', () => {
   // The owner's /backlog-grooming (#522, 2026-11-20). Text checks over the source.
-  const text = read(path.join(SOURCE, 'commands', 'backlog-grooming.md'));
+  const text = read(path.join(SOURCE, 'skills', 'backlog-grooming', 'SKILL.md'));
   const body = text.split('\n---\n').slice(1).join('\n---\n');
   /** @param {string} from @param {string} to */
   const between = (from, to) => body.split(from)[1].split(to)[0];
@@ -329,7 +265,7 @@ describe('/backlog-grooming', () => {
     assert.ok(step0.includes(readLine));
     assert.ok(step0.includes('is refused by name'));
     assert.ok(step1.includes('named on the `loop-mode-repos:` line step 0 read'));
-    const autonomy = read(path.join(SOURCE, 'commands', 'autonomy.md'));
+    const autonomy = read(path.join(SOURCE, 'skills', 'autonomy', 'SKILL.md'));
     assert.ok(autonomy.includes(readLine));
     for (const t of [step0, step1, autonomy]) assert.ok(!t.replace(/~~.*?~~/g, '').includes('BOTH repositories'));
   });
@@ -344,7 +280,6 @@ describe('rites', () => {
   test('every rite is a skill in every carrier', () => {
     for (const name of Object.keys(RITES)) {
       assert.ok(fs.statSync(path.join(SOURCE, 'skills', name, 'SKILL.md')).isFile(), name);
-      assert.ok(!fs.existsSync(path.join(SOURCE, 'commands', name + '.md')), name);
       for (const [h, p] of Object.entries(skillCarriers(r.home.root, name))) assert.ok(fs.statSync(p).isFile(), name + ' missing in ' + h);
     }
   });
@@ -354,18 +289,19 @@ describe('rites', () => {
       for (const p of Object.values(skillCarriers(r.home.root, name))) assert.ok(!read(p).includes('Owner-typed command'), name);
     }
   });
-  test('invocation by name and the argument', () => {
+  test('the owner asks in words, never by typing the name', () => {
     for (const name of Object.keys(RITES)) {
       const [front, ...rest] = read(path.join(SOURCE, 'skills', name, 'SKILL.md')).split('\n---\n');
       const body = rest.join('\n---\n');
       for (const k of ['name', 'description', 'purpose']) assert.match(front, new RegExp('^' + k + ': "', 'm'), name + ' ' + k);
       assert.ok(front.includes('name: "' + name + '"'));
       assert.ok(!front.includes('argument-hint:'), name);
-      // The argument still reaches the rite: the description says it takes one, and the body reads the text
-      // typed after the name instead of a placeholder only Claude Code substitutes.
-      assert.match(front, /^description: ".* as its argument, typed after its name/m, name);
+      assert.ok(front.split('\n').includes('user-invocable: false'), name);
+      // The iteration still reaches the rite: the description says the request names it.
+      assert.match(front, /^description: ".* iteration (title|being composed), named in the request/m, name);
+      assert.doesNotMatch(flatten(front + body), /typed after|the owner types (it|`)|typed fallback|Invoke it by name/i, name);
       assert.ok(!body.includes('$ARGUMENTS'), name);
-      assert.ok(body.includes('`/' + name + '`. The model may also load it'), name);
+      assert.ok(flatten(body).includes('> `/' + name + '` does nothing.') || flatten(body).includes('`/' + name + '` does nothing.'), name);
       for (const [h, p] of Object.entries(skillCarriers(r.home.root, name))) assert.ok(head(p).includes('name: ' + JSON.stringify(name)), name + ' ' + h);
     }
   });
@@ -388,7 +324,7 @@ describe('rites', () => {
       const body = after.slice(after.indexOf('\n\n') + 2);
       assert.doesNotMatch(body, /\/tadeumendonca-skills:[a-z]/, name);
     }
-    assert.doesNotMatch(read(path.join(SOURCE, 'commands', 'autonomy.md')), /\/tadeumendonca-skills:(sprint|funnel)/);
+    assert.doesNotMatch(read(path.join(SOURCE, 'skills', 'autonomy', 'SKILL.md')), /\/tadeumendonca-skills:(sprint|funnel)/);
   });
   test('pointers to the rites resolve', () => {
     /** @type {string[]} */
@@ -413,33 +349,6 @@ describe('rites', () => {
     }
     assert.deepEqual(unresolved, []);
     assert.equal(history.length, RITE_COMMAND_HISTORY.length, 'a history line is gone; shrink the list');
-  });
-  test('a command-rendered rite is retired on install', () => {
-    // An install from the earlier shape (the rites as commands) followed by one from this source leaves each
-    // rite only as a skill.
-    const old = sourceCopy('old-src');
-    for (const name of Object.keys(RITES)) {
-      const skill = path.join(old, 'skills', name, 'SKILL.md');
-      const [front, ...rest] = fs.readFileSync(skill, 'utf8').split('\n---\n');
-      fs.writeFileSync(path.join(old, 'commands', name + '.md'), front + '\nargument-hint: "[iteration]"\n---\n' + rest.join('\n---\n'));
-      fs.rmSync(path.dirname(skill), { recursive: true });
-    }
-    const home = methodHome();
-    const first = home.run(['--mode=install', '--source=' + old]);
-    assert.equal(first.code, 0, first.out);
-    for (const name of Object.keys(RITES)) {
-      assert.ok(fs.statSync(home.p('.claude/commands/' + name + '.md')).isFile(), name);
-    }
-    const second = home.run(['--mode=install', '--source=' + SOURCE]);
-    assert.equal(second.code, 0, second.out);
-    for (const name of Object.keys(RITES)) {
-      assert.ok(!fs.existsSync(home.p('.claude/commands/' + name + '.md')), name);
-      for (const p of Object.values(skillCarriers(home.root, name))) {
-        const text = read(p);
-        assert.ok(text.includes('source: method/skills/' + name + '/SKILL.md'), name);
-        assert.ok(!text.includes('Owner-typed command'), name);
-      }
-    }
   });
   test('rendered rites carry no secret or personal data', () => {
     for (const name of Object.keys(RITES)) for (const [h, p] of Object.entries(skillCarriers(r.home.root, name))) assert.deepEqual(spans(read(p)), [], name + ' ' + h);
@@ -551,7 +460,7 @@ describe('method scripts', () => {
   });
   test('a token naming no document stops the render', () => {
     const copy = sourceCopy();
-    fs.appendFileSync(path.join(copy, 'commands', 'autonomy.md'), '\nRun `python3 ' + TOKEN + '/nope.py`.\n');
+    fs.appendFileSync(path.join(copy, 'skills', 'autonomy', 'SKILL.md'), '\nRun `python3 ' + TOKEN + '/nope.py`.\n');
     const home = methodHome();
     const out = home.run(['--mode=install', '--source=' + copy]);
     assert.equal(out.code, 2, out.out);
@@ -565,7 +474,7 @@ describe('method scripts', () => {
     let out = home.run(['--mode=install', '--source=' + copy]);
     assert.equal(out.code, 0, out.out);
     assert.ok(!fs.existsSync(home.p(SCRIPTS_REL + '/tool.py')));
-    fs.appendFileSync(path.join(copy, 'commands', 'autonomy.md'), '\nRun `python3 ' + TOKEN + '/tool.py`.\n');
+    fs.appendFileSync(path.join(copy, 'skills', 'autonomy', 'SKILL.md'), '\nRun `python3 ' + TOKEN + '/tool.py`.\n');
     out = home.run(['--mode=install', '--source=' + copy]);
     assert.equal(out.code, 2, out.out);
     assert.ok(out.stderr.includes('{{method-scripts}}/tool.py names no file in method/scripts/'), out.stderr);
@@ -599,7 +508,7 @@ const CLAUDE_MD_ALLOWED = [
   ['agents/quality-assurance.md', 'a quoted `.claude/`, `.codex/`, `.github/`, `AGENTS.md` or `CLAUDE.md`'],
   ['agents/quality-assurance.md', 'corrected in `CLAUDE.md` this round'],
   ['agents/product-lead.md', '# 5 issues -> README.md · CLAUDE.md'],
-  ['commands/new-issue.md', '`apps/*/AGENTS.md` or `apps/*/CLAUDE.md`'],
+  ['skills/new-issue/SKILL.md', '`apps/*/AGENTS.md` or `apps/*/CLAUDE.md`'],
 ];
 
 test('the root brief is AGENTS.md: every CLAUDE.md left in method/ is allowlisted', () => {
@@ -644,7 +553,7 @@ describe('/handoff', { skip: !POSIX && 'the launch line is POSIX shell; Windows 
     fs.mkdirSync(path.join(checkout, '.git'), { recursive: true });
   });
 
-  const handoffTexts = () => ({ source: read(path.join(SOURCE, 'commands', 'handoff.md')), ...Object.fromEntries(Object.entries(carriers(r.home.root, 'handoff')).map(([c, p]) => [c, read(p)])) });
+  const handoffTexts = () => ({ source: read(path.join(SOURCE, 'skills', 'handoff', 'SKILL.md')), ...Object.fromEntries(Object.entries(carriers(r.home.root, 'handoff')).map(([c, p]) => [c, read(p)])) });
 
   /** The quote the skill's *Quote it* section states: one pair of single quotes, each ' as '\''. @param {string} text */
   const quote = (text) => "'" + text.replaceAll("'", "'\\''") + "'";
@@ -792,7 +701,7 @@ describe('/handoff', { skip: !POSIX && 'the launch line is POSIX shell; Windows 
   });
 
   test('the prompt template carries no secret or personal data', () => {
-    const t = template(read(path.join(SOURCE, 'commands', 'handoff.md')), '## The prompt');
+    const t = template(read(path.join(SOURCE, 'skills', 'handoff', 'SKILL.md')), '## The prompt');
     assert.ok(t.startsWith('Objective: '));
     assert.ok(!t.includes('/goal'));
     assert.deepEqual(spans(t), []);

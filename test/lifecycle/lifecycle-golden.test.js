@@ -28,6 +28,7 @@ import { copyWorkingTree, snapshotTree, setRelease } from '../helpers/parity.js'
 import { goldenName, differences as diffsOf, baseTree } from '../helpers/mcp-golden.js';
 import { stripStream, harnessPathOf, withoutEmptiedEtc } from '../helpers/s756.js';
 import { CASES, git } from './cases.js';
+import { load } from '../../src/render/method.js';
 import { stubInstallers, stubEnv } from './stub-installers.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -68,7 +69,9 @@ function copyTree(from, dest) {
   // The method is a frozen input: install-user-layer installs it (install --method) and the golden keeps each
   // installed path, so the checkout's own method/ would move the golden on every method change, and with
   // workstation.py retired the golden can no longer be re-recorded. Copied from origin/rc/next at b3c3b16,
-  // the method the goldens hold (the S25 pattern, test/install/install-user-golden.test.js).
+  // the method the goldens hold, then brought to the form the renderer requires (#757: each commands/<name>.md
+  // moved to skills/<name>/SKILL.md, every skill declares user-invocable; the paths are declared in
+  // expected-differences.json). The S25 pattern, test/install/install-user-golden.test.js.
   fs.rmSync(path.join(dest, 'method'), { recursive: true, force: true });
   fs.cpSync(METHOD, path.join(dest, 'method'), { recursive: true });
   fs.rmSync(path.join(dest, '.git'), { recursive: true, force: true });
@@ -185,8 +188,20 @@ function play(c, from) {
   return out;
 }
 
+/**
+ * The recorded side with every file an expected difference declares as the head's only (base ^<absent>$) named as
+ * absent. The comparison visits the paths either side has, so one that neither has would pass unseen: the head must
+ * write each declared path.
+ * @param {string} name @param {Record<string, any>} base
+ */
+function withHeadOnly(name, base) {
+  const files = expected.filter((e) => e.base === '^<absent>$' && e.case.includes(name)).flatMap((e) => e.stream)
+    .filter((s) => s.startsWith('file ')).map((s) => [s.slice('file '.length), '<absent>']);
+  return files.length ? { ...base, files: { ...Object.fromEntries(files), ...base.files } } : base;
+}
+
 /** @param {string} name @param {Record<string, any>} base @param {Record<string, any>} head */
-const differences = (name, base, head) => diffsOf(expected, name, withoutEmptiedEtc(base, head), head, stripStream);
+const differences = (name, base, head) => diffsOf(expected, name, withHeadOnly(name, withoutEmptiedEtc(base, head)), head, stripStream);
 
 /**
  * A transcript as the golden keeps it. The live arm compares the written files' content between the two
@@ -249,6 +264,23 @@ test('#756 leaves out of the recorded admin files the two harnesses\' own paths 
   assert.deepEqual([...gone].sort(), [kiro, kiro + '/managed-settings.json', 'admin/etc', 'admin/etc/codex', 'admin/etc/codex/requirements.toml']);
   assert.ok([...kept].some((f) => f.includes('/ClaudeCode/managed-settings.d/')), 'control: Claude Code\'s file is compared');
   assert.ok([...kept].some((f) => f.includes('/personal-multi-harness-workstation-configuration/')), 'control: mhw\'s own files are compared');
+});
+
+// The golden arm below is macOS only, so the frozen method it installs is checked here on every system.
+test('the frozen method is one the renderer accepts, and its files are the recorded ones but for the declared moves', () => {
+  const { skills, agents } = load(METHOD, 'method', process.platform);
+  const inMethod = (/** @type {string} */ f) => /^home\/\.claude\/(?:agents|commands|skills)(?:\/|$)/.test(f);
+  /** @type {Record<string, string>} */
+  const head = { 'home/.claude/agents': 'dir 755', 'home/.claude/skills': 'dir 755' };
+  for (const n of agents.keys()) head['home/.claude/agents/' + n + '.md'] = 'file 644';
+  for (const n of skills.keys()) Object.assign(head, { ['home/.claude/skills/' + n]: 'dir 755', ['home/.claude/skills/' + n + '/SKILL.md']: 'file 644' });
+  const was = Object.fromEntries(Object.entries(readGolden(SLICE, goldenName('install-user-layer')).files).filter(([f]) => inMethod(f)));
+  const diffs = (/** @type {Record<string, string>} */ files) => differences('install-user-layer', { files: was }, { files });
+  assert.deepEqual(diffs(head), []);
+  const { 'home/.claude/skills/handoff/SKILL.md': _, ...without } = head;
+  assert.equal(diffs(without).length, 1, 'a moved skill the head does not write');
+  assert.equal(diffs({ ...head, 'home/.claude/commands/handoff.md': 'file 644' }).length, 1, 'a command file the head still writes');
+  assert.equal(diffs({ ...head, 'home/.claude/commands/other.md': 'file 644' }).length, 1, 'a command file nothing declares');
 });
 
 test('#756 keeps admin/etc in the comparison when anything else is under it, or the head has it too', () => {

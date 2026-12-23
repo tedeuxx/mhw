@@ -3,7 +3,7 @@
   "runs": [
     {
       "code": 3,
-      "stdout": "WROTE   <BASE>/home/.local/share/personal-multi-harness-workstation-configuration/method/scripts/alpha-contract/README.md (release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567)\nWROTE   <BASE>/home/.claude/skills/alpha/SKILL.md (release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567)\nWROTE   <BASE>/home/.claude/skills/zeta/SKILL.md (release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567)\nWROTE   <BASE>/home/.claude/skills/zeta-two/SKILL.md (release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567)\nWROTE   <BASE>/home/.claude/commands/listy.md (release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567)\nWROTE   <BASE>/home/.claude/commands/run-it.md (release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567)\nWROTE   <BASE>/home/.claude/agents/browser.md (release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567)\nMETHOD  installed: 3 agents, 3 skills, 2 commands from method/ into Claude Code (agents, skills, commands); the documents its rites name in <BASE>/home/.local/share/personal-multi-harness-workstation-configuration/method/scripts (no scripts: the rites run mhw commands)\n",
+      "stdout": "WROTE   <BASE>/home/.local/share/personal-multi-harness-workstation-configuration/method/scripts/alpha-contract/README.md (release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567)\nWROTE   <BASE>/home/.claude/skills/alpha/SKILL.md (release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567)\nWROTE   <BASE>/home/.claude/skills/listy/SKILL.md (release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567)\nWROTE   <BASE>/home/.claude/skills/run-it/SKILL.md (release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567)\nWROTE   <BASE>/home/.claude/skills/zeta/SKILL.md (release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567)\nWROTE   <BASE>/home/.claude/skills/zeta-two/SKILL.md (release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567)\nWROTE   <BASE>/home/.claude/agents/browser.md (release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567)\nMETHOD  installed: 3 agents, 5 skills (2 typed by the user as /<name>) from method/ into Claude Code; the documents its rites name in <BASE>/home/.local/share/personal-multi-harness-workstation-configuration/method/scripts (no scripts: the rites run mhw commands)\n",
       "stderr": "REFUSE  <BASE>/home/.claude/agents/builder.md: exists and is NOT managed by this project's method step; move it aside or merge it by hand\nREFUSE  <BASE>/home/.claude/agents/looker.md: exists and is NOT managed by this project's method step; move it aside or merge it by hand\n",
       "tree": [
         {
@@ -46,23 +46,6 @@
           "link": "<BASE>/nowhere.md"
         },
         {
-          "path": "home/.claude/commands",
-          "kind": "dir",
-          "mode": "755"
-        },
-        {
-          "path": "home/.claude/commands/listy.md",
-          "kind": "file",
-          "mode": "644",
-          "text": "---\n# managed-by: personal-multi-harness-workstation-configuration; source: method/commands/listy.md; release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567; do not edit, re-run the installer\ndescription: \"A command whose hint and purpose are lists.\"\nargument-hint: [\"one\", \"\\\"two\\\"\"]\n---\nListy body, no leading newline.\n"
-        },
-        {
-          "path": "home/.claude/commands/run-it.md",
-          "kind": "file",
-          "mode": "644",
-          "text": "---\n# managed-by: personal-multi-harness-workstation-configuration; source: method/commands/run-it.md; release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567; do not edit, re-run the installer\ndescription: \"Runs it, owner-typed.\"\nargument-hint: \"[target] [--flag]\"\n---\n\n\nRead $ARGUMENTS.\n\n## What this command never does\n\nIt never merges, publishes or adds a hook.\n"
-        },
-        {
           "path": "home/.claude/skills",
           "kind": "dir",
           "mode": "755"
@@ -76,7 +59,29 @@
           "path": "home/.claude/skills/alpha/SKILL.md",
           "kind": "file",
           "mode": "644",
-          "text": "---\n# managed-by: personal-multi-harness-workstation-configuration; source: method/skills/alpha/SKILL.md; release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567; do not edit, re-run the installer\nname: \"alpha\"\ndescription: \"Alpha skill: reads \\\"quoted\\\" text, a backslash \\\\ and ção; use it first.\"\nmetadata:\n  purpose: \"Plain purpose text\"\n---\n# Alpha\n\nRead `<BASE>/home/.local/share/personal-multi-harness-workstation-configuration/method/scripts/alpha-contract/README.md` before acting.\nÜnïcødé line ✓ and an astral 🎉.\n"
+          "text": "---\n# managed-by: personal-multi-harness-workstation-configuration; source: method/skills/alpha/SKILL.md; release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567; do not edit, re-run the installer\nname: \"alpha\"\ndescription: \"Alpha skill: reads \\\"quoted\\\" text, a backslash \\\\ and ção; use it first.\"\nuser-invocable: false\nmetadata:\n  purpose: \"Plain purpose text\"\n---\n# Alpha\n\nRead `<BASE>/home/.local/share/personal-multi-harness-workstation-configuration/method/scripts/alpha-contract/README.md` before acting.\nÜnïcødé line ✓ and an astral 🎉.\n"
+        },
+        {
+          "path": "home/.claude/skills/listy",
+          "kind": "dir",
+          "mode": "755"
+        },
+        {
+          "path": "home/.claude/skills/listy/SKILL.md",
+          "kind": "file",
+          "mode": "644",
+          "text": "---\n# managed-by: personal-multi-harness-workstation-configuration; source: method/skills/listy/SKILL.md; release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567; do not edit, re-run the installer\nname: \"listy\"\ndescription: \"A command whose hint and purpose are lists.\"\nargument-hint: [\"one\", \"\\\"two\\\"\"]\nuser-invocable: true\nmetadata:\n  purpose: [\"a\", \"b\"]\n---\nListy body, no leading newline.\n"
+        },
+        {
+          "path": "home/.claude/skills/run-it",
+          "kind": "dir",
+          "mode": "755"
+        },
+        {
+          "path": "home/.claude/skills/run-it/SKILL.md",
+          "kind": "file",
+          "mode": "644",
+          "text": "---\n# managed-by: personal-multi-harness-workstation-configuration; source: method/skills/run-it/SKILL.md; release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567; do not edit, re-run the installer\nname: \"run-it\"\ndescription: \"Runs it, owner-typed.\"\nargument-hint: \"[target] [--flag]\"\nuser-invocable: true\nmetadata:\n  purpose: \"Run\"\n---\n\n\nRead $ARGUMENTS.\n\n## What this command never does\n\nIt never merges, publishes or adds a hook.\n"
         },
         {
           "path": "home/.claude/skills/zeta",
@@ -87,7 +92,7 @@
           "path": "home/.claude/skills/zeta/SKILL.md",
           "kind": "file",
           "mode": "644",
-          "text": "---\n# managed-by: personal-multi-harness-workstation-configuration; source: method/skills/zeta/SKILL.md; release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567; do not edit, re-run the installer\nname: \"zeta\"\ndescription: \"Zeta: an unquoted description with a colon.\"\n---\nZeta body.\n"
+          "text": "---\n# managed-by: personal-multi-harness-workstation-configuration; source: method/skills/zeta/SKILL.md; release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567; do not edit, re-run the installer\nname: \"zeta\"\ndescription: \"Zeta: an unquoted description with a colon.\"\nuser-invocable: false\n---\nZeta body.\n"
         },
         {
           "path": "home/.claude/skills/zeta-two",
@@ -98,7 +103,7 @@
           "path": "home/.claude/skills/zeta-two/SKILL.md",
           "kind": "file",
           "mode": "644",
-          "text": "---\n# managed-by: personal-multi-harness-workstation-configuration; source: method/skills/zeta-two/SKILL.md; release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567; do not edit, re-run the installer\nname: \"zeta-two\"\ndescription: \"Zeta two.\"\nmetadata:\n  purpose: \"Quoted purpose\"\n---\n\nZeta two body.\n"
+          "text": "---\n# managed-by: personal-multi-harness-workstation-configuration; source: method/skills/zeta-two/SKILL.md; release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567; do not edit, re-run the installer\nname: \"zeta-two\"\ndescription: \"Zeta two.\"\nuser-invocable: false\nmetadata:\n  purpose: \"Quoted purpose\"\n---\n\nZeta two body.\n"
         },
         {
           "path": "home/.local",
@@ -140,7 +145,7 @@
     },
     {
       "code": 3,
-      "stdout": "OK      <BASE>/home/.local/share/personal-multi-harness-workstation-configuration/method/scripts/alpha-contract/README.md (release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567)\nOK      <BASE>/home/.claude/skills/alpha/SKILL.md (release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567)\nOK      <BASE>/home/.claude/skills/zeta/SKILL.md (release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567)\nOK      <BASE>/home/.claude/skills/zeta-two/SKILL.md (release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567)\nOK      <BASE>/home/.claude/commands/listy.md (release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567)\nOK      <BASE>/home/.claude/commands/run-it.md (release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567)\nOK      <BASE>/home/.claude/agents/browser.md (release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567)\nMETHOD  installed: 3 agents, 3 skills, 2 commands from method/ into Claude Code (agents, skills, commands); the documents its rites name in <BASE>/home/.local/share/personal-multi-harness-workstation-configuration/method/scripts (no scripts: the rites run mhw commands)\n",
+      "stdout": "OK      <BASE>/home/.local/share/personal-multi-harness-workstation-configuration/method/scripts/alpha-contract/README.md (release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567)\nOK      <BASE>/home/.claude/skills/alpha/SKILL.md (release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567)\nOK      <BASE>/home/.claude/skills/listy/SKILL.md (release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567)\nOK      <BASE>/home/.claude/skills/run-it/SKILL.md (release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567)\nOK      <BASE>/home/.claude/skills/zeta/SKILL.md (release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567)\nOK      <BASE>/home/.claude/skills/zeta-two/SKILL.md (release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567)\nOK      <BASE>/home/.claude/agents/browser.md (release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567)\nMETHOD  installed: 3 agents, 5 skills (2 typed by the user as /<name>) from method/ into Claude Code; the documents its rites name in <BASE>/home/.local/share/personal-multi-harness-workstation-configuration/method/scripts (no scripts: the rites run mhw commands)\n",
       "stderr": "REFUSE  <BASE>/home/.claude/agents/builder.md: exists and is NOT managed by this project's method step; move it aside or merge it by hand\nREFUSE  <BASE>/home/.claude/agents/looker.md: exists and is NOT managed by this project's method step; move it aside or merge it by hand\n",
       "tree": [
         {
@@ -183,23 +188,6 @@
           "link": "<BASE>/nowhere.md"
         },
         {
-          "path": "home/.claude/commands",
-          "kind": "dir",
-          "mode": "755"
-        },
-        {
-          "path": "home/.claude/commands/listy.md",
-          "kind": "file",
-          "mode": "644",
-          "text": "---\n# managed-by: personal-multi-harness-workstation-configuration; source: method/commands/listy.md; release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567; do not edit, re-run the installer\ndescription: \"A command whose hint and purpose are lists.\"\nargument-hint: [\"one\", \"\\\"two\\\"\"]\n---\nListy body, no leading newline.\n"
-        },
-        {
-          "path": "home/.claude/commands/run-it.md",
-          "kind": "file",
-          "mode": "644",
-          "text": "---\n# managed-by: personal-multi-harness-workstation-configuration; source: method/commands/run-it.md; release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567; do not edit, re-run the installer\ndescription: \"Runs it, owner-typed.\"\nargument-hint: \"[target] [--flag]\"\n---\n\n\nRead $ARGUMENTS.\n\n## What this command never does\n\nIt never merges, publishes or adds a hook.\n"
-        },
-        {
           "path": "home/.claude/skills",
           "kind": "dir",
           "mode": "755"
@@ -213,7 +201,29 @@
           "path": "home/.claude/skills/alpha/SKILL.md",
           "kind": "file",
           "mode": "644",
-          "text": "---\n# managed-by: personal-multi-harness-workstation-configuration; source: method/skills/alpha/SKILL.md; release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567; do not edit, re-run the installer\nname: \"alpha\"\ndescription: \"Alpha skill: reads \\\"quoted\\\" text, a backslash \\\\ and ção; use it first.\"\nmetadata:\n  purpose: \"Plain purpose text\"\n---\n# Alpha\n\nRead `<BASE>/home/.local/share/personal-multi-harness-workstation-configuration/method/scripts/alpha-contract/README.md` before acting.\nÜnïcødé line ✓ and an astral 🎉.\n"
+          "text": "---\n# managed-by: personal-multi-harness-workstation-configuration; source: method/skills/alpha/SKILL.md; release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567; do not edit, re-run the installer\nname: \"alpha\"\ndescription: \"Alpha skill: reads \\\"quoted\\\" text, a backslash \\\\ and ção; use it first.\"\nuser-invocable: false\nmetadata:\n  purpose: \"Plain purpose text\"\n---\n# Alpha\n\nRead `<BASE>/home/.local/share/personal-multi-harness-workstation-configuration/method/scripts/alpha-contract/README.md` before acting.\nÜnïcødé line ✓ and an astral 🎉.\n"
+        },
+        {
+          "path": "home/.claude/skills/listy",
+          "kind": "dir",
+          "mode": "755"
+        },
+        {
+          "path": "home/.claude/skills/listy/SKILL.md",
+          "kind": "file",
+          "mode": "644",
+          "text": "---\n# managed-by: personal-multi-harness-workstation-configuration; source: method/skills/listy/SKILL.md; release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567; do not edit, re-run the installer\nname: \"listy\"\ndescription: \"A command whose hint and purpose are lists.\"\nargument-hint: [\"one\", \"\\\"two\\\"\"]\nuser-invocable: true\nmetadata:\n  purpose: [\"a\", \"b\"]\n---\nListy body, no leading newline.\n"
+        },
+        {
+          "path": "home/.claude/skills/run-it",
+          "kind": "dir",
+          "mode": "755"
+        },
+        {
+          "path": "home/.claude/skills/run-it/SKILL.md",
+          "kind": "file",
+          "mode": "644",
+          "text": "---\n# managed-by: personal-multi-harness-workstation-configuration; source: method/skills/run-it/SKILL.md; release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567; do not edit, re-run the installer\nname: \"run-it\"\ndescription: \"Runs it, owner-typed.\"\nargument-hint: \"[target] [--flag]\"\nuser-invocable: true\nmetadata:\n  purpose: \"Run\"\n---\n\n\nRead $ARGUMENTS.\n\n## What this command never does\n\nIt never merges, publishes or adds a hook.\n"
         },
         {
           "path": "home/.claude/skills/zeta",
@@ -224,7 +234,7 @@
           "path": "home/.claude/skills/zeta/SKILL.md",
           "kind": "file",
           "mode": "644",
-          "text": "---\n# managed-by: personal-multi-harness-workstation-configuration; source: method/skills/zeta/SKILL.md; release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567; do not edit, re-run the installer\nname: \"zeta\"\ndescription: \"Zeta: an unquoted description with a colon.\"\n---\nZeta body.\n"
+          "text": "---\n# managed-by: personal-multi-harness-workstation-configuration; source: method/skills/zeta/SKILL.md; release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567; do not edit, re-run the installer\nname: \"zeta\"\ndescription: \"Zeta: an unquoted description with a colon.\"\nuser-invocable: false\n---\nZeta body.\n"
         },
         {
           "path": "home/.claude/skills/zeta-two",
@@ -235,7 +245,7 @@
           "path": "home/.claude/skills/zeta-two/SKILL.md",
           "kind": "file",
           "mode": "644",
-          "text": "---\n# managed-by: personal-multi-harness-workstation-configuration; source: method/skills/zeta-two/SKILL.md; release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567; do not edit, re-run the installer\nname: \"zeta-two\"\ndescription: \"Zeta two.\"\nmetadata:\n  purpose: \"Quoted purpose\"\n---\n\nZeta two body.\n"
+          "text": "---\n# managed-by: personal-multi-harness-workstation-configuration; source: method/skills/zeta-two/SKILL.md; release: v9.9.9; commit: 0123456789abcdef0123456789abcdef01234567; do not edit, re-run the installer\nname: \"zeta-two\"\ndescription: \"Zeta two.\"\nuser-invocable: false\nmetadata:\n  purpose: \"Quoted purpose\"\n---\n\nZeta two body.\n"
         },
         {
           "path": "home/.local",

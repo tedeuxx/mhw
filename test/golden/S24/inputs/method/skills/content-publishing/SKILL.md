@@ -1,6 +1,7 @@
 ---
 name: "content-publishing"
 description: "Move a finished piece through its whole lane — the owner's selection, the drafting pair and its two-round bound, the reviewer that REPAIRS a copy defect in place, the held preview, release, the social pair — and say what the owner reads before a content merge: the preview mode (held preview or pending revision), never a Claude Artifact. Use when taking a piece from a ready Issue to live, correcting a published piece, or asking which step runs unattended and which waits on the owner."
+user-invocable: false
 purpose: "give the content lane one written pipeline, so the steps that wait on the owner are named before they are discovered and nobody reads the held preview's isolation as privacy"
 ---
 

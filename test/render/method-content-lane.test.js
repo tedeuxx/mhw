@@ -36,7 +36,7 @@ describe('the method ships no content lane (#577)', () => {
     const h = methodHome();
     const r = h.run(['--mode=install']);
     assert.equal(r.code, 0, r.out);
-    assert.match(r.out, /METHOD {2}installed: 6 agents, 16 skills, 12 commands/); // #698 merged five skills into three
+    assert.match(r.out, /METHOD {2}installed: 6 agents, 27 skills \(11 typed by the user as \/<name>\)/); // #698 merged five skills into three
     for (const f of h.files()) assert.doesNotMatch(path.basename(f) === 'SKILL.md' ? path.basename(path.dirname(f)) : path.basename(f), NAMES, f);
   });
 
@@ -59,7 +59,7 @@ describe('the method ships no content lane (#577)', () => {
     ['skills/sprint-retrospective/SKILL.md', 'consultation could not read. The full order is `/sprint-review` → `/funnel-review`'],
     ['skills/sprint-retrospective/SKILL.md', '**This rite is the consolidation point** because it runs after `/sprint-review` and, where the project'],
     ['skills/sprint-planning/SKILL.md', 'funnel candidates open in docs/funnel-review/: <n>'],
-    ['commands/new-issue.md', '`/sprint-retrospective`, `/funnel-review`'],
+    ['skills/new-issue/SKILL.md', '`/sprint-retrospective`, `/funnel-review`'],
     ['agents/scrum-master.md', '**`content-reviewer`** argues with it for at most two'],
     ['agents/developer.md', '- **You do not build `content`-typed Issues.** That is `content-writer`\'s, where the project carries a'],
   ]);
@@ -96,7 +96,7 @@ function addLane(dir) {
   for (const s of SKILLS) {
     fs.mkdirSync(path.join(dir, 'skills', s), { recursive: true });
     fs.writeFileSync(path.join(dir, 'skills', s, 'SKILL.md'),
-      '---\nname: ' + s + '\ndescription: A stand-in for the test. Use when the test asks.\npurpose: "stand-in"\n---\nBody.\n');
+      '---\nname: ' + s + '\ndescription: A stand-in for the test. Use when the test asks.\nuser-invocable: false\npurpose: "stand-in"\n---\nBody.\n');
   }
   for (const a of AGENTS) {
     fs.writeFileSync(path.join(dir, 'agents', a + '.md'),

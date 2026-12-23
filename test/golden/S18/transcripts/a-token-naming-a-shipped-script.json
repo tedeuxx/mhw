@@ -4,7 +4,7 @@
     {
       "code": 2,
       "stdout": "",
-      "stderr": "REFUSE  the working method: method/commands/listy.md: {{method-scripts}}/tool.py names no file in method/scripts/; nothing of it was written\n",
+      "stderr": "REFUSE  the working method: method/skills/listy/SKILL.md: {{method-scripts}}/tool.py names no file in method/scripts/; nothing of it was written\n",
       "tree": [
         {
           "path": "home",

@@ -1,6 +1,7 @@
 ---
 name: "agents-configuration"
 description: "Run a slice through this loop's intentional design — its intake chain, state machine, iteration axis and inner-loop steps. Use when picking up a slice, proposing a change to the loop itself, or naming Agent Harness Engineering in public writing. Not the portable judgment (see engineering-standards), what \"done\" means (see definition-of-done), the CI/CD gates (see quality-gates), the permission zones (see scm), or what makes an item ready (see definition-of-ready)."
+user-invocable: false
 purpose: "carry the intentional design of this loop - why it is shaped this way, not only what its steps are - so every agent acting inside it can decide correctly in the cases the state table does not enumerate"
 ---
 

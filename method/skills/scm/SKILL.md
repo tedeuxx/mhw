@@ -1,6 +1,7 @@
 ---
 name: "scm"
 description: "Run source control and the merge route for a `<project>` repo — PRs, merge commits only, rc/next integration, labels, numeric SemVer releases, the merge-authority contract (who merges, the verdicts, the holds), the release candidate's risk rule, and conducting a merge on the forge's rulesets. Use when branching, opening, classifying or merging a PR, writing or reading a gate verdict, releasing, checking repo settings, or deciding if a forge act may run. Not for workflow wiring (see ci), the Definition of Done and the CI gates (see definition-of-done), infrastructure (see provisioning), or the state machine (see workflow)."
+user-invocable: false
 purpose: "hold the path a change takes into the trunk and who executes each merge, so every change reaches main through a reviewed pull request, lands as a real merge commit, and waits for the owner only when the written risk rule says so"
 ---
 

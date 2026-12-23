@@ -96,7 +96,7 @@ test('the desktop rendering carries the brief as written (#431)', () => {
 test('the rules and their pointers carry no bare reference (#431)', () => {
   assert.deepEqual(bareRefs('see #12, #34 (deny floor) and owner/repo#5'), ['#12'], 'calibration');
   assert.deepEqual(bareRefs(section(read('global/AGENTS.md'), 'Talking with the owner')), []);
-  const needMe = read('method/commands/need-me.md');
+  const needMe = read('method/skills/need-me/SKILL.md');
   const example = needMe.slice(needMe.indexOf('`Nothing pending:'), needMe.indexOf('queue.`'));
   assert.ok(example.length > 0);
   assert.deepEqual(bareRefs(example), []);

@@ -65,7 +65,7 @@ What each part does:
 | `'github:tedeuxx/mhw#semver:>=11.4.0'` | the newest release tag from that floor on, resolved again at each run. The owner chose *"Always the latest"* (PRD section 3 item 2). It names a release tag, never a branch, so it never takes unreviewed work. The single quotes stop the shell from reading `>` as a redirection. Raise the floor to each new release: a changed script clears the cached setup ([ADR-0071](../adr/0071-a-cloud-session-proposes-its-own-setup-script-at-the-latest-release.md)); `mhw status` names the floor in its `fix:` |
 | `install` | the one install command (#584) |
 | `--yes` | the setup script has no terminal. Without `--yes`, `install` changes nothing (PRD section 7, question 7) |
-| `--method` | the working method (agents, skills, commands), so a cloud session has the same skills as a local one (the owner, 2026-11-23: the same baseline, rules, hooks and skills) |
+| `--method` | the working method (agents and skills), so a cloud session has the same skills as a local one (the owner, 2026-11-23: the same baseline, rules, hooks and skills) |
 
 ### The release it takes
 

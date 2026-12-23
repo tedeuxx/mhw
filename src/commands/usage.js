@@ -13,7 +13,7 @@ export const USAGE = [
   '                                          (Issue #113); without a terminal it only informs, unless --yes',
   '    ./mhw install --no-admin            the user layer only, no password asked',
   '    ./mhw install --admin               the admin layer only',
-  '    ./mhw install --method              also install the working method (method/: agents, skills, commands);',
+  '    ./mhw install --method              also install the working method (method/: agents and skills);',
   '                                          once installed, every install and update keeps it current',
   '    ./mhw install --project=DIR         also render DIR\'s own agents and skills (DIR/.mhw/method/) into its',
   '                                          Claude Code files, before any user copy is removed;',

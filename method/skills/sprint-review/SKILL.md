@@ -1,6 +1,7 @@
 ---
 name: "sprint-review"
-description: "Sweep the running product at iteration close — the live surface, derived rather than listed, at more than one viewport and in every locale, and report what a reader would meet at a derived lower bound. Use when the drain reports its entry snapshot exhausted, or when the owner types it against an iteration worked by hand. It returns observations for the owner, never a verdict, and it gates nothing. It takes an optional iteration title as its argument, typed after its name; without one it uses the active iteration."
+description: "Sweep the running product at iteration close — the live surface, derived rather than listed, at more than one viewport and in every locale, and report what a reader would meet at a derived lower bound. Use when the drain reports its entry snapshot exhausted, or when the owner asks for it against an iteration worked by hand. It returns observations for the owner, never a verdict, and it gates nothing. It takes an optional iteration title, named in the request; without one it uses the active iteration."
+user-invocable: false
 purpose: "give the closing of an iteration a look at the running product, because every gate in this loop reads a diff and none of them can see a page that renders wrong"
 ---
 
@@ -22,12 +23,12 @@ purpose: "give the closing of an iteration a look at the running product, becaus
 > commands.)* Where `{{method-scripts}}` appears in this text, it is the directory the method installs
 > the documents a rite reads to, the same for every agent harness.
 
-> **A skill, not a command, since 2026-10-26** (the owner: *"para mim sao skills"*). Invoke it by name:
-> `/sprint-review`. The model may also load it
-> on its own when the task matches its description; the rite's steps and its owner acts are
-> unchanged by that.
+> **The owner does not type this skill's name.** It declares `user-invocable: false`, so typing
+> `/sprint-review` does nothing. He asks for the rite in his own words, or `/autonomy` reaches it, or the
+> model loads it when the task matches its description. The rite's steps and its owner acts are the same
+> on every route.
 
-Run the sprint review for the iteration the owner named after this skill's name (default: the active
+Run the sprint review for the iteration the owner named in his request (default: the active
 iteration, derived from the pool per `/workflow` rule 1 — **enumerate, never type a milestone name**).
 
 **This file is the second half of a promise that has been plural since #326.** `/autonomy on` has said
@@ -66,8 +67,8 @@ phone, after every gate went green.** That is the gap, stated as the reason rath
 
 **The drain reaching exhaustion of its ENTRY SNAPSHOT** — the same signal `/sprint-retrospective` uses,
 read against `/autonomy on`'s own terminal condition rather than against a second definition invented
-here. **The typed fallback is this file's `argument-hint` and it is not a lesser path:** an iteration
-worked without `/autonomy on` never reaches the mechanical trigger, so the owner types it.
+here. **The owner's own request is the fallback and it is not a lesser path:** an iteration
+worked without `/autonomy on` never reaches the mechanical trigger, so the owner asks for it.
 
 **It runs FIRST of the three, and the order is Scrum's own:**
 
@@ -87,7 +88,7 @@ Two independent reasons, and either alone would settle it:
    after a review found the reason resting on a consumption relationship that did not exist. Read that
    as the shape to watch: a mechanical reason is only mechanical while the mechanism names it.
 
-**Nothing sequences these.** No hook fires any of the three; the order is an instruction in a command
+**Nothing sequences these.** No hook fires any of the three; the order is an instruction in a skill
 file, and by this loop's own test — *would something stop me, or only my memory?* — it is not
 engineered.
 
@@ -146,7 +147,7 @@ restarts a session. The owner's local MCP definition is his to edit, never the l
 line, carrying the act and where to act:
 
 ```
-SWEEP-BROWSER-UNREADY — make the chrome-devtools copy in your local MCP definition match the policy server's command and args (global/mcp/policy-servers.json), run mhw mcp render, run mhw install, start a fresh session, rerun /sprint-review: https://github.com/tedeuxx/mhw/issues/224
+SWEEP-BROWSER-UNREADY — make the chrome-devtools copy in your local MCP definition match the policy server's command and args (global/mcp/policy-servers.json), run mhw mcp render, run mhw install, start a fresh session, then ask for the sprint review again: https://github.com/tedeuxx/mhw/issues/224
 ```
 
 The first act is a no-op when the local definition does not name `chrome-devtools`, and `mhw install`
@@ -434,7 +435,7 @@ the one door its driver holds. **This is an instruction and nothing enforces it.
 ## What nothing enforces, said before any green is read
 
 - **Nothing fires this.** `/autonomy on` names it at its terminal condition; that is an instruction in a
-  command file. ~~No hook can be built for it: nothing in `hooks/scripts/` reads the queue — every
+  skill file. ~~No hook can be built for it: nothing in `hooks/scripts/` reads the queue — every
   `gh issue` call there is a write path~~ — **struck 2026-09-09, and BOTH halves were wrong, in
   different ways.** *The reason:* two `gh issue` calls in `closure-artifact-guard.sh` are live READS —
   an Issue body by number, and **closed** Issues in a rolling date window. *The conclusion:*

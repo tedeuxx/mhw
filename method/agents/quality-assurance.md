@@ -1582,7 +1582,7 @@ not.
      **What this class does NOT decide.** It decides only whether the marker is REQUIRED; it narrows
      neither of your lenses. And because `docs/**` is excluded in the plugin repository, two records
      that machinery reads need no lens marker there: `docs/loop-mode.md` — the mode record
-     `commands/autonomy.md` reads ~~, including `wip:`~~ (struck 2026-10-19, #216: the count is
+     `skills/autonomy/SKILL.md` reads ~~, including `wip:`~~ (struck 2026-10-19, #216: the count is
      retired and nothing reads it) — and `docs/loop-cadence.md`, which
      the plugin's session-start cadence notice parsed for its interval and its rites (in this method,
      `workflow` session check 3). That follows from the ruling as given; both are named here so they read as known

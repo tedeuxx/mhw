@@ -130,18 +130,18 @@ justifies a universal preload, narrowed to the two personas who actually perform
 carry only `harness-engineering`, and the reasoning below for staying otherwise empty is unchanged for
 everything but this one exception.
 
-`new-issue` is a **command** (`commands/new-issue.md`, it carries `argument-hint`), not a skill — and a
-command is never associated with any profile's `skills:` list, per this repo's own command-vs-skill
-distinction (the root brief, `AGENTS.md`). Commands are human-typed, not preloaded.
+`new-issue` is a skill the owner types (`skills/new-issue/SKILL.md`, it declares `user-invocable: true`),
+and a skill he types is never associated with any profile's `skills:` list: he starts it, no profile
+preloads it.
 
 `new-issue` is still yours and deliberately **not** `tech-lead`'s: the Issue description is one artifact,
 you draft its shape, and the form of a well-posed Issue is what you and `tech-lead` are jointly judged on
-at intake. You reach its content by **reading it on demand** — `Read commands/new-issue.md` — the same
+at intake. You reach its content by **reading it on demand** — `Read skills/new-issue/SKILL.md` — the same
 discipline as any other non-preloaded reference; do not assume its guidance is already in context.
 
-**Everything else in `commands/` and `skills/` is excluded, and that is a finding rather than a gap** —
+**Everything else in `skills/` is excluded, and that is a finding rather than a gap** —
 the ones you do not carry are the remaining implementation guides for an architecture you do not judge,
-plus `autonomy on`, which is a command the owner invokes rather than a guide. The one real candidate was
+plus `autonomy`, which is a skill the owner types rather than a guide. The one real candidate was
 **`documentation-standard`** (which, since #260, also carries the ADR practice formerly its own `adr`
 skill), and it was cut: its consumer is whoever *writes* the doc, not the persona reviewing whether a
 published claim is true.

@@ -1,6 +1,7 @@
 ---
 name: "sprint-retrospective"
-description: "Run the iteration retrospective as a rite — consult each persona that ran, one at a time and in isolation, on what should change in how we work, each reasoning from its own artifacts rather than from memory. Use when the drain reports its entry snapshot exhausted, or when the owner types it against an iteration that was worked by hand. Produces a proposal he rules on at planning, never an Issue and never a change. It takes an optional iteration title as its argument, typed after its name; without one it uses the active iteration."
+description: "Run the iteration retrospective as a rite — consult each persona that ran, one at a time and in isolation, on what should change in how we work, each reasoning from its own artifacts rather than from memory. Use when the drain reports its entry snapshot exhausted, or when the owner asks for it against an iteration that was worked by hand. Produces a proposal he rules on at planning, never an Issue and never a change. It takes an optional iteration title, named in the request; without one it uses the active iteration."
+user-invocable: false
 purpose: "give the closing of an iteration an object, so improvement stops being invented by the one role that saw the whole iteration and is therefore the least able to see its own bias in the list it produces"
 ---
 
@@ -22,12 +23,12 @@ purpose: "give the closing of an iteration an object, so improvement stops being
 > commands.)* Where `{{method-scripts}}` appears in this text, it is the directory the method installs
 > the documents a rite reads to, the same for every agent harness.
 
-> **A skill, not a command, since 2026-10-26** (the owner: *"para mim sao skills"*). Invoke it by name:
-> `/sprint-retrospective`. The model may also load it
-> on its own when the task matches its description; the rite's steps and its owner acts are
-> unchanged by that.
+> **The owner does not type this skill's name.** It declares `user-invocable: false`, so typing
+> `/sprint-retrospective` does nothing. He asks for the rite in his own words, or `/autonomy` reaches it, or the
+> model loads it when the task matches its description. The rite's steps and its owner acts are the same
+> on every route.
 
-Run the retrospective rite for the iteration the owner named after this skill's name (default: the
+Run the retrospective rite for the iteration the owner named in his request (default: the
 active iteration, derived from the pool per `/workflow` rule 1 — **enumerate, never type a milestone name**).
 
 **This file is the object `/autonomy on` has been promising.** That command has said *"the closing
@@ -106,9 +107,9 @@ a rejected option kept alive by a struck sentence is how a design decision gets 
 whose contents are fixed at planning makes *"the iteration as it stands at that moment"* a far more
 stable object than it was. The decoupling above is unaffected; it simply costs less to defend.
 
-**The typed fallback is this file's `argument-hint`, and it is not a lesser path.** An iteration worked
-without `/autonomy on` never reaches the mechanical trigger, so the owner types `/sprint-retrospective
-<iteration>` and the rite runs identically. **Nothing distinguishes the two runs in any artifact**, and
+**The owner's own request is the fallback, and it is not a lesser path.** An iteration worked
+without `/autonomy on` never reaches the mechanical trigger, so the owner asks for the retrospective of
+`<iteration>` and the rite runs identically. **Nothing distinguishes the two runs in any artifact**, and
 nothing needs to: the artifact records the iteration, not the route.
 
 **The rite may fire twice for one iteration, and nothing can stop it.** «The drain exhausted» is a

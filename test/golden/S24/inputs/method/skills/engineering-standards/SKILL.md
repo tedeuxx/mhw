@@ -1,6 +1,7 @@
 ---
 name: "engineering-standards"
 description: "The owner's engineering preferences, portable to any project — two tiers (a non-negotiable floor, a risk-calibrated judgment layer), the twelve principles behind every call, delivered versus hygiene, and the human residual. Use when deciding how much rigor a change deserves, whether something counts as delivery, or what to do while blocked. Not this loop's machinery, state machine or worktree rule (see agents-configuration), and not what done means concretely (see definition-of-done)."
+user-invocable: false
 purpose: "hold the engineering preferences that survive leaving this loop, so a project that runs different machinery can adopt the judgment without inheriting a configuration that says nothing to it"
 ---
 

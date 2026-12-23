@@ -1,6 +1,7 @@
 ---
 name: "onboard"
 description: "Onboard a repository onto the documentation baseline: validate docs/documentation-baseline.json and the five baseline items read-only and report each gap, or, when asked to scaffold, first write the missing default files (never one that exists, never an ADR record). Use when a repository is new to the method, when the owner asks what documentation a repository is missing, or before its first pull request runs the delivery gates Action's docs-baseline gate. It reports; it opens no Issue and posts nothing."
+user-invocable: false
 purpose: "a repository can be brought onto the documentation baseline from inside any agent harness, with no CLI in the path, and the delivery gates Action stays the one authority that judges it"
 ---
 

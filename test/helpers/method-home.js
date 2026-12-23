@@ -147,5 +147,5 @@ export function sourceAgents() {
 
 /** The source's skill names. */
 export const SKILLS = fs.readdirSync(path.join(SOURCE, 'skills')).filter((d) => fs.existsSync(path.join(SOURCE, 'skills', d, 'SKILL.md'))).sort(byCode);
-/** The source's command names. */
-export const COMMANDS = fs.readdirSync(path.join(SOURCE, 'commands')).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3)).sort(byCode);
+/** The owner's commands: the skills whose source declares user-invocable: true. */
+export const COMMANDS = SKILLS.filter((d) => /^user-invocable: true$/m.test(read(path.join(SOURCE, 'skills', d, 'SKILL.md')).split('\n---\n', 1)[0]));

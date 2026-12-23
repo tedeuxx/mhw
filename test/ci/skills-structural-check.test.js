@@ -15,7 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import {
-  ROOT, ALLOWANCE, SCOPE, frontMatterFindings, referenceFindings, renderFindings, readAllowance, relativeLinks, slashNames, rawBody,
+  ROOT, ALLOWANCE, SCOPE, frontMatterFindings, invocationFindings, referenceFindings, renderFindings, readAllowance, relativeLinks, slashNames, rawBody,
 } from '../../.github/scripts/skills-structural-check.js';
 import { targets } from '../../src/render/method.js';
 
@@ -82,7 +82,7 @@ describe('front-matter arm', () => {
     ['a skill carrying an unknown field', 'method/skills/scm/SKILL.md', '\nname: "scm"\n', '\nname: "scm"\nversion: 1\n'],
     ['a skill whose name differs from its directory', 'method/skills/ci/SKILL.md', '\nname: "ci"\n', '\nname: "cii"\n'],
     ['an agent preloading a skill that does not exist', 'method/agents/developer.md', '\n  - shell\n', '\n  - no-such-skill\n'],
-    ['a command with an unterminated front matter', 'method/commands/cleanup.md', '\n---\n', '\n'],
+    ['a command with an unterminated front matter', 'method/skills/cleanup/SKILL.md', '\n---\n', '\n'],
   ];
   for (const [what, rel, from, to] of cases) {
     test('red: ' + what, () => {
@@ -94,6 +94,41 @@ describe('front-matter arm', () => {
       assert.equal(run(['--root=' + root, '--allowance=' + path.join(ROOT, ALLOWANCE)]).code, 1);
     });
   }
+});
+
+describe('who invokes each skill', () => {
+  /** @type {Array<[string, string, string]>} */
+  const cases = [
+    ['omitted', '\nuser-invocable: false\n', '\n'],
+    ['not a boolean', '\nuser-invocable: false\n', '\nuser-invocable: no\n'],
+    ['empty', '\nuser-invocable: false\n', '\nuser-invocable:\n'],
+    ['declared twice', '\nuser-invocable: false\n', '\nuser-invocable: false\nuser-invocable: true\n'],
+  ];
+  for (const [what, from, to] of cases) {
+    test('red: user-invocable ' + what, () => {
+      const root = copy();
+      edit(root, 'method/skills/shell/SKILL.md', from, to);
+      // Asserted on the check's own reading, so it holds even if the renderer stopped refusing.
+      const found = invocationFindings(root);
+      assert.equal(found.length, 1, found.join('\n'));
+      assert.match(found[0], /^front-matter: method\/skills\/shell\/SKILL\.md: declare `user-invocable: true`/);
+      const r = run(['--root=' + root, '--allowance=' + path.join(ROOT, ALLOWANCE)]);
+      assert.equal(r.code, 1);
+      assert.ok(r.out.includes(found[0]), r.out);
+    });
+  }
+  test('red: a field named only in the body does not count', () => {
+    const root = copy();
+    edit(root, 'method/skills/shell/SKILL.md', '\nuser-invocable: false\n', '\n');
+    fs.appendFileSync(path.join(root, 'method', 'skills', 'shell', 'SKILL.md'), '\nuser-invocable: false\n');
+    assert.equal(invocationFindings(root).length, 1);
+  });
+  test('red: a command file left in method/commands', () => {
+    const root = copy();
+    fs.mkdirSync(path.join(root, 'method', 'commands'));
+    fs.writeFileSync(path.join(root, 'method', 'commands', 'probe.md'), '---\nname: probe\ndescription: d\n---\nx\n');
+    assert.match(invocationFindings(root).join('\n'), /^front-matter: method\/commands\/probe\.md: a command is a skill/);
+  });
 });
 
 describe('references arm', () => {
@@ -122,12 +157,12 @@ describe('references arm', () => {
     assert.deepEqual(referenceFindings(root, REAL), []);
   });
 
-  test('red: a backticked /name that names no method skill or command (a renamed skill left behind)', () => {
+  test('red: a backticked /name that names no method skill (a renamed skill left behind)', () => {
     const root = copy();
     edit(root, 'method/agents/developer.md', '`/code-review`', '`/code-reviews`');
     const found = referenceFindings(root, REAL);
     assert.ok(found.length >= 1);
-    assert.ok(found.every((f) => /\/code-reviews names no method skill or command$/.test(f)), found.join('\n'));
+    assert.ok(found.every((f) => /\/code-reviews names no method skill$/.test(f)), found.join('\n'));
   });
 
   test('red: an allowance entry of either kind that no longer matches is stale', () => {
@@ -143,11 +178,11 @@ describe('references arm', () => {
     assert.deepEqual(relativeLinks(text), [[5, 'after.md']]);
   });
 
-  test('red: an agent name is not a /name (only skills and commands are)', () => {
+  test('red: an agent name is not a /name (only skills are)', () => {
     const root = copy();
     edit(root, 'method/skills/shell/SKILL.md', '\n## Working files', '\nAsk `/developer`.\n\n## Working files');
     assert.deepEqual(referenceFindings(root, REAL).map((f) => f.replace(/:\d+:/, ':N:')),
-      ['references: method/skills/shell/SKILL.md:N: /developer names no method skill or command']);
+      ['references: method/skills/shell/SKILL.md:N: /developer names no method skill']);
   });
 
   /** @type {Array<[string, string, RegExp]>} */
@@ -223,8 +258,8 @@ describe('renders arm', () => {
       /method\/skills\/ci\/SKILL\.md has 0 rendered files; expected 1/],
     ['a rendered file loses its provenance stamp', (f) => f.endsWith('.claude/skills/ci/SKILL.md'),
       (t) => t.replace(/source: method\/[^;]+;/, ''), /\.claude\/skills\/ci\/SKILL\.md carries no provenance stamp/],
-    ['a command body is cut', (f) => f.endsWith('.claude/commands/cleanup.md'),
-      (t) => t.slice(0, -40), /\.claude\/commands\/cleanup\.md .*the body is not the source body/],
+    ['a command body is cut', (f) => f.endsWith('.claude/skills/cleanup/SKILL.md'),
+      (t) => t.slice(0, -40), /\.claude\/skills\/cleanup\/SKILL\.md .*the body is not the source body/],
     ['an agent loses a preload', (f) => f.endsWith('.claude/agents/developer.md'),
       (t) => t.replace('\n  - shell\n', '\n'), /\.claude\/agents\/developer\.md .*the preloaded skills differ/],
     ['an agent body is cut', (f) => f.endsWith('.claude/agents/developer.md'),
@@ -235,8 +270,8 @@ describe('renders arm', () => {
       (t) => t.replace(/^description: "/m, 'description: "X'), /\.claude\/agents\/developer\.md .*the description differs/],
     ['a skill name changes', (f) => f.endsWith('.claude/skills/shell/SKILL.md'),
       (t) => t.replace(/^name: "shell"$/m, 'name: "shellx"'), /\.claude\/skills\/shell\/SKILL\.md .*the name differs/],
-    ['a command description changes', (f) => f.endsWith('.claude/commands/cleanup.md'),
-      (t) => t.replace(/^description: "/m, 'description: "X'), /\.claude\/commands\/cleanup\.md .*the description differs/],
+    ['a command description changes', (f) => f.endsWith('.claude/skills/cleanup/SKILL.md'),
+      (t) => t.replace(/^description: "/m, 'description: "X'), /\.claude\/skills\/cleanup\/SKILL\.md .*the description differs/],
   ];
   for (const [what, pick, f, expected] of cases) {
     test('red: ' + what, () => {

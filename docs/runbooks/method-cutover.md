@@ -56,8 +56,8 @@ check on #206).
    that directory while it exists, or delete the record from the file. A real repository (for example
    tadeumendonca-io, or the tadeumendonca-skills checkout) changes its own settings in its own pull request.
 3. **Canary:** in a Claude Code session, type `/autonomy` with no argument: it prints its help and does
-   nothing. Confirm it is the method's copy: `head -3 ~/.claude/commands/autonomy.md` carries the
-   `managed-by: personal-multi-harness-workstation-configuration; source: method/commands/autonomy.md` line.
+   nothing. Confirm it is the method's copy: `head -3 ~/.claude/skills/autonomy/SKILL.md` carries the
+   `managed-by: personal-multi-harness-workstation-configuration; source: method/skills/autonomy/SKILL.md` line.
 
 ## Undo
 

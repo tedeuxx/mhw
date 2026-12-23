@@ -1,5 +1,5 @@
 // /autonomy status (#440, PRD blueprint import concepts section 3.5): a read-only screen of the active
-// iteration. The method carries it as one shell + jq block in method/commands/autonomy.md; this suite runs
+// iteration. The method carries it as one shell + jq block in method/skills/autonomy/SKILL.md; this suite runs
 // that block, read out of the command file, under sh and jq with a stub gh and a stub git first on PATH
 // (no network, no real gh, no real repository). Every value is synthetic.
 //
@@ -32,7 +32,7 @@ import { which } from '../helpers/home.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 // Read with LF line ends: the Windows runners check out with core.autocrlf=true.
-const TEXT = fs.readFileSync(path.join(ROOT, 'method', 'commands', 'autonomy.md'), 'utf8').replace(/\r\n/g, '\n');
+const TEXT = fs.readFileSync(path.join(ROOT, 'method', 'skills', 'autonomy', 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
 const JQ = which('jq');
 const SH = process.platform === 'win32' ? null : which('sh');
 const NEED = !JQ || !SH ? 'needs sh and jq on PATH (POSIX)' : false;

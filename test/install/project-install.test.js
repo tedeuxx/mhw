@@ -34,7 +34,7 @@ function machine(label) {
   fs.mkdirSync(path.join(src, 'agents'), { recursive: true });
   fs.mkdirSync(path.join(src, 'skills', SKILL), { recursive: true });
   fs.writeFileSync(path.join(src, 'skills', SKILL, 'SKILL.md'),
-    '---\nname: ' + SKILL + '\ndescription: A project skill for the test. Use when the test asks.\n---\nSkill body.\n');
+    '---\nname: ' + SKILL + '\ndescription: A project skill for the test. Use when the test asks.\nuser-invocable: false\n---\nSkill body.\n');
   fs.writeFileSync(path.join(src, 'agents', AGENT + '.md'),
     '---\nname: ' + AGENT + '\ndescription: A project agent for the test.\ntools: Read\nskills:\n  - ' + SKILL + '\n---\nAgent body.\n');
   return m;

@@ -235,7 +235,7 @@ release is urgent.
   inside the VM and read its console. External sites opened only when the environment's network allows
   their hosts.
 - **Measured, 2026-12-22.** The `Default` environment has no setup script. The repository has no ruleset
-  applied. No skill mhw installs declares `user-invocable`.
+  applied. No skill mhw installed declared `user-invocable`; since decision 42 was built, every one does.
 - **Documented by the vendor, not measured here.** Cowork does not read `~/.claude`; account connectors
   and account plugins reach both Claude Code and Cowork.
 - **Not known.** Whether Cowork honours `user-invocable: false`; whether the desktop app shows a plugin's
@@ -849,7 +849,7 @@ a technology stack; **Reference** holds unused patterns.
 | 10 | `/need-me` | Answers the owner's "do you need me for anything?": gathers what is pending on him (this session, the session's Issues and pull requests, the open `owner-action` Issues in this repository) and puts each item to him one at a time under the user brief's *Escalating to the owner* and the owner overlay: a decision as one native picker with exactly three options (two extremes and the middle ground, each with risk and benefit, one recommended), an action as one line with the act and the link. Records his answer on the Issue or pull request it belongs to, then offers the next. With nothing pending it says so in one line. | user | The owner pulls every pending ask on demand, in his own words (2026-10-26): *"eu quero ter um comando aqui para te perguntar se precisa de mim para alguma coisa e entrar no modo de escalonamento de pendencias hitl com a disciplina existente hoje com 3 opcoes de resposta."* It adds no escalation rule and never manufactures an ask; it writes only the record of his answer and never merges, publishes or releases. |
 | 11 | `/backlog-grooming` ([#522](https://github.com/tedeuxx/mhw/issues/522)) | One bounded *Product Backlog refinement* pass (the Scrum Guide's term; the name is the owner's): enumerates every open Issue (stopping at `--limit 200`), reads them in partitioned read-only dispatches, gives each exactly one verdict (keep, rewrite, merge, close with a named criterion, type, propose ready, owner action, cross-repository twin), writes a dated record keeping touched bodies and criteria verbatim, and puts the whole proposal to the owner as ONE activation (confirm, confirm with changes, discard) before any write. Then it applies the rulings and hands off to `/sprint-planning`; it creates no milestone. | user | The owner asked for it (2026-11-20): *"quero um comando para /backlog-grooming que inicia uma sessao onde o foco é refinar todo backlog existente"*. One confirmation for the whole pass, and no acceptance criterion lost in a merge ([ADR-0043](adr/0043-backlog-grooming-batch-confirmation-and-scrum-for-mhw.md), proposed). |
 | 12 | `/welcome` ([#432](https://github.com/tedeuxx/mhw/issues/432)) | The first-run tour: one short card per owner command (what it is for and a one-line example), ending with the glossary of loop terms. The cards are generated from each command's `purpose` and `example` and the glossary's tables by `node src/render/welcome.js`, and a test fails while the tour is stale. | user | Nothing introduced the commands to a first-time user; the policy set must be replicable by other people ([blueprint-import requirements](mhw-product-requirements-document-blueprint-import-concepts.md), section 1.3). It prints only and writes nothing. |
-| 13 | `/session-lessons` ([#441](https://github.com/tedeuxx/mhw/issues/441)) | Proposes the lessons of one session from its tracker artifacts only (the comments, labels, checks and gate verdicts of the session's Issues and pull requests, and the owner's corrections recorded there): blocks, rework, owner corrections and rules not followed. At most three lessons, each citing the artifact it rests on; the open Issues are searched first, and a lesson an open Issue already covers becomes a proposed note on it. Each item is put to the owner one at a time; nothing is opened or posted without his confirmation. It reads no agent harness transcript, and it cites sensitive content by link only and keeps no record of it. | user | Lessons from one session waited for the iteration retrospective ([blueprint-import requirements](mhw-product-requirements-document-blueprint-import-concepts.md), section 3.6). The owner chose the evidence on 2026-12-05: *"Artefatos do tracker"*, so the command reads the same thing in every agent harness. It does not replace `sprint-retrospective`. |
+| 13 | ~~`/session-lessons`~~ ([#441](https://github.com/tedeuxx/mhw/issues/441)) | Removed (decision 47); install removes the copy an earlier release wrote. | user | The owner kept the other eleven commands and removed only this one. |
 | 14 | `/cleanup` ([#435](https://github.com/tedeuxx/mhw/issues/435)) | Clears the merged worktrees and merged local branches of the repository: a scan, read-only after a fetch, shows per class the count and the size each would free and what is kept and why, and lists a worktree with no commit of its own apart, outside the default selection; one owner confirmation covers exactly the listed items; each item is re-checked just before `git worktree remove` or `git branch -d`, never forced; a locked worktree is reported, never unlocked; the remote is not touched; the report gives names and sizes, never contents. Its proof is the merge skill's *After the merge* proof (#433). | user | The clone held 53 worktrees and 159 merged branches with the disk at 83% ([blueprint-import requirements](mhw-product-requirements-document-blueprint-import-concepts.md), section 2.2). Removing local paths is a new tool class ([ADR-0054](adr/0054-the-method-removes-local-git-paths-proven-merged.md), proposed). ~~Caches, container images and backups are the next Issue's classes.~~ Since [#436](https://github.com/tedeuxx/mhw/issues/436) the same scan and confirmation also cover the npm, pip and Go build caches, dangling images no container uses, and old install backups (not the MCP configuration backups the MCP scan reads), moved to a restorable hold, never deleted; no step reads a file's content ([ADR-0063](adr/0063-cleanup-clears-regenerable-caches-dangling-images-and-holds-old-backups.md), proposed). |
 
 Not in the command set, because they were never designed for the owner's use of the loop: sprint
@@ -858,13 +858,13 @@ Publication follows the workspace brief and the delivery gate; no command is nee
 
 ### Commands in each agent harness
 
-**Rule:** a command is something the owner invokes by hand, so it is rendered as each agent harness's
-**native command file** wherever one exists and works on every surface of that agent harness. Otherwise
-it is a skill. One source text per command is rendered into each format.
+**Rule:** a command is something the owner invokes by hand. It is a **skill** that declares
+`user-invocable: true` (decision 42); the vendor documents command files as the older form of the same
+thing. One source text per command, `method/skills/<name>/SKILL.md`, is rendered.
 
 | Agent harness | Native carrier (user level) | How the owner invokes `/new-issue` | Arguments |
 | --- | --- | --- | --- |
-| Claude Code | Command file `~/.claude/commands/new-issue.md` | `/new-issue fix the release script` | Yes (`$ARGUMENTS`) |
+| Claude Code | Skill `~/.claude/skills/new-issue/SKILL.md`, with `user-invocable: true` | `/new-issue fix the release script` | Yes (`$ARGUMENTS`) |
 | Kiro (CLI and IDE) | Skill `~/.kiro/skills/new-issue/SKILL.md`, a slash command in both | `/new-issue fix the release script` | Free text after the name; placeholder substitution is documented for the CLI only |
 | Codex (CLI and IDE) | Skill `~/.agents/skills/new-issue/`, with implicit invocation switched off so it behaves like a command | `$new-issue fix the release script`, or pick it from `/skills` | No documented syntax: the rest of the message is read as context |
 
@@ -875,9 +875,9 @@ it is a skill. One source text per command is rendered into each format.
   skill is a slash command in both ([enforcement matrix](native-enforcement-matrix.md), finding 3). A
   Kiro skill cannot switch off implicit invocation, so its description tells the agent to run it only
   when the owner types it.
-- **Claude Code note:** the vendor documents commands as merged into skills. The command file format
-  still works and gives the same `/name`. If it is ever removed, the same text moves to
-  `~/.claude/skills/` with no change in how the owner types it.
+- **Claude Code note:** `/name argument` works the same from a skill as it did from a command file
+  (measured in a cloud session, #757). When both exist under one name, the skill wins. Install removes
+  the command file an earlier release wrote; one the owner wrote himself stays, and the skill hides it.
 - **Same pattern for every command:** Claude Code and Kiro use `/name`; Codex uses `$name`.
 - **Text that differs per agent harness:** one source text per command still holds. Where a command must
   name its own agent harness, its body carries the token `{{agent-harness}}`, which the renderer replaces
