@@ -275,13 +275,13 @@ declares them.
   ignored, with no warning ([measured in a throwaway home](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8007210240)). A
   project agent of the same name does replace the user-level one.
 - **The risk rule and the owner's approval of a high-risk deployment are not adjustable by a project**, by any route. A
-  project may add to them and may not loosen them. In a repository whose own high-risk paths differ from the ones the
-  `github` skill lists, the rule cannot be computed, so its release candidate is high risk.
+  project may add to them and may not loosen them. The paths the `github` skill lists are mhw's own, so in any
+  other repository every release candidate is high risk.
 - **Considered and not chosen.** Let each project declare its own paths: that is the per-project structure the owner
   refused, and no project needs it today. Treat the listed paths as complete everywhere: a project's own protections
   would then read as low risk.
-- **Consequences.** Good: the safe answer needs no declaration. Bad: a project with a release candidate and other paths
-  sends every one of them to the owner until its paths are settled. Bad: it is an instruction, and nothing refuses a
+- **Consequences.** Good: the safe answer needs no declaration. Bad: every other project that has a release
+  candidate sends each one to the owner, a harmless one included. Bad: it is an instruction, and nothing refuses a
   project agent that loosens the rule.
 - *Evidence level:* the precedence is measured on one version; the rule is written, not installed.
 

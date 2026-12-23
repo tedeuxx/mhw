@@ -139,7 +139,7 @@ flowchart LR
 
 ### What a project may override, and what it may not
 
-- **May override (method):** ~~who merges,~~ its Definitions of Ready and Done, the profiles' mandates~~, its
+- **May override (method):** ~~who merges,~~ its ~~Definitions of Ready and Done~~ Definition of Ready, criteria added to its Definition of Done, the profiles' mandates (never those of `quality-assurance` and `harness-engineer`)~~, its
   release risk rule, by placing an agent or skill of the same name at project level~~. mhw installs
   project-level agents and skills ~~for the three harnesses~~ (#576).
 - **How (amended 2026-12-23, [#757](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8007210240)).** An agent of
@@ -149,9 +149,11 @@ flowchart LR
 - **Uniformity is the default.** An override needs a real case, and there is none today: "today we want uniformity
   across the projects"; "the override scenario is possible, but we have no case for it today"; "the point is that a
   project-level override is viable". A project may have skills that mhw does not have, and that needs no mechanism.
-- **May not override (amended 2026-12-23):** the merge rules, the release risk rule included, the holds, the verdicts
-  and the safety rules. A project may add to them and never loosens one. This is an instruction: nothing refuses a
-  project agent or skill that does.
+- **May not override (amended 2026-12-23):** the merge rules, the release risk rule included, the Definition of
+  Done, the holds, the verdicts and the safety rules. A project may add to them, and its Definition of Done may only add
+  criteria; it never loosens one. No project replaces `quality-assurance` or `harness-engineer`, because a project agent
+  of the same name would replace the whole gate or the whole lens: the main session checks for one before it dispatches
+  either. This is an instruction: nothing refuses a project agent or skill that loosens a rule.
 - **May not loosen (firewall):** the deny floor, the hooks, the CI regression stack, and the owner's
   approval of a high-risk PROD deployment (ADR-0015). The floor lives in the user and admin settings,
   not in agents or skills, so a project folder cannot replace it ([ADR-0014](adr/0014-purpose-boundary-firewall-vs-plugin.md)).

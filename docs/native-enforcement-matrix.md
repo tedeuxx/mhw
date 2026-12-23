@@ -128,7 +128,7 @@ Measured on 2026-11-23 in a throwaway project and a throwaway home, on Claude Co
 | Project skill | **measured**: `.claude/skills/<n>/SKILL.md` is listed in `skills` | **measured**: `.agents/skills/<n>/SKILL.md` is in the model-visible input, trusted or not | **read from binary strings**: `**/.kiro/skills/`; not measured |
 | Kiro agent's `skill://` resource, relative to the project | | | **not measured**: it needs a logged-in session |
 | Dispatch as a subagent | **not measured** | **not measured** | **not measured** |
-| Same name as a user-level agent | **measured** (#571 audit, `--agent`): the project copy replaces it | **measured, partly**: no warning; which copy runs is not measured | **not measured** |
+| Same name as a user-level agent | **measured** (#571 audit, `--agent`; again by dispatch on 2026-12-23, `2.1.357`): the project copy replaces it. The `name:` field decides, not the file name; files nested in `.claude/agents/` count, and so does each `.claude/agents/` from the session's folder up to the top of the repository | **measured, partly**: no warning; which copy runs is not measured | **not measured** |
 | Same name as a user-level skill | **measured** (2026-12-23, Claude Code `2.1.357`, #757): the user-level copy is loaded and the project copy is ignored, with no warning | **not measured** | **not measured** |
 
 **Re-measured 2026-12-09, on the renderer's own output** (Claude Code `2.1.337`, Codex `0.163.0`; Kiro

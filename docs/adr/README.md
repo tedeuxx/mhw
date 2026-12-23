@@ -163,8 +163,9 @@ Each is raised one at a time, when a slice reaches it.
    *how a project adjusts an mhw skill* and *clarifications to escalations, copy verdicts and tracker text*, and of
    [ADR-0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md), *no project overrides the risk rule***
    ([#757](https://github.com/tedeuxx/mhw/issues/757)): a project skill with mhw's name is ignored, so a project uses
-   another name and a line in its `AGENTS.md`; the merge rules, holds, verdicts and safety rules are never adjustable;
-   and a repository with other high-risk paths has a high-risk release candidate. The direction is yours; the text, and
+   another name and a line in its `AGENTS.md`; the merge rules, the Definition of Done, holds, verdicts and safety
+   rules are never adjustable, and no project replaces `quality-assurance` or `harness-engineer`; and in any repository
+   other than mhw's own, every release candidate is high risk. The direction is yours; the text, and
    the last point, are the agents'.
 
 ## Index

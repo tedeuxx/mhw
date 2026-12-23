@@ -4,7 +4,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { ROOT, read, flatten } from '../helpers/method-home.js';
 
 const HOME = 'method/skills/repository-onboarding/SKILL.md';
@@ -22,10 +24,12 @@ const SECTION = (() => {
 test('the section states what works, what does not, what is not built and what is never adjusted', () => {
   for (const clause of ['**Every project works the same way unless it has a real case.**', '**A skill that mhw does not have is the normal case and needs none of this.**',
     "Write a project skill **under another name**, and add one line to the project's `AGENTS.md`", "An agent that preloads mhw's skill still carries it",
-    "Write `.claude/agents/<the agent's name>.md` in the project", 'It replaces the whole mhw agent in that project.',
+    'Checked on one Claude Code version: the text reaches the agent. Whether the agent follows it was not measured.',
+    'Claude Code does not read `AGENTS.md` where the project has a `CLAUDE.md`, a `.claude/CLAUDE.md` or a `CLAUDE.local.md`',
+    'Start from a copy of `~/.claude/agents/<name>.md`, without its `managed-by` line. Never `quality-assurance` or `harness-engineer`', 'It replaces the whole mhw agent in that project.',
     "**What does not work: a project skill with the same name as an mhw skill.** Claude Code loads mhw's copy and ignores the project's, with no warning.",
     '**What is not built:** an mhw skill that reads a file of adjustments kept in the project.',
-    '**What no project adjusts, by any of these ways:** the merge rules, the holds, the verdicts and the safety rules. A project agent or skill may add to them and never loosens one.']) {
+    '**What no project adjusts, by any of these ways:** the merge rules, the Definition of Done, the holds, the verdicts and the safety rules in `~/.claude/CLAUDE.md`. A project may add to them, a criterion to the Definition of Done for example, and never loosens one.']) {
     assert.ok(flatten(SECTION).includes(clause), clause);
   }
   for (const re of [/~~/, /#\d/, /\bADR-\d/, /\b20\d\d-\d\d-\d\d\b/, /\bdecision \d/]) assert.doesNotMatch(SECTION, re);
@@ -36,8 +40,42 @@ test('an agent and a person are both sent there', () => {
   assert.ok(live('README.md').includes('(method/skills/repository-onboarding/SKILL.md), *' + HEADING + '*'));
 });
 
+const CHECK = "Before dispatching either, the main session checks that the checkout's `.claude/agents/` defines neither; if it does, stop and tell the owner.";
+const DISPATCH = 'Before every dispatch of the gate or the harness lens';
+test('no project replaces the gate or the harness lens: the rule is where a project reads it and where the main session dispatches', () => {
+  assert.ok(flatten(SECTION).includes('**No project replaces `quality-assurance` or `harness-engineer`.** ' + CHECK));
+  assert.ok(flatten(SECTION).includes('The command is in `workflow`, *' + DISPATCH + '*.'));
+  const workflow = live('method/skills/workflow/SKILL.md');
+  assert.ok(text('method/skills/workflow/SKILL.md').includes('\n### ' + DISPATCH + ': the project does not replace them\n'));
+  assert.ok(workflow.includes('**No project replaces `quality-assurance` or `harness-engineer`. ' + CHECK + '**'));
+  assert.ok(workflow.includes('**The `name:` field decides, never the file name**'));
+  assert.ok(workflow.includes('a name you cannot read counts as one of the two'));
+  const prd = live('docs/mhw-product-requirements-document-project.md');
+  assert.ok(prd.includes("its Definition of Ready, criteria added to its Definition of Done, the profiles' mandates (never those of `quality-assurance` and `harness-engineer`)"));
+  assert.ok(prd.includes('its Definition of Done may only add criteria'));
+});
+
+test('the command in workflow prints the name of each project agent, nested or quoted, and nothing when there is none', { skip: process.platform === 'win32' }, () => {
+  const command = /```\n(find -L [^\n]*)\n```/.exec(text('method/skills/workflow/SKILL.md'))?.[1];
+  assert.ok(command);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-agents-'));
+  const run = () => spawnSync('bash', ['-c', command], { cwd: path.join(dir, 'src'), encoding: 'utf8' }).stdout;
+  /** @param {string} rel @param {string} body */
+  const put = (rel, body) => { fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); fs.writeFileSync(path.join(dir, rel), body); };
+  try {
+    put('src/keep', '');
+    assert.equal(spawnSync('git', ['init', '-q', dir]).status, 0);
+    put('method/agents/quality-assurance.md', '---\nname: quality-assurance\n---\n');
+    assert.equal(run(), '', 'control: a file outside .claude/agents is not a project agent');
+    put('.claude/agents/a/other.md', '---\nname: "quality-assurance"\n---\n');
+    put('src/.claude/agents/z.md', '---\r\n"name" : harness-engineer\r\n---\r\n');
+    assert.match(run(), /a\/other\.md:2:name: "quality-assurance"/);
+    assert.match(run(), /src\/\.claude\/agents\/z\.md:2:"name" : harness-engineer/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('the release risk rule is adjusted by no project', () => {
-  assert.ok(live('method/skills/github/SKILL.md').includes("**The paths are this workstation repository's, and no project adjusts this rule.** A project skill with this skill's name is not loaded. In a repository whose own high-risk paths differ, the rule cannot be computed from these paths, so its release candidate is `high`."));
+  assert.ok(live('method/skills/github/SKILL.md').includes("**The paths are this workstation repository's, and no project adjusts this rule.** A project skill with this skill's name is not loaded. In any repository other than mhw's own, every release candidate is `high`."));
 });
 
 /** The former claim, in the words it was written in. @type {[RegExp, string][]} */

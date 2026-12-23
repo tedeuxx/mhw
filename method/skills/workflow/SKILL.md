@@ -2357,6 +2357,21 @@ not dispatch or load one, and say so.
   `product` by `product-lead` and `tech-lead` together. Who applies `ready`, and what records each
   transition, is the state table in `workflow`. This list does not restate that table.
 
+### Before every dispatch of the gate or the harness lens: the project does not replace them
+
+**No project replaces `quality-assurance` or `harness-engineer`. Before dispatching either, the main session checks that
+the checkout's `.claude/agents/` defines neither; if it does, stop and tell the owner.** A project agent of the same name
+is dispatched in place of mhw's, with no warning. From the checkout the session runs in:
+
+```
+find -L "$(git rev-parse --show-toplevel)" -path '*/.claude/agents/*' -name '*.md' -exec grep -HniE "name['\"]?[[:space:]]*:" {} +
+```
+
+**The `name:` field decides, never the file name**, and Claude Code also reads folders nested inside `.claude/agents/`,
+and every `.claude/agents/` between the folder the session started in and the top of the repository. Read each name
+that the command prints: a name you cannot read counts as one of the two, and no output, with no error, means that the
+project has no agent. This is an instruction; nothing runs it but you.
+
 ### Before the gate: the head the builder reported is the head under review (#439)
 
 **Do not dispatch `quality-assurance` until the builder's reported head is the pull request's current
@@ -2492,10 +2507,13 @@ gate verdict leaves to the owner is the first kind, and so are a ratification, a
   record. For a confidentiality finding, every message names only its category, its place, its severity and what it
   blocks, and never quotes it.
 - **A safety finding** is a defect or an act that could cause harm beyond the work itself: an exposed credential, a
-  weakness someone could exploit, a protection that is weakened or missing, or an act that destroys data or cannot be
-  undone.
-- **This covers only the request and `scrum-master`'s record, never a verdict.** The gate states every finding in its
-  verdict on the pull request as always, a safety finding included, and never quotes private material or a secret.
+  weakness someone could exploit, a protection already in use that no longer works, or an act that destroys data or
+  cannot be undone.
+- **This covers only the request and `scrum-master`'s record, never a verdict.** The gate states every safety
+  finding in its verdict on the pull request, and never quotes private material or a secret. For one that is already
+  live, the verdict gives its category, its severity and what it blocks; how to exploit it goes only to the main
+  session, for the owner. A finding the gate cannot state without quoting goes to the main session as a confidentiality
+  finding.
 
 ### At the session's close
 

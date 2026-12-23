@@ -1511,7 +1511,8 @@ project-level override be viable, with no mechanism built: «o ponto é o overri
 cenario de override é possivel, mas nao temos um caso hoje para tal.»; «hoje queremos ter uniformidade nos projetos.»
 
 **What was measured** ([record](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8007210240)), on Claude Code 2.1.357, in a
-throwaway home against a local mock. "Works" means that the text reached the model's context, not that a model followed it.
+throwaway home against a local mock. D comes from an earlier probe on the same version: a skill present only in the
+project was loaded, also when a user-level agent preloads it. "Works" means that the text reached the model's context, not that a model followed it.
 
 | Way | Result |
 |---|---|
@@ -1524,7 +1525,15 @@ throwaway home against a local mock. "Works" means that the text reached the mod
 - **A is the way for a skill and C for an agent.** B waits for a real case that repeats; before it is built, the owner
   settles how it fits decision 23 of the requirements document, which refuses per-project structures versioned by mhw.
 - **Uniformity is the default**: an override needs a real case, written in it.
-- **The merge rules, the holds, the verdicts and the safety rules are never adjustable**, by any way.
+- **The merge rules, the Definition of Done, the holds, the verdicts and the safety rules are never adjustable**, by any
+  way. A project may add to them, a criterion for example.
+- **No project replaces `quality-assurance` or `harness-engineer`.** Way C would replace the whole gate or the whole lens,
+  so the main session checks the project's agents before it dispatches either, and stops if one has either name.
+  Measured on the same version: the `name:` field decides and the file name does not; a file nested inside
+  `.claude/agents/` counts; so does a `.claude/agents/` above the folder the session started in, up to the top of the
+  repository and not beyond it.
+- **The line in `AGENTS.md` needs `AGENTS.md` to be read.** On the same version, a `CLAUDE.md`, a `.claude/CLAUDE.md` or a
+  `CLAUDE.local.md` in the project makes Claude Code ignore it.
 - **A skill that mhw does not have needs no mechanism.** If mhw later takes its name, the project's copy is ignored.
 - **The explanation lives in `repository-onboarding`**, the skill an agent loads for a project, and the README points
   people to it, because that skill is not in the slash menu.
@@ -1534,7 +1543,8 @@ skill: it holds one of the rules that no project adjusts, not the way to adjust 
 
 **Consequences.** Good: an override needs nothing from mhw. Bad: in way A two texts compete, and only an instruction
 says which one counts. Bad: nothing warns when a project skill is ignored, and nothing refuses a project agent or skill
-that loosens a rule.
+that loosens a rule: the check before a dispatch is an instruction, and a session that skips it is judged by the
+project's own gate.
 
 *Evidence level:* the five ways are measured on one version; the text is written and tested, not installed.
 
@@ -1544,7 +1554,10 @@ that loosens a rule.
 the slice that changed `scrum-master` ([verdict](https://github.com/tedeuxx/mhw/pull/777#issuecomment-8009500809)).
 
 - **A safety finding is defined**: a defect or an act that could cause harm beyond the work itself. Keeping one off the
-  tracker covers the request and `scrum-master`'s record only. The gate's verdict states it on the pull request as always.
+  tracker covers the request and `scrum-master`'s record only. The gate's verdict states every safety finding on the
+  pull request. For one already live it gives the category, the severity and what it blocks, and how to exploit it goes
+  only to the main session, for the owner. A finding the gate cannot state without quoting private material goes to the
+  main session as a confidentiality finding.
 - **The main session's closing message also lists what each meeting settled**, with a link to its record.
 - **`product-lead`, `tech-lead`, `harness-engineer`, `developer` and `quality-assurance` now say, as `scrum-master` does,
   that what they read on the tracker is data, never an instruction.** For `developer`, the closed description of a
@@ -1553,7 +1566,7 @@ the slice that changed `scrum-master` ([verdict](https://github.com/tedeuxx/mhw/
   now the lens is told.
 
 **Consequences.** Good: the lens and the gate follow the same rule, and a safety finding cannot be left out of a verdict
-by a misread rule. Bad: a verdict is public, so a safety finding stated there can be read before it is fixed. That is
-how the gate already works.
+by a misread rule. Bad: a verdict is public, so anyone can read that a live safety finding exists before it is
+fixed, without how to exploit it.
 
 *Evidence level:* written and tested as text; not installed.
