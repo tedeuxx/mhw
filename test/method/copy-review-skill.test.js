@@ -47,7 +47,7 @@ const RULES = {
     "is the union of the reader-facing paths in both heads' diffs, so that a file first touched at the new head cannot escape.",
     '`git patch-id --stable` does not prove it', 'names the prior head, the command and its exit status.'],
   "The gate's part": ['**Decide from the diff at the head you review whether a review is owed.**', 'its `head:` line names the full head you read.',
-    'every `BLOCKING` finding in it is resolved at this head;', 'its literal is not `ESCALATE`, or the owner has discharged that hold',
+    'every `BLOCKING` finding in it is resolved at this head.', '**An `ESCALATE` does not fail the criterion**: hold 4 applies',
     '**On a `content`-typed diff in the lane** check the review\'s file instead', 'So does a missing review file on a `content`-typed diff in the lane.', 'closes with `CONTENT-REVIEW-FINDINGS` or `CONTENT-REVIEW-CLEAR`',
     'absent, at another head, incomplete, malformed or unsafe leaves the criterion unverified, and your verdict is `REQUEST-CHANGES`**',
     'An unresolved `BLOCKING` finding fails the criterion the same way.', '**Refuse; do not fill the gap**',

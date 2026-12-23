@@ -109,8 +109,10 @@ signal.
 - it carries exactly one literal, and both classes, each with its findings or an explicit `none`;
 - it is complete, closed by `<!-- /copy-verdict -->` or by a declared part 2 of 2 that is, with no sign of a
   cut or a summary and no private content;
-- every `BLOCKING` finding in it is resolved at this head;
-- its literal is not `ESCALATE`, or the owner has discharged that hold (*How a lens verdict reads*, below).
+- every `BLOCKING` finding in it is resolved at this head.
+
+**An `ESCALATE` does not fail the criterion**: hold 4 applies, and the verdict is `APPROVE-PENDING-HUMAN` until the
+owner discharges it (*How a lens verdict reads*, below).
 
 **On a `content`-typed diff in the lane** check the review's file instead: it exists on the branch, it has at least one
 `## Round` section under the part this pull request adds or changes (the first review, or the newest
