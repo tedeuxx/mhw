@@ -261,7 +261,7 @@ model, accepting a risk, a change of trust relationship) is escalated, not presc
 
 A check is evidence only when someone can say why it passes. It was red and nothing in the diff explains
 the change, a job matched no files, a suite was run again until green, a test is called "flaky":
-diagnose it. A failure whose cause is plain in the message and the diff needs one sentence, not the method.
+diagnose it. For a red static-analysis gate, start at *Diagnosing a red gate* in `definition-of-done`. A failure whose cause is plain in the message and the diff needs one sentence, not the method.
 
 1. **Establish the failure**: what, where, and when it last worked.
 2. **Reproduce it, or say that you cannot.** If it fails in one environment only, the difference between

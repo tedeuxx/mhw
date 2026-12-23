@@ -1,6 +1,6 @@
 ---
 name: "definition-of-done"
-description: "Apply this loop's Definition of Done: the one numbered list of criteria a change must meet to be approved, and the CI gates and thresholds that are part of it (lint and typecheck zero, coverage ≥85%, contract and E2E, scans, SAST and the static-analysis gate, required on every merge with no bypass). Use when checking a change against the criteria, adding a criterion, calibrating gates, or setting up the static-analysis gate. Not for how a criterion is proved or how the verdict is written (see quality-gate), who merges (see github), workflow wiring (see github-actions), or a work item's readiness (see definition-of-ready)."
+description: "Apply this loop's Definition of Done: the one numbered list of criteria a change must meet to be approved, and the CI gates and thresholds that are part of it (lint and typecheck zero, coverage ≥85%, contract and E2E, scans, SAST and the static-analysis gate, required on every merge with no bypass). Use when checking a change against the criteria, adding a criterion, calibrating gates, or setting up the static-analysis gate or diagnosing it when red. Not for how a criterion is proved or how the verdict is written (see quality-gate), who merges (see github), workflow wiring (see github-actions), or a work item's readiness (see definition-of-ready)."
 user-invocable: false
 purpose: "hold in one place what must be true for a change to be approved, so a merge decision rests on written criteria agreed before the work and not on impression"
 ---
@@ -37,7 +37,8 @@ A change is done only when every one holds. This is the only list; name a criter
    structured logs, metrics and tracing where a server emits them, and analytics, the client-side error
    surface and a smoke of the build for a static frontend.
 7. **Documents** — every document, diagram and decision record the change affects is updated in the same pull
-   request.
+   request, or a named sibling task or Issue carries that update. *What proves each criterion* in
+   `quality-gate` says when that counts.
 8. **History** — conventional-commit subjects, and a real merge commit, never a squash.
 9. **Production** — the change cannot cause a problem in production, on any axis of the production question
    in `quality-gate`, and it applies the security and resilience posture: least privilege, idempotency,
@@ -60,7 +61,8 @@ merge or to refuse. Where one of the three is missing, the gate says so; it does
 **When a criterion is not met, the work is rework of the same Issue on the same pull request**, never a new
 Issue and never an escalation to the owner. The loop step is in `workflow`.
 
-**A project may only add criteria.** An `additional_criteria` entry of its `baseline_override` adds one; an
+**A project may only add criteria.** An `additional_criteria` entry of the `baseline_override` in its
+`project-policy.json` adds one; an
 entry whose words relax a criterion above ("tests optional for generated code") relaxes nothing.
 
 ### The regression suite
