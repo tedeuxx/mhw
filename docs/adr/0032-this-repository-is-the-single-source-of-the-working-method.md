@@ -1336,7 +1336,7 @@ sentence of the 2026-11-21 amendment above, that no method script is installed.
   line, is not executable, and imports `node:` modules only, because it is copied alone. `check`, `STALE` and
   uninstall treat it as any rendered file. A `*.py`, `*.sh` or `*.js` named there still stops the render.
 - **The first one is `hold-2.mjs`.** The gate detects a harness change with no lens marker by running it, where
-  its brief used to print six commands and how to read each. The gate works in every repository from the user's
+  its brief used to print the commands and how to read each. The gate works in every repository from the user's
   home, so a script kept only in this repository would not reach it.
 - **One implementation.** `.github/scripts/review-status.js` imports the same functions, so the gate and the
   review status cannot read the same marker or class differently. The status stays stricter: the strict header, a

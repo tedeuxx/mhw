@@ -1215,9 +1215,10 @@ export function run(argv, opts = {}) {
     if (JSON.stringify(live) !== JSON.stringify(movesBefore)) writeMoves(ctx, live, say);
   }
   const scripts = wanted.filter((t) => scriptName(basename(t[0], platform))).length;
+  const carried = scripts === 1 ? ', with 1 script' : ', with ' + scripts + ' scripts';
   say('METHOD  installed: ' + counts.agents + ' agents, ' + counts.skills + ' skills (' + counts.typed + ' typed by the user as /<name>) from method/ into '
     + 'Claude Code; the documents its rites name in ' + homes(ctx).scripts
-    + (scripts ? ', with ' + scripts + (scripts === 1 ? ' script' : ' scripts') : ' (no scripts: the rites run mhw commands)'));
+    + (scripts ? carried : ' (no scripts: the rites run mhw commands)'));
   if (project !== null) {
     say('PROJECT installed: ' + projectCounts.agents + ' agents, ' + projectCounts.skills + ' skills from ' + PROJECT_PREFIX + ' into '
       + project + ' (.claude)');

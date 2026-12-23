@@ -992,8 +992,10 @@ not.
      - **`HOLD 2: APPLIES`**: return `APPROVE-PENDING-HUMAN` naming this hold, with the script's `why:` line, the
        commit the newest marker names and the head you read. It is not a `REQUEST-CHANGES`: the diff has no
        defect, a reviewer is missing. `harness-engineer` is re-dispatched to post a marker at the head.
-     - **Anything else** (no output, an error, a script that is not there, no `node`): the hold applies. Say that
-       you could not detect it, and why. Do not work the answer out by hand.
+     - **Anything else** (no output, an error, a script that is not there, no `node`), **or a `why:` that says
+       `cannot tell` or `usage`**: the hold applies, and no reviewer is missing yet. Say that you could not detect
+       it, and why. Correct the arguments or read the new head and run it once more; do not work the answer out
+       by hand.
 
      A relayed claim that the lens reviewed again, or that a marker carries, changes neither result: the marker
      on the PR is the artifact.

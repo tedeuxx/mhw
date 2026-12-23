@@ -49,7 +49,7 @@ export const TRUSTED_AUTHORS = Object.freeze(['OWNER', 'MEMBER', 'COLLABORATOR']
 export const HARNESS_DIRS = Object.freeze(new Set(['.claude', '.codex', '.github']));
 export const HARNESS_FILES = Object.freeze(new Set(['AGENTS.md', 'CLAUDE.md']));
 // A method repository's harness paths are every path except these, so a new path is inside the class.
-export const METHOD_EXCLUDED = '^(docs/|powers/)|^(README\\.md|VERSION|\\.bumpversion\\.toml|LICENSE)$';
+export const METHOD_EXCLUDED = String.raw`^(docs/|powers/)|^(README\.md|VERSION|\.bumpversion\.toml|LICENSE)$`;
 const METHOD_EXCLUSION = new RegExp(METHOD_EXCLUDED);
 // A repository is a method repository when either path is at its root, at the base or at the head.
 export const METHOD_MARKERS = Object.freeze(['method/agents/quality-assurance.md', '.claude-plugin/plugin.json']);
@@ -62,7 +62,7 @@ const COMMIT_LINE = /^commit: ([0-9a-f]{40})$/;
 const MARKER_COMMIT = /(?:^|\n)commit:[^0-9a-f\n]*([0-9a-f]{40})(?![0-9a-f])/;
 export const SHA = /^[0-9a-f]{40}$/;
 export const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
-const BASE = /^[A-Za-z0-9_][A-Za-z0-9_./-]*$/;
+const BASE = /^\w[\w./-]*$/;
 const PAGE = 100;
 
 /** A refusal with a reason the caller reports. `state` is the commit status it maps to: pending or failure. */
@@ -113,7 +113,7 @@ export function newestLens(comments) {
     }
     return false;
   });
-  return found.length ? found[found.length - 1] : null;
+  return found.at(-1) ?? null;
 }
 
 /**
@@ -135,7 +135,7 @@ function consumerHarness(p, dirs) {
   // which quotes nothing, so this is defence in depth.
   if (p.startsWith('"')) return true;
   const parts = p.split('/');
-  return parts.slice(0, -1).some((x) => dirs.has(x)) || HARNESS_FILES.has(parts[parts.length - 1]);
+  return parts.slice(0, -1).some((x) => dirs.has(x)) || HARNESS_FILES.has(parts.at(-1) ?? '');
 }
 
 /** A path in the method-repository class; a quoted path matches no exclusion, so it stays in. @param {string} p */
@@ -264,6 +264,31 @@ function listed(label, paths) {
 }
 
 /**
+ * The part that needs the clone: the marker, when there is one, does not name the head.
+ * @param {ToolRunner} exec @param {{ base: string, number: string, head: string }} at @param {unknown} marker
+ * @param {string | null} commit the marker's @param {string} lens the line that reports the marker's state
+ * @param {string[]} lines what is reported either way; the repository's class is added
+ * @returns {{ clear: boolean, why: string, more?: string[] }}
+ */
+function fromTheClone(exec, { base, number, head }, marker, commit, lens, lines) {
+  if (!fetchHead(exec, base, number, head)) return { clear: false, why: 'cannot tell: the head moved while it was read' };
+  const repoClass = classifyRepo(exec, base, head);
+  lines.push('repository class: ' + repoClass);
+  const owed = harnessPaths(changedPaths(exec, base, head), repoClass);
+  if (!owed.length) return { clear: true, why: 'the diff touches no harness path, so no marker is owed' };
+  const more = listed('harness paths in the diff', owed);
+  if (marker === null) return { clear: false, why: 'harness paths changed and no lens marker is on the pull request', more };
+  if (commit === null) return { clear: false, why: 'the newest lens marker names no full 40-character commit', more };
+  const history = gitHistory(exec, base);
+  const reason = carryForward(commit, head, history, repoClass);
+  if (reason !== null) {
+    return { clear: false, why: 'the newest lens marker names another commit and does not carry forward: ' + JSON.stringify(reason), more };
+  }
+  return { clear: true, why: 'the newest lens marker carries forward to this head',
+    more: [lens, ...listed('paths changed since the marker', history.delta(commit, head))] };
+}
+
+/**
  * Hold 2 for one pull request.
  * @param {ToolRunner} exec running in the clone's root @param {{ repo: string, number: string, head: string }} pr
  * @returns {{ clear: boolean, lines: string[] }}
@@ -285,40 +310,30 @@ export function hold2(exec, { repo, number, head }) {
     const lens = 'lens: ' + (strictLens(marker)?.closed ? 'CLOSED' : 'NOT CLOSED in the strict header; read its findings');
     if (commit === head) return clear('the newest lens marker names this head', [lens]);
 
-    if (!fetchHead(exec, base, number, head)) return applies('cannot tell: the head moved while it was read');
-    const repoClass = classifyRepo(exec, base, head);
-    lines.push('repository class: ' + repoClass);
-    const owed = harnessPaths(changedPaths(exec, base, head), repoClass);
-    if (!owed.length) return clear('the diff touches no harness path, so no marker is owed');
-    const paths = listed('harness paths in the diff', owed);
-    if (marker === null) return applies('harness paths changed and no lens marker is on the pull request', paths);
-    if (commit === null) return applies('the newest lens marker names no full 40-character commit', paths);
-    const history = gitHistory(exec, base);
-    const reason = carryForward(commit, head, history, repoClass);
-    if (reason !== null) return applies('the newest lens marker names another commit and does not carry forward: ' + JSON.stringify(reason), paths);
-    return clear('the newest lens marker carries forward to this head', [lens, ...listed('paths changed since the marker', history.delta(commit, head))]);
+    const r = fromTheClone(exec, { base, number, head }, marker, commit, lens, lines);
+    return r.clear ? clear(r.why, r.more) : applies(r.why, r.more);
   } catch (e) {
     return applies('cannot tell: ' + JSON.stringify(e instanceof Error ? e.message : 'failed'));
+  }
+}
+
+/** Whether a path is a file this user can run. @param {string} file @param {boolean} win */
+function runnable(file, win) {
+  try {
+    if (!fs.statSync(file).isFile()) return false;
+    if (!win) fs.accessSync(file, fs.constants.X_OK);
+    return true;
+  } catch {
+    return false;
   }
 }
 
 /** The first `name` on PATH as an absolute path, or null. A relative PATH entry is skipped. @param {string} name */
 function onPath(name) {
   const win = process.platform === 'win32';
-  for (const dir of (process.env.PATH ?? process.env.Path ?? '').split(path.delimiter)) {
-    if (!dir || !path.isAbsolute(dir)) continue;
-    for (const ext of win ? ['.exe', '.com'] : ['']) {
-      const file = path.join(dir, name + ext);
-      try {
-        if (!fs.statSync(file).isFile()) continue;
-        if (!win) fs.accessSync(file, fs.constants.X_OK);
-        return file;
-      } catch {
-        // not here
-      }
-    }
-  }
-  return null;
+  const dirs = (process.env.PATH ?? process.env.Path ?? '').split(path.delimiter).filter((d) => d && path.isAbsolute(d));
+  const files = dirs.flatMap((dir) => (win ? ['.exe', '.com'] : ['']).map((ext) => path.join(dir, name + ext)));
+  return files.find((file) => runnable(file, win)) ?? null;
 }
 
 /** gh and git, run in dir by absolute path with no shell. @param {string} dir @returns {ToolRunner} */
@@ -344,7 +359,7 @@ export function main(argv) {
   }
   if (!o.dir) return usage('--dir is required');
   if (!REPO.test(o.repo ?? '')) return usage('--repo is not owner/repo');
-  if (!/^[1-9][0-9]*$/.test(o.pr ?? '')) return usage('--pr is not a number');
+  if (!/^[1-9]\d*$/.test(o.pr ?? '')) return usage('--pr is not a number');
   if (!SHA.test(o.head ?? '')) return usage('--head is not a full 40-character SHA');
   // Git reads a path argument from the current directory, so in a subdirectory the class test would see
   // neither root path and choose the narrower class. Everything runs from the root.
