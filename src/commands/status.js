@@ -312,6 +312,24 @@ export function cannotOverride(f) {
 }
 
 // Issue #38: the summary names --check drift by CATEGORY only, never a path or a file's content.
+// Several controls write one file (settings.json above all), and a line can quote names the user chose (MCP servers,
+// paths). So the words each writer puts in its own lines decide first; the file a line is about, only after them.
+const SAID_BY = /** @type {Array<[string, RegExp]>} */ ([
+  ['MCP', /\(MCP active set\)$|\(policy MCP servers, ADR-0038\)$|^the MCP (?:servers|launcher)\b|: a policy server \(global\/mcp\/|^[^:]*\/(?:\.claude|claude_desktop_config)\.json(?:: |$)/],
+  ['models', /\(model defaults [\w-]+\)|; model defaults left untouched$|^model defaults: |^the session-start model defaults\b|\/model-defaults\.json(?:: | \(|$)/],
+  ['deny floor', /^the (?:Kiro )?deny floor\b/],
+  ['hooks or a retired deny rule', /\(0 deny-floor rule\(s\) missing/], // no floor rule is missing, so the rest of the line is what differs
+  ['allow list', /^the allow list\b|\(allow list or permission mode differs|not readable by the allow-list step|; allow list not merged$|install would change permissions\.allow /],
+  ['gh api rules', /install would change permissions\.deny .*\(moved into the baseline, ADR-0048\)$/],
+  ['method', /^the working method\b|: rendered by an earlier (?:method|project source); /],
+  ['hooks', /^paste filter: /],
+]);
+// Then the file, where one control owns it. A settings.json line none of the writers above claims is the settings
+// merge's own (floor rules missing, or the file could not be read or merged), or unknown: it is called the deny floor, never less.
+const FILE_OF = /** @type {Array<[string, RegExp]>} */ ([
+  ['deny floor', /^[^:]*\/\.claude\/settings\.json(?::| |$)/],
+  ['method', /\/\.claude\/(?:skills|agents|commands)\/|\/personal-multi-harness-workstation-configuration\/method\//],
+]);
 const DRIFT_CATEGORIES = /** @type {Array<[string, string[]]>} */ ([
   ['paste wrapper', ['paste']],
   ['allow list', ['allow list', 'permissions.allow', 'allow-list']],
@@ -325,15 +343,23 @@ const DRIFT_CATEGORIES = /** @type {Array<[string, string[]]>} */ ([
 const DRIFT_WORDS = ['DRIFT', 'MISSING', 'STALE', 'REFUSE', 'STAMP'];
 
 /**
- * The category of one --check problem line: removed controls, brief, paste wrapper, ..., or other.
+ * The category of one --check problem line: removed controls, brief, paste wrapper, ..., or other. The home directory
+ * is taken out first, so its name never decides.
  * @param {string} line
  * @param {Env} env
  */
 export function driftCategory(line, env) {
   if (isLeftover(line)) return 'Codex and Kiro leftovers';
+  const home = slashed(env.HOME || '');
+  const text = (home.length > 1 ? slashed(line).replaceAll(home + '/', '~/') : slashed(line)).replace(/^[A-Z]+ +/, '');
+  const matching = (/** @type {Array<[string, RegExp]>} */ table) => table.find(([, re]) => re.test(text))?.[0];
+  const said = matching(SAID_BY);
+  if (said) return said;
   if (line.startsWith('STALE')) return 'removed controls';
   if (Object.values(briefPaths(env)).some((p) => slashed(line).includes(slashed(p)))) return 'brief';
-  const low = line.toLowerCase();
+  const file = matching(FILE_OF);
+  if (file) return file;
+  const low = text.toLowerCase();
   for (const [name, needles] of DRIFT_CATEGORIES) {
     if (needles.some((n) => low.includes(n.toLowerCase()))) return name;
   }

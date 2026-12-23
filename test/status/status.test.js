@@ -896,6 +896,77 @@ describe('the brief across path separators (#606)', () => {
   });
 });
 
+// Several controls write ~/.claude/settings.json. Each row: the writer, words its source still prints (so a row whose
+// line is no longer real goes red), a whole line of it, and the category.
+describe('the drift category is what the line says it is, not the file several controls share', () => {
+  const S = '/h/.claude/settings.json';
+  const MERGE = 'src/render/settings-merge.js';
+  const ALLOW = 'src/render/allow-list.js';
+  const MODELS = 'src/render/model-defaults.js';
+  const ACTIVE = 'src/commands/mcp-active.js';
+  const env = { HOME: '/h' };
+  const rows = /** @type {Array<[string, string, string, string]>} */ ([
+    // A real floor drift is always called one.
+    [MERGE, ' deny-floor rule(s) missing; or a hook entry is missing or stale; ', 'DRIFT   ' + S + ' (185 deny-floor rule(s) missing; or a hook entry is missing or stale; none)', 'deny floor'],
+    [MERGE, ' deny-floor rule(s) missing; or a hook entry is missing or stale; ', 'DRIFT   ' + S + ' (1 deny-floor rule(s) missing; or a hook entry is missing or stale; release: v9.9.9; commit: aaaaaaa)', 'deny floor'],
+    [MERGE, "'MISSING ' + f.settings", 'MISSING ' + S, 'deny floor'],
+    [MERGE, ': not a readable JSON object; left untouched', 'REFUSE  ' + S + ': not a readable JSON object; left untouched', 'deny floor'],
+    [MERGE, ': not readable by the settings merge (jq reads it, strict JSON does not: ', 'REFUSE  ' + S + ': not readable by the settings merge (jq reads it, strict JSON does not: NaN, a byte-order mark, several documents, nesting past 256 levels or the like); left untouched', 'deny floor'],
+    [MERGE, ': its hooks or permissions section has an unexpected shape; left untouched', 'REFUSE  ' + S + ': its hooks or permissions section has an unexpected shape; left untouched', 'deny floor'],
+    [MERGE, 'REFUSE  the deny floor ', 'REFUSE  the deny floor /tmp/paste/floor cannot be read; ' + S + ' left untouched', 'deny floor'],
+    ['src/commands/install-user.js', ' to merge the hook entry and the deny floor; left untouched', 'REFUSE  ' + S + ': MHW_NODE (/opt/paste/model) is not an executable file to merge the hook entry and the deny floor; left untouched', 'deny floor'],
+    // The same writer with every floor rule present, and its removed guard.
+    [MERGE, ' deny-floor rule(s) missing; or a hook entry is missing or stale; ', 'DRIFT   ' + S + ' (0 deny-floor rule(s) missing; or a hook entry is missing or stale; none)', 'hooks or a retired deny rule'],
+    [MERGE, ": the removed HITL picker guard's PreToolUse(AskUserQuestion) entry; install removes it", 'STALE   ' + S + ": the removed HITL picker guard's PreToolUse(AskUserQuestion) entry; install removes it", 'removed controls'],
+    // The allow list and the gh api rules.
+    [ALLOW, ' (allow list or permission mode differs from the ', 'DRIFT   ' + S + ' (allow list or permission mode differs from the narrow tier)', 'allow list'],
+    [ALLOW, ': install would change permissions.allow ', 'DRIFT   ' + S + ': install would change permissions.allow Bash(find:*) present -> absent (retired, ADR-0035 decision 4)', 'allow list'],
+    [ALLOW, ': its permissions section has an unexpected shape; allow list not merged', 'REFUSE  ' + S + ': its permissions section has an unexpected shape; allow list not merged', 'allow list'],
+    [ALLOW, ': not readable by the allow-list step (', 'REFUSE  ' + S + ': not readable by the allow-list step (jq reads it, strict JSON does not: NaN, a byte-order mark, several documents or the like); left untouched', 'allow list'],
+    [ALLOW, ' (moved into the baseline, ADR-0048)', 'DRIFT   ' + S + ': install would change permissions.deny Bash(gh api:*) present -> absent (moved into the baseline, ADR-0048)', 'gh api rules'],
+    // The model defaults.
+    [MODELS, ': install would change ', 'DRIFT   ' + S + ': install would change model "a" -> "b" (model defaults claude-code)', 'models'],
+    [MODELS, ': install would change ', 'STALE   ' + S + ': install would change effortLevel "a" -> (absent) (model defaults claude-code)', 'models'],
+    [MODELS, ': not readable as its format; model defaults left untouched', 'REFUSE  ' + S + ': not readable as its format; model defaults left untouched', 'models'],
+    [MODELS, ' holds a value mhw cannot read, the policy says ', 'REFUSE  ' + S + ': model holds a value mhw cannot read, the policy says "b" (model defaults claude-code); not readable, so not overwritten', 'models'],
+    // The MCP active set, with server names that look like another control.
+    [ACTIVE, 'turned off by mhw and no longer outside the set: ', 'DRIFT   claude-code: turned off by mhw and no longer outside the set: plugin:data:definite (1); install turns them back on (' + S + ') (MCP active set)', 'MCP'],
+    [ACTIVE, 'on outside the set: ', 'DRIFT   claude-code: on outside the set: paste-model, 3 deny-floor rule(s) missing, hook (3); install turns them off (' + S + ') (MCP active set)', 'MCP'],
+    [ACTIVE, "'REFUSE  ' + surface + ': ' + msg", 'REFUSE  claude-code: not readable JSON (JSONDecodeError); left untouched (' + S + ') (MCP active set)', 'MCP'],
+  ]);
+  for (const [writer, words, line, category] of rows) {
+    test(category + ': ' + line.slice(0, 110), () => {
+      assert.ok(fs.readFileSync(path.join(ROOT, writer), 'utf8').replaceAll("\\'", "'").includes(words), writer + ' no longer prints: ' + words);
+      assert.equal(st.driftCategory(line, env), category);
+    });
+  }
+  test('other files with the same confusion', () => {
+    for (const [line, category] of [
+      ['REFUSE  /h/.claude.json: server(s) paste-x, model-hook already exist and were not written by mhw (by hand, or by `claude mcp add`). Remove them, then re-run; nothing was written', 'MCP'],
+      ['DRIFT   /h/.claude.json: install would change paste absent -> /bin/hook (policy MCP servers, ADR-0038)', 'MCP'],
+      ['DRIFT   /h/.codex/config.toml: install would change paste absent -> /bin/hook (policy MCP servers, ADR-0038)', 'MCP'],
+      ['REFUSE  the Kiro deny floor: MHW_NODE (/opt/paste/node) is not an executable file; nothing written', 'deny floor'],
+      ['MISSING /h/.claude/skills/model-hook/SKILL.md', 'method'],
+      ['STALE   /h/.claude/skills/old-one/SKILL.md: rendered by an earlier method; install removes it', 'method'],
+      ['REFUSE  the working method: method/agents/hooks.md: skills must be a list; nothing of it was written', 'method'],
+      ['REFUSE  paste filter: node (26 or later) not found; the hook is not registered', 'hooks'],
+      ['STALE   /h/.claude/commands/breaking-glass.md: the removed /breaking-glass command (ADR-0028); install removes it', 'removed controls'],
+      ['MISSING /h/.local/share/personal-multi-harness-workstation-configuration/model-defaults.json', 'models'],
+      ['DRIFT   /h/.local/share/personal-multi-harness-workstation-configuration/pattern-check/lib/clean.js (none)', 'hooks'],
+      ['DRIFT   /h/.claude/CLAUDE.md (none)', 'brief'],
+    ]) assert.equal(st.driftCategory(line, env), category, line);
+  });
+  test('the name of the home directory never decides, and a line no writer claims on settings.json is the deny floor', () => {
+    for (const home of ['/Users/paste', '/Users/hook-model', 'D:\\allow-list\\mcp']) {
+      const line = 'DRIFT   ' + home + '/.claude/settings.json (2 deny-floor rule(s) missing; or a hook entry is missing or stale; none)';
+      assert.equal(st.driftCategory(line, { HOME: home }), 'deny floor', line);
+      assert.equal(st.driftCategory('MISSING ' + home + '/.claude/settings.json', { HOME: home }), 'deny floor', home);
+      assert.equal(st.driftCategory('DRIFT   ' + home + '/elsewhere.txt', { HOME: home }), 'other', home);
+    }
+    assert.equal(st.driftCategory('DRIFT   ' + S + ': a new control nobody listed', env), 'deny floor');
+  });
+});
+
 describe('what an earlier release left for Codex and Kiro (#756)', () => {
   const user = 'STALE   ' + USER_LEFT + '3 file(s) an earlier release wrote are still there; ./mhw install removes them';
   test('one line of its own, no drift count twice, and none when nothing is left', () => {
