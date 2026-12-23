@@ -52,7 +52,7 @@ test('the brief states what the gate decides and each limit', () => {
   }
   const brief = flatten(BRIEF);
   for (const words of ['**You are the only gate on a pull request.', '**You merge only when your dispatch gives you the turn.** Without it, post your verdict and return.',
-    '**If you cannot load one that you need, do not review: return that.** Never rebuild a rule from memory.', 'Loading a skill grants you nothing',
+    '**If you cannot load one that you need, do not review or merge: return that.** Never rebuild a rule from memory.', 'Loading a skill grants you nothing',
     '**`Write` is for the body of your verdict, in the session scratchpad.** You write in the repository only on a retrospective dispatch, and only your own file.']) {
     assert.ok(brief.includes(words), words);
   }
@@ -63,7 +63,7 @@ test('it starts with one skill, and names when to load each other one it needs',
   assert.deepEqual([...FRONT.matchAll(/^ {2}- (.+)$/gm)].map((m) => m[1]), ['quality-gate']);
   const loads = section(AGENT, 'What you load');
   const flat = flatten(loads);
-  assert.ok(flat.includes('**Before you review, load `definition-of-done` for the criteria, `github`, *Merge authority*, for who merges and how, and `shell` for your commands**'));
+  assert.ok(flat.includes('**Before you review or merge, load `definition-of-done` for the criteria, `github`, *Merge authority*, for who merges and how, and `shell` for your commands**'));
   for (const line of ['- `copy-review`, unless the diff changes no word or image that anyone could see;',
     '- `github-actions` or `terraform`, when it touches a workflow or infrastructure;', '- `workflow`, when you have something to raise or an item to estimate.']) {
     assert.ok(loads.includes('\n' + line + '\n'), line);
@@ -115,7 +115,7 @@ const PARALLEL = [
   [WORKFLOW, 'The loop-mode contract', ['Each pull request has its own `quality-assurance`, in a context of its own, and several may review at once.',
     '**The main session gives the turn to merge, to one pull request at a time**', 'A gate without the turn posts its verdict and does not merge.',
     '**The turn passes on when that pull request has merged, was sent back, or waits for the owner.**', '**After a merge, only the next in line takes in the base**',
-    '**With the turn, an approval already posted at the current head stands** while the base has not moved.', 'then the review gate rechecks that head.', 'Never a rebase']],
+    '**With the turn, an approval already posted at the current head stands** while the base has not moved, whichever instance of the gate posted it. The gate reads that verdict itself', 'then the review gate rechecks that head.', 'Never a rebase']],
   [HOME, 'One merge at a time', ['The gate merges only with the turn, which the main session gives', '**Anything else, a failed fetch included: do not merge.**',
     'the merge waits for a verdict at the new head.', '**Waiting for the turn is not a hold**, and it changes no verdict.', '**The merge command pins the head, not the base.**']],
   [GATE, 'A recheck after the base moved', ['the head is new, and so is the verdict.', 'CI, hold 2, and the copy artifact where one is owed.',
@@ -142,8 +142,15 @@ test('no file still says that review is serial, and each way of saying it is fou
   for (const [re, plant] of STALE) assert.match(plant, re);
 });
 
+test('no file says that the later branch re-runs its gates before review', () => {
+  for (const rel of ['method/agents/product-lead.md', 'method/skills/autonomy/SKILL.md', WORKFLOW]) {
+    assert.ok(live(text(rel)).includes('keeps both sides and re-runs every gate before it merges'), rel);
+    assert.doesNotMatch(live(text(rel)), /re-runs every gate before review/, rel);
+  }
+});
+
 test('two pull requests cut from one base: after the first merges, the base read stops the second until it takes the base in', () => {
-  const block = /\n```\n(git fetch origin BASE HEAD_BRANCH\n[\s\S]*?)\n```\n/.exec(section(HOME, 'One merge at a time'));
+  const block = /\n```\n(git fetch origin \+refs\/heads\/BASE\S* HEAD_BRANCH\n[\s\S]*?)\n```\n/.exec(section(HOME, 'One merge at a time'));
   assert.ok(block, 'the commands');
   const dir = tempDir('turn');
   const env = { ...process.env, HOME: dir, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1',
@@ -175,25 +182,30 @@ test('two pull requests cut from one base: after the first merges, the base read
   const one = commit('one', 'one');
   git(author, 'checkout', '-q', '-b', 'two', 'rc/next');
   const two = commit('two', 'two');
+  const single = path.join(dir, 'single');
   git(dir, 'clone', '-q', forge, gate);
-  /** Every command of the block, in order; the answer is the last exit code, or the first failure. @param {string} branch @param {string} head */
-  const mayMerge = (branch, head) => {
+  // A clone of one branch: a fetch of the base by its short name leaves origin/<base> where it was, and exits 0.
+  git(dir, 'clone', '-q', '--single-branch', '--branch', 'two', 'file://' + forge, single);
+  git(single, 'fetch', '-q', 'origin', '+refs/heads/rc/next:refs/remotes/origin/rc/next');
+  /** Every command of the block, in order; the answer is the last exit code, or the first failure. @param {string} branch @param {string} head @param {string} [clone] */
+  const mayMerge = (branch, head, clone = gate) => {
     for (const line of block[1].split('\n')) {
-      const args = line.replace('HEAD_BRANCH', branch).replace('HEAD_SHA', head).replace('BASE', 'rc/next').split(' ').slice(1);
-      const r = run(gate, ...args);
+      const args = line.replace('HEAD_BRANCH', branch).replace('HEAD_SHA', head).replaceAll('BASE', 'rc/next').split(' ').slice(1);
+      const r = run(clone, ...args);
       if (r.status !== 0) return false;
     }
     return true;
   };
   // Both reviews may end in either order: before any merge, both heads contain the base.
-  assert.ok(mayMerge('one', one) && mayMerge('two', two));
+  assert.ok(mayMerge('one', one) && mayMerge('two', two) && mayMerge('two', two, single));
   git(author, 'checkout', '-q', 'rc/next');
   git(author, 'merge', '-q', '--no-ff', '-m', 'merge one', 'one');
   git(author, 'push', '-q', 'origin', 'rc/next');
   assert.equal(mayMerge('two', two), false, 'the base moved');
+  assert.equal(mayMerge('two', two, single), false, 'the base moved, in a clone of one branch');
   git(author, 'checkout', '-q', 'two');
   git(author, 'merge', '-q', '--no-ff', '-m', 'take the base in', 'rc/next');
   git(author, 'push', '-q', 'origin', 'two');
-  assert.ok(mayMerge('two', git(author, 'rev-parse', 'HEAD')));
+  for (const clone of [gate, single]) assert.ok(mayMerge('two', git(author, 'rev-parse', 'HEAD'), clone));
   assert.equal(mayMerge('no-such-branch', two), false, 'a failed fetch stops the merge');
 });

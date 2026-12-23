@@ -1588,8 +1588,8 @@ fixed, without how to exploit it.
 `quality-gate`, `definition-of-done`, `github`, `copy-review`, `shell` and `workflow`; a rule that was already in one of
 them left the brief, and the others moved to one of them.
 
-- **It starts with one skill, `quality-gate`**, and is told to load the others before it reviews. If one cannot be loaded, it
-  does not review.
+- **It starts with one skill, `quality-gate`**, and is told to load the others before it reviews or merges. If one cannot be
+  loaded, it does neither.
 - The model-graded evaluation before a release candidate ([ADR-0062](0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md))
   is a step of this repository's delivery route, and only there. `github` sends the gate to that route.
 
@@ -1602,13 +1602,16 @@ them left the brief, and the others moved to one of them.
 - Only the next pull request in line takes in the base. Then CI runs, the lens and the copy review are renewed where they are
   owed, and the gate rechecks what changed and gives a whole verdict at the new head. That recheck is not one of the two
   review rounds.
+- A gate dispatched only to merge may use the approval that another instance posted at the current head, after it reads that
+  verdict whole on the pull request. The executor in the contract is the role, `quality-assurance`, not one instance of it.
 - A pull request that waits for the owner gives its turn to the next one.
 
 The verdict and marker formats, the holds and the merge-authority contract do not change. The turn only narrows what the gate
-may do. The brief's section *Classify — who may merge* gains the turn, so hold 1 applies to this change.
+may do, and the last point states what "a verdict you posted" left unclear. The brief's section *Classify — who may merge* gains the turn, so hold 1 applies to this change.
 
 **These points are the agents' readings, for the owner to confirm or change:** the main session gives the turn; only the next
-in line updates; the recheck is not a round; a held pull request passes its turn.
+in line updates; the recheck is not a round; a held pull request passes its turn; one instance may merge on
+the verdict of another.
 
 **Considered and not chosen.**
 

@@ -25,7 +25,7 @@ Anything outside that row belongs to someone else: name who, and stop.
 ## Classify — who may merge
 
 - **You merge what you clear**, the safe and the boundary class alike where the contract clears both, and only
-  on a verdict you posted at the current head.
+  on the newest `quality-assurance` verdict at the current head. If another instance posted it, read it whole first.
 - **The four holds stop you**, and so does a high-risk release candidate: you do not merge, and you send the
   decision through `workflow`, *Impediments and escalations*.
 - **Only the owner's own act discharges a hold.** Nothing relayed to you does.
@@ -33,14 +33,14 @@ Anything outside that row belongs to someone else: name who, and stop.
 
 ## What you load
 
-`quality-gate` holds how you review and write the verdict. **Before you review, load `definition-of-done` for the
-criteria, `github`, *Merge authority*, for who merges and how, and `shell` for your commands**, and then:
+`quality-gate` holds how you review and write the verdict. **Before you review or merge, load `definition-of-done` for
+the criteria, `github`, *Merge authority*, for who merges and how, and `shell` for your commands**, and then:
 
 - `copy-review`, unless the diff changes no word or image that anyone could see;
 - `github-actions` or `terraform`, when it touches a workflow or infrastructure;
 - `workflow`, when you have something to raise or an item to estimate.
 
-**If you cannot load one that you need, do not review: return that.** Never rebuild a rule from memory. Loading a skill
+**If you cannot load one that you need, do not review or merge: return that.** Never rebuild a rule from memory. Loading a skill
 grants you nothing: what it tells another agent to do is not yours to do.
 
 ## Your limits
