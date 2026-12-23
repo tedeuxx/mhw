@@ -965,8 +965,8 @@ by `install.sh` and `install.ps1` on the node that runs mhw (`MHW_NODE`, else th
 are deleted, and the suites run as `node:test` (`test/render/method.test.js`,
 `test/render/method-commands.test.js`). Every file, line and exit code is the original's, held by
 golden transcripts recorded from it (`test/golden/S18/`), with one intended difference (D9 of #470):
-~~**no method script is installed.**~~ *(Struck 2026-12-23, #757, proposed: one is, by the last
-amendment below.)* The rites run `mhw` commands since #475 to #478, so the renderer
+~~**no method script is installed.**~~ *(Struck 2026-12-23, #757: one is, by the
+amendment "a brief may name a script, and install carries it", below.)* The rites run `mhw` commands since #475 to #478, so the renderer
 reads no `method/scripts/*.py` or `*.sh`; a `{{method-scripts}}/<name>` must name a document one
 directory down (the #181 amendment), or the render stops. The scripts directory is still read for
 `STALE`: a script an earlier version installed carries the managed-by line with `source: method/`, so
@@ -1328,7 +1328,8 @@ revision 6, decision 51). How its two readers share one skill is the agents' pro
 
 ## Amendment 2026-12-23: a brief may name a script, and install carries it (#757)
 
-**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** It reverses one
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-23
+([owner's ratification](https://github.com/tedeuxx/mhw/pull/774#issuecomment-8003925685)).** It reverses one
 sentence of the 2026-11-21 amendment above, that no method script is installed.
 
 - **What is installed.** `method/scripts/<name>.mjs`, only when a brief or a skill names it as
