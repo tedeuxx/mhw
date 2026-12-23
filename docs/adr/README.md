@@ -140,10 +140,8 @@ Each is raised one at a time, when a slice reaches it.
    [ADR-0045](0045-delivery-route-on-github-rulesets-and-a-skill.md)**
    ([#607](https://github.com/tedeuxx/mhw/issues/607)): the version is bumped inside the release candidate,
    and `version-main` only tags and releases. The direction is his; the mechanism is the agents'.
-21. **Ratify the second 2026-12-23 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md)**
-   ([#757](https://github.com/tedeuxx/mhw/issues/757)): `quality-gate` holds how a change is checked and how the
-   verdict is written, and the criteria stay in `definition-of-done`. What goes where is his; how the author and
-   the gate share one skill is the agents'.
+21. ~~**Ratify the second 2026-12-23 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md)**~~
+   Done 2026-12-23 ([ratification](https://github.com/tedeuxx/mhw/pull/772#issuecomment-8000082990)).
 
 ## Index
 
