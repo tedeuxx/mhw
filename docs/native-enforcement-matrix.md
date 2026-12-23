@@ -129,6 +129,7 @@ Measured on 2026-11-23 in a throwaway project and a throwaway home, on Claude Co
 | Kiro agent's `skill://` resource, relative to the project | | | **not measured**: it needs a logged-in session |
 | Dispatch as a subagent | **not measured** | **not measured** | **not measured** |
 | Same name as a user-level agent | **measured** (#571 audit, `--agent`): the project copy replaces it | **measured, partly**: no warning; which copy runs is not measured | **not measured** |
+| Same name as a user-level skill | **measured** (2026-12-23, Claude Code `2.1.357`, #757): the user-level copy is loaded and the project copy is ignored, with no warning | **not measured** | **not measured** |
 
 **Re-measured 2026-12-09, on the renderer's own output** (Claude Code `2.1.337`, Codex `0.163.0`; Kiro
 CLI `3.5.0` attempted; macOS). A throwaway project's `.mhw/method/` source (one agent preloading one project skill,

@@ -206,7 +206,7 @@ append. His choice, verbatim: *"Seção no project-policy"* ("a section in proje
   project adds on top of mhw's baseline. It has no key that lowers, removes or waives anything in the
   floor above. Its fields are in [the contract](../project-policy-contract.md).~~ *(Struck
   2026-12-19, #692: the section leaves with `project-policy.json`; a project adds rules through its
-  harness's own agent and skill hierarchy. See the 2026-12-19 amendment.)*
+  harness's own agent and skill hierarchy. See the 2026-12-19 amendment, corrected on 2026-12-23.)*
 - **Evidence level: written and tested.** No project declares the contract (the carriers section
   above), so none of this is installed, loaded or enforced in any project.
 
@@ -236,8 +236,9 @@ versioned mhw"* and *"I always want to use each harness's standard mechanisms"*.
   2026-11-20 leave in the final version (#700).
 - **What they carried moves to native elements.** The risk model and the high-risk approval rule live
   in a global skill, ~~`scm`~~ `github` (renamed 2026-12-23, #757), with the merge rules (#698). High risk is `semver:major`, or a change to
-  the deny floor, the hooks, the global brief, the admin installer or the merge route (decision 7). A
-  repository overrides the skill through its harness's own agent and skill hierarchy (decision 10).
+  the deny floor, the hooks, the global brief, the admin installer or the merge route (decision 7). ~~A
+  repository overrides the skill through its harness's own agent and skill hierarchy (decision 10).~~ *(Struck
+  2026-12-23, #757: a project skill of the same name is ignored. See the amendment of that date, proposed.)*
 - **What does not change.** The refusal to materially advance a violation; PROD as the harm perimeter,
   with STG as its checkpoint; risk-based authorization (a low-risk change may promote automatically
   after every gate passes, a high-risk PROD deployment needs the owner's explicit approval for the exact
@@ -265,6 +266,24 @@ validator; the floor stays in the method's Definition of Done, checked by each p
 **Evidence level: written.** Nothing is implemented: the removal is #700 and the skill rule with its
 test is #698. Until both merge, `project-policy.json` and its gate stay in the tree, and no project
 declares them.
+
+#### Amendment — no project overrides the risk rule (2026-12-23, Issue #757)
+
+- **Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** It corrects a claim of the
+  amendment above and narrows what a project may change. The lock does not change.
+- **The claim was false for skills.** On Claude Code 2.1.357 a project skill with the name of a user-level skill is
+  ignored, with no warning ([measured in a throwaway home](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8007210240)). A
+  project agent of the same name does replace the user-level one.
+- **The risk rule and the owner's approval of a high-risk deployment are not adjustable by a project**, by any route. A
+  project may add to them and may not loosen them. In a repository whose own high-risk paths differ from the ones the
+  `github` skill lists, the rule cannot be computed, so its release candidate is high risk.
+- **Considered and not chosen.** Let each project declare its own paths: that is the per-project structure the owner
+  refused, and no project needs it today. Treat the listed paths as complete everywhere: a project's own protections
+  would then read as low risk.
+- **Consequences.** Good: the safe answer needs no declaration. Bad: a project with a release candidate and other paths
+  sends every one of them to the owner until its paths are settled. Bad: it is an instruction, and nothing refuses a
+  project agent that loosens the rule.
+- *Evidence level:* the precedence is measured on one version; the rule is written, not installed.
 
 ## Consequences
 
@@ -316,3 +335,5 @@ declares them.
   request and on macOS, as `macos-canary`, on the release candidate only. The lock's reference workflows are
   removed ([ADR-0046](0046-delivery-gates-as-a-reusable-github-action.md), 2026-12-22 amendment); the lock
   itself does not change.
+- No project overrides the risk rule (2026-12-23, proposed): [#757](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8007210240),
+  the `github` and `repository-onboarding` skills, requirements document section 0a.

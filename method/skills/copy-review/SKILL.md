@@ -65,6 +65,8 @@ The comment carries exactly one verdict, `APPROVE`, `ADJUST` or `ESCALATE`; the 
 40-character head it read; both classes, `BLOCKING` and `ADVISORY`, each with its findings or `none`; nothing that depends on context only the
 lens can see; and nothing from a private directory, which is referenced by pointer.
 
+- **A later verdict names any earlier `BLOCKING` finding that it drops, and says why.** One it does not name still
+  stands. Read the earlier copy verdicts on the pull request before you write yours.
 - **A long verdict is posted whole**: folded in `<details>`, or, past the forge's comment
   limit, continued in a second comment under the same envelope that says it is part 2 of 2.
 - **A verdict that cannot safely be public is not posted.** Reword it until it can be. If it cannot, return it to

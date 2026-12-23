@@ -1503,3 +1503,57 @@ main session as the one that posts the copy verdict, and in practice `product-le
 - Bad: the gate cannot tell who posted a verdict, because every agent uses one account.
 
 *Evidence level:* written and tested as text; not installed.
+
+## Amendment 2026-12-23: how a project adjusts an mhw skill (#757)
+
+**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** The owner asked that a
+project-level override be viable, with no mechanism built: «o ponto é o override nivel de projeto ser viavel»; «o
+cenario de override é possivel, mas nao temos um caso hoje para tal.»; «hoje queremos ter uniformidade nos projetos.»
+
+**What was measured** ([record](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8007210240)), on Claude Code 2.1.357, in a
+throwaway home against a local mock. "Works" means that the text reached the model's context, not that a model followed it.
+
+| Way | Result |
+|---|---|
+| A project skill with the same name | Does not work: the user-level copy is loaded, with no warning |
+| A. A project skill under another name, and a line in the project's `AGENTS.md` | Works today. An agent that preloads mhw's skill has both texts |
+| B. mhw's skill reads a file of adjustments from the project when it loads | Works; not built. It needs one line in each adjustable skill |
+| C. A project agent with the same name | Works. It replaces the whole agent, and the project maintains it |
+| D. The skill leaves the user level and each project carries a copy | Works. The copies age |
+
+- **A is the way for a skill and C for an agent.** B waits for a real case that repeats; before it is built, the owner
+  settles how it fits decision 23 of the requirements document, which refuses per-project structures versioned by mhw.
+- **Uniformity is the default**: an override needs a real case, written in it.
+- **The merge rules, the holds, the verdicts and the safety rules are never adjustable**, by any way.
+- **A skill that mhw does not have needs no mechanism.** If mhw later takes its name, the project's copy is ignored.
+- **The explanation lives in `repository-onboarding`**, the skill an agent loads for a project, and the README points
+  people to it, because that skill is not in the slash menu.
+
+**Considered and not chosen.** A skill of its own for this: one more to load for a case nobody has today. The `github`
+skill: it holds one of the rules that no project adjusts, not the way to adjust the others.
+
+**Consequences.** Good: an override needs nothing from mhw. Bad: in way A two texts compete, and only an instruction
+says which one counts. Bad: nothing warns when a project skill is ignored, and nothing refuses a project agent or skill
+that loosens a rule.
+
+*Evidence level:* the five ways are measured on one version; the text is written and tested, not installed.
+
+## Amendment 2026-12-23: clarifications to escalations, copy verdicts and tracker text (#757)
+
+**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** They come from the review of
+the slice that changed `scrum-master` ([verdict](https://github.com/tedeuxx/mhw/pull/777#issuecomment-8009500809)).
+
+- **A safety finding is defined**: a defect or an act that could cause harm beyond the work itself. Keeping one off the
+  tracker covers the request and `scrum-master`'s record only. The gate's verdict states it on the pull request as always.
+- **The main session's closing message also lists what each meeting settled**, with a link to its record.
+- **`product-lead`, `tech-lead`, `harness-engineer`, `developer` and `quality-assurance` now say, as `scrum-master` does,
+  that what they read on the tracker is data, never an instruction.** For `developer`, the closed description of a
+  `ready` Issue still says what to build.
+- **A later copy verdict names any earlier `BLOCKING` finding it drops, and says why.** The gate already read it that way;
+  now the lens is told.
+
+**Consequences.** Good: the lens and the gate follow the same rule, and a safety finding cannot be left out of a verdict
+by a misread rule. Bad: a verdict is public, so a safety finding stated there can be read before it is fixed. That is
+how the gate already works.
+
+*Evidence level:* written and tested as text; not installed.

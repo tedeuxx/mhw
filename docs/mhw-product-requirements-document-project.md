@@ -70,7 +70,7 @@ loosens. The owner's words (translated) and where each was decided:
 | 7 | High risk: `semver:major`, or a change to the deny floor, the hooks, the global brief, the admin installer or the merge route itself | «Major ou proteção» | this interview |
 | 8 | Each agent and profile acts only inside its mandate | "the agents/profiles have clear mandates" | [#682](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7869162358) |
 | 9 | A project may override the method rules, never loosen the firewall | «Só método» | [#682](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7869178333) |
-| 10 | The override is the harnesses' own hierarchy: a project-level agent or skill in `.claude/` (or the Codex and Kiro equivalents) replaces mhw's of the same name in that repository | "can't this be done with the hierarchy of agents and skills in the .claude folder or equivalents" | this interview |
+| 10 | The override is the harnesses' own hierarchy: a project-level agent ~~or skill~~ in `.claude/` ~~(or the Codex and Kiro equivalents)~~ replaces mhw's of the same name in that repository. A project skill of the same name does not: Claude Code loads mhw's copy ([measured, 2026-12-23](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8007210240)). A project adjusts a skill with one of its own, under another name, and a line in its `AGENTS.md` | "can't this be done with the hierarchy of agents and skills in the .claude folder or equivalents" | this interview |
 | 12 | mhw is where the work-autonomy rules of the agentic loops are programmed: who decides, who acts, when an agent acts alone and when it stops and asks | "I want to program in mhw the work-autonomy rules for the agentic loops" | this interview |
 | 13 | mhw is the environment layer that guarantees the whole setup his harness-session workflow needs is enabled on any workstation, across the supported harnesses and environments (local macOS, Linux and Windows, and the cloud) | "mhw is the environment layer that guarantees all the setup my harness-session workflow needs is enabled on any workstation, across the supported harnesses and environments" | this interview |
 | 11 | The owner leaves the routine flow: he ratifies, gives the go on a high-risk release candidate, and does the acts only he can do | (follows from 2 to 8) | — |
@@ -102,8 +102,8 @@ The owner reviews the name and role of every element mhw installs before one dra
 | 25 | Implementations stay compatible across harnesses through explicit equivalence patterns: each element is written once and reaches each harness through that harness's equivalent mechanism; a harness with no equivalent has the gap declared, never filled by an invented mechanism. Section 3a becomes the full equivalence table, one row per element type of the inventory | "I want to keep the implementations compatible across harnesses using equivalence patterns between them" |
 
 Reading of 23 and 24, to be confirmed with this revision: the release candidate's risk rule (decision 7)
-lives in a global skill (`scm`, with the merge rules), overridable by a repository through its harness's
-own hierarchy; and the four per-project structures mhw versions today leave in the final version, each
+lives in a global skill (`scm`, with the merge rules), ~~overridable by a repository through its harness's
+own hierarchy~~ which no repository overrides (amended 2026-12-23, below); and the four per-project structures mhw versions today leave in the final version, each
 behaviour moving to a native element: `project-policy.json` (ADR-0015 lock 2, ratified: needs the
 owner's amendment), the `merge-authority` block in a project's `AGENTS.md`, `docs/documentation-baseline.json`
 and `.workstation-version`.
@@ -139,20 +139,32 @@ flowchart LR
 
 ### What a project may override, and what it may not
 
-- **May override (method):** who merges, its Definitions of Ready and Done, the profiles' mandates, its
-  release risk rule, by placing an agent or skill of the same name at project level. mhw installs
-  project-level agents and skills for the three harnesses (#576).
+- **May override (method):** ~~who merges,~~ its Definitions of Ready and Done, the profiles' mandates~~, its
+  release risk rule, by placing an agent or skill of the same name at project level~~. mhw installs
+  project-level agents and skills ~~for the three harnesses~~ (#576).
+- **How (amended 2026-12-23, [#757](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8007210240)).** An agent of
+  the same name in the project's `.claude/agents/` replaces mhw's whole agent. A skill of the same name is ignored,
+  so a project writes its own skill under another name and says in its `AGENTS.md` that it replaces mhw's. The
+  explanation for a project is in the `repository-onboarding` skill.
+- **Uniformity is the default.** An override needs a real case, and there is none today: "today we want uniformity
+  across the projects"; "the override scenario is possible, but we have no case for it today"; "the point is that a
+  project-level override is viable". A project may have skills that mhw does not have, and that needs no mechanism.
+- **May not override (amended 2026-12-23):** the merge rules, the release risk rule included, the holds, the verdicts
+  and the safety rules. A project may add to them and never loosens one. This is an instruction: nothing refuses a
+  project agent or skill that does.
 - **May not loosen (firewall):** the deny floor, the hooks, the CI regression stack, and the owner's
   approval of a high-risk PROD deployment (ADR-0015). The floor lives in the user and admin settings,
   not in agents or skills, so a project folder cannot replace it ([ADR-0014](adr/0014-purpose-boundary-firewall-vs-plugin.md)).
 
 ### To verify before the build (facts, not decisions)
 
-- **Precedence on a name clash, per harness.** Documented for Claude Code subagents (project over user);
-  not checked here for Claude Code skills, for Codex or for Kiro. Measure each in a throwaway home.
+- **Precedence on a name clash~~, per harness~~.** Documented for Claude Code subagents (project over user);
+  ~~not checked here for Claude Code skills, for Codex or for Kiro. Measure each in a throwaway home.~~ measured for
+  Claude Code skills on 2026-12-23, in a throwaway home: the user-level copy wins, with no warning.
 - **The `merge-authority` check.** `mhw check --project` refuses today a project that changes the
-  executor through its brief; with decision 10 the override is a project agent or skill, so the check
-  must accept that and still refuse a loosened firewall.
+  executor through its brief; ~~with decision 10 the override is a project agent or skill, so the check
+  must accept that and still refuse a loosened firewall.~~ since the 2026-12-23 amendment above no project changes who
+  merges, so the refusal stands.
 - **The merge act in a cloud session.** The baseline's `gh api` rule set denies the merge endpoint
   ([ADR-0070](adr/0070-agents-may-make-the-tracker-acts-through-gh-api.md)) and `gh pr merge` is refused
   there, so `quality-assurance` cannot merge from the cloud until ADR-0070 is amended.

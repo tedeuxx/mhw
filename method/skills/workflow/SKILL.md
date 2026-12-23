@@ -2491,11 +2491,17 @@ gate verdict leaves to the owner is the first kind, and so are a ratification, a
 - **A confidentiality or safety finding never goes in a tracker comment or into a meeting**: not the request, not the
   record. For a confidentiality finding, every message names only its category, its place, its severity and what it
   blocks, and never quotes it.
+- **A safety finding** is a defect or an act that could cause harm beyond the work itself: an exposed credential, a
+  weakness someone could exploit, a protection that is weakened or missing, or an act that destroys data or cannot be
+  undone.
+- **This covers only the request and `scrum-master`'s record, never a verdict.** The gate states every finding in its
+  verdict on the pull request as always, a safety finding included, and never quotes private material or a secret.
 
 ### At the session's close
 
 **The main session's closing message lists every request that was declined**, each with its full URL and the rule or
-the decision cited, and every request still waiting. The owner can then reopen one that was declined wrongly.
+the decision cited, **what each meeting settled**, each with a link to its record, and every request still waiting. The
+owner can then reopen one that was declined or settled wrongly.
 
 ### The meeting
 

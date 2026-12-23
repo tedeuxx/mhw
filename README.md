@@ -224,6 +224,10 @@ through instructions and native settings. The reasons are in the
 [CLI native baseline requirements](docs/mhw-product-requirements-document-cli-native-baseline.md),
 sections 1 to 3, and the mission and rules for agents working here in [`AGENTS.md`](AGENTS.md).
 
+**When a project needs to work differently from an mhw skill,** write a project skill under another name and one line in
+the project's `AGENTS.md`. A project skill with mhw's name is ignored. What works, and what no project adjusts, is in
+[`repository-onboarding`](method/skills/repository-onboarding/SKILL.md), *How a project adjusts an mhw skill or agent*.
+
 ## Workflow
 
 ```mermaid

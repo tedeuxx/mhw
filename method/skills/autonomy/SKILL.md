@@ -863,7 +863,7 @@ narration), reused here rather than restated differently:
   owner, blocked).
 - **Blocked on the owner** — queried via `gh issue list --label blocked`, not assembled by re-reading
   the queue.
-- **Requests declined, or still waiting** — listed as the `workflow` skill says (*Impediments and
+- **Requests declined, settled in a meeting, or still waiting** — listed as the `workflow` skill says (*Impediments and
   escalations*, *At the session's close*).
 - **Product vs. loop vs. content**, per mode `on`'s own delivery framing: a session with zero
   product slices is a finding, not a status — say so if it applies here too.
