@@ -134,7 +134,7 @@ pending; a pause for questions publishes nothing.
 
    When the diff from the merge base touches a harness path, `harness-engineer` must also open a
    comment with these three lines. Which paths are harness paths is the gate's hold 2 class for the
-   repository (#719; hold 2 in `method/agents/quality-assurance.md`). A **method repository** carries
+   repository (#719; hold 2 in `method/skills/github/SKILL.md`). A **method repository** carries
    `method/agents/quality-assurance.md` or `.claude-plugin/plugin.json` at its root, read with
    `git ls-tree` at the base and at the head (as objects, never checked out or run); there every path is
    a harness path except `docs/`, `powers/`, `README.md`, `VERSION`, `.bumpversion.toml` and `LICENSE`,
@@ -168,7 +168,7 @@ pending; a pause for questions publishes nothing.
    - **(c)** the diff from that commit to the head touches no harness path of the repository's class
      (above); in an unclassified repository nothing carries, as in hold 2.
 
-   Only the newest lens marker is considered. It is selected as the `quality-assurance` brief selects
+   Only the newest lens marker is considered. It is selected as hold 2 selects
    it: the newest trusted comment that does not open with the gate's envelope and has a line opening
    with `<!-- harness-lead-verdict` at column 0 outside a fenced code block. That comment must then be
    in the strict three-line format above, so a newer open, malformed or preambled marker withdraws an

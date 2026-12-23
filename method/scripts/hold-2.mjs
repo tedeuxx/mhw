@@ -1,6 +1,6 @@
 // Hold 2, detected: does this pull request owe a harness-engineer verdict marker it does not carry?
 // quality-assurance runs it on every pull request before it merges. The rule, and what each result obliges, are
-// in that agent's brief, under *Classify*.
+// in the github skill, under *What each hold covers*.
 //
 //   node hold-2.mjs --dir=<clone> --repo=<owner/repo> --pr=<number> --head=<full 40-character SHA>
 //

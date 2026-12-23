@@ -15,7 +15,7 @@ Context: $ARGUMENTS
   request. It gives no verdict, clears nothing and merges nothing. *The gate's review* is not the
   author's to perform, whatever agent has this skill loaded.
 - **`quality-assurance`** follows *For both* and *The gate's review*. Which class and hold apply, which
-  verdict that gives and who merges are in its own brief and in `github`.
+  verdict that gives and who merges are in `github`, *Merge authority*.
 
 The overlap is deliberate. The author checks in order to arrive finished; the gate checks again without
 the author's bias. **The author's pass is a claim, never evidence for the gate**, and where the two

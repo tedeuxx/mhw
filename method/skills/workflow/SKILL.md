@@ -370,8 +370,8 @@ not dispatch or load one, and say so.
 | ready → **in progress** | `loop` | `harness-engineer` (ADR-0002, record 0015's Corollary 1) | an open PR |
 | in progress → **drafted** | `content` only | where the project carries a content lane, its `content-reviewer`, at most **two** rounds against `published-voice`, **repairing the draft in place rather than blocking or handing back** (ADR-0002, seventeenth and thirty-second amendments) | **`docs/content-review/<slug>.md` on the branch** — one `## Round` section per round, each closed with `CONTENT-REVIEW-FINDINGS` or `CONTENT-REVIEW-CLEAR`; terminal on the first `CLEAR` or the second section, whichever comes first; one file per article, a later correction appending `## Correction <N>` with its own two-round cap (mhw#139) |
 | in progress → **reviewed** | `product` · `content` | `quality-assurance`, against the full two-lens DoD | **a `<!-- gatekeeper-verdict: … -->` comment on the PR, carrying the head SHA it read** |
-| in progress → **reviewed** | `loop` | `quality-assurance`, against the full two-lens DoD **exactly as on any other lane**, **plus** an `harness-engineer` verdict marker that must be on the PR before it may classify the diff safe or merge it (ADR-0002, record 0015's Corollary 2). The marker is an **added** control, never a substitute for the DoD | **a `<!-- gatekeeper-verdict: … -->` comment on the PR, carrying the head SHA it read** |
-| reviewed → **closed** | all | `quality-assurance` — safe **and** boundary since 2026-08-23 (ADR-0002 amendment #16) · ~~the owner only on the four surviving holds~~ on the four surviving holds, `quality-assurance` too, once the owner's own comment authorizes the merge and its re-verdict at the same head cites that comment's URL (#133, owner decision 2026-11-01) · or the owner himself, on a hold, while the gate's newest verdict at that head is `APPROVE-PENDING-HUMAN`: his merge is his go, with no comment and no re-verdict (#737, owner decision 2026-12-20) | the merge, plus the verdict literal that authorised it (`APPROVE-AND-MERGE`, ~~or the retired boundary literal~~ one literal since #134) and its `owner-check:` line; on a hold, the owner's ratifying comment, cited by URL on the re-verdict's `authorization:` line, or his own merge while that `APPROVE-PENDING-HUMAN` verdict is the newest at that head; a merge with no such verdict gets a post-merge `quality-assurance` record (#737) |
+| in progress → **reviewed** | `loop` | `quality-assurance`, against the full two-lens DoD **exactly as on any other lane**, **plus** the `harness-engineer` verdict marker that hold 2 in `github` requires (ADR-0002, record 0015's Corollary 2). The marker is an **added** control, never a substitute for the DoD | **a `<!-- gatekeeper-verdict: … -->` comment on the PR, carrying the head SHA it read** |
+| reviewed → **closed** | all | `quality-assurance`; on a hold, only as `github`, *Merge authority*, says | the merge, and on the pull request the verdict or record that `github` names for it |
 | **any → blocked → back** | all | anyone, on discovering it waits on the owner or on something outside the loop | **`blocked` label** |
 
 **`blocked` is orthogonal, not a sixth step.** It can attach at any point and returns the item to
@@ -1211,57 +1211,9 @@ formed**, which is the clearest sign it is a separate item.
 
 #### Two named residuals — neither is fixed here, and both touch other people's floors
 
-~~**1 · The `agents-lead` verdict marker is a PRESENCE check, not a HEAD check.** `permission-guard.sh`
-rule 7c head-scopes the **gatekeeper's** verdict — it fetches `headRefOid` and the comment list in one
-call, and since #341 an unreadable head **denies**. Nothing does the equivalent for the harness marker:
-`grep -rln "harness-lead-verdict"` returns two briefs, two records, the string-identity arm in
-`inventory-counts.test.sh`, a **counter** in `dispatch-metrics-stop.sh`, and a comment in
-`zombie-loop-detect.sh` stating in its own words that it reads only `gatekeeper-verdict`. Hold 2 in
-`agents/quality-assurance.md` reads *"a comment on the PR before you may merge it"* — **presence.**~~
-
-~~**On a per-item slice that asymmetry costs at most one slice's diff, and re-posting on a moved head
-covers it in practice. On a branch that lives a whole iteration it does not:** a marker posted at the
-first commit satisfies hold 2 for everything that lands after it. **That is a real consequence of this
-model, and it is recorded rather than repaired** — the repair is an added condition inside rule 7c,
-which is the floor, and the floor is its own change.~~
-
-**STRUCK AND REPAIRED 2026-09-11 (#385), and the strike lands HERE FIRST because this file is loaded
-on every dispatch** — a persona that read *"presence check"* would believe hold 2 still clears on any
-marker. **Hold 2 is HEAD-SCOPED now:** `agents/quality-assurance.md` requires a marker whose `commit:`
-line names the `headRefOid` the gate read for its own verdict. **Since 2026-09-27 (#522) an earlier
-marker of the same PR also satisfies it when its commit is an ancestor of the head, the PR's base
-(its merge-base with the trunk) has not moved since it, and the tree delta from it touches no hold-2
-path.** Only the newest lens marker may carry, and anything the gate
-cannot read refuses — an unclassifiable repository included. The rule is in hold 2, and
-the script it names detects it; this sentence only keeps the preload from overstating the requirement.
-
-**The repair is NOT the one this paragraph predicted, and the difference is the finding.** It said the
-repair was *"an added condition inside rule 7c, which is the floor"*. **It is not in the floor, and a
-floor rule was rejected on a measurement rather than deferred on cost:** hold 2's trigger is a path
-predicate over the diff, so a `PreToolUse` deny would have to read the PR's file list to know whether
-the hold applies — and `gh pr view --json files` pages at 100, so a large harness diff classifies as
-non-harness and the rule **fails open**, inert exactly where it is most needed. A control that reads as
-enforcement and abstains on the biggest diffs is the shape this loop exists to catch.
-
-**What the repair actually is, in two layers, neither of which is a bound on the merge:**
-
-- **The rule** is in the gate's own brief, held by the gate, using a payload ADR-0006 already makes it
-  fetch — zero new network calls and no classification, because the gate reads the diff anyway.
-- **The observation** was the plugin's `zombie-loop-detect.sh`, a `Stop` hook that reported a PR
-  carrying harness markers of which **none** names the current head. It does not run in this method (#61); the same
-  observation is now `workflow`'s end-of-turn check 6, run by the session. It needs no
-  classification: it applies only when a marker is PRESENT and stale. **It is detection after the
-  act**, and it cannot bound a merge.
-
-**The measurement that made it worth doing, taken at head rather than reasoned from the rule:** PR #454
-carried **three** harness markers and **one** named the current head, so two of three cleared hold 2
-while attesting a diff the PR no longer pointed at. The calibration is the gate's own marker on the
-same PR under the same predicate — also 3 and 1 — which is what shows the asymmetry is in the *reading*
-and not in how the two personas post.
-
-**By this loop's own test — *would something stop me, or only my memory?* — hold 2 is still memory.**
-Nothing denies a merge on a stale marker. What changed is that the loop now has one observation of the
-failure where it had none, and that the rule the gate follows says *at this head* instead of *at all*.
+**1 · A lens marker is about one head.** On a branch that lives a whole iteration, a marker posted at the first
+commit does not cover what lands after it. When a marker still counts, and how the gate detects it, is hold 2 in
+`github`. Nothing refuses a merge on a stale marker; the end-of-turn check 6 below reports one after the fact.
 
 **2 · The active iteration is derived per repository and nothing checks the two derivations agree.** The
 pool predicate takes `--repo` and returns a milestone **number**; the numbers differ (1 and 2), so the
@@ -2139,120 +2091,10 @@ action before ending the turn, or say plainly that there is none.
 
 ## The merge is the go/no-go — who decides which class
 
-**The canonical contract is the `github` skill (#195).** This section is an operational copy of it, kept in the universal preload so every persona reads it. The block below is generated from that contract, and a method test holds it equal. A project brief may add boundary triggers; it may not change the executor, the verdicts or the holds. Where a project brief tries to, the contract wins: the conflict is a finding to name, never a hold the contract does not define. The holds the contract defines bind, the release candidate of a declared integration branch included.
-
-<!-- merge-authority:projection v5: generated from the github skill; do not edit by hand -->
-- `trunk-single-env`: `quality-assurance` merges what it clears; safe class -> `APPROVE-AND-MERGE`; boundary class -> `APPROVE-AND-MERGE`; 4 holds -> `APPROVE-PENDING-HUMAN` until the owner's own comment authorizes the merge and a verdict at the same head cites its URL, then `quality-assurance` merges; or the owner merges it himself while the newest verdict at that head is `APPROVE-PENDING-HUMAN`: (1) an expansion of the gate's own authority; (2) a harness diff with no `harness-engineer` verdict marker at the head being merged; (3) anything in `iac/`; (4) an explicit lens `ESCALATE`, or a `BLOCKING` truth finding from `product-lead`. Cleared but not executable -> `APPROVE-EXECUTOR-BLOCKED`; unmet Definition of Done -> `REQUEST-CHANGES`. With a declared integration branch, slices merge into it under this rule, and this hold is added: a high-risk release candidate under the risk rule in `github` (the promotion pull request from the declared integration branch to the trunk; a low-risk one is cleared as a slice) -> `APPROVE-PENDING-HUMAN`, discharged the same way, then `quality-assurance` merges, or the owner merges it himself.
-- `gitflow-multi-env`: `quality-assurance` merges what it clears; safe class -> `APPROVE-AND-MERGE`; boundary class -> `APPROVE-PENDING-HUMAN`; 5 holds -> `APPROVE-PENDING-HUMAN` until the owner's own comment authorizes the merge and a verdict at the same head cites its URL, then `quality-assurance` merges; or the owner merges it himself while the newest verdict at that head is `APPROVE-PENDING-HUMAN`: (1) an expansion of the gate's own authority; (2) a harness diff with no `harness-engineer` verdict marker at the head being merged; (3) anything in `iac/`; (4) an explicit lens `ESCALATE`, or a `BLOCKING` truth finding from `product-lead`; (5) the boundary class itself. Cleared but not executable -> `APPROVE-EXECUTOR-BLOCKED`; unmet Definition of Done -> `REQUEST-CHANGES`. The promotion is held the same way, then `quality-assurance` merges it, or the owner merges it himself.
-- Owner-dependent criteria: a criterion that passes only on the owner's authorization or override, a hold's discharge included, passes only when the verdict cites the URL of the owner's own comment on the Issue or pull request recording it, or, for a hold's discharge, the owner's own merge of that pull request when the newest verdict at its head is `APPROVE-PENDING-HUMAN` (`owner-merge`); a dispatch, a relayed instruction or the orchestrator's prose is never that evidence and never overrides a brief or a floor rule. Before the merge, without the URL the criterion is UNVERIFIED and the verdict is `APPROVE-PENDING-HUMAN`; a merge that discharged nothing is judged afterwards by the post-merge record, never by a new verdict. A refusal by the workstation deny floor is never `APPROVE-EXECUTOR-BLOCKED`. This is an evidence rule, not a hold.
-- Owner check: every gate verdict carries an `owner-check:` line directly under its `head:` line, valued `none` or exactly one live act the owner should perform after the merge; a value other than `none` is also posted, verbatim, on each Issue the pull request references. A verdict without the line is malformed.
-- Owner merge: the owner's own merge of a held pull request also discharges the hold, but only when the newest `quality-assurance` verdict at the merged head is `APPROVE-PENDING-HUMAN`: no go comment and no re-verdict. A merge with no such verdict at the merged head (none, `REQUEST-CHANGES` or a malformed one) discharges nothing and gets a post-merge `quality-assurance` record in its own envelope, which carries no verdict literal, and a finding in it goes to the failure path (revert or forward fix). The record proves the merge happened, not who made it: `merged_by` does not attribute, because agents act through the owner's account, so no agent merges a held pull request without a clearance at its head.
-- Retired verdicts, refused by every reader: `APPROVE-AND-MERGE-BOUNDARY`.
-- Canonical source: the `github` skill. A project brief declares only its loop model, its integration branch if it has one, and its boundary triggers.
-<!-- merge-authority:end -->
-
-**"The merge is the go/no-go" does NOT mean "the merge always asks a human."** What the merge asks
-for is a **judgement**, and who supplies it depends on the class:
-
-- **Safe class** — docs, dependency bumps, tests, in-pattern implementation of an already-approved
-  spec. **`quality-assurance` merges it**, once both of its lenses are green.
-- **Boundary class** — infrastructure and anything threatening continuity, a change to the loop's own
-  rules, publishing in the owner's voice. ~~**The gate never merges these.** It approves pending the
-  human and hands the go/no-go up.~~ **Struck 2026-08-23** ([ADR-0002](../../docs/adr/0002-roster-and-dev-loop.md)
-  amendment #16, the owner's decision): **the gate merges these too**, ~~under its own verdict
-  literal~~ under `APPROVE-AND-MERGE`, the one clearance literal since 2026-11-02 (#134, owner ruling
-  2026-10-10: the separate boundary literal rode on 30 of 36 merges and stopped telling him anything),
-  with the verdict's mandatory `owner-check:` line naming the one live act he should do, or `none`, and
-  **the owner reviews live, after deploy**. The argument is the loop
-  model itself — under `trunk-single-env` there is no preview to hold for, so holding the merge produced
-  no staging copy to inspect, only a queue. **Under `gitflow-multi-env` this reasoning does not
-  transfer** and this skill does not extend it there: a repo with an integration branch *does* have a
-  place to hold a change and look at it, which is the whole premise the retirement rests on.
-
-**Four holds survive, and none of them survives on the preview argument** — read them as separate rules
-that happen to have lived inside "boundary class" until it stopped being a hold, not as the retired
-clause under another name. On any of these the gate returns `APPROVE-PENDING-HUMAN` and does not merge
-**until the owner's own comment authorizes the merge; then it re-verdicts at the same head, cites
-that comment's URL, and executes the merge itself, on any branch, the release candidate into the trunk
-included** (#133, owner decision 2026-11-01: *his comment is his go; the act is the gate's*). A cited
-comment discharges a hold for the head it names; it never removes the hold, and the holds stay four.
-**Or the owner merges it himself while the gate's newest verdict at that head is `APPROVE-PENDING-HUMAN`**
-(#737, owner decision 2026-12-20, *«merge suprime a necessidade de comentário»*): his merge is his go,
-so nobody asks him for a comment and the gate posts no re-verdict. A merge he makes with no such verdict
-at the merged head (none, `REQUEST-CHANGES` or a malformed one) discharges nothing and gets a post-merge `quality-assurance` record in its own envelope, never a verdict literal, and a finding
-there takes the failure path below. Whoever merged, `delivery-ci` must succeed on the merged head
-(`github`, *After the merge*). **`merged_by` does not tell his merge from an agent's**, since agents act
-through his account; only the instruction that no agent merges a held pull request without a clearance
-at its head keeps the two apart:
-
-1. **An expansion of the gate's own authority** — a diff widening which class it may merge, removing a
-   boundary trigger, or otherwise loosening its own mandate. Unconditional, whatever the diff looks like;
-   see [ADR-0011](../../docs/adr/0011-skills-and-preload.md) for the record of this clause drifting out
-   of `agents/quality-assurance.md` and back in, which is why it is restated in two places on purpose.
-2. **A harness diff carrying no `harness-engineer` verdict marker ON THE PR** ([ADR-0002](../../docs/adr/0002-roster-and-dev-loop.md),
-   record 0015's Corollary 2). It is a *missing reviewer*, not a class. **The surface is part of the
-   hold, not context** (#336, owner's ruling): the marker literal is a PR-only string, and a comment on
-   the Issue — where `harness-engineer`'s **intake** stress test lands, deliberately without the marker
-   envelope — satisfies nothing here. Until 2026-08-28 the producing brief said the opposite about the
-   case it called common, and a gate with two places to look and no rule saying which fails
-   unattributably in either direction.
-3. **Anything in `iac/`** — the merge applies, a destroyed resource is not recovered by a revert, and
-   there *is* a preview here: the plan posted on the PR.
-4. **An explicit lens `ESCALATE`**, or a `BLOCKING` truth finding from `product-lead` — a lens has one
-   path to the owner and this is it. **It cannot fire on a `content` diff since 2026-09-03**: that lens
-   does not run there, so this hold has no object on that lane, and the honest statement is that a
-   `content` piece reaches merge with none of the four holds available rather than with one
-   (ADR-0002, thirty-second amendment).
-
-*Significance beats in-pattern:* when the class is unclear, it is boundary — which now means the gate
-merges it ~~under the boundary literal~~ under `APPROVE-AND-MERGE` with an `owner-check:` rather than holding it, so **when what is unclear is whether one of
-the four holds applies, the conservative reading is that it does.**
-
-**A FIFTH verdict literal exists since 2026-09-01 (#374), and it is NOT a fifth hold.** The holds above
-are still four. `APPROVE-EXECUTOR-BLOCKED` means *DoD green, class safe or boundary, none of the four
-holds applies* — so the verdict would have been a clearance — **and the gate could not execute the
-merge**. The decision is made; only the act is outstanding, and it becomes the owner's by exception.
-A refusal by the workstation deny floor is never this state (#133): the floor forbids the act, so it was
-never the outstanding step. Nor is a hold discharged, or any criterion resting on the owner's
-authorization passed, by a relayed instruction: only a cited URL of his own comment counts, and without
-it the verdict is `APPROVE-PENDING-HUMAN` (the `owner-evidence` rule of the `merge-authority` contract,
-an evidence rule and not a hold). With the URL cited, the gate executes the held merge itself. With
-his own merge while its `APPROVE-PENDING-HUMAN` verdict is the newest at that head, the hold is
-discharged by that merge (#737).
-
-**Why the state needed a name rather than an inference.** The single-executor rule (the plugin's
-rule 7b; in this method an instruction) makes `quality-assurance` the only permitted executor of an
-authorised merge, so a layer outside this harness refusing to dispatch it —
-Claude Code's auto-mode classifier does, recorded in the transcript as `toolDenialKind:
-"automode-blocked"` — leaves the PR open, cleared, with nothing anywhere saying so. And *"a clearance
-posted and the PR still open"* is a **race detector**, not a strand detector: the healthy sequence is
-verdict-then-merge seconds later, and no artifact distinguishes the two at any single instant.
-
-**Two things this does not change**, said because a new literal invites the assumption that it does.
-**The single-executor design stays** — the strand is the correct failure of a correct rule, and a
-merge is never made on this literal, deliberately (the plugin's rule 7c refused it; in this method it is
-an instruction). And **the gate must have ATTEMPTED the
-merge once at that head to be entitled to post it**: a refusal nobody attempted leaves no record, and
-measured across two PRs in one session, the loop that skipped the attempt as pointless produced no
-signal at all. The full decision, its rejected options and the readers that must move in lockstep are
-[ADR-0004](../../docs/adr/0004-controls-and-enforcement.md)'s 2026-09-01 amendment.
-
-**What the safe/boundary split still decides, since a distinction that changes nothing should be retired
-rather than kept:** which of the four holds can apply (every one is a boundary trigger) ~~, which verdict
-literal is posted — so the merge record itself says whether anything shipped without a pre-publication
-check —~~ and what the verdict must state: on a boundary class, the trigger that fired, with the
-`owner-check:` line naming what the owner should look at live, or `none` *(struck 2026-11-02, #134:
-both classes clear under `APPROVE-AND-MERGE`, so the literal records nothing about the class)*. What it no longer decides, ~~outside the four holds,~~ is **who
-merges** — since #133 not inside the four holds either: the gate executes a held merge once the
-owner's cited comment discharges the hold.
-
-This framing above is the corrected one — an earlier prose restatement of it, in the retired
-`dev-loop` skill this file replaces, said the opposite (*"auto-merging to `main` is never in-pattern
-here"*) and went stale against
-[ADR-0004](../../docs/adr/0004-controls-and-enforcement.md)'s classified-autonomy decision
-without anyone noticing until the two disagreed in front of an agent (#62). That incident, and the
-decision-currency lesson it carries, is recorded as ADR-0004's 2026-08-13 amendment rather than
-re-told here — this section states only the current, corrected rule.
+**"The merge is the go/no-go" does not mean "the merge always asks a human."** What the merge asks for is a
+**judgement**, and who supplies it depends on the class of the change and on the holds. That rule is in
+`github`, *Merge authority*, and no copy is here: **load that skill before you merge, classify a change, read a
+gate verdict, or tell the owner that a merge waits for him.**
 
 **Failure path:** revert the offending merge and let the revert deploy/re-release — a forward fix
 with a new slice, not a long-lived hotfix branch.

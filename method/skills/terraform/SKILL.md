@@ -27,7 +27,7 @@ validate, an inspection plan.
   merge. A full teardown uses a dedicated, reviewed, manually dispatched destroy workflow, never a
   laptop.
 - **A reviewed plan on the pull request is the preview.** It is why an `iac/` change is one of the four
-  holds on which the gate never merges without the owner (`/definition-of-done`): the merge applies, and a
+  holds on which the gate never merges without the owner (`/github`, *Merge authority*): the merge applies, and a
   revert does not recover a destroyed resource.
 - **On this workstation the floor is native**: the deny floor (`global/deny-floor.conf`, ADR-0016)
   denies the apply and destroy command prefixes in Claude Code. A global option placed before

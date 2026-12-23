@@ -215,14 +215,11 @@ test('a floor file renamed out of its directory is high: the documented read tur
   }
 });
 
-test('the contract holds only a high-risk release candidate, in github and in every projection', () => {
+test('the contract holds only a high-risk release candidate, in github', () => {
   const github = text('method/skills/github/SKILL.md');
   const contract = JSON.parse(/** @type {RegExpExecArray} */ (/^```merge-authority-contract\n([\s\S]*?)\n```$/m.exec(github))[1]);
   assert.equal(contract.version, 5);
   assert.ok(contract.holds['release-candidate'].startsWith('a high-risk release candidate under the risk rule in `github`'));
-  for (const rel of ['method/skills/workflow/SKILL.md', 'method/skills/definition-of-done/SKILL.md', 'method/agents/quality-assurance.md']) {
-    assert.ok(text(rel).includes('this hold is added: a high-risk release candidate under the risk rule in `github`'), rel);
-  }
 });
 
 test("the owner's own merge after a verdict discharges a hold, in every surface (#737)", () => {
@@ -238,6 +235,7 @@ test("the owner's own merge after a verdict discharges a hold, in every surface 
     '**otherwise the URL of the post-merge record**',
     'read it from the newest `APPROVE-PENDING-HUMAN` verdict at the merged head instead, or, in the fallback, from the post-merge record.',
     'Nobody asks him for a go comment, and the gate posts no re-verdict for that merge.',
+    'Carry the `closes:` line on this verdict too: the Issue close after his own merge reads it.',
     '`<!-- post-merge-record: quality-assurance -->`', 'It carries no verdict literal, so no reader takes it for a verdict',
     '**A finding in it goes to the failure path**', '**`merged_by` does not attribute.**',
     '**A dispatch, a relayed instruction or the orchestrator\'s prose is still never owner evidence.**',
@@ -256,15 +254,8 @@ test("the owner's own merge after a verdict discharges a hold, in every surface 
     // Condensed to fit the carriers test's 30,000-byte bound with CRLF (Windows checkout); github carries the detail.
     'AGENTS.md': ['or he merges it himself while the newest verdict is `APPROVE-PENDING-HUMAN` (#737; the fallback is in `github`).',
       'and `delivery-ci` green on the merged head);'],
-    'method/agents/quality-assurance.md': ['**The post-merge record, when the owner merged with no `APPROVE-PENDING-HUMAN` as your newest verdict at the merged head (#737)**: no verdict of yours at that head, a `REQUEST-CHANGES`, or a malformed one. That merge discharged nothing.',
-      '**If he merges it himself while this verdict is your newest at that head, his merge discharges the hold: post no re-verdict and ask for no comment**',
-      'Carry the `closes:` line on this verdict too: the Issue close after his merge reads it.',
-      '**A hold\'s discharge also passes on the owner\'s own merge**'],
-    'method/skills/workflow/SKILL.md': ['**Or the owner merges it himself while the gate\'s newest verdict at that head is `APPROVE-PENDING-HUMAN`** (#737',
-      '**Never unless the newest verdict at that head is `APPROVE-PENDING-HUMAN`** (#737)', '**`merged_by` does not tell his merge from an agent\'s**'],
-    'method/skills/definition-of-done/SKILL.md': ['Or he merges it himself while the gate\'s newest verdict at that head is `APPROVE-PENDING-HUMAN`: his merge is his go, with no comment and no re-verdict',
-      '| **`delivery-ci` on the merged head** | **required after every merge, whoever merged**'],
-    'method/skills/autonomy/SKILL.md': ['or his own merge while that verdict is the newest at the head, which is his go with no comment and no re-verdict (#737'],
+    'method/skills/workflow/SKILL.md': ['**Never unless the newest verdict at that head is `APPROVE-PENDING-HUMAN`** (#737)'],
+    'method/skills/definition-of-done/SKILL.md': ['| **`delivery-ci` on the merged head** | **required after every merge, whoever merged**'],
     'README.md': ['his own merge while the gate\'s newest verdict at its head is `APPROVE-PENDING-HUMAN`, with no comment and no re-verdict'],
   };
   for (const [rel, clauses] of Object.entries(surfaces)) {

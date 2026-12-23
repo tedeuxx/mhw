@@ -1,8 +1,8 @@
 // The gate's hold 2, detected by method/scripts/hold-2.mjs: does a pull request owe a harness-engineer marker it
 // does not carry? Every case is a throwaway origin and clone, with real git; the forge is a stand-in that answers
 // the two `gh api` reads. The last block runs the copy an install writes into a throwaway home, on its own, in a
-// project that holds no such file. It tests the script and what the brief says of it, never whether a gate
-// session follows the brief.
+// project that holds no such file. It tests the script and what the github skill says of it, never whether a gate
+// session follows the skill.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -17,6 +17,7 @@ const POSIX = process.platform !== 'win32';
 const SCRIPT = path.join(ROOT, 'method', 'scripts', 'hold-2.mjs');
 const BASE = 'rc/next';
 const QA = 'method/agents/quality-assurance.md';
+const SKILL = 'method/skills/github/SKILL.md';
 const PLUGIN = '.claude-plugin/plugin.json';
 const ENV = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_AUTHOR_NAME: 't',
   GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.invalid' };
@@ -383,7 +384,7 @@ describe('when it cannot tell, the hold applies', () => {
   });
 });
 
-describe('one implementation, and a brief that names it', () => {
+describe('one implementation, and a skill that names it', () => {
   test('the script imports node: modules only, because it is installed alone', () => {
     const from = [...read(SCRIPT).matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]);
     assert.ok(from.length >= 4);
@@ -399,15 +400,16 @@ describe('one implementation, and a brief that names it', () => {
     for (const d of hold.HARNESS_DIRS) assert.ok(status.HARNESS_DIRS.has(d), d);
   });
 
-  test("the brief's words name the script's own lists, its results and its command", () => {
-    const brief = read(path.join(ROOT, QA));
-    const at = brief.indexOf('  2. **A harness diff with no');
-    const rule = flatten(brief.slice(at, brief.indexOf('  3. **Anything in `iac/`.**')));
+  test("the skill's words name the script's own lists, its results and its command", () => {
+    const skill = read(path.join(ROOT, SKILL));
+    const at = skill.indexOf('\n2. **A harness diff with no');
+    assert.ok(at > 0);
+    const rule = flatten(skill.slice(at, skill.indexOf('\n3. **Anything in `iac/`.**')));
     for (const m of hold.METHOD_MARKERS) assert.ok(rule.includes('`' + m + '`'), m);
     const [, method, consuming] = /there every path is one, except (.*?)\. Any other repository is .*?: there they are (.*?), at any depth\./.exec(rule) ?? [];
     const ticked = (/** @type {string} */ s) => [...(s ?? '').matchAll(/`([^`]+)`/g)].map((m) => m[1]);
     assert.deepEqual(ticked(consuming).sort(), [...[...hold.HARNESS_DIRS].map((d) => d + '/'), ...hold.HARNESS_FILES].sort());
-    // The exclusion pattern accepts exactly the names the brief gives.
+    // The exclusion pattern accepts exactly the names the skill gives.
     const rebuilt = ticked(method);
     assert.equal(rebuilt.length, 6, String(method));
     const dirs = rebuilt.filter((x) => x.endsWith('/'));
@@ -424,7 +426,7 @@ describe('the installed copy', { skip: !POSIX && 'the stand-in gh is a shell scr
     const home = methodHome();
     assert.equal(home.run(['--mode=install']).code, 0);
     const script = path.join(home.p(SCRIPTS_DIR), 'hold-2.mjs');
-    assert.ok(read(home.p('.claude/agents/quality-assurance.md')).includes('node "' + script + '" --dir='), 'the brief names the installed file');
+    assert.ok(read(home.p('.claude/skills/github/SKILL.md')).includes('node "' + script + '" --dir='), 'the skill names the installed file');
 
     const f = new Fixture('installed', ['README.md', 'sub/x']);
     f.commit(['.github/workflows/x.yml'], 'slice');

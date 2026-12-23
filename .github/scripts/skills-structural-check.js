@@ -21,16 +21,16 @@
 //      are red.
 //   3. renders: the render, built in memory for a throwaway home, carries every source into its one file, with
 //      the provenance stamp naming its source, the source's name, description and user-invocable value, and the source body
-//      unchanged; an agent's preload list intact. And every column-0 merge-authority projection block in a
-//      source equals the projection of the contract in the github skill.
+//      unchanged; an agent's preload list intact. And the merge-authority contract has one home: its block
+//      parses in the github skill, and no other source carries a contract block or a generated copy.
 //
 // What it does NOT prove, and its name claims no more: that a skill triggers when it should, that it helps,
 // or that an agent follows it (that is the model-graded eval, run locally and informative, D1). A link
 // resolves by existence in this checkout, not by meaning and not from an installed file: a link that
 // lands on the wrong file passes, and a relative link resolves nowhere once installed. A link target that
 // itself contains a parenthesis or a space is not read. A declared /name is exempt in every source, not only
-// in the one that motivated it. Which sources must carry a projection block is test/check's subject, not
-// this check's. Repository paths named in backticks are not checked, because the method is project-agnostic
+// in the one that motivated it. A restatement of the contract in prose is test/check's subject, not this
+// check's. Repository paths named in backticks are not checked, because the method is project-agnostic
 // and names a consumer's paths. Only the bare backticked `/name` form is read. method/README.md and
 // method/scripts/ are not rendered sources.
 //
@@ -40,7 +40,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { load, loadDocuments, targets, homes, SourceError, SCRIPTS_TOKEN } from '../../src/render/method.js';
-import { parseContract, projection, projectionBlock, PROJECTION_BEGIN } from '../../src/lib/merge-authority.js';
+import { parseContract, PROJECTION_BEGIN } from '../../src/lib/merge-authority.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const ALLOWANCE = path.join('.github', 'skills-structural-allowance.json');
@@ -323,36 +323,25 @@ export function renderFindings(root, render = targets) {
       }
     }
   }
-  // The committed operational copies of the merge-authority contract (#195) are a render too.
-  const contractFile = path.join(method, 'skills', 'github', 'SKILL.md');
-  if (!fs.existsSync(contractFile)) {
-    found.push('renders: method/skills/github/SKILL.md is missing, so no projection block can be checked');
-    return found;
-  }
-  let expectedBlock;
-  try {
-    expectedBlock = projection(parseContract(readText(contractFile), 'method/skills/github/SKILL.md'));
-  } catch (e) {
-    return [...found, 'renders: the merge-authority contract does not parse: ' + /** @type {Error} */ (e).message];
-  }
-  let blocks = 0;
-  for (const s of sources(root)) {
-    const text = readText(s.file);
-    // Every block that starts at column 0; the contract skill names the marker in prose, inside a code span.
-    const lines = text.split('\n');
-    let offset = 0;
-    for (const line of lines) {
-      if (line.startsWith(PROJECTION_BEGIN)) {
-        blocks++;
-        if (projectionBlock(text.slice(offset)) !== expectedBlock) {
-          found.push('renders: ' + s.rel + ': the merge-authority projection block differs from the contract');
-        }
+  // The merge-authority contract has one home (#757): the github skill's block parses, and no source, the skill
+  // included, carries a second block or the copy that used to be generated from it.
+  const home = 'method/skills/github/SKILL.md';
+  for (const one of sources(root)) {
+    const text = readText(one.file);
+    if (one.rel === home) {
+      try {
+        parseContract(text, home); // refuses a missing and a second block
+      } catch (e) {
+        found.push('renders: the merge-authority contract does not parse: ' + /** @type {Error} */ (e).message);
       }
-      offset += line.length + 1;
+    } else if (/^\s*(?:`{3,}|~{3,})merge-authority-contract/m.test(text)) {
+      found.push('renders: ' + one.rel + ': a second merge-authority contract block; its one home is ' + home);
+    }
+    if (text.includes(PROJECTION_BEGIN)) {
+      found.push('renders: ' + one.rel + ': a generated copy of the merge-authority contract; point to ' + home + ' instead');
     }
   }
-  // Zero blocks would make this half check nothing; which sources must carry one is test/check's subject.
-  if (!blocks) found.push('renders: no source carries a merge-authority projection block');
+  if (!fs.existsSync(path.join(method, 'skills', 'github', 'SKILL.md'))) found.push('renders: ' + home + ' is missing, so the merge-authority contract has no home');
   return found;
 }
 

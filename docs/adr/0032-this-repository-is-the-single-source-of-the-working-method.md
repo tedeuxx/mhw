@@ -1359,3 +1359,38 @@ about 35 KB of the brief and each command is a place to read an empty output as 
 
 *Evidence level:* written and tested in throwaway homes and repositories; not installed, and not yet run on a real
 pull request by a gate session.
+
+## Amendment 2026-12-23: the merge contract is stated once, in the `github` skill (#757)
+
+**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** It removes the copies
+of the merge contract that the method kept beside the canonical one.
+
+- **One home.** The contract block, the two classes, what each hold covers, the four verdicts, the owner's
+  evidence, the `owner-check:` and `closes:` lines, the owner act that takes effect at install, the post-merge
+  record and what to do with a refused merge are in `github`, *Merge authority*. The generated copies left the
+  `quality-assurance` brief, `workflow` and `definition-of-done`, and `autonomy` and `new-issue` lost their
+  restatements. Each points to the skill.
+- **The brief keeps the limit of the gate's mandate**: it merges what it clears, the holds stop it, and only the
+  owner's own act discharges one.
+- **The checks changed sides.** They used to demand equal copies. `skills-structural-check` now refuses a second
+  contract block or a generated copy, and `test/check/merge-authority.test.js` refuses, in every other method file,
+  a list of the holds, another count of them, another executor or an unknown verdict.
+- **Nothing in the contract changes**: its block, the risk rule's block, the holds, the executors, the literals and
+  the verdict's lines are the same.
+- **Where two texts disagreed, the contract's reading stays**: an owner's merge discharges a hold only while the
+  newest verdict is `APPROVE-PENDING-HUMAN` (the risk rule's introduction said "once a verdict exists"), the
+  verdicts are four (`autonomy` said five), and the gate merges both classes (the brief's tool section named only
+  the safe one). What the contract does not settle is listed for the owner on the pull request.
+
+**Considered and not chosen.** Keep the generated copies: a check held them equal to the block, but the prose around
+them drifted, which is how the three texts above came to disagree.
+
+**Consequences.**
+
+- Good: one place to read and to change, and no gate session reads two versions of a hold.
+- Bad: an agent that does not preload `github` (`product-lead`, `scrum-master`) and the main session must load it to
+  know the rule, and only an instruction makes them.
+- Bad: the skill grows, far above the size the method aims for. Splitting it is later work.
+- Bad: the check reads strings. A restatement in other words passes, and is left to review.
+
+*Evidence level:* written and tested; not installed, and no gate session has run from the shorter brief.

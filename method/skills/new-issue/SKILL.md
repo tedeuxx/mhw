@@ -309,20 +309,10 @@ describes the code.
 
 ### 5 · State the class
 
-**safe** or **boundary**, per the repo's guide, with the clause that decides it. Boundary is: anything
-touching `iac/` or the site's continuity, a change to the dev-loop's own rules, and publishing an article.
-*Significance beats in-pattern* — when the class is unclear, it is boundary.
-
-**What the class decides changed on 2026-08-23 (ADR-0002 amendment #16), so state it for the right
-reason.** `boundary` no longer means *the owner merges it*: the gate merges the boundary class too,
-~~under its own verdict literal~~ under `APPROVE-AND-MERGE`, the one clearance literal since #134, and
-the owner reviews live after deploy. It still selects which of the four surviving holds can apply
-~~, which literal ends up in the merge record,~~ and what the verdict must write down: the trigger that
-fired, and an `owner-check:` line naming what the owner should look at live. **Do not drop the field**
-— ~~an Issue whose class is unstated is one whose merge record cannot say whether anything shipped
-unseen~~ an Issue whose class is unstated leaves the gate guessing which holds can apply and whether
-its `owner-check:` owes the owner a look *(struck and amended 2026-11-02, #134: the literal no longer
-records the class)*.
+**safe** or **boundary**, with the clause that decides it. The two classes are defined in `github`, *The two
+classes*, and the repo's guide may add boundary triggers: load that skill to classify. **Do not drop the
+field**: an Issue whose class is unstated leaves the gate guessing which holds can apply and whether its
+`owner-check:` owes the owner a look.
 
 ### 6 · Open it
 
