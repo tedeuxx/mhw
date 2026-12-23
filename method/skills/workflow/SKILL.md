@@ -2361,16 +2361,19 @@ not dispatch or load one, and say so.
 
 **No project replaces `quality-assurance` or `harness-engineer`. Before dispatching either, the main session checks that
 the checkout's `.claude/agents/` defines neither; if it does, stop and tell the owner.** A project agent of the same name
-is dispatched in place of mhw's, with no warning. From the checkout the session runs in:
+is dispatched in place of mhw's, with no warning. From the checkout the session runs in, and again in each folder added
+to the session (`--add-dir`):
 
 ```
-find -L "$(git rev-parse --show-toplevel)" -path '*/.claude/agents/*' -name '*.md' -exec grep -HniE "name['\"]?[[:space:]]*:" {} +
+find -L "$(git rev-parse --show-toplevel)" "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")" -path '*/.claude/agents/*' -name '*.md' -exec grep -HniE "name['\"]?[[:space:]]*:" {} +
 ```
 
 **The `name:` field decides, never the file name**, and Claude Code also reads folders nested inside `.claude/agents/`,
-and every `.claude/agents/` between the folder the session started in and the top of the repository. Read each name
-that the command prints: a name you cannot read counts as one of the two, and no output, with no error, means that the
-project has no agent. This is an instruction; nothing runs it but you.
+every `.claude/agents/` between the folder the session started in and the top of the repository, the main checkout's when
+a linked worktree has none, and those of an added folder. Read each name that the command prints: a name you cannot read
+counts as one of the two, and no output from any of them, with no error, means that there is no project agent. It can
+print a line twice, or name an agent of the main checkout that is not loaded: count it as loaded. This is an instruction;
+nothing runs it but you.
 
 ### Before the gate: the head the builder reported is the head under review (#439)
 
