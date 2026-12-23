@@ -1,6 +1,7 @@
 ---
 name: "definition-of-ready"
 description: "Set the bar a work item must clear before a builder can pick it up, generically and for THIS loop — what `ready` asserts and which of its criteria anything actually checks. Use when writing acceptance criteria, running intake, sizing a backlog, or diagnosing why in-progress work stalls on undecided scope. Not for what \"done\" means at delivery (see definition-of-done), or the state machine of who acts at each transition (see agents-configuration)."
+user-invocable: false
 purpose: "set the bar a work item clears before a builder picks it up, so the gate at the other end has something external to itself to measure against"
 ---
 

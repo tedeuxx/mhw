@@ -1,6 +1,7 @@
 ---
 name: "definition-of-done"
 description: "Design or evaluate a Definition of Done, and apply THIS loop's own — the criteria a slice calls finished, plus the table naming which of them a gate proves and which nothing does. Use when building a DoD from scratch, checking a slice against this loop's criteria, or diagnosing why review still reads as subjective. Not for the CI/CD gates and thresholds themselves (see quality-gates), or a work item's readiness to be built (see definition-of-ready)."
+user-invocable: false
 purpose: "teach what makes a Definition of Done a ruler rather than a phrase, independently of any one project's gates"
 ---
 

@@ -1,6 +1,7 @@
 ---
 name: "published-voice"
 description: "Judge or draft anything published in the owner's voice — articles, site copy, and LinkedIn/X posts — against the calibration he ratified: the goal, the filter, the subject bound, the corpus evidence, the ranked title criteria, the digest arc and the catalog of social-post formats (F1, F2, F3a/b/c). Use when a piece is being drafted, or when a draft is being reviewed before it reaches him."
+user-invocable: false
 purpose: "give the drafting persona and the reviewing persona the same ruler, so the pair produces a conflict rather than two unrelated opinions"
 ---
 
