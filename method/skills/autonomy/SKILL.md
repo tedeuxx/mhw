@@ -30,7 +30,7 @@ Hand the wheel to the loop, or take it back, or read where the sprint stands.
 command used to restate: the state machine and the intake chain, the loop-mode contract, the review
 route by type, how to ask the owner (every owner act with its full URL, never a bare `#N`), the rework
 loop (a criterion not met goes back to `developer` on the same Issue and the same pull request) and the
-basis the gate merges on. Who merges and the release candidate's risk rule are in `scm`; the criteria
+basis the gate merges on. Who merges and the release candidate's risk rule are in `github`; the criteria
 and the CI gates are in `definition-of-done`. **Where this command and those skills ever differ, the
 skills win.** This command carries only what each mode does, and the commands its blocks run.
 
@@ -527,9 +527,9 @@ class alike since #134 (ADR-0002 amendment #16), which is why almost every open 
 to do with. Its `owner-check:` line names the one live act he should do after the merge, or `none`; a
 value other than `none` reaches him on the referenced Issue, not as a merge summons.
 
-**The executor, the verdicts and the holds are the `merge-authority` contract in `scm`** (#195; the
+**The executor, the verdicts and the holds are the `merge-authority` contract in `github`** (#195; the
 `merge-authority` skill until #698). This command does not restate them: since #698 it loads `workflow`
-and `scm` instead of carrying a copy of the contract.
+and `github` instead of carrying a copy of the contract.
 
 **And the rule has an inverse (#374).** A turn that ends while one of those two
 literals sits at an open, green PR's head, and surfaces no link, is a turn that ended owing him one —
@@ -1025,7 +1025,7 @@ label and commits nothing.
   is not closed at its merge into `rc/next`: closing keywords run only on the default branch, and #434,
   which would make `mhw delivery merge` close it, is still open.~~ Closing keywords run only on the
   default branch, so after a slice merges into `rc/next` the executor closes its Issues by the
-  `scm` skill's *After the merge* step (#434). That step is an instruction: a slice
+  `github` skill's *After the merge* step (#434). That step is an instruction: a slice
   whose Issue was not closed there reads `in build` while its branch remains, or `not started` once
   the branch is deleted, ~~until the release candidate lands or~~ until someone closes the Issue by
   hand. The release candidate's merge does not close it: its body carries no closing keyword, and

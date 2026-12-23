@@ -53,7 +53,7 @@ function run({ latest = strict, old = strict, install = () => {}, edit = () => {
 }
 /** @param {string} root */
 const breakSkill = (root) => {
-  const f = path.join(root, 'method', 'skills', 'ci', 'SKILL.md');
+  const f = path.join(root, 'method', 'skills', 'github-actions', 'SKILL.md');
   fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/^description:/m, 'x:'));
 };
 

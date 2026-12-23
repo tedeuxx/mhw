@@ -1,6 +1,6 @@
 ---
-name: "provisioning"
-description: "Provision infrastructure for a `<project>` repo through the pipeline only — remote state and runs, one workspace per environment, plan on the pull request and apply on merge, never from a laptop, infra-first ordering. Use when adding or changing infrastructure, wiring a plan or apply job, setting up remote state, or tearing something down. Not for infrastructure code patterns (the site project's cloud-infrastructure skill), workflow wiring and pipeline roles (see ci), or branching (see scm)."
+name: "terraform"
+description: "Provision infrastructure for a `<project>` repo through the pipeline only — remote state and runs, one workspace per environment, plan on the pull request and apply on merge, never from a laptop, infra-first ordering. Use when adding or changing infrastructure, wiring a plan or apply job, setting up remote state, or tearing something down. Not for infrastructure code patterns (the site project's cloud-infrastructure skill), workflow wiring and pipeline roles (see github-actions), or branching (see github)."
 user-invocable: false
 purpose: "keep every infrastructure state mutation on one reviewed route, the pipeline, so a destroyed resource never comes from a laptop"
 ---
@@ -15,7 +15,7 @@ the number of environments, and therefore of state workspaces, follows from it.
 
 Context: $ARGUMENTS
 
-**Split out of the former `devops` skill at #97**, together with `scm`, `ci` and `definition-of-done`.
+**Split out of the former `devops` skill at #97**, together with `github`, `github-actions` and `definition-of-done`.
 
 ## The pipeline-only floor — both loop models
 
@@ -43,7 +43,7 @@ validate, an inspection plan.
 - **The workspace name is load-bearing.** A rename desyncs the state, and the next plan proposes
   recreating everything.
 - **The pipeline runs the plan and the apply**; the state service stores and locks. Non-secret inputs
-  come from a variable file; cloud access is short-lived federated identity at apply time (`/ci`).
+  come from a variable file; cloud access is short-lived federated identity at apply time (`/github-actions`).
 
 ## Infra-first ordering
 

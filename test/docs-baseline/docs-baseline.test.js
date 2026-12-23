@@ -2,7 +2,7 @@
 // builds a throwaway git repository under a throwaway HOME (test/helpers/home.js) and runs the check in
 // this process, except the cases marked cli, which go through the Action's engine or bin/mhw.js. Nothing
 // here reads or writes the real HOME. `mhw onboard` and its suite left at #599: onboarding is the method
-// skill `onboard`, and test/action/gates.test.js asserts the command is unknown.
+// skill `repository-onboarding`, and test/action/gates.test.js asserts the command is unknown.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -18,7 +18,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 
 /**
  * The default manifest for a project named name (Issue #523's default proposal; `defaultManifest` of
- * src/commands/docs-baseline.js until #599 moved it into the onboard skill).
+ * src/commands/docs-baseline.js until #599 moved it into the repository-onboarding skill).
  * @param {string} name
  */
 function defaultManifest(name) {
@@ -30,11 +30,11 @@ function defaultManifest(name) {
   };
 }
 
-/** The default manifest as the onboard skill prints it, with <name> filled. */
+/** The default manifest as the repository-onboarding skill prints it, with <name> filled. */
 function skillDefault() {
-  const text = fs.readFileSync(path.join(ROOT, 'method', 'skills', 'onboard', 'SKILL.md'), 'utf8').replaceAll('\r\n', '\n');
+  const text = fs.readFileSync(path.join(ROOT, 'method', 'skills', 'repository-onboarding', 'SKILL.md'), 'utf8').replaceAll('\r\n', '\n');
   const m = /### The default manifest\n\n```json\n([\s\S]*?)```/.exec(text);
-  assert.ok(m, 'the onboard skill carries no default manifest');
+  assert.ok(m, 'the repository-onboarding skill carries no default manifest');
   return JSON.parse(m[1].replaceAll('<name>', 'demo'));
 }
 const GIT = which('git');
@@ -143,7 +143,7 @@ test('paths and globs refuse escapes and syntax this matcher does not implement'
 
 test('the manifest: the default is valid, and each defect is named', () => {
   assert.deepEqual(manifestErrors(defaultManifest('demo')), []);
-  assert.deepEqual(manifestErrors(skillDefault()), [], 'the default manifest the onboard skill declares');
+  assert.deepEqual(manifestErrors(skillDefault()), [], 'the default manifest the repository-onboarding skill declares');
   assert.deepEqual(manifestErrors(MANIFEST_DOC), []);
   const bad = (/** @type {(d: any) => void} */ edit) => {
     const d = structuredClone(MANIFEST_DOC);
@@ -306,7 +306,7 @@ test('check: a ref carrying .. is refused before git runs', { skip: !GIT }, () =
 // -- this repository passes its own baseline --------------------------------------------------------
 
 test('mhw itself: its manifest is valid and every tracked file belongs to a capability', { skip: !GIT }, () => {
-  // The coverage read the onboard skill's step 3 describes, computed here (it was `mhw onboard`'s until #599).
+  // The coverage read the repository-onboarding skill's step 3 describes, computed here (it was `mhw onboard`'s until #599).
   const manifest = readManifest(path.join(ROOT, MANIFEST));
   const p = spawnSync(/** @type {string} */ (GIT), ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(p.status, 0, p.stderr);

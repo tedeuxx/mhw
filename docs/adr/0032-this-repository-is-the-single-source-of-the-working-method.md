@@ -208,10 +208,10 @@ not the 12 in *What moved* (that table records the plugin snapshot and is unchan
 
 | Capability skill | Selected tool | Took from `devops` |
 | --- | --- | --- |
-| `scm` | GitHub | branching per model, the PR-only path and the integration branch `rc/next`, merge commits only, the SemVer scheme and release flow, labels, the repository-settings standard, the permission floor for forge acts, the Claude Code GitHub App |
-| `ci` | GitHub Actions | the workflow set, required checks and the `paths:` gotcha, OIDC roles, the secrets standard, pinned actions, the version and release workflows, the two Claude workflows |
+| ~~`scm`~~ `github` (#757) | GitHub | branching per model, the PR-only path and the integration branch `rc/next`, merge commits only, the SemVer scheme and release flow, labels, the repository-settings standard, the permission floor for forge acts, the Claude Code GitHub App |
+| ~~`ci`~~ `github-actions` (#757) | GitHub Actions | the workflow set, required checks and the `paths:` gotcha, OIDC roles, the secrets standard, pinned actions, the version and release workflows, the two Claude workflows |
 | `quality-gates` (existing, merged) | SonarCloud | setup, analysis mode, the CI step, gate wiring, thresholds; red-gate diagnosis was added |
-| `provisioning` | Terraform Cloud | remote state, the pipeline-only IaC floor, infra-first ordering, the runner-role deletion gotcha |
+| ~~`provisioning`~~ `terraform` (#757) | Terraform Cloud | remote state, the pipeline-only IaC floor, infra-first ordering, the runner-role deletion gotcha |
 
 Each opens with a disclaimer naming the selected tool and keeps every tool-specific word in one closing
 `## Tool section — <tool>`, so a tool switch replaces that section only. Preloads: `agents-lead` takes
@@ -1246,6 +1246,41 @@ the 2026-10-12 amendment (#62), and the 2026-11-21 amendment on its script (#500
   is closed by hand.
 - The secrets `MHW_MIRROR_APP_ID` and `MHW_MIRROR_APP_PRIVATE_KEY`, the token `CLAUDE_CODE_OAUTH_TOKEN` and
   the GitHub App `tedeuxx-mhw-mirror` have no use left in this repository's workflows. Removing them is the owner's act.
+
+## Amendment 2026-12-23: five skills take the name of their tool or capability (#757)
+
+**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** The names are his
+([requirements document](../mhw-product-requirements-document-project.md), revision 6, decision 51). The two
+reader and removal rules below are the agents'.
+
+| Old name | New name |
+| --- | --- |
+| `scm` | `github` |
+| `ci` | `github-actions` |
+| `provisioning` | `terraform` |
+| `onboard` | `repository-onboarding` |
+| `code-review` | `quality-gate` |
+
+Text, preload order and `user-invocable: false` do not change. Records written before this one keep the names
+they were written with. What decision 51 adds to `quality-gate`, the criteria, the evidence and the verdict,
+is content that moves from other files and is not part of this change.
+
+- **The release risk rule is read at one path, never at two.** `release-risk.js` reads the rule from the
+  trunk, at `method/skills/github/SKILL.md`. It reads the former path, `method/skills/scm/SKILL.md`, only when
+  the trunk holds no file at the new one. A trunk with both or with neither, or a rule that does not parse,
+  makes the release candidate high risk. The high-risk list names both paths.
+- **A former copy whose text mhw cannot show it wrote is kept.** ~~Install removes a file of an earlier method
+  that `method/` no longer carries.~~ It still does, and for these five skills it first compares the file with the
+  digests in the write journal ([ADR-0053](0053-install-records-every-write-in-a-journal.md)). When none matches, or the journal does not
+  name the file, the text stays beside it as `SKILL.md.pmhwc-backup`, a name Claude Code does not load, and
+  install says so. A backup already there is never overwritten.
+
+**Consequences.**
+
+- Good: a name says which tool a skill configures, and no install carries both names of one skill.
+- Bad: a user's own skill already called `github` or another new name is refused, not replaced. The old copy
+  still goes, so until he moves his own, the method's skill is under neither name; install exits 1 and says so.
+- Bad: a project-level skill that overrode one of these by its old name overrides nothing until it is renamed.
 
 ## Links
 

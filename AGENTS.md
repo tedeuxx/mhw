@@ -215,14 +215,14 @@ The source of truth for every layer lives here, versioned; what is installed on 
   real merge commit, once its checks, the review gate and any lens the change requires pass at its
   current head, on the written criteria only (DoR, DoD, the Issue). A release candidate is high risk on
   `semver:major` or a change to the deny floor, the hooks, the global brief, the admin installer or the
-  merge route, per the `scm` skill and `node .github/scripts/release-risk.js`; what it cannot compute is
+  merge route, per the `github` skill and `node .github/scripts/release-risk.js`; what it cannot compute is
   high. A high-risk one merges only once the verdict cites the URL of his own comment giving the go, or
   he merges it himself while the newest verdict is `APPROVE-PENDING-HUMAN` (#737; the fallback is in
-  `scm`). An unmet criterion is rework of the same Issue on the same PR (decision 32), and every owner
+  `github`). An unmet criterion is rework of the same Issue on the same PR (decision 32), and every owner
   act is asked with its full URL (decision 31). The install and canary after a release are his. A pause
   for questions publishes nothing.
 - Follow `workspace/README.md` and `workspace/session-policy.json`. The route is GitHub's own protection
-  plus the `scm` method skill
+  plus the `github` method skill
   ([ADR-0045](docs/adr/0045-delivery-route-on-github-rulesets-and-a-skill.md); `mhw delivery` left the
   CLI at #591). The rulesets in `global/github-repo-settings.json` require, on `rc/next` and `main`,
   `delivery-ci`, `scan`, `docs-baseline`, `semver-label`, Sonar, `review/route` and

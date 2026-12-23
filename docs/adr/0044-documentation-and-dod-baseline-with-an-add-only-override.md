@@ -171,7 +171,8 @@ this record's writing:
 ## Amendment 2026-11-24: onboarding is a method skill ([#599](https://github.com/tedeuxx/mhw/issues/599))
 
 `mhw onboard` left the CLI (CLI native baseline PRD, section 5: *"a method skill"*). Its procedure is
-the method skill `onboard` (`method/skills/onboard/SKILL.md`): the same read-only validation, the same
+the method skill ~~`onboard` (`method/skills/onboard/SKILL.md`)~~ `repository-onboarding`
+(`method/skills/repository-onboarding/SKILL.md`; renamed 2026-12-23, #757): the same read-only validation, the same
 default manifest and scaffold, the same three write refusals (an existing file, a directory resolving
 outside the project, an ADR record), and the same `GAP` and `NOTE` lines, worded for a skill; the
 manifest's `GAP` and the `project-policy.json` lines name the delivery gates Action's `docs-baseline`

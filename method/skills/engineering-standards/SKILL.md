@@ -112,7 +112,7 @@ artifact behind. By the test above this rule is **not engineered, and cannot be*
 whoever writes the check and whoever reviews it. Say so out loud wherever a green from an uncalibrated
 check is being offered as evidence.
 
-**The test-suite instance is stated once, in `/code-review`** — mutate the source, count the reds,
+**The test-suite instance is stated once, in `/quality-gate`** — mutate the source, count the reds,
 restore — and is deliberately not restated here. This section is the class that instance belongs to;
 `/content-publishing`, where the project carries a content lane, carries another instance of the same
 class, at the point a link is composed.
@@ -562,8 +562,8 @@ repository without them, none of the three resolves.
 
 See also: `/definition-of-done` (the Definition of Done itself — the criteria, and the table naming
 which of them a gate proves), `/definition-of-done` (the gate tables per loop model and the concrete
-gate definitions for both stacks), `/scm` (branching, the path to the trunk, the release flow and the
-permission zones), `/ci` (OIDC and the deploy workflows), `/provisioning` (infrastructure state and
+gate definitions for both stacks), `/github` (branching, the path to the trunk, the release flow and the
+permission zones), `/github-actions` (OIDC and the deploy workflows), `/terraform` (infrastructure state and
 the pipeline-only floor; the three were the former `devops`, split at #97), and — for the loop these principles
 are applied inside, which is where every mechanism named above actually lives —
 **`/workflow`**.

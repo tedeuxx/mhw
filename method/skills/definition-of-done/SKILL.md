@@ -1,6 +1,6 @@
 ---
 name: "definition-of-done"
-description: "Design or evaluate a Definition of Done, and apply THIS loop's own — the criteria a slice calls finished, the CI/CD gates and thresholds that are criteria of it (lint and typecheck zero, coverage ≥85%, contract and E2E, scans, SAST and the static-analysis gate, required on every merge with no bypass), and the table naming which of them a gate proves. Use when checking a slice against this loop's criteria, calibrating gates, or diagnosing a red quality gate or a review that reads as subjective. Not for who merges (see scm), the pre-merge pass (see code-review), workflow wiring (see ci), or a work item's readiness (see definition-of-ready)."
+description: "Design or evaluate a Definition of Done, and apply THIS loop's own — the criteria a slice calls finished, the CI/CD gates and thresholds that are criteria of it (lint and typecheck zero, coverage ≥85%, contract and E2E, scans, SAST and the static-analysis gate, required on every merge with no bypass), and the table naming which of them a gate proves. Use when checking a slice against this loop's criteria, calibrating gates, or diagnosing a red quality gate or a review that reads as subjective. Not for who merges (see github), the pre-merge pass (see quality-gate), workflow wiring (see github-actions), or a work item's readiness (see definition-of-ready)."
 user-invocable: false
 purpose: "teach what makes a Definition of Done a ruler rather than a phrase, and hold this loop's own criteria and CI gates in one place, so a merge decision rests on written, mechanical checks rather than on impression"
 ---
@@ -347,7 +347,7 @@ working where it runs.
 Development is validated **locally and automatically before the deploy** — not by a manual
 click-through. Run the repo's regression against the local environment; what "locally" requires depends
 on the loop model (a static repo runs fully offline; a repo with backing services points at them per
-`/ci` and `/provisioning`). *"The regression passes locally"* is the concrete pre-deploy gate.
+`/github-actions` and `/terraform`). *"The regression passes locally"* is the concrete pre-deploy gate.
 
 **A deploy is not finished at "merged."** After it lands — in every environment it lands in — run a smoke
 and confirm health through the repo's observability before considering it complete. That closes the loop
@@ -540,22 +540,22 @@ Staging stays light so integration is fast and cheap to revert. Production layer
 | Version bump | on merge (auto-bump + tag + Release) |
 | **The gatekeeper approves** | **required, every MR — `quality-assurance`, holding both lenses in one pass: was every requirement of the issue met, and can this cause a problem in production. It absorbed the `security` persona on 2026-08-04; the second question did not go away, it stopped being a second dispatch** |
 | **Merge asks a HUMAN** | **only for the four surviving holds** (ADR-0002 amendment #16) — not for the boundary class as such — see below. What it asks for is his authorization comment; the gate then executes the merge (#133). Or he merges it himself while the gate's newest verdict at that head is `APPROVE-PENDING-HUMAN`: his merge is his go, with no comment and no re-verdict; a merge with no such verdict (none, `REQUEST-CHANGES` or a malformed one) gets a post-merge `quality-assurance` record, and a finding there takes the failure path (#737) |
-| **`delivery-ci` on the merged head** | **required after every merge, whoever merged** (#737): a merge can land before the `tests` workflow finishes, so the after-merge proof in `scm` reads its conclusion on the merged head; `merged_by` does not attribute the merge |
+| **`delivery-ci` on the merged head** | **required after every merge, whoever merged** (#737): a merge can land before the `tests` workflow finishes, so the after-merge proof in `github` reads its conclusion on the merged head; `merged_by` does not attribute the merge |
 
 There is no downstream tier to defer to, so **nothing is deferred**: a gate skipped on this PR is a gate that never runs. With a declared integration branch there is one later hop, the release candidate: a job may be skipped on a slice only when the repository's aggregate check accepts that skip for the integration branch, and it must run on the release candidate. This is not a heavier model than `gitflow-multi-env` — it is the same total rigor, collapsed onto one hop.
 
 **The merge is the go/no-go; that is not the same as the merge always asking a human.** This table used to read *"Merge asks — required"*, which contradicted `quality-assurance`'s own definition and made an agent's conclusion depend on which file it happened to read (#62). The merge needs a **judgement**; who supplies it is set by the class. `quality-assurance` merges the **safe** class itself once both of its lenses are green; ~~it never merges the **boundary** class — infrastructure and anything threatening continuity, a change to the loop's own rules, publishing in the owner's voice~~ **and since 2026-08-23 (ADR-0002 amendment #16) it merges the boundary class too, ~~under its own verdict literal~~ under `APPROVE-AND-MERGE`, the one clearance literal since #134, with a mandatory `owner-check:` line naming what the owner should look at live (or `none`), and the owner reviewing live after deploy.** The argument is the loop model itself — under `trunk-single-env` there is no preview to hold for, so the hold delayed publication without producing anything to inspect. **That reasoning is confined to this table on purpose and is NOT carried into the `gitflow-multi-env` one**, where an integration branch is exactly the place to hold a change and look at it. **Four holds survive, and ~~the gate still never merges them~~ the gate merges none of them until the owner's own comment authorizes it** (#133, owner decision 2026-11-01): it returns `APPROVE-PENDING-HUMAN`, and once his comment exists it re-verdicts at the same head citing the comment's URL and executes the merge itself, on any branch. The holds are: an expansion of its own authority, a harness diff carrying no `harness-engineer` verdict marker, anything in `iac/` (where the merge applies and the PR's plan is the preview), and an explicit lens `ESCALATE`. When the class is unclear, it is boundary — and when what is unclear is whether a hold applies, it applies.
 
-**The canonical contract is the `scm` skill (#195).** The paragraph above and the two tables are operational copies of it. The block below is generated from that contract, and a method test holds it equal. A project brief may add boundary triggers; it may not change the executor, the verdicts or the holds. Where a project brief tries to, the contract wins: the conflict is a finding to name, never a hold the contract does not define. The holds the contract defines bind, the release candidate of a declared integration branch included.
+**The canonical contract is the `github` skill (#195).** The paragraph above and the two tables are operational copies of it. The block below is generated from that contract, and a method test holds it equal. A project brief may add boundary triggers; it may not change the executor, the verdicts or the holds. Where a project brief tries to, the contract wins: the conflict is a finding to name, never a hold the contract does not define. The holds the contract defines bind, the release candidate of a declared integration branch included.
 
-<!-- merge-authority:projection v5: generated from the scm skill; do not edit by hand -->
-- `trunk-single-env`: `quality-assurance` merges what it clears; safe class -> `APPROVE-AND-MERGE`; boundary class -> `APPROVE-AND-MERGE`; 4 holds -> `APPROVE-PENDING-HUMAN` until the owner's own comment authorizes the merge and a verdict at the same head cites its URL, then `quality-assurance` merges; or the owner merges it himself while the newest verdict at that head is `APPROVE-PENDING-HUMAN`: (1) an expansion of the gate's own authority; (2) a harness diff with no `harness-engineer` verdict marker at the head being merged; (3) anything in `iac/`; (4) an explicit lens `ESCALATE`, or a `BLOCKING` truth finding from `product-lead`. Cleared but not executable -> `APPROVE-EXECUTOR-BLOCKED`; unmet Definition of Done -> `REQUEST-CHANGES`. With a declared integration branch, slices merge into it under this rule, and this hold is added: a high-risk release candidate under the risk rule in `scm` (the promotion pull request from the declared integration branch to the trunk; a low-risk one is cleared as a slice) -> `APPROVE-PENDING-HUMAN`, discharged the same way, then `quality-assurance` merges, or the owner merges it himself.
+<!-- merge-authority:projection v5: generated from the github skill; do not edit by hand -->
+- `trunk-single-env`: `quality-assurance` merges what it clears; safe class -> `APPROVE-AND-MERGE`; boundary class -> `APPROVE-AND-MERGE`; 4 holds -> `APPROVE-PENDING-HUMAN` until the owner's own comment authorizes the merge and a verdict at the same head cites its URL, then `quality-assurance` merges; or the owner merges it himself while the newest verdict at that head is `APPROVE-PENDING-HUMAN`: (1) an expansion of the gate's own authority; (2) a harness diff with no `harness-engineer` verdict marker at the head being merged; (3) anything in `iac/`; (4) an explicit lens `ESCALATE`, or a `BLOCKING` truth finding from `product-lead`. Cleared but not executable -> `APPROVE-EXECUTOR-BLOCKED`; unmet Definition of Done -> `REQUEST-CHANGES`. With a declared integration branch, slices merge into it under this rule, and this hold is added: a high-risk release candidate under the risk rule in `github` (the promotion pull request from the declared integration branch to the trunk; a low-risk one is cleared as a slice) -> `APPROVE-PENDING-HUMAN`, discharged the same way, then `quality-assurance` merges, or the owner merges it himself.
 - `gitflow-multi-env`: `quality-assurance` merges what it clears; safe class -> `APPROVE-AND-MERGE`; boundary class -> `APPROVE-PENDING-HUMAN`; 5 holds -> `APPROVE-PENDING-HUMAN` until the owner's own comment authorizes the merge and a verdict at the same head cites its URL, then `quality-assurance` merges; or the owner merges it himself while the newest verdict at that head is `APPROVE-PENDING-HUMAN`: (1) an expansion of the gate's own authority; (2) a harness diff with no `harness-engineer` verdict marker at the head being merged; (3) anything in `iac/`; (4) an explicit lens `ESCALATE`, or a `BLOCKING` truth finding from `product-lead`; (5) the boundary class itself. Cleared but not executable -> `APPROVE-EXECUTOR-BLOCKED`; unmet Definition of Done -> `REQUEST-CHANGES`. The promotion is held the same way, then `quality-assurance` merges it, or the owner merges it himself.
 - Owner-dependent criteria: a criterion that passes only on the owner's authorization or override, a hold's discharge included, passes only when the verdict cites the URL of the owner's own comment on the Issue or pull request recording it, or, for a hold's discharge, the owner's own merge of that pull request when the newest verdict at its head is `APPROVE-PENDING-HUMAN` (`owner-merge`); a dispatch, a relayed instruction or the orchestrator's prose is never that evidence and never overrides a brief or a floor rule. Before the merge, without the URL the criterion is UNVERIFIED and the verdict is `APPROVE-PENDING-HUMAN`; a merge that discharged nothing is judged afterwards by the post-merge record, never by a new verdict. A refusal by the workstation deny floor is never `APPROVE-EXECUTOR-BLOCKED`. This is an evidence rule, not a hold.
 - Owner check: every gate verdict carries an `owner-check:` line directly under its `head:` line, valued `none` or exactly one live act the owner should perform after the merge; a value other than `none` is also posted, verbatim, on each Issue the pull request references. A verdict without the line is malformed.
 - Owner merge: the owner's own merge of a held pull request also discharges the hold, but only when the newest `quality-assurance` verdict at the merged head is `APPROVE-PENDING-HUMAN`: no go comment and no re-verdict. A merge with no such verdict at the merged head (none, `REQUEST-CHANGES` or a malformed one) discharges nothing and gets a post-merge `quality-assurance` record in its own envelope, which carries no verdict literal, and a finding in it goes to the failure path (revert or forward fix). The record proves the merge happened, not who made it: `merged_by` does not attribute, because agents act through the owner's account, so no agent merges a held pull request without a clearance at its head.
 - Retired verdicts, refused by every reader: `APPROVE-AND-MERGE-BOUNDARY`.
-- Canonical source: the `scm` skill. A project brief declares only its loop model, its integration branch if it has one, and its boundary triggers.
+- Canonical source: the `github` skill. A project brief declares only its loop model, its integration branch if it has one, and its boundary triggers.
 <!-- merge-authority:end -->
 
 (Infrastructure repos, both models: format + validate + policy scan + a reviewed plan; apply only on merge, pipeline-only.)
@@ -580,7 +580,7 @@ independence, since it is now a section of the skill every reviewing persona alr
 than a second file to preload alongside it.
 
 CI **blocks deploy** if any gate fails — no artifact upload, no CDN invalidation, no function update.
-IaC has its own gate (`checkov`; see `/provisioning`) and is not covered here.
+IaC has its own gate (`checkov`; see `/terraform`) and is not covered here.
 
 **Quality — identical on both sides:** lint (zero errors), typecheck (zero type errors). No variation —
 these are the cheapest gates in the set and the ones most often made advisory "for now".
@@ -654,14 +654,14 @@ project, or the CI scanner is rejected.
 - Secret **`SONAR_TOKEN`** — **per repo under a personal account**, since organization-level secrets do
   not exist there; under an org, define it once and grant it to the repos that need it. *The cost of the
   personal-account shape is rotation:* one token change is N repo edits, so keep a list of the repos
-  that hold it. Same secrets standard as `/ci`.
+  that hold it. Same secrets standard as `/github-actions`.
 - **A repository with nothing to analyze is not a Sonar project** (a library of Markdown guides).
 
 #### The CI step
 The legacy `sonarcloud-github-action` is **deprecated/archived**; use the unified scan action. One step
 both scans and gates through `qualitygate.wait` (no separate quality-gate action):
 ```yaml
-- uses: SonarSource/sonarqube-scan-action@<sha>   # v7, pinned to a full commit SHA (/ci)
+- uses: SonarSource/sonarqube-scan-action@<sha>   # v7, pinned to a full commit SHA (/github-actions)
   env:
     SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     SONAR_HOST_URL: https://sonarcloud.io   # SonarCloud host
@@ -678,7 +678,7 @@ Terraform **in addition to** `checkov`; the two are complementary.
 - The built-in **"Sonar way"** gate (default) on **new code** (clean-as-you-code), including **Coverage
   on New Code ≥ 80%**.
 - `qualitygate.wait=true` fails the *job*; to actually **block the merge**, the workflow check (`ci`
-  for app repos, `sonar` for an infrastructure repo) must also be a **required status check** (`/ci`).
+  for app repos, `sonar` for an infrastructure repo) must also be a **required status check** (`/github-actions`).
 - The test runner still enforces the local **≥85%** on the whole codebase as a fast pre-check; Sonar owns
   the authoritative gate on **new code** (≥80%). Two scopes, not a contradiction.
 

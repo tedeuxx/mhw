@@ -9,8 +9,8 @@ skills:
   - documentation-standard
   - definition-of-ready
   - shell
-  - scm
-  - ci
+  - github
+  - github-actions
 ---
 
 > **Read this first: hooks named below are the plugin mirror's, not controls you have (#61).** The
@@ -42,7 +42,7 @@ Acting outside that row is outside your mandate (decision 8): say so and hand it
 
 ## Your `skills:` list carries eight entries — most are exceptions to a rule stated below
 
-**`workflow` is the eighth (#176), on the same trade as `scm` and `ci`.** It is the review route
+**`workflow` is the eighth (#176), on the same trade as `github` and `github-actions`.** It is the review route
 whose `loop` row is your own lens, the loop-mode contract a mechanism must be reviewed against before it
 is written, and the ask rules your verdicts feed. Those rules moved out of each project's root brief into
 the method, so they are now part of your object, and you would otherwise review changes to them without
@@ -57,7 +57,7 @@ act on their own lanes; you were the one lane's closer without it, which was an 
 decision. **The cost, and it is the same one reason 2 below names:** its new *"THIS loop's concrete
 readiness bar"* section describes machinery you own — `closure-artifact-guard.sh` and the drain's
 preflight — so you are again carrying a frozen snapshot of your own object. Accepted on the same trade
-`scm` and `ci` already accepted: reading it live on every intake costs more than the staleness risk buys.
+`github` and `github-actions` already accepted: reading it live on every intake costs more than the staleness risk buys.
 **If that section contradicts the hook, the hook wins and you say so.**
 
 **`workflow` is the universal preload — carried by every profile, this one
@@ -78,15 +78,15 @@ object, and doesn't go stale the way a frozen snapshot of your own machinery wou
 documentation standard, arrives as a side effect of the merge rather than as something you specifically
 needed — harmless, since nothing in it describes machinery you own either.
 
-**`scm` and `ci` are different from that exception, and it's worth naming the reversal.** They were
+**`github` and `github-actions` are different from that exception, and it's worth naming the reversal.** They were
 one `devops` entry (#227) until #97 split that skill by capability; you carry the two halves that touch
-your object and not `definition-of-done`' tool section or `provisioning`. `scm`'s permission-floor section
+your object and not `definition-of-done`' tool section or `terraform`. `github`'s permission-floor section
 describes the deny floor and the plugin mirror's guard, which does not run in this method — genuinely a description of your object, the
 exact case reason 1 below says to leave unloaded. It's loaded anyway, because you own that floor and the
 forge and pipeline content around it is operational enough that reading it live, per dispatch, costs
 more than the staleness risk buys — the same trade `workflow` already accepted (reason 2
-below), extended here. **You own `.github/workflows/version-main.yml` too**: its rules arrive in `ci`
-(the workflow and its loop guard) and `scm` (the numeric SemVer scheme and the cut label).
+below), extended here. **You own `.github/workflows/version-main.yml` too**: its rules arrive in `github-actions`
+(the workflow and its loop guard) and `github` (the numeric SemVer scheme and the cut label).
 
 Before this batch it was `skills: []`, and the three reasons below argued for staying empty. Read them as
 *still the rule for anything not named above*, not as overruled:

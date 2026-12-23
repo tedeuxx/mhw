@@ -1,5 +1,5 @@
 // Issue #698 (PRD revision 5, decisions 2 to 7, 16 to 18, 31 and 32): five method skills become three.
-// scm absorbs merge-authority and merge-pull-request and states the release candidate's risk rule;
+// github absorbs merge-authority and merge-pull-request and states the release candidate's risk rule;
 // definition-of-done absorbs quality-gates; workflow absorbs agents-configuration and orchestration and
 // /autonomy loads it. Drift checks over STRINGS, one evaluation of the risk rule over two fixtures, and one
 // render on a throwaway home: they assert the rules are WRITTEN and the retired copies REMOVED, never that a
@@ -25,12 +25,12 @@ const flat = (s) => s.split(/\s+/).filter(Boolean).join(' ');
 
 test('the five retired skills are gone and their three homes exist', () => {
   for (const name of RETIRED) assert.ok(!fs.existsSync(path.join(ROOT, 'method', 'skills', name)), name);
-  for (const name of ['scm', 'definition-of-done', 'workflow']) {
+  for (const name of ['github', 'definition-of-done', 'workflow']) {
     assert.ok(fs.existsSync(path.join(ROOT, 'method', 'skills', name, 'SKILL.md')), name);
   }
-  const scm = text('method/skills/scm/SKILL.md');
-  assert.ok(scm.includes('```merge-authority-contract\n'), 'scm carries the contract');
-  assert.ok(scm.includes('### Merge a pull request: the delivery route on GitHub rulesets'), 'scm carries the merge act');
+  const github = text('method/skills/github/SKILL.md');
+  assert.ok(github.includes('```merge-authority-contract\n'), 'github carries the contract');
+  assert.ok(github.includes('### Merge a pull request: the delivery route on GitHub rulesets'), 'github carries the merge act');
   assert.ok(text('method/skills/definition-of-done/SKILL.md').includes('## The CI/CD gates — criteria of this Definition of Done'));
   const workflow = text('method/skills/workflow/SKILL.md');
   for (const h of ['## The states', '## Review is routed by type', '## The loop-mode contract', '## How to ask the owner']) {
@@ -83,11 +83,11 @@ test('the grep sees a reference, and lets struck history and #698 provenance thr
 // ---------------------------------------------------------------------------------------------------
 // The release candidate's risk rule (decisions 6 and 7).
 
-/** The rule block of scm. */
+/** The rule block of github. */
 function riskRule() {
-  const scm = text('method/skills/scm/SKILL.md');
-  const blocks = [...scm.matchAll(/^```release-risk-rule\n([\s\S]*?)\n```$/gm)];
-  assert.equal(blocks.length, 1, 'scm carries exactly one release-risk-rule block');
+  const github = text('method/skills/github/SKILL.md');
+  const blocks = [...github.matchAll(/^```release-risk-rule\n([\s\S]*?)\n```$/gm)];
+  assert.equal(blocks.length, 1, 'github carries exactly one release-risk-rule block');
   return JSON.parse(blocks[0][1]);
 }
 
@@ -95,7 +95,7 @@ function riskRule() {
 const matches = (e, p) => (e.endsWith('/') ? String(p).startsWith(e) : p === e);
 
 /**
- * The rule as scm states it: high when any label is a high-risk label or any changed path matches an entry;
+ * The rule as github states it: high when any label is a high-risk label or any changed path matches an entry;
  * unreadable input is high.
  * @param {any} rule @param {{ labels?: unknown, paths?: unknown }} rc
  */
@@ -108,29 +108,30 @@ function classify(rule, rc) {
 }
 
 /**
- * The import closure of the rule's load-closure-of entries, as scm states it: every relative import, followed
+ * The import closure of the rule's load-closure-of entries, as github states it: every relative import, followed
  * transitively, from each root file (a directory entry roots every .js file under it).
  * @param {any} rule @returns {Set<string>}
  */
 function closureOf(rule) {
-  // #699: the script scm names computes it, and a file it cannot follow throws rather than being skipped.
+  // #699: the script github names computes it, and a file it cannot follow throws rather than being skipped.
   const readAt = (/** @type {string} */ rel) => (fs.existsSync(path.join(ROOT, rel)) ? text(rel) : null);
   return riskScript.closure(readAt, filesUnder, rule['load-closure-of']);
 }
 
-test('scm states the risk rule as labels and paths for the five classes the owner named', () => {
+test('github states the risk rule as labels and paths for the five classes the owner named', () => {
   const rule = riskRule();
   assert.equal(rule.rule, 'release-risk');
   assert.deepEqual(rule['high-risk-labels'], ['semver:major']);
   assert.deepEqual(Object.keys(rule['high-risk-paths']), ['deny floor', 'hooks', 'global brief', 'admin installer', 'merge route']);
   for (const [cls, entries] of Object.entries(rule['high-risk-paths'])) {
     assert.ok(Array.isArray(entries) && entries.length, cls);
-    for (const e of entries) assert.ok(fs.existsSync(path.join(ROOT, e)), cls + ': ' + e + ' names nothing in this repository');
+    // The skill's former path names nothing here on purpose: a candidate that deletes it, or brings it back, is high.
+    for (const e of entries.filter((x) => x !== riskScript.FORMER_RULE_FILE)) assert.ok(fs.existsSync(path.join(ROOT, e)), cls + ': ' + e + ' names nothing in this repository');
   }
-  const scm = flat(text('method/skills/scm/SKILL.md'));
-  assert.ok(scm.includes('A **low-risk** release candidate merges on its own'));
-  assert.ok(scm.includes('A **high-risk** one waits for the owner\'s go, his own comment authorizing the merge, cited by URL'));
-  assert.ok(scm.includes('**When the labels or the changed paths cannot be read, it is high risk.**'));
+  const github = flat(text('method/skills/github/SKILL.md'));
+  assert.ok(github.includes('A **low-risk** release candidate merges on its own'));
+  assert.ok(github.includes('A **high-risk** one waits for the owner\'s go, his own comment authorizing the merge, cited by URL'));
+  assert.ok(github.includes('**When the labels or the changed paths cannot be read, it is high risk.**'));
 });
 
 test('the low-risk fixture is low and the high-risk fixture is high', () => {
@@ -169,7 +170,7 @@ test('each class the owner named classifies high on its own paths (lens F1 on PR
   }
   for (const p of ['.github/workflows/version-main.yml', '.github/workflows/semver-label.yml', 'src/commands/release-bump.js',
     'src/render/settings-merge.js', 'global/gh-api.conf', 'src/render/gh-api.js',
-    'global/allow-list.conf', 'src/lib/merge-authority.js', 'method/skills/workflow/SKILL.md', 'method/skills/definition-of-done/SKILL.md']) {
+    riskScript.RULE_FILE, riskScript.FORMER_RULE_FILE, 'global/allow-list.conf', 'src/lib/merge-authority.js', 'method/skills/workflow/SKILL.md', 'method/skills/definition-of-done/SKILL.md']) {
     assert.equal(classify(rule, { labels: [], paths: [p] }), 'high', p);
   }
   // Every file under a listed directory is high, as the directory entry says (global/, overlay/, src/hooks/).
@@ -183,8 +184,8 @@ test('each class the owner named classifies high on its own paths (lens F1 on PR
 test('a floor file renamed out of its directory is high: the documented read turns renames off', () => {
   const rule = riskRule();
   const fx = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'high-by-category.json'), 'utf8'));
-  const scm = text('method/skills/scm/SKILL.md');
-  const documented = /** @type {RegExpExecArray} */ (/^git diff --name-only[^\n]*$/m.exec(scm))[0];
+  const github = text('method/skills/github/SKILL.md');
+  const documented = /** @type {RegExpExecArray} */ (/^git diff --name-only[^\n]*$/m.exec(github))[0];
   assert.ok(documented.includes(' --no-renames '), documented);
   // A throwaway repository: commit the floor file, rename it, read the diff both ways.
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-698-rename-'));
@@ -214,19 +215,19 @@ test('a floor file renamed out of its directory is high: the documented read tur
   }
 });
 
-test('the contract holds only a high-risk release candidate, in scm and in every projection', () => {
-  const scm = text('method/skills/scm/SKILL.md');
-  const contract = JSON.parse(/** @type {RegExpExecArray} */ (/^```merge-authority-contract\n([\s\S]*?)\n```$/m.exec(scm))[1]);
+test('the contract holds only a high-risk release candidate, in github and in every projection', () => {
+  const github = text('method/skills/github/SKILL.md');
+  const contract = JSON.parse(/** @type {RegExpExecArray} */ (/^```merge-authority-contract\n([\s\S]*?)\n```$/m.exec(github))[1]);
   assert.equal(contract.version, 5);
-  assert.ok(contract.holds['release-candidate'].startsWith('a high-risk release candidate under the risk rule in `scm`'));
+  assert.ok(contract.holds['release-candidate'].startsWith('a high-risk release candidate under the risk rule in `github`'));
   for (const rel of ['method/skills/workflow/SKILL.md', 'method/skills/definition-of-done/SKILL.md', 'method/agents/quality-assurance.md']) {
-    assert.ok(text(rel).includes('this hold is added: a high-risk release candidate under the risk rule in `scm`'), rel);
+    assert.ok(text(rel).includes('this hold is added: a high-risk release candidate under the risk rule in `github`'), rel);
   }
 });
 
 test("the owner's own merge after a verdict discharges a hold, in every surface (#737)", () => {
   const relay = "a dispatch, a relayed instruction or the orchestrator's prose is never that evidence";
-  const scm = flat(text('method/skills/scm/SKILL.md'));
+  const github = flat(text('method/skills/github/SKILL.md'));
   for (const clause of ["#### The owner's own merge discharges a hold too (#737, owner decision 2026-12-20)",
     'https://github.com/tedeuxx/mhw/issues/737#issuecomment-7889334071', '*«QA antes + fallback»*',
     '**`quality-assurance` verdicts first.**',
@@ -243,17 +244,17 @@ test("the owner's own merge after a verdict discharges a hold, in every surface 
     '**Or his own merge** (#737)', '5. `delivery-ci` succeeded on the merged head, whoever merged',
     '**Whoever merged (#737): `delivery-ci` succeeded on the merged head.**',
     '`owner-merge`.)* **`retired-verdicts`**']) {
-    assert.ok(scm.includes(clause), 'scm: ' + clause);
+    assert.ok(github.includes(clause), 'github: ' + clause);
   }
-  const contract = JSON.parse(/** @type {RegExpExecArray} */ (/^```merge-authority-contract\n([\s\S]*?)\n```$/m.exec(text('method/skills/scm/SKILL.md')))[1]);
+  const contract = JSON.parse(/** @type {RegExpExecArray} */ (/^```merge-authority-contract\n([\s\S]*?)\n```$/m.exec(text('method/skills/github/SKILL.md')))[1]);
   assert.ok(contract['owner-evidence'].includes(relay), 'the relay clause stays verbatim');
   /** @type {Record<string, string[]>} */
   const surfaces = {
     'workspace/README.md': ['**or his own merge of it** while the gate\'s newest verdict at its head is `APPROVE-PENDING-HUMAN`',
       'If he merges with no such verdict at the merged head (none, `REQUEST-CHANGES` or a malformed one), the merge discharges nothing', '**`merged_by` does not attribute**',
       '`delivery-ci` succeeded on the merged head, whoever merged', '`<!-- post-merge-record: quality-assurance -->`'],
-    // Condensed to fit the carriers test's 30,000-byte bound with CRLF (Windows checkout); scm carries the detail.
-    'AGENTS.md': ['or he merges it himself while the newest verdict is `APPROVE-PENDING-HUMAN` (#737; the fallback is in `scm`).',
+    // Condensed to fit the carriers test's 30,000-byte bound with CRLF (Windows checkout); github carries the detail.
+    'AGENTS.md': ['or he merges it himself while the newest verdict is `APPROVE-PENDING-HUMAN` (#737; the fallback is in `github`).',
       'and `delivery-ci` green on the merged head);'],
     'method/agents/quality-assurance.md': ['**The post-merge record, when the owner merged with no `APPROVE-PENDING-HUMAN` as your newest verdict at the merged head (#737)**: no verdict of yours at that head, a `REQUEST-CHANGES`, or a malformed one. That merge discharged nothing.',
       '**If he merges it himself while this verdict is your newest at that head, his merge discharges the hold: post no re-verdict and ask for no comment**',
@@ -361,6 +362,6 @@ test('install removes the retired skills from the user-level skills directory', 
       assert.ok(!fs.existsSync(h.p(d + '/' + name)), d + '/' + name + ' removed');
       assert.ok(again.out.includes('REMOVED ' + h.p(d + '/' + name + '/SKILL.md')), 'reported: ' + d + '/' + name);
     }
-    for (const name of ['scm', 'definition-of-done', 'workflow']) assert.ok(fs.existsSync(h.p(d + '/' + name + '/SKILL.md')), d + '/' + name);
+    for (const name of ['github', 'definition-of-done', 'workflow']) assert.ok(fs.existsSync(h.p(d + '/' + name + '/SKILL.md')), d + '/' + name);
   }
 });

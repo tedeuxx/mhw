@@ -53,7 +53,8 @@ import { fileURLToPath } from 'node:url';
 import { MARKER_ID } from '../lib/marker.js';
 import { loads, dumps, pyStrip, pyRepr, pyLen, isPyWs, isDict, cmpStr } from '../lib/py.js';
 import { pyPath } from './model-defaults.js';
-import { journaled } from '../lib/journal.js';
+import { journaled, digest, writtenDigests } from '../lib/journal.js';
+import { privateCopy } from '../lib/private-copy.js';
 import { RETIRED_DIRS } from '../lib/retired.js';
 
 const SOURCE_TAG = 'source: method/';
@@ -799,6 +800,29 @@ function remove(file, ctx, stops = null) {
   }
 }
 
+/** The skills whose name changed: the former name, then the current one. Install removes the former copy. */
+export const RENAMED_SKILLS = new Map([
+  ['scm', 'github'], ['ci', 'github-actions'], ['provisioning', 'terraform'], ['onboard', 'repository-onboarding'],
+  ['code-review', 'quality-gate'],
+]);
+
+/**
+ * Where the text of a renamed skill's former copy is kept when mhw cannot show that it wrote that text: beside
+ * it, under a name Claude Code does not load. Null for any other file, and when the write journal holds the
+ * file's own digest, so nothing of the user's is in it. A copy the journal does not name counts as unknown,
+ * never as mhw's.
+ * @param {string} file @param {Map<string, Set<string>>} written
+ * @returns {string | null}
+ */
+function editedCopy(file, written) {
+  if (path.basename(file) !== 'SKILL.md' || !RENAMED_SKILLS.has(path.basename(path.dirname(file)))) return null;
+  if (written.get(path.resolve(file))?.has(String(digest(file)))) return null;
+  const first = file + '.pmhwc-backup';
+  let bak = first;
+  for (let n = 2; lexists(bak); n++) bak = first + '.' + n;
+  return bak;
+}
+
 /**
  * Why a project cannot be a target, or null: its directories would be the user-level ones, or lie outside it.
  * @param {string} project absolute @param {Ctx} ctx
@@ -975,6 +999,7 @@ export function run(argv, opts = {}) {
   };
   for (const t of wanted) processTarget(st, mode, t, stamp, say, warn, platform);
   const keep = new Set(wanted.map((t) => key(t[0], platform)));
+  const written = writtenDigests(ctx.env);
   for (const file of candidateFiles(ctx)) {
     if (keep.has(key(file, platform)) || !ours(file) || linkedInto(file, retiredRoots(ctx), platform)) continue;
     if (holdRemovals && mode !== 'check' && mode !== 'dry-run') {
@@ -988,12 +1013,18 @@ export function run(argv, opts = {}) {
         + ' install --project=<dir> renders it there');
       continue;
     }
+    const bak = editedCopy(file, written);
+    const kept = bak === null ? '' : '; mhw has no record that it wrote this text, so a copy stays in ' + bak;
     if (mode === 'check') {
-      say('STALE   ' + file + ': rendered by an earlier method; install removes it');
+      say('STALE   ' + file + ': rendered by an earlier method; install removes it' + kept);
       st.status = Math.max(st.status, 1);
     } else if (mode === 'dry-run') {
-      say('WOULD REMOVE ' + file + ' (no longer in method/)');
+      say('WOULD REMOVE ' + file + ' (no longer in method/)' + kept);
     } else {
+      if (bak !== null) {
+        journaled('backup', bak, () => privateCopy(file, bak, { platform, env: ctx.env }), { env: ctx.env });
+        say('LEFT    ' + bak + ': the text of ' + file + ', which mhw has no record of writing; the skill is now ' + RENAMED_SKILLS.get(path.basename(path.dirname(file))) + ', so move what is yours to a skill of your own');
+      }
       remove(file, ctx);
       say('REMOVED ' + file + ' (no longer in method/)');
     }

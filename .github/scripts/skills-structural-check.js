@@ -22,7 +22,7 @@
 //   3. renders: the render, built in memory for a throwaway home, carries every source into its one file, with
 //      the provenance stamp naming its source, the source's name, description and user-invocable value, and the source body
 //      unchanged; an agent's preload list intact. And every column-0 merge-authority projection block in a
-//      source equals the projection of the contract in the scm skill.
+//      source equals the projection of the contract in the github skill.
 //
 // What it does NOT prove, and its name claims no more: that a skill triggers when it should, that it helps,
 // or that an agent follows it (that is the model-graded eval, run locally and informative, D1). A link
@@ -324,14 +324,14 @@ export function renderFindings(root, render = targets) {
     }
   }
   // The committed operational copies of the merge-authority contract (#195) are a render too.
-  const contractFile = path.join(method, 'skills', 'scm', 'SKILL.md');
+  const contractFile = path.join(method, 'skills', 'github', 'SKILL.md');
   if (!fs.existsSync(contractFile)) {
-    found.push('renders: method/skills/scm/SKILL.md is missing, so no projection block can be checked');
+    found.push('renders: method/skills/github/SKILL.md is missing, so no projection block can be checked');
     return found;
   }
   let expectedBlock;
   try {
-    expectedBlock = projection(parseContract(readText(contractFile), 'method/skills/scm/SKILL.md'));
+    expectedBlock = projection(parseContract(readText(contractFile), 'method/skills/github/SKILL.md'));
   } catch (e) {
     return [...found, 'renders: the merge-authority contract does not parse: ' + /** @type {Error} */ (e).message];
   }

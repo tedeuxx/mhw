@@ -55,7 +55,7 @@ import { adminSupported, NO_ADMIN_HERE } from '../lib/environment.js';
 export const ALLOW_OWN_KEY = 'personal-multi-harness-workstation-configuration-owned-allow';
 const PROG = 'allow-list.js';
 const KINDS = new Set(['cmd', 'runner', 'route', 'deny']);
-// The one node script a runner may name (Issue #727): the scm skill's release risk computation.
+// The one node script a runner may name (Issue #727): the github skill's release risk computation.
 export const NODE_RUNNER = 'node .github/scripts/release-risk.js';
 
 // A shell, an interpreter or a dispatcher runs anything it is handed: an allow on one is an allow on
@@ -173,7 +173,7 @@ function kindWhy(f, w) {
 function runnerWhy(f) {
   if (f[0] !== 'wide') return 'a runner runs repository code, so it belongs to the wide tier only';
   // node is a closed set of one (Issue #727, owner's option A): the release candidate's risk script, spelled
-  // exactly as the scm skill names it, with no option. Any other node script, or an option, stays refused.
+  // exactly as the github skill names it, with no option. Any other node script, or an option, stays refused.
   if (f[2] === 'node') {
     return f.slice(2).join(' ') === NODE_RUNNER ? '' : 'a node runner names only "' + NODE_RUNNER + '", with no option';
   }

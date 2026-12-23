@@ -1,6 +1,6 @@
 ---
-name: "scm"
-description: "Run source control and the merge route for a `<project>` repo — PRs, merge commits only, rc/next integration, labels, numeric SemVer releases, the merge-authority contract (who merges, the verdicts, the holds), the release candidate's risk rule, and conducting a merge on the forge's rulesets. Use when branching, opening, classifying or merging a PR, writing or reading a gate verdict, releasing, checking repo settings, or deciding if a forge act may run. Not for workflow wiring (see ci), the Definition of Done and the CI gates (see definition-of-done), infrastructure (see provisioning), or the state machine (see workflow)."
+name: "github"
+description: "Run source control and the merge route for a `<project>` repo — PRs, merge commits only, rc/next integration, labels, numeric SemVer releases, the merge-authority contract (who merges, the verdicts, the holds), the release candidate's risk rule, and conducting a merge on the forge's rulesets. Use when branching, opening, classifying or merging a PR, writing or reading a gate verdict, releasing, checking repo settings, or deciding if a forge act may run. Not for workflow wiring (see github-actions), the Definition of Done and the CI gates (see definition-of-done), infrastructure (see terraform), or the state machine (see workflow)."
 user-invocable: false
 purpose: "hold the path a change takes into the trunk and who executes each merge, so every change reaches main through a reviewed pull request, lands as a real merge commit, and waits for the owner only when the written risk rule says so"
 ---
@@ -23,8 +23,8 @@ the integration branch and the permission boundary all follow from it.
 Context: $ARGUMENTS
 
 **This skill and its three siblings were one `devops` skill until #97**, split by capability so each
-agent loads only what it needs: `scm` (this file), `ci` (pipelines), the gate policy and its analysis
-tool (in `definition-of-done` since #698, which absorbed `quality-gates`) and `provisioning`
+agent loads only what it needs: `github` (this file), `github-actions` (pipelines), the gate policy and its analysis
+tool (in `definition-of-done` since #698, which absorbed `quality-gates`) and `terraform`
 (infrastructure state and the pipeline-only floor). Since #698 this skill also carries the merge rules.
 
 ## Pick the model first
@@ -94,7 +94,7 @@ main ←── release/* ←── develop ←── feature/*
 
 **Who acts on the number decides the trigger.** A consumer resolving a dependency → deliberate release.
 An operator identifying a running build, or a consumer adopting a published artifact → every merge to
-`main` is a tagged version. The trigger workflows are pipeline wiring and live in `/ci`.
+`main` is a tagged version. The trigger workflows are pipeline wiring and live in `/github-actions`.
 
 **The cut is declared on the pull request** as exactly one `semver:major|minor|patch` label; it bumps
 **that** part (resetting lower parts), and the merge to `main` is tagged and released. A pull request
@@ -118,7 +118,7 @@ serialize       = ["{major}.{minor}.{patch}"]     # numeric only — no pre-rele
 tag             = true
 tag_name        = "v{new_version}"
 commit          = true
-message         = "bump: {current_version} → {new_version}"   # MUST match the loop guard in /ci
+message         = "bump: {current_version} → {new_version}"   # MUST match the loop guard in /github-actions
 tag_message     = "bump: {current_version} → {new_version}"
 allow_dirty     = false
 
@@ -170,7 +170,7 @@ in the tracked tree → allow freely; effect that escapes it → gate. What chan
 |---|---|
 | **Allow** | Edit/Write · git on feature branches (incl. push) · pull request create/view/diff/checks · issue ops · npm/npx · test runners · node/tsx/python3 · infrastructure format/validate/plan · cloud read-only · curl local |
 | **Ask** | the release action |
-| **Deny** | direct push to `main` · infrastructure apply/destroy from a laptop (`/provisioning`) · direct cloud mutations · `git reset --hard` · `rm -rf` · **force-push** · **all** secret writes · repository delete/archive/rename · `--dangerously-skip-permissions` |
+| **Deny** | direct push to `main` · infrastructure apply/destroy from a laptop (`/terraform`) · direct cloud mutations · `git reset --hard` · `rm -rf` · **force-push** · **all** secret writes · repository delete/archive/rename · `--dangerously-skip-permissions` |
 
 **`gitflow-multi-env` zones:** as above, plus merge to `develop` in **Allow**, the promotion merge to
 `main` in **Ask**, and anything targeting production in **Deny**. Do not carry these zones into
@@ -306,7 +306,7 @@ That is the runner trade-off the allow list already accepts for a repository scr
     "hooks": ["src/hooks/", "src/commands/install-user.js"],
     "global brief": ["global/AGENTS.md", "overlay/AGENTS.md", "overlay/desktop-instructions.md"],
     "admin installer": ["src/commands/install-admin.js", "src/lib/admin-paths.js"],
-    "merge route": ["method/skills/scm/SKILL.md", ".github/scripts/release-risk.js", "method/skills/workflow/SKILL.md", "method/skills/definition-of-done/SKILL.md", "method/agents/quality-assurance.md", "src/lib/merge-authority.js", "src/commands/release-bump.js", ".github/workflows/review-status.yml", ".github/workflows/pr-edited.yml", ".github/scripts/review-status.js", ".github/workflows/semver-label.yml", ".github/workflows/version-main.yml", "workspace/README.md"]
+    "merge route": ["method/skills/github/SKILL.md", "method/skills/scm/SKILL.md", ".github/scripts/release-risk.js", "method/skills/workflow/SKILL.md", "method/skills/definition-of-done/SKILL.md", "method/agents/quality-assurance.md", "src/lib/merge-authority.js", "src/commands/release-bump.js", ".github/workflows/review-status.yml", ".github/workflows/pr-edited.yml", ".github/scripts/review-status.js", ".github/workflows/semver-label.yml", ".github/workflows/version-main.yml", "workspace/README.md"]
   },
   "load-closure-of": ["src/hooks/", "src/render/allow-list.js", "src/render/gh-api.js", "src/render/settings-merge.js", "src/render/floor-report.js"]
 }
@@ -336,7 +336,7 @@ when it classifies the release candidate, and that is an instruction.
 
 ## Merge authority — the canonical contract
 
-*(The `merge-authority` skill until #698, decision 16: the merge rules live in `scm`. The contract keeps its name, `merge-authority`; its reader and `mhw check --project` read it here until #700 removes them.)*
+*(The `merge-authority` skill until #698, decision 16: the merge rules live in `github`. The contract keeps its name, `merge-authority`; its reader and `mhw check --project` read it here until #700 removes them.)*
 
 **This file is the one canonical source of merge authority in this method** (#195). Before it, the rule
 lived in prose in several method files and in each project's root brief, and the closer brief won. Three
@@ -368,7 +368,7 @@ this block, and a method test checks every operational copy against the **source
     "iac": "anything in `iac/`",
     "lens-escalate": "an explicit lens `ESCALATE`, or a `BLOCKING` truth finding from `product-lead`",
     "boundary-class": "the boundary class itself",
-    "release-candidate": "a high-risk release candidate under the risk rule in `scm` (the promotion pull request from the declared integration branch to the trunk; a low-risk one is cleared as a slice)"
+    "release-candidate": "a high-risk release candidate under the risk rule in `github` (the promotion pull request from the declared integration branch to the trunk; a low-risk one is cleared as a slice)"
   },
   "hold-discharge": "the owner's own comment authorizes the merge and a verdict at the same head cites its URL",
   "owner-merge": "the owner's own merge of a held pull request also discharges the hold, but only when the newest `quality-assurance` verdict at the merged head is `APPROVE-PENDING-HUMAN`: no go comment and no re-verdict. A merge with no such verdict at the merged head (none, `REQUEST-CHANGES` or a malformed one) discharges nothing and gets a post-merge `quality-assurance` record in its own envelope, which carries no verdict literal, and a finding in it goes to the failure path (revert or forward fix). The record proves the merge happened, not who made it: `merged_by` does not attribute, because agents act through the owner's account, so no agent merges a held pull request without a clearance at its head",
@@ -432,7 +432,7 @@ a project declaring a format the installed method does not know is refused rathe
   `quality-assurance` merges, or the owner merges it himself while the newest verdict at that head is `APPROVE-PENDING-HUMAN` (the hold is discharged, not removed; *Who executes a held merge*, below): (1) an expansion of the gate's own authority; (2) a harness diff with no `harness-engineer` verdict
   marker at the head being merged; (3) anything in `iac/`; (4) an explicit lens `ESCALATE`, or a
   `BLOCKING` truth finding from `product-lead`.
-- **With a declared integration branch** (the `rc/next` variant in `scm`): slices target the integration
+- **With a declared integration branch** (the `rc/next` variant in `github`): slices target the integration
   branch and merge under the rule above; the release candidate, the pull request from the integration
   branch to the trunk, is a **fifth hold the contract itself defines** ~~: `APPROVE-PENDING-HUMAN`~~
   *(since #698: when it is **high risk** under the risk rule above;* a low-risk candidate is cleared
@@ -674,7 +674,7 @@ the quality gate. Both are advisory and never gate a merge.
   infrastructure code) and create the repository secret `CLAUDE_CODE_OAUTH_TOKEN` from
   `claude setup-token`.
 - **The two workflow files** (`claude.yml`, `claude-code-review.yml`) are pipeline wiring; their
-  triggers, permissions and cost are in `/ci`.
+  triggers, permissions and cost are in `/github-actions`.
 - **Trade-off:** single attribution tied to the owner's own auth rather than a service principal, and
   review cost that scales with push count.
 

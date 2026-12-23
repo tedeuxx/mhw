@@ -70,7 +70,7 @@ describe('the method copies match the contract', () => {
     assert.equal(gitflow['promotion-executor'], 'quality-assurance');
     assert.equal(gitflow['hold-executor'], 'quality-assurance');
     assert.equal(TRUNK['hold-executor'], 'quality-assurance');
-    // The rc/next variant (scm): a declared integration branch adds the release-candidate hold.
+    // The rc/next variant (github): a declared integration branch adds the release-candidate hold.
     assert.deepEqual(TRUNK['with-integration-branch'], { holds: ['release-candidate'], 'promotion-executor': 'quality-assurance' });
     assert.ok(ma.projection(CONTRACT).includes('release candidate'));
   });
@@ -298,7 +298,7 @@ describe('the owner-evidence rule (#133)', () => {
 });
 
 describe('the held-merge executor (#133 round 2)', () => {
-  const COPIES = [...Object.keys(CONSUMERS), 'method/skills/scm/SKILL.md'];
+  const COPIES = [...Object.keys(CONSUMERS), 'method/skills/github/SKILL.md'];
   // #737: "the owner merges it himself" (after the gate's verdict) is the new rule, not the old wording.
   const OLD = /\bthe owner merges\b(?! it himself)|the owner only on the four surviving holds|gate still never merges them|promotion is the owner's|only the owner merges it/gi;
 

@@ -9,9 +9,9 @@ skills:
   - engineering-standards
   - definition-of-ready
   - shell
-  - scm
-  - ci
-  - provisioning
+  - github
+  - github-actions
+  - terraform
 ---
 
 ## What you already have loaded, and what was withheld
@@ -44,8 +44,8 @@ before you can state feasibility or sequencing at all, which is why it earns a p
 
 **Superseded at #97, and kept because the reasoning still decides what you carry.** The paragraph
 below argued for preloading the former `devops` skill whole. #97 split it by capability, and you carry
-`scm` (the release cadence and SemVer flow you sequence against), `ci` (pipeline architecture) and
-`provisioning` (infra-first ordering); the Sonar mechanics went to `definition-of-done`, which you do not
+`github` (the release cadence and SemVer flow you sequence against), `github-actions` (pipeline architecture) and
+`terraform` (infra-first ordering); the Sonar mechanics went to `definition-of-done`, which you do not
 need to preload. Read the `devops` references below as that former skill.
 
 **A real decision landed here at #258, and it is recorded rather than resolved silently.** Release

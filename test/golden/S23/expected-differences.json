@@ -254,9 +254,9 @@
       "*"
     ],
     "base": "skills/merge-authority/SKILL\\.md",
-    "head": "skills/scm/SKILL\\.md",
+    "head": "skills/github/SKILL\\.md",
     "replace": "skills/<the skill carrying the contract>/SKILL.md",
-    "why": "#698 (PRD revision 5, decision 16): the merge-authority contract moved from the merge-authority skill into the scm skill, so mhw check --project reads the installed copies at skills/scm/SKILL.md and names that path where the recorded base named skills/merge-authority/SKILL.md. The reader, its findings and its exit codes are unchanged; #700 removes it."
+    "why": "#698 (PRD revision 5, decision 16): the merge-authority contract moved from the merge-authority skill into the scm skill, named github since #757 (PRD revision 6, decision 51), so mhw check --project reads the installed copies at skills/github/SKILL.md and names that path where the recorded base named skills/merge-authority/SKILL.md. The reader, its findings and its exit codes are unchanged; #700 removes it."
   },
   {
     "case": [

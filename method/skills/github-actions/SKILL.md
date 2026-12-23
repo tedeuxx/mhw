@@ -1,6 +1,6 @@
 ---
-name: "ci"
-description: "Wire continuous integration for a `<project>` repo — workflows, required checks, runners, pinned actions, short-lived cloud credentials, the secrets standard, version and release workflows, AI review. Use when writing or changing a workflow, making a check required, granting a pipeline a cloud role, or a required check never reports. Not for branching or release rules (see scm), gate thresholds or the analysis tool (see definition-of-done), or infrastructure state (see provisioning)."
+name: "github-actions"
+description: "Wire continuous integration for a `<project>` repo — workflows, required checks, runners, pinned actions, short-lived cloud credentials, the secrets standard, version and release workflows, AI review. Use when writing or changing a workflow, making a check required, granting a pipeline a cloud role, or a required check never reports. Not for branching or release rules (see github), gate thresholds or the analysis tool (see definition-of-done), or infrastructure state (see terraform)."
 user-invocable: false
 purpose: "hold the pipeline wiring, so every gate the loop relies on actually runs, reports, and blocks"
 ---
@@ -15,8 +15,8 @@ Wire the continuous-integration capability for any `<project>` repo. Pick the lo
 
 Context: $ARGUMENTS
 
-**Split out of the former `devops` skill at #97**, together with `scm`, `definition-of-done` and
-`provisioning`, so an agent wiring a pipeline loads the pipeline and nothing else.
+**Split out of the former `devops` skill at #97**, together with `github`, `definition-of-done` and
+`terraform`, so an agent wiring a pipeline loads the pipeline and nothing else.
 
 ## Rules that hold on any CI system
 
@@ -33,7 +33,7 @@ Context: $ARGUMENTS
   identity (OIDC). A role has two halves: the trust policy (WHO may assume it — pin the repository's
   **immutable** identity, never its name, because a rename silently breaks every assume-role) and a
   least-privilege permissions policy (WHAT it may do). The role itself is infrastructure work
-  (`/provisioning`); the pipeline only references its ARN.
+  (`/terraform`); the pipeline only references its ARN.
 - **The agent never deploys and never applies.** The merge is what runs the deploy and the apply.
 
 ## The workflow set (per repo)
@@ -41,9 +41,9 @@ Context: $ARGUMENTS
 | Role | When | What |
 |---|---|---|
 | Build/test gate | every pull request | lint, typecheck, coverage ≥85%, E2E, the quality-gate analysis (`/definition-of-done`) |
-| Infrastructure gate | pull request touching `iac/` | policy scan (`checkov`), format/validate, plan (`/provisioning`) |
+| Infrastructure gate | pull request touching `iac/` | policy scan (`checkov`), format/validate, plan (`/terraform`) |
 | Deploy / apply | merge to `main` | deploy the app; apply the infrastructure plan |
-| Version | merge to `main` (or `develop` under `gitflow-multi-env`) | numeric SemVer bump, tag, release (`/scm` for the rules) |
+| Version | merge to `main` (or `develop` under `gitflow-multi-env`) | numeric SemVer bump, tag, release (`/github` for the rules) |
 | Release (deliberate) | on demand | a minor or major cut, or a library's release |
 | AI assistant and AI review | mention, and every pull-request revision | advisory, never blocking |
 
@@ -64,11 +64,11 @@ Two axes: **scope** (does the value change per environment?) and **name**.
 
 ## The version workflow — the loop guard is critical
 
-The version workflow bumps with bump-my-version (the scheme and `.bumpversion.toml` are in `/scm`):
+The version workflow bumps with bump-my-version (the scheme and `.bumpversion.toml` are in `/github`):
 - **`trunk-single-env`**: every push to `main` bumps the part the merged pull request's `semver:` label
   names, tags it and publishes the release.
 - **`trunk-single-env` with an integration branch, where the trunk takes only pull requests**: the release
-  candidate already carries the bump (`/scm`), so the workflow bumps nothing. On the merged pull request it
+  candidate already carries the bump (`/github`), so the workflow bumps nothing. On the merged pull request it
   tags the merge commit with the version it carries and publishes the release. It pushes a tag and never a
   branch, needs only the job token with contents write, and a re-run changes nothing. It refuses when the
   version is not the previous one bumped by the label. Read the label from the API at run time, never from
@@ -138,7 +138,7 @@ The trust policy pins the repository's **immutable** OIDC subject,
 ### The Claude Code GitHub App workflows
 Both use `anthropics/claude-code-action` (major version v1), pinned to a full commit SHA like every
 third-party action; `<sha>` in the examples stands for that pin. They use the `CLAUDE_CODE_OAUTH_TOKEN`
-repository secret; the app install is in `/scm`.
+repository secret; the app install is in `/github`.
 
 **`claude.yml` — on-demand assistant (`@claude`):**
 ```yaml

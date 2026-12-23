@@ -235,7 +235,7 @@ versioned mhw"* and *"I always want to use each harness's standard mechanisms"*.
   the delivery gates Action, `mhw policy check` until then) and the `baseline_override` section of
   2026-11-20 leave in the final version (#700).
 - **What they carried moves to native elements.** The risk model and the high-risk approval rule live
-  in a global skill, `scm`, with the merge rules (#698). High risk is `semver:major`, or a change to
+  in a global skill, ~~`scm`~~ `github` (renamed 2026-12-23, #757), with the merge rules (#698). High risk is `semver:major`, or a change to
   the deny floor, the hooks, the global brief, the admin installer or the merge route (decision 7). A
   repository overrides the skill through its harness's own agent and skill hierarchy (decision 10).
 - **What does not change.** The refusal to materially advance a violation; PROD as the harm perimeter,

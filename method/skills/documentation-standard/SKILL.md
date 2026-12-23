@@ -272,9 +272,9 @@ A new capability for new code needs no escape: coverage is judged by the head ma
 The check is mechanical and narrow: a one-word doc edit passes it, and so does a dishonest `none`.
 Whether the right document changed in the right way stays the gate's judgement. A manifest whose
 catch-all owns most of the tree makes almost any document edit satisfy almost any change; the
-`onboard` skill reports how many tracked files each capability owns, so the proportion is visible.
+`repository-onboarding` skill reports how many tracked files each capability owns, so the proportion is visible.
 
-**Onboarding: the `onboard` skill** (~~`mhw onboard [--project=DIR]` and `--scaffold`~~, struck
+**Onboarding: the `repository-onboarding` skill** (~~`mhw onboard [--project=DIR]` and `--scaffold`~~, struck
 2026-11-24, mhw#599: the command left the CLI and its procedure is the skill). It validates read-only
 and reports each gap: the manifest, the five items, that every tracked file belongs to a capability,
 and any `additional_docs` a `project-policy.json` declares. Asked to scaffold, it first writes the
