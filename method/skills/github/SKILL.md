@@ -549,7 +549,7 @@ The literal is exactly one of these. `quality-gate`, *The verdict*, holds the li
   failing check, the missing test, the ADR not referenced, the file out of scope. No vague notes.
 
 **The gate merges only on a verdict it posted at the current head.** When it cannot read the pull request's
-head or its own verdict (no `gh`, no network, expired authentication, a reference that resolves to nothing),
+head or its own verdict (no forge client, no network, expired authentication, a reference that resolves to nothing),
 it does not merge: it fixes the precondition and runs again, or says so and hands the pull request to the
 owner. Nothing else checks this on the workstation, and a merge with no readable verdict looks exactly like a
 clean one.
@@ -632,8 +632,7 @@ closes: <every Issue number this PR delivers — only when finding is none; omit
 …then the per-criterion table.
 ```
 
-Read the fields with `gh api repos/OWNER/REPO/pulls/N --jq '[.html_url, .merge_commit_sha, .merged_at,
-.merged_by.login, .head.sha] | @tsv'`, and `delivery-ci` as *After the merge* reads it. **A finding is not a
+The command that reads its fields is in the tool section, *The reads and posts of the merge rules*. **A finding is not a
 re-verdict**, because the merge happened: name it to the owner. With a finding the record carries no `closes:`
 line, so no Issue closes.
 
@@ -652,8 +651,7 @@ line, so no Issue closes.
 **One act, not a list.** When two things need his eyes, name the one that would show the other is wrong.
 
 **Post it before the merge**, on each Issue that *Which Issues a pull request references* returns: one line,
-`owner-check: <the same act>`, plus the link to the verdict comment, through
-`gh issue comment <n> --body-file <file>`. A check that lives only on a merged pull request is one he has to go
+`owner-check: <the same act>`, plus the link to the verdict comment. A check that lives only on a merged pull request is one he has to go
 looking for. Where the pull request references no Issue, the verdict line is the only record; say so in the
 verdict.
 
@@ -682,17 +680,10 @@ release notes do not carry it, so nothing reminds him at the moment of install.
 
 #### Which Issues a pull request references
 
-The ones its body references with a closing keyword **or** with `Refs #N`. `closingIssuesReferences` alone is
-empty on a pull request that uses `Refs`, and a scan not anchored to a line start also returns Issues that the
-prose only mentions. This selector is anchored, accepts a leading backtick, `*` or `_`, and adds the forge's
-own closing set:
-
-```
-gh pr view <n> --repo <owner/repo> --json body,closingIssuesReferences \
-  --jq '([.body|scan("(?im)^[`*_]*(?:refs?|close[sd]?|fix(?:e[sd])?|resolve[sd]?) #([0-9]+)")[]|tonumber]
-        + [.closingIssuesReferences[].number])|unique
-        |if length==0 then "EMPTY: read the body, name the Issue yourself or state none" else . end'
-```
+The ones its body references with a closing keyword **or** with `Refs #N`. The forge's own closing set is empty on
+a pull request that uses `Refs`, and a scan not anchored to a line start also returns Issues that the prose only
+mentions. The selector in the tool section (*The reads and posts of the merge rules*) is anchored, accepts a
+leading backtick, `*` or `_`, and adds the forge's own closing set.
 
 **An `EMPTY:` result is not "no Issue".** A reference in the middle of a line is missed. Read the body and name
 the Issue yourself, or say in the verdict that the pull request references none.
@@ -708,11 +699,10 @@ is the assertion that they were verified.
   nothing.** A closing keyword runs only on a merge into the default branch. An Issue the body references
   without the pull request delivering it stays off the line. *After the merge* closes exactly the Issues named
   here.
-- **Compare it with what the forge would close**, and expect a difference on such a slice:
-  `gh pr view <ref> --repo <owner>/<repo> --json closingIssuesReferences --jq '[.closingIssuesReferences[].number]'`.
-  Nothing else makes this comparison, and nothing refuses a missing or a wrong line.
+- **Compare it with what the forge would close** (the read is in the tool section), and expect a difference on
+  such a slice. Nothing else makes this comparison, and nothing refuses a missing or a wrong line.
 - **When the forge would close an Issue whose delivery was not verified, do not add it to the line.** Edit the
-  body so that the keyword reads `Refs #N`, then run the command again and see that the Issue is gone from the
+  body so that the keyword reads `Refs #N`, then run that read again and see that the Issue is gone from the
   set. Do not read the body and assume that it took.
 - **A negated keyword still links.** The forge parses the word, not the sentence, so *"this does not close #N"*
   closes #N. Search the body for the keywords; do not read it.
@@ -888,6 +878,26 @@ the quality gate. Both are advisory and never gate a merge.
   triggers, permissions and cost are in `/github-actions`.
 - **Trade-off:** single attribution tied to the owner's own auth rather than a service principal, and
   review cost that scales with push count.
+
+### The reads and posts of the merge rules
+
+**Which Issues a pull request references:**
+
+```
+gh pr view <n> --repo <owner/repo> --json body,closingIssuesReferences \
+  --jq '([.body|scan("(?im)^[`*_]*(?:refs?|close[sd]?|fix(?:e[sd])?|resolve[sd]?) #([0-9]+)")[]|tonumber]
+        + [.closingIssuesReferences[].number])|unique
+        |if length==0 then "EMPTY: read the body, name the Issue yourself or state none" else . end'
+```
+
+**What the forge would close**, to compare with the `closes:` line:
+`gh pr view <ref> --repo <owner>/<repo> --json closingIssuesReferences --jq '[.closingIssuesReferences[].number]'`.
+
+**A post on an Issue**, for an `owner-check:` line or an install-time act:
+`gh issue comment <n> --body-file <file>`.
+
+**The fields of the post-merge record:** `gh api repos/OWNER/REPO/pulls/N --jq '[.html_url, .merge_commit_sha,
+.merged_at, .merged_by.login, .head.sha] | @tsv'`, and `delivery-ci` as *After the merge* reads it.
 
 ### The release risk rule's label read
 
