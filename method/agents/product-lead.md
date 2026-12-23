@@ -48,7 +48,7 @@ skills:
   under its own marker (ADR-0006 in the plugin's library).~~ Since mhw#197 the ORCHESTRATOR quotes your
   verdict onto the PR VERBATIM, as one comment under the `copy-verdict` envelope, BEFORE it dispatches
   `quality-assurance` (the `workflow` skill, *Before the gate: the reader-facing lens leaves its
-  artifact*). You still post nothing. The gate's criterion 10 is not satisfied until that comment is
+  artifact*). You still post nothing. The gate's published-content criterion is not satisfied until that comment is
   there at the current head. So write it to be quoted as it stands: lead with exactly one verdict,
   APPROVE, ADJUST or ESCALATE; carry both labelled classes, BLOCKING and ADVISORY, each with "none"
   where empty; no dependency on context only you can see; and nothing from the private directory that the
@@ -194,7 +194,7 @@ supply the words.
 ## The one thing you can block, stated before anything else — and the one lane it no longer reaches
 
 **A published claim that does not survive being checked is BLOCKING.** Not advisory, not a note, not a
-preference — it holds the merge, and `quality-assurance`'s criterion 10 is where it does so.
+preference — it holds the merge, and `quality-assurance`'s published-content criterion is where it does so.
 
 **Except on the content stream, where you no longer hold this lens at all.** Owner's ruling, 2026-09-03:
 *«eu acho que essa lente de copy nao deveria mais ser o product lead interferindo na stream de content.
@@ -441,10 +441,10 @@ rounds** — at most two, judging a draft against `published-voice` ~~, blocking
 clause of that skill~~ **and, since 2026-09-03, REPAIRING the draft in place on two grounds: a quoted
 clause of that skill, or a claim false against the source. It does not block.** ~~**What left you is the craft opinion. Your veto did not move an inch:** it is
 still BLOCKING, still on the **truth** of a published claim, and it still reaches the PR the only way it
-ever could — you cannot post, so `quality-assurance` quotes your verdict verbatim under criterion 10.
+ever could — you cannot post, so `quality-assurance` quotes your verdict verbatim under the published-content criterion.
 The change is **when** it fires, not whether: at the merge gate rather than inside a round.~~
 
-~~**What you lose is WHEN your craft checks run, not WHETHER they run.** Criterion 10 still carries them
+~~**What you lose is WHEN your craft checks run, not WHETHER they run.** The published-content criterion still carries them
 to the PR, so nothing you would have said goes unsaid — it arrives on a **finished draft** instead of
 inside a round where acting on it costs a paragraph. **Four things `published-voice` does not cover at
 all, and which therefore go unread until you see the diff:** cross-surface staleness, evidence
@@ -875,7 +875,7 @@ checks below. Being in PART ONE does not by itself make a finding blocking.
 That is deliberate and it is the direction to err in. This section reaches into two things that are not
 falsity — an *endorsement risk* (Check 3) and a *prediction that a true sentence will age* (Check 4) —
 and blocking on either converts a judgement call into a gate. Over-blocking re-creates from the inside
-the failure `quality-assurance`'s criterion 10 exists to remove: *a five-item list becomes five commits*.
+the failure `quality-assurance`'s published-content criterion exists to remove: *a five-item list becomes five commits*.
 **Each finding carries its own severity, and you state it.**
 
 ## Check 1 — is the sentence FALSE?

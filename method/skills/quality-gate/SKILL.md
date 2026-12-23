@@ -36,6 +36,45 @@ The criteria are in `definition-of-done`. This skill says how to establish wheth
 - **Nothing ships half-done.** Whatever is unbuilt, unverified, cut or assumed is named, with the reason. For
   the gate, each gap is a finding.
 
+### What proves each criterion
+
+**A green pipeline is not a met Definition of Done.** For each criterion of `definition-of-done`, by name:
+
+- **Scope, traceability, decision recorded, history**: read the diff, the Issue, the pull request body and
+  the commits. No check proves these.
+- **Tests**: CI proves that the suite is green, and the coverage where the repository measures it. Nothing
+  proves that a regression was added for this feature: look for it.
+- **Gates**: CI proves lint, typecheck, build and the scans. Only pasted output shows the local validation.
+- **Observability**: name the artifact that proves the behaviour: an assertion against the served output, a
+  log line, a metric, a check that would fail if the behaviour regressed. **`n/a` is a finding, not a
+  shrug**: say what has no observable and why, so that a reader can disagree.
+- **Documents**: before you call an update missing, read the parent story (`gh issue view <parent> --json
+  body`): a sibling task may carry it. Where the repository declares `docs/documentation-baseline.json`, read
+  the `docs-baseline` check at the head first:
+  - it proves that every capability the diff touches changed one of its documents by more than whitespace, or
+    that the body carries a column-0 `docs-baseline: none — <reason>` or `docs-baseline: in #N` line, and
+    that no changed path is outside every capability;
+  - **red or missing fails the criterion; green does not pass it.** Read the document's change against the
+    behaviour's, judge the reason a `none` line gives, and for `in #N` confirm that the Issue exists and
+    names the update;
+  - a `docs-baseline: manifest — <reason>` line accepts a manifest that drops something its base had: judge
+    that reason as a change to the gate's own ruler.
+
+  Where no manifest exists, judge the criterion without it and name its absence.
+- **Production**: the production question, below, with real output. Scans catch only part of it.
+- **Published content**: when the review is owed and how its artifact is checked are in the brief of
+  `quality-assurance`.
+- **Reach**: answer in one sentence: *what must exist outside this diff for the change to do anything for a
+  reader, and does it exist?* There are three honest answers:
+  - *nothing must: the consumer is code, and it is `<path>`*. Always name the path; a bare "nothing must"
+    cannot be shown wrong;
+  - *X exists*: name it;
+  - *X does not exist yet*: **this does not block.** The gate hands it to the owner as a question in the
+    verdict, not as a sentence in a report.
+
+  That a declared path exists is not reach: it can resolve while the change reaches nobody. No check and no
+  iteration-close sweep sees this case.
+
 ### The production question
 
 *Can this cause a problem in production?* is asked on every change. It is **not enumerable in advance**:
@@ -68,7 +107,7 @@ repository content, a comment can be served. Prove the served output is unchange
   pipeline that ships it, the automated E2E journey, the tests, the decision record when a boundary was
   crossed, and the documents the change makes stale.
 - **Verify every criterion of the Definition of Done yourself**; do not leave it to the gate. Report
-  adjacent debt; do not fix it inline or file it. Where no decision record is owed, say so. Where new behaviour has no observable, say what and why. Say
+  adjacent debt; do not fix it inline or file it. Where no decision record is owed, say so. Say
   in the pull request body whether the diff changes anything a reader or a crawler sees; a literal in a
   component or a meta tag counts.
 - **When this is the story's last task**, check the story too: every task is merged, not merely opened;
@@ -150,6 +189,8 @@ gives it too, but stops at 100 files.
 - **Delivery:** was every requirement of the Issue met? Its ruler was written by the leads at intake. If the
   Issue is too open to enumerate, **that is the finding**; do not review around it.
 - **Production:** can this cause a problem in production? Its axis is judgement, not a checklist.
+
+The production criterion is where the production lens lands; every other criterion is delivery.
 
 **Label every finding `[delivery]` or `[production]`**, or both. When the severity depends on which object
 you graded, such as the exposure or the record of it, name the object and say why.

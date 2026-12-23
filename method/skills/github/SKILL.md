@@ -868,9 +868,9 @@ cites, besides the above, the merge commit and `merged_at`
      writes that line with the Issues it verified delivered (the verdict shape
      is in `quality-gate`). With no `closes:` line, close nothing and report that. Never widen the set from
      the PR body: a `Refs #N` there may name an Issue the PR does not deliver.
-  2. **You may cross-check it** with the gate's owner-check Issue selector (criterion 11 of the
-     `quality-assurance` brief). An Issue the selector returns and `closes:` does not name stays
-     open; comment on it with `gh issue comment` that this PR referenced it but it is not declared
+  2. **You may cross-check it** with the gate's owner-check Issue selector (in the
+     `quality-assurance` brief, *An owner action that takes effect at install*). An Issue the selector
+     returns and `closes:` does not name stays open; comment on it with `gh issue comment` that this PR referenced it but it is not declared
      delivered on the gate's `closes:` line.
   3. **The merge commit is the one this merge made**: `mergeCommit.oid` from the read above.
   4. **For each Issue on the `closes:` line that is still open**, close it as completed with a

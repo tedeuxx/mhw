@@ -160,8 +160,8 @@ governs, so the bar is short and complete rather than long and partly unsatisfia
 
 ### The seam — which of these is checked by something, and which is discipline
 
-**The same sentence `/definition-of-done` owes at the exit gate, owed here at the entry gate.** State it
-by member rather than by count, for the reason that file gives:
+**The same sentence `/quality-gate` owes at the exit gate, owed here at the entry gate.** State it
+by member rather than by count:
 
 **Three buckets, not two, and the third exists because two collapsed a distinction this repo pays for.**
 An earlier form of this list had *checked by a mechanism* and *checked by nobody* only, and put `sp:N`

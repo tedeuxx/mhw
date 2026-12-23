@@ -442,7 +442,7 @@ Follow `/workflow`. Nothing here relaxes it:
   the artifact's shape, the carry-forward rule and the `content` exception are in the `workflow`
   skill, *Before the gate: the reader-facing lens leaves its artifact*. **Still nothing enforces the
   dispatch**: it is an instruction, a forgotten one is now visible as a missing comment, and the gate's
-  refusal of criterion 10 is the backstop.
+  refusal of the published-content criterion is the backstop.
 - Adjacent debt is **named in the report**, never filed *by the review* — a review has no way to
   know whether anyone wants the work. *(The plugin mirror's guard, which does not run in this method, denies `gh issue create` to every
   subagent but `developer`; in this method that is an instruction.)* The **main loop may open

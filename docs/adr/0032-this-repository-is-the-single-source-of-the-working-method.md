@@ -1312,7 +1312,9 @@ revision 6, decision 51). How its two readers share one skill is the agents' pro
 - **The criteria stay in `definition-of-done`, one list and no copy**
   ([owner's choice](https://github.com/tedeuxx/mhw/issues/757#issuecomment-7996625251), 2026-12-23): it says what
   must be true to approve, and `quality-gate` says how to prove it. Decision 51 had named them for
-  `quality-gate`. The gate's own list is still in its brief, until a later slice reconciles the two.
+  `quality-gate`. ~~The gate's own list is still in its brief, until a later slice reconciles the two.~~ The
+  two lists are now one, with the gate's numbers 1 to 11, so posted verdicts still read correctly; the brief
+  points to it, and `quality-gate` says what proves each criterion.
 - **The skill is on the high-risk list of the release risk rule**, in the merge route class.
 - No verdict literal, header line, hold, executor or criterion changes.
 

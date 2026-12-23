@@ -476,7 +476,7 @@ const PRE_GATE_TEMPLATE = ['<!-- copy-verdict: product-lead -->',
 const PRE_GATE_CONSUMERS = [
   ['skills/autonomy/SKILL.md',
     ['the lens runs, and leaves its artifact, before the gate.', '**before you dispatch `quality-assurance`**', 'the `workflow` skill, *' + PRE_GATE_HEADING + '*',
-      "the gate's refusal of criterion 10 is the backstop."],
+      "the gate's refusal of the published-content criterion is the backstop."],
     ['so an undispatched lens fails silently']],
   ['agents/quality-assurance.md',
     ['### Since mhw#197: verify the pre-gate copy artifact; refuse, do not relay', '**The relay is no longer yours.**',

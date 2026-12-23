@@ -263,7 +263,7 @@ test("the owner's own merge after a verdict discharges a hold, in every surface 
     'method/skills/workflow/SKILL.md': ['**Or the owner merges it himself while the gate\'s newest verdict at that head is `APPROVE-PENDING-HUMAN`** (#737',
       '**Never unless the newest verdict at that head is `APPROVE-PENDING-HUMAN`** (#737)', '**`merged_by` does not tell his merge from an agent\'s**'],
     'method/skills/definition-of-done/SKILL.md': ['Or he merges it himself while the gate\'s newest verdict at that head is `APPROVE-PENDING-HUMAN`: his merge is his go, with no comment and no re-verdict',
-      '| **`delivery-ci` on the merged head** | **required after every merge, whoever merged** (#737)'],
+      '| **`delivery-ci` on the merged head** | **required after every merge, whoever merged**'],
     'method/skills/autonomy/SKILL.md': ['or his own merge while that verdict is the newest at the head, which is his go with no comment and no re-verdict (#737'],
     'README.md': ['his own merge while the gate\'s newest verdict at its head is `APPROVE-PENDING-HUMAN`, with no comment and no re-verdict'],
   };

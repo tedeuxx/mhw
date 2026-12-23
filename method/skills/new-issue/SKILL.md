@@ -226,7 +226,7 @@ There is nothing left to skip — the persona runs either way — so say in the 
   that reason. It survives the merge.
 
 Note what this changes at review time, in the other direction: on the **MR**, `quality-assurance`'s
-criterion 10 still requires the copy lens to have returned a verdict on any reader-facing diff, and its
+the published-content criterion still requires the copy lens to have returned a verdict on any reader-facing diff, and its
 **truth findings block**. Intake is where the framing is decided; the merge gate is where it is owed.
 
 **They are meant to disagree.** Where the two leads reach opposite conclusions, put the disagreement in
