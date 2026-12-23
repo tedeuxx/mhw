@@ -157,7 +157,7 @@ test('every case has a golden transcript, every golden a case, and every expecte
   }
 });
 
-test('golden: the Node status view matches the transcripts of workstation.py', { skip: (!DARWIN && 'the transcripts were recorded on macOS; the live arm runs on Linux') || missing() || (UPDATE && 'MHW_UPDATE_GOLDEN=1') }, () => {
+test('golden: the Node status view matches the transcripts of workstation.py', { skip: (!DARWIN && 'the transcripts were recorded on macOS; these cases run in CI on the release candidate only') || missing() || (UPDATE && 'MHW_UPDATE_GOLDEN=1') }, () => {
   const tree = prepare(ROOT, 'head');
   /** @type {string[]} */
   const diffs = [];

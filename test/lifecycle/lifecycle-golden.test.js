@@ -294,7 +294,7 @@ test('#756 keeps admin/etc in the comparison when anything else is under it, or 
   assert.equal(diffs({ 'admin/Library/Application Support/Kiro/other.json': 'file 644', 'admin/Library/Application Support/KiroX': 'dir 755' }, {}), 2);
 });
 
-test('golden: the Node lifecycle commands match the transcripts of workstation.py', { skip: (!DARWIN && 'the transcripts were recorded on macOS; the live arm runs on Linux') || missing() || (UPDATE && 'MHW_UPDATE_GOLDEN=1') }, () => {
+test('golden: the Node lifecycle commands match the transcripts of workstation.py', { skip: (!DARWIN && 'the transcripts were recorded on macOS; these cases run in CI on the release candidate only') || missing() || (UPDATE && 'MHW_UPDATE_GOLDEN=1') }, () => {
   /** @type {string[]} */
   const diffs = [];
   for (const c of PLAYED) diffs.push(...differences(c.name, readGolden(SLICE, goldenName(c.name)), forGolden(play(c, ROOT))));

@@ -3,8 +3,8 @@
 # commit and its nearest release tag. A checkout keeps the placeholders and reads git itself.
 .workstation-archive export-subst
 # Vendored third-party code (#472) is checked out byte for byte, never with line endings converted:
-# test/vendor.test.js requires it to equal the audited npm package, and the Windows runners check out
-# with core.autocrlf=true (read from the tests run on PR #505, which turned LICENSE into CRLF).
+# test/vendor.test.js requires it to equal the audited npm package, and a Windows checkout has
+# core.autocrlf=true, which turns LICENSE into CRLF.
 src/vendor/** -text
 # Golden transcripts and inputs of the S02 parity test (#473): byte for byte on every OS.
 test/golden/S02/** -text
