@@ -280,14 +280,17 @@ export function prepare(o) {
   const next = nextVersion(released, o.part);
   const changes = plannedChanges(o.repo, configText, cfg, next);
   if (changes.every((c) => c.before === c.after)) {
-    throw new Refusal('the tree already carries ' + next + ', the ' + o.part + ' release after ' + o.base);
+    throw new Refusal('the tree already carries ' + next + ', the ' + o.part + ' release after ' + o.base
+      + '; nothing to commit. If the label changed, run prepare with its part');
   }
   // Completing a bump whose configuration is already right: the message counts from the released version.
   const from = cfg.current === next ? released.current : cfg.current;
   const ctx = { current_version: from, new_version: next };
   const tagName = format(cfg.tagName, ctx, 'tag_name');
   const message = format(cfg.message, ctx, 'message');
-  if (git.code(['rev-parse', '--quiet', '--verify', 'refs/tags/' + tagName]) === 0) throw new Refusal('tag ' + tagName + ' already exists');
+  if (git.code(['rev-parse', '--quiet', '--verify', 'refs/tags/' + tagName]) === 0) {
+    throw new Refusal('tag ' + tagName + ' already exists; run git fetch --tags origin, merge origin/main and run this again');
+  }
   for (const c of changes) fs.writeFileSync(path.join(o.repo, c.filename), c.after, 'utf8');
   git.ok(['add', '--update', '--', ...changes.map((c) => c.filename)]);
   // The same commit command as bump-my-version (git commit -F), the message on stdin, and the same two
@@ -301,20 +304,21 @@ export function prepare(o) {
  * first parent (main before the merge) plus the part.
  * @param {ReturnType<typeof gitIn>} git
  * @param {string} part
+ * @param {string} advice what to do when it refuses
  */
-function mergedVersion(git, part) {
+function mergedVersion(git, part, advice) {
   const before = configAt(git, 'HEAD^1');
   const cfg = configAt(git, 'HEAD');
   const next = nextVersion(before, part);
   if (cfg.current !== next) {
     throw new Refusal((cfg.current === before.current ? 'the version is not bumped' : 'the version is bumped wrongly')
       + ': main carries ' + before.current + ' and the label says ' + part + ', so the merge must carry ' + next + ', not '
-      + cfg.current + '. See workspace/README.md, Releasing the candidate, step 0');
+      + cfg.current + '. ' + advice);
   }
   for (const f of cfg.files) {
     const line = format(f.search, { current_version: next, new_version: next }, f.filename + ' search');
     if (!git.ok(['show', 'HEAD:' + f.filename]).includes(line)) {
-      throw new Refusal(f.filename + ' does not carry ' + next + '. See workspace/README.md, Releasing the candidate, step 0');
+      throw new Refusal(f.filename + ' does not carry ' + next + '. ' + advice);
     }
   }
   const ctx = { current_version: before.current, new_version: next };
@@ -324,7 +328,7 @@ function mergedVersion(git, part) {
 /** @param {Options} o @returns {string} */
 export function check(o) {
   const git = gitIn(o);
-  const v = mergedVersion(git, o.part);
+  const v = mergedVersion(git, o.part, 'See workspace/README.md, Releasing the candidate, step 0');
   const tags = git.ok(['tag', '--list', '--sort=-v:refname', 'v*']).split(/\r?\n/);
   const latest = tags.find((t) => NUMERIC.test(t.slice(1)));
   if (latest !== 'v' + v.released) {
@@ -337,12 +341,14 @@ export function check(o) {
 /** @param {Options} o @returns {string} */
 export function tag(o) {
   const git = gitIn(o);
-  const v = mergedVersion(git, o.part);
+  const v = mergedVersion(git, o.part,
+    'If the label was edited after the merge, put it back and re-run this run; otherwise see workspace/README.md, Boundaries and recovery');
   const ref = 'refs/tags/' + v.tagName;
   if (git.code(['rev-parse', '--quiet', '--verify', ref]) === 0) {
     const at = git.ok(['rev-parse', '--verify', ref + '^{commit}']).trim();
     const head = git.ok(['rev-parse', '--verify', 'HEAD']).trim();
-    if (at !== head) throw new Refusal('tag ' + v.tagName + ' already exists at ' + at + ', not at this merge ' + head);
+    if (at !== head) throw new Refusal('tag ' + v.tagName + ' already exists at ' + at + ', not at this merge ' + head
+      + '; do not move it, the owner decides the repair');
     return v.tagName;
   }
   // bump-my-version ran `git tag <name> --message <msg>`, an annotated tag; -F - is the same tag with

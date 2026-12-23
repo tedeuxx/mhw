@@ -420,7 +420,8 @@ is the agent's.
 - ~~`version-main` bumps, commits and pushes to `main` after the merge.~~ The bump is a commit on `rc/next`,
   made before the release candidate merges with `release-bump.js prepare <part>`. It counts from `main`'s
   version, so running it again after a label change corrects the version and never adds to it.
-- The `semver-label` check, already required on `main`, also refuses a candidate whose merge does not carry
+- The `semver-label` check, which the merge route already waits for and the `main` ruleset requires once
+  applied, also refuses a candidate whose merge does not carry
   exactly `main`'s version bumped by the label, or when `main`'s version is not the highest release tag.
 - After the merge, `version-main` tags the merge commit with the version it carries and publishes the
   release. It pushes one tag and never a branch, uses the job token only (`VERSION_BUMP_TOKEN` is no longer
@@ -450,7 +451,8 @@ Where the two files disagree, `prepare` now sets both; bump-my-version refused.
 
 ### Consequences
 
-- Good: nothing but a reviewed pull request writes to `main`, and no credential can push to it.
+- Good: the release no longer pushes to `main`, so once the rulesets are applied a direct push can be refused
+  to every credential.
 - Good: a wrong version is red before the merge, not after it.
 - Bad: `rc/next` carries the next version before it is released, for as long as the candidate is open. What
   mhw stamps on an install from a checkout or an archive comes from the tags, not from this number.

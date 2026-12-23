@@ -293,7 +293,7 @@ test('refuses an unknown part, a missing part and a second part', g, () => {
 test('refuses a tag that already exists, before committing', g, () => {
   const f = fixture(INPUTS);
   git(f.repo, ['tag', 'v10.1.1'], f.env);
-  refuses(f, ['patch'], /tag v10\.1\.1 already exists/);
+  refuses(f, ['patch'], /tag v10\.1\.1 already exists; run git fetch --tags origin, merge origin\/main and run this again/);
 });
 
 test('a configured file at another version is set too; without exactly one version line it is refused before writing', g, () => {

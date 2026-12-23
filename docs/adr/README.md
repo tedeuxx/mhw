@@ -136,6 +136,10 @@ Each is raised one at a time, when a slice reaches it.
    [ADR-0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md)**
    ([#759](https://github.com/tedeuxx/mhw/issues/759)): macOS in CI on the release candidate only, no Windows,
    and the method Issue sync and three delivery-gates workflows removed. The direction is his; the text is the agents'.
+20. **Ratify the 2026-12-23 amendments of [ADR-0002](0002-automatic-semver-cut-policy.md) and
+   [ADR-0045](0045-delivery-route-on-github-rulesets-and-a-skill.md)**
+   ([#607](https://github.com/tedeuxx/mhw/issues/607)): the version is bumped inside the release candidate,
+   and `version-main` only tags and releases. The direction is his; the mechanism is the agents'.
 
 ## Index
 
