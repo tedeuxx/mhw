@@ -1531,10 +1531,11 @@ project was loaded, also when a user-level agent preloads it. "Works" means that
   way. A project may add to them, a criterion for example.
 - **No project replaces `quality-assurance` or `harness-engineer`.** Way C would replace the whole gate or the whole lens,
   so the main session checks the project's agents before it dispatches either, and stops if one has either name.
-  Measured on the same version: the `name:` field decides and the file name does not; a file nested inside
+  [Measured](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8010422137) on the same version: the `name:` field decides and the file name does not; a file nested inside
   `.claude/agents/` counts; so does a `.claude/agents/` above the folder the session started in, up to the top of the
-  repository and not beyond it.
-- **The line in `AGENTS.md` needs `AGENTS.md` to be read.** On the same version, a `CLAUDE.md`, a `.claude/CLAUDE.md` or a
+  repository and not beyond it. Two more places count ([measured in the review](https://github.com/tedeuxx/mhw/pull/778#issuecomment-8010437630)): the main checkout's
+  `.claude/agents/`, when a linked worktree has none, and that of a folder added to the session.
+- **The line in `AGENTS.md` needs `AGENTS.md` to be read.** [On the same version](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8010422137), a `CLAUDE.md`, a `.claude/CLAUDE.md` or a
   `CLAUDE.local.md` in the project makes Claude Code ignore it.
 - **A skill that mhw does not have needs no mechanism.** If mhw later takes its name, the project's copy is ignored.
 - **The explanation lives in `repository-onboarding`**, the skill an agent loads for a project, and the README points

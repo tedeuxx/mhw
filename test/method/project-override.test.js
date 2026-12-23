@@ -55,11 +55,12 @@ test('no project replaces the gate or the harness lens: the rule is where a proj
   assert.ok(prd.includes('its Definition of Done may only add criteria'));
 });
 
-test('the command in workflow prints the name of each project agent, nested or quoted, and nothing when there is none', { skip: process.platform === 'win32' }, () => {
+test('the command in workflow prints the name of each project agent, nested, quoted or in the main checkout of a worktree, and nothing when there is none', { skip: process.platform === 'win32' }, () => {
   const command = /```\n(find -L [^\n]*)\n```/.exec(text('method/skills/workflow/SKILL.md'))?.[1];
   assert.ok(command);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-agents-'));
-  const run = () => spawnSync('bash', ['-c', command], { cwd: path.join(dir, 'src'), encoding: 'utf8' }).stdout;
+  const tree = dir + '-tree';
+  const run = (cwd = path.join(dir, 'src')) => spawnSync('bash', ['-c', command], { cwd, encoding: 'utf8' }).stdout;
   /** @param {string} rel @param {string} body */
   const put = (rel, body) => { fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); fs.writeFileSync(path.join(dir, rel), body); };
   try {
@@ -71,7 +72,14 @@ test('the command in workflow prints the name of each project agent, nested or q
     put('src/.claude/agents/z.md', '---\r\n"name" : harness-engineer\r\n---\r\n');
     assert.match(run(), /a\/other\.md:2:name: "quality-assurance"/);
     assert.match(run(), /src\/\.claude\/agents\/z\.md:2:"name" : harness-engineer/);
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+    // Claude Code loads the main checkout's agents in a linked worktree that has none, so the command reads both.
+    /** @param {string[]} args */
+    const git = (...args) => assert.equal(spawnSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args]).status, 0);
+    git('commit', '-q', '--allow-empty', '-m', 'x');
+    git('worktree', 'add', '-q', '--detach', tree);
+    assert.equal(fs.existsSync(path.join(tree, '.claude')), false);
+    assert.match(run(tree), /a\/other\.md:2:name: "quality-assurance"/);
+  } finally { for (const d of [dir, tree]) fs.rmSync(d, { recursive: true, force: true }); }
 });
 
 test('the release risk rule is adjusted by no project', () => {
