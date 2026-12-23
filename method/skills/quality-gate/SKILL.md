@@ -127,7 +127,8 @@ another word; a different case or prefix.
 - Run lint, typecheck, build, the suites you touched and the ones you did not, and the functional
   regression: E2E always, an API suite only where an API exists. Paste what they printed.
 - **Do not propose a script or a hook to enforce what "finished" means**: that is judgement, and a check on
-  a command's text cannot read it. A hook is for an act that cannot be undone. A shell script that supports
+  a command's text cannot read it. A hook is only for an existential risk, such as a breach of
+  third-party confidentiality; an act that cannot be undone belongs to the deny floor. A shell script that supports
   the workflow of executing tasks is an antipattern; the checks, the counts and the tests are not that.
 
 **The pass in one line:** would a stranger reading only the Issue agree this is finished; can every new
@@ -169,7 +170,8 @@ to have. Nobody else can.
    you judge whether a hotspot is real, and the fix.
 3. **IAM least privilege**: the narrowest actions and resources, and the immutable OIDC subject
    (`repo:<org>@<org_id>/<repo>@<repo_id>:*`), never a wildcard one.
-4. **Secrets**: a scan over the diff; a private strategy layer such as `.brand/` stays unpublished; no client or employer reference in
+4. **Secrets**: a scan over the diff; the project's private directory, when its root brief
+   names one, stays unpublished; no client or employer reference in
    public content.
 5. **Supply chain**: third-party actions pinned to a commit SHA, `npm ci --ignore-scripts`.
 
