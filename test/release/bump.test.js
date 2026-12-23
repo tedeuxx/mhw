@@ -1,4 +1,6 @@
 // S02 parity (#473, convention 3 of #470): src/commands/release-bump.js against bump-my-version 1.5.1.
+// The Node script is two commands since #607 (prepare makes the commit, tag makes the tag after the merge);
+// bump() below runs both on one commit, which is what the transcripts recorded in one step.
 //   golden: on a throwaway git repository holding the base revision's real .bumpversion.toml and
 //           package.json (test/golden/S02/input), the Node bump must produce the commit message, tag
 //           name, tag type, tag message and file diff bump-my-version produced, for major, minor and
@@ -79,6 +81,19 @@ function node(repo, env, args) {
   return spawnSync(process.execPath, [SCRIPT, ...args, '--git=' + GIT], { cwd: repo, env, encoding: 'utf8' });
 }
 
+/** prepare from the current commit. @param {string} repo @param {Record<string, string>} env @param {string[]} args */
+const prepare = (repo, env, args) => node(repo, env, ['prepare', '--base=HEAD', ...args]);
+
+/** prepare, then tag on the same commit. @param {string} repo @param {Record<string, string>} env @param {string} part */
+function bump(repo, env, part) {
+  const p = prepare(repo, env, [part]);
+  if (p.status !== 0) return p;
+  assert.equal(git(repo, ['tag', '-l'], env), '', 'prepare makes no tag');
+  const t = node(repo, env, ['tag', part]);
+  assert.equal(t.stdout, p.stdout, 'both name the same tag');
+  return t;
+}
+
 /**
  * Run bump-my-version.
  * @param {string} repo
@@ -132,7 +147,7 @@ for (const [variant, files] of VARIANTS) for (const part of PARTS) {
     }
     const want = readGolden(SLICE, transcriptName(part, variant));
     const f = fixture(files);
-    const p = node(f.repo, f.env, [part]);
+    const p = bump(f.repo, f.env, part);
     assert.equal(p.status, 0, p.stderr);
     assert.equal(p.stdout, want.tags[0] + '\n');
     assert.equal(p.stderr, '');
@@ -168,7 +183,7 @@ test('live: bump-my-version and the Node bump agree, side by side', { skip: (!BM
       const pa = original(a.repo, a.env, part);
       assert.equal(pa.status, 0, pa.stderr);
       const b = fixture(files);
-      const pb = node(b.repo, b.env, [part]);
+      const pb = bump(b.repo, b.env, part);
       assert.equal(pb.status, 0, pb.stderr);
       assert.deepEqual(observe(b.repo, b.env), observe(a.repo, a.env), part);
     }
@@ -181,7 +196,7 @@ test('the current files bump: one line in each, the tag one patch up', { skip: !
   assert.ok(cur, 'current_version is numeric');
   const next = cur[1] + '.' + cur[2] + '.' + (Number(cur[3]) + 1);
   const f = fixture(files);
-  const p = node(f.repo, f.env, ['patch']);
+  const p = bump(f.repo, f.env, 'patch');
   assert.equal(p.status, 0, p.stderr);
   const seen = observe(f.repo, f.env);
   assert.deepEqual(seen.tags, ['v' + next]);
@@ -205,7 +220,7 @@ test('a scratch clone of this checkout bumps clean (the release path, run before
   git(clone, ['config', 'commit.gpgsign', 'false'], h.env);
   git(clone, ['config', 'tag.gpgsign', 'false'], h.env);
   const before = git(clone, ['rev-parse', 'HEAD'], h.env).trim();
-  const p = node(clone, h.env, ['patch']);
+  const p = bump(clone, h.env, 'patch');
   assert.equal(p.status, 0, p.stderr);
   assert.match(p.stdout, /^v\d+\.\d+\.\d+\n$/);
   assert.equal(git(clone, ['status', '--porcelain'], h.env), '');
@@ -227,7 +242,7 @@ function refuses(f, args, why) {
   const files = Object.fromEntries(['.bumpversion.toml', 'package.json'].map((n) => [n, fs.readFileSync(path.join(f.repo, n), 'utf8')]));
   const head = git(f.repo, ['rev-parse', 'HEAD'], f.env);
   const tags = git(f.repo, ['tag', '-l'], f.env);
-  const p = node(f.repo, f.env, args);
+  const p = prepare(f.repo, f.env, args);
   assert.equal(p.status, 2, p.stdout + p.stderr);
   assert.equal(p.stdout, '');
   assert.match(p.stderr, /^REFUSE {2}/);
@@ -255,7 +270,7 @@ test('refuses a dirty tree: a staged new file', g, () => {
 test('an untracked file is not dirt (bump-my-version ignored ?? lines too)', g, () => {
   const f = fixture(INPUTS);
   fs.writeFileSync(path.join(f.repo, 'new.txt'), 'x\n');
-  const p = node(f.repo, f.env, ['patch']);
+  const p = prepare(f.repo, f.env, ['patch']);
   assert.equal(p.status, 0, p.stderr);
   assert.equal(git(f.repo, ['status', '--porcelain'], f.env), '?? new.txt\n');
 });
@@ -304,7 +319,7 @@ test('refuses configuration it does not implement', g, () => {
 
 test('refuses git named by a relative path', g, () => {
   const f = fixture(INPUTS);
-  const p = spawnSync(process.execPath, [SCRIPT, 'patch', '--git=git'], { cwd: f.repo, env: f.env, encoding: 'utf8' });
+  const p = spawnSync(process.execPath, [SCRIPT, 'prepare', 'patch', '--git=git'], { cwd: f.repo, env: f.env, encoding: 'utf8' });
   assert.equal(p.status, 2);
   assert.match(p.stderr, /absolute path/);
 });

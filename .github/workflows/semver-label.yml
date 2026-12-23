@@ -1,6 +1,9 @@
 # Every PR into main or rc/next must carry exactly one semver:major|minor|patch label (ADR-0002).
 # rc/next since #591: the delivery: rc/next ruleset (global/github-repo-settings.json) requires this check
 # there, where the removed mhw delivery merge read the label itself.
+# On a PR into main, the release candidate, the same check also requires the version (#607): the merge must
+# carry exactly main's version bumped by the label. It runs again when the label changes, so a bump the new
+# label made stale is red before the merge.
 name: semver-label
 
 on:
@@ -13,9 +16,11 @@ permissions: {}
 jobs:
   semver-label:
     runs-on: ubuntu-latest
-    permissions: {}
+    permissions:
+      contents: read
     steps:
       - name: Require exactly one semver label
+        id: label
         env:
           LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
         run: |
@@ -30,4 +35,24 @@ jobs:
             echo 'semver:patch: A fix, or an incremental change to something that exists: method, skills, briefs, controls, docs, tests, CI.'
             exit 1
           fi
-          echo "semver label OK: $(jq -r '[.[] | select(test("^semver:"))][0]' <<<"$LABELS")"
+          label="$(jq -r '[.[] | select(test("^semver:(major|minor|patch)$"))][0]' <<<"$LABELS")"
+          echo "semver label OK: $label"
+          echo "part=${label#semver:}" >> "$GITHUB_OUTPUT"
+
+      # actions/checkout v6.1.0 (same pin as version-main.yml). No ref: the pull request's merge commit,
+      # whose first parent is main. Full history, for that parent and every tag.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        if: github.base_ref == 'main'
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      # actions/setup-node v7.1.0 (same pin as version-main.yml).
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        if: github.base_ref == 'main'
+        with:
+          node-version: 26.13.1
+      - name: Require the version of main bumped by the label
+        if: github.base_ref == 'main'
+        env:
+          PART: ${{ steps.label.outputs.part }}
+        run: node src/commands/release-bump.js check "$PART"

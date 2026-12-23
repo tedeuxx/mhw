@@ -240,20 +240,33 @@ docker (`CONTAINER_RUNTIME`).
 
 ## Releasing the candidate (`quality-assurance`; the owner's go only when high risk)
 
-0. **Sync `main` into `rc/next` first, as a slice.** Each release leaves `main` one commit ahead of
-   `rc/next`: the version bump `version-main` pushes. The release candidate is then `BEHIND`, and the
-   `main` ruleset requires an up-to-date head. ~~Merge `origin/main` into `rc/next` and push it~~ (how
-   commits `61e53ec` and `30ec206` did it) is refused once the rulesets are applied: the `rc/next`
-   ruleset requires a pull request and has no bypass, and GitHub's *Update branch* button is a push to
-   `rc/next` too. `gh pr merge --admin` is not a route. The route is a slice like any other:
-   `git switch -c sync/main-vX.Y.Z origin/rc/next`, then `git merge origin/main` (a real merge commit, so
-   the branch is up to date with `rc/next` and contains `main`), push, and open a PR into `rc/next`
-   labelled `semver:patch` (the version lines in it are already `main`'s). Its body needs the line
-   `docs-baseline: none — a sync of main's version bump into rc/next; it changes no behaviour`:
-   measured on a bump-only diff against this repository's manifest, the `docs-baseline` check fails
-   the `workstation` capability without it and passes with it. It touches no harness path, so it needs
-   no lens; it needs the gate's verdict like every slice, and the executor merges it by the
-   `scm` skill. Then the release candidate is up to date.
+0. **Put the version in the candidate first, as one slice, the last one before the release** (#607). The
+   version number reaches `main` inside the release candidate; nothing pushes to `main` after the merge.
+   The same slice brings back the previous release's merge commit, which exists only on `main`: without it
+   the candidate is `BEHIND`, and the `main` ruleset requires an up-to-date head. The part is the
+   candidate's label, the largest among the changes it carries:
+
+   ```
+   git fetch --tags origin
+   git switch -c release/<part>-<date> origin/rc/next
+   git merge origin/main
+   node src/commands/release-bump.js prepare <major|minor|patch>
+   ```
+
+   The merge is a real merge commit and changes no file, because `main` holds only what `rc/next` sent it.
+   (The first one also brings the version lines the old workflow pushed to `main`.)
+   `prepare` counts from `origin/main`'s version, commits `.bumpversion.toml` and `package.json`, prints
+   the tag the release will get, and makes no tag. Push, and open a PR into `rc/next` labelled
+   `semver:patch` (its own label; it does not raise the candidate's). Its body needs the line
+   `docs-baseline: none — the release version and main's merge commit; it changes no behaviour`, or the
+   `docs-baseline` check fails the `workstation` capability. `package.json` is a harness path in a method
+   repository, so the slice needs the `harness-engineer` marker as well as the gate's verdict.
+
+   **What refuses a wrong version:** `semver-label`, already a required check, on the candidate's PR. Its
+   merge with `main` must carry exactly `main`'s version bumped by the label, and `main`'s version must be
+   the highest release tag. A missing bump, a double one and one made stale by a label change are all red.
+   **If the label changes after this step, run the step again** with the new part, on a new branch:
+   `prepare` counts from `main`, so it corrects the version and never adds to it.
 1. Open or update the PR `rc/next` → `main` with one semver label. **Classify it:** run
    `node .github/scripts/release-risk.js --label=<its label> --base=origin/main --head=origin/rc/next`
    and paste its output into the verdict; line 1 says `low` or `high`, and what it cannot compute is
@@ -304,17 +317,15 @@ docker (`CONTAINER_RUNTIME`).
    agents act through the owner's account, so his merge and an agent's are the same on every public
    field. What separates them is the instruction that no agent merges a held PR without a clearance at
    its head. *An instruction; nothing reads it.*
-3. `version-main` bumps with the Node script `src/commands/release-bump.js` (~~bump-my-version~~ until
-   #473), atomically pushes the bump commit and numeric tag, and
-   creates a published GitHub Release in the same CI job. Tag-triggered downstream workflows are not
-   assumed: the Actions token normally does not trigger them. ~~The push to `main` is why the `main`
-   ruleset keeps one bypass, the repository admin role: an agent acting through the owner's account
-   can therefore bypass it too (`gh pr merge --admin`), and not doing so is an instruction.~~
-   *(Struck 2026-12-19, the owner's decision on PR #708, [«Bypass só via PR»](https://github.com/tedeuxx/mhw/pull/708#issuecomment-7872960828):)*
-   the `main` ruleset keeps one bypass, the repository admin role, in `pull_request` mode: the role may
-   pass the rules only through a pull request, so a direct push to `main` is refused to everyone once
-   the rulesets are applied, **this step's bump push included**; how the bump reaches `main` then is
-   open, and the first release after the rulesets are applied will show it. An agent acting through the
+3. `version-main` tags the merge commit with the version it carries and creates the published GitHub Release
+   in the same CI job, with `src/commands/release-bump.js tag`. It pushes that tag and never a branch, with
+   the job's own token. It refuses, and tags nothing, when the merge does not carry `main`'s previous version
+   bumped by the label, or when that tag is at another commit. Tag-triggered downstream workflows are not
+   assumed: the Actions token normally does not trigger them. The `main` ruleset keeps one bypass, the
+   repository admin role, in `pull_request` mode
+   ([«Bypass só via PR»](https://github.com/tedeuxx/mhw/pull/708#issuecomment-7872960828)): the role may
+   pass the rules only through a pull request, so a direct push to `main` is refused to everyone once the
+   rulesets are applied. The release needs no bypass. An agent acting through the
    owner's admin account can still merge a pull request past the required checks
    (`gh pr merge --admin`); not doing so is an instruction.
 4. Prove the release as the skill's *After the merge* says (~~`./mhw delivery verify --pr NUMBER`~~,
@@ -342,9 +353,14 @@ has exercised it yet. Nothing mechanical stops an agent from merging a high-risk
 without the owner's go, nor tells his own merge from an agent's (`merged_by` does not attribute, #737): that rule, and the risk classification it rests on, are instructions. No background watcher, detached agent or scheduler is
 installed.
 
-If CI fails, fix the failure, push and let fresh checks run. If publishing fails **after** a tag was
-pushed, do not blindly rerun the version workflow: first inspect the existing tag and failed step to
-avoid an unintended second bump.
+If CI fails, fix the failure, push and let fresh checks run. If publishing fails, re-run that
+`version-main` run: it works on the same merge commit, keeps a tag already there and creates only the
+missing release, so a re-run never cuts a second version. Until the tag exists, `semver-label` is red on the
+next candidate, because `main` then carries a version no tag names; it does not see a tag whose release is
+missing, which step 4 does. A run that refuses because the merge
+carries the wrong version tagged nothing. After an unbumped merge the next candidate releases both. After a
+wrongly bumped one `main` stays on a version no tag names, so every next candidate is red until the owner
+decides the repair.
 
 ~~The command is Node (`src/commands/delivery.js`, #474)~~ *(Struck 2026-11-23, #591: the command, its
 tests in `test/delivery/` and the golden transcripts in `test/golden/S03/` are removed; their verdict
