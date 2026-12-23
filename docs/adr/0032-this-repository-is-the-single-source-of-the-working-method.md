@@ -1363,7 +1363,8 @@ pull request by a gate session.
 
 ## Amendment 2026-12-23: the merge contract is stated once, in the `github` skill (#757)
 
-**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** It removes the copies
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-23
+([owner's ratification](https://github.com/tedeuxx/mhw/pull/775#issuecomment-8006717112)).** It removes the copies
 of the merge contract that the method kept beside the canonical one.
 
 - **One home.** The contract block, the two classes, what each hold covers, the four verdicts, the owner's
@@ -1395,3 +1396,31 @@ them drifted, which is how the three texts above came to disagree.
 - Bad: the check reads strings. A restatement in other words passes, and is left to review.
 
 *Evidence level:* written and tested; not installed, and no gate session has run from the shorter brief.
+
+## Amendment 2026-12-23: the copy review has its own skill (#757)
+
+**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** It moves the rules of the
+2026-11-07 amendment above (#197) out of `workflow` and the `quality-assurance` brief, which each held a version.
+
+- **One home.** `copy-review` holds what makes a diff owe the review, the artifact and its format, how it is carried
+  to a new head, the gate's part, and how `BLOCKING`, `ADVISORY` and `ESCALATE` read. `quality-assurance`,
+  `workflow`, `autonomy`, `new-issue`, `quality-gate`, `definition-of-done`, `product-lead` and `harness-engineer`
+  point to it. How `product-lead` judges copy stays in its brief.
+- **Who loads it.** `quality-assurance` preloads it, because it decides on every pull request whether a review was
+  owed. `product-lead` loads it only when it is the copy lens. The main session loads it before it dispatches the gate.
+- **It is on the high-risk list of the release risk rule**, in the merge route class, as the texts it came from are.
+- **Nothing in the rules changes**: the triggers, the envelope and its literals, who posts it, the severities and what
+  holds a merge are the same. Where two texts differed, the stricter reading stays, and the difference is listed for
+  the owner on the pull request. One silent case is now stated: a `content`-typed diff in a project with no content
+  lane owes a copy verdict.
+
+**Considered and not chosen.** Put the rules in `quality-gate`: `developer` preloads it, and would carry an artifact
+format it never writes or checks. Preload the skill in `product-lead` too: most of its dispatches are not the copy lens.
+
+**Consequences.**
+
+- Good: the main session and the gate read the same trigger and the same format.
+- Bad: only an instruction makes the main session and `product-lead` load the skill.
+- Bad: the check reads strings. A restatement in other words passes, and is left to review.
+
+*Evidence level:* written and tested; not installed, and no session has run a copy review from the skill.

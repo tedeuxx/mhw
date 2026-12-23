@@ -53,7 +53,7 @@ describe('the source shape', () => {
     // merge-pull-request (#591), definition-of-done absorbed quality-gates.
     // The skills the owner does not type: every one declares user-invocable: false (PRD decision 42).
     assert.deepEqual(SKILLS.filter((s) => !COMMANDS.includes(s)), ['workflow', 'shell', 'documentation-standard', 'engineering-standards', 'definition-of-ready',
-      'definition-of-done', 'github', 'github-actions', 'terraform', 'planning-poker', 'quality-gate',
+      'definition-of-done', 'github', 'github-actions', 'terraform', 'planning-poker', 'quality-gate', 'copy-review',
       // #594: the worklog, which replaced mhw worklog.
       'worklog',
       // #599: onboarding, which replaced mhw onboard.
@@ -444,105 +444,31 @@ describe('the owner reads in the preview mode', () => {
   });
 });
 
-// Issue #197: the reader-facing lens leaves its artifact on the PR before the gate is dispatched, and the gate
-// verifies it and refuses rather than relaying. Drift checks over STRINGS, at the *written* level.
-const PRE_GATE_HEADING = 'Before the gate: the reader-facing lens leaves its artifact';
-const PRE_GATE_CLAUSES = [
-  'Do not dispatch `quality-assurance` before it is.',
-  'Read the actual diff at its full current head.',
-  'a path list and a file extension are signals only',
-  'output visible only in a preview',
-  'When you cannot tell, it is reader-facing.',
-  'dispatch `product-lead` as the copy lens, whatever the type, `loop` included.',
-  'You relay its returned verdict verbatim into one pull request comment, before you dispatch the gate.',
-  'That comment is the canonical copy artifact; the gate verifies and references it and does not post a second copy.',
-  'On a `content` diff, no copy verdict is owed.',
-  'never paraphrase it in transit.',
-  'If the comment cannot be posted, the phase is incomplete and the gate waits.',
-  'A moved head needs a new artifact at the new head.',
-  'prove the reader-facing projection byte-identical: `git diff --quiet <prior-head> <head> -- <reader-facing paths>` exits 0, where `<reader-facing paths>` is the union of the reader-facing paths in both heads\' diffs, so a reader-facing file first touched at the new head cannot escape the check.',
-  "**Only the envelope's line-3 `verdict:` is the literal**",
-  '**When two `copy-verdict` comments name the same head, the newest wins.**',
-  'the round is complete only when the pull request carries a `gatekeeper-verdict` comment whose `head:` line names the current full head.',
-  'No available layer can intercept an agent dispatch.',
-  'a relay by the orchestrator has failed before.',
-];
-const PRE_GATE_TEMPLATE = ['<!-- copy-verdict: product-lead -->',
-  'head: <the full 40-character head this artifact attests (on a carry-forward, the new head)>',
-  'verdict: <exactly one of APPROVE, ADJUST, ESCALATE>',
-  'carried-from: <only on a carry-forward: the prior head, then the comparison evidence>',
-  '<!-- /copy-verdict -->'];
-/** @type {Array<[string, string[], string[]]>} per consumer: file, clauses its live prose carries, clauses it no longer carries */
-const PRE_GATE_CONSUMERS = [
-  ['skills/autonomy/SKILL.md',
-    ['the lens runs, and leaves its artifact, before the gate.', '**before you dispatch `quality-assurance`**', 'the `workflow` skill, *' + PRE_GATE_HEADING + '*',
-      "the gate's refusal of the published-content criterion is the backstop."],
-    ['so an undispatched lens fails silently']],
-  ['agents/quality-assurance.md',
-    ['### Since mhw#197: verify the pre-gate copy artifact; refuse, do not relay', '**The relay is no longer yours.**',
-      'Re-derive the trigger yourself, from the diff at the head you review.', 'your verdict is `REQUEST-CHANGES`**', '**Refuse, do not relay.**',
-      'do not dispatch the lens yourself, do not post its verdict',
-      '**An `APPROVE` or `ADJUST` artifact whose findings are all `ADVISORY` does not hold the merge; any `BLOCKING` finding does. An `ESCALATE` holds the merge through hold 4, whatever its severities**',
-      '`git diff --quiet <prior-head> <head> -- <reader-facing paths>` exits 0', 'When two such comments name the current head, the newest wins;',
-      "where `<reader-facing paths>` is the union of the reader-facing paths in both heads' diffs, so a reader-facing file first touched at the new head cannot escape the check",
-      '10 · copy-artifact: <URL of the canonical pre-gate copy-verdict comment',
-      '*its text is on the PR* means the canonical pre-gate copy artifact at the current head'],
-    ['So you relay it, and the relay is now mandatory rather than permitted.', 'This adds no comment and no marker vocabulary',
-      'you quote it **verbatim inside the `copy-verdict` fence**']],
-  ['agents/product-lead.md',
-    ['Since mhw#197 the ORCHESTRATOR quotes your verdict onto the PR VERBATIM', 'BEFORE it dispatches `quality-assurance`', 'You still post nothing.'],
-    ['`quality-assurance` quotes your verdict onto the PR VERBATIM', "verbatim quote inside the gate's own marker"]],
-  ['agents/harness-engineer.md',
-    ["the orchestrator's pre-gate copy artifact, one comment per head under the `copy-verdict` envelope."],
-    ["verbatim quote inside the gate's own marker"]],
-];
-
-/** The installed workflow skill and quality-assurance agent, flattened. @param {import('../helpers/method-home.js').Home} home */
+/** The installed workflow and copy-review skills, flattened. @param {import('../helpers/method-home.js').Home} home */
 function preGateCarriers(home) {
-  return ['.claude/skills/workflow/SKILL.md', '.claude/agents/quality-assurance.md'].map((rel) => flatten(read(home.p(rel))));
+  return ['.claude/skills/workflow/SKILL.md', '.claude/skills/copy-review/SKILL.md'].map((rel) => flatten(read(home.p(rel))));
 }
 
-describe('the reader-facing lens before the gate', () => {
-  test('the skill carries the pre-gate phase', () => {
-    const section = orchestrationSection('Review is routed by type');
-    assert.ok(section.includes('### ' + PRE_GATE_HEADING + ' (#197)'));
-    for (const clause of PRE_GATE_CLAUSES) assert.ok(section.includes(clause), clause);
-  });
-  test('the artifact template keeps its lines in order', () => {
-    const lines = orchestrationSection('Review is routed by type', false).split('\n').map((l) => l.trim());
-    const at = PRE_GATE_TEMPLATE.map((want) => lines.indexOf(want));
-    assert.ok(at.every((i) => i >= 0), 'a template line is missing');
-    assert.deepEqual(at, [...at].sort((a, b) => a - b), 'the copy artifact template lines are out of order');
-    assert.equal(at[1], at[0] + 1, 'head: must be the line directly under the envelope');
-  });
-  test('every consumer carries the rule and drops the gate relay', () => {
-    for (const [rel, keep, drop] of PRE_GATE_CONSUMERS) {
-      const text = liveText(src(rel));
-      for (const clause of keep) assert.ok(text.includes(clause), rel + ' keeps ' + clause);
-      for (const clause of drop) assert.ok(!text.includes(clause), rel + ' drops ' + clause);
-    }
-  });
-  test('the rule reaches the installed files', () => {
+// The copy review's own rules are held by test/method/copy-review-skill.test.js; this is what install does with them.
+describe('the copy review reaches the installed files', () => {
+  const clause = '**Do not dispatch `quality-assurance` until the artifact the diff requires is on the pull request.**';
+  test('the installed skill, and the gate preloads it', () => {
     const home = methodHome();
     const r = home.run(['--mode=install']);
     assert.equal(r.code, 0, r.out);
-    const [skill, agent] = preGateCarriers(home);
-    for (const clause of PRE_GATE_CLAUSES) assert.ok(skill.includes(clause), clause);
-    for (const clause of PRE_GATE_CONSUMERS[1][1]) assert.ok(agent.includes(clause), 'agent: ' + clause);
+    assert.ok(preGateCarriers(home)[1].includes(clause));
+    assert.match(read(home.p('.claude/agents/quality-assurance.md')), /\n {2}- copy-review\n/);
   });
   test('a clause deleted from the source is missing from the installed skill', () => {
-    // The source-mutation pair, run inside the suite: delete one clause from a copy of method/, install,
-    // and the installed skill loses it; the unmutated install above carries it.
     const copy = sourceCopy();
-    const clause = 'Do not dispatch `quality-assurance` before it is.';
-    const skill = path.join(copy, 'skills', 'workflow', 'SKILL.md');
+    const skill = path.join(copy, 'skills', 'copy-review', 'SKILL.md');
     const text = fs.readFileSync(skill, 'utf8');
     assert.equal(text.split(clause).length - 1, 1);
     fs.writeFileSync(skill, text.replace(clause, ''));
     const home = methodHome();
     const r = home.run(['--mode=install', '--source=' + copy]);
     assert.equal(r.code, 0, r.out);
-    assert.ok(!preGateCarriers(home)[0].includes(clause));
+    assert.ok(!preGateCarriers(home)[1].includes(clause));
   });
 });
 
@@ -572,7 +498,7 @@ const HEAD_CHECK_CLAUSES = [
   '**They differ, or the report names no head: do not dispatch the gate.**',
   '**The report does not declare that nothing it started is still running: do not dispatch the gate.**',
   'The SHA-pinned verdict and merge are unchanged',
-  'Run this first, before the reader-facing phase below, so no copy artifact is posted at a head that moves.',
+  'Run this first, before the copy review below, so no copy artifact is posted at a head that moves.',
 ];
 const BUILDER_CLAUSE = '**Your report of done names the full forty-character head your work is on, and declares that no background process you started is still running** (mhw#439).';
 // content-writer, the other builder, left for project level with the content lane (#577).
@@ -1184,7 +1110,7 @@ describe('product-lead: the core stays, the market side is the project\'s (#578)
   });
   test('an orchestrator-loaded surface says to name the root brief in the dispatch', () => {
     const flat = (/** @type {string} */ s) => s.replace(/\s+/g, ' ');
-    assert.ok(flat(read(src('skills/workflow/SKILL.md'))).includes("Where the consuming project's root brief carries a market rule for it (mhw#578), name that brief's path and section in the dispatch;"), 'workflow');
+    assert.ok(flat(read(src('skills/copy-review/SKILL.md'))).includes("Where the project's root brief gives it a market rule, name that brief's path and section in the dispatch."), 'copy-review');
     assert.ok(flat(read(src('skills/new-issue/SKILL.md'))).includes("When you want the market half, name the project's root-brief path and its market section in the `product-lead` dispatch."), 'new-issue');
   });
 });

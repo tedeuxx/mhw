@@ -431,19 +431,9 @@ Follow `/workflow`. Nothing here relaxes it:
   unknown, and `dispatch-metrics` remains a separate instrument. **Whatever else is in use, record
   `usage` on each Issue you dispatch work for** (mhw#556): the `workflow` skill's *Record usage on
   each Issue you dispatched work for* says when, and which Issue carries the session total.
-- `product-lead` on reader-facing copy, long-form prose included — it holds the copy lens since
-  `marketing-lead` merged into it (2026-08-04), and its **truth findings block**. ~~**Nothing enforces this
-  dispatch** — no check, job or hook — so an undispatched lens fails silently. Where the repo's guide
-  makes this the only review of copy, an undispatched one is the whole gate missing.~~ **Struck
-  2026-11-07 (mhw#197): the lens runs, and leaves its artifact, before the gate.** Derive the trigger
-  from the pull request's actual diff at its full current head, never from the type, the label or a
-  path list alone; when unsure, it is reader-facing. Post the lens's verdict verbatim as the one
-  canonical copy artifact on the pull request **before you dispatch `quality-assurance`**, and treat the
-  gate's round as complete only when a `gatekeeper-verdict` comment names the current head. The steps,
-  the artifact's shape, the carry-forward rule and the `content` exception are in the `workflow`
-  skill, *Before the gate: the reader-facing lens leaves its artifact*. **Still nothing enforces the
-  dispatch**: it is an instruction, a forgotten one is now visible as a missing comment, and the gate's
-  refusal of the published-content criterion is the backstop.
+- **The copy review, before you dispatch `quality-assurance`:** load `copy-review` and leave on the pull request the
+  artifact it requires. The gate's round is complete only when a `gatekeeper-verdict` comment names the current
+  head (`workflow`).
 - Adjacent debt is **named in the report**, never filed *by the review* — a review has no way to
   know whether anyone wants the work. *(The plugin mirror's guard, which does not run in this method, denies `gh issue create` to every
   subagent but `developer`; in this method that is an instruction.)* The **main loop may open

@@ -45,10 +45,11 @@ A change is done only when every one holds. This is the only list; name a criter
    fail-fast or fail-open, retries.
 10. **Published content** — where the change alters what a reader or a crawler sees, the review of that
     content returned a verdict, its text is on the pull request, and its `BLOCKING` findings are resolved;
-    `ADVISORY` findings are reported and are not gates. On a `content`-typed change, the review's file on the
+    `ADVISORY` findings are reported and are not gates. On a `content`-typed change in a project that
+    carries a content lane, the review's file on the
     branch takes the verdict's place. **And a claim the gate can itself falsify against a checkable source
     fails this criterion**, even if that review approved, even if none ran, and even if the falsehood is one
-    clause long.
+    clause long. `copy-review` says when the review is owed and how to check it.
 11. **Reach** — what must exist outside the diff for the change to do anything for its reader is named, and
     whether it exists is stated. A change can be correct and reach nobody: a feature that shows only when an
     article declares a field does nothing until an article declares it. Something that does not exist yet
