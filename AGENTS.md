@@ -176,8 +176,7 @@ no way-of-working content.~~ *(Struck 2026-10-05, Issue #65: since
 method's source is `method/` here and the plugin becomes its generated copy; until the cutover, ~~#62 and
 #63~~, the plugin stays the running copy.)* *(Amended 2026-10-12, #63: the cutover is #130, which removes
 the plugin once `mhw install --method` carries the method. The plugin is then a generated distribution
-nobody installs; tadeumendonca-skills mirrors it, regenerated weekly from `method/`, and receives method
-demands from Issues here labelled `method` through the sync (#62).)* "Last barrier" is the firewall's purpose. The global brief is a user-level
+nobody installs; tadeumendonca-skills mirrors it, regenerated weekly from `method/`.)* "Last barrier" is the firewall's purpose. The global brief is a user-level
 instruction, and user level is low precedence in Claude Code. See
 [ADR-0014](docs/adr/0014-purpose-boundary-firewall-vs-plugin.md). Its first mechanical control, a
 user-level deny floor rendered to Claude Code, is accepted and was installed on the reference
@@ -294,8 +293,7 @@ journal of #550, after one `y` (*written and tested*, not installed).
   `test/golden/S10/expected-differences.json`). *Written and tested* in throwaway homes; **not installed**
   on the reference machine, and no default checked in a new session. ~~macOS and Linux only.~~ Windows
   too since the #145 follow-up (~~`install.ps1`~~ ~~`mhw install-windows` since #497~~ the same installer
-  under WSL or Git Bash since #606; under Git Bash the pins are *written*, not CI-tested, as the job runs
-  with no overlay). Since [#145](https://github.com/tedeuxx/mhw/issues/145)
+  under WSL or Git Bash since #606; CI does not test Windows). Since [#145](https://github.com/tedeuxx/mhw/issues/145)
   install writes the pin over any value, reports
   old -> new and records the replaced value, which uninstall restores. *Written and tested* in throwaway
   homes; not installed.
@@ -310,7 +308,7 @@ journal of #550, after one `y` (*written and tested*, not installed).
   their backups. *Written and tested* in throwaway homes; **not installed** on the reference machine.
   ~~Windows (`install.ps1`) does none of the four.~~ *Amended 2026-10-11 (#145 follow-up):* `install.ps1`
   does ~~the MCP removal,~~ the model pins and the allow removal, through the same scripts; the paste wrapper
-  cannot apply on Windows. *Written and CI-tested* on Windows; not installed anywhere. *Amended 2026-10-18
+  cannot apply on Windows. *Written* on Windows, where CI tests nothing; not installed anywhere. *Amended 2026-10-18
   (Issue #206):* the `aws-api` removal (`mcp_retire.py`) and the plugin retirement (`plugin_retire.py`)
   are removed from both installers; a leftover `aws-api` table or an enabled plugin is removed by hand,
   and `mhw status` names the plugin.
@@ -329,18 +327,20 @@ journal of #550, after one `y` (*written and tested*, not installed).
   actions only the owner can take are Issues in mhw labelled `owner-action`, and `mhw status` shows
   their open count, or `not read` with a reason, never a false 0. *Written and tested*; **not
   installed** on the reference machine. Not shown on Windows.
+- **CI's operating systems.** The tests run on Linux on every pull request, on macOS only on the release
+  candidate, and never on Windows. A defect only macOS shows is therefore found at the release candidate, not
+  on the slice that brought it.
 - **Codex and Kiro are retired** ([#756](https://github.com/tedeuxx/mhw/issues/756), ADR-0074, *proposed*):
   `mhw install` writes nothing for either and removes what an earlier release wrote. *Written and tested*;
   **not installed** on the reference machine.
 - **Windows.** *Amended 2026-11-21
   ([#497](https://github.com/tedeuxx/mhw/issues/497)):* `install.ps1` is deleted; on Windows `mhw install`,
-  `check` and `status` run `mhw install-windows`, the same steps in Node (*written and CI-tested*)~~, and the
+  `check` and `status` run `mhw install-windows`, the same steps in Node~~, and the
   paste wrapper there stays *not measured* (D7)~~ (no paste wrapper since #590). *Amended 2026-12-06
   ([#606](https://github.com/tedeuxx/mhw/issues/606), [ADR-0055](docs/adr/0055-windows-through-wsl-or-git-bash.md)):*
   `mhw install-windows` is removed; Windows means WSL or Git Bash, running the same `mhw install`
-  (under Git Bash, `install --method`, `check`, `status` and `uninstall` are *CI-tested* with no overlay and
-  no harness, and no fixed-pattern hook is registered; the model pins, `update` and ~~`verify`~~
-  `check --verify` (`mhw verify` until #596) are not measured there; WSL is Linux, not measured).
+  (under Git Bash everything is *written*, not tested by CI, and no fixed-pattern hook is registered; WSL is
+  Linux, not measured).
   *Amended 2026-12-08 ([#596](https://github.com/tedeuxx/mhw/issues/596),
   [ADR-0057](docs/adr/0057-the-cli-only-distributes-six-public-commands.md)):* the CLI is six public commands
   (`install`, `update`, `uninstall`, `status`, `check`, `mcp`) and two documented internals (`install-user`,

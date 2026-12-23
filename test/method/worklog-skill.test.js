@@ -29,7 +29,7 @@ import { which } from '../helpers/home.js';
 import { strictPrivate } from '../helpers/strict-private.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-// Read with LF line ends: the Windows runners check out with core.autocrlf=true, so the file arrives with
+// Read with LF line ends: a Windows checkout has core.autocrlf=true, so the file arrives with
 // CRLF there and the block and template boundaries below are LF-delimited.
 const SKILL = fs.readFileSync(path.join(ROOT, 'method', 'skills', 'worklog', 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
 const SCHEMA = JSON.parse(fs.readFileSync(path.join(ROOT, 'method', 'scripts', 'worklog-contract', 'event.schema.json'), 'utf8'));

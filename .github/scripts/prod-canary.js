@@ -30,7 +30,7 @@
 //   4. `mhw uninstall --yes` restores every file the owner had, removes the admin layer, and leaves no
 //      floor rule, brief or data directory of mhw behind.
 //
-// `container` runs `run` inside IMAGE (pinned by digest, the convention of reference-delivery-gate.yml),
+// `container` runs `run` inside IMAGE (pinned by digest),
 // as the image's unprivileged `node` user, against packages built OUTSIDE it by `pack`: PKG_DIR holds
 // mhw-HEAD.tgz, src-HEAD/ and, for upgrade, mhw-from.tgz, mounted read-only, and the canary that runs is
 // src-HEAD's own copy of this file. CONTAINER_RUNTIME picks docker (default) or podman. The one thing

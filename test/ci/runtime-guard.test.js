@@ -142,7 +142,7 @@ test('delivery-ci, the check the rulesets require, aggregates runtime-guard', ()
   const needs = deliveryCiNeeds(wf);
   assert.ok(needs, 'tests.yml has a delivery-ci job with a needs list');
   assert.ok(needs.includes('runtime-guard'), needs.join(', '));
-  // The same text with CRLF ends, as the Windows runner checks it out (red there at 0ce8e8e), reads the same.
+  // The same text with CRLF ends, as a Windows checkout has it, reads the same.
   assert.deepEqual(deliveryCiNeeds(wf.replace(/\r?\n/g, '\r\n')), needs);
   assert.match(wf, /^ {2}runtime-guard:\r?$/m);
   assert.match(fs.readFileSync(path.join(ROOT, 'global', 'github-repo-settings.json'), 'utf8'), /"delivery-ci"/);

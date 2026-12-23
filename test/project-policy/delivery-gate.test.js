@@ -1,4 +1,4 @@
-// The reference CI/CD's evidence gates and the recovery reference (ADR-0015 locks 4 and 5 of 5, Issues
+// The delivery gates and the recovery reference (ADR-0015 locks 4 and 5 of 5, Issues
 // #246 and #247), in Node since #499 (S29 of #470): the cases of the deleted delivery_gate_test.py and
 // recovery_test.py, as node:test.
 //
@@ -6,9 +6,7 @@
 // coverage, each mandatory scenario, each severity rule, the installed STG, risk classification, the
 // owner-approval environment, both recovery paths and PROD validation. Each blocking test asserts the
 // block AND its reason, so a red cannot come from the wrong branch. Then the validator's own answer, held
-// to its three exits (each exit-2 branch has its own test), and the workflows themselves: every action
-// pinned by SHA, no job that names an environment in the reusable gate or the dry run, least privilege per
-// job, no Python step, and the caller template's recovery jobs. Every run is in a throwaway directory.
+// to its three exits (each exit-2 branch has its own test). Every run is in a throwaway directory.
 import { test, describe, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -24,18 +22,12 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const HERE = path.join(ROOT, 'global', 'project-policy');
 const FIXTURE = path.join(HERE, 'reference', 'fixture');
 const RUNBOOK_TEMPLATE = path.join(HERE, 'reference', 'runbook-template.md');
-const GATE_WORKFLOW = path.join(ROOT, '.github', 'workflows', 'reference-delivery-gate.yml');
-const DRY_RUN = path.join(ROOT, '.github', 'workflows', 'reference-delivery-dry-run.yml');
-const TEMPLATE = path.join(HERE, 'reference', 'caller-workflow.yml');
-const WORKFLOWS = [GATE_WORKFLOW, DRY_RUN];
 const REV = 'a'.repeat(40);
 const OTHER = 'b'.repeat(40);
 const IMAGE = 'python@sha256:' + 'c'.repeat(64);
 const TESTED = '2026-01-15';
 const RUNBOOK = 'docs/recovery-runbook.md';
 const POSIX = process.platform !== 'win32';
-/** Code-unit order, explicit. @param {string} a @param {string} b */
-const byString = (a, b) => Number(a > b) - Number(a < b);
 
 const cleanups = /** @type {Array<() => void>} */ ([]);
 after(() => cleanups.forEach((c) => c()));
@@ -685,204 +677,5 @@ describe('the command line', () => {
     assert.deepEqual(splitLines('a\r\nb\rc\nd e\u000bf\u001cg\n'), ['a', 'b', 'c', 'd', 'e', 'f', 'g']);
     assert.deepEqual(splitLines(''), []);
     assert.deepEqual(splitLines('a\n\nb'), ['a', '', 'b']);
-  });
-});
-
-describe('the workflows', () => {
-  const USES = /^\s*-?\s*uses:\s*(\S+)/gm;
-  test('every action is pinned by SHA', () => {
-    for (const p of [...WORKFLOWS, TEMPLATE]) {
-      const refs = [...text(p).matchAll(USES)].map((m) => m[1]);
-      assert.ok(refs.length, p);
-      for (const ref of refs) {
-        if (ref.startsWith('./') || ref === 'tedeuxx/mhw/.github/workflows/reference-delivery-gate.yml@<mhw-commit-sha>'
-          || ref === 'tedeuxx/mhw/actions/delivery-gates@<mhw-commit-sha>') continue;
-        assert.match(ref, /^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/, path.basename(p) + ': ' + ref);
-      }
-    }
-  });
-  test('the gate and the dry run name no environment', () => {
-    // A job that names a missing environment creates it, unprotected: neither file may name one.
-    for (const p of WORKFLOWS) assert.doesNotMatch(text(p), /^\s+environment:/m, path.basename(p));
-  });
-  test('the workflow never turns the container check off', () => {
-    for (const p of [...WORKFLOWS, TEMPLATE]) assert.ok(!text(p).includes('--no-container-check'), path.basename(p));
-  });
-
-  // Least privilege, pinned per job (QA advisory A1 on #449): a scope added to any job, or a job added with
-  // any permission, fails here. null means the job declares none and inherits the top level, which must be
-  // `permissions: {}`.
-  /** @type {Array<[string, Record<string, Record<string, string> | null>]>} */
-  const PERMISSIONS = [
-    [GATE_WORKFLOW, { contract: { contents: 'read' }, containerised: { contents: 'read' }, 'installed-stg': { contents: 'read' },
-      authorisation: { contents: 'read', actions: 'read' } }],
-    [DRY_RUN, { 'before-stg': { contents: 'read', actions: 'read' }, 'before-prod': { contents: 'read', actions: 'read' }, report: null }],
-    [TEMPLATE, { 'gates-before-stg': { contents: 'read', actions: 'read' }, 'deploy-stg': { contents: 'read', 'id-token': 'write' },
-      'risk-rules': { contents: 'read', 'pull-requests': 'read' }, 'gates-before-prod': { contents: 'read', actions: 'read' },
-      'recovery-plan': { contents: 'read' }, 'deploy-prod': { contents: 'read', 'id-token': 'write' }, 'validate-prod': { contents: 'read' },
-      recover: { contents: 'read', 'id-token': 'write' } }],
-  ];
-
-  /**
-   * [top level, { job: permissions or null }, count of permissions keys] from the file's text: a small reader
-   * for this repository's own layout (two-space jobs, four-space job keys); any permissions key it does not
-   * place is still counted, so one hidden elsewhere fails.
-   * @param {string} body
-   */
-  function permissions(body) {
-    /** @param {string[]} lines @param {number} start @param {number} indent @returns {any} */
-    const value = (lines, start, indent) => {
-      const inline = lines[start].split('permissions:')[1].trim();
-      if (inline) {
-        if (inline === '{}') return {};
-        const m = /^\{(.*)\}$/.exec(inline);
-        if (!m) return inline; // write-all, read-all: never equal to a pinned mapping
-        return Object.fromEntries(m[1].split(',').map((part) => part.trim().split(': ')));
-      }
-      /** @type {Record<string, string>} */
-      const scopes = {};
-      const scope = new RegExp('^ {' + (indent + 2) + '}([\\w-]+): (\\S+)$');
-      for (const line of lines.slice(start + 1)) {
-        const m = scope.exec(line);
-        if (!m) break;
-        scopes[m[1]] = m[2];
-      }
-      return scopes;
-    };
-    const lines = body.split('\n');
-    /** @type {any} */
-    let top = null;
-    /** @type {Record<string, any>} */
-    const jobs = {};
-    /** @type {string | null} */
-    let job = null;
-    let inJobs = false;
-    lines.forEach((line, index) => {
-      if (line === 'jobs:') inJobs = true;
-      else if (inJobs && /^ {2}[\w-]+:$/.test(line)) {
-        job = line.trim().slice(0, -1);
-        jobs[job] = null;
-      } else if (line.startsWith('permissions:')) top = value(lines, index, 0);
-      else if (inJobs && job && line.startsWith('    permissions:')) jobs[job] = value(lines, index, 4);
-    });
-    return [top, jobs, (body.match(/^\s*permissions:/gm) || []).length];
-  }
-
-  test('every job has least privilege', () => {
-    for (const [p, pinned] of PERMISSIONS) {
-      const [top, jobs, count] = permissions(text(p));
-      assert.deepEqual(top, {}, path.basename(p));
-      assert.deepEqual(jobs, pinned, path.basename(p));
-      assert.equal(count, 1 + Object.values(pinned).filter((v) => v !== null).length, path.basename(p));
-    }
-  });
-  test('the gate runs every gate through the delivery gates Action, at the pinned mhw checkout (#592)', () => {
-    const body = text(GATE_WORKFLOW);
-    // The contract gate is the validator and then the contract gate (src/action/gates.js, plan()).
-    for (const g of ['contract', 'container', 'installed-stg', 'classify', 'environment']) {
-      assert.match(body, new RegExp('^ {8}uses: \\./mhw/actions/delivery-gates\\n {8}with:\\n {10}gate: ' + g + '$', 'm'), g);
-    }
-    assert.doesNotMatch(body, /bin\/mhw\.js/);
-  });
-  test('no workflow step runs Python; only the dry run names the fixture\'s own test commands', () => {
-    // Comments may name the old line (the template's pin-move note does); no YAML line may.
-    /** @param {string} p */
-    const yamlLines = (p) => text(p).split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
-    for (const p of [GATE_WORKFLOW, TEMPLATE]) assert.doesNotMatch(yamlLines(p), /python3? |delivery_gate|setup-python|bin\/mhw\.js/, path.basename(p));
-    assert.match(text(TEMPLATE), /^# .*`node mhw\/bin\/mhw\.js delivery-gate <gate> --flag=value \.\.\.` to the Action with `gate: <gate>` and one$/m);
-    const dry = text(DRY_RUN);
-    assert.doesNotMatch(dry, /^\s+(?:- )?run:.*python|delivery_gate|setup-python/m);
-    assert.deepEqual([...dry.matchAll(/python3 -B (\S+)/g)].map((m) => m[1]).sort(byString), ['container_tests.py', 'container_tests.py', 'stg_stand_in_tests.py']);
-  });
-  test('every job that runs a gate checks out the mhw it runs, or names it by its pin (#592)', () => {
-    // The Action sets up Node itself. The reusable workflow runs it from its mhw checkout at mhw-revision,
-    // which must come before the first gate step of the job; the template names it by its pin.
-    const jobs = text(GATE_WORKFLOW).split('\njobs:\n')[1].split(/^ {2}(?=[\w-]+:$)/m).slice(1);
-    const gating = jobs.filter((j) => j.includes('uses: ./mhw/actions/delivery-gates'));
-    assert.equal(gating.length, 4);
-    for (const job of gating) {
-      const checkout = job.indexOf('repository: tedeuxx/mhw\n          ref: ${{ inputs.mhw-revision }}\n          path: mhw');
-      assert.ok(checkout >= 0 && checkout < job.indexOf('uses: ./mhw/actions/delivery-gates'), job.split(':')[0]);
-    }
-    const template = text(TEMPLATE);
-    assert.equal([...template.matchAll(/uses: tedeuxx\/mhw\/actions\/delivery-gates@<mhw-commit-sha>$/gm)].length, 2);
-    assert.doesNotMatch(template, /repository: tedeuxx\/mhw$/m, 'no job of the template checks out mhw any more');
-  });
-  test('the dry run has no deployment job', () => {
-    const body = text(DRY_RUN).split('\njobs:\n')[1];
-    assert.deepEqual([...body.matchAll(/^ {2}([\w-]+):$/gm)].map((m) => m[1]).sort(byString), ['before-prod', 'before-stg', 'report']);
-  });
-});
-
-describe('the caller template', () => {
-  const jobs = () => text(TEMPLATE).split('\njobs:\n')[1];
-  /** @param {string} name */
-  const job = (name) => {
-    const m = new RegExp('^ {2}' + name + ':\\n([\\s\\S]*?)(?=^ {2}[\\w-]+:\\n|(?![\\s\\S]))', 'm').exec(jobs());
-    assert.ok(m, name);
-    return m[1];
-  };
-  test('recovery is planned before the PROD deployment', () => {
-    assert.match(job('recovery-plan'), /uses: tedeuxx\/mhw\/actions\/delivery-gates@<mhw-commit-sha>\n {8}with:\n {10}gate: recovery-plan$/m);
-    assert.match(job('deploy-prod'), /needs: \[[^\]]*\brecovery-plan\b/);
-  });
-  test('PROD is validated after the deployment', () => {
-    const validate = job('validate-prod');
-    assert.ok(validate.includes('needs: deploy-prod'));
-    assert.match(validate, /uses: tedeuxx\/mhw\/actions\/delivery-gates@<mhw-commit-sha>\n {8}with:\n {10}gate: prod-validation$/m);
-  });
-  test('recovery runs on any failure after exposure', () => {
-    const recover = job('recover');
-    const condition = /^ {4}if: (.*)$/m.exec(recover);
-    assert.ok(condition);
-    for (const fragment of ['always()', "needs.recovery-plan.result == 'success'", "needs.deploy-prod.result != 'skipped'", "needs.validate-prod.result != 'success'"]) {
-      assert.ok(condition[1].includes(fragment), fragment);
-    }
-    // The automatic path never waits for a reviewer: it names the environment with none.
-    assert.match(recover, /^ {4}environment: <the PROD environment with no required reviewer>$/m);
-    assert.ok(recover.includes('automatic-rollback'));
-    assert.ok(recover.includes('manual'));
-  });
-  test('no step interpolates an output into a script', () => {
-    // Outputs reach a script through env:, never ${{ }} inside run:, so a value cannot inject.
-    const lines = jobs().split('\n');
-    let scripts = 0;
-    lines.forEach((line, index) => {
-      const m = /^( *)(?:- )?run:(.*)$/.exec(line);
-      if (!m) return;
-      scripts++;
-      const indent = m[1].length;
-      const script = [m[2]];
-      for (const following of lines.slice(index + 1)) {
-        if (following.trim() && following.length - following.trimStart().length <= indent) break;
-        script.push(following);
-      }
-      assert.ok(!script.join('\n').includes('${{'), line);
-    });
-    assert.ok(scripts >= 6);
-  });
-});
-
-describe('the declared fixtures (D5 of the Node runtime requirements)', () => {
-  const declared = JSON.parse(fs.readFileSync(path.join(ROOT, 'test', 'declared-fixtures.json'), 'utf8')).fixtures;
-  test('every declared fixture exists and states why', () => {
-    for (const f of declared) {
-      assert.ok(fs.statSync(path.join(ROOT, ...f.path.split('/'))).isFile(), f.path);
-      assert.ok(f.why.length > 40 && f.slice, f.path);
-    }
-  });
-  test('every .py under global/project-policy/ is a declared fixture', () => {
-    /** @type {string[]} */
-    const found = [];
-    /** @param {string} dir */
-    const walk = (dir) => {
-      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-        const p = path.join(dir, e.name);
-        if (e.isDirectory()) walk(p);
-        else if (e.name.endsWith('.py')) found.push(path.relative(ROOT, p).split(path.sep).join('/'));
-      }
-    };
-    walk(HERE);
-    assert.deepEqual(found.sort(byString), declared.map((/** @type {{ path: string }} */ f) => f.path).filter((/** @type {string} */ p) => p.startsWith('global/project-policy/')).sort(byString));
   });
 });

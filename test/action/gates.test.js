@@ -154,21 +154,11 @@ test('the Action: pinned, no secret, no token, inputs only through env', () => {
   }
 });
 
-test('this repository\'s workflows call the Action at their own ref', () => {
+test('the docs-baseline workflow calls the Action at the pull request\'s own ref', () => {
   /** @param {string} f */
   const wf = (f) => fs.readFileSync(path.join(ROOT, '.github', 'workflows', f), 'utf8').replaceAll('\r\n', '\n');
   assert.match(wf('docs-baseline.yml'), /^ {8}uses: \.\/actions\/delivery-gates\n {8}with:\n {10}gate: docs-baseline$/m);
   assert.doesNotMatch(wf('docs-baseline.yml'), /bin\/mhw\.js/);
-  const gate = wf('reference-delivery-gate.yml');
-  assert.doesNotMatch(gate.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n'), /mhw\/bin\/mhw\.js|setup-node/);
-  for (const g of ['contract', 'container', 'installed-stg', 'classify', 'environment']) {
-    assert.match(gate, new RegExp('uses: \\./mhw/actions/delivery-gates\\n {8}with:\\n {10}gate: ' + g + '$', 'm'), g);
-  }
-  const fixture = wf('delivery-gates-action.yml');
-  assert.match(fixture, /^permissions: \{\}$/m);
-  assert.match(fixture, /^ {4}permissions:\n {6}contents: read$/m);
-  assert.match(fixture, /^ {8}continue-on-error: true\n {8}uses: \.\/actions\/delivery-gates$/m);
-  assert.match(fixture, /\[ "\$BROKEN" = failure \]/);
 });
 
 test('a passing gate appends only its key=value lines to $GITHUB_OUTPUT (QA A2 on #611)', () => {

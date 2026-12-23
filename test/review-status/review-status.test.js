@@ -517,7 +517,7 @@ test('a workflow_run for a pull request from another repository posts nothing (#
 });
 
 test('the workflow runs the default branch copy of the evaluator, never the pull request\'s (#720)', () => {
-  // The Windows runners check out with core.autocrlf=true, so the file may carry CRLF; read it as LF.
+  // A Windows checkout has core.autocrlf=true, so the file may carry CRLF; read it as LF.
   const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'review-status.yml'), 'utf8').replaceAll('\r\n', '\n');
   const live = wf.split('\n').filter((l) => !l.trimStart().startsWith('#')).join('\n');
   assert.match(live, /^on:\n {2}workflow_run:\n {4}workflows: \[tests, pr-edited\]\n {4}types: \[completed\]\n/m);

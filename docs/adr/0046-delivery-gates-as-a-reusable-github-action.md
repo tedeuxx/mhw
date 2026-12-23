@@ -100,6 +100,27 @@ valid contract passes, a broken copy blocks). The caller template in
 reference dry run) are evidence at this branch's ref on GitHub's runners once the pull request runs
 them; the released `@v11` reference is not measured. No project calls the Action.
 
+## Amendment 2026-12-22: the three workflows around the Action are removed; the Action stays ([#759](https://github.com/tedeuxx/mhw/issues/759), proposed)
+
+**Proposed, for the owner's ratification.** The direction is his: [PRD](../mhw-product-requirements-document-project.md) decision 45.
+
+- `reference-delivery-gate.yml`, `reference-delivery-dry-run.yml` and `delivery-gates-action.yml` are removed,
+  with what only they used: `global/project-policy/reference/caller-workflow.yml` and the fixture's three
+  Python files. Where this record names them as calling the Action, that is history once this is ratified.
+- `actions/delivery-gates` stays whole. `docs-baseline.yml` calls it, and another repository can.
+- A project that adopts the gates writes its own jobs around the Action
+  ([docs/reference-cicd.md](../reference-cicd.md)).
+
+**Consequences.**
+
+- Good: no pull request runs a workflow no project uses.
+- Bad: the gates other than `docs-baseline` are measured by their suites only. No run shows the Action's
+  `contract` or `classify` step on a GitHub runner, and nothing shows a gate inside a container.
+- Bad: `reference-delivery-gate.yml` could be called from another repository. A caller pinned to a commit that
+  carries it keeps working; one that moves its pin, or follows a branch, fails at start. No caller is known.
+
+**Evidence level.** *Written and tested* (`test/action/gates.test.js`, `test/project-policy/`).
+
 ## Links
 
 - [Issue #592](https://github.com/tedeuxx/mhw/issues/592); the PRD's sections 3 and 5

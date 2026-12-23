@@ -30,7 +30,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const HEADING = 'Record usage on each Issue you dispatched work for';
 
-/** A method file with LF line ends (Windows runners check out with CRLF). @param {string} rel */
+/** A method file with LF line ends (a Windows checkout has CRLF). @param {string} rel */
 const read = (rel) => fs.readFileSync(path.join(ROOT, 'method', rel), 'utf8').replace(/\r\n/g, '\n');
 /** Collapse whitespace, so a rule wrapped differently still matches. @param {string} s */
 const flatten = (s) => s.replace(/\s+/g, ' ');

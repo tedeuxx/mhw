@@ -31,7 +31,7 @@ import { spawnSync } from 'node:child_process';
 import { which } from '../helpers/home.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-// Read with LF line ends: the Windows runners check out with core.autocrlf=true.
+// Read with LF line ends: a Windows checkout has core.autocrlf=true.
 const TEXT = fs.readFileSync(path.join(ROOT, 'method', 'skills', 'autonomy', 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
 const JQ = which('jq');
 const SH = process.platform === 'win32' ? null : which('sh');

@@ -66,6 +66,12 @@ pending; a pause for questions publishes nothing.
    PR's head and post the marker. It needs macOS and Podman (measured, Podman 5.7.1) or Docker (*not
    measured*); CI stays the authority.
 
+   **CI runs on Linux for a slice and on Linux and macOS for the release candidate; it never runs on
+   Windows.** The `macos-node`, `macos-suites` and `macos-canary` jobs run only on the pull request into
+   `main`. `delivery-ci` accepts them as skipped on a slice and fails if one is skipped on the release
+   candidate. A defect only macOS shows is therefore found at the release candidate, so on a slice that
+   touches macOS behaviour the optional run above is the only macOS evidence before it.
+
    ~~**A PR built in a cloud session (no Mac) is exempt and relies on CI** (the owner's ruling,
    *"Isentar a nuvem"*, [#666](https://github.com/tedeuxx/mhw/pull/666#issuecomment-7638375788)): put
    the line in `local_pass.cloud_exemption` in the PR body, at column 0, exactly. The gate honours it on
@@ -209,9 +215,11 @@ mhw has no STG or PROD environment; its PROD is the owner running `mhw install` 
 this one, the PROD test"). So every PR,
 each slice and the release candidate, must also pass the `tests` job
 `prod-canary-installed-not-enforced`, which `delivery-ci` aggregates and the rulesets
-therefore require (~~`mhw delivery`~~ until #591) (the owner chose every PR over the release candidate only, 2026-11-07). It installs the npm
+therefore require. The release candidate must also pass `macos-canary`, the same canary on macOS, which a
+slice skips. The canary installs the npm
 package packed from the exact head as GitHub serves a tag, fresh and as an upgrade from the latest
-published tag, in a clean digest-pinned container on Linux and in a throwaway HOME on macOS, and runs
+published tag, in a clean digest-pinned container on Linux (every PR) and in a throwaway HOME on macOS (the
+release candidate), and runs
 the canary in `.github/scripts/prod-canary.js` (Node since #501): the installed package carries no
 `.py`, `.sh` or `.ps1` file but the ones a later slice of #470 still retires (the job's `CANARY_LEGACY`,
 each of which must still be carried); the deny floor in the three user carriers and the admin

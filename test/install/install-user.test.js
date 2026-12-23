@@ -2,7 +2,7 @@
 // global/install.test.sh, one test per section, in its order and with its section numbers. Every run passes a
 // throwaway --managed-root (carried from #502, 3a), so no case reads the admin layer under /Library or /etc.
 // POSIX only: the throwaway trees are POSIX. Since #606 (ADR-0055) Windows runs this installer under WSL or
-// Git Bash, measured by the Git Bash leg of the windows job in tests.yml (mhw install-windows until then, #497). The parity with install.sh is install-user-golden.test.js.
+// Git Bash, which CI does not test. The parity with install.sh is install-user-golden.test.js.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -19,7 +19,7 @@ const MHW = path.join(ROOT, 'bin', 'mhw.js');
 const NAME = 'personal-multi-harness-workstation-configuration';
 const MARKER = 'managed-by: ' + NAME;
 const POSIX = process.platform !== 'win32';
-const skip = !POSIX && 'POSIX only: the throwaway trees of this suite are POSIX; Windows (WSL or Git Bash since #606) is measured by the Git Bash leg of the windows job';
+const skip = !POSIX && 'POSIX only: the throwaway trees of this suite are POSIX; Windows is not tested by CI';
 const BASE = POSIX ? fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 's25-install-'))) : '';
 after(() => {
   if (BASE) fs.rmSync(BASE, { recursive: true, force: true });

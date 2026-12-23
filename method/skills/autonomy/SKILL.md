@@ -413,7 +413,8 @@ Follow `/workflow`. Nothing here relaxes it:
   rules 5 and 6). ~~and note the guard enforcing it may lag the rule (`product-lead` carries the
   caveat)~~ ~~**Struck 2026-09-26 (#521): `wip-guard.sh` was deleted at #383, so there is no guard to
   lag; nothing enforces the bound.**~~ Nothing enforces the serial gate either; it is an instruction.
-- Every gate green with real evidence, and the `quality-assurance` on every PR. It merges the safe
+- Every gate green with real evidence (a skipped job counts only when the repository's aggregate check
+  accepts that skip for the pull request's base branch), and the `quality-assurance` on every PR. It merges the safe
   class ~~and escalates the boundary class~~ **and the boundary class, escalating only the four holds
   named in `agents/quality-assurance.md` (ADR-0002 amendment #16)**; a green CI is not a substitute
   for it. **What that changes for an autonomous run:** a content or loop slice no longer parks waiting
@@ -503,6 +504,8 @@ someone will act on.
 > sucesso"*
 
 **The condition is CONJUNCTIVE**: *ready to merge* **and** *every check complete and successful*. A PR
+with a skipped job qualifies only when the repository's aggregate check accepts that skip for the pull
+request's base branch; any other skipped job is a gate that did not pass. A PR
 whose pipeline is still running does not qualify however green it looks so far; a red pipeline is the
 loop's to fix without involving him.
 

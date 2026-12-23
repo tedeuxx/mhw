@@ -1913,7 +1913,8 @@ below were hooks that reported; they are now steps you run yourself.** By this l
 
 6. **An unaddressed verdict.** If an open PR of this session carries a `REQUEST-CHANGES` verdict, or a
    verdict at an old head, and the turn did not act on it, say so.
-7. **The PR link.** Hand the owner a PR link only when it is ready to merge with every check green and
+7. **The PR link.** Hand the owner a PR link only when it is ready to merge with every check green (a
+   skipped job counts only when the repository's aggregate check accepts that skip for the base branch) and
    the gate's verdict at its head leaves the act to him. If such a link is owed, give it. **Never unless
    the newest verdict at that head is `APPROVE-PENDING-HUMAN`** (#737): his own merge then discharges a
    hold, so the link is the act and that verdict must already be on the record.
