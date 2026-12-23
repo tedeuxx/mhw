@@ -102,5 +102,10 @@ test('main keeps one admin bypass, through a pull request only (PR #708 decision
   const d = doc();
   assert.deepEqual(ruleset(d, 'rc/next').bypass_actors, []);
   assert.deepEqual(ruleset(d, 'main').bypass_actors, [{ actor_id: 5, actor_type: 'RepositoryRole', bypass_mode: 'pull_request' }]);
-  assert.match(read('.github/workflows/version-main.yml'), /git push --atomic origin HEAD:main/);
+  // The release needs no bypass (#607): no workflow pushes a branch, so a ruleset never refuses one.
+  for (const f of fs.readdirSync(path.join(ROOT, '.github/workflows'))) {
+    for (const [, args] of read('.github/workflows/' + f).matchAll(/^(?!\s*#).*\bgit push\b(.*)$/gm)) {
+      assert.equal(args, ' origin "refs/tags/$TAG"', f);
+    }
+  }
 });

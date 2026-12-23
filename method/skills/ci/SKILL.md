@@ -67,15 +67,21 @@ Two axes: **scope** (does the value change per environment?) and **name**.
 The version workflow bumps with bump-my-version (the scheme and `.bumpversion.toml` are in `/scm`):
 - **`trunk-single-env`**: every push to `main` bumps the part the merged pull request's `semver:` label
   names, tags it and publishes the release.
+- **`trunk-single-env` with an integration branch, where the trunk takes only pull requests**: the release
+  candidate already carries the bump (`/scm`), so the workflow bumps nothing. On the merged pull request it
+  tags the merge commit with the version it carries and publishes the release. It pushes a tag and never a
+  branch, needs only the job token with contents write, and a re-run changes nothing. It refuses when the
+  version is not the previous one bumped by the label. Read the label from the API at run time, never from
+  the event, which a re-run replays. The loop guard and the token below do not apply.
 - **`gitflow-multi-env`**: every push to `develop` bumps the patch; `main` bumps by label.
 - **A deliberate release** (a semver-pinned library, or a minor/major on demand) is a manually
   dispatched workflow, not a push.
 
-**Loop guard.** Bump commits carry the message `bump: {current} → {new}`, and **every version workflow
+**Loop guard, where the workflow pushes the bump.** Bump commits carry the message `bump: {current} → {new}`, and **every version workflow
 skips a commit whose message starts with `bump:`**. The bump is pushed with a token that re-triggers CI,
 so the message and the guard must stay aligned, or CI loops forever.
 
-**Required secret:** `VERSION_BUMP_TOKEN`, a fine-grained token with contents and workflows write, so
+**Required secret, where the workflow pushes the bump:** `VERSION_BUMP_TOKEN`, a fine-grained token with contents and workflows write, so
 the bump commit and tag can be pushed past protection by an administrator actor.
 
 ## Pros & cons
@@ -120,9 +126,12 @@ The trust policy pins the repository's **immutable** OIDC subject,
 ### The version workflows
 - `version-main.yml`: on push to `main`, skip if the head commit message starts with `bump:`, read the
   merged pull request's `semver:` label, run `bump-my-version bump <part>`, push the commit and tag with
-  `VERSION_BUMP_TOKEN`, and create the GitHub Release.
+  `VERSION_BUMP_TOKEN`, and create the GitHub Release. Where the candidate carries the bump: on the pull
+  request closed and merged, check out its merge commit, tag it, push the tag, and create the release if it
+  is missing.
 - A `semver-label` workflow fails a pull request into `main` that carries not exactly one
-  `semver:major|minor|patch` label.
+  `semver:major|minor|patch` label and, where the candidate carries the bump, one whose merge does not carry
+  `main`'s version bumped by that label.
 - `release.yml` (`workflow_dispatch`) cuts a deliberate minor or major. Dispatching it is the owner's
   act: the deny floor forbids `gh workflow run` to agents.
 

@@ -167,7 +167,8 @@ test('each class the owner named classifies high on its own paths (lens F1 on PR
   for (const p of ['src/commands/install-user.js', 'src/lib/clean.js', 'src/lib/clean-unicode.js']) {
     assert.equal(classify(rule, { labels: [], paths: [p] }), 'high', p);
   }
-  for (const p of ['src/render/settings-merge.js', 'global/gh-api.conf', 'src/render/gh-api.js',
+  for (const p of ['.github/workflows/version-main.yml', '.github/workflows/semver-label.yml', 'src/commands/release-bump.js',
+    'src/render/settings-merge.js', 'global/gh-api.conf', 'src/render/gh-api.js',
     'global/allow-list.conf', 'src/lib/merge-authority.js', 'method/skills/workflow/SKILL.md', 'method/skills/definition-of-done/SKILL.md']) {
     assert.equal(classify(rule, { labels: [], paths: [p] }), 'high', p);
   }

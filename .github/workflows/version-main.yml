@@ -1,4 +1,8 @@
-# On every merged PR into main, bump the part named by its semver label and tag it (ADR-0002).
+# On every merged PR into main, tag the version the merge carries and publish its GitHub Release (ADR-0002).
+# The bump is already in the release candidate (#607; semver-label.yml checks it before the merge). This
+# workflow pushes one tag and never a branch. A re-run finds the tag and the release and changes nothing.
+# A label edited after the merge never changes the version: the merge already carries it, so a label that
+# names another part makes this run refuse. Put the label back and re-run.
 name: version-main
 
 on:
@@ -13,20 +17,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  bump:
+  release:
     if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: read
     steps:
-      - name: Resolve the bump part from the PR label
+      - name: Resolve the released part from the PR label
         id: part
         env:
-          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
         run: |
+          # The labels now, not the event's: a re-run replays its event, so an older run would judge a label
+          # that has since changed. A failed or malformed read stops here.
+          if ! LABELS="$(gh api "repos/$GH_REPO/pulls/$PR" --jq '[.labels[].name]')" || ! jq -e 'type == "array"' >/dev/null <<<"$LABELS"; then
+            echo "::error::could not read the pull request's labels; no version cut; re-run this run"
+            exit 1
+          fi
           parts="$(jq -r '.[] | select(test("^semver:(major|minor|patch)$")) | sub("^semver:"; "")' <<<"$LABELS")"
           if [ "$(printf '%s\n' "$parts" | grep -c .)" -ne 1 ]; then
-            echo "::error::merged PR does not carry exactly one semver label; no version cut"
+            echo "::error::merged PR does not carry exactly one semver label; no version cut; set exactly one and re-run this run"
             exit 1
           fi
           echo "part=$parts" >> "$GITHUB_OUTPUT"
@@ -34,40 +47,39 @@ jobs:
       # actions/checkout v6.1.0 (lightweight tag -> commit, verified with git ls-remote 2026-10-01)
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: main
+          # The merge itself, not main's tip, so a late re-run never tags a later commit. Full history, for
+          # its first parent and every tag. The job's own token pushes the tag; no other credential is used.
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
           fetch-depth: 0
-          # Pushing to a protected main needs a token or ruleset bypass that does not exist yet (ADR-0002).
-          # Until it exists, the default token is used and the push is refused by protection, loudly.
-          token: ${{ secrets.VERSION_BUMP_TOKEN || github.token }}
 
       # actions/setup-node v7.1.0 (same pin as tests.yml; verified with git ls-remote 2026-11-18:
-      # refs/tags/v7.1.0). Node 26, the engines.node floor. No npm install runs in this job: the bump
-      # script imports only node: modules and this repository's own files (the vendored TOML parser).
+      # refs/tags/v7.1.0). Node 26, the engines.node floor. No npm install runs in this job: the script
+      # imports only node: modules and this repository's own files (the vendored TOML parser).
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 26.13.1
 
-      # The Node bump (#473, ADR-0002 2026-11-18 amendment) replaced bump-my-version 1.5.1 here: same
-      # commit message, tag name, tag message and file diff (test/release/bump.test.js). It prints the
-      # new tag and nothing else on stdout; the step fails on any refusal, before the push.
-      - name: Bump, commit and tag
+      # The script refuses, and nothing is tagged, when the merge does not carry main's previous version
+      # bumped by the label, or when that version's tag is at another commit. It prints the tag and nothing
+      # else on stdout.
+      - name: Tag the merged version
         id: version
         env:
           PART: ${{ steps.part.outputs.part }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          tag="$(node src/commands/release-bump.js "$PART" --git="$(command -v git)")"
+          tag="$(node src/commands/release-bump.js tag "$PART")"
           if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::the bump printed no numeric tag; nothing is pushed"
+            echo "::error::the script printed no numeric tag; nothing is pushed"
             exit 1
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
-      - name: Push the bump commit and tag
+      - name: Push the tag
         env:
           TAG: ${{ steps.version.outputs.tag }}
-        run: git push --atomic origin HEAD:main "refs/tags/$TAG"
+        run: git push origin "refs/tags/$TAG"
 
       # Create the Release in this job: token-created tags do not trigger a second workflow.
       - name: Publish GitHub Release
@@ -75,4 +87,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ steps.version.outputs.tag }}
-        run: gh release create "$TAG" --verify-tag --generate-notes --title "$TAG"
+        run: |
+          draft="$(gh release view "$TAG" --json isDraft --jq .isDraft || true)"
+          if [ "$draft" = false ]; then
+            echo "$TAG is already released"
+            exit 0
+          fi
+          if [ -n "$draft" ]; then
+            echo "::error::$TAG has an unpublished draft release; publish or delete it by hand"
+            exit 1
+          fi
+          gh release create "$TAG" --verify-tag --generate-notes --title "$TAG"

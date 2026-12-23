@@ -94,11 +94,15 @@ main ←── release/* ←── develop ←── feature/*
 
 **Who acts on the number decides the trigger.** A consumer resolving a dependency → deliberate release.
 An operator identifying a running build, or a consumer adopting a published artifact → every merge to
-`main` bumps and tags. The trigger workflows are pipeline wiring and live in `/ci`.
+`main` is a tagged version. The trigger workflows are pipeline wiring and live in `/ci`.
 
-**The cut is declared on the pull request** as exactly one `semver:major|minor|patch` label; the merge
-to `main` bumps **that** part (resetting lower parts), tags it and publishes a release. A pull request
-without exactly one label fails a check. The default is plain SemVer: **major** for a breaking
+**The cut is declared on the pull request** as exactly one `semver:major|minor|patch` label; it bumps
+**that** part (resetting lower parts), and the merge to `main` is tagged and released. A pull request
+without exactly one label fails a check. **Where the bump is made depends on the trunk.** Where every
+change to the trunk needs a pull request, a release candidate from an integration branch carries the bump:
+it is committed on the integration branch before the merge, a required check on the candidate refuses a
+version that is not the trunk's version bumped by the label, and the version workflow only tags and
+releases the merge. Where the version workflow may push to the trunk, it bumps after the merge. The default is plain SemVer: **major** for a breaking
 change (something a consumer must change), **minor** for an incremental feature, **patch** for a bug
 fix or a change with no behaviour change (docs, tests, CI). Where a repository records its own cut policy (this workstation's is its ADR-0002, which since
 2026-10-10 reserves **minor** for a new functionality and counts an incremental change to something
@@ -302,7 +306,7 @@ That is the runner trade-off the allow list already accepts for a repository scr
     "hooks": ["src/hooks/", "src/commands/install-user.js"],
     "global brief": ["global/AGENTS.md", "overlay/AGENTS.md", "overlay/desktop-instructions.md"],
     "admin installer": ["src/commands/install-admin.js", "src/lib/admin-paths.js"],
-    "merge route": ["method/skills/scm/SKILL.md", ".github/scripts/release-risk.js", "method/skills/workflow/SKILL.md", "method/skills/definition-of-done/SKILL.md", "method/agents/quality-assurance.md", "src/lib/merge-authority.js", ".github/workflows/review-status.yml", ".github/workflows/pr-edited.yml", ".github/scripts/review-status.js", ".github/workflows/semver-label.yml", "workspace/README.md"]
+    "merge route": ["method/skills/scm/SKILL.md", ".github/scripts/release-risk.js", "method/skills/workflow/SKILL.md", "method/skills/definition-of-done/SKILL.md", "method/agents/quality-assurance.md", "src/lib/merge-authority.js", "src/commands/release-bump.js", ".github/workflows/review-status.yml", ".github/workflows/pr-edited.yml", ".github/scripts/review-status.js", ".github/workflows/semver-label.yml", ".github/workflows/version-main.yml", "workspace/README.md"]
   },
   "load-closure-of": ["src/hooks/", "src/render/allow-list.js", "src/render/gh-api.js", "src/render/settings-merge.js", "src/render/floor-report.js"]
 }
@@ -743,14 +747,15 @@ its decision record (ADR-0045 there). They are not restated here.
 9. **The merge state is clean.** `mergeStateStatus` is `CLEAN` (or `HAS_HOOKS`); stop on `DIRTY`,
    `BEHIND`, `BLOCKED`, `UNSTABLE` or `UNKNOWN` and say which. A conflict and a stale head are also
    refused by GitHub (`strict` status checks). *Held by the ruleset, and read by you so you can say why.*
-   **A release candidate that is `BEHIND` `main`** (each release leaves `main` one version-bump commit
-   ahead of `rc/next`) is not updated by a push to `rc/next`, nor by GitHub's *Update branch* button: once the rulesets
+   **A release candidate that is `BEHIND` `main`** (each release leaves its own merge commit on `main`
+   only) is not updated by a push to `rc/next`, nor by GitHub's *Update branch* button: once the rulesets
    are applied, the `rc/next` ruleset refuses both. `gh pr merge --admin` would merge it past the `main`
    ruleset's admin bypass; it is not a route. Sync first,
    as a slice: a branch cut from `origin/rc/next` with `origin/main` merged into it, a PR into `rc/next`
-   labelled `semver:patch`, merged by this skill like any slice. The repository's delivery route says
-   which escape line its documentation check needs (`workspace/README.md`, *Releasing the candidate*,
-   step 0, in this workstation's repository).
+   labelled `semver:patch`, merged by this skill like any slice. Where the candidate carries its version,
+   the same slice carries the bump, so there is one such slice per release. The repository's delivery route
+   gives the commands and the escape line its documentation check needs (`workspace/README.md`, *Releasing
+   the candidate*, step 0, in this workstation's repository).
 10. **The gate verdict.** *Held by `review/quality-assurance`.* A later `REQUEST-CHANGES`, a malformed
     verdict or the retired boundary literal makes it red even after an approval.
 11. **The lens, on a harness diff into `rc/next`.** *Held by `review/harness-engineer`.* The release
@@ -887,8 +892,9 @@ cites, besides the above, the merge commit and `merged_at`
      `git merge-base --is-ancestor MERGE_COMMIT TAG`);
   5. `delivery-ci` succeeded on the merged head, whoever merged (#737; the command above).
 
-  If publishing failed after a tag was pushed, inspect the tag and the failed step before any re-run, so
-  the version is not bumped twice.
+  If publishing failed after a tag was pushed, inspect the tag and the failed step before any re-run. A
+  version workflow that bumps after the merge could bump twice; one that only tags the version the merge
+  carries keeps the existing tag and creates the missing release.
 
 #### What holds this, at its real level
 

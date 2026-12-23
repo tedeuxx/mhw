@@ -17,11 +17,19 @@ test('no Python remains in the release path', () => {
   }
 });
 
-test('the bump is the Node script, and the tag output is what it printed', () => {
-  assert.match(CODE, /tag="\$\(node src\/commands\/release-bump\.js "\$PART" --git="\$\(command -v git\)"\)"/);
+test('the tag is made by the Node script, at the merge commit, and the tag output is what it printed', () => {
+  assert.match(CODE, /tag="\$\(node src\/commands\/release-bump\.js tag "\$PART"\)"/);
+  assert.match(CODE, /ref: \$\{\{ github\.event\.pull_request\.merge_commit_sha \}\}\n\s+fetch-depth: 0\n/);
   assert.match(CODE, /echo "tag=\$tag" >> "\$GITHUB_OUTPUT"/);
   assert.match(CODE, /\^v\[0-9\]\+\\\.\[0-9\]\+\\\.\[0-9\]\+\$/, 'a non-numeric tag stops the job before the push');
-  assert.match(CODE, /TAG: \$\{\{ steps\.version\.outputs\.tag \}\}\n\s+run: git push --atomic origin HEAD:main "refs\/tags\/\$TAG"/);
+});
+
+test('it pushes one tag and never a branch, with the job token only (#607)', () => {
+  const pushes = [...CODE.matchAll(/git push.*/g)].map((m) => m[0]);
+  assert.deepEqual(pushes, ['git push origin "refs/tags/$TAG"']);
+  assert.doesNotMatch(CODE, /secrets\./, 'no credential but the job token');
+  assert.deepEqual([...CODE.matchAll(/^\s*permissions:.*(?:\n\s+[a-z-]+: (?:read|write)$)*/gm)].map((m) => m[0].trim().split(/\s+/).join(' ')),
+    ['permissions: {}', 'permissions: contents: write pull-requests: read']);
 });
 
 test('every action is pinned by a full commit SHA', () => {
@@ -32,9 +40,8 @@ test('every action is pinned by a full commit SHA', () => {
 });
 
 // The loop guard. This workflow never runs on a push: it runs when a pull request into main is closed
-// and merged, so the bump commit it pushes cannot start it again. That is what keeps it from looping,
-// unchanged by #473; a `bump:`-prefix skip on a pushed head commit does not exist here because no
-// push trigger does.
+// and merged, and it pushes a tag only (#607), so nothing it does can start it again. A `bump:`-prefix
+// skip on a pushed head commit does not exist here because no push trigger does.
 test('the loop guard: only a merged pull request into main starts a cut', () => {
   const on = /** @type {RegExpExecArray} */ (/^on:\n((?: {2}.*\n)+)/m.exec(YAML));
   assert.ok(on, 'an on: block');

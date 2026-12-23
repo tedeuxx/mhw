@@ -57,7 +57,8 @@ When a change fits more than one row, the highest row wins.
 - `.github/workflows/version-main.yml`: when a PR into `main` is merged, it re-reads the label and runs
   ~~`bump-my-version bump <part>`~~ `node src/commands/release-bump.js <part>` (since 2026-11-18),
   which commits and creates an annotated tag. It then pushes both with
-  `--follow-tags`. A concurrency group serializes runs. Third-party actions are pinned to full commit
+  `--follow-tags`. *(Proposed change, 2026-12-23: the bump moves into the release candidate and this
+  workflow pushes only the tag; see the amendment of that date.)* A concurrency group serializes runs. Third-party actions are pinned to full commit
   SHAs~~, and bump-my-version is pinned by version~~.
 
 ## Consequences
@@ -403,3 +404,65 @@ workflow's text drifts from it.
 
 This amendment installs, loads and enforces nothing on the reference machine; it changes a rule and a
 CI message.
+
+## Amendment 2026-12-23: the bump is inside the release candidate ([#607](https://github.com/tedeuxx/mhw/issues/607))
+
+**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** The direction is
+the owner's: on 2026-12-22 he picked *«Dentro do PR da release»* ("inside the release pull request"),
+[recorded on #607](https://github.com/tedeuxx/mhw/issues/607#issuecomment-7971587770). The mechanism below
+is the agent's.
+
+**Why.** The `main` ruleset (ADR-0045) requires a pull request, so it would refuse the bump commit that
+`version-main` pushed straight to `main`.
+
+**What changes.**
+
+- ~~`version-main` bumps, commits and pushes to `main` after the merge.~~ The bump is a commit on `rc/next`,
+  made before the release candidate merges with `release-bump.js prepare <part>`. It counts from `main`'s
+  version, so running it again after a label change corrects the version and never adds to it.
+- The `semver-label` check, which the merge route already waits for and the `main` ruleset requires once
+  applied, also refuses a candidate whose merge does not carry
+  exactly `main`'s version bumped by the label, or when `main`'s version is not the highest release tag.
+- After the merge, `version-main` tags the merge commit with the version it carries and publishes the
+  release. It pushes one tag and never a branch, uses the job token only (`VERSION_BUMP_TOKEN` is no longer
+  read), and a re-run changes nothing.
+- Both workflows read the label from the API when they run (`pull-requests: read`), because a re-run replays
+  the labels of its own event; a failed read stops them. A label edited after the merge never changes the
+  version: `version-main` refuses until it is put back.
+- One slice per release still merges `main` into `rc/next`, because the release's merge commit exists only
+  on `main` and the ruleset requires an up-to-date head. It is the same slice that carries the bump, so it
+  replaces the sync slice rather than adding one.
+
+**What does not change:** the cut table, the numeric-only versions, the single label, the message and tag
+formats, and the files bumped. `prepare` followed by `tag` still matches the bump-my-version transcripts.
+Where the two files disagree, `prepare` now sets both; bump-my-version refused.
+
+### Considered options
+
+1. **Bump in the slice that syncs `main`, checked by `semver-label` (proposed).** No new pull request and no
+   new required check. Trade-off: the slice must be the last one before the release, and a later label
+   change means running it again.
+2. **A separate required check for the version.** A clearer name in the checks list, but one more context in
+   the ruleset, for a rule that depends on the label and must run again when the label changes, as
+   `semver-label` already does.
+3. **Drop the up-to-date requirement on `main`, so no sync is needed.** Rejected: it weakens the ruleset, and
+   the bump needs a slice into `rc/next` anyway.
+4. **A bypass for the workflow's identity.** Rejected by the owner's choice.
+
+### Consequences
+
+- Good: the release no longer pushes to `main`, so once the rulesets are applied a direct push can be refused
+  to every credential.
+- Good: a wrong version is red before the merge, not after it.
+- Bad: `rc/next` carries the next version before it is released, for as long as the candidate is open. What
+  mhw stamps on an install from a checkout or an archive comes from the tags, not from this number.
+- Bad: the release slice changes `package.json`, a harness path here, so it needs the lens and the gate.
+
+**Which copy of the workflow runs.** A merged pull request's `closed` event runs the copy in the merged
+tree, not the one `main` had before. Observed on
+[run 49123954791](https://github.com/tedeuxx/mhw/actions/runs/49123954791): it is the release that brought
+the Node bump, and it already ran the Node steps. So the first candidate that carries this change is
+released by the new workflow and must already carry its version.
+
+**Evidence level.** *Written and tested*: `test/release/release-cycle.test.js` runs the workflow steps on a
+throwaway repository with a stub `gh`. No real release has used it.

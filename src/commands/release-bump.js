@@ -1,26 +1,42 @@
-// The release bump (#473, S02 of #470; ADR-0002): the Node replacement for bump-my-version 1.5.1 in
-// .github/workflows/version-main.yml. It reads .bumpversion.toml (the file keeps that name, because
-// other readers parse it; ADR-0050 says why), bumps the part it is given, rewrites the configured files, and makes
-// one commit and one annotated tag with the configured messages. On success it prints the new tag, and
-// nothing else, on stdout.
+// The release version (#473, S02 of #470; #607; ADR-0002). It reads .bumpversion.toml (the file keeps that
+// name, because other readers parse it; ADR-0050 says why). One command per moment of a release:
 //
-//   node src/commands/release-bump.js major|minor|patch --git=/absolute/path/to/git [--repo=DIR]
+//   node src/commands/release-bump.js prepare major|minor|patch [--base=REF] [--git=PATH] [--repo=DIR]
+//   node src/commands/release-bump.js check   major|minor|patch [--git=PATH] [--repo=DIR]
+//   node src/commands/release-bump.js tag     major|minor|patch [--git=PATH] [--repo=DIR]
 //
-// It produces the same commit message, tag name, tag message and file diff as bump-my-version 1.5.1 on
-// this repository's configuration (test/release/bump.test.js holds that against golden transcripts).
-// It is stricter where bump-my-version was lenient, each difference refusing before anything is written:
+//   prepare  before the release candidate merges, on a branch that contains --base (default origin/main):
+//            rewrite the configured files to the version --base carries plus the part, in one commit with
+//            the configured message. It counts from --base, not from the tree, so a second run after a
+//            label change corrects the version and never adds to it, and one after a bump that reached
+//            only some of the files completes it. It makes no tag.
+//   check    on the release candidate's merge commit (HEAD^1 is main): HEAD must carry exactly the version
+//            of HEAD^1 plus the part, and the highest vX.Y.Z tag must be HEAD^1's version.
+//            .github/workflows/semver-label.yml runs it. It writes nothing.
+//   tag      on the merge commit on main: the same version rule, then the annotated tag at HEAD. A tag that
+//            is already at HEAD is kept; one that is anywhere else is refused.
+//            .github/workflows/version-main.yml runs it. It sends nothing to the remote.
+//
+// Each prints the version's tag name, and nothing else, on stdout. prepare then tag give the same commit
+// message, tag name, tag message and file diff as bump-my-version 1.5.1 on this repository's configuration
+// (test/release/bump.test.js holds that against golden transcripts). It is stricter where bump-my-version
+// was lenient, each difference refusing before anything is written:
 //   - a current version that is not exactly MAJOR.MINOR.PATCH is refused (bump-my-version 1.5.1 matched
 //     the parse pattern as a prefix and dropped a suffix: "10.1.0-rc1" became "10.1.1");
 //   - a tag that already exists is refused before the commit (bump-my-version committed, then failed);
+//   - (the one lenient difference) a configured file at another version than the configuration is set to the
+//     new one, where bump-my-version refused; a file without exactly one version line is still refused.
 //   - a configuration key it does not implement is refused, rather than silently ignored.
-// git is run by the absolute path given, never looked up on PATH and never through a shell. node:
-// modules and this repository's own files only.
+// git is run by an absolute path (--git, or found once on PATH), never through a shell. node: modules and
+// this repository's own files only.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseToml } from '../lib/toml.js';
 import { runAbsolute } from '../lib/run.js';
+import { resolveTool } from '../lib/gh.js';
 
+export const COMMANDS = ['prepare', 'check', 'tag'];
 export const PARTS = ['major', 'minor', 'patch'];
 const CONFIG = '.bumpversion.toml';
 const NUMERIC = /^(\d+)\.(\d+)\.(\d+)$/;
@@ -124,10 +140,35 @@ export function nextVersion(cfg, part) {
   return version;
 }
 
+/** Text as a literal inside a regular expression. @param {string} text */
+const literal = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+
+/**
+ * The text to replace in a configured file: search as configured, or, in a file that carries another version
+ * there, the one place that matches search with any version. Refused when there is not exactly one.
+ * @param {ReturnType<typeof readConfig>['files'][number]} f
+ * @param {string} before the file's text
+ * @param {{ current_version: string, new_version: string }} ctx
+ * @returns {string}
+ */
+function versionText(f, before, ctx) {
+  const search = format(f.search, ctx, f.filename + ' search');
+  if (before.includes(search)) return search;
+  const parts = format(f.search, { ...ctx, current_version: '\0' }, f.filename + ' search').split('\0');
+  const others = before.match(new RegExp(parts.map(literal).join(String.raw`\d+\.\d+\.\d+`), 'g')) || [];
+  if (others.length !== 1) {
+    throw new Refusal('did not find ' + JSON.stringify(search) + ' in ' + f.filename + ', nor one other version there (found '
+      + others.length + '); write ' + JSON.stringify(format(f.replace, ctx, f.filename + ' replace'))
+      + ' there by hand, commit it and run this again');
+  }
+  return others[0];
+}
+
 /**
  * Every file change, computed in memory before anything is written: the configuration's own
  * current_version line, then each configured file with every occurrence of search replaced (Python's
- * str.replace). A search that is not found refuses, as bump-my-version did.
+ * str.replace). A file that carries another version there (a partial bump, #607) gets the new one too, when
+ * exactly one place in it matches search with any version; otherwise it is refused.
  * @param {string} repo
  * @param {string} configText
  * @param {ReturnType<typeof readConfig>} cfg
@@ -135,15 +176,13 @@ export function nextVersion(cfg, part) {
  * @returns {Array<{ filename: string, before: string, after: string }>}
  */
 export function plannedChanges(repo, configText, cfg, next) {
-  const esc = cfg.current.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const line = new RegExp('^(current_version[ \\t]*=[ \\t]*")' + esc + '"', 'gm');
+  const line = new RegExp(String.raw`^(current_version[ \t]*=[ \t]*")` + literal(cfg.current) + '"', 'gm');
   const hits = configText.match(line) || [];
   if (hits.length !== 1) throw new Refusal(CONFIG + ': expected one current_version line, found ' + hits.length);
   /** @type {Array<{ filename: string, before: string, after: string }>} */
   const changes = [{ filename: CONFIG, before: configText, after: configText.replace(line, '$1' + next + '"') }];
   const ctx = { current_version: cfg.current, new_version: next };
   for (const f of cfg.files) {
-    const search = format(f.search, ctx, f.filename + ' search');
     const replace = format(f.replace, ctx, f.filename + ' replace');
     const prior = changes.find((c) => c.filename === f.filename);
     let before;
@@ -152,8 +191,7 @@ export function plannedChanges(repo, configText, cfg, next) {
     } catch (e) {
       throw new Refusal('cannot read ' + f.filename + ' (' + (e instanceof Error ? e.message : String(e)) + ')');
     }
-    if (!before.includes(search)) throw new Refusal('did not find ' + JSON.stringify(search) + ' in ' + f.filename);
-    const after = before.split(search).join(replace);
+    const after = before.split(versionText(f, before, ctx)).join(replace);
     if (prior) prior.after = after;
     else changes.push({ filename: f.filename, before, after });
   }
@@ -161,42 +199,69 @@ export function plannedChanges(repo, configText, cfg, next) {
 }
 
 /**
+ * @typedef {{ command: string, part: string, git: string, repo: string, base: string }} Options
+ */
+
+/**
  * @param {string[]} argv
- * @returns {{ part: string, git: string, repo: string }}
+ * @returns {Options}
  */
 export function parseArgs(argv) {
-  /** @type {string | undefined} */
-  let part;
+  /** @type {string[]} */
+  const words = [];
   let git = '';
   let repo = process.cwd();
+  let base = 'origin/main';
   for (const a of argv) {
     if (a.startsWith('--git=')) git = a.slice('--git='.length);
     else if (a.startsWith('--repo=')) repo = path.resolve(a.slice('--repo='.length));
+    else if (a.startsWith('--base=')) base = a.slice('--base='.length);
     else if (a.startsWith('-')) throw new Refusal('unknown option ' + a);
-    else if (part === undefined) part = a;
-    else throw new Refusal('one part only');
+    else words.push(a);
   }
-  if (part === undefined) throw new Refusal('usage: release-bump.js major|minor|patch --git=/absolute/path/to/git [--repo=DIR]');
+  if (words.length < 2) {
+    throw new Refusal('usage: release-bump.js prepare|check|tag major|minor|patch [--base=REF] [--git=/absolute/path/to/git] [--repo=DIR]');
+  }
+  const [command, part, ...more] = words;
+  if (!COMMANDS.includes(command)) throw new Refusal('unknown command ' + JSON.stringify(command) + '; use prepare, check or tag');
+  if (more.length) throw new Refusal('one part only');
   if (!PARTS.includes(part)) throw new Refusal('unknown part ' + JSON.stringify(part) + '; use major, minor or patch');
+  if (!git) git = resolveTool('git', process.env, process.platform) || '';
   if (!git || !path.isAbsolute(git)) throw new Refusal('--git must name git by an absolute path');
-  return { part, git, repo };
+  return { command, part, git, repo, base };
 }
 
 /**
- * The bump, end to end. Every refusal happens before the first write.
- * @param {{ part: string, git: string, repo: string, env?: Record<string, string | undefined> }} o
- * @returns {string} the new tag
+ * git in o.repo: ok() returns stdout and throws on failure; code() reports only the exit status.
+ * @param {Options} o
  */
-export function bump(o) {
-  const env = o.env || process.env;
+function gitIn(o) {
   /** @param {string[]} args @param {string} [input] @param {Record<string, string | undefined>} [extra] */
-  const git = (args, input, extra) => {
-    const r = runAbsolute(o.git, args, { cwd: o.repo, input, env: { ...env, ...extra } });
-    if (r.code !== 0) {
-      throw new Error('git ' + args.join(' ') + ' failed (' + r.code + '): ' + (r.error ? r.error.message : r.stderr.trim()));
-    }
-    return r.stdout;
+  const run = (args, input, extra) => runAbsolute(o.git, args, { cwd: o.repo, input, env: { ...process.env, ...extra } });
+  return {
+    /** @param {string[]} args */
+    code: (args) => run(args).code,
+    /** @param {string[]} args @param {string} [input] @param {Record<string, string | undefined>} [extra] */
+    ok: (args, input, extra) => {
+      const r = run(args, input, extra);
+      if (r.code !== 0) {
+        throw new Error('git ' + args.join(' ') + ' failed (' + r.code + '): ' + (r.error ? r.error.message : r.stderr.trim()));
+      }
+      return r.stdout;
+    },
   };
+}
+
+/** The configuration a commit carries. @param {ReturnType<typeof gitIn>} git @param {string} rev */
+const configAt = (git, rev) => readConfig(git.ok(['show', rev + ':' + CONFIG]));
+
+/**
+ * prepare, end to end. Every refusal happens before the first write.
+ * @param {Options} o
+ * @returns {string} the tag the merge will get
+ */
+export function prepare(o) {
+  const git = gitIn(o);
   let configText;
   try {
     configText = fs.readFileSync(path.join(o.repo, CONFIG), 'utf8');
@@ -204,33 +269,100 @@ export function bump(o) {
     throw new Refusal('cannot read ' + CONFIG + ' (' + (e instanceof Error ? e.message : String(e)) + ')');
   }
   const cfg = readConfig(configText);
-  const next = nextVersion(cfg, o.part);
   // allow_dirty = false: bump-my-version's rule, git status --porcelain without untracked (??) lines.
-  const dirty = git(['status', '--porcelain']).split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('??'));
+  const dirty = git.ok(['status', '--porcelain']).split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('??'));
   if (dirty.length) throw new Refusal('git working directory is not clean:\n' + dirty.join('\n'));
-  const ctx = { current_version: cfg.current, new_version: next };
+  const base = git.ok(['rev-parse', '--verify', o.base + '^{commit}']).trim();
+  if (git.code(['merge-base', '--is-ancestor', base, 'HEAD']) !== 0) {
+    throw new Refusal('this branch does not contain ' + o.base + '; merge it first, or the release candidate stays behind main');
+  }
+  const released = configAt(git, base);
+  const next = nextVersion(released, o.part);
+  const changes = plannedChanges(o.repo, configText, cfg, next);
+  if (changes.every((c) => c.before === c.after)) {
+    throw new Refusal('the tree already carries ' + next + ', the ' + o.part + ' release after ' + o.base
+      + '; nothing to commit. If the label changed, run prepare with its part');
+  }
+  // Completing a bump whose configuration is already right: the message counts from the released version.
+  const from = cfg.current === next ? released.current : cfg.current;
+  const ctx = { current_version: from, new_version: next };
   const tagName = format(cfg.tagName, ctx, 'tag_name');
   const message = format(cfg.message, ctx, 'message');
-  const tagMessage = format(cfg.tagMessage, ctx, 'tag_message');
-  const exists = runAbsolute(o.git, ['rev-parse', '--quiet', '--verify', 'refs/tags/' + tagName], { cwd: o.repo, env });
-  if (exists.code === 0) throw new Refusal('tag ' + tagName + ' already exists');
-  const changes = plannedChanges(o.repo, configText, cfg, next);
+  if (git.code(['rev-parse', '--quiet', '--verify', 'refs/tags/' + tagName]) === 0) {
+    throw new Refusal('tag ' + tagName + ' already exists; run git fetch --tags origin, merge origin/main and run this again');
+  }
   for (const c of changes) fs.writeFileSync(path.join(o.repo, c.filename), c.after, 'utf8');
-  git(['add', '--update', '--', ...changes.map((c) => c.filename)]);
+  git.ok(['add', '--update', '--', ...changes.map((c) => c.filename)]);
   // The same commit command as bump-my-version (git commit -F), the message on stdin, and the same two
   // variables it exports to git hooks.
-  git(['commit', '-F', '-'], message, { BUMPVERSION_CURRENT_VERSION: cfg.current, BUMPVERSION_NEW_VERSION: next });
+  git.ok(['commit', '-F', '-'], message, { BUMPVERSION_CURRENT_VERSION: from, BUMPVERSION_NEW_VERSION: next });
+  return tagName;
+}
+
+/**
+ * The version rule check and tag share: HEAD carries, in every configured file, exactly the version of its
+ * first parent (main before the merge) plus the part.
+ * @param {ReturnType<typeof gitIn>} git
+ * @param {string} part
+ * @param {string} advice what to do when it refuses
+ */
+function mergedVersion(git, part, advice) {
+  const before = configAt(git, 'HEAD^1');
+  const cfg = configAt(git, 'HEAD');
+  const next = nextVersion(before, part);
+  if (cfg.current !== next) {
+    throw new Refusal((cfg.current === before.current ? 'the version is not bumped' : 'the version is bumped wrongly')
+      + ': main carries ' + before.current + ' and the label says ' + part + ', so the merge must carry ' + next + ', not '
+      + cfg.current + '. ' + advice);
+  }
+  for (const f of cfg.files) {
+    const line = format(f.search, { current_version: next, new_version: next }, f.filename + ' search');
+    if (!git.ok(['show', 'HEAD:' + f.filename]).includes(line)) {
+      throw new Refusal(f.filename + ' does not carry ' + next + '. ' + advice);
+    }
+  }
+  const ctx = { current_version: before.current, new_version: next };
+  return { released: before.current, tagName: format(cfg.tagName, ctx, 'tag_name'), tagMessage: format(cfg.tagMessage, ctx, 'tag_message') };
+}
+
+/** @param {Options} o @returns {string} */
+export function check(o) {
+  const git = gitIn(o);
+  const v = mergedVersion(git, o.part, 'See workspace/README.md, Releasing the candidate, step 0');
+  const tags = git.ok(['tag', '--list', '--sort=-v:refname', 'v*']).split(/\r?\n/);
+  const latest = tags.find((t) => NUMERIC.test(t.slice(1)));
+  if (latest !== 'v' + v.released) {
+    throw new Refusal('main carries ' + v.released + ' but the highest release tag is ' + (latest || 'absent')
+      + '; finish that release (re-run its version-main run) before cutting another');
+  }
+  return v.tagName;
+}
+
+/** @param {Options} o @returns {string} */
+export function tag(o) {
+  const git = gitIn(o);
+  const v = mergedVersion(git, o.part,
+    'If the label was edited after the merge, put it back and re-run this run; otherwise see workspace/README.md, Boundaries and recovery');
+  const ref = 'refs/tags/' + v.tagName;
+  if (git.code(['rev-parse', '--quiet', '--verify', ref]) === 0) {
+    const at = git.ok(['rev-parse', '--verify', ref + '^{commit}']).trim();
+    const head = git.ok(['rev-parse', '--verify', 'HEAD']).trim();
+    if (at !== head) throw new Refusal('tag ' + v.tagName + ' already exists at ' + at + ', not at this merge ' + head
+      + '; do not move it, the owner decides the repair');
+    return v.tagName;
+  }
   // bump-my-version ran `git tag <name> --message <msg>`, an annotated tag; -F - is the same tag with
   // the message on stdin, which keeps a non-ASCII message off the Windows command line.
-  git(['tag', tagName, '-F', '-'], tagMessage);
-  return tagName;
+  git.ok(['tag', v.tagName, '-F', '-'], v.tagMessage);
+  return v.tagName;
 }
 
 /** @param {string[]} argv */
 export function main(argv) {
   try {
-    const tag = bump(parseArgs(argv));
-    process.stdout.write(tag + '\n');
+    const o = parseArgs(argv);
+    const run = { prepare, check, tag }[/** @type {'prepare' | 'check' | 'tag'} */ (o.command)];
+    process.stdout.write(run(o) + '\n');
     return 0;
   } catch (e) {
     const refused = e instanceof Refusal;
