@@ -123,8 +123,8 @@ describe('scrum-master reads the tracker and writes only its own record (#437, #
   });
   // #757 (ADR-0052, 2026-12-23): gh api in closed shapes, because a cloud session refuses gh issue and gh pr.
   test('the gh api commands are a closed set: the endpoint first, a method always, one write, nothing paginated', () => {
-    const [, part] = read(src('skills/shell/SKILL.md')).split('\n### Where the list names `gh api`\n');
-    const commands = [...part.split('\n## ')[0].matchAll(/^```\n([\s\S]*?)\n```$/gm)].map((m) => m[1]);
+    const part = read(src('skills/shell/SKILL.md')).split('\n### Where the list names `gh api`\n')[1].split('\n## ')[0];
+    const commands = [...part.matchAll(/^```\n([\s\S]*?)\n```$/gm)].map((m) => m[1]);
     const R = 'gh api repos/<owner>/<repo>/';
     assert.deepEqual(commands.map((c) => c.split(' --jq ')[0]), [
       R + 'issues -X GET -f state=open -f per_page=100 -f page=<page>', R + 'issues/<n> -X GET',
@@ -138,7 +138,7 @@ describe('scrum-master reads the tracker and writes only its own record (#437, #
       assert.doesNotMatch(p, /\benv\b|\$|\binput|\.\.|hostname|DELETE/, 'a program that reads the environment, or that a permission rule refuses');
     }
     for (const c of commands) assert.equal(c.includes('per_page=100'), c.includes('on this page'), 'a paged read says how many it returned');
-    const live = liveText(part);
+    const live = flatten(part);
     for (const needle of ['**Run only the commands below, as written.**', 'never compose, extend or shorten a `--jq` program.', '**The permission rule does not hold you to them.**',
       'also lets other writes on the same endpoints run: editing or closing an Issue, changing a pull request, merging one. Only this instruction stops you.',
       '**The endpoint comes first, then the method.**', '**`-X GET` is never left out**', 'Never `--paginate`', 'only where your brief says what you may post']) assert.ok(live.includes(needle), needle);
