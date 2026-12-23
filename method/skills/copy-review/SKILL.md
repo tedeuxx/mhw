@@ -138,7 +138,7 @@ owner discharges it (*How a lens verdict reads*, below).
 that the file is there, and nothing about whether the round was honest or a repair well founded: do not let a
 pass stand in for that. On the same diff:
 
-- **run the round count in step 5 of the project's `content-publishing`**: more than two rounds under one part of the
+- **run the round count that the lane's own publishing skill gives**: more than two rounds under one part of the
   file, which it prints as `OVER THE CAP`, is a finding. More than two across the whole file is not;
 - **a criterion about code does not apply to prose**: say which, and why;
 - **nothing in the diff may read like a paraphrase of private material** that should have stopped as a question to the
