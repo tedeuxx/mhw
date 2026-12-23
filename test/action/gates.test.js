@@ -45,7 +45,7 @@ function step(values, extra = {}) {
 test('each gate maps its inputs to the arguments the command took', () => {
   const all = { 'project-dir': 'p', repository: 'o/n', evidence: 'e.json', revision: SHA, 'checkout-head': SHA,
     'container-image': 'i@sha256:' + 'b'.repeat(64), rules: '0,2', name: 'env', protection: 'prot.json',
-    'prod-revision': 'none', base: 'origin/rc/next', head: 'h', 'body-file': 'b.md', manifest: 'm.json' };
+    'prod-revision': 'none', base: 'origin/rc/next', head: 'h', 'body-file': 'b.md', manifest: 'm.json', part: 'minor' };
   /** @type {Record<string, string[][]>} */
   const want = {
     contract: [['policy', 'check', '--project=p'], ['delivery-gate', 'contract', '--project=p', '--repository=o/n']],
@@ -57,6 +57,8 @@ test('each gate maps its inputs to the arguments the command took', () => {
     'recovery-plan': [['delivery-gate', 'recovery-plan', '--project=p', '--revision=' + SHA, '--prod-revision=none']],
     'prod-validation': [['delivery-gate', 'prod-validation', '--project=p', '--evidence=e.json', '--revision=' + SHA, '--checkout-head=' + SHA]],
     'docs-baseline': [['docs-baseline', 'check', '--base=origin/rc/next', '--head=h', '--body-file=b.md', '--manifest=m.json', '--project=p']],
+    version: [['version', 'check', 'minor', '--repo=p']],
+    'version-tag': [['version', 'tag', 'minor', '--repo=p']],
   };
   assert.deepEqual(Object.keys(want), GATES);
   for (const gate of GATES) assert.deepEqual(plan(from({ ...all, gate })), { runs: want[gate] }, gate);
@@ -73,7 +75,7 @@ test('a required flag is passed empty, an optional one only when set', () => {
 
 test('only key=value lines become outputs', () => {
   assert.deepEqual(outputLines('class=low\napproval=automatic-after-all-gates\nOK  something\nmode=manual\n'), ['class=low', 'approval=automatic-after-all-gates', 'mode=manual']);
-  assert.deepEqual([...OUTPUT_GATES].sort(), ['classify', 'recovery-plan']);
+  assert.deepEqual([...OUTPUT_GATES].sort(), ['classify', 'recovery-plan', 'version', 'version-tag']);
 });
 
 test('the step: the fixture project\'s valid contract passes and a broken one blocks', () => {
@@ -149,7 +151,7 @@ test('the Action: pinned, no secret, no token, inputs only through env', () => {
   assert.deepEqual(env.map((m) => m[2]), declared);
   for (const m of env) assert.equal(m[1], m[2].toUpperCase().replaceAll('-', '_'));
   // Every output the gates print is declared.
-  for (const key of ['class', 'approval', 'mode', 'rollback_target', 'runbook', 'recovery_time_objective_minutes', 'operator']) {
+  for (const key of ['tag', 'class', 'approval', 'mode', 'rollback_target', 'runbook', 'recovery_time_objective_minutes', 'operator']) {
     assert.match(yaml, new RegExp('^ {2}' + key + ':\\n(?: {4}.*\\n)*? {4}value: \\$\\{\\{ steps\\.gate\\.outputs\\.' + key + ' \\}\\}$', 'm'), key);
   }
 });
@@ -210,4 +212,98 @@ test('the repository-onboarding skill names the Action\'s contract gate for proj
   assert.ok(flat.includes("`NOTE  project-policy.json is present; the delivery gates Action's contract gate validates it, this skill does not`"));
   assert.ok(flat.includes("the delivery gates Action's docs-baseline gate will refuse it"));
   assert.doesNotMatch(text, REMOVED);
+});
+
+// ---- the release version, in a project that is not mhw (#757) ----------------------------------------
+test('version and version-tag: the rule, the tag, and what each refusal says', { skip: process.platform === 'win32' && 'POSIX paths' }, () => {
+  const dir = path.join(tmp, 'project');
+  const out = path.join(tmp, 'version-output');
+  const who = { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.invalid' };
+  /** @param {string[]} args */
+  const git = (...args) => {
+    const r = spawnSync('git', args, { cwd: dir, env: { ...ENV, ...who }, encoding: 'utf8' });
+    assert.equal(r.status, 0, args.join(' ') + ': ' + r.stderr);
+    return r.stdout.trim();
+  };
+  /** @param {string} v @param {string} [second] */
+  const write = (v, second = v) => {
+    fs.writeFileSync(path.join(dir, '.bumpversion.toml'), '[tool.bumpversion]\ncurrent_version = "' + v + '"\nparse = "(?P<major>\\\\d+)\\\\.(?P<minor>\\\\d+)\\\\.(?P<patch>\\\\d+)"\n'
+      + 'serialize = ["{major}.{minor}.{patch}"]\ntag = true\ntag_name = "v{new_version}"\ncommit = true\nmessage = "bump"\ntag_message = "bump: {current_version} to {new_version}"\nallow_dirty = false\n\n'
+      + '[[tool.bumpversion.files]]\nfilename = "VERSION"\nsearch = "{current_version}"\nreplace = "{new_version}"\n');
+    fs.writeFileSync(path.join(dir, 'VERSION'), second + '\n');
+  };
+  /** @param {string} gate @param {string} part @param {string} [where] */
+  const gate = (gate, part, where = dir) => {
+    fs.writeFileSync(out, '');
+    const r = step({ gate, part, 'project-dir': where }, { ...who, GITHUB_OUTPUT: out });
+    // Nothing of mhw's own in a message another project reads.
+    assert.doesNotMatch(r.out + r.err, /workspace\/|version-main|\bmain\b|release candidate|rc\/next|ADR-/, r.err);
+    if (r.code !== 0) {
+      assert.match(r.err, new RegExp('^BLOCK {2}' + gate + ': '), r.err);
+      assert.equal(fs.readFileSync(out, 'utf8'), '', 'a refusal writes no output');
+    }
+    return r;
+  };
+  /** A pull request's merge into the trunk. @param {string} name @param {() => void} change */
+  const merge = (name, change) => {
+    git('switch', '-q', '-C', name, 'develop');
+    change();
+    git('commit', '-qam', name);
+    git('switch', '-q', '--detach', 'develop');
+    git('merge', '-q', '--no-ff', name, '-m', 'merge ' + name);
+  };
+  fs.mkdirSync(dir);
+  git('init', '-q', '-b', 'develop');
+  write('0.1.0');
+  git('add', '-A');
+  git('commit', '-qm', 'init');
+
+  merge('good', () => write('0.2.0'));
+  let r = gate('version', 'minor');
+  assert.equal(r.code, 1);
+  assert.match(r.err, /the trunk carries 0\.1\.0 but the highest release tag is absent; finish the release of 0\.1\.0 first.*fetch every tag/);
+  git('tag', 'v0.1.0', 'develop');
+  r = gate('version', 'minor');
+  assert.equal(r.code, 0, r.err);
+  assert.equal(fs.readFileSync(out, 'utf8'), 'tag=v0.2.0\n');
+  assert.equal(git('tag', '--list'), 'v0.1.0', 'the check makes no tag');
+  r = gate('version', 'patch');
+  assert.equal(r.code, 1);
+  assert.match(r.err, /bumped wrongly: the trunk carries 0\.1\.0 and the label says patch, so the merge must carry 0\.1\.1, not 0\.2\.0\. Set the version in \.bumpversion\.toml and in every file it lists/);
+  for (const part of ['', 'none', '--repo=/']) assert.equal(gate('version', part).code, 2, part);
+
+  // The wrong checkouts cannot be judged.
+  git('switch', '-q', 'good');
+  r = gate('version', 'minor');
+  assert.equal(r.code, 2);
+  assert.match(r.err, /not a merge commit/);
+  git('switch', '-q', '--detach', 'develop');
+  git('merge', '-q', '--no-ff', 'good', '-m', 'merge good');
+  const shallow = path.join(tmp, 'shallow');
+  git('branch', '-f', 'merged', 'HEAD');
+  git('clone', '-q', '--depth=2', '--branch=merged', 'file://' + dir, shallow);
+  r = gate('version', 'minor', shallow);
+  assert.equal(r.code, 2);
+  assert.match(r.err, /shallow; check out with fetch-depth: 0/);
+  assert.equal(gate('version', 'minor', tmp).code, 2, 'not a repository');
+
+  // The tag, on the merge; a second run keeps it.
+  r = gate('version-tag', 'minor');
+  assert.equal(r.code, 0, r.err);
+  assert.equal(fs.readFileSync(out, 'utf8'), 'tag=v0.2.0\n');
+  assert.equal(git('cat-file', '-t', 'v0.2.0'), 'tag');
+  assert.equal(git('rev-parse', 'v0.2.0^{commit}'), git('rev-parse', 'HEAD'));
+  assert.equal(gate('version-tag', 'minor').code, 0);
+  assert.equal(gate('version-tag', 'major').code, 1, 'the label must match the merge');
+
+  merge('none', () => fs.appendFileSync(path.join(dir, 'VERSION'), '\n'));
+  assert.match(gate('version', 'patch').err, /the version is not bumped/);
+  merge('half', () => write('0.1.1', '0.1.0'));
+  r = gate('version', 'patch');
+  assert.equal(r.code, 1);
+  assert.match(r.err, /VERSION does not carry 0\.1\.1/);
+  merge('late', () => write('0.2.0', '0.2.0\n#'));
+  r = gate('version-tag', 'minor');
+  assert.equal(r.code, 2, 'the tag is at another commit');
+  assert.match(r.err, /already exists at/);
 });

@@ -123,8 +123,10 @@ the largest part among them.
 
 ### The version files and the script
 
-`.bumpversion.toml` holds the version and the list of files that carry it, and mhw's `src/commands/release-bump.js` reads
-it: `prepare <part>` makes the version commit, `check <part>` is the required check, `tag <part>` tags the merge.
+`.bumpversion.toml`, at the repository's root, holds the version and the list of files that carry it. **The delivery gates
+Action applies the rule in every project**: gate `version` is the required check, and gate `version-tag` makes the tag
+after the merge. `/github-actions` has the wiring. mhw itself runs the same script, `src/commands/release-bump.js`,
+from its own checkout.
 ```toml
 [tool.bumpversion]
 current_version = "0.1.0"
@@ -146,9 +148,9 @@ Add a `[[tool.bumpversion.files]]` entry per file that **also** carries the vers
 a plugin manifest), so they change in the same commit. A published API contract's version equals the version of the
 repository that ships it, generated from it at build time, never typed twice.
 
-**The gap: another project has no supported way to run that script.** mhw's package carries it, but no `mhw` command runs
-it, and its refusals point at mhw's own documents. Do not copy it into a project: the copy ages. Settle how the project
-runs it before the project moves.
+**The version commit in another project is made by hand**: change the version in `.bumpversion.toml` and in every file it
+lists, in one commit. A refusal of the check names the version to write. Do not copy mhw's script into a project: the copy
+ages.
 
 ### Release notes
 

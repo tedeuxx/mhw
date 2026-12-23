@@ -45,6 +45,8 @@ const TOP_KEYS = new Set(['current_version', 'parse', 'serialize', 'commit', 'ta
 const FILE_KEYS = new Set(['filename', 'search', 'replace']);
 
 export class Refusal extends Error {}
+/** The version rule itself is broken, as against an input or a repository the script cannot judge. */
+export class WrongVersion extends Refusal {}
 
 /**
  * Python str.format with named fields only, as bump-my-version uses it: {name} from ctx. Any other
@@ -301,7 +303,8 @@ export function prepare(o) {
 
 /**
  * The version rule check and tag share: HEAD carries, in every configured file, exactly the version of its
- * first parent (main before the merge) plus the part.
+ * first parent (the trunk before the merge) plus the part. Other projects run this through the delivery gates
+ * Action, so no message names a document, a workflow or a branch of this repository.
  * @param {ReturnType<typeof gitIn>} git
  * @param {string} part
  * @param {string} advice what to do when it refuses
@@ -311,14 +314,14 @@ function mergedVersion(git, part, advice) {
   const cfg = configAt(git, 'HEAD');
   const next = nextVersion(before, part);
   if (cfg.current !== next) {
-    throw new Refusal((cfg.current === before.current ? 'the version is not bumped' : 'the version is bumped wrongly')
-      + ': main carries ' + before.current + ' and the label says ' + part + ', so the merge must carry ' + next + ', not '
+    throw new WrongVersion((cfg.current === before.current ? 'the version is not bumped' : 'the version is bumped wrongly')
+      + ': the trunk carries ' + before.current + ' and the label says ' + part + ', so the merge must carry ' + next + ', not '
       + cfg.current + '. ' + advice);
   }
   for (const f of cfg.files) {
     const line = format(f.search, { current_version: next, new_version: next }, f.filename + ' search');
     if (!git.ok(['show', 'HEAD:' + f.filename]).includes(line)) {
-      throw new Refusal(f.filename + ' does not carry ' + next + '. ' + advice);
+      throw new WrongVersion(f.filename + ' does not carry ' + next + '. ' + advice);
     }
   }
   const ctx = { current_version: before.current, new_version: next };
@@ -328,12 +331,12 @@ function mergedVersion(git, part, advice) {
 /** @param {Options} o @returns {string} */
 export function check(o) {
   const git = gitIn(o);
-  const v = mergedVersion(git, o.part, 'See workspace/README.md, Releasing the candidate, step 0');
+  const v = mergedVersion(git, o.part, 'Set the version in ' + CONFIG + ' and in every file it lists, in one commit on the pull request');
   const tags = git.ok(['tag', '--list', '--sort=-v:refname', 'v*']).split(/\r?\n/);
   const latest = tags.find((t) => NUMERIC.test(t.slice(1)));
   if (latest !== 'v' + v.released) {
-    throw new Refusal('main carries ' + v.released + ' but the highest release tag is ' + (latest || 'absent')
-      + '; finish that release (re-run its version-main run) before cutting another');
+    throw new WrongVersion('the trunk carries ' + v.released + ' but the highest release tag is ' + (latest || 'absent')
+      + '; finish the release of ' + v.released + ' first, by running its release job again. If its tag exists, the checkout lacks it: fetch every tag');
   }
   return v.tagName;
 }
@@ -342,7 +345,7 @@ export function check(o) {
 export function tag(o) {
   const git = gitIn(o);
   const v = mergedVersion(git, o.part,
-    'If the label was edited after the merge, put it back and re-run this run; otherwise see workspace/README.md, Boundaries and recovery');
+    'If the label was edited after the merge, put it back and run this again; otherwise tag nothing by hand, the owner decides the repair');
   const ref = 'refs/tags/' + v.tagName;
   if (git.code(['rev-parse', '--quiet', '--verify', ref]) === 0) {
     const at = git.ok(['rev-parse', '--verify', ref + '^{commit}']).trim();

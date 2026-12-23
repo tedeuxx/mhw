@@ -170,6 +170,9 @@ Each is raised one at a time, when a slice reaches it.
    *the installed `hold-2.mjs`*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). The entry is your choice. The agents'
    part: a closed kind with one script, the exact quoted path, no rule at all when the path cannot be exact, and a deny on
    editing that file.
+30. **Ratify the 2026-12-23 amendment of [ADR-0046](0046-delivery-gates-as-a-reusable-github-action.md), *the release version
+   check and tag*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). The Action checks the version and makes the tag in the
+   checkout, and still holds no token. Yours to decide: whether it should ever take one, to publish the release itself.
 
 ## Index
 
