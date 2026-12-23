@@ -175,6 +175,50 @@ describe('which kind of repository, and which paths', () => {
     applies(f.judge(f.publish()), /"src\/long-enough-to-be-a-rename\.js"/);
   });
 
+  test('a tag or a branch named like the base does not stand in for it', () => {
+    for (const kind of ['tag', 'branch']) {
+      const f = new Fixture('shadow-' + kind, [QA]);
+      f.commit(['src/x.js'], 'slice');
+      const head = f.publish();
+      git(f.dir, kind, 'origin/' + BASE, head);
+      applies(f.judge(head), /no lens marker is on the pull request/);
+      // And from a marker: with the shadow as the base, a moved base would read as unmoved.
+      f.comments = [marker(head)];
+      f.base(['src/y.js'], 'the base moves');
+      git(f.dir, 'merge', '-q', '--no-edit', BASE);
+      git(f.dir, 'checkout', '-q', head, '--', '.');
+      git(f.dir, 'rm', '-q', 'src/y.js');
+      git(f.dir, 'commit', '-q', '-m', 'drop what the base brought');
+      applies(f.judge(f.publish()), /\(b\) the merge-base/);
+    }
+  });
+
+  test('a moved submodule counts, even when the clone or .gitmodules ignores submodules', () => {
+    for (const where of ['.gitmodules', 'config']) {
+      const f = new Fixture('submodule-' + where, [QA]);
+      const pointer = (/** @type {string} */ sha) => {
+        git(f.dir, 'update-index', '--add', '--cacheinfo', '160000,' + sha + ',vendor/m');
+        git(f.dir, 'commit', '-q', '-m', 'pointer ' + sha.slice(0, 4));
+        return git(f.dir, 'rev-parse', 'HEAD');
+      };
+      git(f.dir, 'checkout', '-q', BASE);
+      fs.writeFileSync(path.join(f.dir, '.gitmodules'), '[submodule "m"]\n\tpath = vendor/m\n\turl = ./m\n'
+        + (where === 'config' ? '' : '\tignore = all\n'));
+      git(f.dir, 'add', '.gitmodules');
+      pointer('1'.repeat(40));
+      git(f.dir, 'push', '-q', 'origin', BASE);
+      git(f.dir, 'checkout', '-q', '-B', 'slice');
+      if (where === 'config') git(f.dir, 'config', 'diff.ignoreSubmodules', 'all');
+      const first = pointer('2'.repeat(40));
+      const r = f.judge(f.publish());
+      applies(r, /no lens marker is on the pull request/);
+      assert.match(r.text, /"vendor\/m"/);
+      f.comments = [marker(first)];
+      pointer('3'.repeat(40));
+      applies(f.judge(f.publish()), /\(c\) the delta since its commit touches a harness path: vendor\/m/);
+    }
+  });
+
   test("a slice owes nothing for the base's own harness paths, before or after the branch was cut", () => {
     const f = new Fixture('base', [QA]);
     f.commit(['docs/note.md'], 'slice');

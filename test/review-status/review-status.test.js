@@ -382,7 +382,7 @@ test('main classifies the repository from the base and the head it fetched, and 
   assert.equal(runEvent({ pull_request: { number: 7 } }, method).code, 1, 'method/** owes the lens in a method repository');
   assert.equal(field(posts(method.calls)[2], 'state'), 'pending');
   const ls = method.calls.filter((c) => c[1] === 'ls-tree');
-  assert.deepEqual(ls.map((c) => c[3]), ['origin/rc/next', HEAD], 'read at the base and at the head');
+  assert.deepEqual(ls.map((c) => c[3]), ['refs/remotes/origin/rc/next', HEAD], 'read at the base and at the head');
   for (const c of ls) assert.deepEqual(c.slice(4), ['--', ...r.METHOD_MARKERS]);
   const fetchAt = method.calls.findIndex((c) => c[1] === 'fetch');
   assert.ok(method.calls.findIndex((c) => c[1] === 'ls-tree') > fetchAt, 'classified after the fetch');

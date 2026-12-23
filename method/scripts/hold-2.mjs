@@ -163,7 +163,7 @@ export function harnessPaths(paths, repoClass = 'unclassified', dirs = HARNESS_D
  */
 export function classifyRepo(exec, base, head) {
   let found = false;
-  for (const ref of ['origin/' + base, head]) {
+  for (const ref of [baseRef(base), head]) {
     const r = exec('git', ['ls-tree', '--name-only', ref, '--', ...METHOD_MARKERS]);
     if (r.error || r.code) return 'unclassified';
     if (r.stdout.trim() !== '') found = true;
@@ -190,6 +190,11 @@ export function carryForward(commit, head, history, repoClass = 'unclassified', 
   return null;
 }
 
+// Written in full: git resolves a tag or a local branch named origin/<base> before the remote-tracking ref.
+const baseRef = (/** @type {string} */ base) => 'refs/remotes/origin/' + base;
+// A changed submodule pointer counts even when .gitmodules or the clone's configuration says to ignore it.
+const DIFF = ['diff', '--no-renames', '--ignore-submodules=none', '--name-only', '-z'];
+
 /** The paths of a NUL-terminated `--name-only -z` list. @param {string} out */
 export const nulNames = (out) => out.split('\0').filter((p) => p !== '');
 
@@ -211,12 +216,12 @@ export function gitHistory(exec, base) {
     mergeBase: (ref) => {
       // A criss-cross history has several best ancestors and git prints them in no promised order, so the
       // set is sorted before two of them are compared.
-      const set = run(exec, 'git', ['merge-base', '--all', 'origin/' + base, ref]).split('\n').map((s) => s.trim()).filter(Boolean)
+      const set = run(exec, 'git', ['merge-base', '--all', baseRef(base), ref]).split('\n').map((s) => s.trim()).filter(Boolean)
         .sort((a, b) => a.localeCompare(b));
       if (!set.length) throw new Refusal('cannot read the merge-base with ' + base);
       return set.join(' ');
     },
-    delta: (commit, to) => nulNames(run(exec, 'git', ['diff', '--no-renames', '--name-only', '-z', commit, to])),
+    delta: (commit, to) => nulNames(run(exec, 'git', [...DIFF, commit, to])),
   };
 }
 
@@ -237,7 +242,7 @@ export function fetchHead(exec, base, number, head) {
  * @param {ToolRunner} exec @param {string} base @param {string} head
  */
 export const changedPaths = (exec, base, head) =>
-  nulNames(run(exec, 'git', ['diff', '--no-renames', '--name-only', '-z', 'origin/' + base + '...' + head]));
+  nulNames(run(exec, 'git', [...DIFF, baseRef(base) + '...' + head]));
 
 // ---- the command -------------------------------------------------------------------------------------
 
