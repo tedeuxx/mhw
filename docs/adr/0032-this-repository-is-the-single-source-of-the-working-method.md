@@ -1249,7 +1249,8 @@ the 2026-10-12 amendment (#62), and the 2026-11-21 amendment on its script (#500
 
 ## Amendment 2026-12-23: five skills take the name of their tool or capability (#757)
 
-**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** The names are his
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-23
+([owner's ratification](https://github.com/tedeuxx/mhw/pull/768#issuecomment-7991238138)).** The names are his
 ([requirements document](../mhw-product-requirements-document-project.md), revision 6, decision 51). The three
 rules below are the agents': where the risk rule is read, when a former copy is kept, and what happens when the
 user's own skill holds a new name.
@@ -1278,7 +1279,8 @@ is content that moves from other files and is not part of this change.
   install says so. A backup already there is never overwritten.
 - **A refused new name keeps the former copy.** When the user's own skill already holds the new name, install
   refuses it, names his directory and what to do, and leaves mhw's copy under the old name, `HELD`, on every run.
-  The first install after the name is free finishes the move.
+  A link that leads nowhere at the new name is refused the same way. The first install after the name is
+  free finishes the move.
 
 **Consequences.**
 

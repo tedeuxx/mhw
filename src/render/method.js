@@ -14,7 +14,7 @@
 // stamp is derived once. ./mhw install, check, status and uninstall reach it through that command.
 //
 // What is written:
-//     Agents       ~/.claude/agents/<n>.md (tools, disallowedTools, skills)
+//     Agents       ~/.claude/agents/<n>.md (tools, disallowedTools, model, effort, skills)
 //     Skills       ~/.claude/skills/<n>/SKILL.md. Each source declares user-invocable: true (the user types
 //                  /<n>) or false (/<n> does nothing; the model still loads it). A source that omits it stops
 //                  the render, because Claude Code reads the omission as true. A file in method/commands/
@@ -63,7 +63,10 @@ export const DEFAULT_SOURCE = path.join(HERE, '..', '..', 'method');
 const NAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const TOOL_RE = /^[A-Za-z][A-Za-z0-9_*-]*$/;
 // The Claude Code tools an agent may be granted, beside an MCP server's. Any other name stops the render.
-export const TOOLS = new Set(['Read', 'Grep', 'Glob', 'Write', 'Edit', 'Bash', 'WebFetch', 'WebSearch']);
+export const TOOLS = new Set(['Read', 'Grep', 'Glob', 'Write', 'Edit', 'Bash', 'WebFetch', 'WebSearch', 'Skill']);
+// The model and effort an agent may name. A model is an alias, so each family's new version arrives on its own; an ID would pin it.
+export const MODELS = ['opus', 'sonnet'];
+export const EFFORTS = ['medium', 'high'];
 // A shell-allowlist entry: plain lower-case words, so it is a literal prefix (#437).
 const SHELL_PREFIX_RE = /^[a-z][a-z0-9-]*( [a-z][a-z0-9-]*)+$/;
 const DESCRIPTION_MAX = 1024; // Agent Skills standard limit
@@ -80,7 +83,7 @@ export class SourceError extends Error {}
  * @typedef {string | string[]} Field
  * @typedef {Map<string, Field>} Fields
  * @typedef {{ description: string, purpose: Field, typed: boolean, hint: Field, body: string, where: string }} Skill typed: user-invocable
- * @typedef {{ description: string, purpose: Field, tools: string[], excluded: string[], shell: string[], skills: string[], body: string, where: string }} Agent
+ * @typedef {{ description: string, purpose: Field, tools: string[], excluded: string[], shell: string[], model: string, effort: string, skills: string[], body: string, where: string }} Agent
  * @typedef {{ claude: string, scripts: string }} Homes
  * @typedef {{ env: Record<string, string | undefined>, platform: string, cwd: string, home: string | null }} Ctx
  * @typedef {[string, string] | [string, string, string]} Target path, text, and the source tag
@@ -348,13 +351,24 @@ function need(fields, k, where) {
 /** @type {Record<string, Set<string>>} */
 export const FIELDS = {
   skills: new Set(['name', 'description', 'user-invocable', 'purpose', 'argument-hint', 'example']),
-  agents: new Set(['name', 'description', 'purpose', 'tools', 'disallowed-tools', 'shell-allowlist', 'skills']),
+  agents: new Set(['name', 'description', 'purpose', 'tools', 'disallowed-tools', 'shell-allowlist', 'model', 'effort', 'skills']),
 };
 
 /** @param {Fields} fields @param {string} kind @param {string} where */
 function knownFields(fields, kind, where) {
   const unknown = [...fields.keys()].filter((f) => !FIELDS[kind].has(f)).sort(cmpStr);
   if (unknown.length) throw new SourceError(where + ': unknown front matter field ' + unknown.join(', '));
+}
+
+/**
+ * An optional field that takes one of a few words; '' when it is absent, which leaves the session's own.
+ * @param {Fields} fields @param {string} name @param {string[]} allowed @param {string} where @param {string} [note]
+ */
+function oneOf(fields, name, allowed, where, note = '') {
+  const value = fields.get(name);
+  if (value === undefined) return '';
+  if (Array.isArray(value) || !allowed.includes(value)) throw new SourceError(where + ': ' + name + ' must be ' + allowed.join(' or ') + note);
+  return value;
 }
 
 /**
@@ -451,7 +465,8 @@ export function load(source, shown, platform, opts = {}) {
     for (const s of preload) if (!skills.has(s) && !external.has(s)) throw new SourceError(where + ': preloads unknown skill ' + s);
     agents.set(name, {
       description: need(fields, 'description', where), purpose: fields.get('purpose') ?? '',
-      tools, excluded, shell, skills: preload, body, where,
+      tools, excluded, shell, model: oneOf(fields, 'model', MODELS, where, ' (an alias, never a model ID)'),
+      effort: oneOf(fields, 'effort', EFFORTS, where), skills: preload, body, where,
     });
   }
   if (opts.project) {
@@ -545,6 +560,8 @@ export function claudeAgent(a, name, stamp) {
   const head = ['---', '# ' + marker(a.where, stamp), 'name: ' + name, 'description: ' + q(a.description)];
   head.push('tools: ' + (a.tools.length ? a.tools.join(', ') : '[]'));
   if (a.excluded.length) head.push('disallowedTools: ' + a.excluded.join(', '));
+  if (a.model) head.push('model: ' + a.model);
+  if (a.effort) head.push('effort: ' + a.effort);
   if (a.skills.length) head.push('skills:', ...a.skills.map((s) => '  - ' + s));
   return [...head, '---'].join('\n') + '\n' + a.body;
 }
@@ -802,15 +819,16 @@ function refusalOf(file, o, held, platform) {
     dead: () => ({ what: DEAD, act: 'remove or repair the link', blocker: 'that link', until: 'finds no skill' }),
     shared: (/** @type {Shared} */ { to, another }) => ({ what: ' is a link to ' + to + (another ? ', which is another skill\'s directory, so writing there would replace that skill; '
       : ', which is inside the skills directory, so mhw does not write there; '),
-      act: another ? 'remove the link' : 'remove the link, or move what it leads to outside the skills directory and link there', blocker: 'that link', until: 'gets what the link leads to' }),
+      act: 'remove the link only (what it leads to stays)' + (another ? '' : '; to keep a store of your own, move it outside the skills directory and link there'), blocker: 'that link', until: 'gets what the link leads to' }),
     other: () => ({ what: 'exists and is NOT managed by this project\'s method step; ', act: 'rename or move your directory',
       blocker: 'your own skill in ' + dir, until: 'gets your skill, not mhw\'s' }),
   };
   const t = o.kind === 'shared' ? say.shared(o) : say[o.kind]();
   const what = (o.kind === 'other' ? '' : dir) + t.what;
-  if (held === null) return what + (o.kind === 'other' ? 'move it aside or merge it by hand' : t.act + ', then run install again');
+  const until = 'an agent that loads ' + renderedName(file, platform) + ' ' + t.until;
+  if (held === null) return what + (o.kind === 'other' ? 'move it aside or merge it by hand' : 'until then ' + until + '; ' + t.act + ', then run install again');
   return what + t.blocker + ' blocks the new name of mhw\'s skill ' + renderedName(held, platform) + ', so mhw\'s copy stays in ' + held
-    + '. Until then an agent that loads ' + renderedName(file, platform) + ' ' + t.until + '. ' + t.act[0].toUpperCase() + t.act.slice(1)
+    + '. Until then ' + until + '. ' + t.act[0].toUpperCase() + t.act.slice(1)
     + ', then run install again: it finishes the rename';
 }
 const DEAD = ' is a link that leads nowhere, so nothing can be written there; ';

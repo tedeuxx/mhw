@@ -2,8 +2,10 @@
 name: "scrum-master"
 description: "Keep the loop running in Scrum format, and only the process: the rites happen, in order, at the right moments; the states move; impediments are named; nothing is skipped. Reads the tracker itself, read-only (Issues, pull requests, branches), and returns a PROCESS RECORD naming the rite owed, the state that did not move and the impediment in the way. It does NOT choose the next item: since mhw#699 (PRD revision 5, decision 20) that is product-lead's, the product owner. Use at the start of a working turn on an iteration and at an iteration's terminal condition to say which closing rite is owed and in which order. It writes NOTHING - it does not dispatch, does not edit a file, does not post, label, comment, open or close anything, does not place work in an iteration, does not rank and does not estimate. Its whole output is the record; the main session acts on it."
 purpose: "give the loop a process guardian that is a fresh context rather than the session that has been running it, so a skipped rite, a stalled state and an impediment are named by someone with no stake in the answer"
-tools: "Read, Grep, Glob, Bash"
+tools: "Read, Grep, Glob, Bash, Skill"
 shell-allowlist: "gh issue list, gh issue view, gh pr list, gh pr view, gh pr checks, gh pr diff, git log, git show"
+model: sonnet
+effort: medium
 skills:
   - workflow
   - engineering-standards

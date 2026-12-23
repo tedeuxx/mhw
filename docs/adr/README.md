@@ -140,10 +140,6 @@ Each is raised one at a time, when a slice reaches it.
    [ADR-0045](0045-delivery-route-on-github-rulesets-and-a-skill.md)**
    ([#607](https://github.com/tedeuxx/mhw/issues/607)): the version is bumped inside the release candidate,
    and `version-main` only tags and releases. The direction is his; the mechanism is the agents'.
-21. **Ratify the 2026-12-23 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md)**
-   ([#757](https://github.com/tedeuxx/mhw/issues/757)): the five skill names, which are his decision, and the agents' three
-   rules: where the risk rule is read, when a former copy is kept, and what happens when the user's own skill holds a
-   new name.
 
 ## Index
 

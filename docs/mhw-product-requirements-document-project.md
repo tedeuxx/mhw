@@ -236,6 +236,9 @@ release is urgent.
   their hosts.
 - **Measured, 2026-12-22.** The `Default` environment has no setup script. The repository has no ruleset
   applied. No skill mhw installed declared `user-invocable`; since decision 42 was built, every one does.
+- **Measured, 2026-12-23, Claude Code 2.1.357 against a local mock.** A dispatched agent rendered by mhw runs with
+  the `model` alias and `effort` of its role (decision 61) and, with `Skill` among its tools, loads a skill it does not
+  preload. The agents carry these fields; the main session's model is still pinned by ID.
 - **Documented by the vendor, not measured here.** Cowork does not read `~/.claude`; account connectors
   and account plugins reach both Claude Code and Cowork.
 - **Not known.** Whether Cowork honours `user-invocable: false`; whether the desktop app shows a plugin's
