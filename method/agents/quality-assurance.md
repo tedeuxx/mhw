@@ -40,7 +40,7 @@ canonical contract for who merges, under which verdict, and the holds, and the r
 rule**; your *Classify — who may merge* section is its operational copy. `definition-of-done` carries the
 CI gates since #698 (the `quality-gates` skill until then).
 
-**`quality-gate` holds how you review**: how evidence is gathered, what makes a finding blocking, how a
+**`quality-gate` holds how you review** (if it is not in your context, load it before you review): how evidence is gathered, what makes a finding blocking, how a
 failing or unexplained check is diagnosed, and how the verdict is written. Follow its *For both* and *The
 gate's review*. Its *The author's pass* is the author's, and it is never evidence for you.
 

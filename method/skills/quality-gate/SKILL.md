@@ -33,7 +33,8 @@ The criteria are in `definition-of-done`. This skill says how to establish wheth
   fine". What you could not check, say so; do not assume it.
 - **A check that skipped is not a check that passed**, unless the repository's aggregate check accepts
   that skip for the pull request's base branch. If a job matched no files, say so in those words.
-- **Nothing ships half-done.** Whatever is unbuilt, unverified, cut or assumed is named, with the reason.
+- **Nothing ships half-done.** Whatever is unbuilt, unverified, cut or assumed is named, with the reason. For
+  the gate, each gap is a finding.
 
 ### The production question
 
@@ -71,7 +72,7 @@ repository content, a comment can be served. Prove the served output is unchange
   in the pull request body whether the diff changes anything a reader or a crawler sees; a literal in a
   component or a meta tag counts.
 - **When this is the story's last task**, check the story too: every task is merged, not merely opened;
-  the story delivers what its description promised; what it does not deliver is named, as a task.
+  the story delivers what its description promised, read against the intake record and not from memory; what it does not deliver is named, as a task.
 
 ### Every assertion can fail
 
@@ -170,8 +171,8 @@ to have. Nobody else can.
    you judge whether a hotspot is real, and the fix.
 3. **IAM least privilege**: the narrowest actions and resources, and the immutable OIDC subject
    (`repo:<org>@<org_id>/<repo>@<repo_id>:*`), never a wildcard one.
-4. **Secrets**: a scan over the diff; the project's private directory, when its root brief
-   names one, stays unpublished; no client or employer reference in
+4. **Secrets**: a scan over the diff; any private directory, such as one the root brief names,
+   stays unpublished; no client or employer reference in
    public content.
 5. **Supply chain**: third-party actions pinned to a commit SHA, `npm ci --ignore-scripts`.
 
