@@ -11,9 +11,10 @@ Context: $ARGUMENTS
 
 ## Who does what
 
-- **The main session** decides from the diff whether a review is owed, dispatches the lens, and posts its
-  verdict on the pull request, all before it dispatches the gate.
-- **`product-lead`** is the copy lens. It returns a verdict and posts nothing. How it judges is in its brief.
+- **The main session** decides from the diff whether a review is owed, dispatches the lens, and checks that its
+  verdict is on the pull request, all before it dispatches the gate.
+- **`product-lead`** is the copy lens. It posts its own verdict: whoever acted writes the record. How it judges is in
+  its brief.
 - **`quality-assurance`** decides for itself whether a review was owed, checks the artifact, and refuses when
   it is owed and not there. It never supplies it.
 
@@ -46,23 +47,27 @@ lane" below means the first case only.
 
 1. **Dispatch `product-lead` as the copy lens.** Where the project's root brief gives it a market rule, name
    that brief's path and section in the dispatch.
-2. **Post its verdict verbatim, as one pull request comment**, in the format below. That comment is the one
-   copy on the pull request. If the head it says it read is not the current one, do not post it as current: apply
-   *Carrying it to a new head*.
+2. **Check that its verdict is on the pull request**, in the format below and at the current head. If it names
+   another head, apply *Carrying it to a new head*. If it is not there, dispatch the lens again; the gate waits.
 
-**Verbatim is the whole safeguard.** The words are the lens's and only the envelope is yours. Never paraphrase,
-summarise, choose which findings to quote or change a severity: a quote of three findings looks exactly like a
-verdict that had three. A long verdict is posted whole: folded in `<details>`, or, past the forge's comment
-limit, continued in a second comment under the same envelope that says it is part 2 of 2.
+**Never post, restate or summarise the verdict for the lens**, not even when its comment was refused.
 
-**A verdict that cannot safely be public is not posted.** Dispatch the lens again for one that can be. If the
-comment cannot be posted, the gate waits.
+## What the lens posts
 
-## What the lens returns
+**One pull request comment, posted by the lens itself before it returns**, in the format below. It is the one copy on
+the pull request. The lens returns the comment's URL and its verdict. The comment command is in `shell`, *A shell
+limited to a list*.
 
-A text that can be posted as it stands: exactly one verdict first, `APPROVE`, `ADJUST` or `ESCALATE`; the full
+The comment carries exactly one verdict, `APPROVE`, `ADJUST` or `ESCALATE`; the full
 40-character head it read; both classes, `BLOCKING` and `ADVISORY`, each with its findings or `none`; nothing that depends on context only the
 lens can see; and nothing from a private directory, which is referenced by pointer.
+
+- **A long verdict is posted whole**: folded in `<details>`, or, past the forge's comment
+  limit, continued in a second comment under the same envelope that says it is part 2 of 2.
+- **A verdict that cannot safely be public is not posted.** Reword it until it can be. If it cannot, return it to
+  the main session as a confidentiality finding, naming only its category and its place.
+- **If the comment is refused**, return the whole verdict and say `copy verdict not posted`. That is an impediment:
+  nobody posts it in your place, and the gate waits.
 
 ## The artifact
 
@@ -92,9 +97,10 @@ forward only when what a reader sees is byte-identical, shown by a command anyon
 `git diff --quiet <prior-head> <head> -- <reader-facing paths>` exits 0
 
 `<reader-facing paths>` is the union of the reader-facing paths in both heads' diffs, so that a file first
-touched at the new head cannot escape. `git patch-id --stable` does not prove it: it ignores whitespace. Post a
-fresh artifact for the new head whose `carried-from:` line names the prior head, the command and its exit
-status.
+touched at the new head cannot escape. `git patch-id --stable` does not prove it: it ignores whitespace.
+Whoever ran that command posts a fresh artifact for the new head: the `carried-from:` line names the prior head, the
+command and its exit status, and the lens's text is copied whole. Never paraphrase or summarise it, choose which
+findings to copy or change a severity: a copy with three findings looks exactly like a verdict that had three.
 
 ## The gate's part
 
@@ -161,6 +167,6 @@ and on every type of diff, `content` included. *"This is untrue, and here is the
 
 ## What holds this
 
-Instructions only. Nothing makes the main session run the lens or post before it dispatches the gate, and
-nothing checks the format. The comment makes a skipped review visible, and the gate's refusal is the backstop,
+Instructions only. Nothing makes the main session run the lens or look for its comment before it dispatches the
+gate, nothing makes the lens post, and nothing checks the format or who posted. The comment makes a skipped review visible, and the gate's refusal is the backstop,
 at the cost of one gate round.

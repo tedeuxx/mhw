@@ -382,9 +382,9 @@ That is the timing. What follows is the exception path for what you *discover* m
 
 ## When a slice hits an owner decision it did not expect
 
-1. **Do not stop.** Send the question through the `workflow` skill's *Impediments and escalations*. If it
-   comes back for the owner, write it **on the issue**, in the form he answers in one line, with the
-   trade-off named, unless it is a confidentiality finding, which never goes on the tracker.
+1. **Do not stop.** Write the question **on the issue** at once, in the form the owner answers in one line,
+   with the trade-off named, unless it is a confidentiality or safety finding, which never goes in a tracker
+   comment. Then send it through the `workflow` skill's *Impediments and escalations*.
 2. **Decide whether the slice can still finish end to end.** The invariant is not negotiable: a slice
    is merged or it is not started. If the remainder is genuinely independent, cut the slice down to
    that and merge it, and let the blocked part become its own issue. If it is not, **close the branch
@@ -863,6 +863,8 @@ narration), reused here rather than restated differently:
   owner, blocked).
 - **Blocked on the owner** — queried via `gh issue list --label blocked`, not assembled by re-reading
   the queue.
+- **Requests declined, or still waiting** — listed as the `workflow` skill says (*Impediments and
+  escalations*, *At the session's close*).
 - **Product vs. loop vs. content**, per mode `on`'s own delivery framing: a session with zero
   product slices is a finding, not a status — say so if it applies here too.
 

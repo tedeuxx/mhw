@@ -343,21 +343,6 @@ that blocks on off-by-one in round 2 and waves through off-by-three in round 7 d
 A cap and a bar-lowering rule are different things, and the distinction survives only while somebody is
 reading carefully — so nothing here is keyed on a round number, and nothing here should grow one.
 
-**The cap would also not be symmetric between the two lenses, which is worth knowing before anyone tries
-to add one. Measured 2026-09-07:** a lens's rounds are countable only where the lens posts its own
-marker. `harness-engineer` does —
-`gh pr view <n> --json comments --jq '[.comments[]|select(.body|test("harness-lead-verdict"))]|length'`
-returns 1, 2 and 1 on `-skills`#417, #415 and #414, and 3 on #348. **`product-lead` posts nothing**:
-its brief tells it not to use the comment subcommands (an instruction in this method; the plugin mirror still runs rule 5e), so its findings reach the PR only as a
-verbatim quote that another actor posts, as `copy-review` says. **The repository check is narrower: no product-lens
-verdict marker envelope with the spelling checked below occurs in `hooks/` or `agents/`.**
-`rg -n '<!-- [p]roduct-lead-verdict:' hooks/ agents/` returns no output (exit 1);
-`rg -n '<!-- [h]arness-lead-verdict:' hooks/ agents/` is the positive control and returns the existing
-marker references and template (exit 0). The bracketed initial prevents each command from matching its
-own text. This checks those envelope spellings, not every possible marker or the history of posted
-comments. Together with the posting and relay rules above, it explains why one lens has its own
-marker-based round count and the other does not.
-
 **`quality-assurance` is EXCLUDED from this rule, by name.** Its ruler is external to it — the
 requirements the leads closed at intake — and its production lens is **not enumerable in advance**.
 **"Nothing left to find" is not a state it may declare over a set that cannot be enumerated.** The

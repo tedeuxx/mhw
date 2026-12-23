@@ -266,8 +266,8 @@ finding cannot be stated without the quote, return it to the main session as a c
 naming only its category and place (`workflow`, *Impediments and escalations*), rather than quoting it.
 
 *Why a rule and not a caution.* A comment on a public PR is not revertible by deleting it — the same
-irreversibility that keeps `product-lead` off `gh pr comment` entirely (formerly the plugin's rule 5e; now an instruction in its brief). You are
-not closed off, because your verdict must reach the PR; so the boundary is an instruction, and an
+irreversibility that limits `product-lead` to its own copy verdict and requests (an instruction in its brief). You are
+not closed off either, because your verdict must reach the PR; so the boundary is an instruction, and an
 instruction is only as strong as the attention it gets. That is the trade, stated so it is a known cost.
 **Since the plugin's hooks stopped running in this method (#61), `product-lead` holds an instruction too, and so do you.**
 

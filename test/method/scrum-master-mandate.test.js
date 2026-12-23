@@ -1,5 +1,5 @@
 // scrum-master's mandate (#757, PRD decisions 54 to 56): the brief holds the limits, workflow holds how it is
-// done, and every escalation to the owner passes through it without its being able to hold two kinds back.
+// done, and every escalation to the owner passes through it without its being able to hold back what is always his.
 // Drift checks over STRINGS: they assert that the rules are written, once and where a reader is sent, never that
 // a session follows them, and a contradiction in other words is not caught.
 import { test } from 'node:test';
@@ -50,8 +50,9 @@ test('the brief states the goal, what it does and each limit', () => {
 
 test('the brief says what it cannot hold back, and sends the reader to sections that exist', () => {
   const body = flatten(text(AGENT));
-  assert.ok(body.includes('**An act only the owner may perform, and a confidentiality or safety finding, always go to him.**'));
+  assert.ok(body.includes('**An act only the owner may perform, a lens `ESCALATE`, and a confidentiality or safety finding always go to him.**'));
   assert.ok(body.includes('no meeting first, no refusal, no waiting. When you cannot tell whether a request is one of these, it is.'));
+  assert.ok(body.includes('Carry the finding, its severity and what it blocks as the agent stated them. A confidentiality or safety finding never goes in a tracker comment.'));
   assert.ok(body.includes('`workflow`, *Impediments and escalations*, holds your procedures'));
   assert.ok(body.includes('`shell`, *A shell limited to a list*, holds how you run your commands.'));
   assert.ok(text('method/skills/shell/SKILL.md').includes('\n## A shell limited to a list\n'));
@@ -62,7 +63,10 @@ test('the tools are the least its mandate needs: reads, and one comment for its 
   const front = text(AGENT).split('\n---\n')[0];
   assert.match(front, /^tools: "Read, Grep, Glob, Bash, Skill"$/m);
   const list = /** @type {RegExpExecArray} */ (/^shell-allowlist: "(.*)"$/m.exec(front))[1].split(', ');
-  assert.deepEqual(list.filter((c) => !/^(gh (issue|pr) (list|view|checks|diff)|git (log|show))$/.test(c)), ['gh issue comment']);
+  assert.deepEqual(list.filter((c) => !/^(gh (issue|pr) (list|view|checks|diff)|git (log|show))$/.test(c)), ['gh api']);
+  const body = flatten(text(AGENT));
+  assert.ok(body.includes('writes one thing**: a comment that records your own act, on the Issue it concerns.'));
+  assert.ok(body.includes('The permission rules allow more than this; keeping to the commands written in `shell` is your job.'));
   assert.match(front, /^model: sonnet$/m);
   assert.match(front, /^effort: medium$/m);
 });
@@ -75,22 +79,26 @@ test('the brief stays under its ceiling, and the brief and the section state onl
 
 /** Each rule, by the words that carry it. @type {Record<string, string[]>} */
 const RULES = {
-  'The route': ['the main session carries each message, word for word.', '1. **The agent to the main session: a request.**', '2. **The main session to `scrum-master`: the request, at once.**',
+  'The route': ['the main session carries each message, word for word.', '1. **The agent to the main session: a request.**',
+    'It first records the request as a comment on the Issue or pull request, unless it is a confidentiality or safety finding', 'for a finding, its severity and what it blocks', '`request not recorded`', 'then it says `declined`',
+    'It carries the finding, its severity and what it blocks as the agent stated them. `scrum-master` changes none of the three', '2. **The main session to `scrum-master`: the request, at once.**',
     'does not answer the request, filter it or soften it.', '3. **`scrum-master` to the main session: one of three answers.**', '**`resolved`**', '**`meeting`**', '**`to the owner`**',
     '4. **The main session to the owner: that message**, one ask at a time.', 'never the substance', "5. **The owner's answer comes back the same way.**"],
-  'What `scrum-master` cannot hold back': ['**An act that only the owner may perform, and a confidentiality or safety finding.** Every act a gate verdict leaves to the owner is one',
+  'What `scrum-master` cannot hold back': ['**An act that only the owner may perform, a lens `ESCALATE`, and a confidentiality or safety finding.** Every act a gate verdict leaves to the owner is the first kind',
     'no meeting first, no refusal, no waiting.', '**The class the requesting agent gave stands**', 'When it is unclear whether a request is one of these, it is.',
     '**If the answer holds one back or is incomplete, or `scrum-master` cannot run, the main session sends the request to the owner itself**, in the same turn',
     '**The gate does not wait for this route.** It posts its verdict on the pull request first, `APPROVE-PENDING-HUMAN` included',
-    '**A confidentiality finding never goes on the tracker, into a meeting or into a quotation.**'],
+    '**A confidentiality or safety finding never goes in a tracker comment or into a meeting**: not the request, not the record.'],
+  "At the session's close": ["**The main session's closing message lists every request that was declined**, each with its full URL and the rule or the decision cited, and every request still waiting."],
   'The meeting': ['**The decision belongs to the agent whose mandate holds it.** `scrum-master` never takes it for that agent.', '**When they disagree, there is one more round**',
+    'when the choice trades time, cost or scope, or when two of them share the mandate that holds the decision, as the two leads do at intake.', 'Otherwise the one agent whose mandate holds it has the last word.',
     '**A meeting never changes** a criterion, a verdict, a hold, the `ready` label, the order of work or what the sprint contains.', 'A criterion not met is rework on the same pull request, not an impediment.'],
   'The parallelism plan': ['**`scrum-master` assesses it when a sprint or a drain starts, and again when an item merges or stops.**', '**It then presses the leads to agree a plan, in a meeting**',
     "It is the leads' plan: `product-lead` keeps the order of work, and rules 5 and 6 of *The loop-mode contract* apply unchanged."],
   'What it watches': ['a closing rite that is owed', 'an eligible Issue nobody started', 'the main session doing work it should have dispatched',
     '**A planned date is never a reason to wait, and finishing early is never a reason to cut a criterion.**', "Which item comes next stays `product-lead`'s."],
   'What it writes on the tracker': ['**Whoever acted writes the record, so `scrum-master` writes only its own acts**', 'it never writes a state change, evidence or a verdict for them, and nobody posts its record for it.',
-    'never edits or deletes a comment.', 'it says `record not posted` in what it returns.'],
+    'never edits or deletes a comment.', 'An act on a confidentiality or safety finding has no record there.', 'it says `record not posted` in what it returns.'],
 };
 test('every rule is in its part of the workflow section', () => {
   assert.ok(flatten(SECTION).includes('**`scrum-master` assesses everything that work on a filed Issue raises for the owner, before it reaches him.** No other agent escalates to him, and neither does the main session on its own account.'));
@@ -114,7 +122,8 @@ test('review stays serial, and How to ask the owner keeps the form', () => {
 const POINTERS = [
   [WORKFLOW, 'it rises **subagent → main session → `scrum-master` → main session → the owner** (*Impediments and escalations*)'],
   [WORKFLOW, 'takes the route in *Impediments and escalations* first.'],
-  ['method/skills/autonomy/SKILL.md', "Send the question through the `workflow` skill's *Impediments and escalations*."],
+  ['method/skills/autonomy/SKILL.md', "Write the question **on the issue** at once, in the form the owner answers in one line, with the trade-off named, unless it is a confidentiality or safety finding, which never goes in a tracker comment. Then send it through the `workflow` skill's *Impediments and escalations*."],
+  ['method/skills/autonomy/SKILL.md', "listed as the `workflow` skill says (*Impediments and escalations*, *At the session's close*)"],
   ['method/skills/autonomy/SKILL.md', 'escalates immediately, through `scrum-master` (the `workflow` skill, *Impediments and escalations*)'],
   ['method/skills/need-me/SKILL.md', 'goes through it before you put it to him, where the `workflow` skill is installed (*Impediments and escalations*)'],
   ['method/skills/quality-gate/SKILL.md', 'which reach him by `workflow`, *Impediments and escalations*'],

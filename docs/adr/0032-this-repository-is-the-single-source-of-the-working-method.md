@@ -1438,23 +1438,32 @@ stopped.
   it watches, and the records. *How to ask the owner* and the user brief keep the form of a question, unchanged.
 - **The route.** An agent has no channel to another, so the main session carries every message: the requesting agent,
   the main session, `scrum-master`, the main session, the owner.
-- **The limit.** An act only the owner may perform, and a confidentiality or safety finding, always go to him, in the
-  same dispatch. When `scrum-master` holds one back or cannot run, the main session sends it. The gate posts
+- **A request leaves a trace.** The agent records it on the Issue before `scrum-master` sees it, and the main
+  session's closing message lists every request that was declined.
+- **The limit.** An act only the owner may perform, a lens `ESCALATE`, and a confidentiality or safety finding always go
+  to him, in the same dispatch, with the severity and the effect the agent stated. A confidentiality or safety finding
+  is never in a tracker comment. When `scrum-master` holds one back or cannot run, the main session sends it. The gate posts
   `APPROVE-PENDING-HUMAN` without waiting for the route.
-- **One write.** `gh issue comment`, for the record of its own act on the Issue it concerns
-  ([ADR-0052](0052-scrum-master-reads-the-tracker-read-only.md), amended the same day). No `Write`: the text goes on
+- **One write.** A comment that records its own act on the Issue it concerns, through `gh api`, because a cloud session
+  refuses `gh issue` ([ADR-0052](0052-scrum-master-reads-the-tracker-read-only.md), amended the same day). No `Write`: the text goes on
   standard input.
 - **The other briefs change only where they became false**, and the rules of a listed shell move from the brief to
   `shell`. Review stays serial: decision 57 is another slice.
 
-**Where the decisions were silent, the narrower reading was taken:** a meeting has at most two rounds; a disagreement
-reaches the owner only when it trades time, cost or scope; the class the requesting agent gave can be raised and not
-lowered; an act about the whole sprint is recorded only in the process record; and a refused comment is reported, not
-posted by someone else.
+**Where the decisions were silent, these readings were taken, for the owner to confirm or change:**
+
+- `scrum-master` may settle the gate's round-three request and a request about reach without the owner. The verdict
+  itself stays public and unchanged.
+- When it cannot run, an ordinary question waits. The kinds it cannot hold back go straight to the owner.
+- A meeting has at most two rounds. A disagreement reaches the owner when it trades time, cost or scope, or when two
+  agents share the mandate that holds the decision.
+- The target for an agent's starting size is met by slimming `workflow`, not by one more skill.
+- The class the requesting agent gave can be raised and not lowered; an act about the whole sprint is recorded only in
+  the process record; and a refused comment is reported, not posted by someone else.
 
 **Considered and not chosen.** A skill of its own for the route: the main session already loads `workflow` before it asks
 the owner, and a second skill would be one more to remember at that moment. Let the main session escalate what it finds
-urgent: that is a direct route by another name, so it is limited to the two kinds that cannot be held back.
+urgent: that is a direct route by another name, so it is limited to the kinds that cannot be held back.
 
 **Consequences.**
 
@@ -1463,6 +1472,27 @@ urgent: that is a direct route by another name, so it is limited to the two kind
 - Bad: the agent still starts with the whole of `workflow`, far above the size the method aims for, until that skill is
   slimmed.
 - Bad: only instructions hold the route. Nothing stops an agent's text from reaching the owner unassessed, and nothing
-  detects a request that was wrongly declined.
+  detects a request that was wrongly declined, except the owner reading the closing list.
 
 *Evidence level:* written and tested as text; not installed, and no session has run a meeting or an escalation this way.
+
+## Amendment 2026-12-23: the copy lens posts its own verdict (#757)
+
+**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** Whoever acted writes the
+record (decision 55 of the requirements document). The amendment above that gives the copy review its own skill kept the
+main session as the one that posts the copy verdict, and in practice `product-lead` already did it.
+
+- **`product-lead` posts its verdict**, one pull request comment in the same format. The main session checks that the
+  comment is there before it dispatches the gate, and never posts, restates or summarises it.
+- **A verdict carried to a new head is posted by whoever ran the comparison**, with the lens's text copied whole.
+- **The format, the trigger, the severities and the gate's part do not change.**
+- `product-lead` may now write two things on the tracker: its copy verdict and its own requests. Selecting the next item
+  stays read-only ([ADR-0052](0052-scrum-master-reads-the-tracker-read-only.md)).
+
+**Consequences.**
+
+- Good: the text on the pull request is the lens's own, with nothing in between.
+- Bad: `product-lead` reads a project's private directory where there is one, and nobody reads its verdict before it is
+  public. Its brief tells it to check for private content first; that is an instruction.
+
+*Evidence level:* written and tested as text; not installed.

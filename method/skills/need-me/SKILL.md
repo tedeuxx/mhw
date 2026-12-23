@@ -56,7 +56,7 @@ Then filter: drop what is yours to decide (above), and drop what is already answ
 An answer given only in this conversation counts as an answer, and you record it (below) before you
 go on. A decision that work on an Issue raised and `scrum-master` has not assessed goes through it before you
 put it to him, where the `workflow` skill is installed (*Impediments and escalations*); an act that only he may
-perform, and a confidentiality or safety finding, are put to him either way.
+perform, a lens `ESCALATE`, and a confidentiality or safety finding are put to him either way.
 
 ## When nothing is pending
 

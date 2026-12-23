@@ -2432,11 +2432,11 @@ record and this contract disagree, this contract wins and the disagreement is a 
 8. **~~`scrum-master`~~ `product-lead` reads the pool from the tracker itself; you do not assemble it** (#437,
    ADR-0052; the selection moved to `product-lead` at #699, PRD revision 5, decision 20, with the same
    read-only list). Dispatch it with the repositories to read (those `loop-mode-repos` names), the mode
-   record's path, the iteration title, the order of record (the milestone description, which its
-   shell-allowlist cannot read) and the question, never with a hand-made list of Issues: an item left
+   record's path, the iteration title and the question, never with a hand-made list of Issues. It reads the order of
+   record, the milestone description, itself. An item left
    out of such a list disappears from the selection without anyone noticing. Where its reads fail,
-   run the reads of its `shell-allowlist` yourself, exactly as its brief spells them (`--limit 200`,
-   `--json`, every repository named), and hand it their raw output unedited. The list is an
+   run them yourself, exactly as `shell`, *A shell limited to a list*, spells them, on every repository named, and
+   hand it their raw output unedited. The list is an
    instruction, so a selection record that reports a write it made is a finding.
 
 **Read the mode from the record before any pool query, and never infer it from a result.** An empty
@@ -2455,16 +2455,22 @@ intervention that the user brief requires.
 
 An agent has no channel to another agent, so the main session carries each message, word for word.
 
-1. **The agent to the main session: a request.** The agent stops only the part that waits and returns: what it
-   needs; the full URL of the Issue or pull request; its class (a decision, an act only the owner may perform, or a
-   confidentiality or safety finding); what it already tried; and the choices it sees.
+1. **The agent to the main session: a request.** The agent stops only the part that waits. It first records the
+   request as a comment on the Issue or pull request, unless it is a confidentiality or safety finding, and then
+   returns the same text: what it needs; the full URL of the Issue or pull request; its class (a decision, an act
+   only the owner may perform, a lens `ESCALATE`, or a confidentiality or safety finding); for a finding, its severity
+   and what it blocks; what it already tried; and the choices it sees. If the comment is refused, it says
+   `request not recorded`.
 2. **The main session to `scrum-master`: the request, at once.** With it go the answers of any meeting already
    held on it. The main session does not answer the request, filter it or soften it.
 3. **`scrum-master` to the main session: one of three answers.**
    - **`resolved`**: a written rule, or a decision that belongs to an agent, settles it. It cites the rule or
-     the decision and says who acts. This is also how it declines a question that is not the owner's.
+     the decision and says who acts. This is also how it declines a question that is not the owner's, and then it
+     says `declined`.
    - **`meeting`**: the agents concerned can settle it. It calls the meeting (below).
-   - **`to the owner`**: the message ready to send, in the form *How to ask the owner* sets, with the full URL.
+   - **`to the owner`**: the message ready to send, in the form *How to ask the owner* sets, with the full URL. It
+     carries the finding, its severity and what it blocks as the agent stated them. `scrum-master` changes none of
+     the three; advice of its own is marked as its own.
 4. **The main session to the owner: that message**, one ask at a time. It changes the language and the form where
    his rules require it, never the substance.
 5. **The owner's answer comes back the same way.** The main session records it on the Issue or pull request,
@@ -2472,19 +2478,24 @@ An agent has no channel to another agent, so the main session carries each messa
 
 ### What `scrum-master` cannot hold back
 
-**An act that only the owner may perform, and a confidentiality or safety finding.** Every act a gate verdict
-leaves to the owner is one, and so are a ratification, an install and a credential.
+**An act that only the owner may perform, a lens `ESCALATE`, and a confidentiality or safety finding.** Every act a
+gate verdict leaves to the owner is the first kind, and so are a ratification, an install and a credential.
 
-- **The answer is `to the owner`, in the same dispatch**: no meeting first, no refusal, no waiting. It may add its
-  own advice, marked as its own.
-- **The class the requesting agent gave stands** unless `scrum-master` raises it to one of these two. When it is
+- **The answer is `to the owner`, in the same dispatch**: no meeting first, no refusal, no waiting.
+- **The class the requesting agent gave stands** unless `scrum-master` raises it to one of these. When it is
   unclear whether a request is one of these, it is.
 - **If the answer holds one back or is incomplete, or `scrum-master` cannot run, the main session sends the request
   to the owner itself**, in the same turn, and says that it was not assessed.
 - **The gate does not wait for this route.** It posts its verdict on the pull request first,
   `APPROVE-PENDING-HUMAN` included, and the escalation only adds a message.
-- **A confidentiality finding never goes on the tracker, into a meeting or into a quotation.** Name its category
-  and its place, and record nothing about it.
+- **A confidentiality or safety finding never goes in a tracker comment or into a meeting**: not the request, not the
+  record. For a confidentiality finding, every message names only its category, its place, its severity and what it
+  blocks, and never quotes it.
+
+### At the session's close
+
+**The main session's closing message lists every request that was declined**, each with its full URL and the rule or
+the decision cited, and every request still waiting. The owner can then reopen one that was declined wrongly.
 
 ### The meeting
 
@@ -2496,8 +2507,9 @@ leaves to the owner is one, and so are a ratification, an install and a credenti
 3. **The decision belongs to the agent whose mandate holds it.** `scrum-master` never takes it for that agent.
    When they agree, the answer is `resolved`, with what was agreed and who acts.
 4. **When they disagree, there is one more round**, each agent reading the others' answers. If they still
-   disagree and the choice trades time, cost or scope, it goes `to the owner`, and the disagreement is the options.
-   Otherwise the agent whose mandate holds the decision has the last word.
+   disagree, it goes `to the owner`, and the disagreement is the options, when the choice trades time, cost or scope,
+   or when two of them share the mandate that holds the decision, as the two leads do at intake. Otherwise the one
+   agent whose mandate holds it has the last word.
 
 **Where the owner's options need composing, the meeting composes them**: `product-lead` holds what the scope is
 worth, `tech-lead` what it costs to build. It returns the options for that one escalation and nothing else.
@@ -2566,12 +2578,13 @@ them, and nobody posts its record for it.
 
 ```
 scrum-master record
-act: <meeting | resolved | to the owner>
+act: <meeting | resolved | declined | to the owner>
 result: <what was agreed or cited, and who acts next>
 ```
 
-It posts with `gh issue comment <n> --repo <owner>/<repo> --body-file -`, the text on standard input, and never
-edits or deletes a comment. If the post is refused, it says `record not posted` in what it returns.
+An act on a confidentiality or safety finding has no record there. It posts with the comment command in `shell`,
+*A shell limited to a list*, and never edits or deletes a comment. If the post is refused, it says
+`record not posted` in what it returns.
 
 ## How to ask the owner
 

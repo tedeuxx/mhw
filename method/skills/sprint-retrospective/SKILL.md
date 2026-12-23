@@ -503,7 +503,7 @@ allowlists `gh pr comment` / `gh issue comment` / `gh issue create` to the orche
 carries a content lane its `content-writer` and `content-reviewer`, by name — and `scrum-master` by name too (#375), for its own reason: its
 one comment is the record of its own act on an Issue, so posting an answer here is outside its brief.** The
 criterion is *every persona not on rule 5e's allowlist*, and the count follows from it: **~~four of the
-eight~~ two of the six (four of eight where the project carries a content lane) cannot post their own answer at all**, and relaying them through the orchestrator reintroduces
+eight~~ two of the six (four of eight where the project carries a content lane) may not post their own answer**, and relaying them through the orchestrator reintroduces
 exactly the aggregation this rite exists to avoid. A file lands in a diff he already reads, goes through the gate
 like any other change, and is the route rule 5e's own deny text points the denied personas at.
 
