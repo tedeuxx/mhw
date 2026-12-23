@@ -1250,8 +1250,9 @@ the 2026-10-12 amendment (#62), and the 2026-11-21 amendment on its script (#500
 ## Amendment 2026-12-23: five skills take the name of their tool or capability (#757)
 
 **Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** The names are his
-([requirements document](../mhw-product-requirements-document-project.md), revision 6, decision 51). The two
-reader and removal rules below are the agents'.
+([requirements document](../mhw-product-requirements-document-project.md), revision 6, decision 51). The three
+rules below are the agents': where the risk rule is read, when a former copy is kept, and what happens when the
+user's own skill holds a new name.
 
 | Old name | New name |
 | --- | --- |
@@ -1269,10 +1270,11 @@ is content that moves from other files and is not part of this change.
   trunk, at `method/skills/github/SKILL.md`. It reads the former path, `method/skills/scm/SKILL.md`, only when
   the trunk holds no file at the new one. A trunk with both or with neither, or a rule that does not parse,
   makes the release candidate high risk. The high-risk list names both paths.
-- **A former copy whose text mhw cannot show it wrote is kept.** ~~Install removes a file of an earlier method
-  that `method/` no longer carries.~~ It still does, and for these five skills it first compares the file with the
+- **A former copy whose text mhw cannot show it wrote is kept.** Install still removes a file of an
+  earlier method that `method/` no longer carries. For these five skills it first compares the file with the
   digests in the write journal ([ADR-0053](0053-install-records-every-write-in-a-journal.md)). When none matches, or the journal does not
-  name the file, the text stays beside it as `SKILL.md.pmhwc-backup`, a name Claude Code does not load, and
+  name the file, the text stays beside it as `SKILL.md.pmhwc-backup`, a name that should not load as a skill (not checked in a
+  live session), and
   install says so. A backup already there is never overwritten.
 - **A refused new name keeps the former copy.** When the user's own skill already holds the new name, install
   refuses it, names his directory and what to do, and leaves mhw's copy under the old name, `HELD`, on every run.
@@ -1284,7 +1286,8 @@ is content that moves from other files and is not part of this change.
 - Bad: a user's own skill already called `github` or another new name is refused, not replaced, and install exits
   1. Until he moves his own, the method's copy stays under the old name with its earlier text, and the agents,
   which preload the new name, would get his skill instead.
-- Bad: a project-level skill that overrode one of these by its old name overrides nothing until it is renamed.
+- Bad: a project agent that preloads one of these by its old name stops the install until it uses the new one,
+  unless the project carries its own skill of that name.
 
 ## Links
 

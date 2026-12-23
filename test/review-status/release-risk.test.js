@@ -108,7 +108,7 @@ test('what it cannot compute is high: it fails safe, never open', () => {
       run(repo({ 'README.md': 'x\n' }, { rule: skill({ ...RULE, 'load-closure-of': ['docs/'] }) }))],
     ['no rule block on the trunk', '0 release-risk-rule blocks',
       run(repo({ 'README.md': 'x\n' }, { rule: '# github\n' }))],
-    ['a malformed rule block on the trunk', 'not in the form github states',
+    ['a malformed rule block on the trunk', 'not in the form the github skill states',
       run(repo({ 'README.md': 'x\n' }, { rule: skill({ ...RULE, 'load-closure-of': [] }) }))],
     ['no label given', 'labels were not given', run(repo({ 'README.md': 'x\n' }), [])],
   ];

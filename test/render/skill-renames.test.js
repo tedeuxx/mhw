@@ -187,7 +187,7 @@ test('an old copy the write journal does not name is kept as a backup too, and c
   fs.copyFileSync(home.p(file('github')), was);
   fs.writeFileSync(was + '.pmhwc-backup', 'an earlier backup\n');
   const text = read(was);
-  for (const mode of ['check', 'dry-run']) assert.ok(home.run(['--mode=' + mode]).out.includes('a copy stays in ' + was + '.pmhwc-backup.2'), mode);
+  for (const mode of ['check', 'dry-run']) assert.ok(home.run(['--mode=' + mode]).out.includes('so install will keep a copy in ' + was + '.pmhwc-backup.2'), mode);
   assert.ok(fs.existsSync(was));
   assert.equal(home.run(['--mode=install']).code, 0);
   assert.ok(!fs.existsSync(was));
@@ -240,4 +240,52 @@ test('the helper spawns no mhw run whose HOME or admin root is the machine\'s ow
   }
   assert.equal(spawnMhw(entry, ['uninstall', '--yes'], { env: ok, cwd: HOME }).code, 0);
   assert.ok(fs.existsSync(ran));
+});
+
+test('a link that leads nowhere at a new name is refused by name, in every mode, and the old copy stays', { skip: process.platform === 'win32' && 'POSIX links' }, () => {
+  const home = methodHome('dead-link');
+  assert.equal(home.run(['--mode=install']).code, 0);
+  const was = home.p(file('scm'));
+  const dir = home.p('.claude/skills/github');
+  fs.renameSync(dir, path.dirname(was));
+  fs.symlinkSync(home.p('nowhere'), dir);
+  for (const mode of ['check', 'dry-run', 'install']) {
+    const r = home.run(['--mode=' + mode]);
+    assert.equal(r.code, 3, mode + r.out);
+    for (const part of ['REFUSE  ' + home.p(file('github')) + ': ' + dir + ' is a link that leads nowhere', 'stays in ' + was, 'Remove or repair the link, then run install again']) assert.ok(r.out.includes(part), mode + r.out);
+    assert.ok(r.out.includes('HELD    ' + was), r.out);
+    assert.ok(fs.existsSync(was) && fs.lstatSync(dir).isSymbolicLink(), mode);
+  }
+  fs.unlinkSync(dir);
+  assert.equal(home.run(['--mode=install']).code, 0);
+  assert.ok(!fs.existsSync(was) && read(home.p(file('github'))).includes(MARKER));
+  // With no old copy, the refusal says only what is in the way.
+  fs.renameSync(dir, home.p('moved'));
+  fs.symlinkSync(home.p('nowhere'), dir);
+  const r = home.run(['--mode=install']);
+  assert.equal(r.code, 3);
+  assert.match(r.out, /leads nowhere, so nothing can be written there; remove or repair the link, then run install again$/m);
+});
+
+test('a project agent that preloads an old name stops the install, unless the project carries its own skill of that name', () => {
+  const home = methodHome('project-old');
+  const put = (/** @type {string} */ rel, /** @type {string} */ text) => {
+    const f = home.p('work/proj/.mhw/method/' + rel);
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.writeFileSync(f, text);
+  };
+  const agent = (/** @type {string} */ name) => put('agents/own-agent.md', '---\nname: own-agent\ndescription: d\ntools: Read\nskills:\n  - ' + name + '\n---\nBody.\n');
+  const install = () => home.run(['--mode=install', '--project=' + home.p('work/proj')]);
+  put('skills/own/SKILL.md', '---\nname: own\ndescription: d\nuser-invocable: false\n---\nBody.\n');
+  for (const [was, now] of RENAMES) {
+    agent(was);
+    const r = install();
+    assert.equal(r.code, 2, r.out);
+    assert.ok(r.out.includes('preloads unknown skill ' + was), r.out);
+    agent(now);
+    assert.equal(install().code, 0, now);
+  }
+  agent('scm');
+  put('skills/scm/SKILL.md', '---\nname: scm\ndescription: d\nuser-invocable: false\n---\nBody.\n');
+  assert.equal(install().code, 0);
 });

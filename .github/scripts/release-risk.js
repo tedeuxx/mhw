@@ -79,7 +79,7 @@ export function parseRule(text) {
   if (rule?.rule !== 'release-risk' || !strings(rule['high-risk-labels']) || !strings(rule['load-closure-of'])
     || !rule['load-closure-of'].length || typeof paths !== 'object' || paths === null || Array.isArray(paths)
     || !Object.values(paths).every(strings)) {
-    throw new Unsafe('the release-risk-rule block is not in the form github states');
+    throw new Unsafe('the release-risk-rule block is not in the form the github skill states');
   }
   return { labels: rule['high-risk-labels'], paths, closure: rule['load-closure-of'] };
 }
