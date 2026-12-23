@@ -62,8 +62,8 @@ The criteria are in `definition-of-done`. This skill says how to establish wheth
 
   Where no manifest exists, judge the criterion without it and name its absence.
 - **Production**: the production question, below, with real output. Scans catch only part of it.
-- **Published content**: when the review is owed and how its artifact is checked are in the brief of
-  `quality-assurance`.
+- **Published content**: when the review is owed, how its artifact is checked and how its findings read are in
+  `copy-review`.
 - **Reach**: answer in one sentence: *what must exist outside this diff for the change to do anything for a
   reader, and does it exist?* There are three honest answers:
   - *nothing must: the consumer is code, and it is `<path>`*. Always name the path; a bare "nothing must"

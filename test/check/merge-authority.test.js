@@ -276,7 +276,7 @@ describe('one clearance literal (#134)', () => {
 
   test('every fenced verdict template carries owner-check on line 4', () => {
     let total = 0;
-    for (const rel of ['method/agents/quality-assurance.md', 'method/skills/quality-gate/SKILL.md', 'workspace/README.md']) {
+    for (const rel of ['method/skills/quality-gate/SKILL.md', 'workspace/README.md']) {
       const lines = read(rel).split('\n');
       /** @type {string | null} */
       let fence = null;
@@ -296,8 +296,9 @@ describe('one clearance literal (#134)', () => {
       assert.ok(found, rel);
       total += found;
     }
-    // The quality-gate skill carries the verdict shape, the QA brief the copy-artifact example, the README one.
-    assert.ok(total >= 3);
+    // The quality-gate skill carries the verdict shape, the README one.
+    assert.ok(total >= 2);
+    assert.ok(!read('method/agents/quality-assurance.md').includes('<!-- gatekeeper-verdict: quality-assurance -->\n'), 'a third template');
   });
 
   test('no live prose claims the literal records the class', () => {

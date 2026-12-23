@@ -52,7 +52,7 @@ there and the enforcement here, once each.
 
 Four companion skills carry adjacent ground and are **not** folded in here: `/engineering-standards`
 (the judgment), `/definition-of-done` (what "done" means — the criteria, the CI/CD gates and
-their tables), `/quality-gate` (what proves each criterion) and
+their tables), `/quality-gate` (what proves each criterion), `/copy-review` (the review of what a reader sees) and
 `/github`, `/github-actions` and `/terraform` (the former `/devops`, split by capability at #97: the branching
 topology, the permission zones and the deny floor that makes the irreversible boundary mechanical; the
 pipelines; the infrastructure state). The single-
@@ -484,7 +484,7 @@ label is auditable and attributable, not proven.
 | `content` | published in the owner's voice | the owner, at filing | merge class **boundary** |
 | `ready` | the description is closed on that lane, per the `filed → **description closed**` rows above | the leads (`product`) · `product-lead` (`content`) · ~~**the owner**~~ **the main session, once aligned with the owner** (`loop`) | `/autonomy on` · `developer` refuses an Issue without it |
 | `blocked` | waiting on the owner, or on something outside the loop | anyone | the "what needs the owner" report |
-| `reader-facing` | the diff will change words or images a reader sees | the owner or the leads | which lens the gate dispatches — **a signal, never a gate** |
+| `reader-facing` | the diff will change words or images a reader sees | the owner or the leads | the copy review, as `copy-review` says — **a signal, never a gate** |
 | `sp:N` | the item's estimated weight, one Fibonacci value from a closed set (#326) | the estimating personas for that type, median of an isolated dispatch each | `/autonomy on`'s **preflight** (an item without one blocks entry) · the points-per-week aggregation |
 
 `product` / `content` / `loop` are exclusive per
@@ -2371,7 +2371,7 @@ not dispatch or load one, and say so.
 
 - **The gate runs on every merge request, under both of its lenses.** Routing never narrows a gate
   criterion, never removes a hold and never changes a verdict literal.
-- **The reader-facing copy criterion fires whatever the type.**
+- **The reader-facing copy criterion fires whatever the type** (`copy-review`).
 - **A lens the row does not name needs its reason in the dispatch.**
 - **A lens's stop condition bounds one pass. Routing bounds how many passes run. No rule keys on a
   round count.**
@@ -2382,7 +2382,7 @@ not dispatch or load one, and say so.
 ### Before the gate: the head the builder reported is the head under review (#439)
 
 **Do not dispatch `quality-assurance` until the builder's reported head is the pull request's current
-head.** Run this first, before the reader-facing phase below, so no copy artifact is posted at a head that moves. A builder's report of done names the full forty-character head its work is on, and declares that no
+head.** Run this first, before the copy review below, so no copy artifact is posted at a head that moves. A builder's report of done names the full forty-character head its work is on, and declares that no
 background process it started is still running (the `developer` brief requires both, and so does the `content-writer` brief where the project carries a content lane).
 
 1. **Read the pull request's current head** with `gh pr view <n> --json headRefOid` (or the REST
@@ -2397,69 +2397,16 @@ background process it started is still running (the `developer` brief requires b
 The SHA-pinned verdict and merge are unchanged, and they stay the backstop: a moved head still makes
 the merge refuse; this step only stops a review round being spent on it.
 
-### Before the gate: the reader-facing lens leaves its artifact (#197)
+### Before the gate: the copy review
 
-**The pre-gate phase is incomplete until the copy artifact the diff requires is on the pull request.
-Do not dispatch `quality-assurance` before it is.**
+**Before you dispatch `quality-assurance` on any pull request, load `copy-review`** and leave on the pull request
+the artifact it requires.
 
-1. **Read the actual diff at its full current head.** Take `headRefOid` and `baseRefName` from
-   `gh pr view <n> --json headRefOid,baseRefName`, then read `git diff --no-renames
-   origin/<base>...<head>`. The Issue type, the `reader-facing` label, a path list and a file
-   extension are signals only. None of them is the definition, and none of them settles the question.
-2. **The trigger: the diff changes words or images a reader sees, human or machine.** That includes
-   crawler-facing text, generated output and output visible only in a preview. **When you cannot tell,
-   it is reader-facing.**
-3. **On a non-`content` diff that triggers, dispatch `product-lead` as the copy lens, whatever the
-   type, `loop` included.** Where the consuming project's root brief carries a market rule for it
-   (mhw#578), name that brief's path and section in the dispatch; its own brief tells it to read the
-   rule, and whether a dispatched subagent receives a project's root brief on its own was observed once
-   on Claude Code 2.1.337 in a session rooted in the repository; not measured for other session roots.
-   It posts nothing. **You relay its returned verdict verbatim into one pull request comment, before you
-   dispatch the gate.** That comment is the canonical copy artifact; the
-   gate verifies and references it and does not post a second copy.
-4. **On a `content` diff, no copy verdict is owed.** The artifact is `docs/content-review/<slug>.md` at
-   the reviewed head, with its round section and terminal literal (the `content` row above).
-5. **The artifact's shape.** The comment opens with the envelope at column 0 and carries, in order, the
-   full forty-character head it attests, exactly one lens verdict, and the lens's complete text with
-   its two labelled classes, each with its findings or `none`. **Only the envelope's line-3 `verdict:` is
-   the literal**; a `verdict:` line inside the lens's own text is part of the quote. Ask the lens for its
-   brief's enum, `APPROVE`, `ADJUST` or `ESCALATE`, and copy it there. **When two `copy-verdict`
-   comments name the same head, the newest wins.**
+### After the gate: its verdict is on the pull request
 
-   ```
-   <!-- copy-verdict: product-lead -->
-   head: <the full 40-character head this artifact attests (on a carry-forward, the new head)>
-   verdict: <exactly one of APPROVE, ADJUST, ESCALATE>
-   carried-from: <only on a carry-forward: the prior head, then the comparison evidence>
-
-   <the lens's verdict, verbatim and complete: BLOCKING (…or none), then ADVISORY (…or none)>
-   <!-- /copy-verdict -->
-   ```
-
-6. **What is not an artifact.** A verdict without both labelled classes, without exactly one verdict
-   literal, shortened, summarised, re-classified or carrying private-source content. **A verdict that
-   cannot safely be posted does not complete the phase: re-dispatch the lens for a public-safe verdict;
-   never paraphrase it in transit.** A long verdict is posted whole: a `<details>` fold is
-   presentation, and past the forge's comment limit a second comment under the same envelope says it
-   is part 2 of 2. **If the comment cannot be posted, the phase is incomplete and the gate waits.**
-7. **A moved head needs a new artifact at the new head.** Carry forward only when you prove the
-   reader-facing projection byte-identical: `git diff --quiet <prior-head> <head> -- <reader-facing
-   paths>` exits 0, where `<reader-facing paths>` is the union of the reader-facing paths in both
-   heads' diffs, so a reader-facing file first touched at the new head cannot escape the check.
-   (`git patch-id --stable` does not prove it: it ignores whitespace.) Post a fresh
-   artifact for the new head whose `carried-from:` line names the prior head, that command and its exit
-   status. Otherwise the lens runs again.
-8. **After the gate returns, the round is complete only when the pull request carries a
-   `gatekeeper-verdict` comment whose `head:` line names the current full head.** Returned text alone
-   completes nothing. Never post the gate's verdict yourself; re-dispatch it or report the failure.
-
-**What holds this, at its real level: an instruction.** No available layer can intercept an agent
-dispatch. The pull request comment makes compliance observable, and the gate's refusal of the published-content criterion
-on a missing, stale, incomplete or unsafe artifact is the merge backstop. **The open scenario, stated
-rather than hidden:** a relay by the orchestrator has failed before. The gate's brief records it
-forgotten five times in one session, which is why the relay moved into the gate. This rule moves it
-back to the orchestrator and earlier; a forgotten relay now costs one gate round, not, as before
-2026-08-04, a silently unverified criterion.
+**The round is complete only when the pull request carries a `gatekeeper-verdict` comment whose `head:` line names
+the current full head.** Returned text alone completes nothing. Never post the gate's verdict yourself;
+re-dispatch it or report the failure.
 
 ## The loop-mode contract
 
@@ -2608,8 +2555,8 @@ pattern `ARTIFACT_READ` in that test, which recognises two phrasings of an Artif
 read. Other phrasings pass. It also asserts that the sentence on reporting a `content` piece as
 published is in *How to ask the owner* (mhw#238); `content-publishing`, which carries the definition and
 the order in its steps 9 and 10, left the method with the content lane (mhw#577), so no method test reads
-it. It also pins the clauses of *Before the gate* here, the matching
-clauses in `autonomy`, `quality-assurance` and `product-lead`, and the rendered skill (mhw#197). It pins the clauses of *the head the builder reported* and the matching clause in each builder brief (mhw#439). A second test pins the clauses of *Record usage on each Issue you dispatched work for* and the pointers to it in `worklog` and `autonomy` (mhw#556). It asserts the rules are *written*, never that a session followed them.
+it. Another test holds `copy-review` as the one home
+of the copy review and checks the pointers to it. The first test also pins the clauses of *the head the builder reported* and the matching clause in each builder brief (mhw#439). A second test pins the clauses of *Record usage on each Issue you dispatched work for* and the pointers to it in `worklog` and `autonomy` (mhw#556). It asserts the rules are *written*, never that a session followed them.
 
 ## Using this skill
 
@@ -2619,7 +2566,7 @@ enumerate, which is most of them.
 
 See also: `/engineering-standards` (the judgment applied inside all of this — the two tiers, the
 twelve principles, delivery versus hygiene, the human residual), `/definition-of-done` (the Definition
-of Done — the criteria, and the CI/CD gate tables per loop model), `/quality-gate` (what proves each criterion), `/github` (branching, the path to the trunk, the release flow, the
+of Done — the criteria, and the CI/CD gate tables per loop model), `/quality-gate` (what proves each criterion), `/copy-review` (the review of what a reader sees, before the gate), `/github` (branching, the path to the trunk, the release flow, the
 permission zones), `/github-actions` (OIDC, the deploy and version workflows), `/terraform` (infrastructure state
 and the pipeline-only floor), `/definition-of-ready` (the
 SDLC-generic bar this loop's intake chain reaches), and `/documentation-standard` (the ADR practice
