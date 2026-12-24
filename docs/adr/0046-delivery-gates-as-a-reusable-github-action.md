@@ -134,10 +134,13 @@ them; the released `@v11` reference is not measured. No project calls the Action
 - **Gate `version-tag`** applies the same rule after the merge and makes the annotated tag in the checkout. Output `tag`
   names it.
 - **The Action still holds no token.** The caller's release job sends the tag and publishes the release with its own.
-- **A file may not leave the list in `.bumpversion.toml` while it still carries a version where the entry found it**, and an
-  entry's `search` must name the version. Without that, a pull request could drop `package.json`, and nothing would compare
-  its version again. A deleted file, or one that no longer has a version there, may leave. One legitimate case is refused:
-  the entry finds a bare number, and the file keeps another `x.y.z` number. A first pull request makes `search` narrower.
+- **A file may not leave the list in `.bumpversion.toml` while its entry still finds a version in it**, and `search` may not
+  move to another place either. Without that, a pull request could drop `package.json`, and nothing would compare its version
+  again. A deleted file, or one that no longer has a version there, may leave. A longer `search` that holds the old one is
+  allowed. One legitimate case needs two pull requests: the entry finds a bare number, and the file keeps another `x.y.z`
+  number. The first makes `search` longer, and the second takes the entry off.
+- **An entry whose `search` does not hold `{current_version}` is not checked**, as a changelog's `## Unreleased`. It may stay,
+  change or leave.
 - The check's messages no longer name a document, a workflow or a branch of mhw. mhw's two workflows print those pointers.
 
 ### Considered options
@@ -152,6 +155,8 @@ them; the released `@v11` reference is not measured. No project calls the Action
 - Good: one version rule, at a pinned commit, in every project.
 - Bad: `version-tag` writes to the checkout, where every other gate only reads.
 - Bad: no command writes the version commit in another project; an agent edits the files, and the check refuses a mistake.
+- Bad: an entry that finds a bare number passes when that number is anywhere in the file, and a longer `search` may settle
+  on the wrong field. The review sees both in the diff.
 - Bad: `.bumpversion.toml` must have the form the script accepts, and the version's tag must exist before the first check.
 
 **Evidence level.** *Written and tested* in throwaway repositories. Not measured on a GitHub runner; no project calls it.

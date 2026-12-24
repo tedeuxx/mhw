@@ -317,34 +317,33 @@ export function prepare(o) {
   return tagName;
 }
 
+/** An entry whose search names no version, as a changelog's `## Unreleased` does: nothing can be compared there. */
+const namesVersion = (/** @type {{ search: string }} */ f) => f.search.includes('{current_version}');
+
 /**
- * Refuse a merge that takes an entry off the trunk's list while the file still carries a version where the entry
- * found it: nothing would compare that version again. A file that is gone, or no longer carries a version there,
- * may leave the list. An entry whose search changed must not leave the trunk's version behind.
+ * Refuse a merge that takes an entry off the trunk's list, or moves its search to another place, while the entry
+ * still finds a version in the file: nothing would compare that version again. A longer search that holds the
+ * trunk's own only narrows it. An entry may leave when its file is gone, or has no version there.
  * @param {ReturnType<typeof gitIn>} git
  * @param {ReturnType<typeof readConfig>} before the trunk's configuration
  * @param {ReturnType<typeof readConfig>} cfg the merge's
  * @param {string} next
  */
 function keptEntries(git, before, cfg, next) {
-  const ctx = { current_version: before.current, new_version: next };
-  for (const f of before.files) {
-    const same = cfg.files.filter((c) => c.filename === f.filename);
-    if (same.some((c) => c.search === f.search) || git.code(['cat-file', '-e', 'HEAD:' + f.filename]) !== 0) continue;
-    const text = git.ok(['show', 'HEAD:' + f.filename]);
-    const left = same.length ? text.includes(format(f.search, ctx, f.filename + ' search')) : anyVersion(f, ctx).test(text);
-    if (left) {
-      throw new WrongVersion(CONFIG + (same.length ? ' changes the search of ' : ' no longer lists ') + f.filename
-        + ', which still carries ' + (same.length ? before.current : 'a version') + ' where the trunk looks for it. '
-        + 'Put the entry back, or take the version out of the file');
+  for (const f of before.files.filter(namesVersion)) {
+    const kept = cfg.files.some((c) => c.filename === f.filename && c.search.includes(f.search));
+    if (kept || git.code(['cat-file', '-e', 'HEAD:' + f.filename]) !== 0) continue;
+    if (anyVersion(f, { current_version: before.current, new_version: next }).test(git.ok(['show', 'HEAD:' + f.filename]))) {
+      throw new WrongVersion(CONFIG + ' no longer looks for the version in ' + f.filename + ' where the trunk does, and a '
+        + 'version is still there. Put the entry back, or take the version out of the file');
     }
   }
 }
 
 /**
  * The version rule check and tag share: HEAD carries, in every configured file, exactly the version of its
- * first parent (the trunk before the merge) plus the part, and drops no file that still carries one. Other projects run this through the delivery gates
- * Action, so no message names a document, a workflow or a branch of this repository.
+ * first parent (the trunk before the merge) plus the part, and drops no entry that still finds one. An entry whose
+ * search names no version is not checked. Other projects run this through the delivery gates Action, so no message names a document, a workflow or a branch of this repository.
  * @param {ReturnType<typeof gitIn>} git
  * @param {string} part
  * @param {string} advice what to do when it refuses
@@ -358,9 +357,8 @@ function mergedVersion(git, part, advice) {
       + ': the trunk carries ' + before.current + ' and the label says ' + part + ', so the merge must carry ' + next + ', not '
       + cfg.current + '. ' + advice);
   }
-  for (const f of cfg.files) {
+  for (const f of cfg.files.filter(namesVersion)) {
     const line = format(f.search, { current_version: next, new_version: next }, f.filename + ' search');
-    if (!line.includes(next)) throw new Refusal(CONFIG + ': the search of ' + f.filename + ' names no version');
     if (!git.ok(['show', 'HEAD:' + f.filename]).includes(line)) {
       throw new WrongVersion(f.filename + ' does not carry ' + next + '. ' + advice);
     }
