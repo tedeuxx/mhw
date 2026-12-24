@@ -290,9 +290,9 @@ test('new-issue names "the owner is present" as a condition, and the extremes in
 
 test('the preflight carries the admission row, and not read is a finding that does not block entry', () => {
   const text = read('method/skills/autonomy/SKILL.md');
-  assert.match(text, /^\| \*\*a sprint admission candidate\*\* \(#532\) .*opened by the repository's owner.*`# sprint-admission: candidates` block of `workflow`'s session-start check 10.*\|$/m);
+  assert.match(text, /^\| \*\*a sprint admission candidate\*\* \| the `# sprint-admission: candidates` block of `github-milestones`, \*Sprint admission candidates\*.*\|$/m);
   assert.match(text, /\*\*When the block exits 4, \*not read\*\*\*[^]*?\*\*report that once as a finding and do not block entry on it\*\*/);
-  assert.match(text, /Any other non-zero exit is a failed read: report it as a failure, never as an\s+empty set, and do not enter on it\./);
+  assert.match(text, /Any other non-zero exit is a failed\s+read: report it as a failure, never as an empty set, and do not enter on it\./);
   const check = read('method/skills/github-milestones/SKILL.md');
   assert.ok(check.includes('Not read is a finding, not a failure: report it once, and go on.'));
   assert.ok(check.includes('Never report it as *no candidate*.'));

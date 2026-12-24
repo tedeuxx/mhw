@@ -273,8 +273,8 @@ const CONSUMER_WORDS = /tadeumendonca|tedeuxx|apps\/fed|\.brand\b|-io\b/gi;
 const ROOT_BRIEF_PROSE = /root brief's \(`AGENTS\.md`\)|each repository's root brief \(`AGENTS\.md`\)|the root brief \(`AGENTS\.md`\), or the record|`AGENTS\.md`'s escalation section|`AGENTS\.md` wins|The root brief is where those rules bind/g;
 // The pointer sites #176 wrote that are still in the method; one was added (new-issue.md).
 const FORMER_POINTERS = [
-  ['skills/autonomy/SKILL.md', 'it lives in `docs/loop-mode.md`, and it is READ before the pool predicate', "the `workflow` skill's *The loop-mode contract* section", 'The loop-mode contract'],
-  ['skills/autonomy/SKILL.md', 'surfaces what is missing', "the `escalation` skill's *How to ask the owner* section", 'How to ask the owner'],
+  ['skills/autonomy/SKILL.md', 'you give the turn to merge', '(`workflow`, *The loop-mode contract*, rules 5 and 6)', 'The loop-mode contract'],
+  ['skills/autonomy/SKILL.md', '**the drain does not enter**: surface', 'as `escalation`, *How to ask the owner*, says', 'How to ask the owner'],
   // Two funnel-review sites left with that skill for project level (#577).
   // Added by #176, not repointed: before it this site named only the user-level brief.
   ['skills/new-issue/SKILL.md', 'This is the interview half of the HITL escalation format', "the method's `escalation` skill, *How to ask the owner*", 'How to ask the owner'],

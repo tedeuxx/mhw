@@ -320,10 +320,10 @@ test('every request for an owner act carries its full URL: the global brief and 
 
 test('/autonomy loads workflow and restates no copy of the contract', () => {
   const autonomy = text('method/skills/autonomy/SKILL.md');
-  const load = section(autonomy, 'Load `workflow` first (#698)');
+  const load = section(autonomy, 'Load `workflow` first');
   assert.ok(load.includes('**Before any mode runs, load the `workflow` skill, and follow it.**'));
   assert.ok(load.includes('**Where this command and those skills ever differ, the skills win.**'));
-  assert.ok(autonomy.indexOf('## Load `workflow` first') < autonomy.indexOf('## The ~~three~~ four modes'), 'before the modes');
+  assert.ok(autonomy.indexOf('## Load `workflow` first') < autonomy.indexOf('## The modes'), 'before the modes');
   assert.ok(!autonomy.includes('<!-- merge-authority:projection'), 'autonomy carries no projection block');
 });
 

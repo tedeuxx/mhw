@@ -3,24 +3,9 @@
 // that block, read out of the command file, under sh and jq with a stub gh and a stub git first on PATH
 // (no network, no real gh, no real repository). Every value is synthetic.
 //
-// Mutation calibration (#440, one time, on the worktree: each mutation applied to the SOURCE block in
-// autonomy.md, the suite run red, the source restored, the suite run green again; nothing re-runs them):
-//   1. `.stateReason == "COMPLETED" then "merged"` -> `.state == "CLOSED" then "merged"` (every close reads as merged)
-//   2. the `blocked` branch moved below the pull-request branches (a blocked item with a PR reads in review)
-//   3. `(.isDraft | not)` dropped from the in-review branch (a draft reads in review)
-//   4. `any($b[]; names($n))` dropped (a pushed or worktree branch reads not started)
-//   5. `(-|$)` -> `` in names (branch loop/120-x is read as naming #12)
-//   6. `#\($n)\\b` -> `#\($n)` in refs (a body naming #120 is read as naming #12)
-//   7. the `ready` limb dropped from the active-iteration derivation (milestone 3 becomes active)
-//   8. `| min` -> `| max` (milestone 9 becomes active)
-//   9. `if length == 1` -> `if length >= 1` in sp (two sp labels count their first value)
-//  10. `>= $limit` -> `> $limit` (a list as long as its limit reads as complete)
-//  11. `&& echo '@@ok:issues'` -> `; echo '@@ok:issues'` (a failed issue read reads as an empty answer)
-//  12. `gsub("[\r ]"; "")` dropped (a CRLF loop-mode record is refused)
-//  13. the kanban branch dropped (kanban is refused as unrecognised)
-//  14. the sentinel checks and the list() limit refusals moved back inside the scrum branch (a failed or
-//      limit-sized read in kanban prints the kanban screen and exits 0; two tests red)
-//  15. `DUPLICATE` -> `closed, not planned` (a duplicate is reported as not planned)
+// The gh stub answers with REST pages, as `gh api --paginate --slurp` prints them. Planting a fault in the block (another
+// `state_reason`, `blocked` after the pull requests, `draft` ignored, no `(-|$)`, no `\\b`, no `ready`, `max` for `min`, a pull request
+// counted, `;` for `&&` before a sentinel, no page check) turns this suite red.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -61,8 +46,8 @@ const SCRIPT = () => {
 const GH = `#!/bin/sh
 printf 'gh %s\\n' "$*" >> "$STUB_LOG"
 case "$1 $2" in
-  "issue list") k=issues ;;
-  "pr list") k=prs ;;
+  "api repos/acme/site/issues") k=issues ;;
+  "api repos/acme/site/pulls") k=prs ;;
   *) echo "stub gh: unexpected $*" >&2; exit 1 ;;
 esac
 if [ "$GH_FAIL" = "$k" ]; then printf '%s\\n' '{"message":"Bad credentials"}'; exit 1; fi
@@ -80,7 +65,7 @@ cat "$STUB_DIR/$k"
 `;
 
 /**
- * @typedef {{ mode?: string | null, issues?: unknown, prs?: unknown, remote?: string, worktrees?: string,
+ * @typedef {{ mode?: string | null, issues?: unknown, prs?: unknown, issuePages?: unknown, prPages?: unknown, remote?: string, worktrees?: string,
  *   ghFail?: string, gitFail?: string }} World
  * @param {World} world
  */
@@ -94,8 +79,8 @@ function run(world) {
   fs.writeFileSync(path.join(bin, 'gh'), GH, { mode: 0o755 });
   fs.writeFileSync(path.join(bin, 'git'), GIT, { mode: 0o755 });
   if (world.mode !== null) fs.writeFileSync(path.join(repo, 'docs', 'loop-mode.md'), world.mode ?? '# The loop mode\n\nloop-mode: scrum\n~~loop-mode: kanban~~\n');
-  fs.writeFileSync(path.join(stub, 'issues'), JSON.stringify(world.issues ?? []) + '\n');
-  fs.writeFileSync(path.join(stub, 'prs'), JSON.stringify(world.prs ?? []) + '\n');
+  fs.writeFileSync(path.join(stub, 'issues'), JSON.stringify(world.issuePages ?? [world.issues ?? []]));
+  fs.writeFileSync(path.join(stub, 'prs'), JSON.stringify(world.prPages ?? [world.prs ?? []]));
   fs.writeFileSync(path.join(stub, 'remote'), world.remote ?? '');
   fs.writeFileSync(path.join(stub, 'worktrees'), world.worktrees ?? `worktree ${repo}\nHEAD ${'a'.repeat(40)}\nbranch refs/heads/main\n`);
   const log = path.join(dir, 'calls.log');
@@ -118,29 +103,29 @@ function listing(dir) {
     .sort().join('\n');
 }
 
-/** @param {number} number @param {string[]} labels @param {number | null} m @param {string} [state] @param {string} [reason] */
-const issue = (number, labels, m, state = 'OPEN', reason = '') => ({
-  number, state, stateReason: reason, labels: labels.map((name) => ({ name })),
-  milestone: m === null ? null : { number: m, title: `sprint-0${m}`, description: '', dueOn: null },
+/** @param {number} number @param {string[]} labels @param {number | null} m @param {string} [state] @param {string | null} [reason] */
+const issue = (number, labels, m, state = 'open', reason = null) => ({
+  number, state, state_reason: reason, labels: labels.map((name) => ({ name })),
+  milestone: m === null ? null : { number: m, title: `sprint-0${m}`, description: '', due_on: null },
 });
 /** @param {number} number @param {string} headRefName @param {boolean} isDraft @param {string} body */
-const pr = (number, headRefName, isDraft, body) => ({ number, headRefName, isDraft, body });
+const pr = (number, headRefName, isDraft, body) => ({ number, head: { ref: headRefName }, draft: isDraft, body });
 
 const SOURCES = [
   'sources:',
-  '[1] grep -m1 "^loop-mode: " docs/loop-mode.md',
-  '[2] gh issue list --repo acme/site --state all --limit 2000 --json number,state,stateReason,labels,milestone',
-  '[3] gh pr list --repo acme/site --state open --limit 1000 --json number,headRefName,isDraft,body',
+  '[1] grep -m1 ^loop-mode: docs/loop-mode.md',
+  '[2] gh api repos/acme/site/issues -X GET -f state=all -f per_page=100 --paginate --slurp',
+  '[3] gh api repos/acme/site/pulls -X GET -f state=open -f per_page=100 --paginate --slurp',
   '[4] git ls-remote --heads origin',
   '[5] git worktree list --porcelain',
 ];
 
 const WORLD = {
   issues: [
-    issue(1, ['loop', 'ready', 'sp:3'], 7, 'CLOSED', 'COMPLETED'),
-    issue(2, ['loop', 'ready', 'sp:2'], 7, 'CLOSED', 'NOT_PLANNED'),
-    issue(10, ['loop', 'ready', 'sp:1'], 7, 'CLOSED', 'DUPLICATE'),
-    issue(11, ['loop', 'ready', 'sp:2'], 7, 'CLOSED', ''),
+    issue(1, ['loop', 'ready', 'sp:3'], 7, 'closed', 'completed'),
+    issue(2, ['loop', 'ready', 'sp:2'], 7, 'closed', 'not_planned'),
+    issue(10, ['loop', 'ready', 'sp:1'], 7, 'closed', 'duplicate'),
+    issue(11, ['loop', 'ready', 'sp:2'], 7, 'closed', null),
     issue(3, ['loop', 'ready', 'sp:5', 'blocked'], 7),
     issue(4, ['loop', 'ready', 'sp:1'], 7),
     issue(5, ['loop', 'ready', 'sp:2'], 7),
@@ -206,7 +191,7 @@ test('the status block: an empty state prints zero, and a CRLF loop-mode record 
 });
 
 test('the status block: no eligible item carries a milestone, so there is no active iteration', { skip: NEED }, () => {
-  const r = run({ issues: [issue(31, ['loop', 'ready', 'sp:5'], null), issue(1, ['loop', 'ready', 'sp:1'], 2, 'CLOSED', 'COMPLETED')] });
+  const r = run({ issues: [issue(31, ['loop', 'ready', 'sp:5'], null), issue(1, ['loop', 'ready', 'sp:1'], 2, 'closed', 'completed')] });
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout, [
     '/autonomy status: acme/site, loop mode scrum [1]',
@@ -240,7 +225,7 @@ test('the status block: an unrecognised or missing loop mode is refused by name'
 
 test('the status block: a failed read exits non-zero, prints nothing and names the read', { skip: NEED }, () => {
   /** @type {Array<[string, string, string]>} */
-  const cases = [['gh', 'issues', '[2] gh issue list'], ['gh', 'prs', '[3] gh pr list'], ['git', 'remote', '[4] git ls-remote'],
+  const cases = [['gh', 'issues', '[2] gh api repos/acme/site/issues'], ['gh', 'prs', '[3] gh api repos/acme/site/pulls'], ['git', 'remote', '[4] git ls-remote'],
     ['git', 'worktrees', '[5] git worktree list']];
   for (const [tool, k, source] of cases) for (const mode of ['loop-mode: scrum\n', 'loop-mode: kanban\n']) {
     const fail = tool + ':' + k + ' ' + mode.trim();
@@ -251,32 +236,33 @@ test('the status block: a failed read exits non-zero, prints nothing and names t
   }
 });
 
-test('the status block: a list as long as its limit, or not a list, is refused as incomplete', { skip: NEED }, () => {
-  const many = Array.from({ length: 2000 }, (_, i) => issue(i + 1, ['loop', 'ready', 'sp:1'], 1));
-  const prs = Array.from({ length: 1000 }, (_, i) => pr(i + 1, 'x', false, ''));
+test('the status block: every page is read, a pull request in the issues list is not an item, and an answer that is not a list is refused', { skip: NEED }, () => {
   /** @type {Array<{ world: World, source: string }>} */
-  const cases = [{ world: { issues: many }, source: '[2] gh issue list' }, { world: { issues: { message: 'Moved' } }, source: '[2] gh issue list' },
-    { world: { ...WORLD, prs }, source: '[3] gh pr list' },
-    { world: { issues: many, mode: 'loop-mode: kanban\n' }, source: '[2] gh issue list' },
-    { world: { ...WORLD, prs, mode: 'loop-mode: kanban\n' }, source: '[3] gh pr list' }];
+  const cases = [{ world: { issuePages: { message: 'Moved' } }, source: '[2] gh api' }, { world: { issuePages: [] }, source: '[2] gh api' },
+    { world: { issuePages: [[issue(1, ['loop', 'ready', 'sp:1'], 1)], { message: 'Moved' }] }, source: '[2] gh api' },
+    { world: { ...WORLD, prPages: [[{ message: 'Moved' }]] }, source: '[3] gh api' },
+    { world: { ...WORLD, prPages: { message: 'Moved' }, mode: 'loop-mode: kanban\n' }, source: '[3] gh api' }];
   for (const { world, source } of cases) {
     const r = run(world);
     assert.notEqual(r.status, 0, source);
     assert.equal(r.stdout, '', source);
     assert.ok(r.stderr.includes('autonomy status: the read is not one complete list: ' + source), r.stderr);
   }
-  // The control: one fewer than the limit is read.
-  const r = run({ issues: many.slice(0, 1999) });
+  const many = Array.from({ length: 150 }, (_, i) => issue(i + 1, ['loop', 'ready', 'sp:1'], 1));
+  const mixed = { ...issue(900, ['loop', 'ready', 'sp:8'], 1), pull_request: { url: 'x' } };
+  const r = run({ issuePages: [many.slice(0, 100), [...many.slice(100), mixed]], prPages: [[], [pr(5, 'loop/150-last', false, '')]] });
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /^not started: 1999 items, 1999 sp: #1 #2 /m);
+  assert.match(r.stdout, /^not started: 149 items, 149 sp: #1 #2 /m);
+  assert.match(r.stdout, /^in review: 1 item, 1 sp: #150 /m);
+  assert.ok(!r.stdout.includes('#900'), 'a pull request was counted as an item');
 });
 
 test('the status block writes nothing: only the five reads run, and the checkout is unchanged', { skip: NEED }, () => {
   const r = run(WORLD);
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.calls, [
-    'gh issue list --repo acme/site --state all --limit 2000 --json number,state,stateReason,labels,milestone',
-    'gh pr list --repo acme/site --state open --limit 1000 --json number,headRefName,isDraft,body',
+    'gh api repos/acme/site/issues -X GET -f state=all -f per_page=100 --paginate --slurp',
+    'gh api repos/acme/site/pulls -X GET -f state=open -f per_page=100 --paginate --slurp',
     'git ls-remote --heads origin',
     'git worktree list --porcelain', '',
   ].join('\n'));
@@ -286,12 +272,9 @@ test('the status block writes nothing: only the five reads run, and the checkout
   assert.ok(block('# autonomy-status: read').includes(SOURCES[1].replace('[1] ', '')), 'the grep source is not the block\'s own grep');
 });
 
-test('autonomy.md: status is a mode, and the refusal of status is struck, not deleted', () => {
+test('status is a mode of the table, and it reports no mode', () => {
   assert.match(TEXT, /^argument-hint: "on \[repo\] \| off \[repo\] \| status \[repo\] \|/m);
   assert.match(TEXT, /^\| `status` \| prints the active iteration's items by state/m);
   assert.match(TEXT, /^# Mode: `status`$/m);
-  const live = TEXT.replace(/~~[\s\S]*?~~/g, '');
-  assert.ok(TEXT.includes('**The set is closed at two.**'), 'the refusal was deleted rather than struck');
-  assert.ok(!live.includes('The set is closed at two'), 'the refusal of status still stands outside a strike');
-  assert.match(live, /\*\*Struck 2026-12-05 \(#440/);
+  assert.ok(TEXT.includes('does not say whether autonomy is on: nothing records that.'));
 });

@@ -49,9 +49,7 @@ const RITES = {
 };
 const RITE_RE = '(sprint-planning|sprint-review|sprint-retrospective|funnel-review)';
 // The only lines in method/ that may still name a rite's retired command path, keyed by file and phrase.
-const RITE_COMMAND_HISTORY = [
-  ['skills/autonomy/SKILL.md', 'git cat-file -e 5cfea0b:commands/sprint-retrospective.md'],
-];
+const RITE_COMMAND_HISTORY = /** @type {string[][]} */ ([]);
 // The old names, removed at #524. None may render in any carrier.
 /** @type {Record<string, string>} */
 const RETIRED = { 'new-idea': 'new-prd', 'idea-to-issues': 'prd-to-issues' };

@@ -1,7 +1,7 @@
 // The skills, the installed brief and the root brief state only the rule in force (#757, decisions 48, 49, 55, 58, 63).
 // Drift checks over STRINGS: no history, no citation used as justification, a size target, one home for each
 // paragraph, and the REST form where a cloud session refuses the other. They never assert that an agent follows a rule.
-// What is not slimmed yet is named in PENDING, with who owns it, so the list can only shrink.
+// Every skill is slimmed: a skill that carries history has no list to stand on.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,9 +10,7 @@ import { ROOT, read, byCode } from '../helpers/method-home.js';
 
 const DIR = path.join(ROOT, 'method', 'skills');
 const ALL = fs.readdirSync(DIR).filter((n) => fs.existsSync(path.join(DIR, n, 'SKILL.md'))).sort(byCode);
-/** Not slimmed: each still carries history. */
-const PENDING = ['autonomy'];
-const SLIM = ALL.filter((n) => !PENDING.includes(n));
+const SLIM = ALL;
 /** Above the target, on purpose: the merge contract, and the gate's evidence, review and verdict, each stay in one text. */
 const OVER = ['github', 'quality-gate'];
 const TARGET = 20000;
@@ -44,10 +42,6 @@ test('every slimmed skill, the brief and AGENTS.md carry no history and cite no 
   assert.deepEqual(found, []);
 });
 
-test('the pending list names only skills that still carry history', () => {
-  for (const n of PENDING) assert.notDeepEqual(history(skill(n)), [], n + ' is slim: take it off the list');
-});
-
 test('a slimmed skill is within the target, and the ones above it are named', () => {
   const over = SLIM.filter((n) => skill(n).length > TARGET);
   assert.deepEqual(over, OVER);
@@ -76,8 +70,8 @@ test('the slimmed skills write the REST form: a cloud session refuses gh issue a
   // shell names them as the example of where --repo goes, and in the section for an agent limited to a list.
   const found = SLIM.filter((n) => n !== 'shell').flatMap((n) => (skill(n).match(/\bgh (?:issue|pr|label) (?:view|list|create|comment|edit|close|diff|checks|merge)\b[^`\n]*/g) || [])
     .map((m) => n + ': ' + m));
-  // The pinned merge and its cloud form are both in github, the merge's own skill.
-  assert.deepEqual(found.filter((f) => !/^(?:github|post-merge|permission-rules|versioning|repository-settings): /.test(f)), []);
+  // The pinned merge and its cloud form are both in github, the merge's own skill. autonomy names one only to say that it is refused.
+  assert.deepEqual(found.filter((f) => f !== 'autonomy: gh pr merge --squash' && !/^(?:github|post-merge|permission-rules|versioning|repository-settings): /.test(f)), []);
 });
 
 test('native first: one line at intake, asked for by ready and checked by done', () => {
@@ -108,5 +102,34 @@ test('the brief keeps the evidence of the deployment lock in its own words', () 
   for (const clause of ['with this evidence, for the exact revision', '**the regression suite complete and green**', '**the installed revision proven in STG**',
     'anything medium or higher, unclassified or inconclusive blocks', "needs the owner's explicit approval for that revision and that deployment", '**recovery prepared**']) {
     assert.ok(lock.includes(clause), clause);
+  }
+});
+
+test('autonomy keeps every act that stays forbidden, and the warning that a prompt protects nothing there', () => {
+  const s = skill('autonomy').split('\n## What autonomy does NOT extend to\n');
+  assert.equal(s.length, 2, 'one section');
+  const part = s[1].split('\n## ')[0];
+  const items = [...part.replace(/\n  /g, ' ').matchAll(/^- (.*)[;.]$/gm)].map((m) => m[1]);
+  // Each act is on its own line, so a missing one is a missing item and never a shorter sentence.
+  assert.deepEqual(items, ["pushing or merging to `main` outside the reviewer's verdict", '`terraform apply` and `terraform destroy`', 'direct cloud mutation',
+    '`rm -rf`', 'the hard reset, `git reset --hard`', 'force-push', "secret writes, GitHub's and AWS's",
+    'repository deletion, archive and rename: `gh repo delete`, `gh repo archive`, `gh repo rename`', '`--dangerously-skip-permissions`',
+    'what else the deny floor refuses by prefix: any recursive `rm`, `git clean -f`, `gh pr merge --squash` and `-s`, releases, package publishing and `sudo`; and a `gh api` write method spelled before the endpoint, by the user-level rules']);
+  const p = flat(part);
+  for (const clause of ['**This command grants nothing.** These stay forbidden under autonomy:',
+    'Autonomy is about **not asking on in-pattern work**, never about widening the floor.',
+    '**A mitigation that reads *"it becomes a prompt"* does not fire under autonomy**: autonomy mode answers that prompt, and the act runs with nobody asked. Only a deny holds.']) {
+    assert.ok(p.includes(clause), clause);
+  }
+});
+
+test('autonomy keeps its stops and the acts it leaves to the owner', () => {
+  const s = flat(skill('autonomy'));
+  for (const clause of ['**the entry snapshot is exhausted**; or - a slice shows that the plan behind it was wrong: say what changed; or - the owner interrupts.',
+    'If any exists, **the drain does not enter**', '**Stop on a disagreement between them, and say which repository says what.**',
+    'refused by name: no default', "**`ready` on `loop` is the owner's decision**", 'whose composition the owner confirms',
+    '**Pick up nothing new.**', 'escalates only the four holds in `github`, *Merge authority*', 'one at a time.**',
+    'No subagent but `software-engineer` files Issues.']) {
+    assert.ok(s.includes(clause), clause);
   }
 });
