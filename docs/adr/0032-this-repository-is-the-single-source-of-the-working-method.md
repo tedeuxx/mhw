@@ -1765,8 +1765,8 @@ What is left above the target is rules: the holds, the verdicts, the owner's evi
 
 **Consequences.**
 
-- Good: three agents start with about 29,000 characters less than after the split, and the gate reads half as much before it
-  merges.
+- Good: three agents start with about 29,000 characters less than after the split, and `github` is about half as long for the
+  gate, which loads it on every review.
 - Bad: the reasons behind the rules are no longer beside them. They are in this library.
 - Bad: a rule that is only in the block is read as JSON.
 
