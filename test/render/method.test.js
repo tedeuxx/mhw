@@ -135,6 +135,7 @@ describe('scrum-master reads the tracker and writes only its own record (#437, #
     const R = 'gh api repos/<owner>/<repo>/';
     assert.deepEqual(commands.map((c) => c.split(' --jq ')[0]), [
       R + 'issues -X GET -f state=open -f per_page=100 -f page=<page>', R + 'issues/<n> -X GET',
+      R + 'issues -X GET -f state=open -f milestone=none -f per_page=100 -f page=<page>',
       R + 'issues/<n>/comments -X GET -f per_page=100 -f page=<page>', R + 'pulls -X GET -f state=open -f per_page=100 -f page=<page>',
       R + 'pulls/<n> -X GET', R + 'pulls/<n>/files -X GET -f per_page=100 -f page=<page>', R + 'milestones -X GET -f state=all -f per_page=100 -f page=<page>',
       R + 'issues -X GET -f state=open -f per_page=100 -f page=<page>',
@@ -278,7 +279,7 @@ const FORMER_POINTERS = [
   ['skills/autonomy/SKILL.md', '**the drain does not enter**: surface', 'as `escalation`, *How to ask the owner*, says', 'How to ask the owner'],
   // Two funnel-review sites left with that skill for project level (#577).
   // Added by #176, not repointed: before it this site named only the user-level brief.
-  ['skills/new-issue/SKILL.md', 'This is the interview half of the HITL escalation format', "the method's `escalation` skill, *How to ask the owner*", 'How to ask the owner'],
+  ['skills/new-issue/SKILL.md', 'This is an interview, and an interview takes no options.', '`escalation`, *How to ask the owner*, rule 5', 'How to ask the owner'],
   ['skills/sprint-planning/SKILL.md', '**One question about the whole composition, never a walk through the items.**', "the `escalation` skill's *How to ask the owner*", 'How to ask the owner'],
 ];
 
@@ -350,7 +351,7 @@ describe('orchestration owns the blocks', () => {
   test('/autonomy off assumes no single slice in flight', () => {
     const text = read(src('skills/autonomy/SKILL.md')).replace(/~~.*?~~/gs, '');
     const row = /** @type {RegExpExecArray} */ (/^\| `off` \|.*$/m.exec(text))[0];
-    const reading = text.slice(text.indexOf('\n## Ratified reading (B)'), text.indexOf('\n## What this does NOT do'));
+    const reading = text.slice(text.indexOf('\n## Stop after the slices in flight'), text.indexOf('\n## What this does NOT do'));
     let summary = text.slice(text.indexOf('\n## The closing summary'));
     summary = summary.slice(0, summary.indexOf('\n\n', summary.indexOf('\n\n') + 2));
     const singular = /\b(?:the|whatever|this) (?:in-flight|current) slice\b|\bwhatever slice\b|\bthe slice (?:is )?(?:already )?in flight\b|\bafter the current slice\b/gi;

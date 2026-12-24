@@ -141,7 +141,8 @@ whenever a record is `unavailable` or a run has none. A corrected record counts 
 
 ```sh
 # worklog-sum
-{ gh api 'repos/<owner/repo>/issues/<n>/comments?per_page=100' --paginate --jq '.[]|{body}' && echo '{"read":"complete"}'; } | jq -s '
+{ p=1; while r=$(gh api repos/<owner/repo>/issues/<n>/comments -X GET -f per_page=100 -f page=$p) && printf '%s\n' "$r" | jq -c '.[]|{body}'; do
+    [ "$(printf '%s\n' "$r" | jq length)" = 100 ] || { echo '{"read":"complete"}'; break; }; p=$((p+1)); done; } | jq -s '
   if .[-1].read != "complete" then error("worklog: the read failed") else .[:-1] end
   | [.[].body
   | capture("<!-- worklog-event:v1 -->\\s*\\x60{3}json\\s*(?<j>\\{[\\s\\S]*?\\})\\s*\\x60{3}"; "g").j

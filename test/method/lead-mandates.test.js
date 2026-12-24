@@ -171,13 +171,16 @@ test('a call that needs GraphQL is written in its REST form', () => {
   for (const [n, t] of [...[...LEADS, 'software-engineer'].map((n) => [n, agent(n).split('\n---\n').slice(1).join('')]), ...RITES.map((n) => [n, skill(n)])]) {
     assert.doesNotMatch(t, /gh (?:pr|issue) (?:view|list|diff|checks|merge|comment|edit)/, n);
   }
-  assert.ok(skill('sprint-review').includes("gh api repos/<owner>/<repo>/pulls/<n>/files -X GET -f per_page=100 -f page=<page> --jq '.[].filename'"));
+  assert.ok(skill('sprint-review').includes("gh api repos/<owner>/<repo>/pulls/<n>/files -X GET -f per_page=100 -f page=<page> --jq '\"\\(length) on this page\", .[].filename'"));
 });
 
 test('every read that a task of product-lead needs is in the closed list of shell, word for word', () => {
   const inFence = (/** @type {string} */ t) => [...t.matchAll(/^```\n(gh api [\s\S]*?)\n```$/gm)].map((m) => m[1]);
   const list = inFence(part(skill('shell'), 'A shell limited to a list'));
   for (const name of ['work-selection', 'copy-review']) for (const c of inFence(skill(name))) assert.ok(list.includes(c), name + ': ' + c);
+  const pool = inFence(part(skill('sprint-planning'), 'Step 1 — assemble the pool'));
+  assert.equal(pool.length, 1);
+  assert.ok(pool[0].includes('-X GET') && list.includes(pool[0]), pool[0]);
   const diff = list.filter((c) => c.includes('/pulls/<n>/files '));
   assert.equal(diff.length, 1);
   assert.ok(inFence(skill('copy-review')).includes(diff[0]));

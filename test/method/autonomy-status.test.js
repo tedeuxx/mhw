@@ -3,9 +3,9 @@
 // that block, read out of the command file, under sh and jq with a stub gh and a stub git first on PATH
 // (no network, no real gh, no real repository). Every value is synthetic.
 //
-// The gh stub answers with REST pages, as `gh api --paginate --slurp` prints them. Planting a fault in the block (another
+// The gh stub answers with REST pages, one for each `page=<p>`. Planting a fault in the block (another
 // `state_reason`, `blocked` after the pull requests, `draft` ignored, no `(-|$)`, no `\\b`, no `ready`, `max` for `min`, a pull request
-// counted, `;` for `&&` before a sentinel, no page check) turns this suite red.
+// counted, `;` for `&&` before a sentinel, no page check, the loop stopped after page 1) turns this suite red.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -51,7 +51,7 @@ case "$1 $2" in
   *) echo "stub gh: unexpected $*" >&2; exit 1 ;;
 esac
 if [ "$GH_FAIL" = "$k" ]; then printf '%s\\n' '{"message":"Bad credentials"}'; exit 1; fi
-cat "$STUB_DIR/$k"
+p=\${*##* page=}; if [ -f "$STUB_DIR/$k.$p" ]; then cat "$STUB_DIR/$k.$p"; else echo '[]'; fi
 `;
 const GIT = `#!/bin/sh
 printf 'git %s\\n' "$*" >> "$STUB_LOG"
@@ -65,7 +65,7 @@ cat "$STUB_DIR/$k"
 `;
 
 /**
- * @typedef {{ mode?: string | null, issues?: unknown, prs?: unknown, issuePages?: unknown, prPages?: unknown, remote?: string, worktrees?: string,
+ * @typedef {{ mode?: string | null, issues?: unknown, prs?: unknown, issuePages?: unknown[], prPages?: unknown[], remote?: string, worktrees?: string,
  *   ghFail?: string, gitFail?: string }} World
  * @param {World} world
  */
@@ -79,8 +79,10 @@ function run(world) {
   fs.writeFileSync(path.join(bin, 'gh'), GH, { mode: 0o755 });
   fs.writeFileSync(path.join(bin, 'git'), GIT, { mode: 0o755 });
   if (world.mode !== null) fs.writeFileSync(path.join(repo, 'docs', 'loop-mode.md'), world.mode ?? '# The loop mode\n\nloop-mode: scrum\n~~loop-mode: kanban~~\n');
-  fs.writeFileSync(path.join(stub, 'issues'), JSON.stringify(world.issuePages ?? [world.issues ?? []]));
-  fs.writeFileSync(path.join(stub, 'prs'), JSON.stringify(world.prPages ?? [world.prs ?? []]));
+  // Each page is printed over several lines, which the block must not depend on.
+  for (const [k, pages] of /** @type {Array<[string, unknown[]]>} */ ([['issues', world.issuePages ?? [world.issues ?? []]], ['prs', world.prPages ?? [world.prs ?? []]]])) {
+    pages.forEach((p, i) => fs.writeFileSync(path.join(stub, `${k}.${i + 1}`), p === '' ? '' : JSON.stringify(p, null, 1)));
+  }
   fs.writeFileSync(path.join(stub, 'remote'), world.remote ?? '');
   fs.writeFileSync(path.join(stub, 'worktrees'), world.worktrees ?? `worktree ${repo}\nHEAD ${'a'.repeat(40)}\nbranch refs/heads/main\n`);
   const log = path.join(dir, 'calls.log');
@@ -114,8 +116,8 @@ const pr = (number, headRefName, isDraft, body) => ({ number, head: { ref: headR
 const SOURCES = [
   'sources:',
   '[1] grep -m1 ^loop-mode: docs/loop-mode.md',
-  '[2] gh api repos/acme/site/issues -X GET -f state=all -f per_page=100 --paginate --slurp',
-  '[3] gh api repos/acme/site/pulls -X GET -f state=open -f per_page=100 --paginate --slurp',
+  '[2] gh api repos/acme/site/issues -X GET -f state=all -f per_page=100, every page',
+  '[3] gh api repos/acme/site/pulls -X GET -f state=open -f per_page=100, every page',
   '[4] git ls-remote --heads origin',
   '[5] git worktree list --porcelain',
 ];
@@ -238,10 +240,10 @@ test('the status block: a failed read exits non-zero, prints nothing and names t
 
 test('the status block: every page is read, a pull request in the issues list is not an item, and an answer that is not a list is refused', { skip: NEED }, () => {
   /** @type {Array<{ world: World, source: string }>} */
-  const cases = [{ world: { issuePages: { message: 'Moved' } }, source: '[2] gh api' }, { world: { issuePages: [] }, source: '[2] gh api' },
-    { world: { issuePages: [[issue(1, ['loop', 'ready', 'sp:1'], 1)], { message: 'Moved' }] }, source: '[2] gh api' },
+  const cases = [{ world: { issuePages: [{ message: 'Moved' }] }, source: '[2] gh api' }, { world: { issuePages: [''] }, source: '[2] gh api' },
+    { world: { issuePages: [Array.from({ length: 100 }, (_, i) => issue(i + 1, ['loop', 'ready', 'sp:1'], 1)), { message: 'Moved' }] }, source: '[2] gh api' },
     { world: { ...WORLD, prPages: [[{ message: 'Moved' }]] }, source: '[3] gh api' },
-    { world: { ...WORLD, prPages: { message: 'Moved' }, mode: 'loop-mode: kanban\n' }, source: '[3] gh api' }];
+    { world: { ...WORLD, prPages: [{ message: 'Moved' }], mode: 'loop-mode: kanban\n' }, source: '[3] gh api' }];
   for (const { world, source } of cases) {
     const r = run(world);
     assert.notEqual(r.status, 0, source);
@@ -250,7 +252,7 @@ test('the status block: every page is read, a pull request in the issues list is
   }
   const many = Array.from({ length: 150 }, (_, i) => issue(i + 1, ['loop', 'ready', 'sp:1'], 1));
   const mixed = { ...issue(900, ['loop', 'ready', 'sp:8'], 1), pull_request: { url: 'x' } };
-  const r = run({ issuePages: [many.slice(0, 100), [...many.slice(100), mixed]], prPages: [[], [pr(5, 'loop/150-last', false, '')]] });
+  const r = run({ issuePages: [many.slice(0, 100), [...many.slice(100), mixed]], prPages: [Array.from({ length: 100 }, (_, i) => pr(1000 + i, 'x/none', false, '')), [pr(5, 'loop/150-last', false, '')]] });
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /^not started: 149 items, 149 sp: #1 #2 /m);
   assert.match(r.stdout, /^in review: 1 item, 1 sp: #150 /m);
@@ -261,14 +263,14 @@ test('the status block writes nothing: only the five reads run, and the checkout
   const r = run(WORLD);
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.calls, [
-    'gh api repos/acme/site/issues -X GET -f state=all -f per_page=100 --paginate --slurp',
-    'gh api repos/acme/site/pulls -X GET -f state=open -f per_page=100 --paginate --slurp',
+    'gh api repos/acme/site/issues -X GET -f state=all -f per_page=100 -f page=1',
+    'gh api repos/acme/site/pulls -X GET -f state=open -f per_page=100 -f page=1',
     'git ls-remote --heads origin',
     'git worktree list --porcelain', '',
   ].join('\n'));
   assert.ok(r.unchanged, 'the block changed a file in the checkout');
   // Every source the screen cites is a command the block ran (the grep is not stubbed, so not logged).
-  for (const line of SOURCES.slice(2)) assert.ok(r.calls.includes(line.replace(/^\[\d\] /, '')), line);
+  for (const line of SOURCES.slice(2)) assert.ok(r.calls.includes(line.replace(/^\[\d\] /, '').replace(', every page', ' -f page=1')), line);
   assert.ok(block('# autonomy-status: read').includes(SOURCES[1].replace('[1] ', '')), 'the grep source is not the block\'s own grep');
 });
 

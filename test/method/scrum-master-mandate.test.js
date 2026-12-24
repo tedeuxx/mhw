@@ -54,6 +54,7 @@ test('the brief says what it cannot hold back, and sends the reader to sections 
   assert.match(text(AGENT).split('\n---\n')[0], /\nskills:\n  - escalation$/);
   assert.ok(body.includes('**Before your first command, load `shell`**: *A shell limited to a list* holds how you run your commands. If it does not load, run none and say so.'));
   assert.ok(text('method/skills/shell/SKILL.md').includes('\n## A shell limited to a list\n'));
+  assert.ok(body.includes('Load `workflow` for the states of an Issue and the merge queue, and `github-milestones` for the sprint and what its milestone holds.'));
   assert.ok(body.includes('If you cannot see a section that you need, load its skill before you act.'));
 });
 

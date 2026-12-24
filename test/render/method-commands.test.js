@@ -69,7 +69,7 @@ const PHRASES = {
     'Put **only the first** to him', '**Never manufacture an ask**', 'labels=owner-action&state=open', 'queue was **not read**', '-F body=@<file>', 'quoting his'],
   cleanup: ['`git -C WORKTREE status --porcelain --ignored --untracked-files=normal`', '`git -C WORKTREE ls-files -v`', '**The confirmation covers exactly the items listed in the scan.**',
     'Never `--force`, `-f` or `-D`.', '**The remote is not touched**', '**Old backups are held, never deleted.**', 'On a container engine, never `-f`, `--force` or a `prune`.'],
-  'backlog-grooming': ['*Product Backlog refinement*', "gh api 'repos/<owner>/<repo>/issues?state=open&per_page=100' --paginate", 'open_issues_count', 'If it does not, stop', 'partitioned read-only dispatches',
+  'backlog-grooming': ['*Product Backlog refinement*', "gh api 'repos/<owner>/<repo>/issues?state=open&per_page=100&page=<page>'", 'open_issues_count', 'If it does not, stop', 'partitioned read-only dispatches',
     '**exactly one** verdict', '**"Premise no longer holds" needs a measured command and its output.**', 'never consolidate across repositories',
     '`docs/backlog-grooming/<YYYY-MM-DD>.md`', 'verbatim', '**No comment, label, edit or close happens before step 6.**', '## Consolidated from #N',
     "grep -F -- '<line>'", '/blob/<commit SHA>/', '`quality-assurance` dispatches, the median', '`loop-mode-repos`',
@@ -193,7 +193,7 @@ describe('/need-me', () => {
     assert.ok(queue.includes('gh api repos/' + repo + '/labels/' + label + ' --jq .name'));
     // REST only: a cloud session refuses `gh issue` and `gh label` (#680).
     assert.doesNotMatch(body, /\bgh (?:issue|pr|label) /);
-    assert.ok(queue.includes("gh api 'repos/" + repo + '/issues?labels=' + label + "&state=open&per_page=100' --paginate"));
+    assert.ok(queue.includes("gh api 'repos/" + repo + '/issues?labels=' + label + "&state=open&per_page=100&page=<page>'"));
     assert.ok(queue.includes('call the queue empty only when the status line reads `0 open`'));
   });
   test('writes only the record', () => {
@@ -519,7 +519,7 @@ const PROMPT = "Objective: ship the owner's handoff command\n"
   + 'Continue owner/repo#12 in this fresh session; the session that printed this prompt stops now.\n'
   + "Next act: run the suite; it's green when 'OK' prints, not $HOME or $(date) or `id`.\n"
   + 'Evidence: ```fence``` and \\n and "quoted" and !! and \\\'\' stay as typed.\n'
-  + 'Before acting, re-derive the state from the tracker: gh api repos/owner/repo/issues/12/comments --paginate.';
+  + 'Before acting, re-derive the state from the tracker: every page of repos/owner/repo/issues/12/comments, read with gh api.';
 const SHELLS = ['sh', 'bash', ...(which('zsh') ? ['zsh'] : [])];
 // The checkout the block changes into (#198). Its name carries a space, a single quote, `$` and backticks.
 const CHECKOUT_NAME = "it's a $HOME `id` checkout";

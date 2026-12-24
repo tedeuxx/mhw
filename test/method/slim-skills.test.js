@@ -97,14 +97,6 @@ test('memory is an inbox: saved at once, promoted by pull request, removed only 
   assert.match(flat(skill('sprint-retrospective')), /memory/);
 });
 
-test('the brief keeps the evidence of the deployment lock in its own words', () => {
-  const lock = flat(text('global/AGENTS.md').split("\n## Ethical lock on the owner's own aims\n")[1].split('\n## ')[0]);
-  for (const clause of ['with this evidence, for the exact revision', '**the regression suite complete and green**', '**the installed revision proven in STG**',
-    'anything medium or higher, unclassified or inconclusive blocks', "needs the owner's explicit approval for that revision and that deployment", '**recovery prepared**']) {
-    assert.ok(lock.includes(clause), clause);
-  }
-});
-
 test('autonomy keeps every act that stays forbidden, and the warning that a prompt protects nothing there', () => {
   const s = skill('autonomy').split('\n## What autonomy does NOT extend to\n');
   assert.equal(s.length, 2, 'one section');
@@ -132,4 +124,40 @@ test('autonomy keeps its stops and the acts it leaves to the owner', () => {
     'No subagent but `software-engineer` files Issues.']) {
     assert.ok(s.includes(clause), clause);
   }
+});
+
+test('no text pages with --paginate, and every list says how a reader goes on', () => {
+  // In a cloud session gh can stop paging early without an error. The one line left forbids it.
+  const files = ['method', 'global'].flatMap((d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true, recursive: true })
+    .filter((e) => e.isFile()).map((e) => path.join(e.parentPath, e.name)));
+  assert.ok(files.length > 60, String(files.length));
+  const found = files.flatMap((f) => fs.readFileSync(f, 'utf8').split('\n').filter((l) => /--paginate/.test(l))
+    .map((l) => path.relative(ROOT, f).split(path.sep).join('/') + ': ' + l.trim()));
+  assert.equal(found.length, 1, found.join('\n'));
+  assert.match(found[0], /^method\/skills\/shell\/SKILL\.md: .*Never `--paginate`: in a cloud session it can stop$/);
+  for (const n of ALL) {
+    for (const [line] of skill(n).matchAll(/^.*\bper_page=100\b.*$/gm)) assert.match(line, /\bpage=(?:<page>|\$p)|\bevery gh api /, n + ': ' + line);
+    if (/\bpage=<page>/.test(skill(n))) assert.match(flat(skill(n)), /until (?:a page says|one holds) fewer than 100/, n);
+  }
+});
+
+test('the gate compares its list of files with the pull request before it reviews', () => {
+  const read = skill('quality-gate').split('\n### What you read\n')[1].split('\n### ')[0];
+  assert.ok(read.includes(".changed_files) changed files at"));
+  assert.ok(flat(read).includes("**Read page 1, 2 and so on until a page says fewer than 100, then compare the number of files listed with the second command's.** If they differ, stop the review and say so: part of the change was not listed."));
+});
+
+test('the user brief carries every condition of the deployment lock', () => {
+  const lock = flat(text('global/AGENTS.md').split('\n## Ethical lock on the owner')[1].split('\n## ')[0]);
+  for (const s of ['STG is recoverable, and still a mandatory checkpoint.', 'for the exact revision:', 'every layer of the test pyramid that applies and can run locally or in containers, complete and green in the containerised pipeline',
+    'A local run never authorises a deployment.', 'every required test that applies to an installed environment passes there on that revision', 'functional, API, end-to-end and security validation',
+    'critical user journeys, security controls and existential or reputational risk scenarios. Neither replaces the other.', 'encryption in transit and at rest, at least',
+    'Only a low finding is tolerable, and each one has a bug Issue before the deployment.', 'A medium or higher finding, an unclassified one or inconclusive evidence blocks.',
+    'A missing or invalid classification blocks before any approval.', "needs the owner's explicit approval for that revision and that deployment", 'may promote by itself after every gate passes',
+    'stops further exposure and triggers automatic rollback to the previous known-good version. Only where no reliable automatic rollback exists, manual recovery, and only when',
+    'sets its recovery-time objective, the runbook has been tested, and a named operator is available for the deployment and the observation period.', 'that weakens no gate and creates no bypass.']) assert.ok(lock.includes(s), s);
+});
+
+test('a slice is cut only with the owner\'s yes', () => {
+  assert.ok(flat(skill('autonomy')).includes('If the rest is independent, ask to cut the slice to it; with his yes, merge it, and the blocked part becomes its own Issue. Otherwise, **close the branch and move on**'));
 });

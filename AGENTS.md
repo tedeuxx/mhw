@@ -196,9 +196,9 @@ between the two is a defect.
 [README, "Current state"](README.md#current-state).** The decision records, their status and the owner asks still pending are
 indexed in [`docs/adr/README.md`](docs/adr/README.md).
 
-The short form, so an agent reading only this file does not over-claim: everything on `rc/next` is *written and tested* (and probed
-in throwaway homes where the table says so); **none of it is installed on the owner's reference machine**. That machine runs an
-earlier release until the owner merges the release-candidate pull request, installs it and runs the canary, in a fresh session.
+The short form, so an agent reading only this file does not over-claim: what `rc/next` adds after the last release is *written
+and tested* (and probed in throwaway homes where the table says so); **none of that is installed on the owner's reference
+machine** until the release candidate merges and he installs it and runs the canary, in a fresh session.
 
 - **Install.** `npx -y github:tedeuxx/mhw install` is the one install command: one confirmation, the password once, on macOS and
   Linux. Nothing is published to the npm registry. A failure can leave a partial install; the next `mhw install`, in a terminal,

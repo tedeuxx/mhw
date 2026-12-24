@@ -55,15 +55,20 @@ const BLOCK = () => RAW().split('<owner>/<repo>').join('acme/site').split('<owne
 const STUB = `#!/bin/sh
 printf '%s\\n' "$*" >> "$GH_LOG"
 if [ -n "$GH_EXIT" ]; then printf '%s' "$GH_FAIL_TEXT"; exit "$GH_EXIT"; fi
+p=\${*##* page=}
 case "$1 $2" in
-  "api repos/acme/site/issues") cat "$GH_ISSUES" ;;
+  "api repos/acme/site/issues") jq --argjson p "$p" '.[$p - 1] // []' "$GH_ISSUES" ;;
   "api repos/acme/site/issues/"*/comments) n=\${2%/comments}; n=\${n##*/}
     if [ "$n" = "$GH_FAIL_ON" ]; then echo '[]'; exit 1; fi
-    cat "$GH_COMMENTS/$n.json" ;;
+    jq --argjson p "$p" '.[$p - 1] // []' "$GH_COMMENTS/$n.json" ;;
   "api repos/acme/site/issues/40"|"api repos/acme/site/issues/41") cat "$GH_ISSUE" ;;
   *) echo "stub gh: unexpected $*" >&2; exit 1 ;;
 esac
 `;
+
+/** @param {unknown[]} list @param {number} first @param {unknown} filler */
+const paged = (list, first, filler) => JSON.stringify(list.length <= first ? [list]
+  : [[...list.slice(0, first), ...Array.from({ length: 100 - first }, () => filler)], list.slice(first)]);
 
 const RECORD_SCRUM = '# The loop mode of record\n\nloop-mode: scrum\n~~loop-mode: kanban~~\nloop-mode-repos: acme/other acme/site\n';
 
@@ -76,12 +81,12 @@ function run(world, script = BLOCK()) {
   cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
   fs.mkdirSync(path.join(dir, 'docs'));
   if (world.record !== undefined) fs.writeFileSync(path.join(dir, 'docs', 'loop-mode.md'), world.record);
-  // Two pages, as `gh api --paginate` prints them; each Issue's comments are their own read, in two pages too.
+  // Full pages of 100, then the rest: each list is filled up with entries that change nothing, so its last ones are on page 2.
   const issues = /** @type {any[]} */ (world.issues ?? []);
   const listed = issues.map(({ comments, ...i }) => i);
-  fs.writeFileSync(path.join(dir, 'issues.json'), JSON.stringify(listed.slice(0, 3)) + '\n' + JSON.stringify(listed.slice(3)) + '\n');
+  fs.writeFileSync(path.join(dir, 'issues.json'), paged(listed, 3, { number: 0, pull_request: {} }));
   fs.mkdirSync(path.join(dir, 'comments'));
-  for (const i of issues) fs.writeFileSync(path.join(dir, 'comments', i.number + '.json'), JSON.stringify((i.comments ?? []).slice(0, 1)) + '\n' + JSON.stringify((i.comments ?? []).slice(1)) + '\n');
+  for (const i of issues) fs.writeFileSync(path.join(dir, 'comments', i.number + '.json'), paged(i.comments ?? [], 1, { author_association: 'NONE', body: '' }));
   fs.writeFileSync(path.join(dir, 'issue.json'), JSON.stringify(world.issue ?? {}) + '\n');
   const env = { GH_ISSUES: path.join(dir, 'issues.json'), GH_ISSUE: path.join(dir, 'issue.json'), GH_COMMENTS: path.join(dir, 'comments'), GH_FAIL_ON: world.failOn ?? '' };
   return runWithStubGh(dir, STUB, script, { env, exit: world.exit, failText: world.failText });
@@ -139,9 +144,9 @@ test('scrum: the candidates are exactly the unanswered or ready-deferred Issues 
   assert.match(r.stdout, /^#24 issue 24 \(filed 2026-11-21T09:00:00Z; sprint 02 planned 2026-11-20; last answer deferred\)$/m);
   assert.match(r.stdout, /^#20 issue 20 .*; last answer none\)$/m);
   // Endpoint first, every page; comments are read only for the Issues that pass every other test.
-  const [list, ...comments] = r.log.trim().split('\n');
-  assert.equal(list, 'api repos/acme/site/issues -X GET -f state=open -f per_page=100 --paginate');
-  assert.deepEqual(comments, [20, 23, 24, 25, 26, 27, 28, 29, 30, 32, 35].map((n) => `api repos/acme/site/issues/${n}/comments -X GET -f per_page=100 --paginate`));
+  const [list, second, ...comments] = r.log.trim().split('\n');
+  assert.deepEqual([list, second], [1, 2].map((p) => 'api repos/acme/site/issues -X GET -f state=open -f per_page=100 -f page=' + p));
+  assert.deepEqual(comments, [20, 23, 24, 25, 26, 27, 28, 28.2, 29, 29.2, 30, 32, 35].map((n) => `api repos/acme/site/issues/${Math.floor(n)}/comments -X GET -f per_page=100 -f page=${n % 1 ? 2 : 1}`));
 });
 
 test('a failed comments read exits non-zero and prints no candidate', { skip: NEED }, () => {
@@ -233,19 +238,19 @@ test('compose: the Admitted line lands at the tail of the ranked body, before ##
     '- sprint-planning 2026-11-20 https://github.com/acme/site/blob/b/p.md', '', '## Notes', 'kept'].join('\r\n');
   const r = run({ issue: { milestone: { number: 2, title: 'sprint 02', description, dueOn: null } } }, COMPOSE('40', '2026-11-22'));
   assert.equal(r.status, 0, r.stderr);
-  assert.equal(r.stdout, ['Ranked body:', '1. #10', '2. #11', 'Admitted 2026-11-22 (sprint admission, #532): #40', '',
+  assert.equal(r.stdout, ['Ranked body:', '1. #10', '2. #11', 'Admitted 2026-11-22 (sprint admission): #40', '',
     '## Rites ran', '- sprint-planning 2026-11-20 https://github.com/acme/site/blob/b/p.md', '', '## Notes', 'kept'].join('\n') + '\n');
   assert.equal(r.log, 'api repos/acme/site/issues/40\n');
 });
 
 test('compose: a rerun keeps one line, a description with no rite record gets it at the end', { skip: NEED }, () => {
-  const done = 'Ranked body:\nAdmitted 2026-11-22 (sprint admission, #532): #40\n\n## Rites ran\n- sprint-planning 2026-11-20 https://x/p';
+  const done = 'Ranked body:\nAdmitted 2026-11-22 (sprint admission): #40\n\n## Rites ran\n- sprint-planning 2026-11-20 https://x/p';
   let r = run({ issue: { milestone: { number: 2, title: 's', description: done } } }, COMPOSE('40', '2026-11-22'));
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout, done + '\n');
   r = run({ issue: { milestone: { number: 2, title: 's', description: 'Ranked body:\n1. #10\n' } } }, COMPOSE('41', '2026-11-22'));
   assert.equal(r.status, 0, r.stderr);
-  assert.equal(r.stdout, 'Ranked body:\n1. #10\nAdmitted 2026-11-22 (sprint admission, #532): #41\n');
+  assert.equal(r.stdout, 'Ranked body:\n1. #10\nAdmitted 2026-11-22 (sprint admission): #41\n');
 });
 
 test('compose: the gh footer is dropped, wherever the pair stands (mhw#716)', { skip: NEED }, () => {
@@ -253,12 +258,12 @@ test('compose: the gh footer is dropped, wherever the pair stands (mhw#716)', { 
   // No rite record: without the strip the line would land after the footer.
   let r = run({ issue: { milestone: { number: 2, title: 's', description: ['Ranked body:', '1. #10', ...footer].join('\n') } } }, COMPOSE('41', '2026-12-19'));
   assert.equal(r.status, 0, r.stderr);
-  assert.equal(r.stdout, 'Ranked body:\n1. #10\nAdmitted 2026-12-19 (sprint admission, #532): #41\n');
+  assert.equal(r.stdout, 'Ranked body:\n1. #10\nAdmitted 2026-12-19 (sprint admission): #41\n');
   // The footer after the planning line inside ## Rites ran, as measured on a live milestone.
   const description = ['Ranked body:', '1. #10', '', '## Rites ran', '- sprint-planning 2026-12-18 https://x/p', ...footer].join('\r\n');
   r = run({ issue: { milestone: { number: 2, title: 's', description } } }, COMPOSE('41', '2026-12-19'));
   assert.equal(r.status, 0, r.stderr);
-  assert.equal(r.stdout, ['Ranked body:', '1. #10', 'Admitted 2026-12-19 (sprint admission, #532): #41', '',
+  assert.equal(r.stdout, ['Ranked body:', '1. #10', 'Admitted 2026-12-19 (sprint admission): #41', '',
     '## Rites ran', '- sprint-planning 2026-12-18 https://x/p'].join('\n') + '\n');
 });
 

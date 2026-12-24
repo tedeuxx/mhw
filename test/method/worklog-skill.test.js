@@ -163,15 +163,17 @@ test('the sum block reads the posted envelopes and ignores prose and other comme
     { body: 'the `' + MARKER + '` marker in prose, and a {"usage": {"tokens_input": 999}} object' },
     { body: MARKER + '\n```json\n{ not json }\n```\n' },
   ];
+  // The first page is full of prose, so every record but one is on the second.
+  const pages = [[comments[0], ...Array.from({ length: 99 }, () => ({ body: 'prose' }))], comments.slice(1)];
   const bin = path.join(home, 'bin');
-  put(path.join(bin, 'gh'), '#!/bin/sh\nprintf "%s\\n" "$*" >> "' + path.join(home, 'gh.log') + '"\n[ -z "$GH_EXIT" ] || exit "$GH_EXIT"\ncat "' + path.join(home, 'comments.json') + '"\n');
+  put(path.join(bin, 'gh'), '#!/bin/sh\nprintf "%s\\n" "$*" >> "' + path.join(home, 'gh.log') + '"\n[ -z "$GH_EXIT" ] || exit "$GH_EXIT"\ncat "' + home + '/comments.${*##* page=}.json"\n');
   fs.chmodSync(path.join(bin, 'gh'), 0o755);
-  put(path.join(home, 'comments.json'), comments.map((c) => JSON.stringify(c)).join('\n') + '\n');
+  pages.forEach((p, i) => put(path.join(home, `comments.${i + 1}.json`), JSON.stringify(p, null, 1)));
   const script = block('# worklog-sum').split('<n>').join('7').split('<owner/repo>').join('acme/site');
   const p = spawnSync(/** @type {string} */ (SH), ['-c', script], { encoding: 'utf8', env: { PATH: bin + ':' + (process.env.PATH || ''), HOME: home } });
   assert.equal(p.status, 0, p.stderr);
   assert.deepEqual(JSON.parse(p.stdout), { records: 3, native: 2, tokens_input: 100, tokens_output: 10, credits: 0.5 });
-  assert.match(fs.readFileSync(path.join(home, 'gh.log'), 'utf8'), /^api repos\/acme\/site\/issues\/7\/comments\?per_page=100 --paginate /);
+  assert.match(fs.readFileSync(path.join(home, 'gh.log'), 'utf8'), /^api repos\/acme\/site\/issues\/7\/comments -X GET -f per_page=100 -f page=1\n.* -f page=2\n$/);
   // A failed read exits non-zero and never reads as an Issue that cost nothing.
   const failed = spawnSync(/** @type {string} */ (SH), ['-c', script], { encoding: 'utf8', env: { PATH: bin + ':' + (process.env.PATH || ''), HOME: home, GH_EXIT: '1' } });
   assert.notEqual(failed.status, 0);
