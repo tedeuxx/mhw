@@ -60,7 +60,7 @@ describe('the method ships no content lane (#577)', () => {
     ['skills/sprint-retrospective/SKILL.md', '**This rite is the consolidation point** because it runs after `/sprint-review` and, where the project'],
     ['skills/sprint-planning/SKILL.md', 'funnel candidates open in docs/funnel-review/: <n>'],
     ['skills/new-issue/SKILL.md', '`/sprint-retrospective`, `/funnel-review`'],
-    ['agents/developer.md', '- **You do not build `content`-typed Issues.** That is `content-writer`\'s, where the project carries a'],
+    ['agents/software-engineer.md', 'a `content` Issue belongs, where the project carries'],
   ]);
   for (const [file, needle] of SITES) {
     test('routing site is conditional: ' + file + ' — ' + needle.slice(0, 40), () => {

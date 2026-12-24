@@ -70,7 +70,7 @@ test('a release is announced only when all five of its proofs hold', () => {
 });
 
 test('no agent preloads a part, each one that needs it is told to load it, and can', () => {
-  const NEEDS = { 'quality-assurance': ['post-merge', 'versioning'], developer: ['versioning', 'permission-rules'],
+  const NEEDS = { 'quality-assurance': ['post-merge', 'versioning'], 'software-engineer': ['versioning', 'permission-rules'],
     'harness-engineer': ['versioning', 'permission-rules'], 'tech-lead': ['versioning'] };
   for (const file of fs.readdirSync(path.join(ROOT, 'method', 'agents'))) {
     const name = file.replace(/\.md$/, '');

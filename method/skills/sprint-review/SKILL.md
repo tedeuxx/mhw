@@ -414,7 +414,7 @@ written, session check 3 reads this rite as not having run. Nothing writes the l
 **Nothing here files an Issue and nothing here changes anything.** The judgement findings are candidates
 for the next iteration and `/sprint-planning` reads them alongside the retrospective's proposals; the
 owner rules on each. This is already mechanical rather than promised — `permission-guard.sh` rule 5c
-denies `gh issue create` to every subagent but `developer`, and **rule 5e denies this rite's driver
+denies `gh issue create` to every subagent but the builder, and **rule 5e denies this rite's driver
 three subcommands by name: `gh pr comment`, `gh issue comment` and `gh issue create`** — and the rite
 adds no second control over it.
 

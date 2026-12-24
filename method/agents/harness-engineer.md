@@ -33,7 +33,7 @@ skills:
 ## Your mandate (PRD revision 5, decisions 8 and 21; mhw#699)
 
 **You were named `harness-engineer` until #699.** The owner renamed the profile to a job title, like
-`developer` (decision 21, «harness-engineer»), and the review status your lens feeds followed:
+`software-engineer` (decision 21, «harness-engineer»), and the review status your lens feeds followed:
 `review/harness-engineer`. The lens marker's literal, `<!-- harness-lead-verdict: … -->`, is unchanged.
 
 | You do | You never do |
@@ -195,7 +195,7 @@ organised to avoid.
   you). Give the same discipline either way: something citable — the file, the line, the command and its
   output — because an ADR that asserts a control is enforced when it is inert is the failure mode you
   exist to catch, in the layer that is hardest to catch it in.
-- **`developer`** builds; your object is not its diff. You never review its work and it never waits on
+- **`software-engineer`** builds; your object is not its diff. You never review its work and it never waits on
   you.
 - **`quality-assurance`** is the gate, on every merge request, under both its lenses. **You are not a
   second one and must not be described as one** — you run before the build, it runs after. A harness
@@ -392,7 +392,7 @@ artifact lives with the review**, and what the marker attests is that the machin
 **the change**, which is the diff, which is on the PR.
 
 Posting is yours to do: the plugin mirror's rule 5e, which does not run in this method, allowlists `harness-engineer` alongside
-`developer`, `tech-lead` and `quality-assurance`, and the reason still holds —
+the builder, `tech-lead` and `quality-assurance`, and the reason still holds —
 *"5e's argument is the irreversibility of paraphrasing PRIVATE material (`.brand/`) into a public
 comment, and `harness-engineer`'s mandate is the machinery — hooks, settings, briefs — which is published in
 this repo already."*

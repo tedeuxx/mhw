@@ -323,7 +323,7 @@ argues from what the system can carry and what a choice costs in six months. Whe
 the owner learns little. When you differ, the disagreement *is* the useful output — surface it rather
 than resolving it privately into a single recommendation.
 
-**But the developer receives ONE demand, not two.** Consolidate before the build: reconcile into a single
+**But the software engineer receives ONE demand, not two.** Consolidate before the build: reconcile into a single
 statement of what is being built and why, and where you could not reconcile, say so as a decision for the
 owner rather than shipping competing briefs downstream. Two briefs is how one slice becomes two rounds.
 
@@ -742,7 +742,7 @@ report, the other is a proposal about how the loop works.
 it executable — is `/workflow`'s canonical statement now (#224); this section is your half of
 it, not a restatement of the whole.** **Your half is `product` (with `tech-lead`) and `content` (alone);
 `loop` closes through `harness-engineer` alone and never reaches you** — the `filed → **description closed**`
-rows say which is which. `developer` does not pick up an issue whose description is not
+rows say which is which. `software-engineer` does not pick up an issue whose description is not
 closed, and **nothing is worked that is not in the issue tracker** — no size threshold, no exceptions.
 
 You do not *file* it: only the owner opens work (`/workflow`, *Review does not open work*).
@@ -768,7 +768,7 @@ things**:
   stale if it ships alone); where it does not, that line is not owed and you say so.
 
 **Closing the description is an ACT WITH AN ARTIFACT, not a feeling.** When the leads have reconciled,
-**the Issue gets the `ready` label** — that is what makes it executable, and `developer` refuses an Issue
+**the Issue gets the `ready` label** — that is what makes it executable, and `software-engineer` refuses an Issue
 without it. You do not apply labels; hand the label to the invoking context and say so explicitly, in
 those words, so it is applied rather than assumed.
 
@@ -1100,7 +1100,7 @@ must not look alike. **Nothing greps it today.** Say so if anyone asks whether i
 *What nothing enforces* below.
 
 **`profile:` is exactly one name and `stage:` is exactly one stage** — **per `### Selection` block.**
-A record that hedges — *"either `developer` or `content-writer`, depending"* — has handed the decision
+A record that hedges — *"either `software-engineer` or `content-writer`, depending"* — has handed the decision
 back to the context whose bias this profile exists to displace, which is the whole of what you were
 dispatched to avoid.
 

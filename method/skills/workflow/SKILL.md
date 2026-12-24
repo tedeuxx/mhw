@@ -1,6 +1,6 @@
 ---
 name: "workflow"
-description: "Run a slice through this loop and route it: the intake chain, the state machine, the iteration axis, the inner loop, the rework loop (a criterion not met goes back to developer on the same pull request), the review a merge request gets for its type, what a loop mode may never change, how to ask the owner (every owner act with its full URL), and what the owner reads before a content merge (preview mode, never a Claude Artifact). Use when picking up a slice or proposing a change to the loop itself. Use before dispatching a review, before any pool query or rite, and before any question, decision or action you put to the owner. Use when work you dispatched on an Issue ends, to record its usage on that Issue. Not the portable judgment (see engineering-standards), what done means and the CI gates (see definition-of-done), who merges and the release risk rule (see github), or readiness (see definition-of-ready)."
+description: "Run a slice through this loop and route it: the intake chain, the state machine, the iteration axis, the inner loop, the rework loop (a criterion not met goes back to software-engineer on the same pull request), the review a merge request gets for its type, what a loop mode may never change, how to ask the owner (every owner act with its full URL), and what the owner reads before a content merge (preview mode, never a Claude Artifact). Use when picking up a slice or proposing a change to the loop itself. Use before dispatching a review, before any pool query or rite, and before any question, decision or action you put to the owner. Use when work you dispatched on an Issue ends, to record its usage on that Issue. Not the portable judgment (see engineering-standards), what done means and the CI gates (see definition-of-done), who merges and the release risk rule (see github), or readiness (see definition-of-ready)."
 user-invocable: false
 purpose: "carry the intentional design of this loop and the main session's routing and asking rules in one skill - why it is shaped this way, not only what its steps are - so every agent acting inside it can decide correctly in the cases the state table does not enumerate"
 ---
@@ -77,7 +77,7 @@ are in `github`; the criteria and the CI gates are in `definition-of-done`.
 **2. A criterion not met is rework of the same Issue, on the same pull request (decision 32,
 https://github.com/tedeuxx/mhw/issues/682#issuecomment-7870653027).** When `quality-assurance` finds a
 criterion of the Definition of Done or of the Issue not met, its verdict is `REQUEST-CHANGES`, naming
-each unmet criterion, and the work goes back to `developer` as **rework of the same Issue on the same
+each unmet criterion, and the work goes back to `software-engineer` as **rework of the same Issue on the same
 pull request**. It is **never a new Issue** and **never an escalation to the owner**: an unmet criterion
 is not a decision he owes, it is work the loop still owes. The builder pushes the fix to the same
 branch and reports the new head; `quality-assurance` re-verdicts at that head, and the loop repeats
@@ -98,7 +98,7 @@ with a *Your mandate* row — what it does and what it never does — and the ma
 | Profile | Does | Never does |
 |---|---|---|
 | main session | orchestrates, dispatches, records | builds, judges readiness, merges |
-| `developer` | builds the slice, with its tests | reviews or merges |
+| `software-engineer` | builds the slice, with its tests | reviews or merges |
 | `harness-engineer` (named `agents-lead` until #699) | the lens on harness paths | merges |
 | `quality-assurance` | judges readiness on the written criteria and the CI, executes the merge (slice, low-risk release candidate, and a high-risk one once the owner's go is cited) | merges on a criterion that is not written |
 | `product-lead` | orders the work and selects the next item (decision 20) | builds, merges |
@@ -106,7 +106,7 @@ with a *Your mandate* row — what it does and what it never does — and the ma
 | owner | ratifies, gives the go on a high-risk release candidate, does owner-only acts | the routine merge |
 
 **The main session is the orchestrator and nothing more:** when a slice needs building it dispatches
-`developer`, when it needs judging it dispatches `quality-assurance`, and the merge is
+`software-engineer`, when it needs judging it dispatches `quality-assurance`, and the merge is
 `quality-assurance`'s act. A session that builds, judges or merges in place is acting outside its row,
 and says so.
 
@@ -136,7 +136,7 @@ loop is the track record; overclaiming the agents is off-discipline.
 ### The three surfaces this discipline engineers
 
 The loop is a product with three surfaces, and this discipline owns their **design**, not their
-execution. The fleet executes (the leads consolidate one demand → `developer` builds →
+execution. The fleet executes (the leads consolidate one demand → `software-engineer` builds →
 `quality-assurance` gates it); `product-lead` guards that the flow is *honest* (tracked,
 one issue per worktree, merges one at a time). What has no other owner is the loop **as a system**:
 
@@ -328,7 +328,7 @@ this is the canonical statement, and both briefs point here rather than restate 
 > They disagree first and reconcile second; a disagreement they cannot settle goes **up** to the
 > owner, never **down** as competing briefs.
 >
-> **Only then is the issue executable.** `developer` does not pick up an issue whose description is
+> **Only then is the issue executable.** `software-engineer` does not pick up an issue whose description is
 > not closed.
 
 **`harness-engineer` is not a link in that chain, deliberately — and it closes the `loop` lane's description
@@ -365,8 +365,8 @@ not dispatch or load one, and say so.
 | filed → **ready** | `product` | both leads, closing the description together | **`ready` label** |
 | filed → **ready** | `content` | `product-lead`, alone — **intake only**; it takes no part in the drafting rounds (ADR-0002, seventeenth amendment) | **`ready` label** |
 | filed → **ready** | `loop` | ~~the owner, alone~~ **the owner decides; the main session applies the label once aligned with him** (struck 2026-09-25, owner ruling 2026-09-25 on #512) — not the leads, and never a dispatch (ADR-0002, record 0015's Corollary 4) | **`ready` label** |
-| ready → **in progress** | `product` | `developer` | an open PR |
-| ready → **in progress** | `content` | where the project carries a content lane, its `content-writer` — **not `developer`**, which has never been dispatched at a draft (ADR-0002, thirteenth amendment; this row said `developer` until #317 and was wrong for nine days) | an open PR |
+| ready → **in progress** | `product` | `software-engineer` | an open PR |
+| ready → **in progress** | `content` | where the project carries a content lane, its `content-writer` — **not `software-engineer`**, which has never been dispatched at a draft | an open PR |
 | ready → **in progress** | `loop` | `harness-engineer` (ADR-0002, record 0015's Corollary 1) | an open PR |
 | in progress → **drafted** | `content` only | where the project carries a content lane, its `content-reviewer`, at most **two** rounds against `published-voice`, **repairing the draft in place rather than blocking or handing back** (ADR-0002, seventeenth and thirty-second amendments) | **`docs/content-review/<slug>.md` on the branch** — one `## Round` section per round, each closed with `CONTENT-REVIEW-FINDINGS` or `CONTENT-REVIEW-CLEAR`; terminal on the first `CLEAR` or the second section, whichever comes first; one file per article, a later correction appending `## Correction <N>` with its own two-round cap (mhw#139) |
 | in progress → **reviewed** | `product` · `content` | `quality-assurance`, against the full two-lens DoD | **a `<!-- gatekeeper-verdict: … -->` comment on the PR, carrying the head SHA it read** |
@@ -482,7 +482,7 @@ label is auditable and attributable, not proven.
 |---|---|---|---|
 | `product` | the repo's own deliverable | the owner, at filing | `/autonomy on`'s queue · merge class **safe** |
 | `content` | published in the owner's voice | the owner, at filing | merge class **boundary** |
-| `ready` | the description is closed on that lane, per the `filed → **description closed**` rows above | the leads (`product`) · `product-lead` (`content`) · ~~**the owner**~~ **the main session, once aligned with the owner** (`loop`) | `/autonomy on` · `developer` refuses an Issue without it |
+| `ready` | the description is closed on that lane, per the `filed → **description closed**` rows above | the leads (`product`) · `product-lead` (`content`) · ~~**the owner**~~ **the main session, once aligned with the owner** (`loop`) | `/autonomy on` · `software-engineer` refuses an Issue without it |
 | `blocked` | waiting on the owner, or on something outside the loop | anyone | the "what needs the owner" report |
 | `reader-facing` | the diff will change words or images a reader sees | the owner or the leads | the copy review, as `copy-review` says — **a signal, never a gate** |
 | `sp:N` | the item's estimated weight, one Fibonacci value from a closed set (#326) | the estimating personas for that type, median of an isolated dispatch each | `/autonomy on`'s **preflight** (an item without one blocks entry) · the points-per-week aggregation |
@@ -1295,7 +1295,7 @@ revote:**
 
 | type | estimators |
 |---|---|
-| `product` | `product-lead` · `tech-lead` · `developer` · `quality-assurance` |
+| `product` | `product-lead` · `tech-lead` · `software-engineer` · `quality-assurance` |
 | `content` | `product-lead` · `quality-assurance`, and where the project carries a content lane its `content-writer` · `content-reviewer` |
 | `loop` | `harness-engineer` · `quality-assurance` |
 
@@ -1993,17 +1993,20 @@ finding into an Issue has decided something should exist and is merely asking fo
 afterwards. Findings are **named** — in a verdict, in the PR, to the human — and the owner decides
 whether any of them becomes tracked work.
 
-**Held by instruction, keyed on WHO is asking.** In the plugin, `permission-guard` rule 5c denied
-`gh issue create` to every subagent except `developer` (rule 5d) and asked the main loop. That hook does
-not run in this method (#61), and no native per-agent tool list can split `Bash` by subcommand, so **in this method
-it is an instruction: a dispatched agent other than `developer` does not run `gh issue create`.**
+**Held by instruction, keyed on WHO is asking: a dispatched agent other than `software-engineer` does not run
+`gh issue create`.** Nothing mechanical holds it, because a command does not say why an Issue is opened.
 Reading, listing, commenting, labelling and closing stay open everywhere.
 
-**The one exception.** A story is broken into tasks, and `developer` executes them. **Opening scope**
-is creating work nobody asked for; **decomposing** is dividing work the owner opened and the leads
-ratified. `developer` may file a task, and the rule it must follow — *only under a story carrying
-`ready`, referencing its parent, never extending the story* — lives in `agents/developer.md`, and
-`quality-assurance` verifies it on the task's own MR.
+**The one exception: `software-engineer` files the tasks of a story it was given.** Opening scope is creating work
+nobody asked for; a task divides work the owner opened and the leads closed. It needs no one's leave when all of
+these hold:
+
+- the story carries `ready`: check it with `gh issue view <n> --json labels`. With no `ready`, or no story, there is no task;
+- the task's body names the story, so that a later reader sees what authorised it;
+- the task divides the story and never extends it. Work outside what the story promised is a finding in the report.
+
+It opens nothing else: no adjacent debt, no defect seen in passing, no follow-up. `quality-assurance` checks a task
+against its story, on the task's own pull request.
 
 **Why, measured rather than assumed.** In one session the queue grew by 19 issues net, with roughly
 13 born inside a *review of something else*. Every finding became work nobody had decided to do. The
@@ -2377,7 +2380,7 @@ nothing runs it but you.
 
 **Do not dispatch `quality-assurance` until the builder's reported head is the pull request's current
 head.** Run this first, before the copy review below, so no copy artifact is posted at a head that moves. A builder's report of done names the full forty-character head its work is on, and declares that no
-background process it started is still running (the `developer` brief requires both, and so does the `content-writer` brief where the project carries a content lane).
+background process it started is still running (the `software-engineer` brief requires both, and so does the `content-writer` brief where the project carries a content lane).
 
 1. **Read the pull request's current head** with `gh pr view <n> --json headRefOid` (or the REST
    `pulls/<n>` route where GraphQL is unavailable) and compare it with the head in the report.

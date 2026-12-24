@@ -81,7 +81,7 @@ describe('front-matter arm', () => {
     ['a skill without its description', 'method/skills/shell/SKILL.md', '\ndescription: ', '\nx-description: '],
     ['a skill carrying an unknown field', 'method/skills/github/SKILL.md', '\nname: "github"\n', '\nname: "github"\nversion: 1\n'],
     ['a skill whose name differs from its directory', 'method/skills/github-actions/SKILL.md', '\nname: "github-actions"\n', '\nname: "github-action"\n'],
-    ['an agent preloading a skill that does not exist', 'method/agents/developer.md', '\n  - shell\n', '\n  - no-such-skill\n'],
+    ['an agent preloading a skill that does not exist', 'method/agents/software-engineer.md', '\n  - shell\n', '\n  - no-such-skill\n'],
     ['a command with an unterminated front matter', 'method/skills/cleanup/SKILL.md', '\n---\n', '\n'],
   ];
   for (const [what, rel, from, to] of cases) {
@@ -159,7 +159,7 @@ describe('references arm', () => {
 
   test('red: a backticked /name that names no method skill (a renamed skill left behind)', () => {
     const root = copy();
-    edit(root, 'method/agents/developer.md', '`/quality-gate`', '`/code-reviews`');
+    edit(root, 'method/agents/software-engineer.md', '- `quality-gate`, ', '- `/code-reviews`, ');
     const found = referenceFindings(root, REAL);
     assert.ok(found.length >= 1);
     assert.ok(found.every((f) => /\/code-reviews names no method skill$/.test(f)), found.join('\n'));
@@ -180,9 +180,9 @@ describe('references arm', () => {
 
   test('red: an agent name is not a /name (only skills are)', () => {
     const root = copy();
-    edit(root, 'method/skills/shell/SKILL.md', '\n## Working files', '\nAsk `/developer`.\n\n## Working files');
+    edit(root, 'method/skills/shell/SKILL.md', '\n## Working files', '\nAsk `/software-engineer`.\n\n## Working files');
     assert.deepEqual(referenceFindings(root, REAL).map((f) => f.replace(/:\d+:/, ':N:')),
-      ['references: method/skills/shell/SKILL.md:N: /developer names no method skill']);
+      ['references: method/skills/shell/SKILL.md:N: /software-engineer names no method skill']);
   });
 
   /** @type {Array<[string, string, RegExp]>} */
@@ -260,14 +260,14 @@ describe('renders arm', () => {
       (t) => t.replace(/source: method\/[^;]+;/, ''), /\.claude\/skills\/github-actions\/SKILL\.md carries no provenance stamp/],
     ['a command body is cut', (f) => f.endsWith('.claude/skills/cleanup/SKILL.md'),
       (t) => t.slice(0, -40), /\.claude\/skills\/cleanup\/SKILL\.md .*the body is not the source body/],
-    ['an agent loses a preload', (f) => f.endsWith('.claude/agents/developer.md'),
-      (t) => t.replace('\n  - shell\n', '\n'), /\.claude\/agents\/developer\.md .*the preloaded skills differ/],
-    ['an agent body is cut', (f) => f.endsWith('.claude/agents/developer.md'),
-      (t) => t.slice(0, -10), /\.claude\/agents\/developer\.md .*the body is not the source body/],
-    ['an agent name changes', (f) => f.endsWith('.claude/agents/developer.md'),
-      (t) => t.replace(/^name: .*$/m, 'name: developerx'), /\.claude\/agents\/developer\.md .*the name differs/],
-    ['an agent description changes', (f) => f.endsWith('.claude/agents/developer.md'),
-      (t) => t.replace(/^description: "/m, 'description: "X'), /\.claude\/agents\/developer\.md .*the description differs/],
+    ['an agent loses a preload', (f) => f.endsWith('.claude/agents/software-engineer.md'),
+      (t) => t.replace('\n  - shell\n', '\n'), /\.claude\/agents\/software-engineer\.md .*the preloaded skills differ/],
+    ['an agent body is cut', (f) => f.endsWith('.claude/agents/software-engineer.md'),
+      (t) => t.slice(0, -10), /\.claude\/agents\/software-engineer\.md .*the body is not the source body/],
+    ['an agent name changes', (f) => f.endsWith('.claude/agents/software-engineer.md'),
+      (t) => t.replace(/^name: .*$/m, 'name: developerx'), /\.claude\/agents\/software-engineer\.md .*the name differs/],
+    ['an agent description changes', (f) => f.endsWith('.claude/agents/software-engineer.md'),
+      (t) => t.replace(/^description: "/m, 'description: "X'), /\.claude\/agents\/software-engineer\.md .*the description differs/],
     ['a skill name changes', (f) => f.endsWith('.claude/skills/shell/SKILL.md'),
       (t) => t.replace(/^name: "shell"$/m, 'name: "shellx"'), /\.claude\/skills\/shell\/SKILL\.md .*the name differs/],
     ['a command description changes', (f) => f.endsWith('.claude/skills/cleanup/SKILL.md'),
