@@ -3,7 +3,8 @@
 - **Status:** ~~accepted for the framing (the owner's words, 2026-10-01). Two operating rules below are
   marked **proposed (agent-written, awaiting owner ratification)**. **Concrete locks: pending owner
   interview.** None is proposed in this record.~~ **Accepted.** The owner ratified the operating rules
-  and the first concrete lock on 2026-10-17 after the interview in Issue #25. The 2026-12-24 amendment is proposed.
+  and the first concrete lock on 2026-10-17 after the interview in Issue #25. ~~The 2026-12-24 amendment is proposed.~~
+  The 2026-12-24 amendment is accepted ([the owner's comment](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8047509846)).
 - **Date:** 2026-10-01
 - **Deciders:** the owner
 
@@ -288,11 +289,13 @@ declares them.
 
 #### Amendment — the contract is removed, and the gates that read it go with it (2026-12-24, Issue #700)
 
-- **Status of this amendment: proposed; it waits for the owner's own comment on
-  [#700](https://github.com/tedeuxx/mhw/issues/700).** In the session of 2026-12-24 he chose *"Remover tudo agora"*
+- **Status of this amendment: ~~proposed; it waits for the owner's own comment on
+  [#700](https://github.com/tedeuxx/mhw/issues/700).~~ accepted 2026-12-24, ratified by the owner in
+  [his own comment](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8047509846).** In the session of 2026-12-24 he chose *"Remover tudo agora"*
   ("remove everything now"), and an agent [recorded it](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8042926286).
   An agent's record is not his ratification, and his general
-  [authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547) does not cover this.
+  [authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547) does not cover this, so he ratified it
+  by name: the removal of `project-policy.json` and of the gates, with the lock unchanged.
 - **Removed, as the 2026-12-19 amendment decided:** `project-policy.json`, its schema and examples,
   `docs/project-policy-contract.md`, its validator (the `contract` gate) and `baseline_override`.
 - **Removed with it, which that amendment does not name:** the `container`, `installed-stg`, `classify`,

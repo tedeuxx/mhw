@@ -104,8 +104,8 @@ The owner reviews the name and role of every element mhw installs before one dra
 Reading of 23 and 24, to be confirmed with this revision: the release candidate's risk rule (decision 7)
 lives in a global skill (`scm`, with the merge rules), ~~overridable by a repository through its harness's
 own hierarchy~~ which no repository overrides (amended 2026-12-23, below); and the four per-project structures mhw versions today leave in the final version, each
-behaviour moving to a native element: `project-policy.json` (ADR-0015 lock 2, ratified: needs the
-owner's amendment), the `merge-authority` block in a project's `AGENTS.md`, `docs/documentation-baseline.json`
+behaviour moving to a native element: `project-policy.json` (ADR-0015 lock 2, ratified: ~~needs the
+owner's amendment~~ amended 2026-12-24, [ratified](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8047509846)), the `merge-authority` block in a project's `AGENTS.md`, `docs/documentation-baseline.json`
 and `.workstation-version`. *They left on 2026-12-24 ([#700](https://github.com/tedeuxx/mhw/issues/700)); [3a](#3a-where-the-agent-harnesses-differ) says what does the job of each.*
 
 Open: whether a naming and mandate standard for the agents is written down (none was found in the
@@ -230,7 +230,7 @@ His words are translated from Portuguese.
 | 62 | **Permissions in three layers, each on what it does well.** GitHub rulesets protect `main` and `rc/next`. A short deny list, in the admin layer only, covers what is irreversible or exposes a secret (about 60 rules, from 294 in the user layer and 252 repeated in the admin one). Claude Code's auto mode, set as the default, judges the rest, with the owner's rules in prose on top. The order is fixed: the rulesets are applied and tested first, the list is cut after. The outbound hook stops refusing a command that only quotes a push | "I agree with the three layers" |
 | 63 | **Claude's memory is an inbox, not a home.** A rule the owner states is saved in memory at once. If it holds for every project, it is promoted by pull request to the mhw element that covers the subject; if for one project, to that repository's own configuration. After the merge, Claude proposes removing the memory and removes it only with his yes. `sprint-retrospective` reads the memory and proposes what to promote; an urgent rule is promoted when he asks. What stays in memory is context, not working rules. The reason: memory is kept per repository, so a rule given in one is unknown in the others | "I agree with memory as an inbox" |
 | 64 | **Site analytics can be read from the cloud environment.** The site's review needs its audience data where he works, so the credential is available to cloud sessions. It is a service account, not a login of his, so decision 40 does not cover it. The access is read-only and limited to the site's own analytics; the current key's reach is checked, and it is replaced by a key with only that access. mhw provides and checks the secret in the same way on both targets ([#749](https://github.com/tedeuxx/mhw/issues/749)); the server that reads the data belongs to the site's repository | "I need the cloud environment to have this capability" |
-| 65 | **`project-policy.json` and the gates that read it are removed** ([#700](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8042926286)): `container`, `contract`, `installed-stg`, `classify`, `recovery-plan` and `prod-validation`. The delivery-gates Action keeps `version`, `version-tag` and `environment`, and never takes a publishing token. ADR-0015's lock stays written; a project that delivers to production builds its evidence check in its own pipeline | "remove everything now", the option he chose |
+| 65 | **`project-policy.json` and the gates that read it are removed** ([#700](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8042926286), [ratified by the owner](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8047509846)): `container`, `contract`, `installed-stg`, `classify`, `recovery-plan` and `prod-validation`. The delivery-gates Action keeps `version`, `version-tag` and `environment`, and never takes a publishing token. ADR-0015's lock stays written; a project that delivers to production builds its evidence check in its own pipeline | "remove everything now", the option he chose |
 
 ### What reaches each surface
 
@@ -293,7 +293,7 @@ This absorbs the vendor-facing half of [#734](https://github.com/tedeuxx/mhw/iss
 
 ### Order of the work
 
-Built on `rc/next` and not released: connector acts (60), the removal of Codex and Kiro (33), the pipelines (45), the
+Built first, and released with v12.0.0: connector acts (60), the removal of Codex and Kiro (33), the pipelines (45), the
 changelog review (46), the commands as skills (42, 47), the settled skill names (51), a model alias per agent (61), the
 version inside the release pull request, and the removal of local container sessions.
 
@@ -316,7 +316,7 @@ version inside the release pull request, and the removal of local container sess
 
 What is not done at the end is cancelled, not kept as backlog. Until the cutover, the agents merge every pull request of
 this list, high-risk release candidates included, once CI is green and the reviews and the verdict hold at its head, and
-the merge ratifies the decision records it amends, except ADR-0015 and ADR-0046's `project-policy.json` amendments, which wait for his own comment
+the merge ratifies the decision records it amends, except ADR-0015 and ADR-0046's `project-policy.json` amendments, ~~which wait for his own comment~~ which he ratified in [his own comment](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8047509846) on 2026-12-24
 ([the owner's authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
 
 ### Later, not in this revision
@@ -590,7 +590,7 @@ Since 2026-12-24 ([#700](https://github.com/tedeuxx/mhw/issues/700)) mhw reads, 
 | `docs/documentation-baseline.json` and the `docs-baseline` gate | the method's Definition of Done, read at the review gate; the project's own linters and link checks in its CI |
 | The version key, `.workstation-version` | `mhw status`, which compares the installed release with the latest one and names the command that updates it |
 | `mhw install --project` and a project's `.mhw/method/` | the project's own `.claude/agents` and `.claude/skills`, which Claude Code reads there. A project agent replaces the user-level one of the same name; a project skill of the same name is ignored (measured) |
-| `project-policy.json`, its schema and the gates that read it | the risk rule in the `github` skill; the project's workflow, required checks and protected environments ([ADR-0015](adr/0015-master-of-first-principles-ethical-locks-on-own-aims.md), 2026-12-24 amendment, waiting for the owner) |
+| `project-policy.json`, its schema and the gates that read it | the risk rule in the `github` skill; the project's workflow, required checks and protected environments ([ADR-0015](adr/0015-master-of-first-principles-ethical-locks-on-own-aims.md), 2026-12-24 amendment, ~~waiting for the owner~~ [ratified by the owner](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8047509846)) |
 
 *Cost:* what a schema or a gate of mhw refused is now refused by the project's own CI and settings, or by a reviewer.
 
@@ -636,7 +636,7 @@ as subagents.
 | 2. Requirements document | The agreed target behaviour and why, versioned as `<repo>-product-requirements-document-<subject>.md`. | `/new-prd` (~~`/new-idea`~~, writes it) | tech-lead | documentation-standard |
 | 3. Issues | The document is cut into vertical slices with acceptance criteria and blocking order; each slice must clear the definition of ready. | `/prd-to-issues` (~~`/idea-to-issues`~~) | agents-lead, tech-lead, product-lead | definition-of-ready |
 | 4. Build and gate | The loop takes ready Issues one at a time; a builder implements with tests and checks itself; one gate verifies against the definition of done and the quality thresholds. | `/autonomy on` · `off` · `status` | scrum-master (orders), developer or agents-lead (builds), content-writer and content-reviewer (published text), quality-assurance (gate) | agents-configuration, shell, definition-of-done, quality-gates, published-voice |
-| 5. Release | Slices accumulate on `rc/next`. The release-candidate pull request to `main` waits for the owner; its merge cuts a numeric SemVer release through CI, and the session reports the release link only once it is verified. | none (automatic) | quality-assurance, then the owner | scm, ci |
+| 5. Release | Slices accumulate on `rc/next`. `quality-assurance` also merges the release-candidate pull request to `main`; only a high-risk one waits for the owner. Its merge cuts a numeric SemVer release through CI, and the session reports the release link only once it is verified. | none (automatic) | quality-assurance; the owner when the risk is high | scm, ci |
 
 ### Delivery route: slices into `rc/next`, only the release candidate into `main`
 
@@ -808,7 +808,7 @@ barrier of the proposed managed workstation."
 | Picker behaviour | Instruction in the owner overlay only: one question per message, a stem of at most 280 characters, reasoning in a linked artifact; a decision gets three options (one extreme, the opposite extreme, the middle ground); no hook | Decided 2026-10-05 (#60) |
 | Language | Portuguese with the owner; English for everything published | Decided 2026-10-05 (#60) |
 | Session-type intake | ~~Workspace brief instruction only; `workspace/session-policy.json` is the single source; the global brief keeps one generic sentence~~ Removed entirely: no hook, no command, no brief copy | Decided 2026-10-05 (#60) |
-| Merge authority | Agents merge slices into `rc/next` after the review gate; only the release-candidate PR to `main` waits for the owner | Decided 2026-10-05 (#60) |
+| Merge authority | Agents merge slices into `rc/next` after the review gate; only the release-candidate PR to `main` waits for the owner, and since 2026-12-19 only a high-risk one | Decided 2026-10-05 (#60), amended 2026-12-19 (#699) |
 | MCP definition renderer | Not part of the main line; it returns as a standard if use asks for it | Agreed |
 
 ## 5a. Documentation standards (user layer, every repository)

@@ -26,15 +26,16 @@ configuration:
 - **The same working method everywhere**: agents, skills and delivery rules, installed once.
 
 **Codex and Kiro are no longer supported** ([#756](https://github.com/tedeuxx/mhw/issues/756),
-[ADR-0074](docs/adr/0074-codex-and-kiro-are-retired-and-their-files-cleaned.md), ~~proposed~~ accepted): on `rc/next`
-`mhw install` writes nothing for either, and removes what an earlier release wrote.
+[ADR-0074](docs/adr/0074-codex-and-kiro-are-retired-and-their-files-cleaned.md), ~~proposed~~ accepted): since v12.0.0
+`mhw install` writes nothing for either, and removes what an earlier release wrote. Releases up to v11.4.0 still
+write to both.
 [What happens to those files](#codex-and-kiro-what-the-next-install-removes) has the detail. **If you still
 run Codex or Kiro after that install, they have none of mhw's protections.**
 
 The long-term goal is the governance order of an AI-native company (organisation policy, company
 baseline, project, local), applied first to one developer.
 
-From [What works today](#what-works-today-and-what-v11-brought) on, each claim is stated at its
+From [What works today](#what-works-today-and-what-v12-brought) on, each claim is stated at its
 evidence level: *written* (in the source and tested in CI), *installed*, *loaded* (the agent harness
 shows it) or *enforced* (it refused or cleaned a real input).
 
@@ -65,7 +66,7 @@ Replace `vX.Y.Z` with a [release](https://github.com/tedeuxx/mhw/releases). Add 
 Linux, and on Windows under WSL or Git Bash, remove with `mhw uninstall` **before** `npm uninstall -g mhw`.
 
 One command does both steps on macOS and Linux, `npx -y github:tedeuxx/mhw#vX.Y.Z install` (X.Y.Z from
-v11.0.0; the bare form takes the newest release)
+v11.0.0; the bare form takes the newest release, a new major included)
 ([#584](https://github.com/tedeuxx/mhw/issues/584)); it is not atomic: a failure part way can leave a partial install, and the next `mhw install`, in a terminal, offers to roll it back ([#551](https://github.com/tedeuxx/mhw/issues/551)). Since
 [#550](https://github.com/tedeuxx/mhw/issues/550) the install steps' file writes are recorded in a journal
 and `mhw status` names a run that stopped part-way; the npx route's own `npm pack` and `npm install -g`
@@ -91,8 +92,8 @@ Windows are in [Install in detail](#install-in-detail).
 
 ## What it puts on your machine
 
-This list is the source on `rc/next`. The newest release, **v11.4.0**, carries 16 skills and 12 commands
-instead of the 36 skills below. Releases up to v11.4.0 also write to Codex and Kiro;
+This list holds since v12.0.0. v11.4.0 carried 16 skills and 12 commands instead of the 36 skills below, and
+installed them only with `--method`. Releases up to v11.4.0 also write to Codex and Kiro;
 [installing a later release removes those files](#codex-and-kiro-what-the-next-install-removes).
 
 - **The global brief**, the same instructions for every session: `~/.claude/CLAUDE.md`
@@ -114,12 +115,12 @@ instead of the 36 skills below. Releases up to v11.4.0 also write to Codex and K
 Each installed file carries a provenance stamp. `mhw uninstall` removes only what
 mhw wrote and restores the values it replaced.
 
-## What works today and what v11 brought
+## What works today and what v12 brought
 
-**Today**, in the newest release (v11.4.0):
+**Today**, in the source this page comes with:
 
-- *Written and tested in CI* on macOS and Linux, and on Windows where that release's own README names
-  it. The table below describes the `rc/next` source, not this release.
+- *Written and tested in CI* on Linux, and on macOS on the release candidate only. CI runs nothing on Windows.
+  An earlier release is described by the README at its own tag.
 - *Enforced, probed* in throwaway homes: the deny floor and the prompt check, each in Claude Code; not
   on Windows.
 - *Installed and loaded on the owner's reference machine*: only where the table below says so. On
@@ -129,9 +130,23 @@ mhw wrote and restores the values it replaced.
   rules. Whether a model follows them is not measured. Each method agent's tool list is native
   configuration: *loaded, probed* in Claude Code 2.1.289.
 
-**v11, released since v11.0.0.** A major release planned in the
+**Since v12.0.0**, a major release. All of it is *written and tested*; at its release it is installed on no
+machine:
+
+- **Claude Code only.** Install removes what earlier releases left for Codex, Kiro and local container sessions, with a
+  copy of each file ([#756](https://github.com/tedeuxx/mhw/issues/756), [#79](https://github.com/tedeuxx/mhw/issues/79)).
+- **An agent asks before it acts on other people**: 55 tools of 12 connectors that send, share, publish or delete ask
+  first ([#755](https://github.com/tedeuxx/mhw/issues/755)).
+- **One way to install**: `mhw install` brings the method, its 36 skills included, on every machine and sets up one MCP server,
+  `chrome-devtools`. `--project`, `--overlay` and `check --prerequisites` are refused by name, and mhw reads no
+  configuration file of its own in a project ([#751](https://github.com/tedeuxx/mhw/issues/751), [#759](https://github.com/tedeuxx/mhw/issues/759), [#700](https://github.com/tedeuxx/mhw/issues/700)).
+- **The working method** is shorter and says each rule once: 6 agents and 36 skills (the content lane moved to project level, [#577](https://github.com/tedeuxx/mhw/issues/577)). Every skill declares `user-invocable`: `true` on the owner's 11 commands, `false` on the other 25, the sprint rites included, which he asks for in words. A render refuses a skill that omits `user-invocable`, and install removes the command files an earlier release wrote, and the five skill directories whose names changed ([#757](https://github.com/tedeuxx/mhw/issues/757)); when mhw has no record of writing a copy, its text is kept in the old directory as `SKILL.md.pmhwc-backup`. Each agent names its model by alias and its effort, and may load a skill it does not preload.
+
+From v11, run `mhw update v12.0.0` or a later tag: in an npm install, plain `mhw update` stays in the installed major.
+
+**Since v11.0.0.** A major release planned in the
 [CLI native baseline requirements](docs/mhw-product-requirements-document-cli-native-baseline.md).
-All of it is *written and tested*. The 36 skills and the end of Codex and Kiro support are on `rc/next` only, after v11.4.0:
+All of it is *written and tested*:
 
 - **The CLI only distributes**: `install`, `update`, `uninstall`, `status`, `check` and `mcp`
   ([#596](https://github.com/tedeuxx/mhw/issues/596)). **One install command**, `npx -y github:tedeuxx/mhw install`, and no
@@ -147,12 +162,10 @@ All of it is *written and tested*. The 36 skills and the end of Codex and Kiro s
   the owner lists by hand in `MHW_BLOCK_TERMS`), and the
   paste wrapper, `mhw hook prompt` and `mhw scan` removed ([#590](https://github.com/tedeuxx/mhw/issues/590),
   [#600](https://github.com/tedeuxx/mhw/issues/600)).
-- **The working method** on `rc/next` carries 6 agents and 36 skills (the content lane moved to project level, [#577](https://github.com/tedeuxx/mhw/issues/577)). Every skill declares `user-invocable`: `true` on the owner's 11 commands, `false` on the other 25, the sprint rites included, which he asks for in words. A render refuses a skill that omits `user-invocable`, and install removes the command files an earlier release wrote, and the five skill directories whose names changed ([#757](https://github.com/tedeuxx/mhw/issues/757)); when mhw has no record of writing a copy, its text is kept in the old directory as `SKILL.md.pmhwc-backup`. Each agent names its model by alias and its effort, and may load a skill it does not preload. Among the commands: `/welcome`, the first-run tour, [#432](https://github.com/tedeuxx/mhw/issues/432); `/cleanup`, merged worktrees and branches, [#435](https://github.com/tedeuxx/mhw/issues/435), and since [#436](https://github.com/tedeuxx/mhw/issues/436) regenerable tool caches, unused container images and old backups, the backups held rather than deleted.
+- **Commands of the working method**: `/welcome`, the first-run tour, [#432](https://github.com/tedeuxx/mhw/issues/432); `/cleanup`, merged worktrees and branches, [#435](https://github.com/tedeuxx/mhw/issues/435), and since [#436](https://github.com/tedeuxx/mhw/issues/436) regenerable tool caches, unused container images and old backups, the backups held rather than deleted.
 - **Delivery moves to the forge**: the merge route on GitHub rulesets and a skill
   ([#591](https://github.com/tedeuxx/mhw/issues/591)), and the delivery gates as a reusable GitHub
   Action a project references ([#592](https://github.com/tedeuxx/mhw/issues/592)).
-- **Codex and Kiro are retired**: install writes nothing for them and cleans up after earlier releases
-  ([#756](https://github.com/tedeuxx/mhw/issues/756)).
 - **Windows means WSL or Git Bash**: the native Windows installer, `mhw install-windows`, is removed and
   Windows runs the same commands as macOS and Linux; under Git Bash no fixed-pattern hook is registered
   ([#606](https://github.com/tedeuxx/mhw/issues/606), [ADR-0055](docs/adr/0055-windows-through-wsl-or-git-bash.md)).
@@ -237,8 +250,8 @@ its real evidence level. It replaces the amendment log that `AGENTS.md` used to 
 [#65](https://github.com/tedeuxx/mhw/issues/65)); that log
 stays in the git history.
 
-**Two claims per row, never mixed.** The agent harness columns describe **this source** (the
-`rc/next` release candidate, before its next release tag). The last column describes **the owner's reference
+**Two claims per row, never mixed.** The agent harness columns describe **the source this
+page comes with**: at a release tag, that release; on `rc/next`, what is merged there. The last column describes **the owner's reference
 machine** (macOS), from the last recorded install, and is not re-measured unless it says so.
 ~~The reference machine currently has **mixed layers** (observed 2026-10-18): the user layer is
 installed from this release candidate at `086a74aa1b2c960012e1ecb4b80981ca04ca8501`, while the admin
@@ -307,7 +320,7 @@ measured.
 
 ## Codex and Kiro: what the next install removes
 
-*Written and tested* against homes written by the real v11.4.0, in throwaway directories; not run on the
+Since v12.0.0. *Written and tested* against homes written by the real v11.4.0, in throwaway directories; not run on the
 reference machine and not on macOS.
 
 `mhw install` over an earlier release removes, for both harnesses (`mhw uninstall` does the same, by the same rules):
@@ -371,7 +384,7 @@ npx -y github:tedeuxx/mhw#vX.Y.Z install   # X.Y.Z: v11.0.0 or later
 ```
 
 Pin the release: the bare `npx -y github:tedeuxx/mhw install` takes `main`, the
-newest release, and changes with it.
+newest release, and changes with it, a new major included.
 It asks once, puts `mhw` on PATH with `npm install -g` of the copy npx downloaded, then runs that
 installed `mhw install --yes`: one RETURN, the password once and only when the system-wide protections
 change (never with `--no-admin`), and the workstation is set up from the installed copy, never from npx's
@@ -401,7 +414,8 @@ protections change, and it says why), installs them and then your settings, and 
 installs your settings only, with no password. Without a terminal it only says what it would do;
 `--yes` skips the question, but the system-wide protections still need your password, typed for that
 run (`mhw` never relies on a cached `sudo` credential). `mhw update` runs the npm update itself, then the new package's install.
-The working method (its agents and skills) comes with every install; the first one lists it.
+The working method (its agents and skills) comes with every install since v12.0.0; v11 releases bring it
+only with the option `--method`. The first install lists it.
 
 - **Remove:** `mhw uninstall` **before** `npm uninstall -g mhw`. npm 11.13.0 runs no uninstall script
   (measured), so after `npm uninstall -g` alone every user-level resource stays and no `mhw` command is
@@ -451,7 +465,7 @@ same conversation as above, from the checkout
 ./mhw check            # run every installer's --check, then the prerequisites (docs/prerequisites.md); exit non-zero on any finding
 ./mhw check --verify   # after an install: measure each check that needs no person, one line each; a MANUAL line per item it cannot measure; writes nothing in HOME (#429; `mhw verify` until #596, now refused with a line naming this option)
 node .github/scripts/outbound-scan.js [--base=REF | PATH... | --file=PATH]  # the outbound scan, a CI script since #600 (mhw scan left the CLI): file:line, category, length; never the text; informs, never blocks
-./mhw update [vX.Y.Z]  # fetch tags, check out the newest release (or the one given), install it
+./mhw update [vX.Y.Z]  # fetch tags, check out the newest release (or the one given), install it; an npm install stays in its major unless you name a tag
 ./mhw uninstall        # the same conversation: removes the admin layer (password once) and the user layer
 ```
 
@@ -577,8 +591,8 @@ Every installation on the owner's machine is his act, in a fresh session.
 - Significant decisions are Architecture Decision Records in MADR format in [`docs/adr/`](docs/adr/).
   A record becomes `accepted` only when the owner ratifies it. The [index](docs/adr/README.md) lists
   each record's status and the owner asks still pending.
-- Slices merge into the integration branch `rc/next`, by an agent, after the review gate. Only the
-  release-candidate pull request `rc/next` → `main` waits for the owner. Every merge to `main` cuts a
+- Slices merge into the integration branch `rc/next`, by an agent, after the review gate. An agent also
+  merges the release-candidate pull request `rc/next` → `main`; only a high-risk one waits for the owner. Every merge to `main` cuts a
   numeric SemVer tag and a GitHub Release through CI; that pull request carries exactly one
   `semver:major`, `semver:minor` or `semver:patch` label
   ([ADR-0002](docs/adr/0002-automatic-semver-cut-policy.md), [ADR-0021](docs/adr/0021-workspace-session-intake-and-ci-publication.md)).

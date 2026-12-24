@@ -18,7 +18,8 @@ Node.js is v22, older than the package's `engines.node >=26`, so `mhw status` re
 before the install line. The owner put an equivalent script in the environment on 2026-12-19, and fresh
 sessions on it showed `NODE ok node v26.15.1` (*installed in fresh containers, measured on 2026-12-19 and
 2026-12-21*, #711).
-This block is the repository's copy: it is *written*, and *run once in a throwaway Ubuntu container and
+The block's last line asks for v12.0.0 or later, so it works only once v12.0.0 is released; with that floor it has not run
+in a cloud VM. This block is the repository's copy: it is *written*, and, with a v11 floor, *run once in a throwaway Ubuntu container and
 once in a cloud VM with throwaway directories* (container: [#752](https://github.com/tedeuxx/mhw/pull/752);
 cloud VM: #711). It reaches the environment only when the owner
 puts it there.
@@ -66,6 +67,17 @@ What each part does:
 | `install` | the one install command (#584). It brings the working method (agents and skills) too, so a cloud session has the same skills as a local one (the owner, 2026-11-23: the same baseline, rules, hooks and skills). A script from an earlier release that still passes `--method` keeps working: v12 takes the option, does nothing with it and prints one line. **One that passes `--project` or `--overlay` stops here:** v12 refuses each by name |
 | `--yes` | the setup script has no terminal. Without `--yes`, `install` changes nothing (PRD section 7, question 7) |
 
+### An environment whose script still asks for `>=11.x`
+
+It takes v12 by itself at its next rebuild, because the range has no upper bound. What it meets then:
+
+- `install --yes --method` keeps working: v12 brings the method on every install and ignores the option, with one line.
+- **A line with `--project=` or `--overlay=` is refused**, and under `set -e` the setup stops there. Remove the option while
+  the floor is still v11. For a profile other than mhw's own `overlay/`, or for none, put `WORKSTATION_OVERLAY=DIR` or
+  `WORKSTATION_OVERLAY=none` before `npx` on that line. A project's own agents and skills go in its `.claude/`.
+- Once v12.0.0 is released, replace the script with the block above. **Not before**: a changed script runs at the next
+  session, and `>=12.0.0` then finds no release and fails. Until then keep the v11 floor, with `--method`.
+
 ### The release it takes
 
 - **Measured on 2026-12-05** (npm 11.13.0, Node 25.9.0, macOS; `npm pack --dry-run` resolves a spec the
@@ -80,7 +92,8 @@ What each part does:
 - The environment caches the setup result for about seven days. It reruns the script when the script
   changes (*documented*, PRD section 3 item 2). So "the newest release" means the newest at the last run,
   and the cloud can be ahead of the workstation (PRD section 4).
-- To pin one release instead, replace the range with a tag: `'github:tedeuxx/mhw#v11.0.0'`. That is a
+- To pin one release instead, replace the range with a tag: `'github:tedeuxx/mhw#vX.Y.Z'` (a v11 tag also needs `--method`
+  to bring the method). That is a
   departure from the owner's choice. Record it on the Issue if you use it.
 
 ### What it installs in the VM
@@ -127,7 +140,7 @@ access key id that belongs to no account.
    names the network or a missing release; an `EBADENGINE` warning alone is not a failure.
 2. **Release and runtime.** Ask the session to run `mhw status` and
    `cat "$(npm root -g)/mhw/.workstation-archive"`. Expected: the runtime line names a Claude Code cloud
-   VM, and the stamp names the v11 (or newer) tag. Also ask for `node --version`.
+   VM, and the stamp names the v12.0.0 (or newer) tag. Also ask for `node --version`.
 3. **Brief loaded.** Ask, without any tool: ~~*"Quote the `release:` field of the `managed-by` line of your
    user-level brief."* Expected: the same release as step 2.~~ *"Quote the first heading of your user-level
    brief."* Expected: `Workstation global brief: LLM firewall`. (The `managed-by` line is an HTML comment,

@@ -211,7 +211,7 @@
   {
     "case": "help",
     "stream": "stdout",
-    "pattern": "(?<=\\n {42}no uninstall script, measured with npm 11\\.13\\.0\\))(?=\\n)(?!\\n    Every command but mcp takes --overlay=DIR\\|none)",
+    "pattern": "(?<=\\n {42}no uninstall script, measured with npm 11\\.13\\.0\\))(?=\\n)(?!\\n    (?:Every command but mcp takes --overlay|WORKSTATION_OVERLAY)=DIR\\|none)",
     "replace": "\n    Every command but mcp takes --overlay=DIR|none: the profile to install or compare (default: the\n    repository's overlay/). The MCP commands: mhw mcp render --help; mhw mcp launch is what an installed\n    MCP entry runs.",
     "why": "The help rewrite of #596 (CLI v11 10/10, ADR-0057; section 4 of the CLI native baseline PRD), the owner's calls on the help: show --overlay in the main help, for every command but mcp, whose subcommands refuse it (lens B1 on PR #653) (only the whole text, with no argument, named it), and point at mcp render and mcp launch, the two other mcp subcommands of section 4. Two lines are added at the end of the usage paragraph. Applied on the original's side, after the entries above, and only where the lines are not there yet, so a base that already carries #596 gets no second copy; the new text is compared and every other line is compared unchanged."
   },
@@ -430,7 +430,7 @@
   {
     "case": "help",
     "stream": "stdout",
-    "pattern": "(?<=\\n)(?=    \\./mhw mcp check \\[--timeout)",
+    "pattern": "(?<=\\n)(?<!only informs \\(#750\\)\\n)(?=    \\./mhw mcp check \\[--timeout)",
     "replace": "    ./mhw mcp                           the MCP step of mhw install alone: say what will change, wait for\n                                          RETURN, write it; without a terminal it only informs (#750)\n",
     "why": "#750 (ADR-0057, 2026-12-24 amendment): `mhw mcp` alone is the MCP step of `mhw install`, so the usage text gains its two lines. Applied on the original's side; every other line is compared unchanged."
   },
