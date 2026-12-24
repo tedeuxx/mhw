@@ -41,7 +41,7 @@ Resolve `$ARGUMENTS` to exactly one row. **The first token is the mode. Nothing 
 
 | mode | what it does | ends with |
 |---|---|---|
-| `on` | drains the entry snapshot of the pool **the loop mode selects**, ~~one slice at a time~~ one issue per worktree with the review gate serial (struck 2026-10-19, #216), without asking on in-pattern work | the snapshot exhausted — then the closing ceremonies in `scrum`, and nothing in `kanban` |
+| `on` | drains the entry snapshot of the pool **the loop mode selects**, one issue per worktree, with reviews in parallel and merges one at a time, without asking on in-pattern work | the snapshot exhausted — then the closing ceremonies in `scrum`, and nothing in `kanban` |
 | `off` | finishes ~~the in-flight slice~~ every in-flight slice to merge, starts nothing new | the closing summary, as the final message of the turn |
 | `status` | prints the active iteration's items by state and points delivered against committed (in `scrum`; in `kanban` it says there is no committed figure), from fresh reads, every figure with the command that produced it (#440) | the screen; it writes nothing and changes no mode |
 | *(no argument)* | prints the help below and stops | nothing |
@@ -85,8 +85,8 @@ re-derived: the help form does nothing at all, and a typo is refused by name.
 
 # Mode: `on`
 
-Drain the product backlog of the repo named after the mode (default: the current repo), ~~one slice at a
-time~~ one issue per worktree with the review gate serial (struck 2026-10-19, #216), through the full
+Drain the product backlog of the repo named after the mode (default: the current repo), one issue per
+worktree, with reviews in parallel and merges one at a time, through the full
 dev-loop, without asking permission for anything in-pattern.
 
 **Done means: the drain's ENTRY SNAPSHOT of the active iteration's pool is exhausted** (#326, amended
@@ -409,12 +409,11 @@ Follow `/workflow`. Nothing here relaxes it:
 - ~~WIP is bounded by the `wip:` value in `docs/loop-mode.md` — read it there rather than trusting a
   restatement.~~ **Struck 2026-10-19 (#216, the owner's decision): no count bounds development. One
   issue, one git worktree, each on its own branch, and any number of them at once; remove a slice's
-  worktree after its merge.** The review gate stays serial: one merge request in review at a time, and
-  ~~rebase onto the current trunk before the gate~~ the later merge request merges its base, keeps both
-  sides and re-runs every gate before review (#438; the `workflow` skill, *The loop-mode contract*,
-  rules 5 and 6). ~~and note the guard enforcing it may lag the rule (`product-lead` carries the
+  worktree after its merge.** Reviews run in parallel and merges one at a time: you give
+  the turn to merge, and the later pull request merges its base, keeps both sides and re-runs every gate before it
+  merges (the `workflow` skill, *The loop-mode contract*, rules 5 and 6). ~~and note the guard enforcing it may lag the rule (`product-lead` carries the
   caveat)~~ ~~**Struck 2026-09-26 (#521): `wip-guard.sh` was deleted at #383, so there is no guard to
-  lag; nothing enforces the bound.**~~ Nothing enforces the serial gate either; it is an instruction.
+  lag; nothing enforces the bound.**~~ Nothing enforces the turn either; it is an instruction.
 - Every gate green with real evidence (a skipped job counts only when the repository's aggregate check
   accepts that skip for the pull request's base branch), and the `quality-assurance` on every PR. It merges the safe
   class ~~and escalates the boundary class~~ **and the boundary class, escalating only the four holds
@@ -830,7 +829,7 @@ Done and its merge, exactly as mode `on` would have. What it changes is what hap
 queue. Once ~~the in-flight slice reaches~~ every in-flight slice has reached a terminal state (merged,
 or closed per mode `on`'s own "when a slice hits an owner decision it did not expect" rule), stop.
 *(Plural since 2026-10-19, #216: with one issue per worktree and no count, several slices can be in
-flight; each still reaches the gate one at a time.)*
+flight; they merge one at a time.)*
 
 If nothing is in flight when this is invoked, there is nothing to finish — go straight to the closing
 summary.

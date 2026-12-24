@@ -92,7 +92,9 @@ const MOVED = [
   'Only the newest lens marker counts.',
   'holding the merge is what lets a human read it',
   'An ESCALATE holds the merge whatever its findings are marked',
-  'The gate merges only on a verdict it posted at the current head.',
+  'The gate merges only when the newest trusted `quality-assurance` verdict on the pull request approves the current head.',
+  'reads that verdict on the pull request, whole, before it merges',
+  'never takes it from its dispatch',
   'Attempt the authorised merge once per head',
   'Once per head, never in a retry loop.',
   'Do not route around the refusal',
@@ -173,7 +175,7 @@ describe('the contract has one home (#757)', () => {
       'method/skills/definition-of-done/SKILL.md': 'load that skill before you act on a merge.',
       'method/skills/autonomy/SKILL.md': 'Load `github` too before anything about a merge',
       'method/skills/new-issue/SKILL.md': 'load that skill to classify',
-      'method/agents/quality-assurance.md': 'If you cannot see its *Merge authority* section, load it before you review' };
+      'method/agents/quality-assurance.md': '**Before you review or merge, load `definition-of-done` for the criteria, `github`, *Merge authority*,' };
     for (const [rel, words] of Object.entries(load)) assert.ok(read(rel).split(/\s+/).join(' ').includes(words), rel);
     const agents = OTHERS.filter((rel) => rel.startsWith('method/agents/'));
     assert.ok(agents.length > 5);
@@ -194,9 +196,9 @@ describe('the contract has one home (#757)', () => {
     const start = text.indexOf('## Classify — who may merge\n');
     const part = text.slice(start, text.indexOf('\n## ', start + 5));
     const flat = part.split(/\s+/).join(' ');
-    for (const words of ['**You merge what you clear**, the safe and the boundary class alike where the contract clears both, and only on a verdict you posted at the current head.',
+    for (const words of ['**You merge what you clear**, the safe and the boundary class alike where the contract clears both, and only when the newest trusted `quality-assurance` verdict approves the current head. If another instance posted it, read it whole first.',
       '**The four holds stop you**, and so does a high-risk release candidate: you do not merge, and you send the decision through `workflow`, *Impediments and escalations*.',
-      "**Only the owner's own act discharges a hold**"]) assert.ok(flat.includes(words), words);
+      "**Only the owner's own act discharges a hold.**", '**You merge only when your dispatch gives you the turn.**']) assert.ok(flat.includes(words), words);
     assert.ok(flat.length < 1300, String(flat.length));
   });
 });
@@ -224,9 +226,10 @@ describe('the contract', () => {
     assert.ok(ma.projection(CONTRACT).includes('release candidate'));
   });
 
-  test('the gate preloads the contract and its description carries the mapping', () => {
+  test('the gate is told to load the contract, can, and its description carries the mapping', () => {
     const fields = frontMatter(read('method/agents/quality-assurance.md'));
-    assert.ok(fields.skills.includes(ma.SKILL));
+    assert.ok(String(fields.tools).split(', ').includes('Skill'));
+    assert.ok(ma.flatten(read('method/agents/quality-assurance.md')).includes('If you cannot load one that you need, do not review or merge: return that.'));
     const desc = String(fields.description).toLowerCase();
     for (const key of ['safe', 'boundary', 'on-hold']) assert.ok(desc.includes(TRUNK[key].toLowerCase()), key);
     assert.ok(desc.includes('the ' + { 4: 'four', 5: 'five' }[/** @type {4 | 5} */ (TRUNK.holds.length)] + ' holds'));

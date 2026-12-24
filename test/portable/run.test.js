@@ -107,11 +107,7 @@ test('the local pass left the review gate (#699, ADR-0068 superseded) and stays 
   const p = JSON.parse(fs.readFileSync(path.join(ROOT, 'workspace', 'session-policy.json'), 'utf8'));
   assert.ok(!('local_pass' in p), 'the delivery policy no longer declares a local pass');
   const brief = fs.readFileSync(path.join(ROOT, 'method', 'agents', 'quality-assurance.md'), 'utf8');
-  // The gate's precondition is struck, and the brief says the run is optional.
-  assert.match(brief, /^### ~~Where the repository declares a local pass, its marker must name the head \(#442, ADR-0068\)~~ — the local pass left the gate \(#699\)$/m);
-  const live = brief.replace(/~~[\s\S]*?~~/g, '');
-  assert.ok(!live.includes('the criterion is unmet'), 'no live sentence makes a missing marker a finding');
-  assert.ok(live.split(/\s+/).join(' ').includes('**`node test/portable/run.js` stays available as an optional run**'));
+  assert.doesNotMatch(brief, /local.pass/i, 'the brief asks for no local pass');
   const route = fs.readFileSync(path.join(ROOT, 'workspace', 'README.md'), 'utf8').replace(/~~[\s\S]*?~~/g, '').split(/\s+/).join(' ');
   assert.ok(route.includes('**The local pass is optional since #699**'));
   assert.ok(!route.includes('the review gate requires a marker'));

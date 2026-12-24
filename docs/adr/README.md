@@ -136,10 +136,9 @@ Each is raised one at a time, when a slice reaches it.
    [ADR-0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md)**
    ([#759](https://github.com/tedeuxx/mhw/issues/759)): macOS in CI on the release candidate only, no Windows,
    and the method Issue sync and three delivery-gates workflows removed. The direction is his; the text is the agents'.
-20. **Ratify the 2026-12-23 amendments of [ADR-0002](0002-automatic-semver-cut-policy.md) and
-   [ADR-0045](0045-delivery-route-on-github-rulesets-and-a-skill.md)**
-   ([#607](https://github.com/tedeuxx/mhw/issues/607)): the version is bumped inside the release candidate,
-   and `version-main` only tags and releases. The direction is his; the mechanism is the agents'.
+20. ~~**Ratify the 2026-12-23 amendments of [ADR-0002](0002-automatic-semver-cut-policy.md) and
+   [ADR-0045](0045-delivery-route-on-github-rulesets-and-a-skill.md)**~~
+   Done 2026-12-23 ([ratification](https://github.com/tedeuxx/mhw/pull/779#issuecomment-8011501219)).
 21. ~~**Ratify the second 2026-12-23 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md)**~~
    Done 2026-12-23 ([ratification](https://github.com/tedeuxx/mhw/pull/772#issuecomment-8000082990)).
 22. ~~**Ratify the 2026-12-23 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
@@ -159,14 +158,14 @@ Each is raised one at a time, when a slice reaches it.
    *how a project adjusts an mhw skill* and *clarifications to escalations, copy verdicts and tracker text*, and of
    [ADR-0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md), *no project overrides the risk rule***~~
    Done 2026-12-23 ([ratification](https://github.com/tedeuxx/mhw/pull/778#issuecomment-8011237712)).
-27. **Ratify the second 2026-12-23 amendment of [ADR-0002](0002-automatic-semver-cut-policy.md), *one release standard for
-   every project*** ([#757](https://github.com/tedeuxx/mhw/issues/757)): the version travels in the pull request, nothing is
-   pushed to the trunk after the merge, and a project that has not moved keeps its release workflow as it is until then.
-   The direction is yours; the text is the agents'.
-   Four points are the agents' additions: a deliberate minor or major is a label, with no separate workflow; under
-   `gitflow-multi-env` a staging build has no version number of its own; a project that has not moved keeps its release
-   workflow, labels and credential until one pull request moves the whole release; and a merge is deployed only while it is
-   still the trunk's tip.
+27. ~~**Ratify the second 2026-12-23 amendment of [ADR-0002](0002-automatic-semver-cut-policy.md), *one release standard for
+   every project***~~
+   Done 2026-12-23 ([ratification](https://github.com/tedeuxx/mhw/pull/779#issuecomment-8011501219)).
+28. **Ratify the 2026-12-23 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md), *the
+   gate's brief holds its mandate only, and reviews run in parallel*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). The
+   direction is yours; the text is the agents'. Five points are their readings: the main session gives the turn to merge; only
+   the next pull request in line takes in the base; the recheck after that is not a review round; a pull request that waits
+   for you passes its turn; and one instance of the gate may merge on the verdict of another, after it reads it whole.
 
 ## Index
 

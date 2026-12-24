@@ -1578,3 +1578,58 @@ by a misread rule. Bad: a verdict is public, so anyone can read that a live safe
 fixed, without how to exploit it.
 
 *Evidence level:* written and tested as text; not installed.
+
+## Amendment 2026-12-23: the gate's brief holds its mandate only, and reviews run in parallel (#757)
+
+**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** It carries out decisions 50, 52,
+57 and 58 of the requirements document.
+
+**The brief.** `quality-assurance` states what it decides, what it never does and which skills it loads. How it reviews is in
+`quality-gate`, `definition-of-done`, `github`, `copy-review`, `shell` and `workflow`; a rule that was already in one of
+them left the brief, and the others moved to one of them.
+
+- **It starts with one skill, `quality-gate`**, and is told to load the others before it reviews or merges. If one cannot be
+  loaded, it does neither.
+- The model-graded evaluation before a release candidate ([ADR-0062](0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md))
+  is a step of this repository's delivery route, and only there. `github` sends the gate to that route.
+
+**Reviews in parallel, merges one at a time.** This replaces rule 5 of the loop-mode contract, which kept review serial.
+
+- Each pull request has its own `quality-assurance`, in its own context.
+- **The main session gives the turn to merge**, to one pull request at a time. Without the turn, the gate posts its verdict and
+  returns.
+- With the turn, the gate reads the base again right before it merges. If the base moved, it does not merge.
+- Only the next pull request in line takes in the base. Then CI runs, the lens and the copy review are renewed where they are
+  owed, and the gate rechecks what changed and gives a whole verdict at the new head. That recheck is not one of the two
+  review rounds.
+- A gate dispatched only to merge may use the approval that another instance posted at the current head, after it reads that
+  verdict whole on the pull request. It takes the newest verdict from an author with write access, whatever head that one
+  names, as the `review/quality-assurance` status does, so neither a stranger's comment nor an older approval counts. The executor in the contract is the role, `quality-assurance`, not one instance of it.
+- A pull request that waits for the owner gives its turn to the next one.
+
+The verdict and marker formats, the holds and the merge-authority contract do not change. The turn narrows what the gate
+may do. The point about a gate dispatched only to merge widens the old brief, which said "a verdict you posted". The brief's section *Classify — who may merge* gains the turn, so hold 1 applies to this change.
+
+**These points are the agents' readings, for the owner to confirm or change:** the main session gives the turn; only the next
+in line updates; the recheck is not a round; a held pull request passes its turn; one instance may merge on
+the verdict of another.
+
+**Considered and not chosen.**
+
+- Preloading `definition-of-done` too: with the two instruction files every agent receives, the gate would start above the
+  20,000-token target.
+- Updating every open branch after each merge: each update costs a CI run, a lens marker or a copy verdict, and a new verdict,
+  and most of them would be repeated.
+- Letting each gate merge as soon as it clears: two could merge against the same base, and neither would have seen the other.
+
+**Consequences.**
+
+- Good: a slow or held review no longer stops the others.
+- Good: the gate starts with much less text, and each rule has one place.
+- Bad: the gate now depends on loading its skills, and nothing checks that it did.
+- Bad: `github` alone is above the 20,000-token target, so the gate still reads a lot before a review.
+- Bad: the turn is an instruction. Until the ruleset that requires an up-to-date head is applied, nothing on the forge refuses
+  a merge whose base moved after the last read.
+
+*Evidence level:* written and tested as text, and the base read is run in a throwaway repository; not installed, and no gate has
+run with this brief.

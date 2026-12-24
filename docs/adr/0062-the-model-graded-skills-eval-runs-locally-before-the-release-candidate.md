@@ -158,8 +158,9 @@ decision**: `quality-assurance` does not pass the flag, and its comment on the r
 the eval did not run for that reason. **Not measured:** a run over the method's skills (no suite exists, and
 whether `method/` resolves as a target is unmeasured) and its cost at that size.
 
-Carried by `method/agents/quality-assurance.md` (*Your mandate*) and `workspace/README.md` (*Releasing
-the candidate*, step 1). An instruction: nothing runs the eval or reads its result.
+Carried by ~~`method/agents/quality-assurance.md` (*Your mandate*) and~~ `workspace/README.md` (*Releasing
+the candidate*, step 1), to which the `github` skill sends the gate (struck 2026-12-23, #757: the brief holds the
+mandate only). An instruction: nothing runs the eval or reads its result.
 
 ## Links
 

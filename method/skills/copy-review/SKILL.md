@@ -136,7 +136,14 @@ owner discharges it (*How a lens verdict reads*, below).
 `## Round` section under the part this pull request adds or changes (the first review, or the newest
 `## Correction <N>`), and that part closes with `CONTENT-REVIEW-FINDINGS` or `CONTENT-REVIEW-CLEAR`. This shows
 that the file is there, and nothing about whether the round was honest or a repair well founded: do not let a
-pass stand in for that.
+pass stand in for that. On the same diff:
+
+- **run the round count that the lane's own publishing skill gives**: more than two rounds under one part of the
+  file, which it prints as `OVER THE CAP`, is a finding. More than two across the whole file is not;
+- **a criterion about code does not apply to prose**: say which, and why;
+- **nothing in the diff may read like a paraphrase of private material** that should have stopped as a question to the
+  owner;
+- **whether the pair's findings were good, or the writer was right to drop an advisory one, is not yours to reopen.**
 
 ### When it is missing
 

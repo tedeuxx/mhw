@@ -1122,7 +1122,7 @@ once. ~~**What bounds the set now is the criteria below, never a number** — `n
 **What bounds the set now is eligibility, never a number**: the pool and *The ordering rules you
 apply* below. Shared files are not a bound between the drain's own slices (#438, below).
 **No count is a target either**: a set of one is a correct answer whenever only one item ~~clears the
-criteria~~ is eligible. **The review gate stays serial whatever the set's size** (*The loop-mode contract*, rule 5).
+criteria~~ is eligible. **Merges run one at a time whatever the set's size** (*The loop-mode contract*, rule 5).
 
 **Each block is still a single unambiguous pair.** You are not selecting "a team"; you are selecting N
 independent next acts, each one of which would have been a legal record on its own. **A set of N
@@ -1154,11 +1154,10 @@ at the question is not. *(Reworded 2026-10-19, #216: N was the retired count.)*~
 maximal parallelism over a declared list of additive-only files (PRD
 `docs/mhw-product-requirements-document-blueprint-import-concepts.md`, section 3.2). **Two of the
 drain's own slices that touch the same file both go into the set.** The cost moves to the later merge
-request, which merges its base, keeps both sides and re-runs every gate before review (*The loop-mode
+request, which merges its base, keeps both sides and re-runs every gate before it merges (*The loop-mode
 contract* of the `workflow` skill, rule 6). **`shared-files:` is a note for that merge, not a
-criterion**: it tells the builder of the later slice where its base will move. **Review stays serial**:
-at most one merge request is in review at a time, whatever the set's size (rule 5 of the same
-contract).
+criterion**: it tells the builder of the later slice where its base will move. **Merges run one at a
+time**, whatever the set's size (rule 5 of the same contract).
 
 **You are NOT solely accountable for it, and the brief says so because a record signed by one profile
 reads as one profile's judgement.** `tech-lead` and `product-lead` are accountable for the composition
@@ -1207,7 +1206,7 @@ conflicts** — textual overlap, which is exactly the condition git can see.~~ *
 composition no longer avoids shared files, so it prevents no merge conflict; the later merge request
 resolves them when it merges its base.)* Nothing you select prevents the
 **composition hazard**: two branches whose verdicts each attest a head not containing the other's diff.
-That one is dissolved by the **serial gate** (owner ruling 1) and by the later merge request re-running
+That one is dissolved by **merging one at a time** and by the later merge request re-running
 every gate on its merged head, both stated in *The loop-mode contract* of
 the `workflow` skill, and by nothing you do.
 

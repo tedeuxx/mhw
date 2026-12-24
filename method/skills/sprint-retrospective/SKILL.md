@@ -535,11 +535,8 @@ a short one; a `PreToolUse` guard reads a command string and a `Stop` hook canno
 from a paragraph. **A rule that is checkable by reading and not by running is the honest maximum here**,
 and it is written down as such rather than presented as enforcement.
 
-**`quality-assurance` writes a file here, and that is a deliberate narrowing of its own brief.** Its
-brief says its `Write` grant exists for one purpose — composing its verdict body in the session
-scratchpad — and that *a Write to any repo path is a defect in the review*. That sentence is scoped to a
-**review** dispatch, and `agents/quality-assurance.md` now says so. The cost is real and is named where
-it lands: an absolute rule became a conditional one, and conditionality is what erodes rules.
+**`quality-assurance` writes a file here, and nowhere else in a repository.** On a review dispatch, a `Write` to any
+path of the repository is a defect in the review.
 
 ### Step 4a — record the run in the iteration's milestone (mhw#598)
 

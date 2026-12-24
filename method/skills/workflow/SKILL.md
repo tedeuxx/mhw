@@ -138,7 +138,7 @@ loop is the track record; overclaiming the agents is off-discipline.
 The loop is a product with three surfaces, and this discipline owns their **design**, not their
 execution. The fleet executes (the leads consolidate one demand → `developer` builds →
 `quality-assurance` gates it); `product-lead` guards that the flow is *honest* (tracked,
-~~WIP-respected~~ one issue per worktree, the gate serial — struck 2026-10-19, #216). What has no other owner is the loop **as a system**:
+one issue per worktree, merges one at a time). What has no other owner is the loop **as a system**:
 
 1. **Cadence & flow** — thin vertical slices ~~bounded by file overlap~~ (a shared file bars no
    parallel slice since #438; the later one merges its base and re-runs every gate), finish-through-merge. Not "is
@@ -955,9 +955,8 @@ not expect"*): write the question on the Issue, cut the slice to what can still 
 ~~**WIP=1 is what turns the second case into a full stop**, and that is a deliberate cost of WIP=1, not a
 defect in this rule.~~ **Struck 2026-10-19 (#216): WIP=1, and the numeric count that replaced it at #385,
 are both retired.** A stalled slice no longer holds back the next issue's development, which runs in
-its own worktree. **What still turns it into a stop is the serial review gate**: a merge request held
-for the owner at the gate keeps the next one out of review until it merges or is sent back, and that is
-a deliberate cost of the serial gate, not a defect in this rule.
+its own worktree, nor its review or its merge: the turn to merge passes on when a pull request waits for the
+owner (*The loop-mode contract*, rule 5).
 
 *Those two position numbers read `6` and `7` when this section was first written, and the correction is
 a demonstration of the next subsection rather than a typo.* The order of record — `5 #341`, `6 #337`,
@@ -2032,17 +2031,13 @@ action before ending the turn, or say plainly that there is none.
    `2` at the time of writing, and a value read from a file is the point.~~ **Struck 2026-10-19 (#216,
    the owner's decision, recorded on that Issue): no
    count bounds development. One issue, one git worktree, any number at once; remove a slice's
-   worktree after its merge.** **Development parallelises;
-   THE REVIEW GATE DOES NOT** — at most one merge request is in review at a time ~~, whatever `wip` says~~
-   (owner ruling 1, stated in *The loop-mode contract* of the `workflow` skill, which the
-   orchestrator loads before it dispatches; until #176 a root-brief block carried it). **Isolation is a `git worktree` per slice**, which is what ruling 4
+   worktree after its merge.** **Development and review run in parallel;
+   MERGES DO NOT** (rule 5 in *The loop-mode contract* of the `workflow` skill). **Isolation is a `git worktree` per slice**, which is what ruling 4
    re-permits. **Nothing enforces any of it**: `wip-guard.sh` is deleted and `gh pr create` is
    allowlisted in both settings layers, so nothing observes how many slices are open, and nothing
-   holds the serial gate either.
-   **Integrate the trunk before requesting review** if it has moved — ~~rebase onto the current trunk
-   before the gate~~ merge the current trunk into the branch, keep both sides and re-run every gate
-   before review (*The loop-mode contract*, rule 6; amended 2026-12-06, #438). ~~**Integrate `main` before requesting review** if
-   `main` has moved.~~
+   merges to one at a time either.
+   **Integrate the trunk before the merge** if it has moved: merge the current trunk into the branch, keep both sides
+   and re-run every gate before it merges (*The loop-mode contract*, rule 6).
 3. **Develop locally**, against whatever backing services the repo actually has — see `/github-actions` and `/terraform`.
 4. **Validate locally**: run the repo's **functional regression** and self-verify the gates (lint,
    typecheck, coverage). Report with the real output, never a claim.
@@ -2098,9 +2093,8 @@ is `wip:` in `docs/loop-mode.md` (`2` at the time of writing), development paral
 owner rulings, 2026-09-10).~~ **Struck 2026-10-19 (#216).** The owner retired the numeric count that
 replaced WIP=1, choosing that over keeping the count or moving it to the gate, in his words as
 recorded on the Issue: *«o wip nao sei pq continua em pé. ja alinhamos paralelismo por issue baseado em git worktrees há algum tempo.»* **The rule now:
-one issue, one git worktree, any number at once; the review gate stays serial; ~~rebase onto the
-current trunk before the gate~~ merge the current trunk in, keep both sides and re-run every gate
-before review (#438); remove a slice's worktree after its merge** (*The loop-mode contract*
+one issue, one git worktree, any number at once; reviews in parallel, merges one at a time; merge the current
+trunk in, keep both sides and re-run every gate before the merge; remove a slice's worktree after its merge** (*The loop-mode contract*
 in the `workflow` skill, rules 5 to 7). The mode record no longer carries the count. The count
 had already drifted — one repository's record said `1` while two said `2` — and on 2026-10-19 a
 session held back a slice on the stale value (both as #216's body reports them), which is what a number nobody enforces costs. **Everything
@@ -2113,7 +2107,7 @@ parts of it outlived both reversals and are still load-bearing:
 - **the finding that nothing ever enforced WIP=1** (*`wip-guard.sh` did NOT enforce WIP=1*, below).
   That is why the reversal cost nothing to execute — there was no mechanism to dismantle — and it is
   equally true of ~~the new bound~~ the numeric count that followed (#216 retired it with nothing to
-  dismantle either) and of the serial gate that remains.
+  dismantle either) and of the one-at-a-time merge that remains.
 
 `engineering-standards`' principle #3 used to read, and this project's own struck-not-deleted
 convention keeps the old text visible rather than erasing it:
@@ -2308,9 +2302,8 @@ and since #383 neither of them has one.
 **Since #216 (2026-10-19) each object has its own instruction, and neither is a count.** The working
 tree is protected by **one issue, one worktree** — a slice never shares a checkout, which closes the
 2026-08-28 class by construction as long as the rule is followed. The merge queue is protected by the
-**serial gate and ~~rebase-before-gate~~ merge-base-before-gate** — one merge request in review at a
-time, ~~rebased onto the current trunk~~ with the current trunk merged in, both sides kept and every
-gate re-run on the merged head (#438). Both are instructions; nothing enforces either.
+one-at-a-time merge** — one pull request merges at a time, with the current trunk merged in, both sides kept
+and every gate re-run on the merged head. Both are instructions; nothing enforces either.
 
 ## Orchestration: the review route, the loop-mode contract, how to ask
 
@@ -2431,24 +2424,26 @@ record and this contract disagree, this contract wins and the disagreement is a 
    has no second mode.
 3. **A rite trigger keys on elapsed time, never on an empty pool.**
 4. **A mechanism that needs the mode is reviewed before it is written.**
-5. **Development parallelises; review does not.** **One issue, one git worktree; no count bounds
-   development.** Any number of eligible issues may be in development at once, each on its own branch
-   in its own worktree. At most one merge request is in review at a time ~~, whatever `wip:` says~~.
-   The next goes to the gate only after the previous one merged or was sent back. *(Struck 2026-10-19,
-   #216, the owner's decision: the numeric work-in-progress ceiling is retired; the serial gate is
-   not.)*
-6. ~~**Rebase onto the current trunk before the gate.**~~ **The later merge request merges its base,
-   keeps both sides and re-runs every gate before review.** Ask *has the trunk moved since the head I
-   attested?*, not only *does a named branch overlap?*. Shared files do not bar parallel development:
-   when a sibling slice merged first, the later branch merges the current trunk into itself with a real
-   merge commit, resolves each conflict by keeping the intent of both sides, regenerates generated
-   files from their sources rather than hand-merging them, and re-runs the tests and CI checks on the
-   merged head; then the review gate reviews that head. The re-run is what catches a semantic coupling
-   that no textual conflict shows. The author resolves conflicts at merge-request time. **A conflict
-   whose two intents cannot both survive is not merged: it is a trade, raised under the escalation
-   standard** (*How to ask the owner* below). *(Amended 2026-12-06, #438: a merge, not a rebase,
-   because a rebased branch needs a force-push and it rewrites the commits a reviewer read; the owner
-   chose maximal parallelism, PRD section 3.2.)*
+5. **Development and review run in parallel; merges run one at a time.** **One issue, one git worktree; no count
+   bounds development.** Each pull request has its own `quality-assurance`, in a context of its own, and several may
+   review at once.
+   - **The main session gives the turn to merge, to one pull request at a time**, in the order of the parallelism plan,
+     and says so in the dispatch. A gate without the turn posts its verdict and does not merge.
+   - **The turn passes on when that pull request has merged, was sent back, or waits for the owner.** A held one asks
+     for the turn again once the owner's act discharged the hold.
+   - **After a merge, only the next in line takes in the base** (rule 6). The others wait for their turn, because
+     every update costs a CI run, the lens marker or the copy artifact where one is owed, and a new verdict.
+   - **With the turn, an approval already posted at the current head stands** while the base has not moved, whichever
+     instance of the gate posted it. The gate reads that verdict itself, and reads the base again before it merges
+     (`github`, *One merge at a time*).
+6. **The later pull request merges its base, keeps both sides and re-runs every gate before it merges.** Shared files
+   do not bar parallel development: when a sibling slice merged first, the author of the later branch merges the
+   current trunk into it with a real merge commit, resolves each conflict by keeping the intent of both sides,
+   regenerates generated files from their sources rather than hand-merging them, and re-runs the tests and CI
+   checks on the merged head; then the review gate rechecks that head. The re-run is what catches a semantic coupling
+   that no textual conflict shows. Never a rebase: it needs a force-push and rewrites the commits a reviewer read. **A
+   conflict whose two intents cannot both survive is not merged: it is a trade, raised under the escalation
+   standard** (*How to ask the owner* below).
 7. **The sequence inside an iteration is the machine's.** ~~`scrum-master`~~ `product-lead` (#699) proposes, the orchestrator
    opens a worktree per slice and dispatches, and there is no per-item approval. Remove a slice's
    worktree after its merge.
@@ -2518,10 +2513,7 @@ gate verdict leaves to the owner is the first kind, and so are a ratification, a
   weakness someone could exploit, a protection already in use that no longer works, or an act that destroys data or
   cannot be undone.
 - **This covers only the request and `scrum-master`'s record, never a verdict.** The gate states every safety
-  finding in its verdict on the pull request, and never quotes private material or a secret. For one that is already
-  live, the verdict gives its category, its severity and what it blocks; how to exploit it goes only to the main
-  session, for the owner. A finding the gate cannot state without quoting goes to the main session as a confidentiality
-  finding.
+  finding in its verdict, in the form that `quality-gate`, *What a verdict never quotes*, sets.
 
 ### At the session's close
 
