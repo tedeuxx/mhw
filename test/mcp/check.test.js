@@ -89,11 +89,12 @@ test('mhw mcp check with no active set declared checks nothing and exits 0', { s
 
 test('the help shows mcp check and no mcp render', () => {
   const h = mkHome('home-check-help');
-  const p = mhw(['mcp'], cleanEnv(h));
-  assert.equal(p.status, 2);
-  assert.match(p.stderr, /mhw mcp check \[--timeout=SECONDS\] +connection test/);
-  assert.doesNotMatch(p.stderr, /mcp render/);
-  assert.match(p.stderr, /env:VAR,keychain:SERVICE/);
+  const p = mhw(['mcp', '--help'], cleanEnv(h));
+  assert.equal(p.status, 0);
+  assert.match(p.stdout, /^usage: mhw mcp {2,}say what will change/);
+  assert.match(p.stdout, /mhw mcp check \[--timeout=SECONDS\] +connection test/);
+  assert.doesNotMatch(p.stdout + USAGE, /mcp (render|launch)/, 'launch is internal (#750)');
+  assert.match(USAGE, /\.\/mhw mcp {2,}the MCP step of mhw install alone/);
   assert.match(USAGE, /\.\/mhw mcp check \[--timeout=SECONDS\] connection test/);
   assert.doesNotMatch(USAGE, /mcp render/);
   assert.ok(!USAGE.includes('--mcp-connect['), 'the help no longer offers status --mcp-connect');
