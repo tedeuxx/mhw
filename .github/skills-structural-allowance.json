@@ -20,11 +20,6 @@
       "file": "method/skills/documentation-standard/SKILL.md",
       "target": "../../docs/adr/0020-an-adr-earns-its-place-by-explaining-the-current-codebase.md",
       "reason": "A decision record of the tadeumendonca-skills plugin, where this text was written before ADR-0032 moved the method here (#61). Resolved from this file the link names method/docs/adr/0020-an-adr-earns-its-place-by-explaining-the-current-codebase.md, which does not exist, and docs/adr/ holds no record named 0020-an-adr-earns-its-place-by-explaining-the-current-codebase.md either. Re-pointing the method's plugin-era ADR citations is a change to the method's prose, not to this check."
-    },
-    {
-      "file": "method/agents/tech-lead.md",
-      "target": "../docs/adr/0020-an-adr-earns-its-place-by-explaining-the-current-codebase.md",
-      "reason": "A decision record of the tadeumendonca-skills plugin, where this text was written before ADR-0032 moved the method here (#61). Resolved from this file the link names method/docs/adr/0020-an-adr-earns-its-place-by-explaining-the-current-codebase.md, which does not exist, and docs/adr/ holds no record named 0020-an-adr-earns-its-place-by-explaining-the-current-codebase.md either. Re-pointing the method's plugin-era ADR citations is a change to the method's prose, not to this check."
     }
   ],
   "names": [
@@ -51,10 +46,6 @@
     {
       "name": "cloud-infrastructure",
       "reason": "A skill of the site project, which the method's text says is not part of this method."
-    },
-    {
-      "name": "architecture",
-      "reason": "A page of the owner's published site (a route), which product-lead names as an anchor (and content-writer did until it moved to project level at #577); not a command."
     },
     {
       "name": "devops",

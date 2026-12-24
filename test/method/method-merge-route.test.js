@@ -33,7 +33,7 @@ test('the five retired skills are gone and their three homes exist', () => {
   assert.ok(github.includes('### Merge a pull request: the delivery route on GitHub rulesets'), 'github carries the merge act');
   assert.ok(text('method/skills/definition-of-done/SKILL.md').includes('## The CI/CD gates — criteria of this Definition of Done'));
   const workflow = text('method/skills/workflow/SKILL.md');
-  for (const h of ['## The states', '## Review is routed by type', '## The loop-mode contract', '## How to ask the owner']) {
+  for (const h of ['## The states', '## Review is routed by type', '## The loop-mode contract']) {
     assert.ok(workflow.includes('\n' + h + '\n'), h);
   }
 });
@@ -171,7 +171,7 @@ test('each class the owner named classifies high on its own paths (lens F1 on PR
   for (const p of ['.github/workflows/version-main.yml', '.github/workflows/semver-label.yml', 'src/commands/release-bump.js',
     'src/render/settings-merge.js', 'global/gh-api.conf', 'src/render/gh-api.js',
     riskScript.RULE_FILE, riskScript.FORMER_RULE_FILE, 'global/allow-list.conf', 'src/lib/merge-authority.js', 'method/skills/workflow/SKILL.md', 'method/skills/definition-of-done/SKILL.md', 'method/skills/quality-gate/SKILL.md', 'method/skills/copy-review/SKILL.md',
-    'method/skills/post-merge/SKILL.md', 'method/skills/versioning/SKILL.md', 'method/skills/permission-rules/SKILL.md', 'method/skills/repository-settings/SKILL.md']) {
+    'method/skills/post-merge/SKILL.md', 'method/skills/versioning/SKILL.md', 'method/skills/permission-rules/SKILL.md', 'method/skills/repository-settings/SKILL.md', 'method/skills/escalation/SKILL.md']) {
     assert.equal(classify(rule, { labels: [], paths: [p] }), 'high', p);
   }
   // Every file under a listed directory is high, as the directory entry says (global/, overlay/, src/hooks/).
@@ -305,16 +305,16 @@ function section(t, heading) {
   return flat(t.slice(start, end === -1 ? undefined : end));
 }
 
-test('every request for an owner act carries its full URL: the global brief and workflow (decision 31)', () => {
+test('every request for an owner act carries its full URL: the global brief and escalation (decision 31)', () => {
   const brief = section(text('global/AGENTS.md'), 'Escalating to the owner');
   for (const clause of ['**Every request for an owner act carries its full URL.**', 'A merge, a ratification, an install or a credential',
     'give the full URL of its object', 'never a bare `#N`']) {
     assert.ok(brief.includes(clause), 'global brief: ' + clause);
   }
-  const wf = flat(text('method/skills/workflow/SKILL.md'));
-  for (const clause of ['**3. Every request for an owner act carries its full URL (decision 31).**',
-    '(a merge he holds, a ratification, an install, a credential)', 'the **full URL** of its object', '**Never a bare `#N`**']) {
-    assert.ok(wf.includes(clause), 'workflow: ' + clause);
+  const wf = flat(text('method/skills/escalation/SKILL.md'));
+  for (const clause of ['**Every request for an owner act carries its full URL**',
+    'a merge he holds, a ratification, an install, a credential', 'the **full URL** of its object', '**Never a bare `#N`**']) {
+    assert.ok(wf.includes(clause), 'escalation: ' + clause);
   }
   // The rendered overlay carries the brief's rule too (node src/commands/profile.js render).
   assert.ok(flat(text('overlay/desktop-instructions.md')).includes('**Every request for an owner act carries its full URL.**'));

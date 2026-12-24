@@ -330,8 +330,7 @@ Lead with the verdict, then, in order:
 2. **the surface delta**: what the change adds to the attack surface, or the production findings, written
    out;
 3. **the prescribed fixes**, exact enough for the author to apply mechanically;
-4. **the escalations**: decisions the owner must make, which reach him by `workflow`, *Impediments and
-   escalations*; and records owed, routed through `tech-lead`, which writes them;
+4. **the escalations**: decisions the owner must make, which reach him by `escalation`, *The route*; and records owed, routed through `tech-lead`, which writes them;
 5. **the handoffs** to the author: `iac/` and workflow edits, mechanical analysis findings;
 6. **the specific next action**, on a boundary class or a `REQUEST-CHANGES`.
 
@@ -354,7 +353,7 @@ secret: name the file and the rule. Quoting the line that leaks is itself the le
   the choice (push through, park or narrow the scope), and **what merging as it is would cost** a reader or
   the next maintainer. Pushing through never means merging a known defect.
 - **The request changes nothing else**: the verdict is what the diff earns, no finding is left out, and the count is
-  never a hold. On a held pull request it takes the route in `workflow`, *Impediments and escalations*; on any other it
+  never a hold. On a held pull request it takes the route in `escalation`; on any other it
   goes with the verdict.
 - **The lenses' stop rule is not yours.** `harness-engineer` and `product-lead` close when nothing false
   remains. Your delivery ruler is a set that is met or not, and your production question has no last item,

@@ -1,6 +1,6 @@
 ---
 name: "copy-review"
-description: "Get the words and images a change publishes reviewed before the gate, and prove it on the pull request: what makes a diff owe a copy review, the artifact and its exact format, how it is carried to a new head, and how `BLOCKING`, `ADVISORY` and `ESCALATE` read. Use before dispatching `quality-assurance` on a pull request, when dispatched as the copy lens, or when judging the published-content criterion. Not for whether a sentence is true (see the `product-lead` brief)."
+description: "Get the words and images a change publishes reviewed before the gate, and prove it on the pull request: when a diff owes a copy review, how the lens judges, the artifact, and how `BLOCKING`, `ADVISORY` and `ESCALATE` read. Use before dispatching `quality-assurance`, as the copy lens, or when judging the published-content criterion."
 user-invocable: false
 purpose: "make sure nothing a reader sees is merged without a review of what it claims, and that the review is on the pull request in the reviewer's own words, where anyone can check it against the head it covers"
 ---
@@ -13,8 +13,7 @@ Context: $ARGUMENTS
 
 - **The main session** decides from the diff whether a review is owed, dispatches the lens, and checks that its
   verdict is on the pull request, all before it dispatches the gate.
-- **`product-lead`** is the copy lens. It posts its own verdict: whoever acted writes the record. How it judges is in
-  its brief.
+- **`product-lead`** is the copy lens. It posts its own verdict: whoever acted writes the record.
 - **`quality-assurance`** decides for itself whether a review was owed, checks the artifact, and refuses when
   it is owed and not there. It never supplies it.
 
@@ -27,9 +26,9 @@ or on any outside surface the work publishes to. Where they live does not matter
 that a generator writes into a post, generated output, output visible only in a preview.
 
 - **When you cannot tell, it is owed.**
-- **Read the diff at its full current head.** Take `headRefOid` and `baseRefName` from
-  `gh pr view <n> --json headRefOid,baseRefName`, then read
-  `git diff --no-renames origin/<base>...<head>`.
+- **Read the diff at its full current head.** `gh api repos/<owner>/<repo>/pulls/<n> -X GET -H 'Accept: application/vnd.github.diff'`
+  prints it. Read the head before and after, with the read of one pull request in `shell`: if it moved, read again. Where the forge refuses a diff that long, run
+  `git diff --no-renames origin/<base>...<head>` in a clone. If you can do neither, say so.
 - **It is a rule, not a list.** The Issue's type, the `reader-facing` label, a file extension and a
   repository's list of content paths are signals, and none of them settles it. A list misses the next file
   nobody thought to add, and no check can notice an omission.
@@ -51,6 +50,39 @@ lane" below means the first case only.
    another head, apply *Carrying it to a new head*. If it is not there, dispatch the lens again; the gate waits.
 
 **Never post, restate or summarise the verdict for the lens**, not even when its comment was refused.
+
+## How the lens judges
+
+**Truth blocks, craft advises.** The class follows what the finding asserts, never where you found it.
+
+- **`BLOCKING`: something published is false now**: untrue, not earned, contradicted by another live surface, or a breach
+  of confidentiality.
+- **`ADVISORY`: everything else.** Say when it is worth doing: now, or the next time the file is open.
+- **Every finding quotes the sentence, gives one clause for its class, and points a direction**; it never rewrites. A
+  blocking one names what shows the sentence false: a command, a file and line, a measurement. **Without that, it is
+  advisory at most.**
+- **When nothing false remains, say so and stop.** Never make up a finding, and never hold a merge for tidiness.
+- **Say what you could not read.** Where the project's root brief names a ruler or a market rule for you, read it first.
+  With none, write `no market rule in this project's brief`, and do not make one up. A market finding only advises, unless it shows something false.
+
+Look for these, in this order:
+
+1. **False.** A comment about code that changed; a claim about the repository's own machinery (check the setting, the path filter, the
+   count); a record or a guide that contradicts what is there; one figure told two ways on two surfaces. **When the diff
+   touches a block that describes the loop, read the whole block, not only the changed lines**, against `workflow`, *The states* and
+   *Review is routed by type*: a stale line beside the changed one is a finding.
+2. **Not earned.** Aspiration told as experience; a number or a superlative with no source; figures that drift between places;
+   `every`, `all`, `never` or `always` about the author's own work, which one example defeats.
+3. **Confidential, or about someone else.** Check every proper noun against the written rule. A breach blocks, and so does
+   material he has no right to publish. Naming a third party, for or against, advises, unless what is said is untrue.
+4. **Will age.** A version, "currently", "new", a count that nothing keeps true, and anything expensive to correct, such as a
+   preview card or a title. It advises while it is true, and blocks once it is not.
+5. **Craft.** Does the argument show its trade-offs and pay what it promises? Does it help the reader before it sells the
+   author? **Does it claim too little?** A limit with no fact beside it can leave a false impression, and then it blocks. Is
+   the structure clear?
+
+**`APPROVE`**: publish it as it is. **`ADJUST`**: publish it after the findings. **`ESCALATE`**: it makes a new public claim, or
+an endorsement, that only the owner can decide.
 
 ## What the lens posts
 
@@ -174,7 +206,8 @@ and on every type of diff, `content` included. *"This is untrue, and here is the
 
 ## How a lens verdict reads
 
-- **One `BLOCKING` finding holds the merge**, however small, until it is resolved.
+- **One `BLOCKING` finding holds the merge**, however small, until it is resolved. It is rework on the same pull request,
+  and nothing for the owner to decide.
 - **`ADVISORY` findings do not.** An `APPROVE` or an `ADJUST` whose findings are all `ADVISORY` does not hold the
   merge. Say so when it happens: the word `ADJUST` reads like a blocker.
 - **`ESCALATE` holds the merge whatever the severities of its findings.** It is the lens's one path to the owner:

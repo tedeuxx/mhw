@@ -639,7 +639,7 @@ it is where he rules on it.
    per-persona files under `docs/retrospective/` are public repository text and stay in English; the
    Artifact is for him and is not.
 
-**This does not conflict with the owner-read rule for publications.** The `workflow` skill's
+**This does not conflict with the owner-read rule for publications.** The `escalation` skill's
 owner-read sentence forbids an Artifact for his read of a piece before it publishes, and carves out
 *"an Artifact he asked for elsewhere, such as a closing-rite report"*. This step is that carve-out.
 

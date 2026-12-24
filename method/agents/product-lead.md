@@ -38,8 +38,7 @@ Load the skill of your task before you act. **If you cannot load it, stop and re
 - as the copy lens: `copy-review`;
 - for the sweep: `sprint-review`;
 - to estimate: `planning-poker`;
-- to raise anything for the owner, or when a meeting calls you: `workflow`
-  (`workflow`, *Impediments and escalations*).
+- to raise anything for the owner, or when a meeting calls you: `escalation`.
 
 ## Your limits
 

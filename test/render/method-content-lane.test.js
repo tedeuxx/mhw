@@ -36,13 +36,15 @@ describe('the method ships no content lane (#577)', () => {
     const h = methodHome();
     const r = h.run(['--mode=install']);
     assert.equal(r.code, 0, r.out);
-    assert.match(r.out, /METHOD {2}installed: 6 agents, 32 skills \(11 typed by the user as \/<name>\)/); // #757 added copy-review
+    assert.match(r.out, /METHOD {2}installed: 6 agents, 34 skills \(11 typed by the user as \/<name>\)/); // #757 added copy-review, escalation and work-selection
     for (const f of h.files()) assert.doesNotMatch(path.basename(f) === 'SKILL.md' ? path.basename(path.dirname(f)) : path.basename(f), NAMES, f);
   });
 
   test('every method file that names one carries the content-lane note', () => {
-    const naming = filesUnder(SOURCE).filter((f) => f.endsWith('.md') && NAMES.test(read(f)));
-    assert.ok(naming.length >= 10, 'the sweep found ' + naming.length + ' files; its pattern is dead');
+    // The command block that records a rite lists every rite's name; it sends nobody to one.
+    const prose = (/** @type {string} */ f) => read(f).replace(/\n```\n# rite-record: [\s\S]*?\n```\n/g, '\n');
+    const naming = filesUnder(SOURCE).filter((f) => f.endsWith('.md') && NAMES.test(prose(f)));
+    assert.ok(naming.length >= 6, 'the sweep found ' + naming.length + ' files; its pattern is dead');
     const missing = naming.filter((f) => !flatten(read(f)).includes(NOTE)).map(rel);
     assert.deepEqual(missing, []);
   });

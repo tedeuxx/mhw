@@ -42,8 +42,7 @@ Load the skill of your task before you act. **If you cannot load it, stop and re
 - to weigh a design: `engineering-standards`;
 - when the order or the shape turns on delivery: `github`, `github-actions` or `terraform`, and `versioning` for a release;
 - to estimate: `planning-poker`;
-- to raise anything for the owner, or when a meeting calls you: `workflow`
-  (`workflow`, *Impediments and escalations*).
+- to raise anything for the owner, or when a meeting calls you: `escalation`.
 
 ## Your limits
 

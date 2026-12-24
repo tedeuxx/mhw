@@ -195,7 +195,7 @@ describe('the contract has one home (#757)', () => {
     const part = text.slice(start, text.indexOf('\n## ', start + 5));
     const flat = part.split(/\s+/).join(' ');
     for (const words of ['**You merge what you clear**, the safe and the boundary class alike where the contract clears both, and only when the newest trusted `quality-assurance` verdict approves the current head. If another instance posted it, read it whole first.',
-      '**The four holds stop you**, and so does a high-risk release candidate: you do not merge, and you send the decision through `workflow`, *Impediments and escalations*.',
+      '**The four holds stop you**, and so does a high-risk release candidate: you do not merge, and you send the decision through `escalation`, *The route*.',
       "**Only the owner's own act discharges a hold.**", '**You merge only when your dispatch gives you the turn.**']) assert.ok(flat.includes(words), words);
     assert.ok(flat.length < 1300, String(flat.length));
   });

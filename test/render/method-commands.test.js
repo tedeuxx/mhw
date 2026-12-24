@@ -305,6 +305,7 @@ describe('rites', () => {
       for (const [h, p] of Object.entries(skillCarriers(r.home.root, name))) assert.ok(head(p).includes('name: ' + JSON.stringify(name)), name + ' ' + h);
     }
   });
+  // sprint-review names no plugin hook any more, so it carries no note about them (#757).
   test('headings and the retired note reach every carrier', () => {
     const missing = [];
     for (const [name, headings] of Object.entries(RITES)) {
@@ -312,7 +313,7 @@ describe('rites', () => {
         const text = read(p);
         const lines = text.split('\n');
         missing.push(...headings.filter((x) => !lines.includes(x)).map((x) => name + '/' + h + ': ' + x));
-        if (!text.includes(MIRROR_NOTE)) missing.push(name + '/' + h + ': the mirror-hooks note');
+        if (name !== 'sprint-review' && !text.includes(MIRROR_NOTE)) missing.push(name + '/' + h + ': the mirror-hooks note');
       }
     }
     assert.deepEqual(missing, []);
@@ -320,7 +321,7 @@ describe('rites', () => {
   test('no plugin-namespaced invocation', () => {
     for (const name of Object.keys(RITES)) {
       const text = read(path.join(SOURCE, 'skills', name, 'SKILL.md'));
-      const after = text.split(MIRROR_NOTE)[1];
+      const after = text.split(MIRROR_NOTE)[1] ?? text;
       const body = after.slice(after.indexOf('\n\n') + 2);
       assert.doesNotMatch(body, /\/tadeumendonca-skills:[a-z]/, name);
     }
@@ -493,7 +494,6 @@ describe('method scripts', () => {
 // B2 on #170: every `CLAUDE.md` left in method/ is on this list, keyed by file and by a phrase of the line.
 const CLAUDE_MD_ALLOWED = [
   ['skills/github/SKILL.md', '`.claude/`, `.codex/`, `.github/`, `AGENTS.md` and `CLAUDE.md`,'],
-  ['agents/product-lead.md', '# 5 issues -> README.md · CLAUDE.md'],
   ['skills/new-issue/SKILL.md', '`apps/*/AGENTS.md` or `apps/*/CLAUDE.md`'],
   // #757: the file that hides a project's AGENTS.md from Claude Code, and the user-level brief.
   ['skills/repository-onboarding/SKILL.md', 'Claude Code does not read `AGENTS.md` where the project has a `CLAUDE.md`'],

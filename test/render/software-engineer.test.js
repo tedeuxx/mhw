@@ -44,12 +44,12 @@ test('the brief states what it builds, and each limit', () => {
   assert.ok(m, 'the mandate table');
   for (const act of ['build the slice end to end (application, infrastructure, pipeline, E2E journeys)', 'with its tests as you go',
     'its rework on the same pull request when a criterion is unmet', 'split a `ready` story into tasks and file them']) assert.ok(m[1].includes(act), act);
-  for (const act of ['review or merge', 'give a verdict', 'apply or destroy infrastructure', 'build a `content` Issue', 'change the harness',
+  for (const act of ['review or merge', 'give a verdict', 'apply or destroy infrastructure', 'build a `content` Issue',
     'make or record an architecture decision', 'open any other Issue']) assert.ok(m[2].includes(act), act);
   const brief = flatten(BRIEF);
   for (const words of ['within the decisions already recorded. Read those before the code.**',
-    "A boundary decision is `tech-lead`'s;", "is `harness-engineer`'s;",
-    '- **The Issue does not carry `ready`.** Check it with `gh issue view <n> --json labels`; never judge it by reading.',
+    "An architecture decision is `tech-lead`'s; one about the harness is `harness-engineer`'s, who reviews what you build there;",
+    '- **The Issue does not carry `ready`.** Check it with `gh api repos/<owner>/<repo>/issues/<n> -X GET --jq \'.labels[].name\'`; never judge it by reading.',
     '- **The description is not closed**: no acceptance is stated, the leads disagree, or you would have to invent a requirement. Never fill the gap yourself.',
     '- The full forty-character head your work is on, and that no background process you started is still running. Stop them first.',
     '- Each requirement of the Issue, met or unmet, with its evidence; and what you cut, assumed or could not check.',
@@ -65,13 +65,13 @@ test('it names when to load each other skill, and stops without one it needs', (
     "- `quality-gate`, *For both* and *The author's pass*, before you open or update the pull request. *The gate's review* is not yours;",
     '- `github-actions` or `terraform`, before you touch a workflow or infrastructure, and `permission-rules`, before a permission entry;',
     '- `engineering-standards`, for a design choice that no recorded decision settles;',
-    '- `workflow`, before you file a task (*Review does not open work*) or raise something (*Impediments and escalations*);',
+    '- `escalation`, before you raise something, and `workflow`, *Review does not open work*, before you file a task;',
     "- the project's own skills for the part you touch.",
     '**If you cannot load one that you need, stop at that step and return that.** Never rebuild a rule from memory.']) assert.ok(flat.includes(line), line);
   for (const [, name] of loads.matchAll(/`([a-z-]+)`/g)) assert.ok(fs.existsSync(path.join(SOURCE, 'skills', name, 'SKILL.md')), name);
   // Every section the brief sends the agent to is there.
   for (const h of ['For both', "The author's pass", "The gate's review"]) assert.ok(part(skill('quality-gate'), h), h);
-  for (const h of ['Review does not open work', 'Impediments and escalations']) assert.ok(part(skill('workflow'), h), h);
+  for (const h of ['Review does not open work']) assert.ok(part(skill('workflow'), h), h);
 });
 
 /** Each rule that left the brief: the skill and the section that hold it, and its words there. @type {[string, string, string][]} */

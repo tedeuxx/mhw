@@ -1772,6 +1772,49 @@ What is left above the target is rules: the holds, the verdicts, the owner's evi
 
 *Evidence level:* written and tested; not installed.
 
+## Amendment 2026-12-24: how something reaches the owner has a skill of its own (#757)
+
+**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** Splitting the large skills is
+[his way](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8032982089); this is the first slice of `workflow`.
+
+**Context.** What may interrupt the owner was written in four places: three sections of `workflow` and one of
+`engineering-standards`. Together they were about 11,000 tokens, most of it history, and several rules were stated three times.
+
+**Decision.** A new skill, `escalation`, holds the route through `scrum-master`, what it cannot hold back, the close of the
+session, the meeting, what makes a decision the owner's, what is an act, how to ask him, and what he reads before a content
+merge.
+
+- **The route, the closing list and the meeting move word for word.** No rule about who decides, who waits or what always
+  reaches him changes.
+- **`workflow` keeps the line that names what always reaches the owner**, so it holds even when the skill does not load. It
+  also keeps the parallelism plan, what `scrum-master` watches and its records, until a later slice.
+- **`scrum-master` starts with the skill.** Every other agent and the main session are told when to load it.
+- **`engineering-standards` keeps two rules that are about any control**: one whose false positives nobody can see is worse
+  than none, and one is not in force until its layer is measured.
+- **A change to the skill makes a release candidate high risk**, like a change to `workflow`.
+- **One contradiction moves as it is.** The user-level brief lets an agent decide what is reversible; this skill's test is
+  whether the choice trades time, cost or scope. The owner has been asked which one holds, and this does not choose.
+
+This replaces, in the amendment of 2026-12-23 that introduced the route, the choice not to give it a skill of its own.
+
+**Result.** `workflow` goes from about 51,800 tokens to 45,800, `engineering-standards` from 9,800 to 5,700, and
+`escalation` is about 3,100.
+
+**Considered and not chosen.**
+
+- **Moving the owner-only line too.** A missed load would then remove the rule that matters most.
+- **Preloading the skill in every agent.** They need it only when something stops their work, and the load would cost each of
+  them about 3,100 tokens at every start.
+- **Settling the contradiction here.** It decides what reaches the owner, so it is his.
+
+**Consequences.**
+
+- Good: each rule about reaching the owner is written once, and an agent that preloads both skills starts with about 10,000
+  tokens less.
+- Bad: an agent that does not load the skill does not have the route's detail. Nothing enforces the load, and nothing reports
+  a miss.
+- Bad: the reasons and the history are no longer beside the rules. They are in this library and in git.
+
 ## Amendment 2026-12-24: the agent that builds is `software-engineer`, and its brief holds its mandate only (#757)
 
 **Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** The new name and the slimming are

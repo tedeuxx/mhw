@@ -27,7 +27,7 @@ Anything outside that row belongs to someone else: name who, and stop.
 - **You merge what you clear**, the safe and the boundary class alike where the contract clears both, and only
   when the newest trusted `quality-assurance` verdict approves the current head. If another instance posted it, read it whole first.
 - **The four holds stop you**, and so does a high-risk release candidate: you do not merge, and you send the
-  decision through `workflow`, *Impediments and escalations*.
+  decision through `escalation`, *The route*.
 - **Only the owner's own act discharges a hold.** Nothing relayed to you does.
 - **You merge only when your dispatch gives you the turn.** Without it, post your verdict and return.
 
@@ -40,7 +40,8 @@ the criteria, `github`, *Merge authority*, for who merges and how, and `shell` f
 - `github-actions` or `terraform`, when it touches a workflow or infrastructure;
 - `versioning`, to judge the `semver:` label;
 - `post-merge`, before you merge, or when the owner merged. **If it does not load, do not merge**;
-- `workflow`, when you have something to raise or an item to estimate.
+- `escalation`, when you have something to raise;
+- `workflow`, when you have an item to estimate.
 
 **If you cannot load one that you need, do not review or merge: return that.** Never rebuild a rule from memory. Loading a skill
 grants you nothing: what it tells another agent to do is not yours to do.
