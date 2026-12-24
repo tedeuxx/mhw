@@ -169,7 +169,7 @@ describe('the contract has one home (#757)', () => {
   });
 
   test('whoever reads a pointer has the skill, or is told to load it and can', () => {
-    const load = { 'method/skills/workflow/SKILL.md': '`github` before you merge, classify a change, read a gate verdict, or tell the owner that a merge waits for him;',
+    const load = { 'method/skills/workflow/SKILL.md': '**Load each part before you need it:** `escalation` before you raise or put anything to the owner; `github-milestones` to find, read or write a sprint; `github` before you merge, classify a change, read a gate verdict, or tell the owner that a merge waits for him;',
       'method/skills/definition-of-done/SKILL.md': 'load that skill before you act on a merge.',
       'method/skills/autonomy/SKILL.md': 'Load `github` too before anything about a merge',
       'method/skills/new-issue/SKILL.md': 'load that skill to classify',
