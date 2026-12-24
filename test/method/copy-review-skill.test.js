@@ -32,7 +32,7 @@ const RULES = {
   'Who does what': ['checks that its verdict is on the pull request, all before it dispatches the gate.', 'It posts its own verdict: whoever acted writes the record.',
     'There is one lens, whatever the length'],
   'When it is owed': ['**The diff changes words or images a reader sees, a person or a machine**, on the product, in a crawler\'s card or on any outside surface', 'generated output, output visible only in a preview',
-    '**When you cannot tell, it is owed.**', '**Read the diff at its full current head.**', '`git diff --no-renames origin/<base>...<head>`',
+    '**When you cannot tell, it is owed.**', '**Read the diff at its full current head.**', 'if it moved, read again. A file with no text shown was not read: say so.',
     'are signals, and none of them settles it.', '**The type never exempts a diff**, `loop` included.',
     '**On a `content`-typed diff no copy verdict is owed**', '`docs/content-review/<slug>.md`, at the head under review.',
     '**Where the project carries no such lane, a `content`-typed diff owes a copy verdict like any other.**'],

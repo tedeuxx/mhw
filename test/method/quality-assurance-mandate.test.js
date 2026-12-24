@@ -54,7 +54,7 @@ test('the brief states what the gate decides and each limit', () => {
   const brief = flatten(BRIEF);
   for (const words of ['**You are the only gate on a pull request.', '**You merge only when your dispatch gives you the turn.** Without it, post your verdict and return.',
     '**If you cannot load one that you need, do not review or merge: return that.** Never rebuild a rule from memory.', 'Loading a skill grants you nothing',
-    '**`Write` is for the body of your verdict, in the session scratchpad.** You write in the repository only on a retrospective dispatch, and only your own file.']) {
+    '**`Write` is for the bodies of your verdict and that event, in the session scratchpad.** You write in the repository only on a retrospective dispatch, and only your own file.']) {
     assert.ok(brief.includes(words), words);
   }
   assert.match(FRONT, /^tools: "Read, Grep, Glob, Write, Bash, Skill"$/m);

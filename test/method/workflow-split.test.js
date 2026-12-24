@@ -79,7 +79,8 @@ test('no agent builds what it reviews: harness-engineer never builds, here and i
 const cleanups = /** @type {Array<() => void>} */ ([]);
 after(() => cleanups.forEach((c) => c()));
 test('the active-sprint read: the lowest number with an eligible Issue, across pages, and a failed read is loud', { skip: NEED }, () => {
-  const command = /** @type {RegExpExecArray} */ (/^```\n(gh api repos\/<owner>\/<repo>\/issues -X GET [^\n]*)\n```$/m.exec(skill('github-milestones')))[1].split('<owner>/<repo>').join('acme/site');
+  const command = /** @type {RegExpExecArray} */ (/^```\n(gh api repos\/<owner>\/<repo>\/issues -X GET [^\n]*)\n```$/m.exec(skill('github-milestones')))[1];
+  const filled = command.split('<owner>/<repo>').join('acme/site').split('<page>').join('1');
   // The stub applies the --jq filter to each page, as gh does.
   const STUB = `#!/bin/sh
 printf '%s\\n' "$*" >> "$GH_LOG"
@@ -92,13 +93,13 @@ jq -r "$2" "$GH_PAGES"
     const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-757-')));
     cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
     fs.writeFileSync(path.join(dir, 'pages.json'), pages.map((p) => JSON.stringify(p)).join('\n'));
-    return runWithStubGh(dir, STUB, command, { env: { GH_PAGES: path.join(dir, 'pages.json') }, exit });
+    return runWithStubGh(dir, STUB, filled, { env: { GH_PAGES: path.join(dir, 'pages.json') }, exit });
   };
   const r = run([[it(5, ['loop', 'ready']), it(2, ['loop']), it(3, ['content', 'ready']), it(1, ['product', 'ready'], { pull_request: {} }), it(null, ['loop', 'ready'])], [it(4, ['product', 'ready']), it(4, ['loop', 'ready', 'blocked'])]]);
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout, '5 on this page\n5 sprint 5\n2 on this page\n4 sprint 4\n');
   // `shell` holds the same command, for an agent that may run only what is written there.
-  assert.ok(skill('shell').includes(command.split('acme/site').join('<owner>/<repo>')));
+  assert.ok(skill('shell').includes(command));
   const none = run([[it(2, ['loop'])]]);
   assert.deepEqual([none.status, none.stdout], [0, '1 on this page\n']);
   assert.notEqual(run([[]], '1').status, 0);

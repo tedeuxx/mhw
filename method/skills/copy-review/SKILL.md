@@ -26,7 +26,7 @@ or on any outside surface the work publishes to. Where they live does not matter
 that a generator writes into a post, generated output, output visible only in a preview.
 
 - **When you cannot tell, it is owed.**
-- **Read the diff at its full current head**, with this command, which is also in `shell`:
+- **Read the diff at its full current head.** This command, which is also in `shell`, prints it:
 
 ```
 gh api repos/<owner>/<repo>/pulls/<n>/files -X GET -f per_page=100 -f page=<page> --jq '"\(length) on this page", (.[] | ([.status, .filename, (.previous_filename // "-")] | @tsv), (.patch // "no text shown: binary, too long, or only renamed"))'
