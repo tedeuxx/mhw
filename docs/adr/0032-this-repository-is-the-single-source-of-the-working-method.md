@@ -1340,8 +1340,10 @@ repository's `AGENTS.md` had the same problem.
 **Consequences.**
 
 - Good: an agent that closes a description or builds starts with 40,000 to 90,000 characters less.
-- Bad: `autonomy` is not in this change. It is still about 74,000 characters, it still carries history, and it still allows one
-  pull request for a group of `loop` Issues, which `new-issue` no longer offers.
+- ~~Bad: `autonomy` is not in this change. It is still about 74,000 characters, it still carries history, and it still allows one
+  pull request for a group of `loop` Issues, which `new-issue` no longer offers.~~ *(Amended 2026-12-24: the owner agreed to the
+  rewrite in the chat. `autonomy` is under 20,000 characters, keeps every act that stays forbidden and the warning about prompts, and no longer
+  offers that pull request; `test/method/slim-skills.test.js` checks both lists.)*
 - Bad: the user brief grows by about 1,600 characters, for the memory section and the evidence of the lock.
 - Bad: the reasons behind the rules are no longer beside them.
 - Bad: nothing checks that an agent records its own work, or that a `native:` line is true.
