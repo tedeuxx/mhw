@@ -146,7 +146,8 @@ replace  = "{new_version}"
 ```
 Add a `[[tool.bumpversion.files]]` entry per file that **also** carries the version (`package.json`, an OpenAPI document,
 a plugin manifest), so they change in the same commit. A published API contract's version equals the version of the
-repository that ships it, generated from it at build time, never typed twice.
+repository that ships it, generated from it at build time, never typed twice. An entry leaves the list only when its
+file is deleted or no longer has a version there.
 
 **The version commit in another project is made by hand**: change the version in `.bumpversion.toml` and in every file it
 lists, in one commit. A refusal of the check names the version to write. Do not copy mhw's script into a project: the copy

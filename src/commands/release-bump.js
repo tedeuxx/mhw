@@ -155,6 +155,14 @@ export function nextVersion(cfg, part) {
 const literal = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
 /**
+ * What an entry's search matches with any version in the place of the current one.
+ * @param {ReturnType<typeof readConfig>['files'][number]} f
+ * @param {{ current_version: string, new_version: string }} ctx
+ */
+const anyVersion = (f, ctx) => new RegExp(format(f.search, { ...ctx, current_version: '\0' }, f.filename + ' search')
+  .split('\0').map(literal).join(String.raw`\d+\.\d+\.\d+`), 'g');
+
+/**
  * The text to replace in a configured file: search as configured, or, in a file that carries another version
  * there, the one place that matches search with any version. Refused when there is not exactly one.
  * @param {ReturnType<typeof readConfig>['files'][number]} f
@@ -165,8 +173,7 @@ const literal = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 function versionText(f, before, ctx) {
   const search = format(f.search, ctx, f.filename + ' search');
   if (before.includes(search)) return search;
-  const parts = format(f.search, { ...ctx, current_version: '\0' }, f.filename + ' search').split('\0');
-  const others = before.match(new RegExp(parts.map(literal).join(String.raw`\d+\.\d+\.\d+`), 'g')) || [];
+  const others = before.match(anyVersion(f, ctx)) || [];
   if (others.length !== 1) {
     throw new Refusal('did not find ' + JSON.stringify(search) + ' in ' + f.filename + ', nor one other version there (found '
       + others.length + '); write ' + JSON.stringify(format(f.replace, ctx, f.filename + ' replace'))
@@ -311,8 +318,32 @@ export function prepare(o) {
 }
 
 /**
+ * Refuse a merge that takes an entry off the trunk's list while the file still carries a version where the entry
+ * found it: nothing would compare that version again. A file that is gone, or no longer carries a version there,
+ * may leave the list. An entry whose search changed must not leave the trunk's version behind.
+ * @param {ReturnType<typeof gitIn>} git
+ * @param {ReturnType<typeof readConfig>} before the trunk's configuration
+ * @param {ReturnType<typeof readConfig>} cfg the merge's
+ * @param {string} next
+ */
+function keptEntries(git, before, cfg, next) {
+  const ctx = { current_version: before.current, new_version: next };
+  for (const f of before.files) {
+    const same = cfg.files.filter((c) => c.filename === f.filename);
+    if (same.some((c) => c.search === f.search) || git.code(['cat-file', '-e', 'HEAD:' + f.filename]) !== 0) continue;
+    const text = git.ok(['show', 'HEAD:' + f.filename]);
+    const left = same.length ? text.includes(format(f.search, ctx, f.filename + ' search')) : anyVersion(f, ctx).test(text);
+    if (left) {
+      throw new WrongVersion(CONFIG + (same.length ? ' changes the search of ' : ' no longer lists ') + f.filename
+        + ', which still carries ' + (same.length ? before.current : 'a version') + ' where the trunk looks for it. '
+        + 'Put the entry back, or take the version out of the file');
+    }
+  }
+}
+
+/**
  * The version rule check and tag share: HEAD carries, in every configured file, exactly the version of its
- * first parent (the trunk before the merge) plus the part. Other projects run this through the delivery gates
+ * first parent (the trunk before the merge) plus the part, and drops no file that still carries one. Other projects run this through the delivery gates
  * Action, so no message names a document, a workflow or a branch of this repository.
  * @param {ReturnType<typeof gitIn>} git
  * @param {string} part
@@ -329,10 +360,12 @@ function mergedVersion(git, part, advice) {
   }
   for (const f of cfg.files) {
     const line = format(f.search, { current_version: next, new_version: next }, f.filename + ' search');
+    if (!line.includes(next)) throw new Refusal(CONFIG + ': the search of ' + f.filename + ' names no version');
     if (!git.ok(['show', 'HEAD:' + f.filename]).includes(line)) {
       throw new WrongVersion(f.filename + ' does not carry ' + next + '. ' + advice);
     }
   }
+  keptEntries(git, before, cfg, next);
   const ctx = { current_version: before.current, new_version: next };
   // The pull request can change tag_name, and the tag reaches a job output and other jobs' shell.
   const tagName = format(cfg.tagName, ctx, 'tag_name');

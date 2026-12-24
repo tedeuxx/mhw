@@ -335,7 +335,43 @@ test('version and version-tag: the rule, the tag, and what each refusal says', {
   merge('key', () => write('0.1.1'));
   assert.match(gate('version', 'patch').err, /unsupported key k\\u000a::warning::hi/);
   more = '';
-  merge('late', () => write('0.2.0', '0.2.0\n#'));
+
+  // An entry may not leave the list while its file still carries a version: nothing would check it again.
+  const config = path.join(dir, '.bumpversion.toml');
+  const pkg = path.join(dir, 'pkg.json');
+  /** @param {string} v @param {{ entry?: string, at?: string | null }} [how] */
+  const two = (v, { entry = '"version": "{current_version}"', at = '{"version": "' + v + '"}' } = {}) => {
+    write(v);
+    if (entry) {
+      fs.appendFileSync(config, '\n[[tool.bumpversion.files]]\nfilename = "pkg.json"\nsearch = ' + JSON.stringify(entry)
+        + '\nreplace = ' + JSON.stringify(entry.replace('current', 'new')) + '\n');
+    }
+    if (at === null) git('rm', '-qf', 'pkg.json');
+    else fs.writeFileSync(pkg, at + '\n');
+  };
+  git('switch', '-q', 'develop');
+  two('0.1.0');
+  git('add', '-A');
+  git('commit', '-qm', 'two files');
+  git('tag', '-d', 'v0.2.0');
+  /** @param {string} name @param {Parameters<typeof two>[1]} how @param {number} code @param {RegExp} [says] */
+  const listed = (name, how, code, says) => {
+    merge(name, () => two('0.1.1', how));
+    const got = gate('version', 'patch');
+    assert.equal(got.code, code, name + ': ' + got.err);
+    if (says) assert.match(got.err, says, name);
+  };
+  listed('kept', {}, 0);
+  listed('left-old', { entry: '', at: '{"version": "0.1.0"}' }, 1, /no longer lists pkg\.json, which still carries a version where the trunk looks for it\. Put the entry back/);
+  listed('left-new', { entry: '' }, 1, /no longer lists pkg\.json/);
+  listed('left-other', { entry: '', at: '{"version": "9.9.9"}' }, 1, /no longer lists pkg\.json/);
+  listed('file-gone', { entry: '', at: null }, 0);
+  listed('no-version', { entry: '', at: '{"private": true, "node": "26.0.0"}' }, 0);
+  listed('moved', { entry: '"other": "{current_version}"', at: '{"version": "0.1.0", "other": "0.1.1"}' }, 1, /changes the search of pkg\.json, which still carries 0\.1\.0/);
+  listed('reworded', { entry: '"release": "{current_version}"', at: '{"release": "0.1.1"}' }, 0);
+  listed('no-place', { entry: '"private"', at: '{"private": true}' }, 2, /the search of pkg\.json names no version/);
+  git('tag', '-a', 'v0.2.0', '-m', 'x', 'good');
+  merge('late', () => two('0.2.0'));
   r = gate('version-tag', 'minor');
   assert.equal(r.code, 2, 'the tag is at another commit');
   assert.match(r.err, /already exists at/);
