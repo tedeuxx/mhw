@@ -457,5 +457,19 @@
     "pattern": "^ *- Profile: ",
     "whenBaseHas": "src/commands/docs-baseline.js",
     "why": "#700: every plan of `mhw install` names the profile it will apply, or says none, in one line. The line is left out while the base still holds the documentation gate, which left in the same change; every other line is compared. test/install/method-in-every-install.test.js and test/install/over-11-4.test.js pin its text."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "stdout",
+    "pattern": "^ *CHANGED \\S*/\\.claude\\.json: chrome-devtools absent -> ",
+    "whenBaseHas": "src/commands/docs-baseline.js",
+    "why": "#759: the one browser server chooses its form when it starts, a headless one in a cloud session, so its command line differs. The line that prints it is left out on both sides while the base still holds the documentation gate, which left in the same change; test/render/mcp.test.js pins the command line."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.claude\\.json$",
+    "whenBaseHas": "src/commands/docs-baseline.js",
+    "why": "#759: the one browser server chooses its form when it starts, a headless one in a cloud session, so its command line differs. The file is compared by kind and mode only while the base still holds the documentation gate, which left in the same change; test/render/mcp.test.js pins the command line."
   }
 ]
