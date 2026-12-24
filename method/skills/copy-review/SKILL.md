@@ -215,7 +215,7 @@ and on every type of diff, `content` included. *"This is untrue, and here is the
   `BLOCKING` truth finding stands at the head being merged, hold 4 of `github` applies. A new copy verdict at the repaired
   head clears it.**
   One finding is enough, however small. The gate's verdict is `REQUEST-CHANGES` until it is repaired.
-- **`ADVISORY` findings do not.** An `APPROVE` or an `ADJUST` whose findings are all `ADVISORY` does not hold the
+- **`ADVISORY` findings do not hold the merge.** An `APPROVE` or an `ADJUST` whose findings are all `ADVISORY` does not hold the
   merge. Say so when it happens: the word `ADJUST` reads like a blocker.
 - **`ESCALATE` holds the merge whatever the severities of its findings.** It is the lens's one path to the owner:
   the slice is boundary class, and hold 4 of `github`, *Merge authority*, applies.
