@@ -43,7 +43,8 @@ line to hand over belongs in the pull request, in a commit, or in the owner's ow
 by its `corrected_event`, and every event that a correction supersedes is dropped:
 
 ```
-gh issue view <n> --repo <owner/repo> --json comments --jq '[.comments[].body
+for p in 1 2 3 4 5; do gh api repos/<owner>/<repo>/issues/<n>/comments -X GET -f per_page=100 -f page=$p; done | jq -rs 'if length < 5 or (last | length) == 100 then error("a page is missing") else . end
+  | [add[].body
   | capture("<!-- worklog-event:v1 -->\\s*\\x60{3}json\\s*(?<j>\\{[\\s\\S]*?\\})\\s*\\x60{3}"; "g").j
   | fromjson? | select(type == "object")] as $e
   | [$e[] | select(.event_type == "correction") | .supersedes_event_id] as $s

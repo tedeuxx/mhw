@@ -128,7 +128,7 @@ test('the steps before a merge that no status covers are all in github', () => {
   for (const words of ['1. **The pull request is open, and its head is the one that was reviewed.**', '2. **Every status in the table is success on this head**, in its newest run. A newer failed or running run blocks',
     'a status that is not there yet is pending, never a pass',
     '**Where no review status can be posted**, because the repository has no `review-status` workflow on its default branch, check directly what each `review/` row says, or by the dry run. Merge only when each one holds.',
-    '**`review/harness-engineer` does not apply to a release candidate.**', '3. **No other check on the head is failed or pending**', '4. **`mergeStateStatus` is `CLEAN` or `HAS_HOOKS`.** On anything else, stop',
+    '**`review/harness-engineer` does not apply to a release candidate.**', '3. **No other check on the head is failed or pending**', '4. **`mergeable_state` is `clean` or `has_hooks`.** On `unknown`, read again; on anything else, stop',
     'Never use *Update branch* or `--admin` for it.', "5. **On a high-risk release candidate, the owner's go**", "6. **On a release candidate, also do what the repository's own delivery route asks"]) assert.ok(steps.includes(words), words);
   assert.ok(flatten(GITHUB).includes('**Merge commits only: never squash, never rebase.**'));
   assert.ok(flatten(GITHUB).includes('**Anything else, a failed fetch included: do not merge.** Say which. If the base moved, the author takes it in,'));

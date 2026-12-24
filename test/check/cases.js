@@ -80,12 +80,12 @@ printf '%s\\n' "$*" >> "$STUB_LOG"
 case "$1 $2" in
   "--version "*) echo "gh version 2.40.1 (2024-01-01)"; exit 0 ;;
   "auth status") echo "\${FAKE_GH_MSG:-Logged in to github.com account} $FAKE_LOGIN"; exit "\${FAKE_GH_AUTH:-0}" ;;
-  "repo view") [ -n "\${FAKE_VIEW_FAIL:-}" ] && { cat "$STUB_REPO"; exit 1; }; cat "$STUB_REPO"; exit 0 ;;
+  "api repos/"*) [ -n "\${FAKE_VIEW_FAIL:-}" ] && { cat "$STUB_REPO"; exit 1; }; cat "$STUB_REPO"; exit 0 ;;
 esac
 exit 3
 `;
 
-const MATCHING = { mergeCommitAllowed: true, squashMergeAllowed: false, rebaseMergeAllowed: false };
+const MATCHING = { allow_merge_commit: true, allow_squash_merge: false, allow_rebase_merge: false };
 /** The GitHub cases' common setup: the gh shim, the gh item, an overlay repository, a matching repository. @param {(w: Where) => void} [more] */
 const github = (more) => (/** @type {Where} */ w) => {
   shim(w, 'gh', GH_SHIM);
@@ -247,13 +247,13 @@ export const CASES = [
     steps: [
       P({ post: ghLog }),
       // Squash on is drift, and never applied.
-      P({ pre: (w) => repoJson(w, { mergeCommitAllowed: true, squashMergeAllowed: true, rebaseMergeAllowed: false }), post: (w) => ghLog(w) + '\nrepo.json: ' + fs.readFileSync(path.join(w.dir, 'repo.json'), 'utf8') }),
+      P({ pre: (w) => repoJson(w, { allow_merge_commit: true, allow_squash_merge: true, allow_rebase_merge: false }), post: (w) => ghLog(w) + '\nrepo.json: ' + fs.readFileSync(path.join(w.dir, 'repo.json'), 'utf8') }),
       // #206: an unreadable repository is not credited, even when gh printed a matching document.
       P({ pre: (w) => repoJson(w, MATCHING), env: { FAKE_VIEW_FAIL: '1' } }),
       // An absent or non-boolean field reads unknown and is drift.
-      P({ pre: (w) => repoJson(w, { mergeCommitAllowed: true, squashMergeAllowed: null }) }),
+      P({ pre: (w) => repoJson(w, { allow_merge_commit: true, allow_squash_merge: null }) }),
       P({ pre: (w) => put(path.join(w.dir, 'repo.json'), '[1, 2]') }),
-      P({ pre: (w) => repoJson(w, { mergeCommitAllowed: 1, squashMergeAllowed: false, rebaseMergeAllowed: false }) }),
+      P({ pre: (w) => repoJson(w, { allow_merge_commit: 1, allow_squash_merge: false, allow_rebase_merge: false }) }),
       // Unauthenticated: no repository read.
       P({ pre: (w) => repoJson(w, MATCHING), env: { FAKE_GH_AUTH: '1', FAKE_GH_MSG: 'You are not logged into any GitHub hosts.' }, post: ghLog }),
       // Offline, gh auth status fails like a rejected token: not a claim of no login.

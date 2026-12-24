@@ -315,5 +315,30 @@
     "head": "(?!)",
     "replace": "",
     "why": "#756: mhw no longer supports Codex and Kiro, so check compares no file of theirs and prints no FLOOR line for them, and a project's merge authority is read against Claude Code's copy of the contract alone. The case project-fail-closed breaks that copy where it broke Kiro's. Both sides are compared without the material of those two (test/helpers/s756.js); test/install/retired-harnesses.test.js pins the STALE line that replaced it."
+  },
+  {
+    "case": [
+      "prereq-github",
+      "prereq-github-origin"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "repo view ([\\w./-]+) --json mergeCommitAllowed,rebaseMergeAllowed,squashMergeAllowed",
+    "head": "api repos/([\\w./-]+) -X GET",
+    "replace": "<one read of the merge settings of $1>",
+    "why": "#680: a Claude Code cloud session refuses gh repo view, which needs GraphQL; the same three settings are read with gh api."
+  },
+  {
+    "case": [
+      "prereq-github"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "\\{\"mergeCommitAllowed\":true,\"squashMergeAllowed\":true,\"rebaseMergeAllowed\":false\\}",
+    "head": "\\{\"allow_merge_commit\":true,\"allow_squash_merge\":true,\"allow_rebase_merge\":false\\}",
+    "replace": "<the stand-in's answer>",
+    "why": "#680: the stand-in for gh answers in the REST field names; it is still unchanged after the check, which never edits."
   }
 ]

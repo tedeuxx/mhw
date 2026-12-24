@@ -36,12 +36,24 @@ test('no paragraph is written in two slimmed skills', () => {
   assert.deepEqual(twice, []);
 });
 
-test('the slimmed skills write the REST form: a cloud session refuses gh issue and gh pr', () => {
-  // shell names them as the example of where --repo goes, and in the section for an agent limited to a list.
-  const found = SLIM.filter((n) => n !== 'shell').flatMap((n) => (skill(n).match(/\bgh (?:issue|pr|label) (?:view|list|create|comment|edit|close|diff|checks|merge)\b[^`\n]*/g) || [])
-    .map((m) => n + ': ' + m));
-  // The pinned merge and its cloud form are both in github, the merge's own skill. autonomy names one only to say that it is refused.
-  assert.deepEqual(found.filter((f) => f !== 'autonomy: gh pr merge --squash' && !/^(?:github|post-merge|permission-rules|versioning|repository-settings): /.test(f)), []);
+/** The names of refused commands that the method and the settings may carry, each in a rule about permissions or spelling. */
+const ALLOWED = [
+  'autonomy: gh pr merge', 'github: gh pr merge', 'global/prerequisites.json: gh repo edit', 'global/github-repo-settings.json: gh repo edit',
+  'permission-rules: gh -R o/r pr view', 'permission-rules: gh pr view', 'repository-settings: gh pr merge', 'repository-settings: gh pr merge', 'repository-settings: gh pr merge',
+  'repository-settings: gh repo edit', 'shell: gh -R <owner>/<repo> issue view', 'shell: gh issue view', 'shell: gh issue view', 'shell: gh pr list',
+].sort();
+
+test('the method writes the REST form: a cloud session refuses gh issue and gh pr, whose reads need GraphQL', () => {
+  const files = ['method', 'global'].flatMap((d) => fs.readdirSync(path.join(ROOT, d), { recursive: true, encoding: 'utf8' }).map((f) => d + '/' + f.replaceAll('\\', '/')))
+    .filter((f) => /\.(?:md|m?js|json|sh)$/.test(f) && !f.includes('/fixtures/') && !f.includes('/fixture/'));
+  assert.ok(files.length > 60, String(files.length));
+  /** @param {string} t */
+  const graphql = (t) => [...t.matchAll(/\bgh(?: -R \S+)? (?:issue|pr|label|project|repo) (?:view|list|status|create|comment|edit|close|reopen|checks|merge|review|ready)\b/g)].map((m) => m[0]);
+  const found = files.flatMap((f) => graphql(fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/^shell-allowlist:.*$/gm, '')).map((c) => f.replace(/^method\/skills\/(.+)\/SKILL\.md$/, '$1') + ': ' + c)).sort();
+  // Each is a name in a rule about permissions or spelling, but for one: the local form of the pinned merge, whose cloud form stands beside it.
+  assert.deepEqual(found, ALLOWED);
+  for (const c of ['gh pr view 3', 'gh issue comment 3', 'gh -R o/r pr checks 3', 'gh repo view o/r']) assert.equal(graphql('Run `' + c + '`.').length, 1, c);
+  assert.deepEqual(graphql('`gh pr diff 3`, `gh api repos/o/r/pulls/3`'), []);
 });
 
 test('native first: one line at intake, asked for by ready and checked by done', () => {
