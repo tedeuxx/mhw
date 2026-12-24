@@ -5,6 +5,7 @@
 // This test reproduces the admin-installed host under a throwaway root: a stamped drop-in there, the root
 // threaded to the child through WORKSTATION_MANAGED_ROOT. It never reads or writes the host's /etc. It is not
 // skipped as root: the render writes only into throwaway paths, and it runs as non-root in CI's node job.
+import '../helpers/isolate.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

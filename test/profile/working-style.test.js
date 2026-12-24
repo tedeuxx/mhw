@@ -1,4 +1,5 @@
 // The owner's working preferences moved out of a consumer project's private note into the overlay (#565).
+import '../helpers/isolate.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

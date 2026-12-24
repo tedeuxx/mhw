@@ -7,6 +7,7 @@
 // (src/commands/project-policy.js; its fail-closed command is tested in check.test.js), so the schema this
 // suite passes is the schema `mhw policy check` applies. The evaluator refuses any schema keyword it does
 // not implement, so the schema cannot grow a rule this suite silently ignores.
+import '../helpers/isolate.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

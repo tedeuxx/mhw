@@ -1,6 +1,7 @@
 // #433: after a slice merges into rc/next, the post-merge skill removes
 // the slice's worktree and local branch, under three refusals, never forced, never touching the remote.
 // The step is an instruction (owner ruling on #433, 2026-12-05), so the test pins its text.
+import '../helpers/isolate.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

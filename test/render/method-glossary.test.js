@@ -2,6 +2,7 @@
 // before a question, and the versioned glossary of loop terms that the first-run tour (#432) reads.
 // It asserts the rules are WRITTEN in the global brief, its desktop rendering and the glossary, and that
 // the glossary keeps the shape a generator can parse. It never claims a session follows them.
+import '../helpers/isolate.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

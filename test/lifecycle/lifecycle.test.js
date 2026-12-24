@@ -235,16 +235,13 @@ test('live: in a real terminal, RETURN installs and another key aborts (Issue #1
   const ctrlC = inTerminal(b, '\x03');
   assert.equal(ctrlC.code, 1, ctrlC.text);
   assert.ok(!fs.existsSync(brief));
-  // RETURN, then the two session-mode questions (#620): n for host, n for no runtime.
-  const yes = inTerminal(b, '\rnn');
+  // RETURN is the only answer it asks for.
+  const yes = inTerminal(b, '\r');
   assert.equal(yes.code, 0, yes.text);
   assert.ok(yes.text.includes('Installation successful!'), yes.text);
   assert.match(yes.text, /^1\. Open new Claude Code sessions/m);
   assert.ok(fs.existsSync(brief));
-  // Short: the result and the next steps, not the installers' lines. The session-mode exchange (#620: two
-  // questions, their two answers, the record line and its next step) is counted apart, so the bound is unchanged.
-  const session = /^(?:Default session mode: |host$|Container runtime: |none$|Session mode: |3\. Start a session )/;
-  const lines = yes.text.trim().split('\n');
-  assert.equal(lines.filter((l) => session.test(l)).length, 6, yes.text);
-  assert.ok(lines.filter((l) => !session.test(l)).length <= 20, yes.text);
+  // Short: the result and the next steps, not the installers' lines, and no question beyond the first.
+  assert.doesNotMatch(yes.text, /session mode|container/i);
+  assert.ok(yes.text.trim().split('\n').length <= 20, yes.text);
 });

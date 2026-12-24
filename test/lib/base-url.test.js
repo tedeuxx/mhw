@@ -1,6 +1,7 @@
 // Issue #27: `mhw status --project=<dir>` and the outbound scan (`mhw scan` until #600, now
 // .github/scripts/outbound-scan.js) name a workspace's env.ANTHROPIC_BASE_URL as file:line and a category,
 // never the value, and neither exit code moves because of it. Throwaway workspaces and HOMEs only.
+import '../helpers/isolate.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

@@ -3,6 +3,7 @@
 // against the engine (test/project-policy/*-golden.test.js); this file holds the Action's input mapping,
 // its step (`--action`) on the reference fixture project, the Action file's security properties, and that
 // the three commands left the CLI. Every run is in a throwaway directory.
+import '../helpers/isolate.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

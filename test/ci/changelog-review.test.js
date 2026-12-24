@@ -1,6 +1,7 @@
 // changelog-review (#758, ADR-0075), .github/scripts/changelog-review.js and its workflow. The logic runs on
 // synthetic changelogs against an in-memory GitHub that keeps what it is told; the gh calls run against a
 // recorded function. No network, no account.
+import '../helpers/isolate.js';
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

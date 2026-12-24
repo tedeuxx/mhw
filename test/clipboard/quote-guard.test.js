@@ -7,6 +7,7 @@
 //                                (global/install-managed.sh until #496; reached through a stand-in
 //                                bin/mhw.js, since the real installer refuses such a node first)
 // Each asserts REFUSE, exit 2 and that no prompt hook is registered.
+import '../helpers/isolate.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

@@ -261,7 +261,7 @@ docker (`CONTAINER_RUNTIME`).
 
    The merge is a real merge commit and changes no file, because `main` holds only what `rc/next` sent it.
    (The first one also brings the version lines the old workflow pushed to `main`.)
-   `prepare` counts from `origin/main`'s version, commits `.bumpversion.toml` and `package.json`, prints
+   `prepare` counts from `origin/main`'s version, commits `.bumpversion.toml`, `package.json` and `npm-shrinkwrap.json`, prints
    the tag the release will get, and makes no tag. Push, and open a PR into `rc/next` labelled
    `semver:patch` (its own label; it does not raise the candidate's). Its body needs the line
    `docs-baseline: none — the release version and main's merge commit; it changes no behaviour`, or the
@@ -275,8 +275,8 @@ docker (`CONTAINER_RUNTIME`).
    So is a candidate that takes a file off the list in `.bumpversion.toml` while its entry still finds a version in
    that file, or moves its `search` to another place.
    **If the label changes after this step, run the step again** with the new part, on a new branch:
-   `prepare` counts from `main`, so it corrects the version and never adds to it. **If the two files
-   disagree** (a bump that reached only one of them), run it again too: it sets both. It refuses only a
+   `prepare` counts from `main`, so it corrects the version and never adds to it. **If those files
+   disagree** (a bump that missed one of them), run it again too: it sets them all. It refuses only a
    file without exactly one version line, and names the line to write by hand.
 1. Open or update the PR `rc/next` → `main` with one semver label. **Classify it:** run
    `node .github/scripts/release-risk.js --label=<its label> --base=origin/main --head=origin/rc/next`
