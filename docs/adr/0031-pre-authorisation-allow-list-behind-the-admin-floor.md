@@ -320,9 +320,15 @@ script» ("allow only this script"), over the whole folder and over asking each 
   in the folder, a longer file name, an option of `node` before the path, an environment prefix, a path with `..`, a chained
   command, a command substitution, and a redirect outside the working folder.
 - **An agent's edit of that file is denied**, as for the other files that decide what runs without a prompt.
+  This is the agents' addition.
+- **The script turns off the programs that the clone's configuration can name and no fetch needs**: hooks,
+  `remote.origin.uploadpack`, `core.fsmonitor`, `core.alternateRefsCommand`, and the `ext::` transport. **These stay open**,
+  because a real remote may need them: `core.sshCommand`, `core.gitProxy`, `core.askPass`, the credential helpers, a remote
+  helper, and the user's own `ssh` configuration. Whoever can change the clone's `.git/config` can still make the script run a
+  program through them. An agent's edit of that file is denied; a change to it from the shell is not covered by that deny.
 
 **What it costs**, as he was shown: a change made to that file any other way, such as by a shell command, runs with no
-warning. So does whatever the script itself runs, which is `git` and `gh`.
+warning. Not in what he was shown: whatever the script itself runs, which is `git` and `gh`, also runs without a prompt.
 
 Evidence level: *written and tested*; not installed.
 

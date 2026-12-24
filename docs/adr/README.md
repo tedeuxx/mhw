@@ -163,9 +163,9 @@ Each is raised one at a time, when a slice reaches it.
    Done 2026-12-23 ([ratification](https://github.com/tedeuxx/mhw/pull/779#issuecomment-8011501219)).
 28. **Ratify the 2026-12-23 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md), *the
    gate's brief holds its mandate only, and reviews run in parallel*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). The
-   direction is yours; the text is the agents'. Four points are their readings: the main session gives the turn to merge; only
-   the next pull request in line takes in the base; the recheck after that is not a review round; and a pull request that waits
-   for you passes its turn.
+   direction is yours; the text is the agents'. Five points are their readings: the main session gives the turn to merge; only
+   the next pull request in line takes in the base; the recheck after that is not a review round; a pull request that waits
+   for you passes its turn; and one instance of the gate may merge on the verdict of another, after it reads it whole.
 29. **Ratify the mechanism in the 2026-12-23 amendment of [ADR-0031](0031-pre-authorisation-allow-list-behind-the-admin-floor.md),
    *the installed `hold-2.mjs`*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). The entry is your choice. The agents'
    part: a closed kind with one script, the exact quoted path, no rule at all when the path cannot be exact, and a deny on

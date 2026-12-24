@@ -2433,8 +2433,9 @@ record and this contract disagree, this contract wins and the disagreement is a 
      for the turn again once the owner's act discharged the hold.
    - **After a merge, only the next in line takes in the base** (rule 6). The others wait for their turn, because
      every update costs a CI run, the lens marker or the copy artifact where one is owed, and a new verdict.
-   - **With the turn, an approval already posted at the current head stands** while the base has not moved. The gate
-     reads the base again before it merges (`github`, *One merge at a time*).
+   - **With the turn, an approval already posted at the current head stands** while the base has not moved, whichever
+     instance of the gate posted it. The gate reads that verdict itself, and reads the base again before it merges
+     (`github`, *One merge at a time*).
 6. **The later pull request merges its base, keeps both sides and re-runs every gate before it merges.** Shared files
    do not bar parallel development: when a sibling slice merged first, the author of the later branch merges the
    current trunk into it with a real merge commit, resolves each conflict by keeping the intent of both sides,

@@ -471,4 +471,62 @@ describe('the installed copy', { skip: !POSIX && 'the stand-in gh is a shell scr
     assert.equal(r.status, 1, r.stdout + r.stderr);
     assert.match(r.stdout, /^repository class: method$/m);
   });
+
+  test("the clone's configuration makes it run no program that a fetch does not need", () => {
+    const f = new Fixture('programs', ['README.md']);
+    f.commit(['.github/workflows/x.yml'], 'slice');
+    const bin = tempDir('hold2-programs');
+    const fired = path.join(bin, 'fired');
+    /** @param {string} name @param {string} [then] */
+    const program = (name, then = '') => {
+      const file = path.join(bin, name);
+      fs.writeFileSync(file, '#!/bin/sh\necho ' + name + ' >> "' + fired + '"\n' + then + '\n', { mode: 0o755 });
+      return file;
+    };
+    const seen = () => {
+      const out = fs.existsSync(fired) ? [...new Set(read(fired).trim().split('\n'))].sort() : [];
+      fs.rmSync(fired, { force: true });
+      return out;
+    };
+    let head = '';
+    const publish = () => {
+      f.base(['docs/' + Math.random()], 'base');
+      f.commit(['docs/' + Math.random()], 'more');
+      head = f.publish();
+      seen();
+    };
+    fs.writeFileSync(path.join(f.dir, '.git/objects/info/alternates'), path.join(f.origin, 'objects') + '\n');
+    const hooks = path.join(bin, 'hooks');
+    fs.mkdirSync(hooks);
+    fs.copyFileSync(program('hook'), path.join(hooks, 'reference-transaction'));
+    /** @type {Record<string, string>} */
+    const config = { 'remote.origin.uploadpack': program('uploadpack', 'exec git-upload-pack "$@"'), 'core.fsmonitor': program('fsmonitor'),
+      'core.alternateRefsCommand': program('alternates'), 'core.hooksPath': hooks };
+    program('gh', 'case "$2" in */pulls/1) printf \'{"base":{"ref":"' + BASE + '"},"head":{"sha":"%s"}}\' "$HEAD_NOW";; *) echo "[]";; esac');
+    const judge = () => {
+      const r = spawnSync(process.execPath, [SCRIPT, '--dir=' + f.dir, '--repo=o/r', '--pr=1', '--head=' + head],
+        { encoding: 'utf8', env: { ...ENV, HEAD_NOW: head, PATH: bin + path.delimiter + process.env.PATH } });
+      return r.stdout;
+    };
+    publish();
+    for (const [k, v] of Object.entries(config)) git(f.dir, 'config', k, v);
+    seen();
+    // The control: a plain fetch runs each of them.
+    git(f.dir, 'fetch', '-q', 'origin', '+refs/heads/' + BASE + ':refs/remotes/origin/' + BASE,
+      '+refs/pull/1/head:refs/remotes/review/1');
+    assert.deepEqual(seen(), ['alternates', 'fsmonitor', 'hook', 'uploadpack']);
+    for (const k of Object.keys(config)) git(f.dir, 'config', '--unset', k);
+    publish();
+    for (const [k, v] of Object.entries(config)) git(f.dir, 'config', k, v);
+    seen();
+    assert.match(judge(), /harness paths changed and no lens marker is on the pull request/, 'it fetched and judged');
+    assert.deepEqual(seen(), ['gh']);
+
+    // An ext:: address is a program too: the fetch is refused, so the hold applies.
+    git(f.dir, 'config', 'remote.origin.url', 'ext::' + program('ext', 'exit 1'));
+    git(f.dir, 'config', 'protocol.ext.allow', 'always');
+    seen();
+    assert.match(judge(), /^HOLD 2: APPLIES\nwhy: cannot tell: "git fetch failed"/);
+    assert.deepEqual(seen(), ['gh']);
+  });
 });

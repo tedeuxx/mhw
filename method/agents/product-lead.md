@@ -1154,7 +1154,7 @@ at the question is not. *(Reworded 2026-10-19, #216: N was the retired count.)*~
 maximal parallelism over a declared list of additive-only files (PRD
 `docs/mhw-product-requirements-document-blueprint-import-concepts.md`, section 3.2). **Two of the
 drain's own slices that touch the same file both go into the set.** The cost moves to the later merge
-request, which merges its base, keeps both sides and re-runs every gate before review (*The loop-mode
+request, which merges its base, keeps both sides and re-runs every gate before it merges (*The loop-mode
 contract* of the `workflow` skill, rule 6). **`shared-files:` is a note for that merge, not a
 criterion**: it tells the builder of the later slice where its base will move. **Merges run one at a
 time**, whatever the set's size (rule 5 of the same contract).

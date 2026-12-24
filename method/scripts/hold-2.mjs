@@ -231,7 +231,8 @@ export function gitHistory(exec, base) {
  * @returns {boolean} false when the pull request's head is another commit
  */
 export function fetchHead(exec, base, number, head) {
-  run(exec, 'git', ['fetch', '--no-tags', '--quiet', 'origin', '+refs/heads/' + base + ':refs/remotes/origin/' + base,
+  run(exec, 'git', ['fetch', '--upload-pack=git-upload-pack', '--no-recurse-submodules', '--no-auto-gc', '--no-tags', '--quiet',
+    'origin', '+refs/heads/' + base + ':refs/remotes/origin/' + base,
     '+refs/pull/' + number + '/head:refs/remotes/review/' + number]);
   return run(exec, 'git', ['rev-parse', 'refs/remotes/review/' + number]).trim() === head;
 }
@@ -341,9 +342,16 @@ function onPath(name) {
   return files.find((file) => runnable(file, win)) ?? null;
 }
 
+// The clone's configuration may name programs for git to run. This command may run without a prompt, so it turns off
+// the ones that no fetch needs: hooks, the file monitor, the reader of alternate refs and the ext:: transport. The
+// upload-pack program is fixed in the fetch itself. What a real transport needs is left as the user set it:
+// core.sshCommand, core.gitProxy, the credential helpers and a remote helper.
+const NO_PROGRAMS = ['core.hooksPath=/dev/null', 'core.fsmonitor=false', 'core.alternateRefsCommand=true', 'protocol.ext.allow=never'];
+
 /** gh and git, run in dir by absolute path with no shell. @param {string} dir @returns {ToolRunner} */
 function tools(dir) {
-  return (tool, args) => {
+  return (tool, words) => {
+    const args = tool === 'git' ? [...NO_PROGRAMS.flatMap((c) => ['-c', c]), ...words] : words;
     const exe = onPath(tool);
     if (!exe) return { code: 2, stdout: '', stderr: '', error: new Error(tool + ' was not found on PATH') };
     const r = spawnSync(exe, args, { cwd: dir, encoding: 'utf8', timeout: 60000, maxBuffer: 64 * 1024 * 1024, windowsHide: true });

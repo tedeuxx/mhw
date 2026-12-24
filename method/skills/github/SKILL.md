@@ -568,8 +568,12 @@ The literal is exactly one of these. `quality-gate`, *The verdict*, holds the li
 - **`REQUEST-CHANGES`**: one or more criteria are unmet. List each gap specifically and with its evidence: the
   failing check, the missing test, the ADR not referenced, the file out of scope. No vague notes.
 
-**The gate merges only on a verdict it posted at the current head.** When it cannot read the pull request's
-head or its own verdict (no forge client, no network, expired authentication, a reference that resolves to nothing),
+**The gate merges only on the newest `quality-assurance` verdict at the current head**, and only when that verdict is
+`APPROVE-AND-MERGE`. Another instance of the gate may have posted it: the executor is the role, not the instance. An
+instance dispatched only to merge **reads that verdict on the pull request, whole, before it merges**, and never takes
+it from its dispatch: the header is well formed and names the current head, every criterion has its line, and each hold
+is answered. If something is missing, or it disagrees, it does not merge: it reviews, and posts its own verdict. When it
+cannot read the pull request's head or that verdict (no forge client, no network, expired authentication, a reference that resolves to nothing),
 it does not merge: it fixes the precondition and runs again, or says so and hands the pull request to the
 owner. Nothing else checks this on the workstation, and a merge with no readable verdict looks exactly like a
 clean one.
@@ -1023,9 +1027,11 @@ to run and post on the pull request. *A step.*
 (`workflow`, *The loop-mode contract*, rule 5). With it, right before the merge, read the base again:
 
 ```
-git fetch origin BASE HEAD_BRANCH
-git merge-base --is-ancestor origin/BASE HEAD_SHA
+git fetch origin +refs/heads/BASE:refs/remotes/origin/BASE HEAD_BRANCH
+git merge-base --is-ancestor refs/remotes/origin/BASE HEAD_SHA
 ```
+
+Name both refs in full: in a clone of one branch, `git fetch origin BASE` succeeds and leaves `origin/BASE` old.
 
 - **Exit 0**: the head contains the base as it is now. Merge.
 - **Anything else, a failed fetch included: do not merge.** The base moved, and what CI and the verdict saw is not what
