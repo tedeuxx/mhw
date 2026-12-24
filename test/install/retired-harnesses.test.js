@@ -174,7 +174,7 @@ test('install removes everything mhw wrote for Codex and Kiro in both layers, sa
     assert.equal((fs.statSync(copy).mode & 0o777).toString(8), '600');
   }
   // mhw's own records name neither harness any more.
-  for (const f of Object.keys(snapshot(data)).filter((x) => x.endsWith('.json') && !x.includes('retired-harnesses') && !x.includes('/session/') && !x.includes('/method/'))) {
+  for (const f of Object.keys(snapshot(data)).filter((x) => x.endsWith('.json') && !x.includes('retired-harnesses') && !x.includes('/method/'))) {
     assert.doesNotMatch(read(f), /codex|kiro/i, f);
   }
   // Settled: nothing more to say or do.
@@ -345,7 +345,7 @@ test('killed part-way through the cleanup, the run is rolled back byte for byte 
   assert.ok(Object.keys(was).some((f) => !(path.join(home, path.relative(path.join(base, 'pristine', 'home'), f)) in half)), 'control: something was removed');
   let text = '';
   const io = { out: (/** @type {string} */ s) => { text += s; }, err: (/** @type {string} */ s) => { text += s; } };
-  const code = install({ noAdmin: true }, env, /** @type {any} */ (io), { asking: true, key: () => 0x6e, ask: () => true, run: () => { throw new Error('the install went on after the roll-back'); } });
+  const code = install({ noAdmin: true }, env, /** @type {any} */ (io), { asking: true, ask: () => true, run: () => { throw new Error('the install went on after the roll-back'); } });
   assert.equal(code, 0, text);
   assert.match(text, /Rolled back: /);
   const back = snapshot(...HARNESS_DIRS());
