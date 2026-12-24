@@ -101,7 +101,7 @@ test('every required context is a check something here posts, from GitHub Action
 test('the documents that list the required checks list the declaration\'s, and docs-baseline is on none (#700 removes that gate)', () => {
   const rc = contexts(ruleset(doc(), 'rc/next'));
   const skill = read('method/skills/github/SKILL.md');
-  const table = skill.slice(skill.indexOf('#### The statuses the rulesets require'), skill.indexOf('The verdict and marker formats, the carry-forward'));
+  const table = skill.split('#### The statuses the rulesets require\n')[1].split('\n#')[0];
   assert.deepEqual([...table.matchAll(/^\| `([^`]+)` \|/gm)].map((m) => m[1]), rc, 'the github skill');
   /** @type {Array<[string, string, string]>} the file, and the text its list sits between */
   const lists = [

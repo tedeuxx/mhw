@@ -23,8 +23,10 @@
 //
 // Two runs for one pull request can overlap (Issue #743): a comment run and a workflow_run whose
 // pull_requests[] is empty are in different concurrency groups. So a run reads the pull request again just
-// before it posts, and posts nothing when what it judged changed. Whatever changes it starts a run of its
-// own, and that run posts. A change that lands between that read and the posts is not seen.
+// before it posts, and posts nothing when what it judged changed. Whatever changes it starts a run, and that
+// run posts, or a later run of the same group that took its place in the queue: GitHub keeps only the newest
+// waiting run of a group. So every run judges the pull request as it is now, a run of an old head included. A
+// change that lands between the second read and the posts is not seen.
 //
 // Trust: a comment counts only when GitHub reports its author as OWNER, MEMBER or COLLABORATOR, that is
 // anyone with write access. Every persona posts through the owner's account, so a status says "a trusted
@@ -257,8 +259,9 @@ function originRepo(exec) {
 /**
  * The open same-repository pull requests a completed `tests` run is about (Issue #720). The run's own
  * `pull_requests[]` first; GitHub leaves it empty for a pull request from another repository and sometimes
- * otherwise, so then `GET commits/{head_sha}/pulls`. Only a pull request whose head is the run's head_sha and
- * whose head repository is this one is returned. An empty list means: post nothing.
+ * otherwise, so then `GET commits/{head_sha}/pulls`. Only a pull request whose head repository is this one is
+ * returned, and its head may have moved past the run's head_sha: such a run may have replaced the waiting run
+ * of a newer event, so it must judge too (Issue #743). An empty list means: post nothing.
  * @param {ToolRunner} exec @param {string} repo @param {Record<string, any>} wr
  * @returns {{ numbers: string[], why: string }}
  */
@@ -272,7 +275,7 @@ export function resolveRun(exec, repo, wr) {
   /** @type {string[]} */
   let numbers = [];
   for (const p of listed) {
-    if (!isDict(p) || !isDict(p.head) || p.head.sha !== sha) continue;
+    if (!isDict(p) || !isDict(p.head)) continue;
     // The payload names repositories by id and API url; same repository means the head's is the base's.
     if (!isDict(p.head.repo) || !isDict(p.base) || !isDict(p.base.repo) || p.head.repo.id !== p.base.repo.id) continue;
     const n = num(p.number);
@@ -282,14 +285,14 @@ export function resolveRun(exec, repo, wr) {
     const found = JSON.parse(run(exec, 'gh', ['api', 'repos/' + repo + '/commits/' + sha + '/pulls']));
     if (!Array.isArray(found)) throw new Error('the commit pulls read is not a list');
     for (const p of found) {
-      if (!isDict(p) || p.state !== 'open' || !isDict(p.head) || p.head.sha !== sha) continue;
+      if (!isDict(p) || p.state !== 'open' || !isDict(p.head)) continue;
       if (!isDict(p.head.repo) || p.head.repo.full_name !== repo) continue;
       const n = num(p.number);
       if (n) numbers.push(n);
     }
   }
   numbers = [...new Set(numbers)];
-  return { numbers, why: numbers.length ? '' : 'no open pull request of this repository has head ' + sha };
+  return { numbers, why: numbers.length ? '' : 'no open pull request of this repository has commit ' + sha };
 }
 
 /**
@@ -304,12 +307,12 @@ export function main(o) {
   if (t === null) return { code: 0, lines: ['not a pull request event; nothing to judge'] };
   const repo = t.repo || originRepo(exec);
   if (!REPO.test(repo)) throw new Error('not a repository name');
-  if (!t.run) return judgePr(o, exec, repo, t.number, t.dryRun, null);
+  if (!t.run) return judgePr(o, exec, repo, t.number, t.dryRun, false);
   const { numbers, why } = resolveRun(exec, repo, t.run);
   if (!numbers.length) return { code: 0, lines: [why + '; nothing to judge'] };
   let code = 0;
   for (const n of numbers) {
-    const res = judgePr(o, exec, repo, n, t.dryRun, t.run.head_sha);
+    const res = judgePr(o, exec, repo, n, t.dryRun, true);
     code = Math.max(code, res.code);
     lines.push(...res.lines);
   }
@@ -317,12 +320,12 @@ export function main(o) {
 }
 
 /**
- * Judge one pull request and post its statuses. `expect` is a workflow_run's head_sha: the run judges only
- * that head, and only for a pull request from this repository; otherwise it posts nothing.
+ * Judge one pull request and post its statuses. The head judged is the pull request's current one, whatever
+ * event or run woke this one. `fromRun` is a workflow_run: it posts only for a pull request from this repository.
  * @param {Options} o @param {ToolRunner} exec @param {string} repo @param {string} number @param {boolean} dryRun
- * @param {string | null} expect @returns {{ code: number, lines: string[] }}
+ * @param {boolean} fromRun @returns {{ code: number, lines: string[] }}
  */
-function judgePr(o, exec, repo, number, dryRun, expect) {
+function judgePr(o, exec, repo, number, dryRun, fromRun) {
   /** @type {string[]} */
   const lines = [];
   const t = { number, dryRun };
@@ -335,9 +338,8 @@ function judgePr(o, exec, repo, number, dryRun, expect) {
   const pr = view();
   if (pr.state !== 'OPEN') return { code: 0, lines: ['PR #' + t.number + ' is ' + pr.state + '; nothing to judge'] };
   if (!BASES.includes(pr.baseRefName)) return { code: 0, lines: ['PR #' + t.number + ' targets another base; nothing to judge'] };
-  if (expect !== null) {
-    if (pr.isCrossRepository !== false) return { code: 0, lines: ['PR #' + t.number + ' comes from another repository; nothing to judge'] };
-    if (pr.headRefOid !== expect) return { code: 0, lines: ['PR #' + t.number + ' moved past ' + expect + '; its own run judges the new head'] };
+  if (fromRun && pr.isCrossRepository !== false) {
+    return { code: 0, lines: ['PR #' + t.number + ' comes from another repository; nothing to judge'] };
   }
   const head = String(pr.headRefOid);
   if (!SHA.test(head)) throw new Error('the pull request has no readable head');

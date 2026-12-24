@@ -471,6 +471,10 @@ test('the dry run judges from a checkout and posts nothing', () => {
     'review/harness-engineer pending: harness paths changed and no harness-engineer lens marker is on the PR',
   ]);
   assert.equal(res.lines[3], 'dry run, nothing posted: ' + HEAD);
+  // It reads once: a change while it runs withholds nothing, because nothing is posted.
+  const pr = livePr();
+  const moving = fakeExec({ pr, onFetch: () => { pr.comments = []; } });
+  assert.equal(r.main({ argv: ['--pr', '7', '--dry-run'], cwd: ROOT, exec: moving.exec, env: {} }).lines.length, 4);
   assert.throws(() => r.main({ argv: ['--pr', '0'], cwd: ROOT, exec: fake.exec, env: {} }), /--pr needs/);
 });
 
@@ -502,13 +506,31 @@ test('a workflow_run of tests posts the three statuses on the pull request head 
   assert.equal(posts(fallback.calls).filter((c) => c[2] === '--method').length, 3);
 });
 
-test('a workflow_run whose head_sha is no longer the pull request head posts nothing (#720)', () => {
-  const fake = fakeExec();
-  const res = runEvent(wrEvent({ sha: OLD }), fake);
-  assert.equal(res.code, 0);
-  assert.deepEqual(posts(fake.calls), [], res.lines.join('\n'));
-  assert.match(res.lines.join('\n'), /moved past/);
-  assert.ok(!fake.calls.some((c) => c[1] === 'fetch'), 'nothing is fetched for a stale run');
+test('a late run of an old head posts the new verdict of the waiting run it replaced (#743)', () => {
+  // GitHub keeps one waiting run per group, the newest. The order: a run judges the approval; REQUEST-CHANGES is posted
+  // and its run waits; the `tests` run of an older head completes, and its run takes the waiting one's place.
+  const same = { id: 1, url: 'https://api.example.invalid/repos/o/r', name: 'r' };
+  const base = { ref: 'rc/next', sha: BASE_SHA, repo: same };
+  const comment = { issue: { number: 7, pull_request: {} }, comment: { body: 'x' } };
+  // As GitHub fills it: the run's own head_sha is the old head, and the pull request carries its current one.
+  const late = wrEvent({ sha: OLD, prs: [{ number: 7, head: { ref: 'loop/1', sha: HEAD, repo: same }, base }] });
+  // The same run with nothing listed: the commit names the pull request, whose head moved on.
+  const unlisted = wrEvent({ sha: OLD, prs: [] });
+  for (const [name, last] of /** @type {Array<[string, unknown]>} */ ([['listed', late], ['by the commit', unlisted]])) {
+    const pr = livePr();
+    /** @type {unknown[]} */
+    let waiting = [];
+    const queue = (/** @type {unknown} */ event) => { waiting = [event]; };
+    const forge = fakeExec({ pr, pulls: [commitPull(HEAD, 'o/r')], onFetch: () => {
+      pr.comments = [gate(), gate({ literal: 'REQUEST-CHANGES' })];
+      queue(comment);
+      queue(last);
+    } });
+    runEvent(comment, forge);
+    for (const event of waiting) runEvent(event, forge);
+    assert.equal(standing(forge.calls)['review/quality-assurance'], 'failure', name);
+    for (const c of posts(forge.calls).filter((x) => x[2] === '--method')) assert.equal(c[4], 'repos/o/r/statuses/' + HEAD, 'never on the old head');
+  }
 });
 
 test('a workflow_run with no pull request posts nothing (#720)', () => {

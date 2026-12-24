@@ -226,8 +226,8 @@ so an edit that starts no `tests` run, a retarget of the base above all, is judg
 2026-12-20, «Workflow leve no edited», on the QA finding B1 of
 [PR #740](https://github.com/tedeuxx/mhw/pull/740#issuecomment-7894795620)). The evaluator resolves the pull request from the run's
 `pull_requests[]`, or from `GET commits/{head_sha}/pulls` when that is empty, and posts only when the
-pull request is open, comes from this repository, and its head is still the run's `head_sha`. A stale
-run, a run with no pull request and a pull request from another repository post nothing. The statuses'
+pull request is open~~,~~ and comes from this repository~~, and its head is still the run's `head_sha`~~. ~~A stale
+run,~~ *(struck 2026-12-24, #743: a run of an older head judges the current head; see the amendment of that date)* a run with no pull request and a pull request from another repository post nothing. The statuses'
 reading, their trust model and the carry-forward rule are unchanged.
 
 **Which copy runs.** Both events run the **default** branch's copy, so a pull request still cannot change
@@ -290,12 +290,20 @@ need a second change to live rulesets on the day the gate goes.
 
 **A run of the evaluator reads the pull request again just before it posts.** When the state, the head, the
 base, the newest verdict or the newest lens marker changed since it judged, it posts nothing: the change
-started a run of its own, and that run posts. Without it, a run that read the comments before a new
+started a run, and that run posts, or a later one that took its place. Without it, a run that read the comments before a new
 `REQUEST-CHANGES` could post its older success after the newer run, when the two were in different
 concurrency groups (a `workflow_run` whose `pull_requests[]` is empty is grouped by the head, a comment by
 the pull request). *Rejected:* a first job that resolves the number, so that both events share one group;
 it adds a job to every run, and the group alone does not cover a re-run by hand of an older run.
-*Limit:* the read and the posts are not one act. A change between them, a few API calls, is not seen by that
+
+**A run of an older head judges the pull request's current head.** It posted nothing until now. GitHub keeps
+only the newest waiting run of a concurrency group, and a `tests` run of an older head carries the pull
+request's number, so it lands in that group (seen in the payloads of this repository's runs on 2026-12-24).
+When it replaced the waiting run of a new `REQUEST-CHANGES`, nobody posted it, and the head kept its green
+status. *Cost:* a run may repeat statuses that have not changed. *Limit:* a run that fails while it reads
+posts nothing, so the next event or a re-run by hand has to judge.
+
+*Limit of the second read:* the read and the posts are not one act. A change between them, a few API calls, is not seen by that
 run; the statuses are then wrong only if a run that saw the change posts before those posts land.
 
 ## Links
