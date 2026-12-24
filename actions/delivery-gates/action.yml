@@ -23,16 +23,22 @@
 #   prod-validation  PROD validation evidence; any failure is the caller's signal to recover
 #   docs-baseline    every capability a change touches changed one of its documents (the PR body's escape
 #                    lines in `body-file`), against `base`
+#   version          the version travels in the pull request: its merge with the trunk carries the trunk's version
+#                    plus `part`, in every file .bumpversion.toml lists; outputs `tag`
+#   version-tag      after the merge, on the merge commit: the same rule, then the annotated tag, in the
+#                    checkout only; outputs `tag`. The caller sends the tag and publishes the release, with its
+#                    own job token
+#   Both need a checkout with fetch-depth: 0, and the caller reads the label: that needs a token.
 #
 # Security: it holds no secret and reads no token; it asks the caller's job for `contents: read` only.
 # Its one third-party step is actions/setup-node, pinned to a full commit SHA. Inputs reach the script
 # through env, never by expression interpolation into a run block. Setting up Node changes the node on
 # the caller's job PATH for the steps after this one.
 name: mhw delivery gates
-description: The ADR-0015 delivery gates, the project-policy validator and the documentation baseline check
+description: The ADR-0015 delivery gates, the project-policy validator, the documentation baseline check and the release version check
 inputs:
   gate:
-    description: "contract, container, installed-stg, classify, environment, recovery-plan, prod-validation or docs-baseline"
+    description: "contract, container, installed-stg, classify, environment, recovery-plan, prod-validation, docs-baseline, version or version-tag"
     required: true
   project-dir:
     description: "The directory holding project-policy.json (or the documentation baseline), relative to the working directory"
@@ -79,10 +85,16 @@ inputs:
   manifest:
     description: "docs-baseline: the manifest path (default docs/documentation-baseline.json)"
     default: ""
+  part:
+    description: "version, version-tag: major, minor or patch, from the pull request's one semver label"
+    default: ""
   node-version:
     description: "The Node release the gates run on (26 or later)"
     default: "26.13.1"
 outputs:
+  tag:
+    description: "version, version-tag: the release's tag, vMAJOR.MINOR.PATCH"
+    value: ${{ steps.gate.outputs.tag }}
   class:
     description: "classify: low or high"
     value: ${{ steps.gate.outputs.class }}
@@ -130,4 +142,5 @@ runs:
         MHW_INPUT_HEAD: ${{ inputs.head }}
         MHW_INPUT_BODY_FILE: ${{ inputs.body-file }}
         MHW_INPUT_MANIFEST: ${{ inputs.manifest }}
+        MHW_INPUT_PART: ${{ inputs.part }}
       run: node "$GITHUB_ACTION_PATH/../../src/action/gates.js" --action

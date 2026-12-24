@@ -71,7 +71,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          tag="$(node src/commands/release-bump.js tag "$PART")"
+          tag="$(node src/commands/release-bump.js tag "$PART")" || {
+            code=$?
+            echo "::error::See workspace/README.md, Boundaries and recovery"
+            exit "$code"
+          }
           if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::the script printed no numeric tag; nothing is pushed"
             exit 1

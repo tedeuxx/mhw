@@ -129,7 +129,7 @@ test('two releases in a row: each candidate contains main, is bumped once and is
     if (i === 2) {
       // The merge commit of release 1 is only on main: the candidate is behind until the slice carries it.
       assert.equal(w.git('rev-list', '--count', 'rc/next..origin/main'), '1');
-      assert.match(w.check(part).stderr, /the version is not bumped: main carries 1\.5\.0/);
+      assert.match(w.check(part).stderr, /the version is not bumped: the trunk carries 1\.5\.0/);
     }
     const p = w.slice(part, 'release/' + i);
     assert.equal(p.stdout, 'v' + want + '\n', p.stderr);
@@ -160,7 +160,9 @@ test('two releases in a row: each candidate contains main, is bumped once and is
 
 test('before the merge: a missing, a double and a stale bump are red, and prepare corrects the last two', { skip }, () => {
   const w = world();
-  assert.match(w.check('patch').stderr, /not bumped: main carries 1\.4\.2 and the label says patch, so the merge must carry 1\.4\.3.*Releasing the candidate, step 0/);
+  const missing = w.check('patch');
+  assert.match(missing.stderr, /not bumped: the trunk carries 1\.4\.2 and the label says patch, so the merge must carry 1\.4\.3/);
+  assert.match(missing.stdout, /^::error::See workspace\/README\.md, Releasing the candidate, step 0$/m);
 
   w.slice('patch', 'release/a');
   w.merge('release/a', 'rc/next');
@@ -190,7 +192,7 @@ test('before the merge: main carrying a version no tag names is red, and so is a
   // Release 1.4.3 merged but its workflow failed. The next candidate must not cut 1.4.4 over it.
   w.slice('patch', 'release/b');
   w.merge('release/b', 'rc/next');
-  assert.match(w.check('patch').stderr, /main carries 1\.4\.3 but the highest release tag is v1\.4\.2/);
+  assert.match(w.check('patch').stderr, /the trunk carries 1\.4\.3 but the highest release tag is v1\.4\.2/);
   assert.equal(w.publish(sha, 'patch').status, 0);
   assert.equal(w.check('patch').status, 0);
 
@@ -210,7 +212,9 @@ test('after the merge: an unbumped merge, a wrong label and a tag elsewhere cut 
   w.slice('patch', 'release/a');
   w.merge('release/a', 'rc/next');
   const sha = w.merge('rc/next', 'main');
-  assert.match(w.publish(sha, 'minor').stderr, /bumped wrongly.*edited after the merge, put it back and re-run/);
+  const edited = w.publish(sha, 'minor');
+  assert.match(edited.stderr, /bumped wrongly.*edited after the merge, put it back and run this again/);
+  assert.match(edited.stdout, /^::error::See workspace\/README\.md, Boundaries and recovery$/m);
   w.git('tag', '-a', 'v1.4.3', '-m', 'elsewhere', unbumped);
   assert.match(w.publish(sha, 'patch').stderr, /tag v1\.4\.3 already exists at .*; do not move it, the owner decides the repair/);
   assert.deepEqual(w.releases(), ['v1.4.2 false']);
@@ -234,7 +238,7 @@ test('the version step runs only into main, reads the label just checked, and wr
   const yaml = fs.readFileSync(path.join(ROOT, '.github/workflows/semver-label.yml'), 'utf8').replaceAll('\r\n', '\n');
   const code = yaml.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
   assert.equal([...code.matchAll(/^ {8}if: github\.base_ref == 'main'$/gm)].length, 3, 'checkout, setup-node and the version step');
-  assert.match(code, /PART: \$\{\{ steps\.label\.outputs\.part \}\}\n\s+run: node src\/commands\/release-bump\.js check "\$PART"/);
+  assert.match(code, /PART: \$\{\{ steps\.label\.outputs\.part \}\}\n\s+run: \|\n\s+node src\/commands\/release-bump\.js check "\$PART" \|\| \{/);
   assert.match(code, /types: \[opened, reopened, synchronize, labeled, unlabeled\]/, 'a label change checks the version again');
   assert.doesNotMatch(code, /: write$/m);
   assert.doesNotMatch(code, /^\s+ref:/m, 'the merge commit, whose first parent is main');

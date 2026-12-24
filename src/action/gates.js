@@ -7,8 +7,10 @@
 //     node src/action/gates.js policy check [--project=DIR | --file=PATH]
 //     node src/action/gates.js delivery-gate <gate> ...      (src/commands/delivery-gate.js)
 //     node src/action/gates.js docs-baseline check ...       (src/commands/docs-baseline.js)
+//     node src/action/gates.js version check|tag <part> [--repo=DIR]   (src/commands/release-bump.js)
 //     node src/action/gates.js --action                      the Action's step: the inputs from MHW_INPUT_*
 //
+// `version` answers with the same contract: 1 when the version is wrong, 2 when it cannot decide.
 // The first three take the arguments the three commands took, word for word, and keep their exit
 // contract (exit 0 pass, 1 block, 2 usage or cannot decide): the golden transcripts of S28 and S29 run
 // against this file (test/project-policy/*-golden.test.js). `--action` builds those argument lists from
@@ -22,6 +24,8 @@ import { fileURLToPath } from 'node:url';
 import { main as policyMain } from '../commands/project-policy.js';
 import { main as deliveryGateMain } from '../commands/delivery-gate.js';
 import { checkMain as docsBaselineMain } from '../commands/docs-baseline.js';
+import { check, oneLine, parseArgs, tag, WrongVersion } from '../commands/release-bump.js';
+import { runAbsolute } from '../lib/run.js';
 
 const SELF = fileURLToPath(import.meta.url);
 
@@ -30,19 +34,51 @@ export const COMMANDS = {
   policy: (argv, env) => policyMain(argv, env),
   'delivery-gate': (argv, env) => deliveryGateMain(argv, env),
   'docs-baseline': docsBaselineMain,
+  version: versionMain,
 };
+
+/**
+ * The version rule on a project's merge commit: `check` before the merge, `tag` after it. `tag` makes the tag in
+ * the checkout only: sending it needs a token, which this Action does not hold.
+ * @param {string[]} argv @returns {number}
+ */
+function versionMain(argv) {
+  const gate = argv[0] === 'tag' ? 'version-tag' : 'version';
+  /** @param {string} message @param {number} code */
+  const block = (message, code) => {
+    fs.writeSync(2, 'BLOCK  ' + gate + ': ' + oneLine(message) + '\n');
+    return code;
+  };
+  try {
+    if (argv[0] !== 'check' && argv[0] !== 'tag') return block('use check or tag', 2);
+    const o = parseArgs(argv);
+    /** @param {string[]} args */
+    const git = (...args) => runAbsolute(o.git, args, { cwd: o.repo, env: process.env });
+    const shallow = git('rev-parse', '--is-shallow-repository');
+    if (shallow.code !== 0) return block('git cannot read the project: ' + shallow.stderr.trim(), 2);
+    if (shallow.stdout.trim() !== 'false') return block('the checkout is shallow; check out with fetch-depth: 0, for the history and every tag', 2);
+    if (argv[0] === 'check' && git('rev-parse', '--quiet', '--verify', 'HEAD^2').code !== 0) {
+      return block("the checkout is not a merge commit; check out the pull request's merge with its base, not its head", 2);
+    }
+    const name = argv[0] === 'tag' ? tag(o) : check(o);
+    fs.writeSync(1, 'OK  ' + gate + ': ' + name + '\ntag=' + name + '\n');
+    return 0;
+  } catch (e) {
+    return block(e instanceof Error ? e.message : String(e), e instanceof WrongVersion ? 1 : 2);
+  }
+}
 
 /** The gates the Action's `gate` input accepts, in the order a delivery runs them. */
 export const GATES = ['contract', 'container', 'installed-stg', 'classify', 'environment', 'recovery-plan',
-  'prod-validation', 'docs-baseline'];
+  'prod-validation', 'docs-baseline', 'version', 'version-tag'];
 
 /** The gates whose stdout carries `key=value` lines for $GITHUB_OUTPUT. */
-export const OUTPUT_GATES = new Set(['classify', 'recovery-plan']);
+export const OUTPUT_GATES = new Set(['classify', 'recovery-plan', 'version', 'version-tag']);
 
-export const USAGE = 'usage: node src/action/gates.js policy check ... | delivery-gate <gate> ... | docs-baseline check ... | --action';
+export const USAGE = 'usage: node src/action/gates.js policy check ... | delivery-gate <gate> ... | docs-baseline check ... | version check|tag <part> | --action';
 
 /**
- * One of the three commands, by its old CLI word.
+ * One command, by its word.
  * @param {string[]} argv @param {Record<string, string | undefined>} env @returns {number}
  */
 export function dispatch(argv, env) {
@@ -97,6 +133,9 @@ export function plan(input) {
       for (const n of ['head', 'body-file', 'manifest']) if (input(n)) optional.push('--' + n + '=' + input(n));
       return { runs: [['docs-baseline', 'check', ...flags('base'), ...optional, project]] };
     }
+    case 'version':
+    case 'version-tag':
+      return { runs: [['version', gate === 'version' ? 'check' : 'tag', input('part'), '--repo=' + (input('project-dir') || '.')]] };
     default:
       return { error: 'unknown gate ' + JSON.stringify(gate) + ' (' + GATES.join(', ') + ')' };
   }
