@@ -99,7 +99,7 @@ release candidate gets no lens status, because the command did not gate it; it d
 `global/github-repo-settings.json` gains `rulesets`, one GitHub ruleset API body per delivery branch,
 held to `global/github-repo-settings.schema.json`. Both require a pull request with merge commits only
 (`allowed_merge_methods: ["merge"]`), forbid deletion and force-push, and require an up-to-date head and
-these statuses: `delivery-ci`, `scan`, `docs-baseline`, `semver-label` (which now runs on both bases),
+these statuses: `delivery-ci`, `scan`, ~~`docs-baseline`,~~ `semver-label` (which now runs on both bases),
 `SonarCloud Code Analysis`, `review/route`, `review/quality-assurance`, and on `rc/next` also
 `review/agents-lead`. Every status posted by a workflow is pinned to the GitHub Actions app
 (`integration_id` 15368); Sonar's is not pinned. `rc/next` has no bypass actor. `main` keeps one, the
@@ -127,7 +127,7 @@ merge, with its version workflow green).
 | same repository; base `rc/next` or `main`; `main` only from `rc/next`; a slice not from `rc/next` or `main` | `review/route` |
 | exactly one semver label | `semver-label`, on both bases |
 | the `tests` run registered on the head, every aggregated job and `delivery-ci` | required `delivery-ci`, pinned to GitHub Actions |
-| `delivery-ci`, Sonar, `docs-baseline` green; the newest run of each counts | required statuses; GitHub reads the newest |
+| `delivery-ci`, Sonar, `docs-baseline` green; the newest run of each counts | required statuses; GitHub reads the newest *(since 2026-12-24 `docs-baseline` is **a step**, with the other checks; see the amendment of that date)* |
 | no other head check pending or failed | **a step** in the skill (`gh pr checks`); a ruleset cannot say "every check" |
 | merge state clean; not behind the base | the ruleset (`strict`, and GitHub refuses a conflict); the skill reads the state to name it |
 | the verdict at the head | `review/quality-assurance` |
@@ -226,8 +226,8 @@ so an edit that starts no `tests` run, a retarget of the base above all, is judg
 2026-12-20, «Workflow leve no edited», on the QA finding B1 of
 [PR #740](https://github.com/tedeuxx/mhw/pull/740#issuecomment-7894795620)). The evaluator resolves the pull request from the run's
 `pull_requests[]`, or from `GET commits/{head_sha}/pulls` when that is empty, and posts only when the
-pull request is open, comes from this repository, and its head is still the run's `head_sha`. A stale
-run, a run with no pull request and a pull request from another repository post nothing. The statuses'
+pull request is open~~,~~ and comes from this repository~~, and its head is still the run's `head_sha`~~. ~~A stale
+run,~~ *(struck 2026-12-24, #743: a run of an older head judges the current head; see the amendment of that date)* a run with no pull request and a pull request from another repository post nothing. The statuses'
 reading, their trust model and the carry-forward rule are unchanged.
 
 **Which copy runs.** Both events run the **default** branch's copy, so a pull request still cannot change
@@ -276,6 +276,37 @@ do not change. The sync slice of the consequence above (QA B1 on PR #608) stays,
 commit instead of a bump commit, and it is now the slice that carries the version. The `main` bypass, in
 `pull_request` mode, is not needed by the release; it stays because the owner's own merge of a held
 candidate may rest on it (the first 2026-12-20 amendment above).
+
+## Amendment 2026-12-24: `docs-baseline` is no longer required, and a run re-reads before it posts (#743)
+
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-24
+([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).**
+It is step 2 of the owner's decisions of 2026-12-24 on #757.
+
+**`docs-baseline` leaves both rulesets.** [#700](https://github.com/tedeuxx/mhw/issues/700) removes that gate
+later, and a ruleset that requires a check nobody posts blocks every merge. The rulesets are not applied yet,
+so leaving it out now means the owner applies them once. The gate itself stays until #700 and still runs on
+every pull request. *Cost:* until then, a red or missing `docs-baseline` is refused by the `github` skill's
+step on other checks and by the review gate, not by GitHub. *Rejected:* keeping it until #700, which would
+need a second change to live rulesets on the day the gate goes.
+
+**A run of the evaluator reads the pull request again just before it posts.** When the state, the head, the
+base, the newest verdict or the newest lens marker changed since it judged, it posts nothing: the change
+started a run, and that run posts, or a later one that took its place. Without it, a run that read the comments before a new
+`REQUEST-CHANGES` could post its older success after the newer run, when the two were in different
+concurrency groups (a `workflow_run` whose `pull_requests[]` is empty is grouped by the head, a comment by
+the pull request). *Rejected:* a first job that resolves the number, so that both events share one group;
+it adds a job to every run, and the group alone does not cover a re-run by hand of an older run.
+
+**A run of an older head judges the pull request's current head.** It posted nothing until now. GitHub keeps
+only the newest waiting run of a concurrency group, and a `tests` run of an older head carries the pull
+request's number, so it lands in that group (seen in the payloads of this repository's runs on 2026-12-24).
+When it replaced the waiting run of a new `REQUEST-CHANGES`, nobody posted it, and the head kept its green
+status. *Cost:* a run may repeat statuses that have not changed. *Limit:* a run that fails while it reads
+posts nothing, so the next event or a re-run by hand has to judge.
+
+*Limit of the second read:* the read and the posts are not one act. A change between them, a few API calls, is not seen by that
+run; the statuses are then wrong only if a run that saw the change posts before those posts land.
 
 ## Links
 

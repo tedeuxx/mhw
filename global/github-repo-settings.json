@@ -39,7 +39,6 @@
             "required_status_checks": [
               { "context": "delivery-ci", "integration_id": 15368 },
               { "context": "scan", "integration_id": 15368 },
-              { "context": "docs-baseline", "integration_id": 15368 },
               { "context": "semver-label", "integration_id": 15368 },
               { "context": "SonarCloud Code Analysis" },
               { "context": "review/route", "integration_id": 15368 },
@@ -85,7 +84,6 @@
             "required_status_checks": [
               { "context": "delivery-ci", "integration_id": 15368 },
               { "context": "scan", "integration_id": 15368 },
-              { "context": "docs-baseline", "integration_id": 15368 },
               { "context": "semver-label", "integration_id": 15368 },
               { "context": "SonarCloud Code Analysis" },
               { "context": "review/route", "integration_id": 15368 },

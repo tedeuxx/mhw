@@ -1635,7 +1635,8 @@ fixed, without how to exploit it.
 
 ## Amendment 2026-12-23: the gate's brief holds its mandate only, and reviews run in parallel (#757)
 
-**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** It carries out decisions 50, 52,
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-24
+([ratification](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8037483309)).** It carries out decisions 50, 52,
 57 and 58 of the requirements document.
 
 **The brief.** `quality-assurance` states what it decides, what it never does and which skills it loads. How it reviews is in
@@ -1690,7 +1691,8 @@ run with this brief.
 
 ## Amendment 2026-12-23: a project adjusts an mhw skill in a section of its `AGENTS.md` (#757)
 
-**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** The way is his:
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-24
+([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).** The way is his:
 [«vai com a seção no AGENTS.md do projeto»](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8013279545). It adds a
 way to the amendment *how a project adjusts an mhw skill*, for a small difference.
 
@@ -1730,7 +1732,8 @@ measured.
 
 ## Amendment 2026-12-24: the parts of `github` that are one activity are skills of their own (#757)
 
-**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** The way is his:
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-24
+([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).** The way is his:
 [«vai com skills separadas»](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8032982089).
 
 **Context.** A skill that an agent preloads is in its context whole, on every dispatch. The `github` skill was about 21,800
@@ -1790,7 +1793,8 @@ loaded each of the four skills by name, with no prompt, in the `default` mode; t
 
 ## Amendment 2026-12-24: `github` states each rule once, with no history (#757)
 
-**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** Splitting the large skills is his
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-24
+([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).** Splitting the large skills is his
 way; this shortens what stayed in `github` after the split above.
 
 **Context.** `github` was still about 15,600 tokens. Much of it was history, reasons, and prose that said again what the

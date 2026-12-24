@@ -425,7 +425,6 @@ comment whole.
 |---|---|
 | `delivery-ci` | every job the `tests` workflow owes this pull request's base branch passed on this head; a skipped job passes only where the check accepts that skip for that base |
 | `scan` | the outbound scan ran (its findings never block) |
-| `docs-baseline` | every touched capability changed a document, or the body says why not |
 | `semver-label` | the pull request carries exactly one `semver:major\|minor\|patch` label |
 | `SonarCloud Code Analysis` | the quality gate passed |
 | `review/route` | a slice comes from its own branch into `rc/next`; `main` accepts only `rc/next`; same repository only |

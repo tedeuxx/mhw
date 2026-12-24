@@ -160,7 +160,7 @@ between the two is a defect.
   release are his. A pause for questions publishes nothing.
 - Follow `workspace/README.md` and `workspace/session-policy.json`. The route is GitHub's own protection plus the `github`
   method skill. The rulesets in `global/github-repo-settings.json` require, on `rc/next` and `main`, `delivery-ci`, `scan`,
-  `docs-baseline`, `semver-label`, Sonar, `review/route` and `review/quality-assurance`, and on `rc/next` also
+  `semver-label`, Sonar, `review/route` and `review/quality-assurance`, and on `rc/next` also
   `review/harness-engineer`, a pull request, merge commits only and an up-to-date head. `.github/workflows/review-status.yml`
   posts the three `review/` statuses from the strict-header verdict comments: a `quality-assurance` verdict approving that exact
   head and, on harness paths, the `harness-engineer` lens CLOSED at that head or carried forward to it (templates in

@@ -161,40 +161,36 @@ Each is raised one at a time, when a slice reaches it.
 27. ~~**Ratify the second 2026-12-23 amendment of [ADR-0002](0002-automatic-semver-cut-policy.md), *one release standard for
    every project***~~
    Done 2026-12-23 ([ratification](https://github.com/tedeuxx/mhw/pull/779#issuecomment-8011501219)).
-28. **Ratify the 2026-12-23 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md), *the
-   gate's brief holds its mandate only, and reviews run in parallel*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). The
-   direction is yours; the text is the agents'. Five points are their readings: the main session gives the turn to merge; only
-   the next pull request in line takes in the base; the recheck after that is not a review round; a pull request that waits
-   for you passes its turn; and one instance of the gate may merge on the verdict of another, after it reads it whole.
-29. **Ratify the mechanism in the 2026-12-23 amendment of [ADR-0031](0031-pre-authorisation-allow-list-behind-the-admin-floor.md),
-   *the installed `hold-2.mjs`*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). The entry is your choice. The agents'
-   part: a closed kind with one script, the exact quoted path, no rule at all when the path cannot be exact, and a deny on
-   editing that file. The script also turns off some programs a clone's configuration can name; ADR-0031 lists those that stay
-   open.
-30. **Ratify the 2026-12-23 amendment of [ADR-0046](0046-delivery-gates-as-a-reusable-github-action.md), *the release version
-   check and tag*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). The Action checks the version and makes the tag in the
-   checkout, and still holds no token. Yours to decide: whether it should ever take one, to publish the release itself.
-31. **Ratify the 2026-12-23 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md), *a
-   project adjusts an mhw skill in a section of its `AGENTS.md`*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). The way
-   is yours. The agents' part: the heading `## Adjustments to mhw skills`, and the rule in the user-level brief.
-32. **Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md), *the
-   parts of `github` that are one activity are skills of their own*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). The
-   way is yours. The agents' part: the four parts and their names.
-33. **Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
-   *`github` states each rule once, with no history*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). No rule about who
-   merges changes. The agents' part: what was cut, and stopping at about 8,400 tokens instead of 5,000.
-34. **Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
-   *`workflow` says who acts next, and three parts of it are skills of their own*** ([#757](https://github.com/tedeuxx/mhw/issues/757)).
-   The split, who builds a `loop` Issue, the end of the shared branch and what makes a decision yours are your answers. The agents'
-   part: the names, what stayed in `workflow`, and that an exhausted sprint triggers the rites.
-35. **Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
-   *every agent holds its mandate only, and the builder is `software-engineer`*** ([#757](https://github.com/tedeuxx/mhw/issues/757),
-   [#735](https://github.com/tedeuxx/mhw/issues/735)). The name, the slimming and its targets are yours. The agents' part: where
-   each rule went, the order of work by worth, and that a false published claim is rework and not a question for you.
-36. **Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md), *the
-   other skills and both briefs state only the rule in force*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). The rules it
-   applies are yours. The agents' part: what was cut, the wording of the four new rules, and that `quality-gate` stays above 5,000
-   tokens. `autonomy` is not in it.
+28. ~~**Ratify the 2026-12-23 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md), *the
+   gate's brief holds its mandate only, and reviews run in parallel***~~
+   Done 2026-12-24 ([ratification](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8037483309)).
+29. ~~**Ratify the mechanism in the 2026-12-23 amendment of [ADR-0031](0031-pre-authorisation-allow-list-behind-the-admin-floor.md),
+   *the installed `hold-2.mjs`***~~
+   Done 2026-12-24 ([ratification](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8037483309)).
+30. ~~**Ratify the 2026-12-23 amendment of [ADR-0046](0046-delivery-gates-as-a-reusable-github-action.md), *the release version
+   check and tag***~~
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
+31. ~~**Ratify the 2026-12-23 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md), *a
+   project adjusts an mhw skill in a section of its `AGENTS.md`***~~
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
+32. ~~**Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md), *the
+   parts of `github` that are one activity are skills of their own***~~
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
+33. ~~**Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
+   *`github` states each rule once, with no history***~~
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
+34. ~~**Ratify the 2026-12-24 amendment of [ADR-0045](0045-delivery-route-on-github-rulesets-and-a-skill.md),
+   *`docs-baseline` is no longer required, and a run re-reads before it posts***~~
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
+36. ~~**Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
+   *`workflow` says who acts next, and three parts of it are skills of their own***~~
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
+37. ~~**Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
+   *every agent holds its mandate only, and the builder is `software-engineer`***~~
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
+38. ~~**Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
+   *the other skills and both briefs state only the rule in force***~~
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
 
 ## Index
 
