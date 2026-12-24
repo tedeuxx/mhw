@@ -452,3 +452,10 @@ describe('services', { skip: !POSIX && 'needs POSIX' }, () => {
     assert.deepEqual(proxyEnv({ http_proxy: 'p', NO_PROXY: 'n', SONAR_TOKEN: 't', PATH: '/x', HOME: '/h' }), { http_proxy: 'p', NO_PROXY: 'n' });
   });
 });
+
+test('which profile the prerequisites come from: none for `none` and for an empty value, as in install', () => {
+  assert.equal(pq.overlayDir({ WORKSTATION_OVERLAY: '' }), null);
+  assert.equal(pq.overlayDir({ WORKSTATION_OVERLAY: 'none' }), null);
+  assert.equal(pq.overlayDir({ WORKSTATION_OVERLAY: '/x' }), '/x');
+  assert.match(String(pq.overlayDir({})), /overlay$/);
+});

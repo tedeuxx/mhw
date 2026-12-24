@@ -98,6 +98,9 @@ describe('an install over 11.4.0', { skip: SKIP }, () => {
     assert.deepEqual(has(), [false, false, false]);
     assert.ok(r.out.includes('  - Profile: none.'), r.out);
     assert.deepEqual([m.mhw(['check'], empty).code, m.mhw(['check'], { WORKSTATION_OVERLAY: 'none' }).code, m.mhw(['check'], { WORKSTATION_OVERLAY: path.join(ROOT, 'overlay') }).code], [0, 0, 1]);
+    // The installer alone reads it the same way.
+    const direct = m.mhw(['install-user', '--check'], empty);
+    assert.ok(!/^(DRIFT|MISSING) /m.test(direct.out), direct.out);
     assert.equal(m.mhw(['status', '--summary'], empty).code, 0);
     // The three are really the profile's: with it named, the same home has them all, and the plan says which profile.
     const own = m.mhw(['install', '--yes', '--no-admin'], { WORKSTATION_OVERLAY: path.join(ROOT, 'overlay') });
