@@ -316,7 +316,20 @@
     "case": "install-user-layer",
     "stream": "tree",
     "pattern": "^\\.claude/CLAUDE\\.md$",
-    "whenBaseHasLine": ["global/AGENTS.md", "The owner ratified this lock on 2026-10-17 (ADR-0015). In its words:"],
+    "whenBaseHasLine": [
+      "global/AGENTS.md",
+      "The owner ratified this lock on 2026-10-17 (ADR-0015). In its words:"
+    ],
     "why": "#757: the global brief states only the rule in force, names the evidence of the deployment lock and says that Claude's memory is an inbox, so its installed copy differs in text. No setting changes. Compared by kind and mode only while the base's global/AGENTS.md still holds the dated line."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.claude/CLAUDE\\.md$",
+    "whenBaseHasLine": [
+      "global/AGENTS.md",
+      "as the setup script's floor."
+    ],
+    "why": "#680: the global brief's update paragraph points a cloud session with no mhw at the runbook's setup block, so its installed copy differs in text. No setting changes. Compared by kind and mode only while the base's global/AGENTS.md still holds that line."
   }
 ]
