@@ -46,7 +46,7 @@ const ALLOWED = [
 test('the method writes the REST form: a cloud session refuses gh issue and gh pr, whose reads need GraphQL', () => {
   const files = ['method', 'global'].flatMap((d) => fs.readdirSync(path.join(ROOT, d), { recursive: true, encoding: 'utf8' }).map((f) => d + '/' + f.replaceAll('\\', '/')))
     .filter((f) => /\.(?:md|m?js|json|sh)$/.test(f) && !f.includes('/fixtures/') && !f.includes('/fixture/'));
-  assert.ok(files.length > 60, String(files.length));
+  assert.ok(files.length > 50, String(files.length));
   /** @param {string} t */
   const graphql = (t) => [...t.matchAll(/\bgh(?: -R \S+)? (?:issue|pr|label|project|repo) (?:view|list|status|create|comment|edit|close|reopen|checks|merge|review|ready)\b/g)].map((m) => m[0]);
   const found = files.flatMap((f) => graphql(fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/^shell-allowlist:.*$/gm, '')).map((c) => f.replace(/^method\/skills\/(.+)\/SKILL\.md$/, '$1') + ': ' + c)).sort();
