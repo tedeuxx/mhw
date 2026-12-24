@@ -445,7 +445,10 @@ repository carries it, `node .github/scripts/review-status.js --pr N --dry-run` 
    `gh pr view N --repo OWNER/REPO --json headRefOid,headRefName,baseRefName,state,mergeStateStatus,isCrossRepository`.
    If it is already `MERGED`, go to *After the merge*.
 2. **Every status in the table is success on this head**, in its newest run. A newer failed or running run blocks, and a
-   status that is not there yet is pending, never a pass.
+   status that is not there yet is pending, never a pass. Two exceptions:
+   - **Where no review status can be posted**, because the repository has no `review-status` workflow on its default
+     branch, check directly what each `review/` row says, or by the dry run. Merge only when each one holds.
+   - **`review/harness-engineer` does not apply to a release candidate.**
 3. **No other check on the head is failed or pending**: `gh pr checks N --repo OWNER/REPO`. Stop on any line that is not a
    pass, except a skipped job that `delivery-ci` accepts for this pull request's base branch. No ruleset holds this.
 4. **`mergeStateStatus` is `CLEAN` or `HAS_HOOKS`.** On anything else, stop and say which. **A release candidate that is
@@ -469,8 +472,8 @@ git merge-base --is-ancestor refs/remotes/origin/BASE HEAD_SHA
 ```
 
 - **Exit 0**: the head contains the base as it is now. Merge.
-- **Anything else, a failed fetch included: do not merge.** Say that the base moved; the author takes it in, and the merge
-  waits for a verdict at the new head.
+- **Anything else, a failed fetch included: do not merge.** Say which. If the base moved, the author takes it in, and
+  the merge waits for a verdict at the new head.
 - **Waiting for the turn is not a hold**, and it changes no verdict.
 - **The merge command pins the head, not the base.** Until the rulesets are applied, nothing catches a base that moves
   between this read and the merge.

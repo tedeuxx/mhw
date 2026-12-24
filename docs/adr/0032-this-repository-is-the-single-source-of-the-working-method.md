@@ -1750,10 +1750,10 @@ contract block already says.
   keeps the steps that no status covers.
 - **History, dates, quotes and citations leave the skill.** They are in this library and in git.
 - **No verdict, marker format or hold changes, and neither does who merges.**
-- **A test holds it**: no history in the file, no sentence of the block copied into the prose, and a limit of 33,500
+- **A test holds it**: no history in the file, no sentence of the block copied into the prose, and a limit of 33,700
   characters.
 
-**Result.** About 8,300 tokens, from 15,600. The target is 5,000. The blocks and the commands alone are about 1,650.
+**Result.** About 8,400 tokens, from 15,600. The target is 5,000. The blocks and the commands alone are about 1,650.
 What is left above the target is rules: the holds, the verdicts, the owner's evidence, and the order of the merge.
 
 **Considered and not chosen.**
