@@ -536,7 +536,7 @@ before the next `git` word, because a quoted value is cut into words there. Each
 or a message moved to `git commit -F <file>`. *Written and tested* by
 calling the exported functions; not probed in a session.
 
-*Amended 2026-12-22 ([#759](https://github.com/tedeuxx/mhw/issues/759), PRD decision 62), **proposed**:*
+*Amended 2026-12-22 ([#759](https://github.com/tedeuxx/mhw/issues/759), PRD decision 62), ~~**proposed**~~ accepted with the merge of the pull request that marks it, under the owner's [standing authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547) of 2026-12-24, as it carries out decision 62 of revision 6:*
 the `PreToolUse(Bash)` check now passes a call that only **quotes** `git push` or `gh pr create`, when the
 whole call has one small shape. This narrows the control: two cases it used to scan are no longer seen
 (*What it costs*, below).

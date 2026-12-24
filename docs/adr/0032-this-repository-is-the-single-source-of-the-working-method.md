@@ -1231,9 +1231,9 @@ in `scm` cites that verdict's URL, or the record's, with the merge commit and `m
 `test/review-status/review-status.test.js` shows the post-merge record is not read as a verdict). Not
 installed on the reference machine.
 
-## Amendment 2026-12-22: the method Issue sync is removed ([#759](https://github.com/tedeuxx/mhw/issues/759), proposed)
+## Amendment 2026-12-22: the method Issue sync is removed ([#759](https://github.com/tedeuxx/mhw/issues/759), ~~proposed~~ accepted)
 
-**Proposed, for the owner's ratification.** The direction is his: [PRD](../mhw-product-requirements-document-project.md) decision 45. It reverses the backlog-sync half of
+~~**Proposed, for the owner's ratification.**~~ **Accepted with the merge of the pull request that marks it, under the owner's [standing authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547) of 2026-12-24, as it carries out decision 45 of revision 6.** The direction is his: [PRD](../mhw-product-requirements-document-project.md) decision 45. It reverses the backlog-sync half of
 the 2026-10-12 amendment (#62), and the 2026-11-21 amendment on its script (#500) goes with it.
 
 - `method-issue-sync.yml`, its script, runbook and suites are removed. An mhw Issue labelled `method` no
