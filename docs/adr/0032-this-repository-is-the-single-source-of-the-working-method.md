@@ -1771,3 +1771,56 @@ What is left above the target is rules: the holds, the verdicts, the owner's evi
 - Bad: a rule that is only in the block is read as JSON.
 
 *Evidence level:* written and tested; not installed.
+
+## Amendment 2026-12-24: the agent that builds is `software-engineer`, and its brief holds its mandate only (#757)
+
+**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** The new name and the slimming are
+his decisions (requirements document, revision 6, decisions 50, 52, 53 and 58; #735). What moved where, and which skills the
+agent starts with, were chosen by the agents.
+
+**Context.** `developer` started with eight skills and a brief of about 5,500 tokens: about 102,000 tokens before its first
+step. Most of the brief said again what a skill says, or told the history of a rule.
+
+**Decision.**
+
+- **The agent is `software-engineer`, in one change with the slimming.** Every live reference uses the new name. Decision
+  records, requirements, retrospectives, golden inputs and recorded fixtures keep the old one.
+- **The brief says what it builds, what it never does, when it does not start, what to load and what it returns.** It is
+  under 4,000 characters, with no history.
+- **It starts with two skills**: `definition-of-done`, so that it builds against the criteria from the first step, and
+  `shell`, which every command needs. It loads each other one before the step that needs it, and stops at that step when
+  one does not load.
+- **The rule for filing a task is whole in `workflow`**, *Review does not open work*. It used to point at the brief.
+- **`quality-gate` gains one rule from the brief**: run the check that can see the defect, not the quickest one.
+- **Install moves a renamed agent as it moves a renamed skill.** The old file is removed. A copy that mhw has no record of
+  writing is kept beside it, under a name that Claude Code does not load. While an agent of the user holds the new name, the
+  old copy stays and install says why.
+- **Two rules about one project's stack leave the method**: its styling choices, and the names of its own skills. They belong
+  in that project's own files.
+
+| What the agent starts with, in characters of the request | Before | After |
+|---|---|---|
+| `software-engineer`, formerly `developer` | 407,560 | 64,971 |
+
+**Measured** on Claude Code 2.1.358, on Linux, as an unprivileged user in throwaway homes, with a dummy key and a local mock:
+the method before this change was installed, then this one. The old file went, and the new agent loaded each of the eight
+skills by name, with no prompt, in the `default` mode. No real model ran, so nothing shows that a model loads a skill when
+told to.
+
+**Considered and not chosen.**
+
+- **Starting with `quality-gate` as well.** The start would pass 20,000 tokens, and half of that skill is the gate's.
+- **Keeping an alias under the old name.** Both names would be offered for the same work, and the old one would have to be
+  removed later.
+- **Renaming only, and slimming later.** The file, and every reference to its sections, would change twice.
+
+**Consequences.**
+
+- Good: the start is about 16,200 tokens, from about 102,000, on every dispatch.
+- Good: each procedure is in one place.
+- Bad: an agent that does not load a skill does not have its rules. Nothing enforces the load, and nothing reports a miss.
+- Bad: `workflow` is about 51,000 tokens, and the agent loads it whole to file a task or to raise something.
+- Bad: a session that started before the install keeps the old agent until it ends, and a dispatch of `developer` in a later
+  session finds no agent. A project file that names `developer` has to be changed by hand.
+
+*Evidence level:* written and tested; not installed.

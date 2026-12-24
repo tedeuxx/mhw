@@ -183,6 +183,10 @@ Each is raised one at a time, when a slice reaches it.
 33. **Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
    *`github` states each rule once, with no history*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). No rule about who
    merges changes. The agents' part: what was cut, and stopping at about 8,400 tokens instead of 5,000.
+34. **Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md), *the
+   agent that builds is `software-engineer`*** ([#757](https://github.com/tedeuxx/mhw/issues/757),
+   [#735](https://github.com/tedeuxx/mhw/issues/735)). The name and the slimming are yours. The agents' part: the two skills it
+   starts with, and where each rule went.
 
 ## Index
 
