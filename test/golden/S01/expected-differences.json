@@ -471,5 +471,15 @@
     "pattern": "^\\.claude\\.json$",
     "whenBaseHas": "src/commands/docs-baseline.js",
     "why": "#759: the one browser server chooses its form when it starts, a headless one in a cloud session, so its command line differs. The file is compared by kind and mode only while the base still holds the documentation gate, which left in the same change; test/render/mcp.test.js pins the command line."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "pattern-check/src/hooks/pattern-check\\.js$",
+    "whenBaseLacksLine": [
+      "src/hooks/pattern-check.js",
+      "export function createsByApi(args) {"
+    ],
+    "why": "#680: the fixed-pattern check reads a gh api call that opens a pull request as it reads gh pr create, so the installed copy of src/hooks/pattern-check.js differs. Compared by kind and mode only while the base's script lacks createsByApi; test/hooks/pattern-check-api.test.js holds the behaviour, mutation-checked."
   }
 ]
