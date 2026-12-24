@@ -68,7 +68,8 @@ else if (mode === 'apply') {
 /** Replace a tree's two installers with the recorders. @param {string} tree */
 export function stubInstallers(tree) {
   fs.writeFileSync(path.join(tree, 'src', 'commands', 'install-admin.js'), INSTALL_ADMIN);
-  fs.writeFileSync(path.join(tree, 'src', 'commands', 'install-user.js'), INSTALL_USER);
+  // src/commands/mcp.js, which src/cli.js loads, takes readVersion from the real one.
+  fs.writeFileSync(path.join(tree, 'src', 'commands', 'install-user.js'), INSTALL_USER + 'export const readVersion = () => "0.0.0";\n');
 }
 
 /** The recorders' environment for a case directory. @param {string} dir */

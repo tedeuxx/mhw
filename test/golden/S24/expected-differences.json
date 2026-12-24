@@ -925,5 +925,17 @@
     "head": "(?!)",
     "replace": "repository's overlay/; none or an empty value: no profile). mhw renders one MCP server,\n    chrome-devtools.",
     "why": "#700: the help says that an empty WORKSTATION_OVERLAY is no profile, as `none` is. Applied on the original's side; the new text is compared."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "model \\(absent\\) -> \"claude-opus-5-5\\[1m\\]\"",
+    "head": "model \\(absent\\) -> \"opus\\[1m\\]\"",
+    "replace": "model (absent) -> <the policy's model>",
+    "why": "#757 (ADR-0007, 2026-12-24 amendment): the policy names the main session's model by its alias, where it named one version. The rest of the CHANGED line is compared; test/render/model-defaults.test.js pins the value."
   }
 ]
