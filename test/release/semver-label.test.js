@@ -2,6 +2,7 @@
 // semver label, the workflow prints the three rows of ADR-0002's current cut table. This test reads the
 // table from the ADR's 2026-11-23 amendment and the lines from .github/workflows/semver-label.yml, both
 // as text (no YAML or Markdown library), and fails when either drifts from the other.
+import '../helpers/isolate.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

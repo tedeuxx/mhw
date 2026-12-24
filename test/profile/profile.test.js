@@ -1,6 +1,7 @@
 // The deleted global/profile/profile_test.py, case by case, as node:test against src/commands/profile.js
 // (#479, S08 of #470), plus the assertions the Node reader and equality need of their own. The CLI-level
 // transcripts are compared with the original's in profile-golden.test.js; these hold the meaning.
+import '../helpers/isolate.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

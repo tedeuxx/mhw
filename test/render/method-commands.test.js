@@ -49,10 +49,7 @@ const RITES = {
 };
 const RITE_RE = '(sprint-planning|sprint-review|sprint-retrospective|funnel-review)';
 // The only lines in method/ that may still name a rite's retired command path, keyed by file and phrase.
-const RITE_COMMAND_HISTORY = [
-  ['skills/autonomy/SKILL.md', 'git cat-file -e 5cfea0b:commands/sprint-retrospective.md'],
-  ['skills/sprint-planning/SKILL.md', "`grep -c 'loop-mode' commands/sprint-planning.md` returned"],
-];
+const RITE_COMMAND_HISTORY = /** @type {string[][]} */ ([]);
 // The old names, removed at #524. None may render in any carrier.
 /** @type {Record<string, string>} */
 const RETIRED = { 'new-idea': 'new-prd', 'idea-to-issues': 'prd-to-issues' };
@@ -62,21 +59,21 @@ const MIRROR_NOTE = "> **Read this first: hooks named below are the plugin mirro
 /** @type {Record<string, string[]>} */
 const PHRASES = {
   'new-prd': ['product-requirements-document-<subject>.md', 'recommended answer', 'Mermaid'],
-  'prd-to-issues': ['--body-file', 'Blocked by #N', 'definition-of-ready', 'acceptance criteria'],
-  'what-else': ['native goal command (`/goal`)', 'gh pr list --state open', 'owner decisions'],
+  'prd-to-issues': ['gh api repos/<owner>/<repo>/issues -X POST', '-F body=@<path>', 'Blocked by #N', 'definition-of-ready', 'acceptance criteria'],
+  'what-else': ['native goal command (`/goal`)', "gh api 'repos/<owner>/<repo>/pulls?state=open", 'owner decisions'],
   blueprint: ['product-requirements-document-agent-harness-setup.md', 'Mermaid', 'Nothing is changed before the alignment interview is complete'],
   // #599: the launch line is written by the session, so the script's flags left with it.
   handoff: ['re-derive the state from the tracker', 'It prints only', '## Native resume or a fresh launch', 'at most 280 characters', 'Then stop working in this session',
     '## Quote it', '## Check it', 'and nothing after it', 'claude --continue', '*Hypothesis, not measured:*'],
   'need-me': ['**Escalating to the owner**', '**owner overlay**', 'Exactly **three** authored, mutually exclusive', 'one line, the act and the link',
-    'Put **only the first** to him', '**Never manufacture an ask**', '--state open --label owner-action', 'queue was **not read**', '--body-file', 'quoting his'],
+    'Put **only the first** to him', '**Never manufacture an ask**', 'labels=owner-action&state=open', 'queue was **not read**', '-F body=@<file>', 'quoting his'],
   cleanup: ['`git -C WORKTREE status --porcelain --ignored --untracked-files=normal`', '`git -C WORKTREE ls-files -v`', '**The confirmation covers exactly the items listed in the scan.**',
     'Never `--force`, `-f` or `-D`.', '**The remote is not touched**', '**Old backups are held, never deleted.**', 'On a container engine, never `-f`, `--force` or a `prune`.'],
-  'backlog-grooming': ['*Product Backlog refinement*', '--limit 200', '**If the count equals 200, stop and say so**', 'partitioned read-only dispatches',
+  'backlog-grooming': ['*Product Backlog refinement*', "gh api 'repos/<owner>/<repo>/issues?state=open&per_page=100&page=<page>'", 'open_issues_count', 'If it does not, stop', 'partitioned read-only dispatches',
     '**exactly one** verdict', '**"Premise no longer holds" needs a measured command and its output.**', 'never consolidate across repositories',
     '`docs/backlog-grooming/<YYYY-MM-DD>.md`', 'verbatim', '**No comment, label, edit or close happens before step 6.**', '## Consolidated from #N',
     "grep -F -- '<line>'", '/blob/<commit SHA>/', '`quality-assurance` dispatches, the median', '`loop-mode-repos`',
-    '**This command creates no milestone and admits nothing to one**', 'run sprint planning for `<iteration title>`', '`/sprint-planning` is not a name he types', '--body-file'],
+    '**This command creates no milestone and admits nothing to one**', 'run sprint planning for `<iteration title>`', '`/sprint-planning` is not a name he types', '-F body=@<path>'],
   // #432: it writes nothing, and the tour reaches every carrier with its glossary.
   welcome: ['It writes no file, edits nothing and changes no setting.', 'It runs no tool', 'It posts nothing',
     '<!-- welcome:tour:begin', '#### Loop terms', '| canary |', '**Example:** `/what-else`',
@@ -185,20 +182,18 @@ describe('/need-me', () => {
   });
   test('an empty list is not an empty queue', () => {
     const flat = body.replace(/\s+/g, ' ');
-    assert.ok(flat.includes('gh label list --repo tedeuxx/mhw --limit 1000 --json name'));
     assert.ok(flat.includes('An empty list is not yet an empty queue'));
-    assert.ok(flat.includes('If `owner-action` is not among the names, or either call fails, say the queue was **not read**'));
+    assert.ok(flat.includes('If neither holds, or a call fails, say the queue was **not read** and why. Never report it as empty.'));
     assert.ok(flat.includes('mhw status --summary'));
     // The repository and label the status line reads (src/lib/readers/owner-actions.js) are the ones named here.
     const reader = read(path.join(ROOT, 'src', 'lib', 'readers', 'owner-actions.js'));
     const repo = /** @type {RegExpExecArray} */ (/^export const REPO = '([^']+)';$/m.exec(reader))[1];
     const label = /** @type {RegExpExecArray} */ (/^export const LABEL = '([^']+)';$/m.exec(reader))[1];
     const queue = flat.split('**The owner-action queue**')[1].split('Then filter')[0];
-    assert.deepEqual([...new Set([...queue.matchAll(/--repo (\S+)/g)].map((m) => m[1]))], [repo]);
-    assert.equal((queue.match(/--repo /g) || []).length, 2);
-    assert.ok(flat.includes('--label ' + label + ' '));
-    // A cloud session refuses both commands; the REST list named for it reads the same queue (#680).
-    assert.ok(queue.includes("gh api 'repos/" + repo + '/issues?labels=' + label + "&state=open&per_page=100' --paginate"));
+    assert.ok(queue.includes('gh api repos/' + repo + '/labels/' + label + ' --jq .name'));
+    // REST only: a cloud session refuses `gh issue` and `gh label` (#680).
+    assert.doesNotMatch(body, /\bgh (?:issue|pr|label) /);
+    assert.ok(queue.includes("gh api 'repos/" + repo + '/issues?labels=' + label + "&state=open&per_page=100&page=<page>'"));
     assert.ok(queue.includes('call the queue empty only when the status line reads `0 open`'));
   });
   test('writes only the record', () => {
@@ -222,9 +217,9 @@ describe('/backlog-grooming', () => {
   test('the activation comes before every write', () => {
     const steps = between('## Steps', '## What this command never does');
     const [beforeIt, afterIt] = steps.split('### 6 · ONE owner activation, before any write');
-    for (const write of ['gh issue comment', 'gh issue close', 'gh issue edit', '--add-label', '--body-file']) assert.ok(!beforeIt.includes(write), write);
-    assert.ok(afterIt.includes('gh issue edit'));
-    assert.ok(afterIt.includes('--body-file'));
+    for (const write of ['gh issue comment', 'gh issue close', 'gh issue edit', '--add-label', '--body-file', '-X POST', '-X PATCH', 'body=@']) assert.ok(!beforeIt.includes(write), write);
+    assert.ok(afterIt.includes('-X PATCH'));
+    assert.ok(afterIt.includes('-F body=@<path>'));
   });
   test('the criteria grep ends its options', () => {
     // The lens on PR #526: a criterion line starts with "- [ ]", so a grep without "--" reads it as an option.
@@ -305,6 +300,7 @@ describe('rites', () => {
       for (const [h, p] of Object.entries(skillCarriers(r.home.root, name))) assert.ok(head(p).includes('name: ' + JSON.stringify(name)), name + ' ' + h);
     }
   });
+  // sprint-review names no plugin hook any more, so it carries no note about them (#757).
   test('headings and the retired note reach every carrier', () => {
     const missing = [];
     for (const [name, headings] of Object.entries(RITES)) {
@@ -312,7 +308,8 @@ describe('rites', () => {
         const text = read(p);
         const lines = text.split('\n');
         missing.push(...headings.filter((x) => !lines.includes(x)).map((x) => name + '/' + h + ': ' + x));
-        if (!text.includes(MIRROR_NOTE)) missing.push(name + '/' + h + ': the mirror-hooks note');
+        // A rite that names no plugin hook needs no note about them (#757).
+        if (/hooks named below/i.test(text) && !text.includes(MIRROR_NOTE)) missing.push(name + '/' + h + ': the mirror-hooks note');
       }
     }
     assert.deepEqual(missing, []);
@@ -321,7 +318,7 @@ describe('rites', () => {
     for (const name of Object.keys(RITES)) {
       const text = read(path.join(SOURCE, 'skills', name, 'SKILL.md'));
       const after = text.split(MIRROR_NOTE)[1];
-      const body = after.slice(after.indexOf('\n\n') + 2);
+      const body = after === undefined ? text : after.slice(after.indexOf('\n\n') + 2);
       assert.doesNotMatch(body, /\/tadeumendonca-skills:[a-z]/, name);
     }
     assert.doesNotMatch(read(path.join(SOURCE, 'skills', 'autonomy', 'SKILL.md')), /\/tadeumendonca-skills:(sprint|funnel)/);
@@ -339,7 +336,7 @@ describe('rites', () => {
         ]);
         // A rite that moved to project level (#577) resolves in a project that carries it: the pointer is
         // allowed where its file carries the content-lane note (test/render/method-content-lane.test.js).
-        const projectLevel = (/** @type {string} */ name) => MOVED_TO_PROJECT.has(name) && read(path.join(SOURCE, rel)).includes('**The content lane is project-level (mhw#577).**');
+        const projectLevel = (/** @type {string} */ name) => MOVED_TO_PROJECT.has(name) && /\*\*The content lane is project-level(?: \(mhw#577\))?\.\*\*/.test(read(path.join(SOURCE, rel)));
         for (const name of names) if (!fs.existsSync(path.join(SOURCE, 'skills', name, 'SKILL.md')) && !projectLevel(name)) unresolved.push(rel + ':' + (n + 1) + ' -> ' + name);
         if (new RegExp('commands/' + RITE_RE + '\\.md').test(line)) {
           history.push([rel, line]);
@@ -416,8 +413,8 @@ describe('method scripts', () => {
     assert.ok(planning.includes('with the `worklog` skill'));
     assert.ok(!planning.replace(/~~[^~]*~~/g, '').includes('and `mhw worklog`'));
     assert.ok(!planning.includes(prefix + 'worklog.py'));
-    assert.ok(planning.includes('gh api repos/<owner>/<repo>/milestones -X POST -f title=<iteration> -F description=@<path>'));
-    assert.ok(planning.includes('expect-before-update guard'));
+    assert.ok(planning.includes('`github-milestones`, *Create,\nread and close*, has the calls'));
+    assert.ok(planning.includes('follow *Update a description* there'));
     assert.ok(!planning.replace(/~~[^~]*~~/g, '').includes('mhw milestone create "'), 'an unstruck mhw milestone call');
     assert.ok(!planning.includes(prefix + 'milestone-'));
   });
@@ -493,7 +490,6 @@ describe('method scripts', () => {
 // B2 on #170: every `CLAUDE.md` left in method/ is on this list, keyed by file and by a phrase of the line.
 const CLAUDE_MD_ALLOWED = [
   ['skills/github/SKILL.md', '`.claude/`, `.codex/`, `.github/`, `AGENTS.md` and `CLAUDE.md`,'],
-  ['agents/product-lead.md', '# 5 issues -> README.md · CLAUDE.md'],
   ['skills/new-issue/SKILL.md', '`apps/*/AGENTS.md` or `apps/*/CLAUDE.md`'],
   // #757: the file that hides a project's AGENTS.md from Claude Code, and the user-level brief.
   ['skills/repository-onboarding/SKILL.md', 'Claude Code does not read `AGENTS.md` where the project has a `CLAUDE.md`'],
@@ -523,7 +519,7 @@ const PROMPT = "Objective: ship the owner's handoff command\n"
   + 'Continue owner/repo#12 in this fresh session; the session that printed this prompt stops now.\n'
   + "Next act: run the suite; it's green when 'OK' prints, not $HOME or $(date) or `id`.\n"
   + 'Evidence: ```fence``` and \\n and "quoted" and !! and \\\'\' stay as typed.\n'
-  + 'Before acting, re-derive the state from the tracker: gh issue view 12 --repo owner/repo --comments.';
+  + 'Before acting, re-derive the state from the tracker: every page of repos/owner/repo/issues/12/comments, read with gh api.';
 const SHELLS = ['sh', 'bash', ...(which('zsh') ? ['zsh'] : [])];
 // The checkout the block changes into (#198). Its name carries a space, a single quote, `$` and backticks.
 const CHECKOUT_NAME = "it's a $HOME `id` checkout";
@@ -598,7 +594,7 @@ describe('/handoff', { skip: !POSIX && 'the launch line is POSIX shell; Windows 
   test('the launch and resume forms, at their evidence level', () => {
     for (const [where, text] of Object.entries(handoffTexts())) {
       const body = flatten(text);
-      assert.ok(body.includes("**read from Claude Code 2.1.331's own `--help` (documented); none was run, and no session was started to measure it.**"), where);
+      assert.ok(body.includes("The forms below come from Claude Code's own `--help`; none was run to check it."), where);
       for (const form of ["`claude '<prompt>'`", '`claude --continue`', '`claude --resume <session-id>`']) assert.ok(body.includes(form), where + ' ' + form);
       assert.ok(body.includes('Never use it after a configuration change'), where);
     }
@@ -658,7 +654,7 @@ describe('/handoff', { skip: !POSIX && 'the launch line is POSIX shell; Windows 
     assert.ok(read(carriers(r.home.root, 'handoff').claude).split('\n---\n')[0].includes('argument-hint: "[objective, '));
   });
 
-  test('the old two-step rules survive only struck', () => {
+  test('the old two-step rules are gone', () => {
     for (const [where, text] of Object.entries(handoffTexts())) {
       const body = unstruckFlat(text);
       for (const old of ['does not open with `/goal`', 'carries its own `/goal` line', '/goal <the objective', 'open the terminal in a different checkout',
@@ -666,7 +662,7 @@ describe('/handoff', { skip: !POSIX && 'the launch line is POSIX shell; Windows 
         assert.ok(!body.includes(old), where + ' ' + old);
       }
       assert.ok(body.includes('The block is exactly one command: `cd` into the checkout'), where);
-      assert.ok(body.includes('prompt whose first line opens with `/goal`'), where);
+      assert.ok(body.includes('The prompt opens with the objective as plain text, never with `/goal`.'), where);
     }
   });
 

@@ -818,24 +818,25 @@ function obstacleTo(file, tag, shared) {
 
 /**
  * What a refused target is told: what is in the way, and what to do.
- * @param {string} file @param {Obstacle} o @param {string | null} held the former copy of a renamed skill, which stays while its new name is taken
+ * @param {string} file @param {Obstacle} o @param {string | null} held the former copy of a renamed skill or agent, which stays while its new name is taken
  * @param {string} platform
  */
 function refusalOf(file, o, held, platform) {
   const dir = parentOf(file, platform);
+  const isAgent = basename(file, platform) !== 'SKILL.md';
   const say = {
     dead: () => ({ what: DEAD, act: 'remove or repair the link', blocker: 'that link', until: 'finds no skill' }),
     shared: (/** @type {Shared} */ { to, another }) => ({ what: ' is a link to ' + to + (another ? ', which is another skill\'s directory, so writing there would replace that skill; '
       : ', which is inside the skills directory, so mhw does not write there; '),
       act: 'remove the link only (what it leads to stays)' + (another ? '' : '; to keep a store of your own, move it outside the skills directory and link there'), blocker: 'that link', until: 'gets what the link leads to' }),
-    other: () => ({ what: 'exists and is NOT managed by this project\'s method step; ', act: 'rename or move your directory',
-      blocker: 'your own skill in ' + dir, until: 'gets your skill, not mhw\'s' }),
+    other: () => ({ what: 'exists and is NOT managed by this project\'s method step; ', act: 'rename or move your ' + (isAgent ? 'file' : 'directory'),
+      blocker: isAgent ? 'your own agent' : 'your own skill in ' + dir, until: 'gets your ' + (isAgent ? 'agent' : 'skill') + ', not mhw\'s' }),
   };
   const t = o.kind === 'shared' ? say.shared(o) : say[o.kind]();
   const what = (o.kind === 'other' ? '' : dir) + t.what;
-  const until = 'an agent that loads ' + renderedName(file, platform) + ' ' + t.until;
+  const until = (isAgent ? 'a dispatch of ' : 'an agent that loads ') + renderedName(file, platform) + ' ' + t.until;
   if (held === null) return what + (o.kind === 'other' ? 'move it aside or merge it by hand' : 'until that is fixed ' + until + '; ' + t.act + ', then run install again');
-  return what + t.blocker + ' blocks the new name of mhw\'s skill ' + renderedName(held, platform) + ', so mhw\'s copy stays in ' + held
+  return what + t.blocker + ' blocks the new name of mhw\'s ' + (isAgent ? 'agent ' : 'skill ') + renderedName(held, platform) + ', so mhw\'s copy stays in ' + held
     + '. Until then ' + until + '. ' + t.act[0].toUpperCase() + t.act.slice(1)
     + ', then run install again: it finishes the rename';
 }
@@ -886,7 +887,7 @@ function refuse({ warn, platform, dead }, file, o, held) {
 
 /**
  * @param {{ status: number }} st @param {Run} r @param {Target} target
- * @param {string | null} [held] the former copy of a renamed skill, which stays while its new name is taken
+ * @param {string | null} [held] the former copy of a renamed skill or agent, which stays while its new name is taken
  */
 function processTarget(st, r, [file, text, tag = SOURCE_TAG], held = null) {
   const { mode, stamp, say, platform } = r;
@@ -950,34 +951,51 @@ export const RENAMED_SKILLS = new Map([
   ['code-review', 'quality-gate'],
 ]);
 
+/** The agents whose name changed, in the same way. */
+export const RENAMED_AGENTS = new Map([['developer', 'software-engineer']]);
+
 /**
- * The renamed skills whose new name the user's own file or link holds: the refused target, then mhw's former copy. That
- * copy stays, so a refusal leaves mhw's skill installed under its old name; a run after the name is free moves it.
+ * What a former copy is called now, or null when its name did not change: the kind, the current name and its file.
+ * @param {string} file @param {string} platform @returns {{ kind: 'skill' | 'agent', now: string, to: string } | null}
+ */
+function renameOf(file, platform) {
+  const name = renderedName(file, platform);
+  const dir = parentOf(file, platform);
+  if (basename(file, platform) === 'SKILL.md') {
+    const now = RENAMED_SKILLS.get(name);
+    return now === undefined ? null : { kind: 'skill', now, to: join(platform, parentOf(dir, platform), now, 'SKILL.md') };
+  }
+  const now = basename(dir, platform) === 'agents' ? RENAMED_AGENTS.get(name) : undefined;
+  return now === undefined ? null : { kind: 'agent', now, to: join(platform, dir, now + '.md') };
+}
+
+/**
+ * The renamed skills and agents whose new name the user's own file or link holds: the refused target, then mhw's former copy.
+ * That copy stays, so a refusal leaves mhw's own installed under its old name; a run after the name is free moves it.
  * @param {Target[]} wanted @param {string[]} candidates @param {Map<string, Shared>} shared @param {string} platform @returns {Map<string, string>}
  */
 function blockedRenames(wanted, candidates, shared, platform) {
   /** @type {Map<string, string>} */
   const out = new Map();
   for (const old of candidates) {
-    const now = basename(old, platform) === 'SKILL.md' ? RENAMED_SKILLS.get(renderedName(old, platform)) : undefined;
-    if (now === undefined || !ours(old)) continue;
-    const to = join(platform, parentOf(parentOf(old, platform), platform), now, 'SKILL.md');
-    const t = wanted.find(([f]) => key(f, platform) === key(to, platform));
+    const renamed = renameOf(old, platform);
+    if (renamed === null || !ours(old)) continue;
+    const t = wanted.find(([f]) => key(f, platform) === key(renamed.to, platform));
     if (t && obstacleTo(t[0], t[2], shared) !== null) out.set(t[0], old);
   }
   return out;
 }
 
 /**
- * Where the text of a renamed skill's former copy is kept when mhw cannot show that it wrote that text: beside
- * it, under a name that should not load as a skill. Null for any other file, and when the write journal holds the
+ * Where the text of a renamed skill's or agent's former copy is kept when mhw cannot show that it wrote that text: beside
+ * it, under a name that should not load. Null for any other file, and when the write journal holds the
  * file's own digest, so nothing of the user's is in it. A copy the journal does not name counts as unknown,
  * never as mhw's.
- * @param {string} file @param {Map<string, Set<string>>} written
+ * @param {string} file @param {Map<string, Set<string>>} written @param {string} platform
  * @returns {string | null}
  */
-function editedCopy(file, written) {
-  if (path.basename(file) !== 'SKILL.md' || !RENAMED_SKILLS.has(path.basename(path.dirname(file)))) return null;
+function editedCopy(file, written, platform) {
+  if (renameOf(file, platform) === null) return null;
   if (written.get(path.resolve(file))?.has(String(digest(file)))) return null;
   /** @param {number} n */
   const nth = (n) => file + '.pmhwc-backup' + (n === 1 ? '' : '.' + n);
@@ -1189,12 +1207,13 @@ export function run(argv, opts = {}) {
         + ' install --project=<dir> renders it there');
       continue;
     }
+    const renamed = renameOf(file, platform);
     if (heldNames.has(file)) {
-      say('HELD    ' + file + ': the skill is now ' + RENAMED_SKILLS.get(renderedName(file, platform)) + ', a name something of yours holds, so this copy stays until that name is free');
+      say('HELD    ' + file + ': the ' + renamed?.kind + ' is now ' + renamed?.now + ', a name something of yours holds, so this copy stays until that name is free');
       continue;
     }
     if (kept.has(real(file))) continue;
-    const bak = editedCopy(file, written);
+    const bak = editedCopy(file, written, platform);
     const copied = bak === null ? '' : '; mhw has no record that it wrote this text, so install will keep a copy in ' + bak;
     if (mode === 'check') {
       say('STALE   ' + file + ': rendered by an earlier method; install removes it' + copied);
@@ -1204,7 +1223,7 @@ export function run(argv, opts = {}) {
     } else {
       if (bak !== null) {
         journaled('backup', bak, () => privateCopy(file, bak, { platform, env: ctx.env }), { env: ctx.env });
-        say('LEFT    ' + bak + ': the text of ' + file + ', which mhw has no record of writing; the skill is now ' + RENAMED_SKILLS.get(path.basename(path.dirname(file))) + ', so move what is yours to a skill of your own');
+        say('LEFT    ' + bak + ': the text of ' + file + ', which mhw has no record of writing; the ' + renamed?.kind + ' is now ' + renamed?.now + ', so move what is yours to ' + (renamed?.kind === 'agent' ? 'an agent' : 'a skill') + ' of your own');
       }
       remove(file, ctx);
       say('REMOVED ' + file + ' (no longer in method/)');

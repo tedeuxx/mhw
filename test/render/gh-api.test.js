@@ -7,6 +7,7 @@
 // ADR-0048 states ("What the rules hold, and what they do not") and ADR-0070 adds for the issues and pulls
 // endpoints, and a change that closes or widens one turns this test red until the record and the table
 // move together.
+import '../helpers/isolate.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -82,7 +83,7 @@ const PL = 'repos/o/r/pulls';
 /** @type {Array<[string, string, 'allow'|'deny'|'ask']>} */
 const TABLE = [
   ['a milestone read', 'gh api ' + MS + '/3', 'allow'],
-  ['the milestone list', 'gh api ' + MS + ' -X GET -f state=all -f per_page=100 --paginate', 'allow'],
+  ['the milestone list', 'gh api ' + MS + ' -X GET -f state=all -f per_page=100 -f page=2', 'allow'],
   ['a milestone create', 'gh api ' + MS + ' -X POST -f title=sprint-07 -F description=@/s/body.md', 'allow'],
   ['a milestone update', 'gh api ' + MS + '/3 -X PATCH -F description=@/s/body.md', 'allow'],
   ['a milestone close', 'gh api ' + MS + '/3 -X PATCH -f state=closed', 'allow'],

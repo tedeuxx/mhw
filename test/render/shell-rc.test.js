@@ -4,6 +4,7 @@
 // held the cases of the step that wrote the block (#492, S21 of #470); its parity golden against the shell
 // functions (shell-rc-golden.test.js, test/golden/S21) left with that behaviour. scan() runs on every OS; the
 // file cases are POSIX only, as the user-layer installer is.
+import '../helpers/isolate.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

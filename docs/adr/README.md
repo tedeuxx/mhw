@@ -128,15 +128,19 @@ Each is raised one at a time, when a slice reaches it.
    each change. Outside this repository the no-mhw case is covered only once that repository's root brief or his
    claude.ai account preferences carry the instruction.~~
    *Ratified on 2026-12-19 ([«ratifiquei a ADR-0071»](https://github.com/tedeuxx/mhw/issues/680#issuecomment-7857466962)).*
-18. **Ratify [ADR-0074](0074-codex-and-kiro-are-retired-and-their-files-cleaned.md)**
+18. ~~**Ratify [ADR-0074](0074-codex-and-kiro-are-retired-and-their-files-cleaned.md)**~~
    ([#756](https://github.com/tedeuxx/mhw/issues/756)): retiring both harnesses is his (2026-12-22); how install
    cleans up, what it leaves and names, and which older records it amends are the agents', for his ratification.
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)). The same
+   authorization covers ADR-0073 with its ADR-0025 amendment, ADR-0075, and the 2026-12-22 amendment of ADR-0035.
 19. **Ratify the 2026-12-22 amendments of [ADR-0055](0055-windows-through-wsl-or-git-bash.md),
    [ADR-0046](0046-delivery-gates-as-a-reusable-github-action.md),
    [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md) and
    [ADR-0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md)**
    ([#759](https://github.com/tedeuxx/mhw/issues/759)): macOS in CI on the release candidate only, no Windows,
    and the method Issue sync and three delivery-gates workflows removed. The direction is his; the text is the agents'.
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)) for ADR-0055,
+   ADR-0046 and ADR-0032. **ADR-0015's stays open:** that record changes only when he ratifies it by name.
 20. ~~**Ratify the 2026-12-23 amendments of [ADR-0002](0002-automatic-semver-cut-policy.md) and
    [ADR-0045](0045-delivery-route-on-github-rulesets-and-a-skill.md)**~~
    Done 2026-12-23 ([ratification](https://github.com/tedeuxx/mhw/pull/779#issuecomment-8011501219)).
@@ -187,6 +191,19 @@ Each is raised one at a time, when a slice reaches it.
    [ADR-0067](0067-container-session-mode-install-time-default-and-runtime-adapters.md) and
    [ADR-0069](0069-firewall-layers-in-the-container-read-only-mount-and-a-copy-at-each-start.md).~~
    Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
+36. ~~**Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
+   *`workflow` says who acts next, and three parts of it are skills of their own***~~
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
+37. ~~**Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
+   *every agent holds its mandate only, and the builder is `software-engineer`***~~
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
+38. ~~**Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
+   *the other skills and both briefs state only the rule in force***~~
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
+50. ~~**Ratify the 2026-12-24 amendment of [ADR-0062](0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md),
+   *CI runs it on every pull request, and a worse skill blocks***, `--trust-plugin` for this repository's own suite included~~
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)). **Still his:** make the environment
+   `skills-eval`, limited to the branch `main`, and store the secret `CLAUDE_CODE_OAUTH_TOKEN` in it, never as a repository secret; the evals do not run before it.
 
 ## Index
 
@@ -254,7 +271,7 @@ Each is raised one at a time, when a slice reaches it.
 | [0059](0059-a-local-mcp-server-over-a-claude-ai-connector-where-it-covers.md) | A local MCP server over a claude.ai connector, where the server covers the capability | accepted |
 | [0060](0060-one-tool-per-capability-github-through-gh-only.md) | One tool per capability; GitHub only through `gh` | accepted |
 | [0061](0061-the-plugin-is-a-mirror-of-the-method.md) | The method's agent briefs name tadeumendonca-skills as its plugin-form mirror, and the evidence their old notice carried lives here | accepted |
-| [0062](0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md) | The model-graded skills eval runs locally before the release candidate, and only informs | accepted |
+| [0062](0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md) | The model-graded skills eval runs locally before the release candidate, and only informs | accepted; amended 2026-12-24: CI runs it, and a worse skill is red |
 | [0063](0063-cleanup-clears-regenerable-caches-dangling-images-and-holds-old-backups.md) | `/cleanup` clears regenerable caches and dangling images, and holds old backups instead of deleting them | accepted |
 | [0064](0064-site-analytics-read-through-a-keychain-launched-read-only-server.md) | Site analytics are read through a read-only MCP server the Keychain launcher starts | accepted |
 | [0065](0065-product-lead-keeps-the-method-core-and-a-consumer-carries-its-market-side.md) | `product-lead` keeps the method-wide core, and a consuming project carries its market side as a rule in its own brief | accepted |
@@ -265,8 +282,8 @@ Each is raised one at a time, when a slice reaches it.
 | [0070](0070-agents-may-make-the-tracker-acts-through-gh-api.md) | Agents may make the tracker acts through `gh api`; merges stay the owner's | accepted |
 | [0071](0071-a-cloud-session-proposes-its-own-setup-script-at-the-latest-release.md) | A cloud session proposes its own setup script at the latest release | accepted |
 | [0072](0072-listed-terms-matched-locally-the-model-judge-retired.md) | Listed third-party terms are matched locally on Claude Code; the model judge is retired | accepted |
-| [0073](0073-connector-acts-are-ruled-by-effect.md) | Connector acts are ruled by effect | proposed |
-| [0074](0074-codex-and-kiro-are-retired-and-their-files-cleaned.md) | Codex and Kiro are retired, and install cleans what earlier releases wrote | proposed |
-| [0075](0075-claude-codes-changelog-and-validator-are-followed-at-their-latest.md) | Claude Code's changelog and validator are followed at their latest version | proposed |
+| [0073](0073-connector-acts-are-ruled-by-effect.md) | Connector acts are ruled by effect | accepted |
+| [0074](0074-codex-and-kiro-are-retired-and-their-files-cleaned.md) | Codex and Kiro are retired, and install cleans what earlier releases wrote | accepted |
+| [0075](0075-claude-codes-changelog-and-validator-are-followed-at-their-latest.md) | Claude Code's changelog and validator are followed at their latest version | accepted |
 | [0076](0076-local-container-sessions-are-removed-and-install-cleans-them.md) | Local container sessions are removed, and install cleans what earlier releases wrote | accepted |
 <!-- adr-index:end -->

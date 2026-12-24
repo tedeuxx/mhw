@@ -8,6 +8,7 @@
 // findings, unknown severity, inconclusive evidence), plus the validator's own refusal to answer when it
 // cannot evaluate. Each asserts a non-zero exit AND the class in the reason, so a red cannot come from the
 // wrong branch.
+import '../helpers/isolate.js';
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

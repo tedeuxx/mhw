@@ -1,12 +1,12 @@
 {
   "name": "mhw",
-  "version": "10.1.0",
+  "version": "11.1.0",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
       "name": "mhw",
-      "version": "10.1.0",
+      "version": "11.1.0",
       "bin": {
         "mhw": "bin/mhw.js"
       },

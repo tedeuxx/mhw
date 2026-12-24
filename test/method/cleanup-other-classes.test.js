@@ -83,7 +83,7 @@ const IMG = { a: 'a'.repeat(64), b: 'b'.repeat(64), tagged: 'c'.repeat(64) };
 test('/cleanup pins the other classes (#436)', () => {
   const all = flat(COMMAND);
   // The same scan and the same one confirmation.
-  assert.ok(OTHER.startsWith('Three more classes (#436). Each is scanned, confirmed and removed with the git classes, under the same one confirmation.'));
+  assert.ok(OTHER.startsWith('Three more classes. Each is scanned, confirmed and removed with the git classes, under the same one confirmation.'));
   for (const row of ['| tool caches | N |', '| unused container images | N |', '| old backups (moved to the hold, not deleted) | N |']) {
     assert.ok(SCAN.includes(row), row);
   }
@@ -98,7 +98,7 @@ test('/cleanup pins the other classes (#436)', () => {
   // Unused images: dangling and used by no container; tagged images, the portable suite's included, kept.
   assert.ok(OTHER.includes('An image is removable only when both hold:'));
   assert.ok(OTHER.includes('ENGINE is `podman` when it is on the PATH, otherwise `docker`.'));
-  assert.ok(OTHER.includes('A tagged image is never a candidate, so the images of the portable suite (#442) are kept as long as they are tagged.'));
+  assert.ok(OTHER.includes('A tagged image is never a candidate, whatever uses it.'));
   assert.ok(sectionOf('Remove: re-check each item just before acting').includes('On a container engine, never `-f`, `--force` or a `prune`.'));
   assert.doesNotMatch(all, /ENGINE (image |system )?prune|ENGINE image rm[^`]*(-f\b|--force)|docker (system|image) prune/);
   // Old backups: held, never deleted; never one the newest install run may need; restorable.

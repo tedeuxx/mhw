@@ -1,6 +1,6 @@
 # ADR-0075: Claude Code's changelog and validator are followed at their latest version
 
-- **Status:** proposed, for the owner's ratification at the release candidate
+- **Status:** ~~proposed, for the owner's ratification at the release candidate~~ accepted with the merge of the pull request that marks it, under the owner's [standing authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547) of 2026-12-24, as it carries out decisions 46 and 59 of revision 6
 - **Deciders:** the owner, who decided both outcomes (decisions 46 and 59 of the
   [product requirements document](../mhw-product-requirements-document-project.md), section 0b); the mechanism
   is written by developer

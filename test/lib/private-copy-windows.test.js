@@ -3,6 +3,7 @@
 // answer from a mode file). The access list is decided by SID, on the SDDL icacls /save writes, so each
 // bad shape refuses the backup and leaves no file at the destination. Whether the real icacls prints
 // what the stand-ins print is not measured: CI has no Windows runner.
+import '../helpers/isolate.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

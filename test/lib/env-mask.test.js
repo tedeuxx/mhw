@@ -2,6 +2,7 @@
 // src/lib/env-mask.js masks each value; the two renderers that print a diff of ~/.claude/settings.json
 // (settings-merge.js and allow-list.js) use it, and their own tests drive a dry run over a listed term.
 // Every term here is an invented placeholder. The mutation checks are recorded in the pull request.
+import '../helpers/isolate.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse, stringify, equal } from '../../src/lib/jq-json.js';

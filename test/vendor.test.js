@@ -4,6 +4,7 @@
 // npm-shrinkwrap.json and npm audit covers. So the vendored copy is exactly the audited, pinned one.
 // node-pty (#487) was vendored here for the paste wrapper's pty; #590 removed the wrapper, the vendored tree
 // with its prebuilds, the devDependency, its shrinkwrap entries and node-pty-linux.yml (ADR-0042, superseded).
+import './helpers/isolate.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

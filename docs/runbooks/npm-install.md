@@ -18,20 +18,18 @@ which is a separate step.
   #496 neither installer runs it, and none runs `jq`).~~ No Python since #502 (S32 of #470, ADR-0050).
 - Windows: nothing beyond Node and git (~~Windows PowerShell 5.1 or PowerShell 7~~, which install.ps1 needed until #497).
 
-## Install: one command (v11, not released)
+## Install: one command
 
-**Not in any release yet.** [#584](https://github.com/tedeuxx/mhw/issues/584) is on `rc/next` for v11.
-From v11 on, one command installs mhw and sets up the workstation (macOS and Linux):
+Since v11.0.0, one command installs mhw and sets up the workstation (macOS and Linux;
+[#584](https://github.com/tedeuxx/mhw/issues/584)):
 
 ```sh
 npx -y github:tedeuxx/mhw#vX.Y.Z install   # X.Y.Z: v11.0.0 or later
 ```
 
 Pin the release. The bare form, `npx -y github:tedeuxx/mhw install`, takes the default branch, `main`,
-which holds the newest release: until v11 ships that is v10.1.1, which has no npx route, so the bare form
-runs v10.1.1's `mhw install` from npx's cache and does not put `mhw` on PATH (inferred from v10.1.1's
-code; not measured). **Until v11 ships, use the
-two-step route below.** The first installable tag is the first release that carries `package.json`.
+which holds the newest release.
+The first installable tag is the first release that carries `package.json`.
 Older tags fail with `Could not read package.json` (measured on `v4.0.0`).
 
 npx downloads mhw into its own cache and runs `mhw install` from there. That copy is temporary (npm may

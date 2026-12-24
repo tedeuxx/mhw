@@ -11,7 +11,7 @@ purpose: "hold the pipeline wiring, so every gate the loop relies on actually ru
 > rules above it stay as they are.
 
 Wire the continuous-integration capability for any `<project>` repo. Pick the loop model first
-(`/workflow`); which checks sit on which pull request follows from it (`/definition-of-done`).
+(`github`); which checks sit on which pull request follows from it (`/definition-of-done`).
 
 Context: $ARGUMENTS
 

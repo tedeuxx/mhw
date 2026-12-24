@@ -1,4 +1,5 @@
 // fsx (atomic write, backup beside write), JSON and TOML read and write, in a throwaway directory.
+import '../helpers/isolate.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

@@ -3,6 +3,7 @@
 // imports only node: modules and files of this repository. The pty library (D2, #487) was the one exception,
 // loaded at run time by src/lib/pty.js; it left with the paste wrapper (#590), so there is none now. A
 // vendored package (src/vendor/) counts as a package. A renderer may import one; the entry may not reach it.
+import './helpers/isolate.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

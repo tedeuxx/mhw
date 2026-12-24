@@ -2,6 +2,7 @@
 // import closure the `github` rule names; whatever it cannot read or compute makes the candidate high risk
 // (the harness-engineer lens advisory on PR #707). Each case runs the script as a process against a
 // throwaway git repository: a trunk carrying the rule and an integration branch carrying the candidate.
+import '../helpers/isolate.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

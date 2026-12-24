@@ -1,5 +1,6 @@
 // The release workflow itself (#473): .github/workflows/version-main.yml, read as text. No YAML library
 // (the hook-path rule keeps dependencies out), so each assertion names the lines it reads.
+import '../helpers/isolate.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

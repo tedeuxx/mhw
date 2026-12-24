@@ -90,7 +90,7 @@ describe('linked skill directories', { skip: process.platform === 'win32' && 'PO
       assert.equal(r.code, 0, mode + r.out);
       assert.doesNotMatch(r.out, /STALE|REMOVE/, mode);
     }
-    assert.ok(has('github') && has('shell') && has('my-shell') && fs.existsSync(home.p('.claude/agents/developer.md')));
+    assert.ok(has('github') && has('shell') && has('my-shell') && fs.existsSync(home.p('.claude/agents/software-engineer.md')));
     assert.equal(install().code, 0);
   });
 
@@ -158,11 +158,11 @@ describe('linked skill directories', { skip: process.platform === 'win32' && 'PO
     link('.claude/commands', 'agents');
     const u = home.run(['--mode=uninstall']);
     assert.equal(u.code, 0, u.out);
-    assert.ok(!fs.existsSync(home.p(DIR + OLD)) && !has('shell') && !fs.existsSync(home.p('.claude/agents/developer.md')), u.out);
+    assert.ok(!fs.existsSync(home.p(DIR + OLD)) && !has('shell') && !fs.existsSync(home.p('.claude/agents/software-engineer.md')), u.out);
   });
 
   test('a skills or agents directory that is a link leading nowhere is refused once, by name, and the other one is written', () => {
-    for (const [dead, other] of [['skills', 'agents/developer.md'], ['agents', 'skills/shell/SKILL.md']]) {
+    for (const [dead, other] of [['skills', 'agents/software-engineer.md'], ['agents', 'skills/shell/SKILL.md']]) {
       const { home, install, link } = installed('dead-' + dead);
       for (const d of ['skills', 'agents']) fs.rmSync(home.p('.claude/' + d), { recursive: true });
       link('.claude/' + dead, 'nowhere');

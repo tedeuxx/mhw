@@ -7,6 +7,7 @@
 // owner-approval environment, both recovery paths and PROD validation. Each blocking test asserts the
 // block AND its reason, so a red cannot come from the wrong branch. Then the validator's own answer, held
 // to its three exits (each exit-2 branch has its own test). Every run is in a throwaway directory.
+import '../helpers/isolate.js';
 import { test, describe, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
