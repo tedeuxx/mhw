@@ -128,5 +128,7 @@ test('the steps before a merge that no status covers are all in github', () => {
     'a status that is not there yet is pending, never a pass', '3. **No other check on the head is failed or pending**', '4. **`mergeStateStatus` is `CLEAN` or `HAS_HOOKS`.** On anything else, stop',
     'Never use *Update branch* or `--admin` for it.', "5. **On a high-risk release candidate, the owner's go**", "6. **On a release candidate, also do what the repository's own delivery route asks"]) assert.ok(steps.includes(words), words);
   assert.ok(flatten(GITHUB).includes('**Merge commits only: never squash, never rebase.**'));
+  // Both merge commands pin the head that was read.
+  for (const cmd of ['gh pr merge N --repo OWNER/REPO --merge --match-head-commit HEAD_SHA', 'gh api repos/OWNER/REPO/pulls/N/merge -X PUT -f merge_method=merge -f sha=HEAD_SHA']) assert.ok(GITHUB.includes('\n' + cmd + '\n'), cmd);
   assert.ok(flatten(GITHUB).includes('Never `--squash`, `--rebase`, `--auto` or `--admin`'));
 });
