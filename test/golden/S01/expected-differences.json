@@ -443,5 +443,19 @@
       "as the setup script's floor."
     ],
     "why": "#680: the global brief's update paragraph points a cloud session with no mhw at the runbook's setup block, so its installed copy differs in text. No setting changes. Compared by kind and mode only while the base's global/AGENTS.md still holds that line."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "repository's overlay/\\)\\. mhw renders one MCP server, chrome-devtools\\.",
+    "replace": "repository's overlay/; none or an empty value: no profile). mhw renders one MCP server,\n    chrome-devtools.",
+    "why": "#700: the help says that an empty WORKSTATION_OVERLAY is no profile, as `none` is. Applied on the original's side; the new text is compared."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "stdout",
+    "pattern": "^ *- Profile: ",
+    "whenBaseHas": "src/commands/docs-baseline.js",
+    "why": "#700: every plan of `mhw install` names the profile it will apply, or says none, in one line. The line is left out while the base still holds the documentation gate, which left in the same change; every other line is compared. test/install/method-in-every-install.test.js and test/install/over-11-4.test.js pin its text."
   }
 ]

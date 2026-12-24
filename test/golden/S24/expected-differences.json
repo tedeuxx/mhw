@@ -901,5 +901,29 @@
     "head": "(?!)",
     "replace": "    ./mhw mcp                           the MCP step of mhw install alone: say what will change, wait for\n                                          RETURN, write it; without a terminal it only informs (#750)\n",
     "why": "#750 (ADR-0057, 2026-12-24 amendment): `mhw mcp` alone is the MCP step of `mhw install`, so the usage text gains its two lines. Applied on the original's side; every other line is compared unchanged."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "(?!)",
+    "head": "(?<=\\n)  - Profile: [^\\n]*\\n",
+    "replace": "",
+    "why": "#700: every plan of `mhw install` names the profile it will apply, or says none, in one line. The line is left out of the head; every other line is compared. test/install/method-in-every-install.test.js and test/install/over-11-4.test.js pin its text."
+  },
+  {
+    "case": [
+      "usage-and-refusals"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "repository's overlay/\\)\\. mhw renders one MCP server, chrome-devtools\\.",
+    "head": "(?!)",
+    "replace": "repository's overlay/; none or an empty value: no profile). mhw renders one MCP server,\n    chrome-devtools.",
+    "why": "#700: the help says that an empty WORKSTATION_OVERLAY is no profile, as `none` is. Applied on the original's side; the new text is compared."
   }
 ]
