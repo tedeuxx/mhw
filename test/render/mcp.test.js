@@ -14,16 +14,12 @@ import { spawnSync } from 'node:child_process';
 import { throwawayHome, which } from '../helpers/home.js';
 import { mcpHomes } from '../helpers/mcp-home.js';
 import * as M from '../../src/render/mcp.js';
-import { loads } from '../../src/lib/py.js';
 import { readGolden } from '../helpers/golden.js';
-import { CASES, PROJECT, put, putJson, policyCopy, sourceDoc as baseSourceDoc } from './mcp-cases.js';
+import { CASES, PROJECT, put, putJson, sourceDoc as baseSourceDoc, renderedBefore } from './mcp-cases.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const RENDER = path.join(ROOT, 'src', 'render', 'mcp.js');
 const NODE = process.execPath;
-// The node the renderer names: node on PATH when it is the same file as MHW_NODE (the stable name, PR #516 A1).
-const PATH_NODE = which('node');
-const RENDERED = PATH_NODE && fs.realpathSync(PATH_NODE) === fs.realpathSync(NODE) ? PATH_NODE : NODE;
 const POSIX = process.platform !== 'win32';
 const DARWIN = process.platform === 'darwin';
 const GIT = which('git');
@@ -89,12 +85,19 @@ function allBytes(h) {
 }
 /** @param {string} p */
 const mode = (p) => fs.statSync(p).mode & 0o777;
-const policyEntry = () => M.entry('claude-code', M.get(M.loadPolicy(), 'servers').get('chrome-devtools'), null);
+const policyEntry = () => M.entry('claude-code', M.get(M.loadPolicy(), 'servers').get('chrome-devtools'));
 /** A Map tree as plain JSON. @param {unknown} v */
 const plain = (v) => JSON.parse(JSON.stringify(v, (_k, x) => (x instanceof Map ? Object.fromEntries(x) : x)));
 /** @param {string} h @param {string} m @param {string[]} more @param {Record<string, string>} [env] */
 const policy = (h, m, more = [], env = undefined) => run(h, ['--policy', '--mode=' + m, '--stamp=' + STAMP, ...more], env);
 const { manifest } = mcpHomes(BASE, RENDER);
+/** The definition is read by the active set only (#759). @param {string} h @param {string[]} [more] */
+const reads = (h, more = []) => run(h, ['--active', '--mode=check', '--stamp=' + STAMP, ...more]);
+/** The launcher's installed copy, as a declaration outside mhw starts it, after an install. @param {string} h @param {string} source @param {string[]} [pre] */
+function declaredLaunch(h, source, pre = []) {
+  assert.equal(policy(h, 'install').code, 0);
+  return [path.join(data(h), M.LAUNCHER_NAME), ...pre, '--secret', 'FAKE_API_TOKEN=' + source, '--', NODE, FAKE_SERVER, OUT, 'FAKE_API_TOKEN'];
+}
 
 // ------------------------------------------------------------------------------------------ definition
 
@@ -221,33 +224,30 @@ group('the definition', () => {
     assert.deepEqual(M.validate({ version: 1, servers: { s: { command: 'x', env: { AUTH_MODE: 'device' }, args: ['--token-file', '/p'], not_secret: ['AUTH_MODE', '--token-file'] } } }, 'darwin'), []);
   });
 
-  test('an invalid definition writes nothing; a missing one is a usage error', () => {
+  test('an invalid or unreadable definition is refused and writes nothing', () => {
     const h = mkHome('home-invalid');
     writeSource(h, { version: 1, servers: { s: { command: 'x', env: { MY_SECRET: 'v' } } } });
     const before = fingerprint(h);
-    const p = run(h, []);
+    const p = reads(h);
     assert.equal(p.code, 2, p.stderr);
     assert.match(p.stderr, /looks like a credential/);
     assert.deepEqual(fingerprint(h), before);
-    const q = run(mkHome('home-nosource'), []);
-    assert.equal(q.code, 2);
-    assert.match(q.stderr, /no MCP definition/);
     put(path.join(data(h), 'local-overlay', 'mcp-servers.json'), '{ "version": 1, ');
-    assert.match(run(h, ['--dry-run']).stderr, /cannot read the MCP definition .*Expecting/);
+    assert.match(reads(h).stderr, /cannot read the MCP definition .*Expecting/);
   });
 
   test('the definition must be a regular file; a symbolic link resolves to its file', { skip: !POSIX && 'a symbolic link' }, () => {
     const h = mkHome('home-source-kind');
     const d = path.join(BASE, 'a-directory-source');
     fs.mkdirSync(d, { recursive: true });
-    const p = run(h, ['--source=' + d, '--dry-run']);
+    const p = reads(h, ['--source=' + d]);
     assert.equal(p.code, 2);
     assert.match(p.stderr, /not a regular file/);
     const real = writeSource(h, sourceDoc());
     const link = path.join(BASE, 'a-linked-source.json');
     fs.rmSync(link, { force: true });
     fs.symlinkSync(real, link);
-    assert.equal(run(h, ['--source=' + link, '--dry-run']).code, 0);
+    assert.notEqual(reads(h, ['--source=' + link]).code, 2);
   });
 
   test('a definition that could be committed is refused', { skip: (!POSIX && 'the fixture names a secret, refused on Windows') || (!GIT && 'git not available') }, () => {
@@ -258,11 +258,11 @@ group('the definition', () => {
     spawnSync(/** @type {string} */ (GIT), ['init', '-q', repo]);
     const src = path.join(repo, 'mcp-servers.json');
     putJson(src, sourceDoc());
-    const p = run(h, ['--source=' + src, '--dry-run']);
+    const p = reads(h, ['--source=' + src]);
     assert.equal(p.code, 2, p.all);
     assert.match(p.stderr, /could be committed/);
     put(path.join(repo, '.gitignore'), 'mcp-servers.json\n');
-    assert.equal(run(h, ['--source=' + src, '--dry-run']).code, 0);
+    assert.notEqual(reads(h, ['--source=' + src]).code, 2);
   });
 });
 
@@ -349,7 +349,7 @@ group('the trusted path', () => {
     fs.chmodSync(locked, 0o311);
     let p;
     try {
-      p = run(h, ['--source=' + link, '--dry-run']);
+      p = reads(h, ['--source=' + link]);
     } finally {
       fs.chmodSync(locked, 0o755);
     }
@@ -358,287 +358,120 @@ group('the trusted path', () => {
   });
 });
 
-// -------------------------------------------------------------------------------------------- render
+// ------------------------------------------------------- one server, and what earlier releases rendered (#759)
 
-group('render', { skip: !POSIX && 'the fixture names a secret, refused on Windows; see "render on Windows"' }, () => {
-  test('a dry run writes nothing and prints no current value', () => {
-    const h = mkHome('home-dry');
-    const planted = synth();
-    putJson(targets(h)['claude-code'], { mcpServers: { 'hand-made': { command: 'x', env: { HAND_TOKEN: planted } } } });
-    writeSource(h, sourceDoc());
-    const before = fingerprint(h);
-    const p = run(h, ['--dry-run']);
-    assert.equal(p.code, 0, p.stderr);
-    assert.deepEqual(fingerprint(h), before);
-    for (const t of Object.values(targets(h))) assert.ok(p.stdout.includes('WOULD WRITE ' + t), t);
-    assert.ok(!p.all.includes(planted));
-  });
-
-  test('a fresh install renders every surface and is idempotent', () => {
-    const h = mkHome('home-fresh');
-    writeSource(h, sourceDoc());
-    const p = run(h, []);
-    assert.equal(p.code, 0, p.all);
-    const t = targets(h);
-    const launcher = path.join(data(h), M.LAUNCHER_NAME);
-    for (const s of ['claude-code', 'claude-desktop']) {
-      if (!t[s]) continue;
-      const servers = jload(t[s]).mcpServers;
-      assert.deepEqual(Object.keys(servers), ['fake-plain', 'fake-secret'], s);
-      assert.equal(servers['fake-secret'].command, RENDERED, s);
-      assert.deepEqual(servers['fake-secret'].args.slice(0, 4), [launcher, '--secret', 'FAKE_API_TOKEN=env:FAKE_SRC_VAR', '--'], s);
-    }
-    assert.deepEqual(jload(t['claude-code']).mcpServers['fake-plain'], { type: 'stdio', command: '/bin/echo', args: ['hello'], env: { FAKE_REGION: 'zz-1' } });
-    const text = read(launcher);
-    assert.equal(text.split('\n')[0], '#!/usr/bin/env node');
-    assert.equal(text.split('\n').slice(2).join('\n'), read(M.LAUNCHER_SRC).split('\n').slice(1).join('\n'), 'the source with one marker line added');
-    assert.ok(text.split('\n')[1].includes(M.MARKER_ID));
-    if (POSIX) {
-      assert.equal(mode(launcher), 0o700, 'the launcher is owner-only');
-      for (const f of Object.values(t)) assert.equal(mode(f), 0o600, f);
-    }
-    assert.equal(run(h, ['--check']).code, 0);
-    const before = fingerprint(h);
-    assert.equal(run(h, []).code, 0);
-    assert.deepEqual(fingerprint(h), before, 'a re-run changed a file');
-  });
-
-  test('every rendered file carries the source stamp, and a stamp-only difference is STAMP', { skip: !POSIX && 'POSIX modes' }, () => {
-    const h = mkHome('home-stamp');
-    writeSource(h, sourceDoc());
-    const p = run(h, []);
-    assert.equal(p.code, 0, p.all);
-    const src = p.stdout.split('\n').filter((l) => l.startsWith('SOURCE  ')).map((l) => l.slice(8));
-    assert.equal(src.length, 1);
-    if (GIT) {
-      const head = spawnSync(GIT, ['-C', ROOT, 'rev-parse', '--verify', 'HEAD'], { encoding: 'utf8' });
-      if (head.status === 0) assert.match(src[0], new RegExp('^release: [^;]+; commit: ' + head.stdout.trim() + '(-dirty)?$'));
-    }
-    const launcher = path.join(data(h), M.LAUNCHER_NAME);
-    const t = targets(h);
-    assert.equal(M.stampOf(read(launcher)), src[0]);
-    const stamps = jload(manifest(h)).stamps;
-    for (const s of Object.keys(t)) assert.equal(stamps[s], src[0], s);
-    const other = 'release: v0.0.1; commit: 0123456789abcdef0123456789abcdef01234567';
-    const was = mode(launcher);
-    fs.writeFileSync(launcher, read(launcher).replace(src[0], other));
-    fs.chmodSync(launcher, was);
-    const m = jload(manifest(h));
-    m.stamps['claude-code'] = other;
-    putJson(manifest(h), m);
-    const c = run(h, ['--check']);
-    assert.equal(c.code, 1, c.stdout);
-    assert.equal(c.stdout.split('\n').filter((l) => l.startsWith('STAMP') && l.includes(other)).length, 2, c.stdout);
-    assert.ok(!c.stdout.includes('DRIFT'));
-    assert.equal(run(h, []).code, 0);
-    assert.equal(M.stampOf(read(launcher)), src[0]);
-    assert.equal(run(h, ['--check']).code, 0);
-  });
-
-  test('the stamp is the one install.sh derives for this checkout', { skip: (!POSIX || !which('jq')) && 'needs sh and jq' }, () => {
-    const h = mkHome('home-stamp-install');
-    writeSource(h, sourceDoc());
-    const src = run(h, ['--dry-run']).stdout.split('\n').find((l) => l.startsWith('SOURCE  '));
-    const ih = path.join(BASE, 'home-stamp-install-sh');
-    fs.mkdirSync(ih, { recursive: true });
-    const q = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', '--dry-run', '--managed-root=' + path.join(BASE, 'managed-root')], { env: cleanEnv(ih), encoding: 'utf8' });
-    assert.ok(q.stdout.includes(src + '\n'), q.stderr);
-  });
-
-  test('every other key and a hand server survive, with a backup', () => {
-    const h = mkHome('home-keep');
-    const t = targets(h);
-    const jsonBefore = { preferences: { theme: 'dark' }, numStartups: 3, mcpServers: { 'hand-made': { command: 'x', args: [] } } };
-    for (const s of ['claude-code', 'claude-desktop']) if (t[s]) putJson(t[s], jsonBefore);
-    if (POSIX) fs.chmodSync(t['claude-code'], 0o640);
-    writeSource(h, sourceDoc());
-    const p = run(h, []);
-    assert.equal(p.code, 0, p.all);
-    if (POSIX) assert.equal(mode(t['claude-code']), 0o640);
-    for (const s of ['claude-code', 'claude-desktop']) {
-      if (!t[s]) continue;
-      const got = jload(t[s]);
-      assert.deepEqual(got.preferences, { theme: 'dark' });
-      assert.equal(got.numStartups, 3);
-      assert.deepEqual(got.mcpServers['hand-made'], { command: 'x', args: [] });
-      assert.deepEqual(jload(t[s] + '.pmhwc-backup'), jsonBefore);
-    }
-  });
-
-  test('check finds drift per surface and install repairs it', () => {
-    const h = mkHome('home-drift');
-    writeSource(h, sourceDoc());
-    assert.equal(run(h, []).code, 0);
-    const t = targets(h);
-    for (const s of ['claude-code', 'claude-desktop']) {
-      if (!t[s]) continue;
-      const d = jload(t[s]);
-      d.mcpServers['fake-plain'].args = ['tampered'];
-      putJson(t[s], d);
-      const q = run(h, ['--check']);
-      assert.equal(q.code, 1, s);
-      assert.ok(q.stdout.includes('DRIFT   ' + t[s]));
-      assert.equal(run(h, []).code, 0);
-      assert.deepEqual(jload(t[s]).mcpServers['fake-plain'].args, ['hello']);
-    }
-    assert.equal(run(h, ['--check']).code, 0);
-  });
-
-  test('a server removed from the definition leaves every surface', () => {
-    const h = mkHome('home-remove');
-    const t = targets(h);
-    putJson(t['claude-code'], { mcpServers: { 'hand-made': { command: 'x' } } });
-    writeSource(h, sourceDoc());
-    assert.equal(run(h, []).code, 0);
-    const doc = sourceDoc();
-    delete (/** @type {any} */ (doc.servers))['fake-plain'];
-    writeSource(h, doc);
-    assert.equal(run(h, ['--check']).code, 1);
-    assert.equal(run(h, []).code, 0);
-    for (const s of ['claude-code', 'claude-desktop']) if (t[s]) assert.ok(!('fake-plain' in jload(t[s]).mcpServers), s);
-    writeSource(h, { version: 1, servers: {} });
-    assert.equal(run(h, []).code, 0);
-    assert.deepEqual(jload(t['claude-code']).mcpServers, { 'hand-made': { command: 'x' } });
-  });
-
-  test('a hand server of the same name is refused and untouched; --adopt takes it over', () => {
-    const h = mkHome('home-conflict-json');
-    const t = targets(h);
-    putJson(t['claude-code'], { mcpServers: { 'fake-plain': { command: 'mine' } } });
-    const seed = read(t['claude-code']);
-    writeSource(h, sourceDoc());
-    const q = run(h, ['--surfaces=claude-code']);
-    assert.equal(q.code, 3, q.all);
-    assert.match(q.stderr, /--adopt/);
-    assert.equal(read(t['claude-code']), seed);
-    assert.equal(run(h, ['--surfaces=claude-code', '--adopt']).code, 0);
-    assert.equal(jload(t['claude-code']).mcpServers['fake-plain'].command, '/bin/echo');
-    assert.deepEqual(jload(t['claude-code'] + '.pmhwc-backup'), { mcpServers: { 'fake-plain': { command: 'mine' } } });
-    assert.equal(run(h, ['--surfaces=claude-code', '--check']).code, 0);
-  });
-
-  test('an unmanaged file at the launcher path stops everything', () => {
-    const h = mkHome('home-foreign-launcher');
-    put(path.join(data(h), M.LAUNCHER_NAME), "#!/usr/bin/env node\nconsole.log('someone else')\n");
-    writeSource(h, sourceDoc());
-    assert.equal(run(h, []).code, 3);
-    for (const f of Object.values(targets(h))) assert.ok(!fs.existsSync(f), f);
-  });
-
-  /** @param {string} h */
-  const legacyFile = (h) => {
-    const old = path.join(data(h), 'mcp-launch.sh');
-    put(old, '#!/bin/sh\n# ' + M.MARKER_ID + '; source: global/mcp/mcp-launch.sh; x; do not edit\nexec "$@"\n');
-    return old;
+group('what an earlier release rendered leaves', { skip: !POSIX && 'not applied on Windows' }, () => {
+  /** @param {string} name */
+  const before = (name) => {
+    const h = mkHome(name);
+    renderedBefore({ home: h, data: data(h), base: BASE });
+    return { h, cfg: targets(h)['claude-code'] };
   };
 
-  test('the retired shell launcher is removed only when managed', () => {
-    const h = mkHome('home-legacy-launcher');
-    writeSource(h, sourceDoc());
-    assert.equal(run(h, []).code, 0);
-    const old = legacyFile(h);
-    const c = run(h, ['--check']);
+  test('install removes the recorded servers, keeps the user\'s and every other key, with a copy; check says so first', () => {
+    const { h, cfg } = before('home-retire');
+    fs.chmodSync(cfg, 0o640);
+    const seed = read(cfg);
+    const c = policy(h, 'check');
     assert.equal(c.code, 1, c.all);
-    assert.ok(c.stdout.includes('STALE   ' + old));
-    const d = run(h, ['--dry-run']);
-    assert.ok(d.stdout.includes('WOULD REMOVE ' + old));
-    assert.ok(fs.existsSync(old));
-    const p = run(h, []);
+    assert.ok(c.stdout.includes('DRIFT   ' + cfg + ': install would remove fake-plain, fake-secret, rendered by an earlier release'), c.stdout);
+    assert.match(policy(h, 'dry-run').stdout, /WOULD CHANGE .*: remove fake-plain, fake-secret/);
+    assert.equal(read(cfg), seed);
+    const p = policy(h, 'install');
     assert.equal(p.code, 0, p.all);
-    assert.ok(p.stdout.includes('REMOVED ' + old));
-    assert.ok(!fs.existsSync(old));
-    assert.equal(run(h, ['--check']).code, 0);
+    const got = jload(cfg);
+    assert.deepEqual(Object.keys(got.mcpServers), ['hand-made', 'chrome-devtools'], 'chrome-devtools is the one server mhw renders');
+    assert.deepEqual(got.mcpServers['hand-made'], jload(cfg + M.BACKUP).mcpServers['hand-made']);
+    assert.equal(got.numStartups, 3);
+    assert.deepEqual(Object.keys(jload(cfg + M.BACKUP).mcpServers), ['fake-plain', 'fake-secret', 'hand-made', 'chrome-devtools'], 'the copy holds what left');
+    assert.equal(mode(cfg + M.BACKUP), 0o600);
+    assert.equal(mode(cfg), 0o640);
+    assert.ok(!('claude-code' in jload(manifest(h)).surfaces));
+    assert.equal(policy(h, 'check').code, 0);
+    const again = fingerprint(h);
+    assert.equal(policy(h, 'install').code, 0);
+    assert.deepEqual(fingerprint(h), again);
+  });
+
+  test('a server the record does not name is not touched, even one the definition names', () => {
+    const h = mkHome('home-retire-unrecorded');
+    const cfg = targets(h)['claude-code'];
+    writeSource(h, sourceDoc());
+    putJson(cfg, { mcpServers: { 'fake-plain': { type: 'stdio', command: '/bin/echo', args: ['hello'], env: { FAKE_REGION: 'zz-1' } } } });
+    assert.equal(policy(h, 'install').code, 0);
+    assert.ok('fake-plain' in jload(cfg).mcpServers);
+    assert.ok(!fs.existsSync(cfg + M.BACKUP));
+  });
+
+  test('a recorded server the user changed since stays, and is no longer recorded', () => {
+    const { h, cfg } = before('home-retire-changed');
+    const doc = jload(cfg);
+    doc.mcpServers['fake-plain'].args = ['mine now'];
+    putJson(cfg, doc);
+    const p = policy(h, 'install');
+    assert.equal(p.code, 0, p.all);
+    assert.ok(p.stdout.includes('KEPT    ' + cfg + ': fake-plain changed since'), p.stdout);
+    assert.deepEqual(Object.keys(jload(cfg).mcpServers), ['fake-plain', 'hand-made', 'chrome-devtools']);
+    assert.ok(!('claude-code' in jload(manifest(h)).surfaces));
+  });
+
+  test('with no definition left, the record alone decides; the shell launcher\'s entries leave too, and then the shell launcher', () => {
+    const { h, cfg } = before('home-retire-nodef');
+    fs.rmSync(path.join(data(h), 'local-overlay'), { recursive: true });
+    assert.equal(policy(h, 'install').code, 0);
+    assert.deepEqual(Object.keys(jload(cfg).mcpServers), ['hand-made', 'chrome-devtools']);
+
+    const o = before('home-retire-shell');
+    const doc = jload(o.cfg);
+    const old = path.join(data(o.h), 'mcp-launch.sh');
+    put(old, '#!/bin/sh\n# ' + M.MARKER_ID + '; x\nexit 0\n');
+    const s = doc.mcpServers['fake-secret'];
+    s.args = s.args.slice(1);
+    s.command = old;
+    doc.mcpServers.named = { command: old, args: ['--', '/bin/true'] };
+    putJson(o.cfg, doc);
+    let p = policy(o.h, 'install');
+    assert.equal(p.code, 0, p.all);
+    assert.deepEqual(Object.keys(jload(o.cfg).mcpServers), ['hand-made', 'named', 'chrome-devtools']);
+    assert.ok(p.stdout.includes('KEPT    ' + old + ' (the retired shell launcher; still named by ' + o.cfg + ')'), p.stdout);
+    const rest = jload(o.cfg);
+    delete rest.mcpServers.named;
+    putJson(o.cfg, rest);
+    assert.match(policy(o.h, 'check').stdout, /STALE .*mcp-launch\.sh/);
+    p = policy(o.h, 'install');
+    assert.ok(p.stdout.includes('REMOVED ' + old), p.stdout);
     put(old, '#!/bin/sh\necho someone else\n');
-    const q = run(h, []);
-    assert.equal(q.code, 0);
-    assert.ok(fs.existsSync(old), 'an unmanaged file at the old launcher path was removed');
-    assert.ok(!q.stdout.includes(old));
+    policy(o.h, 'install');
+    assert.ok(fs.existsSync(old), 'an unmanaged file at the old path stays');
   });
 
-  test('a refused surface, a refused server or any refusal keeps the retired launcher; so does a config that names it', () => {
-    const h = mkHome('home-legacy-refused');
-    writeSource(h, sourceDoc());
-    assert.equal(run(h, []).code, 0);
-    const old = legacyFile(h);
-    const t = targets(h);
-    const doc = jload(t['claude-code']);
-    doc.mcpServers['fake-secret'].command = old;
-    doc.mcpServers['hand-b'] = { command: '/bin/true' };
-    putJson(t['claude-code'], doc);
-    writeSource(h, sourceDoc({ 'hand-b': { command: '/bin/echo', secrets: { B_TOKEN: 'env:B_SRC' } } }));
-    const p = run(h, []);
+  test('a config that is not readable is refused and the record kept', () => {
+    const { h, cfg } = before('home-retire-bad');
+    put(cfg, '{ "numStartups": ');
+    const p = policy(h, 'install');
     assert.equal(p.code, 3, p.all);
-    assert.ok(p.stdout.includes('KEPT    ' + old));
-    assert.ok(fs.existsSync(old));
-    writeSource(h, sourceDoc());
-    const hand = jload(t['claude-code']);
-    delete hand.mcpServers['hand-b'];
-    hand.mcpServers['hand-made'] = { command: old, args: ['--', '/bin/true'] };
-    putJson(t['claude-code'], hand);
-    const q = run(h, []);
-    assert.equal(q.code, 0, q.all);
-    assert.ok(q.stdout.includes('KEPT    ' + old + ' (the retired shell launcher; still named by ' + t['claude-code'] + ')'));
-    delete hand.mcpServers['hand-made'];
-    putJson(t['claude-code'], hand);
-    assert.ok(run(h, []).stdout.includes('REMOVED ' + old));
+    assert.equal(read(cfg), '{ "numStartups": ');
+    assert.deepEqual(jload(manifest(h)).surfaces['claude-code'], ['fake-plain', 'fake-secret']);
   });
 
-  test('the active set never refuses on a node condition; the render does', () => {
-    const d = /** @type {Map<string, any>} */ (loads(JSON.stringify({ servers: { s: { command: 'x', secrets: { A: 'env:B' } } } }), { ordered: true }));
-    const ctx = { env: { HOME: BASE, MHW_NODE: path.join(BASE, 'no-such-node'), PATH: '' }, platform: process.platform, cwd: BASE, out: () => {}, err: () => {} };
-    assert.deepEqual(M.launcherFor(d, ctx, false), ['node', M.launcherDest(ctx)]);
-    assert.throws(() => M.launcherFor(d, ctx), (e) => e instanceof M.Refuse && e.code === 2);
-    assert.equal(M.launcherFor(new Map([['servers', new Map()]]), ctx), null);
+  test('chrome-devtools recorded by the local render of an earlier release is the policy\'s, and stays', () => {
+    const h = mkHome('home-retire-policy');
+    assert.equal(policy(h, 'install').code, 0);
+    const m = jload(manifest(h));
+    m.surfaces = { 'claude-code': ['chrome-devtools'] };
+    putJson(manifest(h), m);
+    assert.equal(policy(h, 'install').code, 0);
+    assert.deepEqual(jload(targets(h)['claude-code']).mcpServers['chrome-devtools'], plain(policyEntry()));
+    assert.ok(!('claude-code' in jload(manifest(h)).surfaces));
   });
 
-  test('the stable node on PATH is rendered for the same file; a relative PATH entry renders absolute', { skip: !POSIX && 'a symbolic link to node' }, () => {
-    const d = path.join(BASE, 'stable-bin');
-    fs.mkdirSync(d, { recursive: true });
-    const link = path.join(d, 'node');
-    if (!fs.existsSync(link)) fs.symlinkSync(fs.realpathSync(NODE), link);
-    const ctx = { env: { MHW_NODE: fs.realpathSync(NODE), PATH: d }, platform: process.platform, cwd: BASE, out: () => {}, err: () => {} };
-    assert.equal(M.nodeBinary(ctx), link);
-    assert.equal(M.nodeBinary({ ...ctx, env: { MHW_NODE: fs.realpathSync(NODE), PATH: path.join(BASE, 'empty-path') } }), fs.realpathSync(NODE));
-    const rel = M.nodeBinary({ ...ctx, env: { PATH: 'stable-bin' } });
-    assert.equal(rel, link);
-    assert.ok(path.isAbsolute(/** @type {string} */ (rel)));
-  });
-
-  test('secrets without node are refused and nothing is written; an MHW_NODE that is not executable is refused', () => {
-    const h = mkHome('home-no-node');
-    writeSource(h, sourceDoc());
-    const empty = path.join(BASE, 'empty-path');
-    fs.mkdirSync(empty, { recursive: true });
-    const env = cleanEnv(h, { PATH: empty });
-    delete env.MHW_NODE;
-    const before = fingerprint(h);
-    const p = run(h, [], env);
-    assert.equal(p.code, 2, p.all);
-    assert.match(p.stderr, /no node was found/);
-    assert.deepEqual(fingerprint(h), before);
-    const plainDoc = sourceDoc();
-    delete (/** @type {any} */ (plainDoc.servers))['fake-secret'];
-    writeSource(h, plainDoc);
-    assert.equal(run(h, [], env).code, 0, 'a definition without secrets needs no node');
-    writeSource(h, sourceDoc());
-    const bad = path.join(BASE, 'no-such-node');
-    const b2 = fingerprint(h);
-    const q = run(h, [], cleanEnv(h, { MHW_NODE: bad }));
-    assert.equal(q.code, 2, q.all);
-    assert.ok(q.stderr.includes('MHW_NODE (' + bad + ') is not an executable file'));
-    assert.deepEqual(fingerprint(h), b2);
-  });
-
-  test('an invalid existing config is refused and untouched', () => {
-    const h = mkHome('home-badjson');
-    const t = targets(h);
-    put(t['claude-code'], '{ "numStartups": ');
-    writeSource(h, sourceDoc());
-    const p = run(h, ['--surfaces=claude-code']);
-    assert.equal(p.code, 3);
-    assert.equal(read(t['claude-code']), '{ "numStartups": ');
-    fs.writeFileSync(t['claude-code'], Buffer.from([0xff, 0x0a]));
-    assert.match(run(h, ['--surfaces=claude-code']).stderr, /not readable JSON \('utf-8' codec can't decode/);
+  test('uninstall takes the recorded servers, chrome-devtools and the launcher out, and leaves the user\'s', () => {
+    const { h, cfg } = before('home-retire-uninstall');
+    const p = policy(h, 'uninstall');
+    assert.equal(p.code, 0, p.all);
+    assert.deepEqual(Object.keys(jload(cfg).mcpServers), ['hand-made']);
+    assert.ok(!fs.existsSync(manifest(h)));
+    assert.ok(!fs.existsSync(path.join(data(h), M.LAUNCHER_NAME)));
   });
 
   test('an agent session may not write the real home, or redirect a write outside HOME', () => {
@@ -653,108 +486,95 @@ group('render', { skip: !POSIX && 'the fixture names a secret, refused on Window
       assert.equal(M.ownerActRefusal('/h/throwaway', inside, agent, '/h/real', ctx), null);
     }
     assert.equal(M.ownerActRefusal('/h/real', ['/h/real/.claude.json'], {}, '/h/real', ctx), null);
-    for (const [v, rel] of [['XDG_DATA_HOME', 'elsewhere-data']]) {
-      const h = mkHome('home-redirect-' + v);
-      const elsewhere = path.join(BASE, rel);
-      fs.rmSync(elsewhere, { recursive: true, force: true });
-      fs.mkdirSync(elsewhere);
-      const src = writeSource(h, sourceDoc());
-      const p = run(h, ['--source=' + src], cleanEnv(h, { CLAUDECODE: '1', [v]: elsewhere }));
-      assert.equal(p.code, 2, p.all);
-      assert.match(p.stderr, /outside HOME/);
-    }
-    const h = mkHome('home-agent-inside');
-    writeSource(h, sourceDoc());
-    assert.equal(run(h, [], cleanEnv(h, { CLAUDECODE: '1' })).code, 0, 'an agent may still render into a throwaway HOME');
+    // In an agent session a removal whose target is outside the throwaway HOME is skipped, said, and kept on record.
+    const { h, cfg } = before('home-retire-agent');
+    const outside = path.join(BASE, 'agent-elsewhere');
+    fs.rmSync(outside, { recursive: true, force: true });
+    fs.cpSync(path.join(h, '.local', 'share'), outside, { recursive: true });
+    const seed = Object.keys(jload(cfg).mcpServers);
+    const env = cleanEnv(h, { CLAUDECODE: '1', XDG_DATA_HOME: outside });
+    const p = policy(h, 'install', [], env);
+    assert.equal(p.code, 0, p.all);
+    assert.match(p.stdout, /SKIP {4}.*fake-plain, .* stay: writing harness configs outside a throwaway HOME is the owner's act \(ADR-0017\)/);
+    assert.deepEqual(Object.keys(jload(cfg).mcpServers), [...seed, 'chrome-devtools'].filter((n, i, a) => a.indexOf(n) === i));
+    assert.deepEqual(jload(path.join(outside, PROJECT, 'mcp-managed.json')).surfaces['claude-code'], ['fake-plain', 'fake-secret']);
+    assert.equal(policy(h, 'install', [], cleanEnv(h, { CLAUDECODE: '1' })).code, 0);
+    assert.ok(!('fake-plain' in jload(cfg).mcpServers), 'an agent may still write in a throwaway HOME');
   });
+});
 
-  test('usage errors and help', () => {
-    const h = mkHome('home-usage');
-    for (const args of [['--bogus'], ['--surfaces=vim'], ['--surfaces='], ['--policy', '--active'], ['--policy', '--mode=report'], ['--policy', '--stamp='], ['--policy', '--adopt'],
-      ['--active', '--mode=report'], ['--active', '--stamp='], ['--active', '--adopt'], ['--active', '--mode=connect', '--timeout=0'], ['--active', '--mode=connect', '--timeout=x'],
-      ['--active', '--mode=check', '--timeout=5'], ['--lib=paths', '--check']]) {
-      assert.equal(run(h, args).code, 2, args.join(' '));
-    }
-    const help = run(h, ['--help']);
-    assert.equal(help.code, 0);
-    assert.match(help.stdout, /^usage: mhw mcp render/);
-    assert.equal(spawnSync(NODE, [path.join(ROOT, 'bin', 'mhw.js'), 'mcp', 'render', '--help'], { env: cleanEnv(h), encoding: 'utf8' }).status, 0, 'mhw mcp render');
+group('the credential launcher is always installed (#749)', { skip: !POSIX && 'not installed on Windows' }, () => {
+  test('with no definition and no secret; check, the stamp, a foreign file, an owner-only mode', () => {
+    const h = mkHome('home-launcher');
+    const f = path.join(data(h), M.LAUNCHER_NAME);
+    assert.ok(policy(h, 'check').stdout.includes('MISSING ' + f));
+    assert.equal(policy(h, 'install').code, 0);
+    assert.equal(mode(f), 0o700);
+    const src = read(path.join(ROOT, 'src', 'commands', 'mcp-launch.js')).split('\n');
+    const got = read(f).split('\n');
+    assert.ok(got[1].includes(M.MARKER_ID) && got[1].includes(STAMP), got[1]);
+    assert.deepEqual([got[0], ...got.slice(2)], src);
+    assert.equal(policy(h, 'check').code, 0);
+    fs.chmodSync(f, 0o755);
+    assert.ok(policy(h, 'check').stdout.includes('DRIFT   ' + f));
+    fs.chmodSync(f, 0o700);
+    const other = run(h, ['--policy', '--mode=check', '--stamp=release: other; commit: other']);
+    assert.equal(other.code, 1);
+    assert.ok(other.stdout.includes('STAMP   ' + f), other.stdout);
+    put(f, "console.log('someone else')\n");
+    const p = policy(h, 'install');
+    assert.equal(p.code, 3);
+    assert.match(p.stderr, /mcp-launch\.mjs: exists and is NOT managed/);
+    assert.equal(read(f), "console.log('someone else')\n");
+    assert.equal(policy(h, 'uninstall').code, 3);
+    assert.ok(fs.existsSync(f));
   });
+});
+
+test('usage errors and help; the local render is gone, whatever its old argument', () => {
+  const h = mkHome('home-usage');
+  writeSource(h, sourceDoc());
+  const seed = fingerprint(h);
+  for (const args of [[], ['--dry-run'], ['--check'], ['--adopt'], ['--source=x'], ['--bogus'], ['--surfaces=vim'], ['--surfaces='], ['--policy', '--active'], ['--policy', '--mode=report'], ['--policy', '--stamp='], ['--policy', '--adopt'],
+    ['--active', '--mode=report'], ['--active', '--stamp='], ['--active', '--adopt'], ['--active', '--mode=connect', '--timeout=0'], ['--active', '--mode=connect', '--timeout=x'],
+    ['--active', '--mode=check', '--timeout=5'], ['--lib=paths', '--check']]) {
+    assert.equal(run(h, args).code, 2, args.join(' '));
+  }
+  const help = run(h, ['--help']);
+  assert.equal(help.code, 0);
+  assert.match(help.stdout, /^usage: node src\/render\/mcp\.js/);
+  for (const args of [[], ['--check'], ['--scan'], ['--help'], ['--policy', '--mode=install']]) {
+    const p = spawnSync(NODE, [path.join(ROOT, 'bin', 'mhw.js'), 'mcp', 'render', ...args], { env: cleanEnv(h), encoding: 'utf8' });
+    assert.equal(p.status, 2);
+    assert.match(p.stderr, /^mhw: mcp render left the CLI \(#759\).*mhw install does it\. Drift: mhw check\./);
+  }
+  assert.deepEqual(fingerprint(h), seed);
 });
 
 // ------------------------------------------------------------------------------------------- secrets
 
-// The render on every OS, with a definition that names no secret (secrets are refused on Windows): a
-// fresh install, a clean check, an idempotent re-run, every surface's entries, and a refused secret.
-group('render on every OS (no secret)', () => {
-  /** @param {string} h */
-  const noSecret = (h) => {
-    const d = sourceDoc();
-    delete (/** @type {any} */ (d.servers))['fake-secret'];
-    return writeSource(h, d);
-  };
-
-  test('install, check and a re-run that changes nothing', () => {
-    const h = mkHome('home-every-os');
-    noSecret(h);
-    const p = run(h, []);
-    assert.equal(p.code, 0, p.all);
-    const t = targets(h);
-    assert.deepEqual(jload(t['claude-code']).mcpServers, { 'fake-plain': { type: 'stdio', command: '/bin/echo', args: ['hello'], env: { FAKE_REGION: 'zz-1' } } });
-    assert.ok(!fs.existsSync(path.join(data(h), M.LAUNCHER_NAME)), 'no secret, no launcher');
-    if (!POSIX) assert.ok(fs.readFileSync(t['claude-code'], 'utf8').includes('\r\n'), 'Windows text mode writes \\r\\n, as Python did');
-    assert.equal(run(h, ['--check']).code, 0);
-    const before = fingerprint(h);
-    assert.equal(run(h, []).code, 0);
-    assert.deepEqual(fingerprint(h), before, 'a re-run changed a file');
-  });
-
-  test('a secret is refused on Windows and rendered elsewhere', () => {
-    const h = mkHome('home-every-os-secret');
-    writeSource(h, sourceDoc());
-    const p = run(h, ['--dry-run']);
-    if (POSIX) assert.equal(p.code, 0, p.all);
-    else {
-      assert.equal(p.code, 2);
-      assert.match(p.stderr, /secrets are not supported on Windows/);
-    }
-  });
-});
-
 group('secrets', { skip: !POSIX && 'secrets are not rendered on Windows' }, () => {
-  /** The rendered command line of fake-secret: node, the installed launcher (or script), pre, its arguments. @param {string} h @param {string[]} [pre] @param {string} [script] */
-  const renderedLaunch = (h, pre = [], script = undefined) => {
-    const cx = jload(targets(h)['claude-code']).mcpServers['fake-secret'];
-    assert.equal(cx.command, RENDERED);
-    return [cx.command, script || cx.args[0], ...pre, ...cx.args.slice(1)];
-  };
-
-  test('env indirection renders names only, and the launched server gets the value', { skip: !POSIX && 'secrets are not rendered on Windows' }, () => {
+  test('the installed launcher gives the server the variable\'s value, and no file holds it', () => {
     const h = mkHome('home-env-secret');
     const value = synth();
-    writeSource(h, sourceDoc());
-    assert.equal(run(h, [], cleanEnv(h, { FAKE_SRC_VAR: value })).code, 0);
-    assert.ok(!allBytes(h).includes(value), 'a secret value is in a rendered file');
+    const launch = declaredLaunch(h, 'env:FAKE_SRC_VAR,keychain:synthetic.no-such-item');
     fs.rmSync(OUT, { force: true });
-    const launch = renderedLaunch(h);
-    const p = spawnSync(launch[0], launch.slice(1), { env: cleanEnv(h, { FAKE_SRC_VAR: value }), encoding: 'utf8' });
+    const p = spawnSync(NODE, launch, { env: cleanEnv(h, { FAKE_SRC_VAR: value }), encoding: 'utf8' });
     assert.equal(p.status, 0, p.stderr);
     assert.equal(read(OUT), sha(value), 'the server did not receive the secret');
-    assert.ok(!(p.stdout + p.stderr).includes(value));
-    const q = spawnSync(launch[0], launch.slice(1), { env: cleanEnv(h), encoding: 'utf8' });
-    assert.notEqual(q.status, 0);
-    assert.match(q.stderr, /FAKE_SRC_VAR is not set/);
+    assert.equal(p.stderr, 'mcp-launch: secret FAKE_API_TOKEN: from env:FAKE_SRC_VAR\n');
+    assert.ok(!(p.stdout + p.stderr).includes(value) && !allBytes(h).includes(value));
   });
 
   test('the file check can see a value when one is written (calibration)', () => {
     const h = mkHome('home-calibration');
     const value = synth();
-    writeSource(h, sourceDoc({ 'fake-leaky': { command: '/bin/echo', env: { LEAKY_TOKEN: value }, not_secret: ['LEAKY_TOKEN'] } }));
-    assert.equal(run(h, []).code, 0);
+    putJson(targets(h)['claude-code'], { mcpServers: { 'fake-leaky': { command: '/bin/echo', env: { LEAKY: value } } } });
+    assert.equal(policy(h, 'install').code, 0);
     assert.ok(allBytes(h).includes(value));
   });
 
-  test('a keychain secret renders its service name only; the launcher reads it from the stub keychain', { skip: !DARWIN && 'keychain: sources are macOS only' }, () => {
+  test('one declaration, the Keychain second: the launcher reads the item when the variable is not set', () => {
     const h = mkHome('home-keychain');
     const value = synth();
     const env = cleanEnv(h);
@@ -763,25 +583,19 @@ group('secrets', { skip: !POSIX && 'secrets are not rendered on Windows' }, () =
     const service = PROJECT + '.mcp-test-' + process.pid;
     const add = spawnSync(STUB, ['-i'], { input: 'create-keychain "' + kc + '"\nadd-generic-password -s "' + service + '" -a "t" -w "' + value + '" "' + kc + '"\n', env });
     assert.equal(add.status, 0, String(add.stderr));
-    const doc = sourceDoc();
-    /** @type {any} */ (doc.servers)['fake-secret'].secrets = { FAKE_API_TOKEN: 'keychain:' + service };
-    writeSource(h, doc);
-    const p = run(h, []);
-    assert.equal(p.code, 0, p.all);
-    assert.ok(!p.all.includes(value));
-    assert.ok(read(targets(h)['claude-code']).includes(service), 'the Keychain service NAME is rendered');
-    assert.ok(!read(targets(h)['claude-code']).includes(kc), 'the renderer never writes --keychain');
-    assert.ok(!allBytes(h).includes(value));
     // The launcher's own main(), with security pointed at the stub (test/helpers/mcp-launch-driver.js).
-    const args = renderedLaunch(h).slice(2);
-    fs.rmSync(OUT, { force: true });
-    const q = spawnSync(NODE, [DRIVER, STUB, '--keychain', kc, ...args], { env, encoding: 'utf8' });
-    assert.equal(q.status, 0, q.stderr);
-    assert.equal(read(OUT), sha(value));
-    assert.ok(!(q.stdout + q.stderr).includes(value));
+    const args = declaredLaunch(h, 'env:FAKE_SRC_VAR,keychain:' + service, ['--keychain', kc]).slice(1);
+    for (const unset of [env, { ...env, FAKE_SRC_VAR: '' }]) {
+      fs.rmSync(OUT, { force: true });
+      const q = spawnSync(NODE, [DRIVER, STUB, ...args], { env: unset, encoding: 'utf8' });
+      assert.equal(q.status, 0, q.stderr);
+      assert.equal(read(OUT), sha(value));
+      assert.equal(q.stderr, 'mcp-launch: secret FAKE_API_TOKEN: from keychain:' + service + '\n');
+    }
+    assert.ok(!allBytes(h).includes(value));
   });
 
-  test('no secret value reaches a rendered file, on every parity case', { skip: noPy, timeout: 600000 }, () => {
+  test('no secret value reaches a written file, on every parity case', { skip: noPy, timeout: 600000 }, () => {
     // Every env: source the cases name gets a synthetic value; every case is played on the head; no file
     // under its HOME may hold one. The calibration above shows the byte search finds a value that is written.
     const names = ['FAKE_SRC_VAR', 'S_SRC', 'B_SRC', 'C_SRC', 'SYNTH_SRC', 'V'];
@@ -989,25 +803,6 @@ group('the policy servers (ADR-0038)', () => {
     assert.match(policy(h, 'install').stderr, /not a JSON object with an mcpServers object/);
   });
 
-  test('the local definition and the policy never remove each other', { skip: !POSIX && 'not rendered on Windows' }, () => {
-    const h = mkHome('home-policy-both');
-    const cfg = targets(h)['claude-code'];
-    writeSource(h, sourceDoc());
-    assert.equal(run(h, ['--surfaces=claude-code']).code, 0);
-    assert.equal(policy(h, 'install').code, 0);
-    assert.equal(run(h, ['--surfaces=claude-code']).code, 0);
-    let names = Object.keys(jload(cfg).mcpServers);
-    for (const n of ['chrome-devtools', 'fake-plain', 'fake-secret']) assert.ok(names.includes(n), n);
-    assert.equal(run(h, ['--check', '--surfaces=claude-code']).code, 0);
-    assert.equal(policy(h, 'check').code, 0);
-    assert.equal(policy(h, 'uninstall').code, 0);
-    names = Object.keys(jload(cfg).mcpServers);
-    assert.ok(!names.includes('chrome-devtools'));
-    assert.ok(names.includes('fake-plain'));
-    assert.ok(fs.existsSync(manifest(h)));
-    assert.equal(run(h, ['--check', '--surfaces=claude-code']).code, 0);
-  });
-
   test('a policy server that names a secret or no surfaces is refused; a removed harness is accepted and rendered nowhere', () => {
     const d = path.join(BASE, 'policy-invalid');
     fs.mkdirSync(d, { recursive: true });
@@ -1021,77 +816,6 @@ group('the policy servers (ADR-0038)', () => {
     assert.throws(() => M.loadPolicy(path.join(d, 'absent.json')), /cannot read the policy MCP servers/);
   });
 
-});
-
-group('policy extension (render)', { skip: !POSIX && 'the policy is not rendered on Windows' }, () => {
-  test('an identical copy renders on the other surfaces and never on the policy\'s', { skip: !POSIX && 'the policy is not rendered on Windows' }, () => {
-    const h = mkHome('home-ext');
-    writeSource(h, sourceDoc({ 'chrome-devtools': policyCopy() }));
-    let p = run(h, []);
-    assert.equal(p.code, 0, p.all);
-    for (const surface of ['claude-code']) {
-      assert.ok(p.stdout.includes('POLICY  ' + surface + ': chrome-devtools rendered here by the policy servers (mhw mcp render --policy'), surface);
-    }
-    assert.ok(!('chrome-devtools' in jload(targets(h)['claude-code']).mcpServers));
-    assert.equal(policy(h, 'install').code, 0);
-    p = run(h, []);
-    assert.equal(p.code, 0, p.all);
-    const ps = M.get(M.loadPolicy(), 'servers').get('chrome-devtools');
-    assert.deepEqual(jload(targets(h)['claude-code']).mcpServers['chrome-devtools'], plain(M.entry('claude-code', ps, null)));
-    const m = jload(manifest(h));
-    for (const surface of ['claude-code']) {
-      assert.ok(!(m.surfaces[surface] || []).includes('chrome-devtools'), surface);
-      assert.deepEqual(m.policy[surface], ['chrome-devtools'], surface);
-    }
-    if (targets(h)['claude-desktop']) {
-      assert.deepEqual(jload(targets(h)['claude-desktop']).mcpServers['chrome-devtools'], plain(M.entry('claude-desktop', ps, null)), 'the local copy still reaches the surface the policy does not name');
-    }
-    assert.equal(run(h, ['--check']).code, 0);
-    assert.equal(policy(h, 'uninstall').code, 0);
-    assert.ok(!('chrome-devtools' in jload(targets(h)['claude-code']).mcpServers));
-    assert.equal(run(h, ['--check']).code, 0);
-  });
-
-  test('a name recorded on a policy surface is never removed by the local mode', () => {
-    const h = mkHome('home-ext-legacy');
-    assert.equal(policy(h, 'install').code, 0);
-    const m = jload(manifest(h));
-    m.surfaces = { 'claude-code': ['chrome-devtools'] }; // recorded by the local mode of an earlier release
-    putJson(manifest(h), m);
-    writeSource(h, sourceDoc());
-    const p = run(h, ['--surfaces=claude-code']);
-    assert.equal(p.code, 0, p.all);
-    assert.deepEqual(jload(targets(h)['claude-code']).mcpServers['chrome-devtools'], plain(policyEntry()));
-    assert.ok(!jload(manifest(h)).surfaces['claude-code'].includes('chrome-devtools'));
-    assert.equal(policy(h, 'check').code, 0);
-  });
-
-  test('a differing copy is refused alone; an earlier copy is kept; leaving the policy surface out renders it', () => {
-    const h = mkHome('home-ext-conflict');
-    const different = policyCopy({ args: ['-c', 'exec /bin/echo synthetic'] });
-    writeSource(h, sourceDoc({ 'chrome-devtools': different }));
-    let p = run(h, []);
-    assert.equal(p.code, 3, p.all);
-    assert.match(p.stderr, /REFUSE {2}chrome-devtools: a policy server/);
-    assert.ok('fake-plain' in jload(targets(h)['claude-code']).mcpServers);
-    writeSource(h, sourceDoc({ 'chrome-devtools': policyCopy() }));
-    assert.equal(run(h, []).code, 0);
-    // The policy names Claude Code, so the local copy reaches only the desktop app.
-    const desk = targets(h)['claude-desktop'];
-    const deskBefore = desk ? jload(desk).mcpServers['chrome-devtools'] : undefined;
-    if (desk) assert.ok(deskBefore);
-    writeSource(h, sourceDoc({ 'chrome-devtools': different, 'fake-new': { command: '/bin/echo' } }));
-    p = run(h, []);
-    assert.equal(p.code, 3);
-    if (desk) assert.deepEqual(jload(desk).mcpServers['chrome-devtools'], deskBefore);
-    assert.deepEqual(jload(targets(h)['claude-code']).mcpServers['chrome-devtools'], undefined);
-    assert.ok('fake-new' in jload(targets(h)['claude-code']).mcpServers);
-    assert.equal(run(h, ['--check']).code, 3);
-    if (!targets(h)['claude-desktop']) return; // the one surface the policy does not name, on macOS only
-    writeSource(h, sourceDoc({ 'chrome-devtools': { ...different, surfaces: ['claude-desktop'] } }));
-    assert.equal(run(h, []).code, 0);
-    assert.deepEqual(jload(targets(h)['claude-desktop']).mcpServers['chrome-devtools'], plain(M.entry('claude-desktop', different, null)));
-  });
 });
 
 // ---------------------------------------------------------------- the real security binary (CI only)
@@ -1186,15 +910,9 @@ group('the real security binary (PMHWC_REAL_KEYCHAIN_TESTS=1, GitHub Actions mac
       assert.equal(realSecurity(base, ['create-keychain', '-p', synth('throwaway-pw'), kc], env).status, 0, 'the throwaway keychain is not created');
       const add = 'add-generic-password -s "' + service + '" -a "' + account + '" -w "' + value + '" "' + kc + '"\n';
       assert.equal(realSecurity(base, ['-i'], env, add).status, 0, 'the throwaway keychain is not writable');
-      const doc = sourceDoc();
-      /** @type {any} */ (doc.servers)['fake-secret'].secrets = { FAKE_API_TOKEN: 'keychain:' + service };
-      writeSource(h, doc);
-      const p = run(h, [], env);
-      assert.equal(p.code, 0, p.all);
-      assert.ok(!p.all.includes(value));
-      assert.ok(!allBytes(h).includes(value), 'a secret value is in a rendered file');
-      const cx = jload(targets(h)['claude-code']).mcpServers['fake-secret'];
-      const launch = [cx.args[0], '--keychain', kc, ...cx.args.slice(1)];
+      const cx = { command: NODE };
+      const launch = declaredLaunch(h, 'env:FAKE_UNSET_VAR,keychain:' + service, ['--keychain', kc]);
+      assert.ok(!allBytes(h).includes(value), 'a secret value is in a written file');
       fs.rmSync(OUT, { force: true });
       const ok = spawnSync(cx.command, launch, { env, encoding: 'utf8' });
       assert.equal(ok.status, 0, ok.stderr);

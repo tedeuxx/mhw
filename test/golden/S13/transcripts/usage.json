@@ -1,0 +1,78 @@
+{
+  "step0 install": {
+    "code": 2
+  },
+  "step0 install stdout": "",
+  "step0 install stderr": "usage: node src/render/mcp.js --policy --mode=install|check|dry-run|uninstall [--stamp=S]\n       node src/render/mcp.js --active --mode=install|check|dry-run|uninstall|connect [--stamp=S] [--source=FILE]\n                              [--timeout=SECONDS, connect only]\n       node src/render/mcp.js --scan [--surfaces=a,b]\nThe steps mhw install, check and uninstall run (ADR-0017); mhw renders chrome-devtools only.\nExit codes: 0 ok, 1 drift or missing, 2 usage or invalid definition, 3 something in the way.\n",
+  "step1 --dry-run": {
+    "code": 2
+  },
+  "step1 --dry-run stdout": "",
+  "step1 --dry-run stderr": "unknown argument: --dry-run\n",
+  "step2 --adopt": {
+    "code": 2
+  },
+  "step2 --adopt stdout": "",
+  "step2 --adopt stderr": "unknown argument: --adopt\n",
+  "step3 --bogus": {
+    "code": 2
+  },
+  "step3 --bogus stdout": "",
+  "step3 --bogus stderr": "unknown argument: --bogus\n",
+  "step4 --surfaces=vim,claude-code": {
+    "code": 2
+  },
+  "step4 --surfaces=vim,claude-code stdout": "",
+  "step4 --surfaces=vim,claude-code stderr": "unknown surface(s): vim (known: claude-code, claude-desktop)\n",
+  "step5 --surfaces=": {
+    "code": 2
+  },
+  "step5 --surfaces= stdout": "",
+  "step5 --surfaces= stderr": "unknown surface(s): none given (known: claude-code, claude-desktop)\n",
+  "step6 --policy --active": {
+    "code": 2
+  },
+  "step6 --policy --active stdout": "",
+  "step6 --policy --active stderr": "--policy and --active are separate runs\n",
+  "step7 --policy --mode=report --stamp=release: v0.0.0-test; commit: synthetic": {
+    "code": 2
+  },
+  "step7 --policy --mode=report --stamp=release: v0.0.0-test; commit: synthetic stdout": "",
+  "step7 --policy --mode=report --stamp=release: v0.0.0-test; commit: synthetic stderr": "usage: node src/render/mcp.js --policy --mode=install|check|dry-run|uninstall [--stamp=S]\n",
+  "step8 --policy --stamp=": {
+    "code": 2
+  },
+  "step8 --policy --stamp= stdout": "",
+  "step8 --policy --stamp= stderr": "usage: node src/render/mcp.js --policy --mode=install|check|dry-run|uninstall [--stamp=S]\n",
+  "step9 --policy --adopt": {
+    "code": 2
+  },
+  "step9 --policy --adopt stdout": "",
+  "step9 --policy --adopt stderr": "usage: node src/render/mcp.js --policy --mode=install|check|dry-run|uninstall [--stamp=S]\n",
+  "step10 --active --mode=report --stamp=release: v0.0.0-test; commit: synthetic": {
+    "code": 2
+  },
+  "step10 --active --mode=report --stamp=release: v0.0.0-test; commit: synthetic stdout": "",
+  "step10 --active --mode=report --stamp=release: v0.0.0-test; commit: synthetic stderr": "usage: node src/render/mcp.js --active --mode=install|check|dry-run|uninstall|connect [--stamp=S] [--source=FILE] [--timeout=SECONDS, connect only]\n",
+  "step11 --active --stamp=": {
+    "code": 2
+  },
+  "step11 --active --stamp= stdout": "",
+  "step11 --active --stamp= stderr": "usage: node src/render/mcp.js --active --mode=install|check|dry-run|uninstall|connect [--stamp=S] [--source=FILE] [--timeout=SECONDS, connect only]\n",
+  "step12 --active --adopt": {
+    "code": 2
+  },
+  "step12 --active --adopt stdout": "",
+  "step12 --active --adopt stderr": "usage: node src/render/mcp.js --active --mode=install|check|dry-run|uninstall|connect [--stamp=S] [--source=FILE] [--timeout=SECONDS, connect only]\n",
+  "step13 --active --mode=connect --timeout=0": {
+    "code": 2
+  },
+  "step13 --active --mode=connect --timeout=0 stdout": "",
+  "step13 --active --mode=connect --timeout=0 stderr": "usage: node src/render/mcp.js --active --mode=install|check|dry-run|uninstall|connect [--stamp=S] [--source=FILE] [--timeout=SECONDS, connect only]\n",
+  "step14 --active --mode=check --timeout=5": {
+    "code": 2
+  },
+  "step14 --active --mode=check --timeout=5 stdout": "",
+  "step14 --active --mode=check --timeout=5 stderr": "--timeout applies to --mode=connect only\n",
+  "files": {}
+}

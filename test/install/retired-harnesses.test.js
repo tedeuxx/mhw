@@ -377,13 +377,16 @@ test('a CODEX_HOME elsewhere is cleaned too, and stays as a directory', { skip }
   assert.ok(!fs.existsSync(H('.kiro')), Object.keys(snapshot(H('.kiro'))).join(' '));
 });
 
-test('mhw mcp render refuses either harness as a surface, and writes nothing', { skip }, () => {
+test('the MCP steps take neither harness as a surface, and mhw mcp render writes nothing', { skip }, () => {
   fresh();
   const before = snapshot(home);
   for (const s of ['codex', 'kiro', 'claude-code,codex']) {
     const r = mhw('mcp', 'render', '--mode=install', '--surfaces=' + s);
     assert.equal(r.code, 2, r.out);
-    assert.match(r.out, /mcp render: Codex and Kiro are no longer supported; the surfaces are claude-code and claude-desktop/);
+    assert.match(r.out, /mcp render left the CLI/);
+    const scan = spawnSync(process.execPath, [path.join(ROOT, 'src', 'render', 'mcp.js'), '--scan', '--surfaces=' + s], { encoding: 'utf8', env: { PATH: '/usr/bin:/bin', HOME: home } });
+    assert.equal(scan.status, 2);
+    assert.match(scan.stderr, /^unknown surface\(s\): .*\(known: claude-code, claude-desktop\)/);
   }
   assert.deepEqual(snapshot(home), before);
 });
@@ -485,11 +488,11 @@ test('a config.toml the cleanup refuses is left whole by every step of uninstall
   assert.equal(read(H('.codex/config.toml')), toml);
 });
 
-test('mhw mcp render --mode=uninstall leaves both harnesses\' files to install and uninstall', { skip }, () => {
+test('the MCP steps, uninstalling, leave both harnesses\' files to install and uninstall', { skip }, () => {
   fresh();
   const files = [H('.codex/config.toml'), H('.kiro/settings/mcp.json')];
   const was = files.map(read);
-  for (const kind of ['--policy', '--active']) assert.equal(mhw('mcp', 'render', kind, '--mode=uninstall').code, 0);
+  for (const kind of ['--policy', '--active']) assert.equal(spawnSync(process.execPath, [path.join(ROOT, 'src', 'render', 'mcp.js'), kind, '--mode=uninstall'], { env: { PATH: '/usr/bin:/bin', HOME: home } }).status, 0);
   assert.deepEqual(files.map(read), was);
 });
 

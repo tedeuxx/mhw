@@ -31,6 +31,7 @@ import { workspaceFindings as baseUrlFindings } from '../lib/base-url.js';
 import { statusText as chromeStatus, systemName } from '../render/chrome-debugging.js';
 import { cmpStr, isPyWs } from '../lib/py.js';
 import { incompleteRun } from '../lib/journal.js';
+import { secretLines } from '../lib/declared-secrets.js';
 import { isLeftover, leftoverTexts } from '../lib/retired.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -48,7 +49,8 @@ export { MARKER };
  *   method?: { installed: boolean | null, duplicate: string[] }, npm?: string[], chrome_debugging?: string | null,
  *   unread?: import('../lib/readers/settings.js').Unread[],
  *   owner_actions?: string, hook_node?: string, terms?: [boolean, string], base_url?: string[],
- *   install_run?: ReturnType<typeof incompleteRun>, latest?: { text: string, fix: string } }} Facts
+ *   install_run?: ReturnType<typeof incompleteRun>, latest?: { text: string, fix: string },
+ *   mcp_secrets?: { missing: number, lines: string[] } }} Facts
  *   latest: #680, the latest published release beside the installed one, and the fix where this runs
  *   install_run: #550, the newest `mhw install` run when its write journal says it stopped part-way
  *   hook_node, terms: #488 (the prompt hook's node); terms since #589: what an earlier install left of the term lists
@@ -175,8 +177,11 @@ export function mcpActiveLines(f) {
   const hits = (f.user_lines || []).filter((l) => l.endsWith(MCP_ACTIVE_TAG));
   if (!hits.length) return [head + 'not read (the check printed no MCP active-set line)'];
   const skip = 'SKIP    MCP active set: ';
-  for (const line of hits) {
-    if (line.startsWith(skip)) return [head + line.slice(skip.length, line.length - (' ' + MCP_ACTIVE_TAG).length)];
+  const undeclared = hits.find((l) => l.startsWith(skip));
+  if (undeclared) { // only the withdrawn browser tool is acted on (ADR-0058, #701)
+    const found = hits.map(activeLine).filter((m) => m !== null && ['DRIFT', 'REFUSE'].includes(m[0]));
+    return [head + undeclared.slice(skip.length, undeclared.length - (' ' + MCP_ACTIVE_TAG).length),
+      ...found.map((m) => MCP_INDENT + /** @type {string[]} */ (m)[1] + ': ' + /** @type {string[]} */ (m)[2])];
   }
   /** @type {string[]} */
   const findings = [];
@@ -508,6 +513,9 @@ function renderRest(f, verbose, lines) {
   lines.push('  method           ' + methodText(f.method));
   lines.push('  models           ' + modelsText(f));
   lines.push(...mcpActiveLines(f));
+  // #749: the secrets declared through the credential launcher; no line when none is.
+  const secrets = f.mcp_secrets?.lines || [];
+  if (secrets.length) lines.push('  mcp secrets      ' + secrets[0], ...secrets.slice(1).map((x) => MCP_INDENT + x));
   if (f.chrome_debugging) lines.push('  chrome debugging ' + f.chrome_debugging);
   if (f.permissions) lines.push('  permissions      ' + f.permissions);
   const key = f.key;
@@ -570,7 +578,8 @@ export function renderSummary(f, env) {
   const drift = driftText(f.user_lines || [], f.admin_lines || [], f.admin_code || 0, env);
   // #589: a term list or salt an earlier install left rides on the protections item too, so it is never silent.
   const terms = f.terms && !f.terms[0] ? ' · TERMS ' + f.terms[1] : '';
-  lines.push('  protections      brief ' + f.brief + ' · hooks ' + f.hooks + (drift ? ' · ' + drift : '') + terms +
+  const secrets = f.mcp_secrets?.missing ? ' · MCP SECRETS ' + f.mcp_secrets.missing + ' missing (' + W.cmd + ' status)' : '';
+  lines.push('  protections      brief ' + f.brief + ' · hooks ' + f.hooks + (drift ? ' · ' + drift : '') + terms + secrets +
     ' · evidence: installed; loaded and enforced need a session canary');
   lines.push('  permission mode  ' + settingsText(settings, MODE_KEYS, shown, f.unread) + '; session flags: ' +
     shown.map((h) => h + ' ' + NATIVE_VIEW[h]).join(', '));
@@ -701,6 +710,7 @@ export function gather(project, env, cwd) {
     // #27: a workspace env.ANTHROPIC_BASE_URL, as file:line and a category; it informs and never blocks.
     base_url: baseUrlFindings(ws.root),
     install_run: incompleteRun(env),
+    mcp_secrets: secretLines({ env, home: homeOf(env), root: ws.root, remote: remote(env) }),
     latest: latestFacts(userStamps, env),
   };
 }

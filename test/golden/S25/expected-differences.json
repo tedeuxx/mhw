@@ -328,5 +328,11 @@
     "stream": "stdout",
     "pattern": null,
     "why": "#757 (PRD decisions 42 and 47): every method source is a skill that declares user-invocable, and the renderer refuses one that does not, so the frozen method of test/golden/S25/inputs was brought to that form: each commands/<name>.md moved to skills/<name>/SKILL.md with user-invocable: true, and every other skill given user-invocable: false; no other line of it changed. The three runs of this scenario that carry the method were recorded again at this slice's head: the nine command files and their lines are skill files and lines, each skill's sha256 changes by its new user-invocable line, and the METHOD line counts the skills the user types. The other four runs keep their recording."
+  },
+  {
+    "name": "#759: the launcher and the claude-in-chrome entry on every install",
+    "stream": "stdout",
+    "pattern": null,
+    "why": "#759, #749 and #701: every install writes the credential launcher (mcp-launch.mjs) and the deniedMcpServers entry for claude-in-chrome, whether or not a definition or an active set exists, and check reports each when it is missing. Both sides are compared without that material (test/helpers/s759.js), so every other line and file is still held to the recording; test/render/mcp.test.js and test/mcp/active.test.js pin it."
   }
 ]

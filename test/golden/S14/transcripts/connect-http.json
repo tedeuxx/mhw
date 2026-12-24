@@ -1,14 +1,9 @@
 {
-  "step0 install": {
-    "code": 0
-  },
-  "step0 install stdout": "SOURCE  <STAMP>\nWROTE   <HOME>/.claude.json (add h-ok, h-login, h-bare, h-empty, h-404, h-500, h-sse, h-sse-post, h-302, h-307, h-loop, h-closed, h-env, h-header, h-userinfo, h-redir-userinfo)\n",
-  "step0 install stderr": "",
-  "step1 --active --mode=connect --timeout=2": {
+  "step0 --active --mode=connect --timeout=2": {
     "code": 1
   },
-  "step1 --active --mode=connect --timeout=2 stdout": "OK      claude-code: h-302: ok (MCP connect)\nFAIL    claude-code: h-307: fail: http 307 (MCP connect)\nFAIL    claude-code: h-404: fail: http 404 (MCP connect)\nFAIL    claude-code: h-500: fail: http 500 (MCP connect)\nFAIL    claude-code: h-bare: fail: http 401 (MCP connect)\nFAIL    claude-code: h-closed: fail: unreachable (MCP connect)\nFAIL    claude-code: h-empty: fail: http 401 (MCP connect)\nOK      claude-code: h-env: ok (MCP connect)\nOK      claude-code: h-header: ok (MCP connect)\nOK      claude-code: h-login: needs login (MCP connect)\nFAIL    claude-code: h-loop: fail: http 302 (MCP connect)\nOK      claude-code: h-ok: ok (MCP connect)\nFAIL    claude-code: h-redir-userinfo: fail: unreachable (MCP connect)\nOK      claude-code: h-sse: ok (MCP connect)\nFAIL    claude-code: h-sse-post: fail: http 405 (MCP connect)\nFAIL    claude-code: h-userinfo: fail: unreachable (MCP connect)\n",
-  "step1 --active --mode=connect --timeout=2 stderr": "",
+  "step0 --active --mode=connect --timeout=2 stdout": "OK      claude-code: h-302: ok (MCP connect)\nFAIL    claude-code: h-307: fail: http 307 (MCP connect)\nFAIL    claude-code: h-404: fail: http 404 (MCP connect)\nFAIL    claude-code: h-500: fail: http 500 (MCP connect)\nFAIL    claude-code: h-bare: fail: http 401 (MCP connect)\nFAIL    claude-code: h-closed: fail: unreachable (MCP connect)\nFAIL    claude-code: h-empty: fail: http 401 (MCP connect)\nOK      claude-code: h-env: ok (MCP connect)\nOK      claude-code: h-header: ok (MCP connect)\nOK      claude-code: h-login: needs login (MCP connect)\nFAIL    claude-code: h-loop: fail: http 302 (MCP connect)\nOK      claude-code: h-ok: ok (MCP connect)\nFAIL    claude-code: h-redir-userinfo: fail: unreachable (MCP connect)\nOK      claude-code: h-sse: ok (MCP connect)\nFAIL    claude-code: h-sse-post: fail: http 405 (MCP connect)\nFAIL    claude-code: h-userinfo: fail: unreachable (MCP connect)\n",
+  "step0 --active --mode=connect --timeout=2 stderr": "",
   "files": {
     ".claude.json": {
       "mode": "600",
@@ -17,10 +12,6 @@
     ".local/share/personal-multi-harness-workstation-configuration/local-overlay/mcp-servers.json": {
       "mode": "600",
       "text": "{\"version\":1,\"active_set\":{},\"servers\":{\"h-ok\":{\"command\":\"/bin/echo\"},\"h-login\":{\"command\":\"/bin/echo\"},\"h-bare\":{\"command\":\"/bin/echo\"},\"h-empty\":{\"command\":\"/bin/echo\"},\"h-404\":{\"command\":\"/bin/echo\"},\"h-500\":{\"command\":\"/bin/echo\"},\"h-sse\":{\"command\":\"/bin/echo\"},\"h-sse-post\":{\"command\":\"/bin/echo\"},\"h-302\":{\"command\":\"/bin/echo\"},\"h-307\":{\"command\":\"/bin/echo\"},\"h-loop\":{\"command\":\"/bin/echo\"},\"h-closed\":{\"command\":\"/bin/echo\"},\"h-env\":{\"command\":\"/bin/echo\"},\"h-header\":{\"command\":\"/bin/echo\"},\"h-userinfo\":{\"command\":\"/bin/echo\"},\"h-redir-userinfo\":{\"command\":\"/bin/echo\"}}}"
-    },
-    ".local/share/personal-multi-harness-workstation-configuration/mcp-managed.json": {
-      "mode": "600",
-      "text": "{\n  \"version\": 1,\n  \"surfaces\": {\n    \"claude-code\": [\n      \"h-ok\",\n      \"h-login\",\n      \"h-bare\",\n      \"h-empty\",\n      \"h-404\",\n      \"h-500\",\n      \"h-sse\",\n      \"h-sse-post\",\n      \"h-302\",\n      \"h-307\",\n      \"h-loop\",\n      \"h-closed\",\n      \"h-env\",\n      \"h-header\",\n      \"h-userinfo\",\n      \"h-redir-userinfo\"\n    ]\n  },\n  \"stamps\": {\n    \"claude-code\": \"<STAMP>\"\n  }\n}\n"
     }
   }
 }

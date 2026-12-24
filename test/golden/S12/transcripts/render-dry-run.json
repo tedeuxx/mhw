@@ -1,9 +1,0 @@
-{
-  "step0 --dry-run": {
-    "code": 0
-  },
-  "step0 stdout": "SOURCE  <STAMP>\nWOULD WRITE <LAUNCHER> (the credential launcher, <N> bytes)\nWOULD WRITE <HOME>/.claude.json (add fake-plain, fake-secret). Only this project's entries are shown, never a current value:\n----- begin <HOME>/.claude.json\n{\n  \"mcpServers\": {\n    \"fake-plain\": {\n      \"type\": \"stdio\",\n      \"command\": \"/bin/echo\",\n      \"args\": [\n        \"hello\"\n      ],\n      \"env\": {\n        \"FAKE_REGION\": \"zz-1\"\n      }\n    },\n    \"fake-secret\": {\n      \"type\": \"stdio\",\n      \"command\": \"<NODE>\",\n      \"args\": [\n        \"<LAUNCHER>\",\n        \"--secret\",\n        \"FAKE_API_TOKEN=env:FAKE_SRC_VAR\",\n        \"--\",\n        \"/bin/cat\",\n        \"-u\"\n      ]\n    }\n  }\n}\n----- end <HOME>/.claude.json\nNOTE    claude-code: an env: secret depends on this app passing that variable to the launcher\nSKIP    claude-desktop: <skipped>\n",
-  "step0 stderr": "",
-  ".claude.json": "<absent>",
-  "launcher": "<absent>"
-}

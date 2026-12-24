@@ -26,8 +26,6 @@ export const USAGE = [
   '                                          it answers (it starts processes; exit 1 when one fails; #219,',
   '                                          #595; it was status --mcp-connect until v11); on a Windows node',
   '                                          (Git Bash) it prints SKIP and starts nothing',
-  '    ./mhw mcp render --check            drift check: exit 1 when an installed MCP configuration differs',
-  '                                          from the definition; it starts nothing (mhw mcp render --help)',
   '    ./mhw check                         exit non-zero when an installed target differs from this checkout',
   '                                          (the admin layer included, stamped or from an earlier release),',
   '                                          or a required prerequisite is missing (global/prerequisites.json)',
@@ -46,8 +44,8 @@ export const USAGE = [
   '                                          in an npm install, run it before npm uninstall -g mhw (npm runs',
   '                                          no uninstall script, measured with npm 11.13.0)',
   '    Every command but mcp takes --overlay=DIR|none: the profile to install or compare (default: the',
-  '    repository\'s overlay/). The MCP commands: mhw mcp render --help; mhw mcp launch is what an installed',
-  '    MCP entry runs.',
+  '    repository\'s overlay/). mhw mcp launch is what a server with secrets starts through (--secret',
+  '    NAME=env:VAR,keychain:SERVICE); mhw renders one MCP server, chrome-devtools, in mhw install.',
 ].join('\n');
 
 export const DOC = [

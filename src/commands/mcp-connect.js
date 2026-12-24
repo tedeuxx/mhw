@@ -2,7 +2,7 @@
 // global/mcp/mcp_connect.py (#485, S14 of #470). Start each server of the declared active set as Claude Code
 // and the Claude desktop app have it configured, and say whether it answers an MCP initialize.
 //
-//   mhw mcp render --active --mode=connect [--timeout=SECONDS] [--source=FILE]
+//   node src/render/mcp.js --active --mode=connect [--timeout=SECONDS] [--source=FILE]
 //   mhw mcp check [--timeout=SECONDS]   (src/commands/mcp-check.js, #595; status --mcp-connect until v11)
 //
 // Opt-in, never part of the default status: starting a server has side effects (a package fetch, a sign-in

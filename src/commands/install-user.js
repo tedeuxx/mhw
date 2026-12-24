@@ -938,8 +938,8 @@ export function modelsStep(ctx) {
 }
 
 /**
- * The policy MCP servers (ADR-0038, Issue #174) and the MCP active set (Issue #219, ADR-0041):
- * src/render/mcp.js --policy, then --active (#484, #485).
+ * The one MCP server mhw renders (ADR-0038, #759), with the credential launcher and the removal of what earlier
+ * releases rendered, then the MCP active set (Issue #219, ADR-0041): src/render/mcp.js --policy, then --active.
  * @param {Ctx} ctx
  */
 export function mcpStep(ctx) {

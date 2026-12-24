@@ -12,7 +12,7 @@
   "step2 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic": {
     "code": 0
   },
-  "step2 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic stdout": "SKIP    MCP active set: not declared in <HOME>/.local/share/personal-multi-harness-workstation-configuration/local-overlay/mcp-servers.json (no \"active_set\"), so nothing is turned off (MCP active set)\n",
+  "step2 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic stdout": "SKIP    MCP active set: not declared in <HOME>/.local/share/personal-multi-harness-workstation-configuration/local-overlay/mcp-servers.json (no \"active_set\"), so no server but claude-in-chrome is turned off (MCP active set)\n",
   "step2 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic stderr": "",
   "files": {
     ".local/share/personal-multi-harness-workstation-configuration/local-overlay/mcp-servers.json": {

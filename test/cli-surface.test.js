@@ -47,7 +47,7 @@ test('the help names the six public commands and no other', () => {
   assert.deepEqual(named.sort(), [...SIX].sort());
   for (const w of [...INTERNALS, ...GONE]) assert.doesNotMatch(text, new RegExp('mhw ' + w + '\\b'), w + ' is not in the help');
   // The rewrite (#596): --overlay and status --project shown, the --method text current, check --verify, and
-  // mcp check told from mcp render --check, with its Windows limit stated.
+  // mcp check with its Windows limit stated.
   assert.match(text, /^ {4}Every command but mcp takes --overlay=DIR\|none/m);
   assert.match(text, /^ {4}\.\/mhw status --project=DIR /m);
   assert.match(text, /^ {4}\.\/mhw check --verify /m);
@@ -123,11 +123,14 @@ test('the help\'s --overlay sentence is true: every command but mcp takes it, an
   const l = mhw(['mcp', 'launch', '--overlay=none']);
   assert.equal(l.code, 2);
   assert.match(l.err, /unexpected argument '--overlay=none'/);
-  // mcp render refuses it while reading its arguments, before any drift check or write.
-  const d = mhw(['mcp', 'render', '--check', '--overlay=none']);
-  assert.equal(d.code, 2);
-  assert.equal(d.err, 'unknown argument: --overlay=none\n');
-  assert.equal(d.out, '');
+  // mcp render left the public surface (#759): refused by name, with the route, whatever follows it.
+  for (const args of [[], ['--check'], ['--overlay=none']]) {
+    const d = mhw(['mcp', 'render', ...args]);
+    assert.equal(d.code, 2);
+    assert.equal(d.err, cli.MCP_RENDER_GONE + '\n');
+    assert.equal(d.out, '');
+  }
+  assert.doesNotMatch(usage.DOC + cli.MCP_USAGE, /mcp render/);
 });
 
 test('profile and chrome-debugging are refused by name, run nothing, and install-user runs both in process (#596)', () => {

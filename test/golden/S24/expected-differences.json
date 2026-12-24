@@ -788,5 +788,16 @@
     "head": "^file 644$",
     "replace": "<#757: a skill that was a command>",
     "why": "#757 (PRD decisions 42 and 47): the owner's commands are skills and the renderer refuses a commands/ source, so the frozen method of test/golden/S24/inputs was brought to that form and the case installs each of these nine as a skill. Each skill file is on the head's side only, and required there: a missing one, or one with another mode, fails; a skill not named here fails too."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "head": "(?!)",
+    "replace": "",
+    "why": "#759, #749 and #701: every install writes the credential launcher (mcp-launch.mjs) and the deniedMcpServers entry for claude-in-chrome, whether or not a definition or an active set exists, and check reports each when it is missing. Both sides are compared without that material (test/helpers/s759.js), so every other line and file is still held to the recording; test/render/mcp.test.js and test/mcp/active.test.js pin it."
   }
 ]

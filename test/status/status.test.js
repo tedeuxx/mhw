@@ -288,16 +288,32 @@ describe('the models and MCP lines', () => {
     assert.deepEqual(mcp(ok), ['declared; nothing on outside the set and no set member missing', []]);
     const lines = [...ok,
       'DRIFT   claude-code: on outside the set: synth-b (1); install turns them off (/h/.claude/settings.json)' + tag,
-      'ABSENT  claude-code: set member(s) not configured: synth-a (1); render them with mhw mcp render (/h/.claude.json)' + tag,
+      'ABSENT  claude-code: set member(s) not configured: synth-a (1); add them yourself, with claude mcp add or as connectors in your claude.ai account (/h/.claude.json)' + tag,
       'REPORT  claude-desktop: on outside the set, no native switch for one server (remove it by hand): synth-c (1) (/h/Library/Application Support/Claude/claude_desktop_config.json)' + tag,
       'NOTE    claude-code: 1 claude.ai connector(s) declared on (/h/.claude/settings.json)' + tag];
     const [head, rest] = mcp(lines);
     assert.equal(head, '3 finding(s); ' + W.fix + ' turns off what is on outside the set in 1 agent harness(es)');
     assert.equal(mcp(lines.slice(2, 4))[0], '2 finding(s)');
     assert.deepEqual(rest, ['claude-code: on outside the set: synth-b (1); install turns them off',
-      'claude-code: set member(s) not configured: synth-a (1); render them with mhw mcp render',
+      'claude-code: set member(s) not configured: synth-a (1); add them yourself, with claude mcp add or as connectors in your claude.ai account',
       'claude-desktop: on outside the set, no native switch for one server (remove it by hand): synth-c (1)']);
     assert.equal(issues(lines), 1);
+  });
+  test('an undeclared set shows the pending turn-off of claude-in-chrome under its line (#701)', () => {
+    const skip = 'SKIP    MCP active set: not declared in /d/mcp-servers.json (no "active_set"), so no server but claude-in-chrome is turned off' + tag;
+    assert.deepEqual(mcp([skip, 'DRIFT   claude-code: on: claude-in-chrome (1); install turns them off (/h/.claude/settings.json)' + tag]),
+      ['not declared in /d/mcp-servers.json (no "active_set"), so no server but claude-in-chrome is turned off', ['claude-code: on: claude-in-chrome (1); install turns them off']]);
+  });
+  test('a missing declared secret is named in the view and counted in the summary; none declared, no line (#749)', () => {
+    const bare = st.renderStatus(facts({}));
+    assert.ok(!bare.some((l) => l.includes('mcp secrets')));
+    const f = facts({ mcp_secrets: { missing: 1, lines: ['1 declared, 1 missing', 'a: K MISSING (x); fix: y'] } });
+    const out = st.renderStatus(f);
+    const i = out.indexOf('  mcp secrets      1 declared, 1 missing');
+    assert.ok(i > 0);
+    assert.equal(out[i + 1], st.MCP_INDENT + 'a: K MISSING (x); fix: y');
+    assert.match(row(st.renderSummary(f, ENV), 'protections'), / · MCP SECRETS 1 missing \(.* status\) · evidence/);
+    assert.equal(st.renderSummary(f, ENV).length, st.renderSummary(facts({}), ENV).length);
   });
   test('the active set never reads clean when an agent harness was not read', () => {
     const skip = 'SKIP    claude-desktop: not readable JSON (/h/claude_desktop_config.json)' + tag;

@@ -1,9 +1,9 @@
 {
-  "step0 install": {
+  "step0 --active --mode=connect --timeout=2": {
     "code": 0
   },
-  "step0 install stdout": "SOURCE  <STAMP>\nWROTE   <HOME>/.claude.json (add s-ok)\n",
-  "step0 install stderr": "",
+  "step0 --active --mode=connect --timeout=2 stdout": "SKIP    claude-code: its configuration could not be read (MCP connect)\n",
+  "step0 --active --mode=connect --timeout=2 stderr": "",
   "step1 --active --mode=connect --timeout=2": {
     "code": 0
   },
@@ -17,36 +17,27 @@
   "step3 --active --mode=connect --timeout=2": {
     "code": 0
   },
-  "step3 --active --mode=connect --timeout=2 stdout": "SKIP    claude-code: its configuration could not be read (MCP connect)\n",
+  "step3 --active --mode=connect --timeout=2 stdout": "NOTE    claude-code: no set member is enabled here (MCP connect)\n",
   "step3 --active --mode=connect --timeout=2 stderr": "",
   "step4 --active --mode=connect --timeout=2": {
     "code": 0
   },
-  "step4 --active --mode=connect --timeout=2 stdout": "NOTE    claude-code: no set member is enabled here (MCP connect)\n",
+  "step4 --active --mode=connect --timeout=2 stdout": "SKIP    MCP active set: not declared in <HOME>/.local/share/personal-multi-harness-workstation-configuration/local-overlay/mcp-servers.json (no \"active_set\"), so no server but claude-in-chrome is turned off (MCP active set)\nSKIP    MCP connect: no active set is declared, so there is nothing to check (MCP connect)\n",
   "step4 --active --mode=connect --timeout=2 stderr": "",
   "step5 --active --mode=connect --timeout=2": {
     "code": 0
   },
-  "step5 --active --mode=connect --timeout=2 stdout": "SKIP    MCP active set: not declared in <HOME>/.local/share/personal-multi-harness-workstation-configuration/local-overlay/mcp-servers.json (no \"active_set\"), so nothing is turned off (MCP active set)\nSKIP    MCP connect: no active set is declared, so there is nothing to check (MCP connect)\n",
+  "step5 --active --mode=connect --timeout=2 stdout": "SKIP    MCP active set: no local MCP definition at <HOME>/.local/share/personal-multi-harness-workstation-configuration/local-overlay/mcp-servers.json, so no server but claude-in-chrome is turned off (MCP active set)\nSKIP    MCP connect: no active set is declared, so there is nothing to check (MCP connect)\n",
   "step5 --active --mode=connect --timeout=2 stderr": "",
-  "step6 --active --mode=connect --timeout=2": {
-    "code": 0
-  },
-  "step6 --active --mode=connect --timeout=2 stdout": "SKIP    MCP active set: no local MCP definition at <HOME>/.local/share/personal-multi-harness-workstation-configuration/local-overlay/mcp-servers.json, so nothing is turned off (MCP active set)\nSKIP    MCP connect: no active set is declared, so there is nothing to check (MCP connect)\n",
-  "step6 --active --mode=connect --timeout=2 stderr": "",
-  "step7 --active --mode=connect --timeout=2 --source=<BASE>/broken.json": {
+  "step6 --active --mode=connect --timeout=2 --source=<BASE>/broken.json": {
     "code": 2
   },
-  "step7 --active --mode=connect --timeout=2 --source=<BASE>/broken.json stdout": "",
-  "step7 --active --mode=connect --timeout=2 --source=<BASE>/broken.json stderr": "cannot read the MCP definition <BASE>/broken.json: Expecting property name enclosed in double quotes: line 1 column 3 (char 2)\n",
+  "step6 --active --mode=connect --timeout=2 --source=<BASE>/broken.json stdout": "",
+  "step6 --active --mode=connect --timeout=2 --source=<BASE>/broken.json stderr": "cannot read the MCP definition <BASE>/broken.json: Expecting property name enclosed in double quotes: line 1 column 3 (char 2)\n",
   "files": {
     ".claude.json": {
       "mode": "600",
       "text": "{\"mcpServers\":{}}"
-    },
-    ".local/share/personal-multi-harness-workstation-configuration/mcp-managed.json": {
-      "mode": "600",
-      "text": "{\n  \"version\": 1,\n  \"surfaces\": {\n    \"claude-code\": [\n      \"s-ok\"\n    ]\n  },\n  \"stamps\": {\n    \"claude-code\": \"<STAMP>\"\n  }\n}\n"
     }
   }
 }

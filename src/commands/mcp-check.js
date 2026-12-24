@@ -6,13 +6,13 @@
 //                                       configured and say whether it answers an MCP initialize
 //                                       (SECONDS 1 to 9999, default 30, per server)
 //
-// The check itself is src/commands/mcp-connect.js, run as `mhw mcp render --active --mode=connect` in a child
-// process (the renderer loads the vendored TOML parser, which stays off the import graph of `mhw hook prompt`,
+// The check itself is src/commands/mcp-connect.js, run as `node src/render/mcp.js --active --mode=connect` in a
+// child process (the renderer loads the vendored TOML parser, which stays off the import graph of `mhw hook prompt`,
 // convention 5 of #470). This file shows its lines under one heading, as status did. Exit 0 when every set
 // member answers, 1 when one fails (or the check could not run), 2 on a usage error.
 //
-// Not to be confused with `mhw mcp render --check`, which compares the rendered MCP configuration with what is
-// installed (drift) and starts nothing. node: modules only.
+// Not to be confused with `mhw check`, which compares the installed MCP configuration with what install writes
+// (drift) and starts nothing. node: modules only.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,7 +29,7 @@ export const USAGE = 'usage: mhw mcp check [--timeout=SECONDS]   start each MCP 
 
 /**
  * The connection check's own lines, under one heading; its tag and its word are dropped. Untagged lines
- * (a refusal) are not shown: the exit code is, with where to read the reason.
+ * are shown only when there is no result: they say why.
  * @param {string[]} lines
  * @param {number} code
  */
@@ -42,7 +42,7 @@ export function mcpConnectLines(lines, code = 0) {
       out.push(splitFirstWord(t));
     }
   }
-  if (!out.length) out = ['no result (exit ' + code + '); run mhw mcp render --active --mode=connect for the reason'];
+  if (!out.length) out = ['no result (exit ' + code + ')', ...lines.filter((l) => l.trim())];
   return ['  mcp connect      ' + out[0], ...out.slice(1).map((x) => MCP_INDENT + x)];
 }
 

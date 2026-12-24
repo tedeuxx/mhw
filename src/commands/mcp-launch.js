@@ -5,8 +5,9 @@
 //
 //   mhw mcp launch [--keychain PATH] [--secret NAME=SOURCE]... -- <server command> [server args...]
 //
-// the MCP renderer (src/render/mcp.js, #484) installs a copy of this file beside its other managed files and renders
-// `<node> <that copy> --secret ... -- <command>`, so the file must run on its own: node: modules only.
+// Every `mhw install` puts a copy of this file at <data dir>/mcp-launch.mjs (src/render/mcp.js, #749), and a
+// declaration outside mhw (a project's .mcp.json) starts it as `node <that copy> --secret ... -- <command>`. So the
+// file must run on its own: node: modules only.
 //
 // --keychain PATH names one keychain FILE that every keychain: read uses instead of the default search
 // list. The renderer never writes it, so in use the launcher reads the login Keychain. It exists for the
@@ -19,6 +20,9 @@
 //                        process, never through any process's argv.
 //   env:<VAR>            the value of VAR in this process's own environment (indirection: the app must
 //                        forward VAR).
+//   env:<VAR>,keychain:<service>
+//                        one declaration for every target (#749): VAR when it is set and not empty (a cloud
+//                        environment), else the Keychain item (macOS). One line on stderr says which was used.
 //
 // Each value is put into the server's environment as NAME. A missing or empty secret stops the launch,
 // before the server starts, with a message naming NAME and its source, never the value. So does a set
@@ -39,6 +43,7 @@ import { pathToFileURL } from 'node:url';
 export const SECURITY = '/usr/bin/security';
 const USAGE = 'mhw mcp launch [--secret NAME=SOURCE]... -- command [args...]';
 const NAME_RE = /^[A-Za-z_]\w*$/;
+const CHAIN_RE = /^env:([A-Za-z_]\w*),keychain:(.+)$/s;
 // Under exec the server owned the harness's pid and received every signal sent to it. These are the
 // catchable ones a sender uses; they are forwarded (SIGUSR1 too, by its own listener below). Not forwarded,
 // declared in test/golden/S12/expected-differences.json: the job-control signals (SIGTSTP, SIGTTIN, SIGTTOU
@@ -122,11 +127,32 @@ function readKeychain(name, service, keychain, env, security) {
 }
 
 /**
+ * One env:<VAR>,keychain:<service> source: the variable when it holds a value, else the Keychain item.
+ * @param {string} name @param {string} variable @param {string} service @param {Record<string, string | undefined>} childEnv
+ * @param {() => string} keychain reads the item @param {(message: string) => void} note
+ */
+function readChain(name, variable, service, childEnv, keychain, note) {
+  const found = Object.hasOwn(childEnv, variable) ? chompAll(childEnv[variable] || '') : '';
+  let value = found;
+  if (!found) {
+    try {
+      value = keychain();
+    } catch (e) {
+      if (!(e instanceof Refusal)) throw e;
+      die('secret ' + name + ': environment variable ' + variable + ' is not set or is empty, and then: ' + e.message, 3);
+    }
+  }
+  if (value) note('secret ' + name + ': from ' + (found ? 'env:' + variable : 'keychain:' + service));
+  return value;
+}
+
+/**
  * The server's environment and command line, or a Refusal. Nothing is started here but security.
  * @param {string[]} argv @param {Record<string, string | undefined>} env @param {string} security
+ * @param {(message: string) => void} note says which source of a chain was used, never the value
  * @returns {{ childEnv: Record<string, string | undefined>, command: string[] }}
  */
-export function plan(argv, env, security = SECURITY) {
+export function plan(argv, env, security = SECURITY, note = say) {
   // No prototype: a NAME or VAR from the contract may be any variable name, constructor and __proto__
   // included, and must read and write an own entry, never Object.prototype (PR #516 QA B1).
   /** @type {Record<string, string | undefined>} */
@@ -159,7 +185,10 @@ export function plan(argv, env, security = SECURITY) {
       const src = spec.slice(eq + 1);
       if (!NAME_RE.test(name)) die("secret name '" + name + "' is not a valid environment variable name");
       let value;
-      if (src.startsWith('keychain:') && src.length > 'keychain:'.length) {
+      const chain = CHAIN_RE.exec(src);
+      if (chain) {
+        value = readChain(name, chain[1], chain[2], childEnv, () => readKeychain(name, chain[2], keychain, env, security), note);
+      } else if (src.startsWith('keychain:') && src.length > 'keychain:'.length) {
         // security gets the launcher's own environment, without any value read so far.
         value = readKeychain(name, src.slice('keychain:'.length), keychain, env, security);
       } else if (src.startsWith('env:') && src.length > 'env:'.length) {
@@ -283,7 +312,7 @@ export function main(argv, env, opts = {}) {
   return 0;
 }
 
-/** True when this file is the program node was started with (also as the renderer's installed copy). */
+/** True when this file is the program node was started with (also as the installed copy). */
 function isProgram() {
   const meta = /** @type {{ main?: boolean, url: string }} */ (import.meta);
   if (typeof meta.main === 'boolean') return meta.main;
