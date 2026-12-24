@@ -384,5 +384,26 @@
     "pattern": "The MCP commands: mhw mcp render --help; mhw mcp launch is what an installed\\n    MCP entry runs\\.",
     "replace": "mhw mcp launch is what a server with secrets starts through (--secret\n    NAME=env:VAR,keychain:SERVICE); mhw renders one MCP server, chrome-devtools, in mhw install.",
     "why": "A break of the public interface (#759, #750; ADR-0017 and ADR-0057, 2026-12-24 amendments): `mhw mcp render` left the CLI, because mhw renders one server and `mhw install` does it. The closing line names launch, its one declaration for every target (#749) and the one server. Applied on the original's side; the new text is compared."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "stdout",
+    "pattern": "file\\(s\\) to write \\(no password needed\\)$|^ *CHANGED claude-code: turned off claude-in-chrome \\(1\\).*\\(MCP active set\\)$",
+    "whenBaseLacks": "src/lib/declared-secrets.js",
+    "why": "#759, #749 and #701: every install writes the credential launcher and turns Claude in Chrome off, so the plan counts one file more and one line names the change. Both are left out on both sides while the base lacks the change; test/mcp/active.test.js and test/render/mcp.test.js hold them."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.claude/settings\\.json$|^\\.local/share/personal-multi-harness-workstation-configuration/mcp-managed\\.json$",
+    "whenBaseLacks": "src/lib/declared-secrets.js",
+    "why": "#759, #749 and #701: the settings file gains the claude-in-chrome entry and the manifest records it. Compared by kind and mode only while the base lacks the change; the S25 golden compares the rest of each file."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree-drop",
+    "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/mcp-launch\\.mjs$|^\\.claude/settings\\.json\\.pmhwc-mcp-active-backup$",
+    "whenBaseLacks": "src/lib/declared-secrets.js",
+    "why": "#759, #749 and #701: the launcher's copy and the backup of the settings file are written by the head only."
   }
 ]
