@@ -170,7 +170,7 @@ test('a bad WORKSTATION_OVERLAY is refused by name by every command but mcp, and
   assert.match(c.err, /^mhw: unknown argument for mcp check: --overlay=none\n/);
   const l = mhw(['mcp', 'launch', '--overlay=none']);
   assert.equal(l.code, 2);
-  assert.match(l.err, /unexpected argument '--overlay=none'/);
+  assert.match(l.err, /^mcp-launch: unexpected argument \(not shown; /);
   // mcp render left the public surface (#759): refused by name, with the route, whatever follows it.
   for (const args of [[], ['--check'], ['--overlay=none']]) {
     const d = mhw(['mcp', 'render', ...args]);

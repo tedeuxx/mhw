@@ -424,7 +424,7 @@ owner's overlay acts, `mhw install` and the three checks above.
 
 - **Status of this amendment:** accepted, on the owner's [authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547).
 
-An undeclared set turns off `claude-in-chrome` only, on every install
+An undeclared set, or a definition that is refused, turns off `claude-in-chrome` only, on every macOS and Linux install
 ([ADR-0058](0058-chrome-devtools-is-the-one-browser-tool.md)). `computer-use` joins `node_repl` on the
 exemption list. The commands this record names as `mhw mcp render ...` left the CLI: `mhw install` runs the
 active set, `mhw check` reports its drift, and a set member that is missing is added by the user

@@ -420,12 +420,33 @@ group('what an earlier release rendered leaves', { skip: !POSIX && 'not applied 
     assert.ok(!('claude-code' in jload(manifest(h)).surfaces));
   });
 
-  test('with no definition left, the record alone decides; the shell launcher\'s entries leave too, and then the shell launcher', () => {
-    const { h, cfg } = before('home-retire-nodef');
-    fs.rmSync(path.join(data(h), 'local-overlay'), { recursive: true });
-    assert.equal(policy(h, 'install').code, 0);
-    assert.deepEqual(Object.keys(jload(cfg).mcpServers), ['hand-made', 'chrome-devtools']);
+  test('with no definition that says what it was, a recorded server stays and is named, edited or not', () => {
+    const source = (/** @type {string} */ h) => path.join(data(h), 'local-overlay');
+    for (const [name, spoil, stays] of /** @type {Array<[string, (h: string) => void, string[]]>} */ ([
+      ['gone', (h) => fs.rmSync(source(h), { recursive: true }), ['fake-plain', 'fake-secret']],
+      ['invalid', (h) => writeSource(h, { version: 1, servers: 'x' }), ['fake-plain', 'fake-secret']],
+      ['unlisted', (h) => {
+        const def = jload(path.join(source(h), 'mcp-servers.json'));
+        delete def.servers['fake-plain'];
+        writeSource(h, def);
+      }, ['fake-plain']],
+    ])) {
+      const { h, cfg } = before('home-retire-nodef-' + name);
+      const doc = jload(cfg);
+      doc.mcpServers['fake-plain'].args = ['mine now'];
+      putJson(cfg, doc);
+      spoil(h);
+      const p = policy(h, 'install');
+      assert.equal(p.code, 0, p.all);
+      const got = jload(cfg).mcpServers;
+      assert.deepEqual(Object.keys(got), [...stays, 'hand-made', 'chrome-devtools'], name);
+      assert.deepEqual(got['fake-plain'].args, ['mine now']);
+      assert.ok(p.stdout.includes('KEPT    ' + cfg + ': ' + stays.join(', ') + ' rendered by an earlier release, but the local definition does not say what it was'), p.stdout);
+      assert.ok(!('claude-code' in jload(manifest(h)).surfaces), 'the user\'s from then on');
+    }
+  });
 
+  test('the shell launcher\'s entries leave too, and then the shell launcher', () => {
     const o = before('home-retire-shell');
     const doc = jload(o.cfg);
     const old = path.join(data(o.h), 'mcp-launch.sh');
@@ -477,6 +498,53 @@ group('what an earlier release rendered leaves', { skip: !POSIX && 'not applied 
     assert.deepEqual(Object.keys(jload(cfg).mcpServers), ['hand-made']);
     assert.ok(!fs.existsSync(manifest(h)));
     assert.ok(!fs.existsSync(path.join(data(h), M.LAUNCHER_NAME)));
+  });
+
+  test('uninstall keeps the launcher while a server that stays starts through it, and names both', () => {
+    const start = (/** @type {string} */ h) => ({ command: 'sh', args: ['-c', 'exec node ' + path.join(data(h), M.LAUNCHER_NAME) + ' --secret K=env:V -- srv'] });
+    for (const [name, change, user] of /** @type {Array<[string, (h: string, doc: any) => void, string]>} */ ([
+      ['edited', (_h, doc) => { doc.mcpServers['fake-secret'].args.push('--mine'); }, 'fake-secret'],
+      ['own', (h, doc) => { doc.mcpServers.own = start(h); }, 'own'],
+      ['project', (h, doc) => { doc.projects = { '/w': { mcpServers: { inproject: start(h) } } }; }, 'inproject'],
+    ])) {
+      const { h, cfg } = before('home-uninstall-keeps-' + name);
+      const launcher = path.join(data(h), M.LAUNCHER_NAME);
+      assert.equal(policy(h, 'install').code, 0);
+      renderedBefore({ home: h, data: data(h), base: BASE });
+      const doc = jload(cfg);
+      change(h, doc);
+      putJson(cfg, doc);
+      const p = policy(h, 'uninstall');
+      assert.equal(p.code, 0, p.all);
+      assert.ok(fs.existsSync(launcher), name);
+      assert.ok(p.stdout.includes('KEPT    ' + launcher + ' (the credential launcher; still started by ' + user + ' in ' + cfg + '.'), p.stdout);
+      // Once that server is gone, so is the launcher.
+      putJson(cfg, { mcpServers: {} });
+      assert.ok(policy(h, 'uninstall').stdout.includes('REMOVED ' + launcher));
+      assert.ok(!fs.existsSync(launcher));
+    }
+  });
+
+  test('uninstall in an agent session that keeps the rendered servers keeps their launcher', () => {
+    const { h, cfg } = before('home-uninstall-agent');
+    const outside = path.join(BASE, 'agent-uninstall');
+    fs.rmSync(outside, { recursive: true, force: true });
+    fs.cpSync(path.join(h, '.local', 'share'), outside, { recursive: true });
+    const launcher = path.join(outside, PROJECT, M.LAUNCHER_NAME);
+    fs.writeFileSync(launcher, '#!/usr/bin/env node\n// ' + M.MARKER_ID + '; x\n', { mode: 0o700 });
+    const doc = jload(cfg);
+    doc.mcpServers['fake-secret'].args[0] = launcher; // rendered with this data directory, so unedited
+    putJson(cfg, doc);
+    const p = policy(h, 'uninstall', [], cleanEnv(h, { CLAUDECODE: '1', XDG_DATA_HOME: outside }));
+    assert.match(p.stdout, /SKIP {4}.*fake-secret.* stay: /, p.all);
+    assert.ok('fake-secret' in jload(cfg).mcpServers);
+    assert.ok(fs.existsSync(launcher), p.all);
+    assert.ok(p.stdout.includes('still started by fake-secret in ' + cfg), p.stdout);
+    // A config that names the launcher and cannot be read is not a reason to remove it.
+    put(cfg, '{ "x": "mcp-launch.mjs"');
+    const q = policy(h, 'uninstall', [], cleanEnv(h, { CLAUDECODE: '1', XDG_DATA_HOME: outside }));
+    assert.ok(q.stdout.includes('still started by ' + cfg + ', which cannot be read'), q.all);
+    assert.ok(fs.existsSync(launcher));
   });
 
   test('an agent session may not write the real home, or redirect a write outside HOME', () => {
@@ -567,7 +635,7 @@ group('secrets', { skip: !POSIX && 'secrets are not rendered on Windows' }, () =
     const p = spawnSync(NODE, launch, { env: cleanEnv(h, { FAKE_SRC_VAR: value }), encoding: 'utf8' });
     assert.equal(p.status, 0, p.stderr);
     assert.equal(read(OUT), sha(value), 'the server did not receive the secret');
-    assert.equal(p.stderr, 'mcp-launch: secret FAKE_API_TOKEN: from env:FAKE_SRC_VAR\n');
+    assert.equal(p.stderr, 'mcp-launch: secret FAKE_API_TOKEN: from its env: source\n');
     assert.ok(!(p.stdout + p.stderr).includes(value) && !allBytes(h).includes(value));
   });
 
@@ -595,7 +663,7 @@ group('secrets', { skip: !POSIX && 'secrets are not rendered on Windows' }, () =
       const q = spawnSync(NODE, [DRIVER, STUB, ...args], { env: unset, encoding: 'utf8' });
       assert.equal(q.status, 0, q.stderr);
       assert.equal(read(OUT), sha(value));
-      assert.equal(q.stderr, 'mcp-launch: secret FAKE_API_TOKEN: from keychain:' + service + '\n');
+      assert.equal(q.stderr, 'mcp-launch: secret FAKE_API_TOKEN: from its keychain: source\n');
     }
     assert.ok(!allBytes(h).includes(value));
   });

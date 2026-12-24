@@ -22,10 +22,12 @@
 //                        forward VAR).
 //   env:<VAR>,keychain:<service>
 //                        one declaration for every target (#749): VAR when it is set and not empty (a cloud
-//                        environment), else the Keychain item (macOS). One line on stderr says which was used.
+//                        environment), else the Keychain item (macOS). One line on stderr says which kind was used.
 //
 // Each value is put into the server's environment as NAME. A missing or empty secret stops the launch,
-// before the server starts, with a message naming NAME and its source, never the value. So does a set
+// before the server starts, with a message naming NAME and the kind of source (env:, keychain:), never what
+// follows it: a value typed there by mistake would reach the harness's logs. A malformed declaration, and any
+// argument the launcher does not take, is refused without being shown. So does a set
 // NODE_DEBUG, which would make node print the server's environment (see plan).
 //
 // Node cannot exec in place, so this process stays as the server's parent. The server inherits stdin,
@@ -111,15 +113,15 @@ function executable(path) {
  * @param {Record<string, string | undefined>} env @param {string} security
  */
 function readKeychain(name, service, keychain, env, security) {
-  if (!executable(security)) die('secret ' + name + ': keychain: needs macOS (' + SECURITY + ' not found)');
+  if (!executable(security)) die('secret ' + name + ': its keychain: source needs macOS (' + SECURITY + ' not found)');
   const kc = keychain ? [keychain] : [];
-  const absent = 'secret ' + name + ": no readable Keychain item for service '" + service + "' (absent, or the Keychain is locked)";
+  const absent = 'secret ' + name + ': no readable Keychain item for its keychain: source (absent, or the Keychain is locked)';
   // `-w` prints a non-printable value as hex, byte-identical to a printable value that happens to be hex
   // (measured), so the form is read first with -g, which marks the hex case "0x" on stderr.
   const form = spawnSync(security, ['find-generic-password', '-s', service, '-g', ...kc], { env, stdio: ['ignore', 'ignore', 'pipe'] });
   if (form.status !== 0) die(absent, 3);
   if (String(form.stderr).includes('password: 0x')) {
-    die('secret ' + name + ": the Keychain value for '" + service + "' is not printable text, and security would hand it over hex-encoded; store it as text", 3);
+    die('secret ' + name + ': the value of its keychain: source is not printable text, and security would hand it over hex-encoded; store it as text', 3);
   }
   const value = spawnSync(security, ['find-generic-password', '-s', service, '-w', ...kc], { env, stdio: ['ignore', 'pipe', 'ignore'] });
   if (value.status !== 0) die(absent, 3);
@@ -128,10 +130,10 @@ function readKeychain(name, service, keychain, env, security) {
 
 /**
  * One env:<VAR>,keychain:<service> source: the variable when it holds a value, else the Keychain item.
- * @param {string} name @param {string} variable @param {string} service @param {Record<string, string | undefined>} childEnv
+ * @param {string} name @param {string} variable @param {Record<string, string | undefined>} childEnv
  * @param {() => string} keychain reads the item @param {(message: string) => void} note
  */
-function readChain(name, variable, service, childEnv, keychain, note) {
+function readChain(name, variable, childEnv, keychain, note) {
   const found = Object.hasOwn(childEnv, variable) ? chompAll(childEnv[variable] || '') : '';
   let value = found;
   if (!found) {
@@ -139,10 +141,10 @@ function readChain(name, variable, service, childEnv, keychain, note) {
       value = keychain();
     } catch (e) {
       if (!(e instanceof Refusal)) throw e;
-      die('secret ' + name + ': environment variable ' + variable + ' is not set or is empty, and then: ' + e.message, 3);
+      die('secret ' + name + ': its env: source is not set or is empty, and then: ' + e.message, 3);
     }
   }
-  if (value) note('secret ' + name + ': from ' + (found ? 'env:' + variable : 'keychain:' + service));
+  if (value) note('secret ' + name + ': from its ' + (found ? 'env:' : 'keychain:') + ' source');
   return value;
 }
 
@@ -166,7 +168,7 @@ export function plan(argv, env, security = SECURITY, note = say) {
       if (i + 1 >= argv.length) die('--keychain needs an absolute path');
       if (seenSecret) die('--keychain must come before every --secret');
       const p = argv[i + 1];
-      if (!(p.startsWith('/') && p.length > 1)) die("--keychain '" + p + "' is not an absolute path");
+      if (!(p.startsWith('/') && p.length > 1)) die('--keychain is not an absolute path (not shown)');
       keychain = p;
       i += 2;
     } else if (arg === '--secret') {
@@ -180,34 +182,35 @@ export function plan(argv, env, security = SECURITY, note = say) {
       const spec = argv[i + 1];
       i += 2;
       const eq = spec.indexOf('=');
-      if (eq < 0) die("--secret '" + spec + "' is not NAME=SOURCE");
       const name = spec.slice(0, eq);
       const src = spec.slice(eq + 1);
-      if (!NAME_RE.test(name)) die("secret name '" + name + "' is not a valid environment variable name");
+      // Nothing after the "=" but another "=": a base64 value typed alone, so even its "name" is not shown.
+      if (eq < 0 || src === '' || src === '=') die('--secret is not NAME=SOURCE (not shown)');
+      if (!NAME_RE.test(name)) die('a --secret name is not a valid environment variable name (not shown)');
       let value;
       const chain = CHAIN_RE.exec(src);
       if (chain) {
-        value = readChain(name, chain[1], chain[2], childEnv, () => readKeychain(name, chain[2], keychain, env, security), note);
+        value = readChain(name, chain[1], childEnv, () => readKeychain(name, chain[2], keychain, env, security), note);
       } else if (src.startsWith('keychain:') && src.length > 'keychain:'.length) {
         // security gets the launcher's own environment, without any value read so far.
         value = readKeychain(name, src.slice('keychain:'.length), keychain, env, security);
       } else if (src.startsWith('env:') && src.length > 'env:'.length) {
         const v = src.slice('env:'.length);
-        if (!NAME_RE.test(v)) die('secret ' + name + ": '" + v + "' is not a valid environment variable name");
+        if (!NAME_RE.test(v)) die('secret ' + name + ': its env: source does not name a variable (not shown)');
         // An earlier --secret is already in this environment, as the shell's export put it there.
         const found = Object.hasOwn(childEnv, v) ? childEnv[v] : undefined;
-        if (found === undefined) die('secret ' + name + ': environment variable ' + v + " is not set in the launcher's environment", 3);
+        if (found === undefined) die('secret ' + name + ": the variable its env: source names is not set in the launcher's environment", 3);
         value = chompAll(found);
       } else {
-        die('secret ' + name + ": unknown source '" + src + "' (use keychain:<service> or env:<VAR>)");
+        die('secret ' + name + ': unknown source (not shown; use env:<VAR>, keychain:<service>, or env:<VAR>,keychain:<service>)');
       }
-      if (!value) die('secret ' + name + ': the source ' + src + ' is empty', 3);
+      if (!value) die('secret ' + name + ': its ' + (src.startsWith('env:') ? 'env:' : 'keychain:') + ' source is empty', 3);
       childEnv[name] = value;
     } else if (arg === '--') {
       i += 1;
       break;
     } else {
-      die("unexpected argument '" + arg + "' (usage: " + USAGE + ')');
+      die('unexpected argument (not shown; usage: ' + USAGE + ')');
     }
   }
   const command = argv.slice(i);

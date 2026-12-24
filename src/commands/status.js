@@ -50,7 +50,7 @@ export { MARKER };
  *   unread?: import('../lib/readers/settings.js').Unread[],
  *   owner_actions?: string, hook_node?: string, terms?: [boolean, string], base_url?: string[],
  *   install_run?: ReturnType<typeof incompleteRun>, latest?: { text: string, fix: string },
- *   mcp_secrets?: { missing: number, lines: string[] } }} Facts
+ *   mcp_secrets?: { missing: number, unread: number, lines: string[] } }} Facts
  *   latest: #680, the latest published release beside the installed one, and the fix where this runs
  *   install_run: #550, the newest `mhw install` run when its write journal says it stopped part-way
  *   hook_node, terms: #488 (the prompt hook's node); terms since #589: what an earlier install left of the term lists
@@ -573,7 +573,8 @@ export function renderSummary(f, env) {
   const drift = driftText(f.user_lines || [], f.admin_lines || [], f.admin_code || 0, env);
   // #589: a term list or salt an earlier install left rides on the protections item too, so it is never silent.
   const terms = f.terms && !f.terms[0] ? ' · TERMS ' + f.terms[1] : '';
-  const secrets = f.mcp_secrets?.missing ? ' · MCP SECRETS ' + f.mcp_secrets.missing + ' missing (' + W.cmd + ' status)' : '';
+  const left = [f.mcp_secrets?.missing && f.mcp_secrets.missing + ' missing', f.mcp_secrets?.unread && f.mcp_secrets.unread + ' not read'].filter(Boolean);
+  const secrets = left.length ? ' · MCP SECRETS ' + left.join(', ') + ' (' + W.cmd + ' status)' : '';
   lines.push('  protections      brief ' + f.brief + ' · hooks ' + f.hooks + (drift ? ' · ' + drift : '') + terms + secrets +
     ' · evidence: installed; loaded and enforced need a session canary');
   lines.push('  permission mode  ' + settingsText(settings, MODE_KEYS, shown, f.unread) + '; session flags: ' +

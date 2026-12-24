@@ -258,13 +258,15 @@ describe('the models and MCP lines', () => {
   test('a missing declared secret is named in the view and counted in the summary; none declared, no line (#749)', () => {
     const bare = st.renderStatus(facts({}));
     assert.ok(!bare.some((l) => l.includes('mcp secrets')));
-    const f = facts({ mcp_secrets: { missing: 1, lines: ['1 declared, 1 missing', 'a: K MISSING (x); fix: y'] } });
+    const f = facts({ mcp_secrets: { missing: 1, unread: 0, lines: ['1 declared, 1 missing', 'a: K MISSING (x); fix: y'] } });
     const out = st.renderStatus(f);
     const i = out.indexOf('  mcp secrets      1 declared, 1 missing');
     assert.ok(i > 0);
     assert.equal(out[i + 1], st.MCP_INDENT + 'a: K MISSING (x); fix: y');
     assert.match(row(st.renderSummary(f, ENV), 'protections'), / · MCP SECRETS 1 missing \(.* status\) · evidence/);
     assert.equal(st.renderSummary(f, ENV).length, st.renderSummary(facts({}), ENV).length);
+    const u = facts({ mcp_secrets: { missing: 0, unread: 1, lines: ['0 declared, none missing, 1 server(s) not read', 'a: NOT READ'] } });
+    assert.match(row(st.renderSummary(u, ENV), 'protections'), / · MCP SECRETS 1 not read \(.* status\) · evidence/);
   });
   test('the active set never reads clean when an agent harness was not read', () => {
     const skip = 'SKIP    claude-desktop: not readable JSON (/h/claude_desktop_config.json)' + tag;

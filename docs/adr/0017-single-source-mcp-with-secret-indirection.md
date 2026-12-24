@@ -411,7 +411,9 @@ with one source, so a declaration that worked on macOS did not start on a cloud 
 
 1. `chrome-devtools` is the only server mhw renders. `mhw install` removes each server the manifest says an
    earlier release rendered, and keeps the previous file as `<config>.pmhwc-backup`. It touches no server the
-   manifest does not name. A rendered server that was changed since is kept and named (`KEPT`). In an agent
+   manifest does not name. A rendered server that was changed since is kept and named (`KEPT`), and so is one
+   the local definition no longer describes (absent, invalid, or without that server): nothing then says
+   whether it was changed. In an agent
    session with the real home the servers stay and the line says why: the refusal of the first decision is
    unchanged.
 2. `mhw mcp render` leaves the CLI and is refused by name, with the route. `src/render/mcp.js` stays as the
@@ -419,17 +421,22 @@ with one source, so a declaration that worked on macOS did not start on a cloud 
    stays, run by the owner from a checkout, with its agent refusal.
 3. The local definition stays only to declare the active set (ADR-0041) and is written into no file.
 4. The launcher takes `NAME=env:VAR,keychain:SERVICE`: the variable where it is set and not empty, else the
-   Keychain item. It prints on stderr which source it used, never the value, and exits 3 when neither has one.
+   Keychain item. It prints on stderr the secret's NAME and which kind of source it used, and exits 3 when
+   neither has one. No message, here or in `mhw status`, shows what a declaration holds after `env:` or
+   `keychain:`: a value typed there by mistake would reach a log. A malformed declaration is refused unshown.
    That order is the only chain. Every install writes the launcher, whether or not a server uses it.
 5. `mhw status` reads the servers of the workspace's `.mcp.json` and of `~/.claude.json` that start through
-   the launcher, and names each declared secret that is missing on this machine, with the fix. On macOS it asks
+   the launcher (by `node`, directly, or in a `sh -c` line), and names each declared secret that is missing on
+   this machine, with the fix. An entry that names the launcher in a form it cannot read is reported as not
+   read; a wrapper script that calls the launcher from its own file is not seen. On macOS it asks
    the Keychain whether the item exists and does not read the value.
 
 **Consequences.**
 
 - Good: one declaration, committed in a project, serves macOS and the cloud. An install needs no MCP command.
-- Bad: removing a public command is a breaking change (`semver:major`). `mhw uninstall` removes the launcher,
-  so a project's server that starts through it stops starting. A server an agent session could not remove stays
+- Bad: removing a public command is a breaking change (`semver:major`). `mhw uninstall` keeps the
+  launcher while a server in `~/.claude.json` or the desktop app's file starts through it, and names both; a
+  server declared only in a project's `.mcp.json` is not seen, and stops starting. A server an agent session could not remove stays
   until the owner's next install.
 - The presence check says an item exists, not that its value is well formed or that the launcher may read it.
 

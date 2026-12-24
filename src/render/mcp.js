@@ -563,7 +563,7 @@ export function validate(doc, platform, covered = new Map()) {
           errs.push(where + ': secret ' + r(k) + ': keychain: is macOS only; use env:<VAR> on this OS');
         }
       } else if (src.startsWith('env:')) {
-        if (!ENV_RE.test(src.slice('env:'.length))) errs.push(where + ': secret ' + r(k) + ': ' + r(src) + ' is not a valid variable name');
+        if (!ENV_RE.test(src.slice('env:'.length))) errs.push(where + ': secret ' + r(k) + ': its env: source is not a valid variable name (not shown)');
       } else {
         errs.push(where + ': secret ' + r(k) + ': the source must be "keychain:<service>", "env:<VAR>" or "env:<VAR>,keychain:<service>"');
       }
@@ -846,6 +846,33 @@ function realHomeDir(ctx) {
 const line = (word, p, extra = '') => word.padEnd(7) + ' ' + p + (extra ? ' (' + extra + ')' : '');
 
 /**
+ * The servers left in a harness config that start through the launcher's installed copy, "name in file": what an
+ * uninstall may not break. Any text of an entry naming the copy counts, whatever way it is started, and a config
+ * that names it but cannot be read counts whole. @param {Ctx} ctx @returns {string[]}
+ */
+function launcherUsers(ctx) {
+  /** @type {string[]} */
+  const users = [];
+  for (const surface of SURFACES) {
+    const cfg = surfaceTarget(surface, ctx)?.[0];
+    if (!cfg || !exists(cfg)) continue;
+    let text = '';
+    try {
+      text = readLoose(cfg);
+      const doc = readJson(cfg);
+      const projects = get(doc, 'projects', dict());
+      for (const holder of [doc, ...(isD(projects) ? entries(projects).map(([, v]) => v) : [])]) {
+        const servers = isD(holder) ? get(holder, 'mcpServers', dict()) : dict();
+        if (isD(servers)) for (const [n, e] of entries(servers)) if (isD(e) && dumps(e).includes(LAUNCHER_NAME)) users.push(n + ' in ' + cfg);
+      }
+    } catch {
+      if (!text || text.includes(LAUNCHER_NAME)) users.push(cfg + ', which cannot be read');
+    }
+  }
+  return users;
+}
+
+/**
  * The credential launcher's installed copy (#749: always installed, so a declaration outside mhw, a project's
  * .mcp.json, can name one path on every target), and the retired shell launcher (#483) once no config names it.
  * @param {string} mode @param {string} stamp @param {Ctx} ctx @returns {number}
@@ -865,7 +892,10 @@ export function launcherStep(mode, stamp, ctx) {
     ctx.err('REFUSE  ' + dest + ': exists and is NOT managed by this project; move it aside\n');
     status = 3;
   } else if (mode === 'uninstall') {
-    if (here) {
+    const users = here ? launcherUsers(ctx) : [];
+    if (users.length) {
+      say('KEPT', dest, 'the credential launcher; still started by ' + users.join(', ') + '. Remove those servers, then uninstall again');
+    } else if (here) {
       journaled('remove', dest, () => fs.unlinkSync(dest));
       say('REMOVED', dest, 'the credential launcher; a server declared through it no longer starts');
     }
@@ -929,8 +959,8 @@ export function asRendered(surface, server, current, ctx) {
 }
 
 /**
- * The servers of the local definition, for the comparison above, or an empty dict when it cannot be read: then the
- * manifest alone says what mhw wrote. @param {Ctx} ctx @returns {Dict}
+ * The servers of the local definition, for the comparison above, or an empty dict when it cannot be read: then
+ * nothing says what mhw wrote, and what is configured stays. @param {Ctx} ctx @returns {Dict}
  */
 function definedServers(ctx) {
   try {
@@ -944,7 +974,8 @@ function definedServers(ctx) {
 /**
  * #759: chrome-devtools is the one server mhw renders. The servers an earlier release rendered from the local
  * definition, by the manifest's record, leave each config, with a copy of the file. A server the manifest does not
- * record is the user's and is not touched; nor is a recorded one that no longer is what the definition rendered.
+ * record is the user's and is not touched; nor is a recorded one that is not what the definition renders, or one no
+ * definition is left to compare with: it stays, is named, and is the user's from then on.
  * Rewriting a real config stays the owner's act (ownerActRefusal): in an agent session it is skipped, and said.
  * @param {string} mode @param {Ctx} ctx @returns {number}
  */
@@ -974,8 +1005,14 @@ export function retireLocal(mode, ctx) {
     const current = get(data, 'mcpServers', dict());
     const defined = definedServers(ctx);
     const present = recorded.filter((/** @type {string} */ n) => isD(current) && has(current, n));
-    const changed = present.filter((/** @type {string} */ n) => has(defined, n) && !asRendered(surface, get(defined, n), get(current, n), ctx));
-    const gone = present.filter((/** @type {string} */ n) => !changed.includes(n));
+    const unknown = present.filter((/** @type {string} */ n) => !has(defined, n));
+    const gone = present.filter((/** @type {string} */ n) => has(defined, n) && asRendered(surface, get(defined, n), get(current, n), ctx));
+    const changed = present.filter((/** @type {string} */ n) => !unknown.includes(n) && !gone.includes(n));
+    if (changed.length) ctx.out('KEPT    ' + cfg + ': ' + changed.join(', ') + ' changed since an earlier release rendered it, so it is yours\n');
+    if (unknown.length) {
+      ctx.out('KEPT    ' + cfg + ': ' + unknown.join(', ') + ' rendered by an earlier release, but the local definition does not say what it was, '
+        + 'so mhw cannot tell whether you changed it and it is yours; to remove it: claude mcp remove <name> (Claude Code)\n');
+    }
     if (gone.length) {
       const what = gone.join(', ') + ', rendered by an earlier release (mhw renders ' + BROWSER_TOOL + ' only)';
       if (mode === 'check') {
@@ -992,7 +1029,6 @@ export function retireLocal(mode, ctx) {
         ctx.out('CHANGED ' + cfg + ': removed ' + what + '; previous file kept as ' + cfg + BACKUP + '\n');
       }
     }
-    if (changed.length) ctx.out('KEPT    ' + cfg + ': ' + changed.join(', ') + ' changed since an earlier release rendered it, so it is yours\n');
     surfaces.delete(surface);
     stamps.delete(surface);
   }

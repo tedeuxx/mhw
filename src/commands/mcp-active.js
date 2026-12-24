@@ -12,7 +12,8 @@
 //                for a server a plugin provides, read from the plugins' own files
 //   Claude app   report only: its configuration has no switch for one server
 //
-// claude-in-chrome is denied in Claude Code by every install, declared set or not, whether or not a file names it:
+// claude-in-chrome is denied in Claude Code by every install on macOS and Linux, whether or not a file names it,
+// with a declared set or none, and with a definition that is refused:
 // chrome-devtools is the one browser tool (ADR-0058, #701). Nothing else happens until the definition declares
 // "active_set": with no definition, or one without that key, no other server is turned off, and what an earlier
 // install turned off is turned back on. Exempt, never touched and never reported: the server an agent app writes
@@ -62,6 +63,7 @@ export class ActiveSet {
   /** @param {Map<string, any>} facts what the renderer computed (activeFacts) @param {boolean} [none] an uninstall: nothing is turned off */
   constructor(facts, none = false) {
     this.none = none;
+    this.unread = false; // a definition that was refused: what an earlier run turned off stays off
     this.declared = /** @type {boolean} */ (facts.get('declared'));
     this.servers = new Set(/** @type {string[]} */ (facts.get('servers')));
     /** @type {string[]} */
@@ -394,8 +396,9 @@ function keptServers(aset, userServers) {
 /**
  * -> [[entry, label]], the labels with no documented match, the labels that would block a kept server.
  * @param {ActiveSet} aset @param {Dict} userServers @param {Array<[string, Dict]>} plugins @param {Ctx} ctx
+ * @param {Dict[]} [prior] what mhw turned off before
  */
-export function wantedDenies(aset, userServers, plugins, ctx) {
+export function wantedDenies(aset, userServers, plugins, ctx, prior = []) {
   /** @type {Array<[Map<string, any>, string]>} */
   const want = [];
   /** @type {string[]} */
@@ -412,6 +415,7 @@ export function wantedDenies(aset, userServers, plugins, ctx) {
     }
   };
   if (aset.none) return { want, stuck, collide };
+  if (aset.unread) for (const p of prior) add(get(p, 'entry'), get(p, 'label'));
   const kept = keptServers(aset, userServers);
   for (const n of sorted(keysOf(userServers))) if (aset.outside('claude-code', n)) add(dict([['serverName', n]]), n);
   for (const [label, server] of aset.declared ? plugins : []) {
@@ -590,7 +594,7 @@ class Run {
     }
     let userServers = get(user, 'mcpServers', dict());
     userServers = isD(userServers) ? userServers : dict();
-    const { want, stuck, collide } = wantedDenies(this.aset, userServers, pluginServers(h, this.ctx), this.ctx);
+    const { want, stuck, collide } = wantedDenies(this.aset, userServers, pluginServers(h, this.ctx), this.ctx, prior);
     let plan;
     try {
       plan = planClaude(data, want, prior);
@@ -715,7 +719,18 @@ export function activeRun(mode, stamp, source, ctx) {
   const mdoc = loadManifestDoc(ctx);
   const prior = get(mdoc, 'active', dict());
   if (!validRecord(prior)) throw new Refuse(3, 'the managed-server manifest ' + manifestPath(ctx) + ' has an unexpected shape');
-  const aset = loadSet(mode, source, ctx);
+  let aset;
+  let refused = 0;
+  try {
+    aset = loadSet(mode, source, ctx);
+  } catch (e) {
+    if (!(e instanceof Refuse)) throw e;
+    // The browser denial does not depend on the definition (ADR-0058): it is refused, said, and the denial still goes on.
+    ctx.err(e.message + '\n');
+    refused = e.code;
+    aset = new ActiveSet(facts(null, ctx));
+    aset.unread = true;
+  }
   const run = new Run(mode, aset, stamp || provenance(ctx), ctx);
   /** @type {Map<string, any>} */
   let record = dict([
@@ -738,6 +753,6 @@ export function activeRun(mode, stamp, source, ctx) {
       }
     }
   }
-  return run.status;
+  return Math.max(run.status, refused);
 }
 
