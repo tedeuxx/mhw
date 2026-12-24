@@ -147,7 +147,7 @@ test('Markdown that this check does not read is refused, so no other form of hea
   const start = TREE[github].lastIndexOf('\n', at) + 1;
   const above = (/** @type {string} */ t) => ({ ...TREE, [github]: TREE[github].slice(0, start) + t + TREE[github].slice(start) });
   for (const t of [' ## ' + drop, '   ### ' + drop, '\t## ' + drop, '> ## ' + drop, '- ## ' + drop, '1. # ' + drop, drop + '\n---', drop + '\n===', drop + '\n  -', '> ' + drop + '\n> ---',
-    '<h2>' + drop + '</h2>', '<H2 id="x">' + drop + '</H2>', '<h2', '<details>', '</div>', '<!-- note', 'A ` stray <!-- one', '`<!-- x -->`', '-->', '- ```\n' + drop, '```x`y`']) {
+    '<h2>' + drop + '</h2>', '<H2 id="x">' + drop + '</H2>', '<h2', '<details>', '</div>', '<!-- note', '<?x', '<![CDATA[', '<!DOCTYPE x', 'A ` stray <!-- one', '`<!-- x -->`', '-->', '- ```\n' + drop, '```x`y`']) {
     assert.ok(unread(above('\n' + t + '\n\n'), RECORD).length >= 1, t);
   }
   for (const t of ['- a\n- b', '---', '| a |\n|---|', 'A `#` sign, <project>, <the steps>', '```sh\n  # a comment\n<h2>\n```']) assert.deepEqual(unread(above('\n' + t + '\n\n'), RECORD), [], t);

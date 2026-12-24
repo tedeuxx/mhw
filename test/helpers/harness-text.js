@@ -110,6 +110,7 @@ const LEAD = '(?=[ \\t>*+\\-\\d])[ \\t>]*(?:(?:[-*+]|\\d+[.)])[ \\t]+)*[ \\t>]*'
 const FORMS = [
   ['a heading that does not start its line', new RegExp('^' + LEAD + '#{1,6}(?:[ \\t]|$)')],
   ['an HTML heading', /<\/?h[1-6](?:[\s/>]|$)/i],
+  ['a processing instruction, a declaration or CDATA', /<(?:\?|![A-Za-z[])/],
   ['a code fence in a list marker\'s line', /^[ \t>]*(?:[-*+]|\d+[.)])[ \t]+(?:`{3}|~{3})/],
   ['a code fence with a backtick after it', /^[ \t>]*`{3,}[^`]*[^`\s][^`]*`/],
 ];
