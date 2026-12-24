@@ -225,7 +225,7 @@ The source of truth for every layer lives here, versioned; what is installed on 
   plus the `github` method skill
   ([ADR-0045](docs/adr/0045-delivery-route-on-github-rulesets-and-a-skill.md); `mhw delivery` left the
   CLI at #591). The rulesets in `global/github-repo-settings.json` require, on `rc/next` and `main`,
-  `delivery-ci`, `scan`, `docs-baseline`, `semver-label`, Sonar, `review/route` and
+  `delivery-ci`, `scan`, `semver-label`, Sonar, `review/route` and
   `review/quality-assurance`, and on `rc/next` also `review/harness-engineer`, a pull request, merge
   commits only and an up-to-date head. `.github/workflows/review-status.yml` posts the three `review/`
   statuses from the strict-header verdict comments: a `quality-assurance` verdict approving that exact

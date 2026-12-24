@@ -291,8 +291,9 @@ test('evaluate: three statuses on a slice, two on the release candidate (no lens
 
 /**
  * A synthetic gh and git for main(): calls are recorded; the PR view and the fetched head are set here.
- * @param {{ pr?: Record<string, any>, fetched?: string, changed?: string[], lsTree?: number | string, pulls?: unknown[] }} [o]
+ * @param {{ pr?: Record<string, any>, fetched?: string, changed?: string[], lsTree?: number | string, pulls?: unknown[], onFetch?: () => void }} [o]
  *   lsTree: what `git ls-tree` prints (a string, exit 0) or its exit code; consumer (prints nothing) by default
+ *   onFetch: runs once, inside the first `git fetch`: after the pull request was read, before anything is posted
  *   pulls: what `gh api repos/o/r/commits/<sha>/pulls` returns (a workflow_run with no pull_requests[])
  */
 function fakeExec(o = {}) {
@@ -306,7 +307,12 @@ function fakeExec(o = {}) {
     if (tool === 'gh' && args[0] === 'pr') return ok(JSON.stringify(pr));
     if (tool === 'gh' && args[0] === 'api' && /^repos\/o\/r\/commits\/[0-9a-f]{40}\/pulls$/.test(args[1])) return ok(JSON.stringify(o.pulls ?? []));
     if (tool === 'gh' && args[0] === 'api') return ok('{}');
-    if (tool === 'git' && args[0] === 'fetch') return ok('');
+    if (tool === 'git' && args[0] === 'fetch') {
+      const meanwhile = o.onFetch;
+      o.onFetch = undefined;
+      meanwhile?.();
+      return ok('');
+    }
     if (tool === 'git' && args[0] === 'rev-parse') return ok((o.fetched ?? pr.headRefOid) + '\n');
     if (tool === 'git' && args[0] === 'diff') return ok((o.changed ?? ['src/x.js']).map((p) => p + '\0').join(''));
     if (tool === 'git' && args[0] === 'merge-base') return args[1] === '--is-ancestor' ? { code: 0, stdout: '', stderr: '' } : ok(BASE_SHA + '\n');
@@ -377,6 +383,64 @@ test('a head that moved while it was read gets no status; the next event judges 
   assert.deepEqual(posts(fake.calls), []);
 });
 
+/** An open slice whose comments and fields a test changes while a run judges it. @param {unknown[]} [comments] */
+const livePr = (comments = [gate()]) => /** @type {Record<string, any>} */ ({ headRefOid: HEAD, headRefName: 'loop/1', baseRefName: 'rc/next',
+  isCrossRepository: false, state: 'OPEN', comments });
+/** The statuses left on the head, newest post of each context. @param {string[][]} calls */
+const standing = (calls) => Object.fromEntries(posts(calls).filter((c) => c[2] === '--method').map((c) => [field(c, 'context'), field(c, 'state')]));
+
+test('a run that read the comments before a new verdict posts nothing over the run that saw it (#743)', () => {
+  // One forge, two runs: the stale workflow_run read the approval; while it fetches, REQUEST-CHANGES is posted and the
+  // comment's own run starts and finishes. The stale run then goes on, as it would from another concurrency group.
+  const pr = livePr();
+  /** @type {string[]} */
+  let fresh = [];
+  const forge = fakeExec({ pr, pulls: [commitPull(HEAD, 'o/r')], onFetch: () => {
+    pr.comments = [gate(), gate({ literal: 'REQUEST-CHANGES' })];
+    fresh = runEvent({ issue: { number: 7, pull_request: {} }, comment: { body: 'x' } }, forge).lines;
+  } });
+  const stale = runEvent(wrEvent({ prs: [] }), forge);
+  assert.match(fresh.join('\n'), /review\/quality-assurance failure/, 'the fresh run saw the new verdict');
+  assert.equal(posts(forge.calls).filter((c) => c[2] === '--method').length, 3, 'only the fresh run posted: ' + stale.lines.join('\n'));
+  assert.equal(standing(forge.calls)['review/quality-assurance'], 'failure');
+  assert.match(stale.lines.join('\n'), /changed while it was judged; nothing is posted/);
+});
+
+test('whatever a status is judged from is read again before the post; any other change still posts (#743)', () => {
+  const comment = (/** @type {object} */ c, /** @type {string} */ id) => ({ ...c, id });
+  const before = () => [comment(lens(), 'L1'), comment(gate(), 'G1')];
+  /** @type {Array<[string, (pr: Record<string, any>) => void, number]>} the change, and how many statuses are posted */
+  const table = [
+    ['the head moved', (pr) => { pr.headRefOid = OLD; }, 0],
+    ['the base was retargeted', (pr) => { pr.baseRefName = 'main'; }, 0],
+    ['the pull request was closed', (pr) => { pr.state = 'CLOSED'; }, 0],
+    ['a newer verdict', (pr) => { pr.comments = [...before(), comment(gate({ literal: 'REQUEST-CHANGES' }), 'G2')]; }, 0],
+    ['the same verdict posted again', (pr) => { pr.comments = [...before(), comment(gate(), 'G2')]; }, 0],
+    ['the verdict was edited in place', (pr) => { pr.comments = [comment(lens(), 'L1'), comment(gate({ literal: 'REQUEST-CHANGES' }), 'G1')]; }, 0],
+    ['the verdict was deleted', (pr) => { pr.comments = [comment(lens(), 'L1')]; }, 0],
+    ['a newer open lens', (pr) => { pr.comments = [...before(), comment(lens({ state: 'the lens is OPEN' }), 'L2')]; }, 0],
+    ['nothing changed', () => {}, 3],
+    ['a comment that is neither', (pr) => { pr.comments = [...before(), comment(raw('thanks'), 'C1')]; }, 3],
+    ['an untrusted verdict', (pr) => { pr.comments = [...before(), comment(gate({ literal: 'REQUEST-CHANGES', author: 'NONE' }), 'G2')]; }, 3],
+  ];
+  for (const [name, change, want] of table) {
+    const pr = livePr(before());
+    const fake = fakeExec({ pr, fetched: HEAD, onFetch: () => change(pr) });
+    const res = runEvent(wrEvent(), fake);
+    assert.equal(posts(fake.calls).filter((c) => c[2] === '--method').length, want, name + ': ' + res.lines.join('\n'));
+  }
+});
+
+test('the workflow groups runs by the pull request, then the head, and never cancels one in progress (#744)', () => {
+  const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'review-status.yml'), 'utf8').replaceAll('\r\n', '\n');
+  const block = /^concurrency:\n((?: {2}.*\n)+)/m.exec(wf)?.[1].trimEnd().split('\n').map((l) => l.trim());
+  assert.deepEqual(block, [
+    'group: review-status-${{ github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.head_sha || github.event.issue.number }}',
+    'cancel-in-progress: false',
+  ]);
+  assert.equal((wf.match(/^\s*concurrency:/gm) || []).length, 1, 'no job sets another');
+});
+
 test('main classifies the repository from the base and the head it fetched, and never checks one out (#719)', () => {
   const method = fakeExec({ changed: ['method/agents/x.md'], lsTree: 'method/agents/quality-assurance.md\n' });
   assert.equal(runEvent({ pull_request: { number: 7 } }, method).code, 1, 'method/** owes the lens in a method repository');
@@ -407,6 +471,10 @@ test('the dry run judges from a checkout and posts nothing', () => {
     'review/harness-engineer pending: harness paths changed and no harness-engineer lens marker is on the PR',
   ]);
   assert.equal(res.lines[3], 'dry run, nothing posted: ' + HEAD);
+  // It reads once: a change while it runs withholds nothing, because nothing is posted.
+  const pr = livePr();
+  const moving = fakeExec({ pr, onFetch: () => { pr.comments = []; } });
+  assert.equal(r.main({ argv: ['--pr', '7', '--dry-run'], cwd: ROOT, exec: moving.exec, env: {} }).lines.length, 4);
   assert.throws(() => r.main({ argv: ['--pr', '0'], cwd: ROOT, exec: fake.exec, env: {} }), /--pr needs/);
 });
 
@@ -438,13 +506,33 @@ test('a workflow_run of tests posts the three statuses on the pull request head 
   assert.equal(posts(fallback.calls).filter((c) => c[2] === '--method').length, 3);
 });
 
-test('a workflow_run whose head_sha is no longer the pull request head posts nothing (#720)', () => {
-  const fake = fakeExec();
-  const res = runEvent(wrEvent({ sha: OLD }), fake);
-  assert.equal(res.code, 0);
-  assert.deepEqual(posts(fake.calls), [], res.lines.join('\n'));
-  assert.match(res.lines.join('\n'), /moved past/);
-  assert.ok(!fake.calls.some((c) => c[1] === 'fetch'), 'nothing is fetched for a stale run');
+test('a late run of an old head posts the new verdict of the waiting run it replaced (#743)', () => {
+  // GitHub keeps one waiting run per group, the newest. The order: a run judges the approval; REQUEST-CHANGES is posted
+  // and its run waits; the `tests` run of an older head completes, and its run takes the waiting one's place.
+  const same = { id: 1, url: 'https://api.example.invalid/repos/o/r', name: 'r' };
+  const base = { ref: 'rc/next', sha: BASE_SHA, repo: same };
+  const comment = { issue: { number: 7, pull_request: {} }, comment: { body: 'x' } };
+  // As GitHub fills it: the run's own head_sha is the old head, and the pull request carries its current one.
+  const late = wrEvent({ sha: OLD, prs: [{ number: 7, head: { ref: 'loop/1', sha: HEAD, repo: same }, base }] });
+  // The same run with nothing listed: the commit names the pull request, whose head moved on.
+  const unlisted = wrEvent({ sha: OLD, prs: [] });
+  /** @type {Array<[string, unknown, unknown[]]>} the late run, and what the commit lookup answers */
+  const table = [['listed', late, []], ['by the commit', unlisted, [commitPull(HEAD, 'o/r')]]];
+  for (const [name, last, pulls] of table) {
+    const pr = livePr();
+    /** @type {unknown[]} */
+    let waiting = [];
+    const queue = (/** @type {unknown} */ event) => { waiting = [event]; };
+    const forge = fakeExec({ pr, pulls, onFetch: () => {
+      pr.comments = [gate(), gate({ literal: 'REQUEST-CHANGES' })];
+      queue(comment);
+      queue(last);
+    } });
+    runEvent(comment, forge);
+    for (const event of waiting) runEvent(event, forge);
+    assert.equal(standing(forge.calls)['review/quality-assurance'], 'failure', name);
+    for (const c of posts(forge.calls).filter((x) => x[2] === '--method')) assert.equal(c[4], 'repos/o/r/statuses/' + HEAD, 'never on the old head');
+  }
 });
 
 test('a workflow_run with no pull request posts nothing (#720)', () => {

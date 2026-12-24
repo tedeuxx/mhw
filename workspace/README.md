@@ -85,10 +85,11 @@ pending; a pause for questions publishes nothing.
    `mhw delivery` left the CLI.)* The skill names every condition the removed command checked and says
    which of them GitHub holds and which are steps. GitHub holds them through the rulesets declared in
    `global/github-repo-settings.json`: on `rc/next` they require `delivery-ci` (every job the `tests`
-   workflow aggregates, so a "CLEAN" PR on which no tests ran cannot merge), `scan`, `docs-baseline`,
+   workflow aggregates, so a "CLEAN" PR on which no tests ran cannot merge), `scan`,
    `semver-label` (on both bases since #591), Sonar and three review statuses, plus a pull request,
    merge commits only and an up-to-date head (a stale or conflicting head is refused). The skill's
-   steps hold the rest: no other check pending or failed (`gh pr checks`), a clean merge state read and
+   steps hold the rest: no other check pending or failed (`gh pr checks`; `docs-baseline` is one of
+   these), a clean merge state read and
    named, and the owner's go on a high-risk release candidate (his cited comment, or his own merge while
    the newest verdict at that head is `APPROVE-PENDING-HUMAN`, #737). Then one command, a real merge commit
    pinned to the head that was reviewed:
@@ -311,7 +312,7 @@ docker (`CONTAINER_RUNTIME`).
    citation**, so the go itself stays an instruction. ~~This route does not check either~~ *(struck: the
    removed command read no verdict for `main`; the status now does.)* `review/route` refuses a head
    branch other than `rc/next`; the ruleset refuses a stale head and missing or failed required checks
-   (`delivery-ci`, `scan`, `semver-label`, Sonar, `docs-baseline`). Only the most recent run of each
+   (`delivery-ci`, `scan`, `semver-label`, Sonar). Only the most recent run of each
    check on the head counts, and a Sonar check not yet registered is pending, not permission to race
    ahead of analysis.
 

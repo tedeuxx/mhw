@@ -179,6 +179,9 @@ Each is raised one at a time, when a slice reaches it.
 33. ~~**Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
    *`github` states each rule once, with no history***~~
    Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
+34. ~~**Ratify the 2026-12-24 amendment of [ADR-0045](0045-delivery-route-on-github-rulesets-and-a-skill.md),
+   *`docs-baseline` is no longer required, and a run re-reads before it posts***~~
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
 
 ## Index
 

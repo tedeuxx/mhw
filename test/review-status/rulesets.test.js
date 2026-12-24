@@ -78,7 +78,7 @@ test('every required context is a check something here posts, from GitHub Action
   const d = doc();
   const rc = contexts(ruleset(d, 'rc/next'));
   const main = contexts(ruleset(d, 'main'));
-  assert.deepEqual(rc, ['delivery-ci', 'scan', 'docs-baseline', 'semver-label', 'SonarCloud Code Analysis', ...Object.values(CONTEXT)]);
+  assert.deepEqual(rc, ['delivery-ci', 'scan', 'semver-label', 'SonarCloud Code Analysis', ...Object.values(CONTEXT)]);
   assert.deepEqual(main, rc.filter((c) => c !== CONTEXT.lens), 'the release candidate is not lens-gated, as the removed route did not gate it');
   for (const rs of d.rulesets) {
     for (const c of rule(rs, 'required_status_checks').parameters.required_status_checks) {
@@ -88,13 +88,35 @@ test('every required context is a check something here posts, from GitHub Action
   }
   // Each Actions context is a job of a workflow that runs on pull requests into both delivery branches.
   /** @type {Record<string, string>} */
-  const job = { 'delivery-ci': 'tests.yml', scan: 'outbound-scan.yml', 'docs-baseline': 'docs-baseline.yml', 'semver-label': 'semver-label.yml' };
+  const job = { 'delivery-ci': 'tests.yml', scan: 'outbound-scan.yml', 'semver-label': 'semver-label.yml' };
   for (const [context, file] of Object.entries(job)) {
     const wf = read('.github/workflows/' + file);
     assert.match(wf, new RegExp('^ {2}' + (context === 'scan' ? 'scan' : context) + ':$', 'm'), context);
     const trigger = /^ {2}pull_request:\n(?: {4}branches: \[([^\]]*)\]\n)?/m.exec(wf);
     assert.ok(trigger, file + ' runs on pull requests');
     if (trigger[1] !== undefined) for (const b of ['main', 'rc/next']) assert.ok(trigger[1].split(', ').includes(b), file + ' on ' + b);
+  }
+});
+
+test('the documents that list the required checks list the declaration\'s, and docs-baseline is on none (#700 removes that gate)', () => {
+  const rc = contexts(ruleset(doc(), 'rc/next'));
+  const skill = read('method/skills/github/SKILL.md');
+  const table = skill.split('#### The statuses the rulesets require\n')[1].split('\n#')[0];
+  assert.deepEqual([...table.matchAll(/^\| `([^`]+)` \|/gm)].map((m) => m[1]), rc, 'the github skill');
+  /** @type {Array<[string, string, string]>} the file, and the text its list sits between */
+  const lists = [
+    ['AGENTS.md', 'The rulesets in `global/github-repo-settings.json` require', 'commits only and an up-to-date head'],
+    ['workspace/README.md', 'on `rc/next` they require', 'three review statuses'],
+    ['workspace/README.md', 'missing or failed required checks', 'Only the most recent run'],
+  ];
+  for (const [file, from, to] of lists) {
+    const text = read(file);
+    const at = text.indexOf(from);
+    const end = text.indexOf(to, at);
+    assert.ok(at >= 0 && end > at, file + ': ' + from);
+    const list = text.slice(at, end);
+    for (const c of ['delivery-ci', 'scan', 'semver-label']) assert.ok(list.includes('`' + c + '`'), file + ' lists ' + c);
+    assert.ok(!list.includes('docs-baseline'), file + ': ' + from);
   }
 });
 
