@@ -1,6 +1,6 @@
 # ADR-0062: The model-graded skills eval runs locally before the release candidate, and only informs
 
-- **Status:** ~~proposed~~ accepted (amended 2026-12-24, [#758](https://github.com/tedeuxx/mhw/issues/758): CI runs the eval on every pull request and a worse skill blocks; ratified by the owner on 2026-12-19, [«Roda no cloud»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870230847), with one change: `quality-assurance` runs the eval in a Claude Code cloud session before each release candidate and posts the result on its pull request, still informing only; whether it fits in the cloud VM is to measure, in [#699](https://github.com/tedeuxx/mhw/issues/699)). The rule is the owner's decision D1
+- **Status:** ~~proposed~~ accepted; amended 2026-12-24: CI runs it, and a worse skill is red. ([#758](https://github.com/tedeuxx/mhw/issues/758); ratified by the owner on 2026-12-19, [«Roda no cloud»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870230847), with one change: `quality-assurance` runs the eval in a Claude Code cloud session before each release candidate and posts the result on its pull request, still informing only; whether it fits in the cloud VM is to measure, in [#699](https://github.com/tedeuxx/mhw/issues/699)). The rule is the owner's decision D1
   ([#531, 2026-11-20](https://github.com/tedeuxx/mhw/issues/531#issuecomment-7050884946)); ~~this record of it
   waits for his ratification.~~
 - **Deciders:** the owner, answering D1 on #531 with *"Local antes do RC"* ("Local, before the release

@@ -868,7 +868,7 @@ const LINKS = {
   'a skill, under its own name': { at: '.claude/skills/shell', to: '../../.agents/skills/shell', file: '.agents/skills/shell/SKILL.md', seen: '.claude/skills/shell/SKILL.md', updated: true, stays: true },
   'a skill, under another name': { at: '.claude/skills/my-scm', to: '../../.agents/skills/scm', file: '.agents/skills/scm/SKILL.md', seen: '.claude/skills/my-scm/SKILL.md', updated: false, stays: true },
   'the whole skills directory': { at: '.claude/skills', to: '../.agents/skills', file: '.agents/skills/shell/SKILL.md', seen: '.claude/skills/shell/SKILL.md', updated: true, stays: false },
-  'the whole agents directory': { at: '.claude/agents', to: '../.kiro/agents', file: '.kiro/agents/developer.json', seen: '.claude/agents/developer.md', updated: true, stays: false },
+  'the whole agents directory': { at: '.claude/agents', to: '../.kiro/agents', file: '.kiro/agents/developer.json', seen: '.claude/agents/software-engineer.md', updated: true, stays: false },
 };
 for (const [name, link] of Object.entries(LINKS)) {
   test('Claude Code reaches files through a link (' + name + '): the cleanup only names them, and the method step treats them as its own', { skip }, () => {
@@ -892,9 +892,21 @@ for (const [name, link] of Object.entries(LINKS)) {
     const gone = H(agents ? '.claude/agents/old-one.md' : '.claude/skills/old-one/SKILL.md');
     if (!link.stays) {
       put(gone, read(H(link.seen)));
+      // An agent's former name goes on mhw's own marker, and one of the owner's with that name stays.
+      const former = H('.claude/agents/developer.md');
+      if (agents) put(former, read(H(link.seen)));
       const again = mhw('install', '--yes', '--no-admin');
       assert.equal(again.code, 0, again.out);
       assert.ok(!fs.existsSync(gone), again.out);
+      if (agents) {
+        assert.ok(!fs.existsSync(former), again.out);
+        put(former, '---\nname: developer\n---\nmine\n');
+        const third = mhw('install', '--yes', '--no-admin');
+        assert.equal(third.code, 0, third.out);
+        assert.match(read(former), /^mine$/m);
+        assert.ok(fs.existsSync(H(link.file)), 'the Kiro agent beside it stays');
+        fs.rmSync(former);
+      }
     }
 
     // Read again for skills: install wrote the ones this release adds or renames through the link too.

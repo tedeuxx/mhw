@@ -220,7 +220,6 @@ machine** until the release candidate merges and he installs it and runs the can
   open count, or `not read` with a reason, never a false 0. Not shown on Windows.
 - **CI's operating systems.** The tests run on Linux on every pull request, on macOS only on the release candidate, and never on
   Windows. A defect only macOS shows is therefore found at the release candidate, not on the slice that brought it.
-- **Codex and Kiro.** `mhw install` writes nothing for either and removes what an earlier release wrote. That retirement awaits the
-  owner's ratification.
+- **Codex and Kiro.** `mhw install` writes nothing for either and removes what an earlier release wrote.
 - **Windows** means WSL or Git Bash, running the same `mhw install`. Under Git Bash everything is *written*, not tested by CI, and
   no fixed-pattern hook is registered; WSL is Linux, not measured.

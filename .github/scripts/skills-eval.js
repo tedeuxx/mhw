@@ -40,11 +40,14 @@ export const MAX_USD = 10;
 /** @typedef {{ error?: string | null, aborted?: unknown, skippedPaidGraders?: boolean }} Run */
 /** @typedef {{ partial?: boolean, partialReason?: string, costUsd?: number, cases?: { name: string, aggregates?: { score?: number }, arms?: { with?: Run[] } }[] }} Doc */
 
+/** Code-unit order, so no locale changes it. @param {string} a @param {string} b */
+const byCode = (a, b) => (a < b ? -1 : Number(a > b));
+
 /** @param {string} root */
-export const caseNames = (root) => fs.readdirSync(path.join(root, CASES), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
+export const caseNames = (root) => fs.readdirSync(path.join(root, CASES), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort(byCode);
 
 /** Every file under dir with its bytes, as one string. @param {string} dir */
-const content = (dir) => fs.readdirSync(dir, { recursive: true, encoding: 'utf8' }).sort()
+const content = (dir) => fs.readdirSync(dir, { recursive: true, encoding: 'utf8' }).sort(byCode)
   .filter((f) => fs.statSync(path.join(dir, f)).isFile()).map((f) => f + '\0' + fs.readFileSync(path.join(dir, f), 'utf8')).join('\0');
 
 const TREE = 'method/';
@@ -53,7 +56,8 @@ const ADMITTED = /^(?:skills\/[a-z0-9][a-z0-9-]*\/(?:SKILL|(?!skill\.md$)[a-z0-9
 /** Claude Code runs these when a skill loads: !`command`, and a code fence opened with ```!. */
 const SHELL_LINE = /(?:^|[^`!])!`|^[ \t>]*(?:`{3,}|~{3,})[ \t]*!/m;
 /** The front matter that the renderer writes, line by line: nothing else may stand between its two marks. */
-const HEAD_LINE = /^(?:# managed-by: .*|(?:name|description|argument-hint|user-invocable|tools|disallowedTools|model|effort): .*|metadata:|skills:| {2}purpose: ".*"| {2}- [a-z0-9-]+)$/;
+const HEAD_LINES = [/^# managed-by: /, /^(?:name|description|argument-hint|user-invocable|tools|disallowedTools|model|effort): /, /^(?:metadata|skills):$/,
+  /^ {2}purpose: ".*"$/, /^ {2}- [a-z0-9-]+$/];
 
 /**
  * The method of one commit, as text: path below method/ -> content. It throws on anything that is not a regular Markdown file.
@@ -81,7 +85,7 @@ export function methodOf(git, repo, sha) {
 function onlyKnownKeys(file, text) {
   const lines = text.split(/[\n\r\u0085\u2028\u2029]/);
   const end = lines.indexOf('---', 1);
-  const odd = lines.slice(1, end).find((l) => !HEAD_LINE.test(l));
+  const odd = lines.slice(1, end).find((l) => !HEAD_LINES.some((re) => re.test(l)));
   if (lines[0] !== '---' || end < 1 || odd !== undefined) throw new Error('refused, front matter that is not the known fields: ' + file);
 }
 
@@ -120,8 +124,9 @@ export const evalArgs = (plugin, out) => ['plugin', 'eval', plugin, '--trust-plu
 /** Why a result cannot be judged, or ''. @param {Doc | null} doc @param {string[]} cases */
 function unjudged(doc, cases) {
   if (!doc) return 'no result was written';
-  if (doc.partial) return 'it stopped part-way (' + (/^[a-z_]{1,30}$/.test(doc.partialReason ?? '') ? doc.partialReason : 'no reason given') + ')';
-  const names = (doc.cases ?? []).map((c) => c.name).sort();
+  const reason = doc.partialReason ?? '';
+  if (doc.partial) return 'it stopped part-way (' + (/^[a-z_]{1,30}$/.test(reason) ? reason : 'no reason given') + ')';
+  const names = (doc.cases ?? []).map((c) => c.name).sort(byCode);
   if (names.join() !== cases.join()) return names.length + ' of ' + cases.length + ' cases loaded, or under other names';
   for (const c of doc.cases ?? []) {
     const runs = c.arms?.with ?? [];
@@ -132,36 +137,44 @@ function unjudged(doc, cases) {
   return '';
 }
 
+/** One case on both versions: is it worse, and its line. @param {string} name @param {number} was @param {number} now */
+function compared(name, was, now) {
+  const worse = was - now > 1 / RUNS + 1e-9;
+  /** @param {string} word @param {string} [note] */
+  const as = (word, note = '') => ({ worse, line: word.padEnd(6) + name + ': ' + was.toFixed(2) + ' -> ' + now.toFixed(2) + note });
+  if (worse) return as('WORSE');
+  if (now < was) return as('lower', ' (within one run)');
+  return was === 0 && now === 0 ? as('dead', ' (it proves nothing: it fails on both)') : as('ok');
+}
+
+/** @param {Plan} plan @param {number} worse */
+function verdict(plan, worse) {
+  if (plan.same) return 'skills-eval: the method is the one in force, so nothing was compared; the scores only inform';
+  return worse ? '::error::skills-eval: ' + worse + ' of ' + plan.cases.length + ' cases are worse than the version in force'
+    : 'skills-eval: PASS, no case is worse than the version in force';
+}
+
 /**
  * @param {Plan} plan @param {Doc | null} head @param {Doc | null} base null when both versions carry the same method
  * @returns {{ code: number, lines: string[] }}
  */
 export function judge(plan, head, base) {
   const lines = ['Claude Code ' + plan.version + ', ' + plan.cases.length + ' cases, ' + RUNS + ' runs each'];
-  for (const [who, doc] of /** @type {[string, Doc | null][]} */ (plan.same ? [['head', head]] : [['head', head], ['base', base]])) {
+  /** @type {[string, Doc | null][]} */
+  const read = plan.same ? [['head', head]] : [['head', head], ['base', base]];
+  for (const [who, doc] of read) {
     const why = unjudged(doc, plan.cases);
     if (why) return { code: 3, lines: [...lines, '::error::skills-eval: NOT JUDGED, ' + who + ': ' + why + '. Nothing here says that a skill is worse'] };
   }
   /** @param {Doc | null} doc @param {string} name */
   const score = (doc, name) => /** @type {number} */ (doc?.cases?.find((c) => c.name === name)?.aggregates?.score);
-  let worse = 0;
-  for (const name of plan.cases) {
+  const cases = plan.cases.map((name) => {
     const now = score(head, name);
-    if (plan.same) {
-      lines.push('info  ' + name + ': ' + now.toFixed(2));
-      continue;
-    }
-    const was = score(base, name);
-    const lost = was - now > 1 / RUNS + 1e-9;
-    if (lost) worse++;
-    lines.push((lost ? 'WORSE ' : now < was ? 'lower ' : was === 0 && now === 0 ? 'dead  ' : 'ok    ') + name + ': ' + was.toFixed(2) + ' -> ' + now.toFixed(2)
-      + (!lost && now < was ? ' (within one run)' : was === 0 && now === 0 ? ' (it proves nothing: it fails on both)' : ''));
-  }
+    return plan.same ? { worse: false, line: 'info  ' + name + ': ' + now.toFixed(2) } : compared(name, score(base, name), now);
+  });
+  const worse = cases.filter((c) => c.worse).length;
   const cost = (head?.costUsd ?? 0) + (base?.costUsd ?? 0);
-  lines.push('cost  USD ' + cost.toFixed(2) + ' at list price, both versions');
-  lines.push(plan.same ? 'skills-eval: the method is the one in force, so nothing was compared; the scores only inform'
-    : worse ? '::error::skills-eval: ' + worse + ' of ' + plan.cases.length + ' cases are worse than the version in force'
-      : 'skills-eval: PASS, no case is worse than the version in force');
+  lines.push(...cases.map((c) => c.line), 'cost  USD ' + cost.toFixed(2) + ' at list price, both versions', verdict(plan, worse));
   return { code: worse ? 1 : 0, lines };
 }
 
