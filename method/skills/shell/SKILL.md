@@ -47,7 +47,7 @@ gh api repos/<owner>/<repo>/issues/<n>/comments -X POST -F body=@<path> --jq .ht
 ```
 
 `-F body=@<path>` reads the file; `-f` would post the text `@<path>`. With `gh issue` and `gh pr`, the option is `--body-file <path>`. The one case
-without a file is an agent whose shell is limited to a list, below: it has no `Write`, and sends the text on standard input.
+without a file is an agent whose shell is limited to a list, below: it sends the text on standard input.
 
 ## A shell limited to a list
 
@@ -105,10 +105,22 @@ One pull request, with its body:
 gh api repos/<owner>/<repo>/pulls/<n> -X GET --jq '([.number, .state, .head.sha, .head.ref, .base.ref, .mergeable_state, (.merged_at // "-"), .title] | @tsv), (.body // "")'
 ```
 
+The diff of a pull request, file by file, against the point where its branch left the base:
+
+```
+gh api repos/<owner>/<repo>/pulls/<n>/files -X GET -f per_page=100 -f page=<page> --jq '"\(length) on this page", (.[] | ([.status, .filename, (.previous_filename // "-")] | @tsv), (.patch // "no text shown: binary, too long, or only renamed"))'
+```
+
 The milestones, with their descriptions:
 
 ```
 gh api repos/<owner>/<repo>/milestones -X GET -f state=all -f per_page=100 -f page=<page> --jq '"\(length) on this page", (.[] | ([.number, .state, .open_issues, .closed_issues, (.due_on // "-"), .title] | @tsv), (.description // ""))'
+```
+
+The sprints that hold an eligible Issue. The active one is the lowest number over all the pages:
+
+```
+gh api repos/<owner>/<repo>/issues -X GET -f state=open -f per_page=100 -f page=<page> --jq '"\(length) on this page", ([.[] | select((.pull_request | not) and .milestone != null) | select(any(.labels[]; .name == "ready") and any(.labels[]; .name == "product" or .name == "loop")) | "\(.milestone.number) \(.milestone.title)"] | unique | .[])'
 ```
 
 **The one write, a comment on an Issue or a pull request**, only where your brief says what you may post:

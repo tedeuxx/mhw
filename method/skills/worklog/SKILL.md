@@ -105,6 +105,9 @@ Join the two files. A dispatched agent skips the join, and posts `worklog-event.
 jq -S --slurpfile usage "<scratchpad>/worklog-usage.json" '. + {usage: $usage[0]}' "<scratchpad>/worklog-event.json"
 ```
 
+An agent whose shell is limited to a list writes no file and does not run the check below: it reads its own fields against the list in
+*Public only*, and sends the same body with the comment command in `shell`.
+
 Then check every field that is posted as free text. **If this block exits non-zero, do not post**: fix the field and run it again. It prints
 `true` and exits 0 when the event is clean, and it names no matched text.
 

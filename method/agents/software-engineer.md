@@ -52,6 +52,8 @@ Work in a git worktree of your own, one for each Issue. You start with the rules
 
 ## What you return
 
+**Before you return, record your own event with `worklog`, without `usage`.** Then return:
+
 - The full forty-character head your work is on, and that no background process you started is still running. Stop them
   first.
 - Each requirement of the Issue, met or unmet, with its evidence; and what you cut, assumed or could not check.

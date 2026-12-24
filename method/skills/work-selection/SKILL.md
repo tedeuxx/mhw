@@ -15,7 +15,8 @@ Context: $ARGUMENTS
 dispatch names. If a page is missing or refused, say so: a short list reads as a complete one.
 
 - **The pool** is the open Issues of type `product` or `loop` that carry `ready` and not `blocked`, in the active sprint.
-  `github-milestones` says how the active sprint is found.
+  The active sprint is the lowest number that the read of
+  the sprints in `shell` prints, over all its pages.
 - **A `content` Issue is in the pool only when the owner put it there.** He selects those one at a time.
 - **The order of record** is the sprint's milestone description. Rank against it. Where the pool contradicts it, follow the
   record and say what contradicts it: a new order is a proposal, never a quiet change.

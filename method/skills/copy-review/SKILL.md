@@ -26,9 +26,14 @@ or on any outside surface the work publishes to. Where they live does not matter
 that a generator writes into a post, generated output, output visible only in a preview.
 
 - **When you cannot tell, it is owed.**
-- **Read the diff at its full current head.** `gh api repos/<owner>/<repo>/pulls/<n> -X GET -H 'Accept: application/vnd.github.diff'`
-  prints it. Read the head before and after, with the read of one pull request in `shell`: if it moved, read again. Where the forge refuses a diff that long, run
-  `git diff --no-renames origin/<base>...<head>` in a clone. If you can do neither, say so.
+- **Read the diff at its full current head**, with this command, which is also in `shell`:
+
+```
+gh api repos/<owner>/<repo>/pulls/<n>/files -X GET -f per_page=100 -f page=<page> --jq '"\(length) on this page", (.[] | ([.status, .filename, (.previous_filename // "-")] | @tsv), (.patch // "no text shown: binary, too long, or only renamed"))'
+```
+
+  Read page 1, 2 and so on until a page says fewer than 100. Read the head before and after, with the read of one pull request in
+  `shell`: if it moved, read again. A file with no text shown was not read: say so.
 - **It is a rule, not a list.** The Issue's type, the `reader-facing` label, a file extension and a
   repository's list of content paths are signals, and none of them settles it. A list misses the next file
   nobody thought to add, and no check can notice an omission.

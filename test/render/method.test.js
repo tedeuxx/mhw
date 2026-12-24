@@ -135,7 +135,8 @@ describe('scrum-master reads the tracker and writes only its own record (#437, #
     assert.deepEqual(commands.map((c) => c.split(' --jq ')[0]), [
       R + 'issues -X GET -f state=open -f per_page=100 -f page=<page>', R + 'issues/<n> -X GET',
       R + 'issues/<n>/comments -X GET -f per_page=100 -f page=<page>', R + 'pulls -X GET -f state=open -f per_page=100 -f page=<page>',
-      R + 'pulls/<n> -X GET', R + 'milestones -X GET -f state=all -f per_page=100 -f page=<page>',
+      R + 'pulls/<n> -X GET', R + 'pulls/<n>/files -X GET -f per_page=100 -f page=<page>', R + 'milestones -X GET -f state=all -f per_page=100 -f page=<page>',
+      R + 'issues -X GET -f state=open -f per_page=100 -f page=<page>',
       R + 'issues/<n>/comments -X POST -F body=@-']);
     const programs = commands.map((c) => c.split(' --jq ')[1]);
     assert.equal(programs.pop(), ".html_url <<'EOF'\n<the text>\nEOF");

@@ -1295,7 +1295,8 @@ in the second amendment of this date, below.)*
 
 ## Amendment 2026-12-24: the other skills and both briefs state only the rule in force (#757)
 
-**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** The rules it applies are his: only the
+**Status of this amendment: ~~proposed~~ accepted 2026-12-24 (agent-written)
+([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).** The rules it applies are his: only the
 rule in force, each procedure once, 5,000 tokens where reachable, whoever acted keeps the record, native first, and memory as an
 inbox. What each text became is the agents' part.
 
@@ -1832,7 +1833,8 @@ What is left above the target is rules: the holds, the verdicts, the owner's evi
 
 ## Amendment 2026-12-24: `workflow` says who acts next, and three parts of it are skills of their own (#757)
 
-**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** Splitting the large skills is
+**Status of this amendment: ~~proposed~~ accepted 2026-12-24 (agent-written)
+([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).** Splitting the large skills is
 [his way](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8032982089), and the three rules marked *his* below are his answers.
 
 **Context.** `workflow` was about 51,700 tokens, and five of the six agents started with all of it. About half was history. Several rules
@@ -1880,7 +1882,8 @@ This replaces the choice, in the amendment of 2026-12-23 that introduced the rou
 
 ## Amendment 2026-12-24: every agent holds its mandate only, and the builder is `software-engineer` (#757)
 
-**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** The name `software-engineer`, the
+**Status of this amendment: ~~proposed~~ accepted 2026-12-24 (agent-written)
+([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).** The name `software-engineer`, the
 slimming, its targets and one change for all the agents that were left are his decisions (requirements document, revision 6,
 decisions 50, 52, 53 and 58; #735). What went where, and the choices marked *agents'* below, were made by the agents.
 
@@ -1911,6 +1914,8 @@ do not run here.
   the brief said both.
 - *Agents':* **`product-lead` keeps its list of commands as it is.** It reads a diff through `gh api`, which is on the list, and the
   main session runs the project's route generator for it. No permission is widened.
+  `shell` writes out the two reads its tasks need: the diff, page by page, and the sprints that hold an eligible Issue.
+- **Each agent that works on an Issue records its own event before it returns** (requirements document, revision 6, decision 55).
 - **Calls that need GraphQL are written in their REST form** in the texts that this change touches.
 - **Install moves a renamed agent as it moves a renamed skill.** The old file is removed. A copy that mhw has no record of writing is
   kept beside it, under a name that Claude Code does not load. While an agent of the user holds the new name, the old copy stays and

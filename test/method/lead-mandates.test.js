@@ -76,11 +76,11 @@ test('each mandate says what the agent does and never does', () => {
 const LIMITS = {
   'product-lead': ['**A published claim that you show to be false goes back for rework on the same pull request. Everything else you say is advice.**',
     "On the method's own text you judge what it claims and how clearly it reads, never how the machinery works", "A new public claim or an endorsement is the owner's to decide: that is an `ESCALATE`.",
-    '**You post only your own copy verdict and your own requests.**', '**Nothing from a private directory goes into anything you return or post.**',
+    '**You post only your own copy verdict, your own requests and that event.**', '**Nothing from a private directory goes into anything you return or post.**',
     '**In the browser you only look.** Never log in, send a form or type a credential.', '**Say what you could not see**'],
   'tech-lead': ['**Read what was already decided before you propose.**', '**First ask whether the instrumentation that a document claims exists at all.** Collecting anything about a reader is the owner\'s to decide.',
     '**A claim about the system is checked, or you say that it is not.**', '**SOUND**, with what you checked; **ADJUST**, with the part to change and what keeping it costs; **RECONSIDER**, with the record or the measurement it goes against.',
-    "A decision about the harness or the loop is `harness-engineer`'s to record", '**`Write` and `Edit` are for the decision records, `docs/adr/`, and your own retrospective file.**'],
+    "A decision about the harness or the loop is `harness-engineer`'s to record", '**`Write` and `Edit` are for the decision records, `docs/adr/`, and your own retrospective file and scratch files.**'],
   'harness-engineer': ['**Every finding says how to check it**', 'Without one it is a hypothesis, and you call it that.', 'the file wins, and you say so.',
     '**When nothing you can show to be false remains, close the lens and stop.** Never make up a finding, and never hold a change for tidiness.',
     'A moved head needs a new one; never edit an old one.', '**Before there is a pull request, your findings go on the Issue, without that marker**'],
@@ -169,6 +169,25 @@ test('a call that needs GraphQL is written in its REST form', () => {
   for (const [n, t] of [...[...LEADS, 'software-engineer'].map((n) => [n, agent(n).split('\n---\n').slice(1).join('')]), ...RITES.map((n) => [n, skill(n)])]) {
     assert.doesNotMatch(t, /gh (?:pr|issue) (?:view|list|diff|checks|merge|comment|edit)/, n);
   }
-  assert.ok(skill('copy-review').includes("`gh api repos/<owner>/<repo>/pulls/<n> -X GET -H 'Accept: application/vnd.github.diff'`"));
   assert.ok(skill('sprint-review').includes("gh api repos/<owner>/<repo>/pulls/<n>/files -X GET -f per_page=100 -f page=<page> --jq '.[].filename'"));
+});
+
+test('every read that a task of product-lead needs is in the closed list of shell, word for word', () => {
+  const inFence = (/** @type {string} */ t) => [...t.matchAll(/^```\n(gh api [\s\S]*?)\n```$/gm)].map((m) => m[1]);
+  const list = inFence(part(skill('shell'), 'A shell limited to a list'));
+  for (const name of ['work-selection', 'copy-review']) for (const c of inFence(skill(name))) assert.ok(list.includes(c), name + ': ' + c);
+  const diff = list.filter((c) => c.includes('/pulls/<n>/files '));
+  assert.equal(diff.length, 1);
+  assert.ok(inFence(skill('copy-review')).includes(diff[0]));
+  assert.doesNotMatch(skill('copy-review'), /git diff --no-renames/);
+});
+
+test('every agent that works on an Issue records its own event before it returns', () => {
+  const words = '**Before you return, record your own event with `worklog`, without `usage`.**';
+  for (const n of fs.readdirSync(path.join(SOURCE, 'agents'))) {
+    // scrum-master's record of its own act is its entry.
+    assert.equal(flatten(read(path.join(SOURCE, 'agents', n))).split(words).length - 1, n === 'scrum-master.md' ? 0 : 1, n);
+  }
+  assert.ok(flatten(skill('worklog')).includes('`scrum-master` records only its own acts, and that comment is its entry.'));
+  assert.ok(flatten(skill('worklog')).includes('An agent whose shell is limited to a list writes no file and does not run the check below'));
 });

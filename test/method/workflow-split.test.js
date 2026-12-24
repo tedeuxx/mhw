@@ -96,8 +96,10 @@ jq -r "$2" "$GH_PAGES"
   };
   const r = run([[it(5, ['loop', 'ready']), it(2, ['loop']), it(3, ['content', 'ready']), it(1, ['product', 'ready'], { pull_request: {} }), it(null, ['loop', 'ready'])], [it(4, ['product', 'ready']), it(4, ['loop', 'ready', 'blocked'])]]);
   assert.equal(r.status, 0, r.stderr);
-  assert.equal(r.stdout, '5 sprint 5\n4 sprint 4\n');
+  assert.equal(r.stdout, '5 on this page\n5 sprint 5\n2 on this page\n4 sprint 4\n');
+  // `shell` holds the same command, for an agent that may run only what is written there.
+  assert.ok(skill('shell').includes(command.split('acme/site').join('<owner>/<repo>')));
   const none = run([[it(2, ['loop'])]]);
-  assert.deepEqual([none.status, none.stdout], [0, '']);
+  assert.deepEqual([none.status, none.stdout], [0, '1 on this page\n']);
   assert.notEqual(run([[]], '1').status, 0);
 });

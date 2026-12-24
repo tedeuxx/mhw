@@ -19,10 +19,11 @@ exits non-zero is a failed read: say so, and never read it as an empty answer.**
 date never selects it.
 
 ```
-gh api repos/<owner>/<repo>/issues -X GET -f state=open -f per_page=100 --paginate --jq '[.[] | select((.pull_request | not) and .milestone != null) | ([.labels[].name]) as $l | select(($l | index("ready")) and (($l | index("product")) or ($l | index("loop")))) | "\(.milestone.number) \(.milestone.title)"] | unique | .[]'
+gh api repos/<owner>/<repo>/issues -X GET -f state=open -f per_page=100 -f page=<page> --jq '"\(length) on this page", ([.[] | select((.pull_request | not) and .milestone != null) | select(any(.labels[]; .name == "ready") and any(.labels[]; .name == "product" or .name == "loop")) | "\(.milestone.number) \(.milestone.title)"] | unique | .[])'
 ```
 
-It can print a sprint more than once. Take the lowest number. Nothing printed, with exit 0, means that no sprint is active.
+**Read page 1, 2 and so on until a page says fewer than 100**, then take the lowest number over all the pages. When every page prints its
+count and nothing else, no sprint is active.
 
 **Never type a title into a query.** A title that matches nothing returns nothing and exits 0, exactly like a finished sprint. List, then
 select by number.
