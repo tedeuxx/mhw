@@ -43,13 +43,22 @@ const ALLOWED = [
   'repository-settings: gh repo edit',
 ].sort();
 
+/** The local read forms, each with the REST form that must stand in the same file, because a cloud session refuses the local one. @type {Record<string, RegExp>} */
+const REST = {
+  'gh issue view': /\bissues\/(?:<n>|ISSUE|N)(?![\w/])/, 'gh issue list': /\/<repo>\/issues(?=[\s?'"])/, 'gh pr view': /\bpulls\/(?:<n>|N)(?![\w/])/, 'gh pr list': /\/<repo>\/pulls(?=[\s?'"])/,
+  'gh pr diff': /\bpulls\/(?:<n>|N)\/files\b/, 'gh pr checks': /\bgh api '?repos\/\S+\/check-runs\b/,
+};
+/** The local reads of a text that stand alone in it. @param {string} t */
+const alone = (t) => Object.keys(REST).filter((c) => t.includes(c) && !REST[c].test(t));
+
 test('the method writes the REST form: a cloud session refuses gh issue and gh pr, whose reads need GraphQL', () => {
   const files = ['method', 'global'].flatMap((d) => fs.readdirSync(path.join(ROOT, d), { recursive: true, encoding: 'utf8' }).map((f) => d + '/' + f.replaceAll('\\', '/')))
     .filter((f) => /\.(?:md|m?js|json|sh)$/.test(f) && !f.includes('/fixtures/') && !f.includes('/fixture/'));
   assert.ok(files.length > 50, String(files.length));
   /** @param {string} t */
   const graphql = (t) => [...t.matchAll(/\bgh(?: -R \S+)? (?:issue|pr|label|project|repo) (?:view|list|status|create|comment|edit|close|reopen|checks|merge|review|ready)\b/g)].map((m) => m[0]);
-  const found = files.flatMap((f) => graphql(fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/^shell-allowlist:.*$/gm, '')).map((c) => f.replace(/^method\/skills\/(.+)\/SKILL\.md$/, '$1') + ': ' + c)).sort();
+  const live = (/** @type {string} */ f) => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/^shell-allowlist:.*$/gm, '');
+  const found = files.flatMap((f) => graphql(live(f)).filter((c) => !(c in REST) || alone(live(f)).includes(c)).map((c) => f.replace(/^method\/skills\/(.+)\/SKILL\.md$/, '$1') + ': ' + c)).sort();
   // Each is a name in a rule about permissions or spelling, but for one: the local form of the pinned merge, whose cloud form stands beside it.
   assert.deepEqual(found, ALLOWED);
   // The CLI writes a command as a list of words. The pattern check names the commands it watches for, and runs none.
@@ -58,7 +67,17 @@ test('the method writes the REST form: a cloud session refuses gh issue and gh p
   assert.ok(code.length > 40 && listed("['repo', 'view', r]"));
   assert.deepEqual(code.filter((f) => listed(fs.readFileSync(f, 'utf8'))), []);
   for (const c of ['gh pr view 3', 'gh issue comment 3', 'gh -R o/r pr checks 3', 'gh repo view o/r']) assert.equal(graphql('Run `' + c + '`.').length, 1, c);
-  assert.deepEqual(graphql('`gh pr diff 3`, `gh api repos/o/r/pulls/3`'), []);
+  assert.deepEqual(files.filter((f) => alone(live(f)).length).map((f) => f.split('/').at(-2)), ['permission-rules'], 'a local read with no REST form beside it');
+  // Each pair is needed: shell with one REST form out, and a local read added to a file that holds none.
+  const shell = skill('shell');
+  assert.deepEqual(alone(shell), []);
+  for (const [c, rest] of Object.entries(REST)) {
+    assert.ok(shell.includes('`' + c + ' '), c);
+    assert.deepEqual(alone(shell.replaceAll(new RegExp(rest.source, 'g'), '')), [c]);
+    assert.deepEqual(alone('Run `' + c + ' 3`.'), [c]);
+  }
+  assert.ok(flat(shell).includes('**In a local session, read an Issue or a pull request with the local form: the allow list that mhw installs lets it run without asking.'));
+  assert.ok(flat(shell).includes('Only the 403 of a cloud session sends you to `gh api`.'));
 });
 
 test('native first: one line at intake, asked for by ready and checked by done', () => {

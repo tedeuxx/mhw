@@ -122,8 +122,8 @@ describe('scrum-master reads the tracker and writes only its own record (#437, #
   });
   test('the shell skill says how a listed shell is used, and what holds the list', () => {
     const live = liveText(src('skills/shell/SKILL.md'));
-    for (const needle of ['## A shell limited to a list', '**Claude Code does not enforce the list**', '**Read GitHub with the `gh api` commands of this skill**', 'run neither',
-      '**Write no output program of your own.**', 'no option that starts with `--o`', '`git ls-remote` can run a program', 'The only programs you may run are the ones written in this skill.',
+    for (const needle of ['## A shell limited to a list', '**Claude Code does not enforce the list**', '**Read GitHub with the commands of this skill**',
+      'never `--jq`, `-q`, `--template` or `-t`', '--limit 200', '**A write is `gh api` in both**', 'no option that starts with `--o`', '`git ls-remote` can run a program', 'The only programs you may run are the ones written in this skill.',
       'Never edit or delete a comment.', '**A read you need that is not on the list is not improvised.**']) {
       assert.ok(live.includes(needle), needle);
     }

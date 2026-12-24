@@ -19,7 +19,8 @@ Every step is an instruction: nothing mechanical runs it. Do them in this order:
 
 **Whoever merged: `delivery-ci` succeeded on the merged head.** A merge can land before the tests finish, so read their
 conclusion on the pull request's `headRefOid`, after the merge, and do not report the merge delivered until it is
-`success`:
+`success`. In a local session: `gh pr checks N --repo OWNER/REPO --json name,state,startedAt`, where the newest
+`delivery-ci` says `SUCCESS`. In a cloud session:
 
 ```
 gh api 'repos/OWNER/REPO/commits/HEAD_SHA/check-runs?check_name=delivery-ci' --jq '.check_runs|max_by(.started_at)|.status + " " + (.conclusion // "none")'
@@ -31,6 +32,9 @@ gh api 'repos/OWNER/REPO/commits/HEAD_SHA/check-runs?check_name=delivery-ci' --j
   who merged.
 
 ## When the owner merged it himself
+
+**In a local session, read each field of a pull request below with `gh pr view N --repo OWNER/REPO --json <fields>`**: `state`,
+`mergeCommit`, `mergedAt`, `mergedBy`, `headRefName`, `headRefOid`, `baseRefName`, `url`. The `gh api` forms are for a cloud session.
 
 There is no clearance to cite. The proof also cites the merge commit and `merged_at`
 (`gh api repos/OWNER/REPO/pulls/N --jq '[.merge_commit_sha, .merged_at, .head.sha] | @tsv'`), and:

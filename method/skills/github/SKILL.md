@@ -341,7 +341,7 @@ name the Issue yourself, or say in the verdict that there is none.
 - **On a slice into the declared integration branch (`rc/next` here), write the line although the forge closes
   nothing.** An Issue that the body references and the pull request does not deliver stays off it. `post-merge` closes
   exactly the Issues named here.
-- **Compare it with what the forge would close** (the read is in the tool section); on such a slice, expect a difference.
+- **Compare it with what the forge would close** (read: tool section); on such a slice, expect a difference.
 - **When the forge would close an Issue whose delivery was not verified, do not add it to the line.** Edit the body so that
   the keyword reads `Refs #N`, then run that read again and see that the Issue is gone.
 - **A negated keyword still links.** *"This does not close #N"* closes #N: search the body for the keywords.
@@ -386,6 +386,8 @@ change them with it: `.github/scripts/release-risk.js`, `.github/scripts/review-
 
 ### The reads and posts of the merge rules
 
+Local session: read here and below in `shell`'s local form.
+
 **Which Issues a pull request references:**
 
 ```
@@ -394,8 +396,8 @@ gh api repos/<owner>/<repo>/pulls/<n> -X GET \
         |if length==0 then "EMPTY: read the body, name the Issue yourself or state none" else . end'
 ```
 
-**What the forge would close**, to compare with the `closes:` line: each Issue after a closing keyword anywhere in
-that body. One linked by hand is not in this read.
+**What the forge would close**, for the `closes:` line: each Issue after a closing keyword in the body.
+One linked by hand is not.
 
 **The gate's verdicts on a pull request**, oldest first:
 
@@ -406,8 +408,7 @@ gh api repos/<owner>/<repo>/issues/<n>/comments -X GET -f per_page=100 -f page=<
 Read page 1, 2 and so on until a page says fewer than 100; the newest is the last one across all of them. Then read that
 comment whole.
 
-**A post on an Issue**, for an `owner-check:` line or an install-time act:
-`shell`, *A body goes from a file*.
+**A post on an Issue** (`owner-check:`, an install-time act): `shell`, *A body goes from a file*.
 
 **A release candidate's labels**, for the risk rule:
 `gh api repos/<owner>/<repo>/issues/<n>/labels --jq '.[].name'`. A failed read is high risk.
