@@ -104,6 +104,9 @@ test('the status is the first lifecycle word left once struck text is removed', 
   // A word inside a link text counts; one inside the link target does not.
   assert.equal(statusOf('f', record('T', '[the ruling](https://x/issues/24?q=proposed) accepted')), 'accepted');
   assert.equal(statusOf('f', record('T', '[accepted](https://x/proposed)')), 'accepted');
+  // An amendment still open shows beside an accepted record; a struck one, or one accepted since, does not.
+  assert.equal(statusOf('f', record('T', 'accepted. The second 2026-12-24 amendment is proposed.')), 'accepted; 2026-12-24 amendment proposed');
+  assert.equal(statusOf('f', record('T', 'accepted. ~~The 2026-12-24 amendment is proposed.~~ The 2026-12-24 amendment is accepted.')), 'accepted');
 });
 
 test('supersession is carried, whole or in parts, with the superseding record', () => {

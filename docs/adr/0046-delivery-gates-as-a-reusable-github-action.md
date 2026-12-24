@@ -4,7 +4,7 @@
   the owner ([«Ratifico»](https://github.com/tedeuxx/mhw/issues/592#issuecomment-7130734920); the date is 2026-11-24, [corrected](https://github.com/tedeuxx/mhw/issues/592#issuecomment-7134109017)). The destination is the
   owner's ruling in the CLI native baseline review of 2026-11-23 (*"It becomes a reusable GitHub
   Action."*, *"It goes in the same Action as delivery-gate."*); the Action's shape is the implementing
-  agent's design.
+  agent's design. The second 2026-12-24 amendment is proposed.
 - **Date:** 2026-11-23
 - **Deciders:** the owner (the destination, and the removal of the three commands); written by
   `agents-lead`, the lens for the `loop` lane

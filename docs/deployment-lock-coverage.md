@@ -7,9 +7,9 @@ concrete lock, per capability of [#192](https://github.com/tedeuxx/mhw/issues/19
 
 **The lock stays a rule, and no mhw gate checks it. Each project's own pipeline must.** Its agent half is an
 instruction in the global brief. Its deployment half is written policy: the contract, its validator and the gates
-that read it left mhw on 2026-12-24 ([#700](https://github.com/tedeuxx/mhw/issues/700)). No project ran them, so the
-lock was enforced nowhere before, and is enforced nowhere now. What is lost is the ready-made check a project could
-have adopted. No hook carries any of it, by design.
+that read it left mhw on 2026-12-24 ([#700](https://github.com/tedeuxx/mhw/issues/700)). No project is known to
+have run them; the other two repositories were not read. No mhw gate enforces the lock now. What is lost is the ready-made
+check a project could have adopted. No hook carries any of it, by design.
 
 Evidence words, strongest last: *written* (in the source), *tested* (a suite in mhw's CI), *installed*,
 *loaded*, *enforced*. The last three are claims about a place, so each says where.

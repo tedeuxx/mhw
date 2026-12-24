@@ -3,7 +3,7 @@
 - **Status:** ~~accepted for the framing (the owner's words, 2026-10-01). Two operating rules below are
   marked **proposed (agent-written, awaiting owner ratification)**. **Concrete locks: pending owner
   interview.** None is proposed in this record.~~ **Accepted.** The owner ratified the operating rules
-  and the first concrete lock on 2026-10-17 after the interview in Issue #25.
+  and the first concrete lock on 2026-10-17 after the interview in Issue #25. The 2026-12-24 amendment is proposed.
 - **Date:** 2026-10-01
 - **Deciders:** the owner
 
@@ -298,7 +298,8 @@ declares them.
 - **Removed with it, which that amendment does not name:** the `container`, `installed-stg`, `classify`,
   `recovery-plan` and `prod-validation` gates of the delivery gates Action. Each one began by validating the contract
   and took from it what it checked: the image, the journeys, the risk scenarios, the thresholds, the risk rules and
-  the recovery mode. Without the contract none of them can run. No project ran one.
+  the recovery mode. Without the contract none of them can run. No project is known to have run them; the
+  other two repositories were not read.
 - **The lock does not change.** What STG and PROD need before a revision reaches them is what the 2026-10-17 amendment
   says. A project holds it with its own workflow, required checks and protected environments. The `environment` gate
   stays: it checks that an environment has a required reviewer.
@@ -308,8 +309,9 @@ Options considered: (1) **remove them with the contract (chosen)**. (2) Rewrite 
 new interface that no project asked for, to test and to version. (3) Keep the contract for these gates alone: the
 per-project structure the owner refused.
 
-Bad: **the lock stays a rule, and no mhw gate checks it; each project's own pipeline must.** mhw no longer checks, in any repository, that evidence is complete and bound to the exact revision. No project had
-adopted that check, so nothing that ran before stops running. A project that adopts the lock writes these checks itself.
+Bad: **the lock stays a rule, and no mhw gate checks it; each project's own pipeline must.** mhw no longer checks, in any repository, that evidence is complete and bound to the exact revision.
+No project is known to have run them; the other two repositories were not read.
+A project that adopts the lock writes these checks itself.
 
 **Evidence level.** The refusal of a removed gate is written and tested. The rest is a removal.
 

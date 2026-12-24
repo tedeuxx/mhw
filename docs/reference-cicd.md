@@ -18,7 +18,7 @@ wants one of these checks now writes it:
 | `classify` | the change had a risk class; an unclassified one blocked |
 | `recovery-plan`, `prod-validation` | recovery was ready before PROD, and PROD worked after it ([recovery](recovery-reference.md)) |
 
-No project ran one, so nothing that ran before stops running. A step that still names one fails, and says so.
+No project is known to have run them; the other two repositories were not read. A step that still names one fails, and says so.
 
 ## What the Action still checks
 
