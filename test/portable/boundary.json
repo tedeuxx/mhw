@@ -15,6 +15,7 @@
     { "path": "test/mcp/active.test.js", "reason": "the Claude desktop surface exists only on darwin, and its arms branch on it" },
     { "path": "test/mcp/check.test.js", "reason": "counts four MCP surfaces on darwin and three elsewhere" },
     { "path": "test/mcp/connect.test.js", "reason": "counts four connected surfaces on darwin and three elsewhere" },
+    { "path": "test/mcp/mcp.test.js", "reason": "imports test/helpers/mcp-home.js, whose Claude desktop surface exists only on darwin" },
     { "path": "test/render/allow-list.test.js", "reason": "renders for darwin and linux by injection; its result does not depend on the host, and the rule lists it anyway" },
     { "path": "test/render/chrome-debugging.test.js", "reason": "injects the Darwin profile path; its result does not depend on the host, and the rule lists it anyway" },
     { "path": "test/render/mcp.test.js", "reason": "validates the darwin surfaces and branches on the host; its real-keychain arm is not run locally (not_run_locally)" },
