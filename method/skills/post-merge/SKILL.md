@@ -1,12 +1,13 @@
 ---
 name: "post-merge"
-description: "Prove and finish a merge on GitHub: the tests on the merged head, the published release, the slice's worktree, branch and Issues, and the record of a merge the owner made with no verdict. Use right after any pull request merges, whoever merged it. Not for whether or how to merge (see github)."
+description: "Prove and finish a merge on GitHub: the tests on the merged head, the published release, the slice's worktree, branch and Issues, and the record of a merge the owner made with no verdict. Use before you merge, then right after, whoever merged. Not for whether or how to merge (see github)."
 user-invocable: false
 purpose: "finish every merge the same way, so that nothing is reported delivered before its tests and its release are proved, only the Issues it delivered are closed, and no unmerged work is deleted"
 ---
 
 Finish a merge that has already happened. Whether a pull request may merge, who merges it, the holds and the verdicts
-are in `github`, *Merge authority*: nothing here clears a merge.
+are in `github`, *Merge authority*: nothing here clears a merge. Have this
+skill loaded before you merge: a merge without it leaves no proof and no closing steps.
 
 Every step is an instruction: nothing mechanical runs it. Do them in this order:
 

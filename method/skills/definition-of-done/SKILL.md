@@ -1,6 +1,6 @@
 ---
 name: "definition-of-done"
-description: "Apply this loop's Definition of Done: the one numbered list of criteria a change must meet to be approved, and the CI gates and thresholds that are part of it (lint and typecheck zero, coverage ≥85%, contract and E2E, scans, SAST and the static-analysis gate, required on every merge with no bypass). Use when checking a change against the criteria, adding a criterion, calibrating gates, or setting up the static-analysis gate or diagnosing it when red. Not for how a criterion is proved or how the verdict is written (see quality-gate), who merges (see github) or workflow wiring (see github-actions)."
+description: "Apply this loop's Definition of Done: the one numbered list of criteria a change must meet to be approved, and the CI gates and thresholds that are part of it (lint and typecheck zero, coverage ≥85%, contract and E2E, scans, SAST and the static-analysis gate, required on every merge with no bypass). Use when checking a change against the criteria, adding a criterion, calibrating gates, or setting up the static-analysis gate or diagnosing it when red. Not for how a criterion is proved or how the verdict is written (see quality-gate), or who merges (see github)."
 user-invocable: false
 purpose: "hold in one place what must be true for a change to be approved, so a merge decision rests on written criteria agreed before the work and not on impression"
 ---

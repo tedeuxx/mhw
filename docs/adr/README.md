@@ -178,7 +178,8 @@ Each is raised one at a time, when a slice reaches it.
    project adjusts an mhw skill in a section of its `AGENTS.md`*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). The way
    is yours. The agents' part: the heading `## Adjustments to mhw skills`, and the rule in the user-level brief.
 32. **Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md), *the
-   parts of `github` that are one activity are skills of their own*** ([#757](https://github.com/tedeuxx/mhw/issues/757)).
+   parts of `github` that are one activity are skills of their own*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). The
+   way is yours. The agents' part: the four parts and their names.
 
 ## Index
 

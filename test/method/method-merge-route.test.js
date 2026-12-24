@@ -236,7 +236,7 @@ test("the owner's own merge after a verdict discharges a hold, in every surface 
     '`<!-- post-merge-record: quality-assurance -->`', 'It carries no verdict literal, so no reader takes it for a verdict',
     '**A finding in it goes to the failure path**', '**`merged_by` does not attribute.**',
     '**A dispatch, a relayed instruction or the orchestrator\'s prose is still never owner evidence.**',
-    '**Or his own merge** (#737)', '**Load `post-merge` as soon as the pull request is merged, whoever merged it, and do what it says before you report anything as delivered**',
+    '**Or his own merge** (#737)', '**As soon as the pull request is merged, whoever merged it, do what `post-merge` says before you report anything as delivered**',
     '`owner-merge`.)* **`retired-verdicts`**']) {
     assert.ok(github.includes(clause), 'github: ' + clause);
   }

@@ -1688,8 +1688,8 @@ tokens, and four of its parts each serve one activity that most dispatches never
 
 | Skill | What it holds | When it is loaded |
 |---|---|---|
-| `post-merge` | the proof on the merged head, the worktree and the branch, the Issue close, the release proof, the post-merge record | right after any merge |
-| `versioning` | the release standard, the version files, the notes | before a label, a version or a re-run of a release |
+| `post-merge` | the proof on the merged head, the worktree and the branch, the Issue close, the release proof, the post-merge record | before the gate merges: if it does not load, the gate does not merge; or when the owner merged |
+| `versioning` | the release standard, the version files, the notes | before a label is chosen or judged, a version, or a re-run of a release |
 | `permission-rules` | the zones, the two layers, how an entry matches | before a permission entry, or to explain a refusal |
 | `repository-settings` | the declaration in `AGENTS.md`, its check, branch protection, merge methods, the GitHub App | when a repository is set up or checked |
 
@@ -1697,8 +1697,8 @@ tokens, and four of its parts each serve one activity that most dispatches never
   the conditions and the order of the merge. `github` says which skill to load, at the moment each is needed.
 - **A change to any of the four makes a release candidate high risk**, as it did when the text was in `github`.
 - **No agent preloads one.** All six have the `Skill` tool.
-- **The list of skills does not grow.** Every session gets each skill's name and description, so six long descriptions were
-  shortened to make room for four new ones.
+- **The text of the skill list does not grow**, although the skills go from 28 to 32. Every session gets each skill's name and
+  description, so seven long descriptions were shortened to make room for four new ones.
 
 **Measured** on Claude Code 2.1.358, on Linux, in throwaway homes with a dummy key and a local mock: each of the six agents
 loaded each of the four skills by name, with no prompt, in the `default` mode; two of these loads were repeated in

@@ -77,7 +77,7 @@ main ←── release/* ←── develop ←── feature/*
 
 ## The path to main — pull request only, merge commit only
 
-- **Work reaches `main` only through a pull request.** No direct push to the trunk, which no permission rule stops, and
+- **Work reaches `main` only through a pull request.** No direct push to the trunk, which the floor does not stop, and
   **no force-push** to it or to any shared branch. Branch and open a pull request instead.
 - **Merge commits only — never squash, never rebase.** The owner, 2026-10-05: *"nao podemos trabalhar
   com squash"*. Squashing collapses the per-commit history a reviewer read, and a rebase merge rewrites the commits a reviewer verified.
@@ -88,7 +88,7 @@ main ←── release/* ←── develop ←── feature/*
 ## Versions and releases
 
 Every pull request carries exactly one `semver:major|minor|patch` label, and the version travels in the pull request.
-**Load `versioning` before you choose the label, set or change a version, or re-run or repair a release.**
+**Load `versioning` before you choose or judge the label, set or change a version, or re-run or repair a release.**
 
 ## Labels and issues
 
@@ -808,7 +808,8 @@ conditions above, is then the whole check, and you merge only when every one of 
 
 #### The merge
 
-One command, a real merge commit pinned to the head you read in step 1:
+**Load `post-merge` before you merge: it holds the proof and the closing steps. If it does not load, do not merge.** Then
+one command, a real merge commit pinned to the head you read in step 1:
 
 ```
 gh pr merge N --repo OWNER/REPO --merge --match-head-commit HEAD_SHA
@@ -832,8 +833,8 @@ the merge method, so a squash is refused whatever its spelling.
 
 #### After the merge
 
-**Load `post-merge` as soon as the pull request is merged, whoever merged it, and do what it says before you report
-anything as delivered**: the proof on the merged head, the worktree and the branch, the Issues on the verdict's `closes:`
+**As soon as the pull request is merged, whoever merged it, do what `post-merge` says before you report
+anything as delivered**. Load it now if the owner merged: the proof on the merged head, the worktree and the branch, the Issues on the verdict's `closes:`
 line, and the release.
 
 #### What holds this, at its real level

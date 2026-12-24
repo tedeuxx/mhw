@@ -43,7 +43,7 @@ denied act. Weaken the local checks, and you must either loosen the boundary or 
 The floor is `global/deny-floor.conf` in mhw's own repository, installed as native deny rules in Claude Code. It matches
 prefixes, and no hook backs it.
 
-- **A plain push to `main` is not denied by any layer.** The floor denies force-pushes, not a
+- **A plain push to `main` is not denied by the floor.** The floor denies force-pushes, not a
   fast-forward push, and branch protection does not stop an administrator credential when it exempts
   administrators. **Do not push to the trunk; branch and open a pull request.** That is an instruction.
 - **The merge gate is the gatekeeper's own procedure.** No permission layer reads its verdict before a merge.
@@ -70,7 +70,7 @@ prefixes, and no hook backs it.
    CLI's repo flag placed before the subcommand both change the prefix. Put the flag after the
    subcommand and the per-subcommand entry matches again.
 3. **A settings file cannot express "this flag anywhere in the command."** `git push origin main --force`
-   is caught only because `git push origin main` is itself a deny entry; `git -C <dir> push --force` is
+   is caught only where `git push origin main` is itself a deny entry; `git -C <dir> push --force` is
    caught by nothing. That is a structural limit of the layer: state it as a gap.
 
 **A hook, where one exists, answers before the settings:** a hook `deny` is final, and a hook that abstains hands the

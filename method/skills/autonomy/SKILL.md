@@ -1,6 +1,6 @@
 ---
 name: "autonomy"
-description: "Hand the wheel to the loop, take it back, or read where the sprint stands: `on` drains the ready pool the loop mode selects without asking on in-pattern work, `off` finishes in-flight slices, starts nothing new and posts a closing summary, `status` prints the active iteration's items and points and writes nothing. Use when the owner says to work the backlog or keep going, wants the wheel back, or asks for the sprint status. Not for capturing a new request (see new-issue), nor for what is left (see what-else)."
+description: "Hand the wheel to the loop, take it back, or read where the sprint stands: `on` drains the ready pool the loop mode selects without asking on in-pattern work, `off` finishes what is in flight and posts a closing summary, `status` reads the active iteration's items and points. Use when the owner says to work the backlog or keep going, when in-pattern work keeps stalling for permission, when he wants the wheel back, or asks for the sprint status. Not for capturing a new request (see new-issue), nor for what is left (see what-else)."
 user-invocable: true
 purpose: "put both directions of the autonomy decision, and a read-only status of the active sprint, behind one canonical command whose first token names the mode, so the mode cannot be entered by accident and an unresolved token fails loudly instead of guessing"
 example: "/autonomy on"

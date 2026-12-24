@@ -37,10 +37,11 @@ test('the description says when to load it and when not, and the owner does not 
 
 test('github says, where each part is needed, to load it, and keeps no copy', () => {
   const live = flatten(GITHUB);
-  for (const words of ['**Load `versioning` before you choose the label, set or change a version, or re-run or repair a release.**',
+  for (const words of ['**Load `versioning` before you choose or judge the label, set or change a version, or re-run or repair a release.**',
     '**Load `permission-rules` before you add or change an allow, ask or deny entry, or explain a refusal or an unexpected prompt.**',
     "**Load `repository-settings` before you write, change or check that block, or set a repository's protection, merge methods, required statuses or review app.**",
-    '**Load `post-merge` as soon as the pull request is merged, whoever merged it, and do what it says before you report anything as delivered**',
+    '**Load `post-merge` before you merge: it holds the proof and the closing steps. If it does not load, do not merge.**',
+    '**As soon as the pull request is merged, whoever merged it, do what `post-merge` says before you report anything as delivered**',
     'load that skill to post one.**']) assert.equal(live.split(words).length, 2, words);
   // Every paragraph of a part is in that part only.
   const paragraphs = (/** @type {string} */ t) => t.split(/\n\s*\n/).map(flatten).filter((p) => p.length > 80);
@@ -68,7 +69,7 @@ test('a release is announced only when all five of its proofs hold', () => {
 });
 
 test('no agent preloads a part, each one that needs it is told to load it, and can', () => {
-  const NEEDS = { 'quality-assurance': ['post-merge'], developer: ['versioning', 'permission-rules'],
+  const NEEDS = { 'quality-assurance': ['post-merge', 'versioning'], developer: ['versioning', 'permission-rules'],
     'harness-engineer': ['versioning', 'permission-rules'], 'tech-lead': ['versioning'] };
   for (const file of fs.readdirSync(path.join(ROOT, 'method', 'agents'))) {
     const name = file.replace(/\.md$/, '');
@@ -91,4 +92,17 @@ test('the list of skills every session sees does not grow with the split', () =>
   const total = fs.readdirSync(dir).filter((d) => fs.existsSync(path.join(dir, d, 'SKILL.md')))
     .reduce((n, d) => n + d.length + (JSON.parse(field(skill(d), 'description'))).length, 0);
   assert.ok(total + 4 * 4 + 127 <= 15717, String(total));
+});
+
+test('the README counts the skills and who types them, and the push to main is stated as the floor leaves it', () => {
+  const dir = path.join(ROOT, 'method', 'skills');
+  const typed = fs.readdirSync(dir).filter((d) => fs.existsSync(path.join(dir, d, 'SKILL.md'))).map((d) => field(skill(d), 'user-invocable'));
+  const words = '6 agents and ' + typed.length + ' skills';
+  assert.ok(flatten(read(path.join(ROOT, 'README.md'))).includes(words), words);
+  const count = (/** @type {string} */ v) => typed.filter((t) => t === v).length;
+  assert.ok(read(path.join(ROOT, 'README.md')).includes("`true` on the owner's " + count('true') + ' commands, `false` on the other ' + count('false') + ','));
+  // Another settings layer may deny it, so the text speaks for the floor only.
+  assert.ok(skill('permission-rules').includes('**A plain push to `main` is not denied by the floor.**'));
+  assert.ok(skill('permission-rules').includes('caught only where `git push origin main`'));
+  assert.ok(flatten(GITHUB).includes('No direct push to the trunk, which the floor does not stop,'));
 });
