@@ -65,7 +65,7 @@ test('quality-gate says what proves every criterion, by name', () => {
   assert.deepEqual([...heads].sort(), LIST.map((c) => c.name.toLowerCase()).sort());
   const f = flat(proof);
   for (const w of ['**A green pipeline is not a met Definition of Done.**', '**`n/a` is a finding, not a shrug**',
-    'a sibling task may carry it', '**red or missing fails the criterion; green does not pass it.**',
+    'a sibling task may carry it', "Read each document's change against the behaviour's.",
     'Always name the path', '*X does not exist yet*: **this does not block.** The gate hands it to the owner as a question']) {
     assert.ok(f.includes(w), w);
   }

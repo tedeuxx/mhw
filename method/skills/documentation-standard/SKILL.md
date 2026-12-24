@@ -94,8 +94,7 @@ block-beta
 
 ## The documentation baseline
 
-**No pull request leaves the documentation of the features it touches out of date.** A repository declares its baseline in
-`docs/documentation-baseline.json`, so that a check can read it.
+**No pull request leaves the documentation of the features it touches out of date.**
 
 | Item | Default path | What it must be |
 |---|---|---|
@@ -105,46 +104,11 @@ block-beta
 | Architecture | `docs/architecture.md` | a layer diagram in a `mermaid` block |
 | Sequences | `docs/sequences.md` | a sequential diagram in a `mermaid` block |
 
-```json
-{
-  "schema_version": 1,
-  "baseline": { "readme": "README.md", "prd": "docs/<repo>-product-requirements-document-project.md",
-                "adr_library": "docs/adr", "architecture": "docs/architecture.md",
-                "sequences": { "not_applicable": "<why this shape has no flow to draw>" } },
-  "capabilities": [
-    { "id": "<capability>", "code": ["src/<capability>/**"], "docs": ["docs/<capability>.md"] },
-    { "id": "everything-else", "code": ["**"], "docs": ["README.md", "docs/**"] }
-  ]
-}
-```
+An item that the repository's shape does not have (no flow to draw, for example) is absent on purpose: the README says so in one
+line. **A change updates each document it makes false, in the same pull request.** When it makes none false, the pull request
+says which ones you checked. No check in mhw proves it: the review reads the document's change against the behaviour's.
 
-- **Only architecture and sequences may be `not_applicable`**, each with its reason. A missing file is a gap; a declared absence
-  is not.
-- **Globs:** `**` is zero or more whole segments; `*` and `?` stay inside one segment. Nothing else.
-- **A path belongs to the first capability, in manifest order, whose `code` matches it.** Order them from specific to general, and
-  end with a catch-all if there is one. A catch-all that owns most of the tree makes almost any edit satisfy the check.
-
-**The check is the `docs-baseline` gate of the delivery gates Action**: `uses: tedeuxx/mhw/actions/delivery-gates@<ref>` with
-`gate: docs-baseline`, `base: <ref>` and `body-file: <the pull-request body>`, on every pull request.
-
-- Every capability a change touches changes one of its `docs` by **more than whitespace**. Otherwise the body carries one of these
-  at column 0:
-
-  ```
-  docs-baseline: none — <reason>
-  docs-baseline: in #<N>
-  ```
-
-  `none` says that no document needed to change, and why. `in` names the sibling task that carries the update. Inside a code fence
-  or an HTML comment, a line declares nothing.
-- **A changed path outside every capability fails, and no line waives it**: amend the manifest in the same change.
-- **A change cannot pass by loosening its own manifest.** It is judged by the base's manifest too. A manifest that drops a
-  capability, a code glob or a document of the base needs the line `docs-baseline: manifest — <reason>`. A new capability needs none.
-- **The check is narrow**: a one-word edit passes it, and so does a dishonest `none`. Whether the right document changed in the right
-  way is the gate's judgement.
-
-`repository-onboarding` checks a repository against the baseline, or writes the missing files. A project adds documents or criteria
-through `baseline_override` in its `project-policy.json`, which only adds.
+To see or fill the gaps of a repository, use `repository-onboarding`.
 
 ## Licensing
 

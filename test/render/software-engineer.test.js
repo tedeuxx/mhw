@@ -106,7 +106,7 @@ test('each rule that left the brief is in the skill that owns it', () => {
 // The old name: as an agent's name in code marks or quotes, as its file, or, in the method, as any word at all.
 // Decision records, requirements, retrospectives, golden inputs and recorded fixtures keep the name they were written with.
 const LIVE = ['method', 'src', 'global', 'overlay', '.github', 'actions', 'workspace', 'AGENTS.md', 'README.md', 'test', 'docs/runbooks',
-  'docs/prerequisites.md', 'docs/project-policy-contract.md', 'docs/reference-cicd.md'];
+  'docs/prerequisites.md', 'docs/reference-cicd.md'];
 const HISTORY = [/^test\/golden\//, /\/fixtures\//, /^test\/render\/software-engineer\.test\.js$/, /^test\/install\/retired-harnesses\.test\.js$/,
   /^src\/vendor\//];
 const PROFILE = /`\/?developer`|["']developer["']|\bdeveloper\\?\.(?:md|toml|json)\b/;
@@ -140,7 +140,7 @@ function upgraded(label) {
   const first = mhw(String(old), ['install', '--yes', '--no-admin', '--method']);
   assert.ok(read(home.p(OLD)).includes(MARKER), 'the previous release installed it\n' + first.out.slice(-2000));
   const now = (/** @type {string[]} */ ...args) => mhw(path.join(ROOT, 'bin', 'mhw.js'), args);
-  return { home, mhw: now, install: () => now('install', '--yes', '--no-admin', '--method', '--verbose') };
+  return { home, mhw: now, install: () => now('install', '--yes', '--no-admin', '--verbose') };
 }
 
 describe('an install over the previous release', { skip: SKIP }, () => {
@@ -181,12 +181,11 @@ describe('an install over the previous release', { skip: SKIP }, () => {
     fs.writeFileSync(home.p(NEW), mine);
     for (let n = 0; n < 2; n++) {
       const r = install();
-      assert.equal(r.code, 1, 'the refusal is loud');
+      assert.equal(r.code, 0, r.out); // yours stays, and that is no failure
       assert.equal(read(home.p(NEW)), mine);
       assert.equal(read(home.p(OLD)), before, "mhw's own copy stays while the new name is taken");
-      for (const words of ['REFUSE  ' + home.p(NEW) + ': exists and is NOT managed', "your own agent blocks the new name of mhw's agent developer, so mhw's copy stays in " + home.p(OLD),
-        'a dispatch of ' + NAME + " gets your agent, not mhw's", 'Rename or move your file, then run install again',
-        'HELD    ' + home.p(OLD) + ': the agent is now ' + NAME]) assert.ok(r.out.includes(words), words + '\n' + r.out);
+      for (const words of [home.p(NEW) + ': your own agent stays, so mhw\'s ' + NAME + ' is not installed',
+        "mhw's copy stays under its former name, in " + home.p(OLD), 'rename or move yours, then run install again']) assert.ok(r.out.includes(words), words + '\n' + r.out);
     }
     const c = mhw('check');
     assert.ok(c.out.includes('HELD    ' + home.p(OLD)) && !c.out.includes('STALE   ' + home.p(OLD)), c.out);

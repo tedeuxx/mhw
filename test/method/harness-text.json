@@ -6,15 +6,10 @@
     "document": 21000
   },
   "over": {
-    "global/AGENTS.md": 21150,
-    "method/skills/github/SKILL.md": 33568,
-    "method/skills/quality-gate/SKILL.md": 23278
+    "method/skills/github/SKILL.md": 33412,
+    "method/skills/quality-gate/SKILL.md": 22552
   },
   "comments": {
-    "global/project-policy/reference/runbook-template.md": [
-      "<!-- The recovery reference. A project copies this file through its own adoption Issue,",
-      "recovery.mode to manual; the default, automatic-rollback, needs none. -->"
-    ],
     "method/scripts/worklog-contract/README.md": [
       "- One event is `<!-- worklog-event:v1 -->` followed by one fenced JSON block. A comment may carry more than one whole envelope; each marker pairs"
     ],

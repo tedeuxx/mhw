@@ -40,7 +40,7 @@ ps -ax -o pid=,args= | grep -E -- 'chrome-devtools-mcp[^ ]* .*--autoConnect( |$)
   nobody and write no report. Only the owner can restart his session, so give him this one line:
 
 ```
-SWEEP-BROWSER-UNREADY — make the chrome-devtools copy in your local MCP definition match the policy server's command and args (global/mcp/policy-servers.json), run mhw mcp render, run mhw install, start a fresh session, then ask for the sprint review again: https://github.com/tedeuxx/mhw#readme
+SWEEP-BROWSER-UNREADY — run mhw install, start a fresh session, then ask for the sprint review again: https://github.com/tedeuxx/mhw#readme
 ```
 
 The check reads the process table of this machine. Another session's server passes it too, and it does not show that Chrome

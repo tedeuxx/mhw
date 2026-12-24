@@ -122,7 +122,7 @@ Concretely, it must keep three things true on this machine:
 
 **This repository is the firewall**: the personal protection floor every session passes through. It also holds the source of
 the **way of working**, in `method/`: agents, the delivery loop and skills. The method may add controls and must never weaken
-the floor. `mhw install --method` carries it to the workstation. The `tadeumendonca-skills` plugin is a mirror generated from
+the floor. `mhw install` carries it to the workstation. The `tadeumendonca-skills` plugin is a mirror generated from
 `method/` that nobody installs.
 
 "Last barrier" is the firewall's purpose. The global brief is a user-level instruction, and user level is low precedence in

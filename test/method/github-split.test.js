@@ -40,7 +40,7 @@ test('github says, where each part is needed, to load it, and keeps no copy', ()
   const live = flatten(GITHUB);
   for (const words of ['**Load `versioning` before you choose or judge the label, set or change a version, or re-run or repair a release.**',
     '**Load `permission-rules` before you add or change an allow, ask or deny entry, or explain a refusal or an unexpected prompt.**',
-    "**Load `repository-settings` before you write, change or check that block, or set a repository's protection, merge methods, required statuses or review app.**",
+    "**Load `repository-settings` before you set or check a repository's protection, merge methods, required statuses or review app.**",
     '**Load `post-merge` before you merge: it holds the proof and the closing steps. If it does not load, do not merge.**',
     '**As soon as the pull request is merged, whoever merged it, do what `post-merge` says before you report anything as delivered**',
     'load that skill to post one.**']) assert.equal(live.split(words).length, 2, words);

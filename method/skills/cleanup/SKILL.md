@@ -115,7 +115,7 @@ splitting its output on NUL characters. The roots are HOME with DEPTH 1 (the she
 `~/.claude`, `${CODEX_HOME:-~/.codex}` and `~/.kiro` with DEPTH 4. A root that does not exist has no
 item; `-H` follows a root that is a symbolic link, and only the root.
 
-**The MCP configuration backups are never in this class.** `mhw mcp render --scan` reads the backups
+**The MCP configuration backups are never in this class.** `node src/render/mcp.js --scan`, run by the owner from a checkout, reads the backups
 of `~/.claude.json`, with the
 `.pmhwc-backup` and `.pmhwc-mcp-policy-backup` suffixes, to report a plain-text credential; moved to
 the hold, one would hide its credential from that scan. The `! -name` terms keep them, and the MCP

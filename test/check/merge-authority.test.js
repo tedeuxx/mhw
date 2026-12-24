@@ -5,6 +5,7 @@
 // Every negative case mutates the SUBJECT (a method file's text), asserts red, restores it and asserts green. These are checks over strings and one bounded block: they
 // cannot observe a gate follow the contract, and a paraphrase outside the parsed surface stays a false
 // negative (asserted below, so the limit is visible).
+import '../helpers/isolate.js';
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -364,7 +365,6 @@ describe('the held-merge executor (#133 round 2)', () => {
   test('the contract names the discharge', () => {
     assert.ok(CONTRACT.version >= 2);
     assert.equal(CONTRACT['hold-discharge'], "the owner's own comment authorizes the merge and a verdict at the same head cites its URL");
-    assert.deepEqual(CONTRACT['declaration-versions'], [1]);
     assert.equal(TRUNK.holds.length, 4);
   });
 

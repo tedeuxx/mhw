@@ -127,9 +127,8 @@ function load(text, where) {
     throw new ContractError(where + ': the contract is not valid JSON (' + /** @type {Error} */ (e).message + ')');
   }
   if (!isDict(c) || c.contract !== 'merge-authority') throw new ContractError(where + ': not a merge-authority contract');
-  const dv = c['declaration-versions'];
-  if (!isIntLike(c.version) || !Array.isArray(dv) || !dv.length || !dv.every(isIntLike)) {
-    throw new ContractError(where + ': version and a non-empty list of integer declaration-versions are required');
+  if (!isIntLike(c.version)) {
+    throw new ContractError(where + ': an integer version is required');
   }
   if (!Array.isArray(c.verdicts) || !isDict(c.holds) || !isDict(c.models) || !Object.keys(c.models).length) {
     throw new ContractError(where + ': verdicts, holds and models are required');

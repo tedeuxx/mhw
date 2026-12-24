@@ -38,7 +38,7 @@ function machine(label, first = () => {}) {
 
 describe('an install over 11.4.0', { skip: SKIP }, () => {
   test('the user\'s own agents and skill stay, the rest is installed, each is named before and after, and the exit is 0', () => {
-    const own = [agent('developer'), agent('quality-assurance'), skill('github')];
+    const own = [agent('software-engineer'), agent('quality-assurance'), skill('github')];
     const m = machine('own', (p) => own.forEach((f) => put(p(f), MINE)));
     const plan = m.mhw(['install', '--no-admin']);
     const named = (/** @type {string} */ out, /** @type {string} */ f) => out.split('  - ' + m.p(f) + ': your own ').length - 1;
@@ -82,15 +82,27 @@ describe('an install over 11.4.0', { skip: SKIP }, () => {
     assert.ok(r.out.includes('  - ' + m.p(skill('github')) + ': your own skill stays'), r.out);
   });
 
-  test('an empty WORKSTATION_OVERLAY, which 11.4.0 took, reads as not set in every command', () => {
+  test('an empty WORKSTATION_OVERLAY means no profile, as it did in 11.4.0, in every command', () => {
     const m = machine('empty');
     const empty = { WORKSTATION_OVERLAY: '' };
+    /** What of the profile in overlay/ the home has: its brief, its model pins, its rules for its owner's repositories. */
+    const has = () => {
+      const settings = read(m.p('.claude/settings.json'));
+      return [read(m.p('.claude/CLAUDE.md')).includes('## Owner overlay'), 'model' in JSON.parse(settings) || 'effortLevel' in JSON.parse(settings),
+        [...read(path.join(ROOT, 'overlay', 'gh-api.conf')).matchAll(/^allow-repo (\S+)$/gm)].some(([, repo]) => settings.includes(repo))];
+    };
     assert.equal(m.old(['install', '--yes', '--no-admin'], empty).code, 0, 'control: 11.4.0 took it');
+    assert.deepEqual(has(), [false, false, false], 'control: 11.4.0 applied none');
     const r = m.mhw(['install', '--yes', '--no-admin'], empty);
     assert.equal(r.code, 0, r.out);
-    // As not set, and not as none: the same profile, so a check of either kind finds nothing to change.
-    assert.deepEqual([m.mhw(['check'], empty).code, m.mhw(['check'], { WORKSTATION_OVERLAY: path.join(ROOT, 'overlay') }).code, m.mhw(['check']).code], [0, 0, 1]);
+    assert.deepEqual(has(), [false, false, false]);
+    assert.ok(r.out.includes('  - Profile: none.'), r.out);
+    assert.deepEqual([m.mhw(['check'], empty).code, m.mhw(['check'], { WORKSTATION_OVERLAY: 'none' }).code, m.mhw(['check'], { WORKSTATION_OVERLAY: path.join(ROOT, 'overlay') }).code], [0, 0, 1]);
     assert.equal(m.mhw(['status', '--summary'], empty).code, 0);
+    // The three are really the profile's: with it named, the same home has them all, and the plan says which profile.
+    const own = m.mhw(['install', '--yes', '--no-admin'], { WORKSTATION_OVERLAY: path.join(ROOT, 'overlay') });
+    assert.deepEqual(has(), [true, true, true], own.out);
+    assert.ok(own.out.includes('  - Profile: ' + path.join(ROOT, 'overlay') + ' ('), own.out);
     assert.equal(m.mhw(['uninstall', '--yes'], empty).code, 0);
   });
 

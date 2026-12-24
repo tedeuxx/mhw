@@ -130,7 +130,7 @@ test('/cleanup pins the other classes (#436)', () => {
     'ENGINE version', 'ENGINE image ls --filter dangling=true --no-trunc --quiet', 'ENGINE ps --all --no-trunc --quiet',
     "ENGINE container inspect --format '{{.Image}}' CONTAINER", "ENGINE image inspect --format '{{.Size}}' IMAGE", 'ENGINE image rm IMAGE',
     spanStarting(OTHER, 'find -H ROOT'), 'df -P BACKUP STATE', 'df -P BACKUP HOME', 'df -P', 'find',
-    'mkdir -p HELD_DIR', 'chmod 700 HOLD', 'mv -n BACKUP HELD', 'mv -n HELD BACKUP', 'mhw install', 'mhw mcp render --scan',
+    'mkdir -p HELD_DIR', 'chmod 700 HOLD', 'mv -n BACKUP HELD', 'mv -n HELD BACKUP', 'mhw install', 'node src/render/mcp.js --scan',
   ]);
   const token = /^(?:[-.~$!/{_]|sha256:$|STATE\/|podman$|docker$|prune$|config\.toml$|settings\/mcp\.json$)/;
   const scope = [OTHER, SCAN, REMOVE_NEW, sectionOf('Report')].join(' ');
@@ -207,10 +207,10 @@ test('/cleanup removes regenerable caches and unused images, holds old backups, 
   ];
   for (const p of [...old, ...outOfScope]) plant(p, MARKER + ' ' + p);
   fs.symlinkSync(old[1], path.join(home, '.claude', 'link.pmhwc-backup')); // a link is never a candidate
-  // B1 (PR #659 lens): the MCP configuration backups `mhw mcp render --scan` reads stay where it reads them.
+  // B1 (PR #659 lens): the MCP configuration backups `node src/render/mcp.js --scan` reads stay where it reads them.
   // The Claude Code one holds a synthetic credential-like key; they are readable, because the scan reads them.
   // Table-driven over all six excluded names: each of the three MCP configuration files, with both suffixes,
-  // planted at the root where `mhw mcp render --scan` reads it, before the journal opens (so each would be
+  // planted at the root where `node src/render/mcp.js --scan` reads it, before the journal opens (so each would be
   // old if it were not excluded).
   const MCP_FILES = [
     { file: path.join(home, '.claude.json'), empty: '{}\n' }, // HOME, depth 1

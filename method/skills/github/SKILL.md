@@ -134,7 +134,6 @@ The block is the contract, and the sections below add to it: they do not repeat 
 {
   "contract": "merge-authority",
   "version": 5,
-  "declaration-versions": [1],
   "verdicts": ["APPROVE-AND-MERGE", "APPROVE-PENDING-HUMAN", "APPROVE-EXECUTOR-BLOCKED", "REQUEST-CHANGES"],
   "retired-verdicts": ["APPROVE-AND-MERGE-BOUNDARY"],
   "owner-check": "every gate verdict carries an `owner-check:` line directly under its `head:` line, valued `none` or exactly one live act the owner should perform after the merge; a value other than `none` is also posted, verbatim, on each Issue the pull request references. A verdict without the line is malformed",
@@ -176,10 +175,9 @@ The block is the contract, and the sections below add to it: they do not repeat 
 }
 ```
 
-- **`version`** changes whenever an executor, a verdict or a hold does. **`declaration-versions`** lists the forms of a
-  project's declaration that this contract understands; any other is refused. A verdict in **`retired-verdicts`** is refused
-  wherever it is read.
-- **`with-integration-branch`** applies when the project declares its `integration-branch`. Slices then merge into that
+- **`version`** changes whenever an executor, a verdict or a hold does. A verdict in **`retired-verdicts`** is
+  refused wherever it is read.
+- **`with-integration-branch`** applies when the project's `AGENTS.md` names the branch its slices target. Slices then merge into that
   branch under the same rule, and the project cannot turn the release candidate's hold off.
 - **Under `gitflow-multi-env` the boundary class is itself a hold**, because the integration branch is a place to look at
   a change before it ships. The promotion is held the same way, and an environment approval that the forge requires stays
@@ -367,14 +365,14 @@ he cleared, an acceptance criterion he waived. The contract's `owner-evidence` i
 
 ### What a project declares
 
-A project's root brief declares its loop model, its integration branch and its boundary triggers in one block. **Load
-`repository-settings` before you write, change or check that block, or set a repository's protection, merge methods,
-required statuses or review app.**
+A project never says who merges. Its root `AGENTS.md` may say, in plain text, which branch slices target and which paths or acts
+are boundary there. **Load `repository-settings` before you set or check a repository's protection, merge methods, required
+statuses or review app.**
 
 ### Where this contract is stated
 
 **Here, and nowhere else in the method**: every other file points here. These programs read it or carry its literals, so
-change them with it: `mhw check --project`, `.github/scripts/release-risk.js`, `.github/scripts/review-status.js` and
+change them with it: `.github/scripts/release-risk.js`, `.github/scripts/review-status.js` and
 `method/scripts/effectiveness-report.js`.
 
 ## Tool section — GitHub

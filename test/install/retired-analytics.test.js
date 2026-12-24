@@ -2,6 +2,7 @@
 // release or its owner put it in, with a copy first. The entries are the shapes src/render/mcp-config.js writes (through
 // mhw's launcher) and a direct one. Every value is SYNTHETIC; each case has its own throwaway HOME and runs the
 // program install-user runs, src/render/retired-harnesses.js.
+import '../helpers/isolate.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

@@ -13,10 +13,7 @@ The decision and the carrier map are in `docs/adr/`.
 arguments after it; these are the owner's commands. `user-invocable: false` means the name is not in his
 slash menu and typing it does nothing; the model loads the skill when the task matches its description,
 and an agent may preload it. A new skill declares `false` unless the owner asked for a command. The field
-defaults to true in Claude Code, so the render and the structural check refuse a skill that omits it. The rule also holds for a project's own
-`.mhw/method/skills`: until each one declares the field, `mhw install --project=<dir>` renders nothing. mhw
-11.4.0 and earlier refuse the field, so a project adds it in the same change as the upgrade. The same holds for
-`model`, `effort` and the `Skill` tool in a project's agents.
+defaults to true in Claude Code, so the render and the structural check refuse a skill that omits it.
 
 **An agent loads a skill it does not preload only when its `tools` name `Skill`**; every agent here does. The
 grant covers every skill, the owner's commands included. `model` is an alias, never a model ID, so each
@@ -28,14 +25,13 @@ family's new version arrives on its own; an agent that omits `model` or `effort`
 **The sprint rites declare `false`:** `sprint-planning`, `sprint-review` and `sprint-retrospective`. The
 owner asks for one in his own words, naming the iteration or the period, or `/autonomy` reaches it.
 
-**The content lane is project-level.** `content-writer`, `content-reviewer`, `published-voice`,
-`content-publishing`, `positioning-sync` and `funnel-review` are not shipped by the method. A project that
-carries the lane renders them from its own `.mhw/method/` with `mhw install --project=<dir>`. **A project
-carries the content lane when its own `.mhw/method/` carries these files**; a user-level copy still `HELD`
-from an older install does not count. Where the project carries no content lane, none of them exists: do
-not dispatch or load one, and say so.
+**The content lane is project-level.** `content-writer`, `content-reviewer`, `published-voice`, `content-publishing`,
+`positioning-sync` and `funnel-review` are not shipped by the method. A project that carries the lane keeps them in
+its own `.claude/agents/` and `.claude/skills/`. **A project carries the content lane when those directories hold
+these files.** Where the project carries no content lane, none of them exists: do not dispatch or load one, and say
+so.
 
-**Installing it is opt-in:** `mhw install --method` renders it through `src/render/method.js`, on Windows under WSL or Git Bash. `mhw check`,
+**Every `mhw install` renders it**, through `src/render/method.js`, on Windows under WSL or Git Bash. `mhw check`,
 `status` and `uninstall` cover it the same way. Every rendered file carries the provenance stamp.
 
 **A script reaches a home only when a brief or a skill names it.** `scripts/<name>.mjs`, named as
