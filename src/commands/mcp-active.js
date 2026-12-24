@@ -16,7 +16,8 @@
 // chrome-devtools is the one browser tool (ADR-0058, #701). Nothing else happens until the definition declares
 // "active_set": with no definition, or one without that key, no other server is turned off, and what an earlier
 // install turned off is turned back on. Exempt, never touched and never reported: the server an agent app writes
-// for its own REPL (decision 2), and computer-use, which drives the desktop and stays on (EXEMPT). Only names and counts are printed, never a command, a URL or any other value.
+// for its own REPL (decision 2), and computer-use, which drives the desktop and stays on (EXEMPT). Only names
+// and counts are printed, never a command, a URL or any other value.
 // Each change keeps the previous file as <config>.pmhwc-mcp-active-backup (0600); what was changed is
 // recorded in the manifest (mcp-managed.json, "active"), so uninstall restores exactly that.
 //
@@ -44,7 +45,8 @@ export const TAG = '(MCP active set)';
 // Decision 2 of Issue #219: an agent app's own server, node_repl (named in the Issue). Matched by name, so a server of the
 // owner's under that name is exempt too. computer-use joined it with #701: no switch-off applies to it.
 export const EXEMPT = ['node_repl', 'computer-use'];
-// Claude Code's built-in Chrome server: in no file, so every install denies it by name (documented: the settings reference says a deniedMcpServers entry for claude-in-chrome blocks
+// Claude Code's built-in Chrome server: in no file, so every install denies it by name (documented: the
+// settings reference says a deniedMcpServers entry for claude-in-chrome blocks
 // the server). Not probed in a signed-in session.
 export const CLAUDE_BUILTIN_BROWSER = 'claude-in-chrome';
 const CONNECTOR = 'claude.ai '; // the documented serverName of a claude.ai connector is "claude.ai <Name>"
