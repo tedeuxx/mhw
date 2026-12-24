@@ -11,9 +11,9 @@
   "items": [
     {"id": "claude", "name": "Claude subscription (Claude Code CLI)", "category": "paid-subscription",
      "required": "required", "lanes": {"workstation": "required", "delivery": "required"},
-     "presence": {"commands": ["claude"]}, "version": {"args": ["--version"]},
+     "presence": {"commands": ["claude"]}, "version": {"args": ["--version"], "minimum": "2.1.283"},
      "auth": {"kind": "none"},
-     "manual": "Install Claude Code and sign in with the Claude subscription: https://code.claude.com/docs/en/setup"},
+     "manual": "Install Claude Code 2.1.283 or later, which starts in auto mode and keeps the rest of a managed permissions block when one value in it is not readable, and sign in with the Claude subscription: https://code.claude.com/docs/en/setup"},
     {"id": "aws-account", "name": "AWS account", "category": "paid-subscription",
      "required": "optional", "lanes": {"site": "required"},
      "presence": {"kind": "manual"},

@@ -26,7 +26,7 @@
 // Every other required value missing refuses the run (exit 2) before anything is read or written.
 //
 // One source (allow-list.conf, plus <overlay>/allow-list.conf when present) is rendered at USER level into Claude Code's
-// permissions.allow and permissions.defaultMode. The WIDE tier is rendered only while the admin deny floor is
+// permissions.allow. The permission mode is the admin layer's; the acceptEdits an earlier release wrote here leaves. The WIDE tier is rendered only while the admin deny floor is
 // complete; otherwise NARROW. Nothing here writes the admin layer, and deny always beats allow (ADR-0031).
 //
 // Same output lines, exit codes and files as the shell form, byte for byte; test/golden/S19 holds the
@@ -394,7 +394,7 @@ function tierInput(ctx, key) {
 }
 
 /** Does the Claude Code admin file deny every rule of the floor? @param {string} file @param {string} floorText */
-function claudeComplete(file, floorText) {
+export function claudeComplete(file, floorText) {
   const want = [...new Set(records(floorText).filter((l) => l.length > 0))];
   if (!want.length || !isFile(file)) return false;
   let deny;
@@ -447,26 +447,15 @@ export function npmPackage(repoRoot) {
 }
 
 /**
- * The files that decide what is pre-authorised: an Edit deny for each, in every tier, so an agent cannot
- * widen its own list, or that of another agent harness on the machine, with an edit. "//" is Claude Code's absolute-path form, "~/" its
- * home form.
+ * The installed npm package, which renders the hooks and these rules: an Edit deny, in every tier, so an agent
+ * cannot change what the next install writes. Never from a checkout, where editing it is the work. "//" is Claude
+ * Code's absolute-path form. Claude Code's own settings and the .git folder need no rule: an edit there is never
+ * approved by a mode or an allow rule, it always asks or goes to the classifier.
  * @param {Ctx} ctx
  */
 export function protect(ctx) {
-  const home = ctx.opts['--home'];
-  const codexDir = ctx.opts['--codex-home'] || home + '/.codex';
-  const codexRule = codexDir.startsWith(home + '/') ? '~/' + codexDir.slice(home.length + 1) : '/' + codexDir;
-  const repo = ctx.opts['--repo-root'];
-  const rules = ['~/.claude/settings.json', codexRule + '/rules/**', codexRule + '/config.toml', codexRule + '/*.config.toml',
-    '~/.kiro/agents/**', '/' + repo + '/global/allow-list.conf', '/' + repo + '/overlay/**', '**/.git/config', '**/.git/hooks/**'];
-  // The installed npm package, in every tier (Issue #475, owner ruling 2026-11-19 on PR #509): its src/
-  // is the code a route ran without a prompt. No route is left since #593; the deny stays, since the
-  // package also renders this list. Never from a checkout.
-  const pkg = npmPackage(repo);
-  if (pkg) rules.push('/' + pkg + '/**');
-  // The gh api rule set's source (#593, ADR-0048): taking a deny-method line out of it weakens the set.
-  if (ctx.opts['--gh-api']) rules.push('/' + path.resolve(ctx.opts['--gh-api']));
-  return rules.map((r) => 'Edit(' + r + ')');
+  const pkg = npmPackage(ctx.opts['--repo-root']);
+  return pkg ? ['Edit(/' + pkg + '/**)'] : [];
 }
 
 /**
@@ -612,13 +601,13 @@ function replaceFile(file, text, keepMode) {
   });
 }
 
-/** The wide tier keeps a permission mode the owner set himself, and says so. @param {Ctx} ctx @param {JqObject} cur */
+/** A permission mode the owner set himself stays, and is said: behind the admin layer it is not the one in effect. @param {Ctx} ctx @param {JqObject} cur */
 function ownModeNote(ctx, cur) {
   const curPerms = get(cur, 'permissions');
   const curMode = raw(alt(get(curPerms, 'defaultMode'), ''));
   const ownMode = raw(alt(get(get(cur, ALLOW_OWN_KEY), 'defaultMode'), ''));
-  if (curMode !== '' && ownMode === '' && raw(get(curPerms, 'defaultMode')) !== 'acceptEdits') {
-    ctx.out('NOTE    ' + ctx.opts['--settings'] + ': your own permissions.defaultMode (' + raw(get(curPerms, 'defaultMode')) + ') is kept; the recommended one is acceptEdits\n');
+  if (curMode !== '' && ownMode === '' && curMode !== 'auto') {
+    ctx.out('NOTE    ' + ctx.opts['--settings'] + ': your own permissions.defaultMode (' + raw(get(curPerms, 'defaultMode')) + ') is kept; new sessions start in auto, which the admin layer sets and which comes first\n');
   }
 }
 
@@ -645,8 +634,8 @@ function claudeStep(ctx, parsed, tier) {
   missingScriptNote(ctx, parsed, tier);
   const render = (/** @type {Tier} */ t) => claudeRender(cur,
     [...words(parsed, t, ['cmd', 'runner', 'route']).map((x) => 'Bash(' + x + ':*)'), ...scriptRules(ctx, parsed, t).allow, ...gh.claudeAllow],
-    t === 'wide' ? 'acceptEdits' : null,
-    [...protect(ctx), ...scriptRules(ctx, parsed, t).deny, ...words(parsed, t, ['deny']).map((x) => 'Bash(' + x + ':*)'), ...gh.claudeDeny]);
+    null,
+    [...protect(ctx), ...scriptRules(ctx, parsed, t).deny, ...words(parsed, t, ['deny']).map((x) => 'Bash(' + x + ':*)')]);
   let want;
   try {
     want = render(tier);
@@ -768,8 +757,7 @@ function ghSource(ctx) {
   const { spec, errors } = ghApi.parseSpec(text);
   // The repositories the endpoint allow names are the owner's values: <overlay>/gh-api.conf, "allow-repo
   // <owner>/<repo>" lines only (PR #618 finding P1). No overlay, or no such file, names none, and the
-  // allow is then not rendered: a milestone, Issue or pull-request call is asked like any other write
-  // (the sub-path denies of ADR-0070 are rendered anyway).
+  // allow is then not rendered: a milestone, Issue or pull-request call is judged like any other write.
   const ov = ctx.opts['--overlay'] || '';
   const ovFile = ov ? ov + '/gh-api.conf' : '';
   if (ovFile && isFile(ovFile)) {

@@ -115,12 +115,31 @@ export function adminStamp(env) {
 }
 
 /**
- * global/connector-acts.json of this copy: the rules for connector acts, their one source.
+ * global/permissions.json of this copy: the one source of the deny list, of what the admin layer sets beside it,
+ * and of the short addition a machine without the admin layer needs.
  * @param {string} root the package or checkout root
- * @returns {{ ask: string[], autoMode: Record<string, string[]> }}
+ * @returns {{ defaultMode: string, disableBypassPermissionsMode: string, deny: Record<string, string[]>,
+ *   denyWithoutAdminLayer: string[], ask: string[], autoMode: Record<string, string[]> }}
  */
-export function connectorActsSource(root) {
-  return JSON.parse(fs.readFileSync(path.join(root, 'global', 'connector-acts.json'), 'utf8'));
+export function permissionsSource(root) {
+  return JSON.parse(fs.readFileSync(path.join(root, 'global', 'permissions.json'), 'utf8'));
+}
+
+// "Read(path)" or "Bash(command)": the two tools the list names. A rule of another shape is one Claude Code
+// would skip with a warning, so it stops the run instead.
+const DENY_RULE = /^(?:Read|Bash)\([^()\s](?:[^()\n]*[^()\s])?\)$/;
+
+/**
+ * The deny list in file order, checked before anything is written: every rule well formed, and none twice.
+ * @param {ReturnType<typeof permissionsSource>} src
+ */
+export function denyRules(src) {
+  const rules = Object.values(src.deny ?? {}).flat();
+  const all = [...rules, ...(src.denyWithoutAdminLayer ?? [])];
+  const bad = all.find((r, i) => typeof r !== 'string' || !DENY_RULE.test(r) || all.indexOf(r) !== i);
+  if (bad !== undefined) throw new Error('invalid deny rule: ' + String(bad));
+  if (!rules.length) throw new Error('the deny list has no rule');
+  return rules;
 }
 
 /**
@@ -134,7 +153,7 @@ export function connectorActsLine(root, env, next) {
   const state = adminState(env);
   if (state === 'absent') return head + 'admin layer NOT INSTALLED, and no user layer carries them; ' + next;
   if (state === 'unreadable') return head + 'admin layer not read; ' + next;
-  const src = connectorActsSource(root);
+  const src = permissionsSource(root);
   const doc = /** @type {any} */ (readJson(adminDropin(env))[0]);
   /** @param {unknown} have @param {string[]} want */
   const carried = (have, want) => want.filter((r) => Array.isArray(have) && have.includes(r)).length;

@@ -20,11 +20,12 @@ import { MARKER_ID, isManaged as managedText, unstamp, stampOfLine } from '../li
 import { privateCopy } from '../lib/private-copy.js';
 import { onPath } from '../lib/onpath.js';
 import { runAbsolute } from '../lib/run.js';
-import { deriveStamp, parseFloor } from '../lib/user-layer.js';
+import { deriveStamp } from '../lib/user-layer.js';
 import { termLeftovers } from '../lib/term-leftovers.js';
 import { remote, WINDOWS_HOOKS_NOTE } from '../lib/environment.js';
 import { journaled } from '../lib/journal.js';
-import { adminInstalled, adminDropin } from '../lib/readers/admin.js';
+import { adminInstalled, adminDropin, denyRules, permissionsSource } from '../lib/readers/admin.js';
+import { adminFile, claudeComplete } from '../render/allow-list.js';
 // In process since #596 (ADR-0057): `mhw profile` and `mhw chrome-debugging` left the CLI.
 import { run as profileRun } from './profile.js';
 import { main as chromeMain } from '../render/chrome-debugging.js';
@@ -229,8 +230,7 @@ function answersAsNode(node, env) {
   return r.stdout.replace(/\n+$/, '') === 'mhw-node-ok';
 }
 
-// The stamp and the deny floor: src/lib/user-layer.js since #497 (mhw install-windows, removed by #606, used them too).
-export { deriveStamp, parseFloor } from '../lib/user-layer.js';
+export { deriveStamp } from '../lib/user-layer.js';
 
 // ------------------------------------------------------------------------------------------- the paste filter
 
@@ -276,7 +276,7 @@ export const jsonBody = (s) => s.replaceAll('\\', '\\\\').replaceAll('"', '\\"')
  *   env: Env, io: Io, home: string, mode: string, hooksMode: string, hooksSource: string, methodOptin: boolean, project: string, overlay: string,
  *   managedRoot: string, shellRc: string, scriptDir: string, repoRoot: string, dataDir: string, stamp: string,
  *   work: string, status: number, paths: Record<string, string>, brief: Buffer, briefSha: string, briefFrom: string,
- *   floorClaude: string, floorWords: string,
+ *   floorClaude: string, floorUser: string, floorWords: string,
  *   clipConf: Buffer, allowNode: string | null, allowWhy: string, settingsWhy: string, mergeRefused: boolean,
  *   pasteOk: boolean, wrapNode: string, wrapRefused: boolean,
  *   processRefused: boolean, cmd: string, uname?: string, patternOff?: boolean, legacyPasteCmd?: string, remote?: boolean
@@ -418,7 +418,7 @@ export function prepare(argv, env, io, repoRoot = ROOT) {
     return 2;
   }
   const src = scriptDir + '/AGENTS.md';
-  const floorSrc = scriptDir + '/deny-floor.conf';
+  const floorSrc = scriptDir + '/permissions.json';
   const clipConfSrc = scriptDir + '/clipboard.conf';
   for (const f of [src, floorSrc, clipConfSrc]) {
     if (!isFile(f)) {
@@ -468,6 +468,20 @@ export function prepare(argv, env, io, repoRoot = ROOT) {
 }
 
 /**
+ * What the user layer denies: nothing while the admin layer carries the whole list, since a second copy only adds
+ * rules to read; else the whole list, and the two rules that stand in for the admin layer's bypass switch.
+ * @param {Ctx} ctx @param {string[]} floor @param {string[]} extra
+ */
+export function userFloor(ctx, floor, extra) {
+  return claudeComplete(adminFile(ctx.managedRoot || '/', process.platform), floor.join('\n')) ? [] : [...floor, ...extra];
+}
+
+/** The fixed words each Bash rule starts with, which no allow entry may cover or fall under. @param {string[]} floor */
+export function floorWords(floor) {
+  return [...new Set(floor.filter((r) => r.startsWith('Bash(')).map((r) => r.slice(5, -1).split('*')[0].trim()))].filter(Boolean);
+}
+
+/**
  * The brief, the floor, the allow-list parse, the clipboard settings and the paste filter's command.
  * @param {Ctx} ctx @param {string} src @param {string} floorSrc @param {string} clipConfSrc
  * @returns {number | null} the exit code it stopped with, or null
@@ -479,18 +493,25 @@ function prepareTargets(ctx, src, floorSrc, clipConfSrc) {
   ctx.brief = Buffer.concat([fs.readFileSync(src), ...(hasOverlayFile('AGENTS.md') ? [fs.readFileSync(overlay + '/AGENTS.md')] : [])]);
   ctx.briefSha = sha256(ctx.brief);
   ctx.briefFrom = hasOverlayFile('AGENTS.md') ? 'global/AGENTS.md + overlay' : 'global/AGENTS.md';
-  // The deny floor: generic entries, then the overlay's (ADR-0016).
-  const floorOverlay = hasOverlayFile('deny-floor.conf');
-  const floorBytes = Buffer.concat([fs.readFileSync(floorSrc), ...(floorOverlay ? [fs.readFileSync(overlay + '/deny-floor.conf')] : [])]);
-  const floor = parseFloor(floorBytes.toString('latin1'));
-  ctx.floorClaude = path.join(ctx.work, 'floor.claude');
-  ctx.floorWords = path.join(ctx.work, 'floor.words');
-  const lines = (/** @type {string[]} */ l) => Buffer.from(l.map((x) => x + '\n').join(''), 'latin1');
-  fs.writeFileSync(ctx.floorClaude, lines(floor.claude));
-  fs.writeFileSync(ctx.floorWords, lines(floor.words));
-  if (floor.errors.length) {
-    ctx.io.err(Buffer.from(floor.errors.map((x) => x + '\n').join(''), 'latin1'));
+  // The deny list: the whole of it for whoever compares or validates against it, and what this layer carries.
+  let source;
+  let floor;
+  try {
+    source = permissionsSource(ctx.repoRoot);
+    floor = denyRules(source);
+  } catch (e) {
+    ctx.io.err(floorSrc + ': ' + (e instanceof Error ? e.message : String(e)) + '\n');
     return 2;
+  }
+  ctx.floorClaude = path.join(ctx.work, 'floor.claude');
+  ctx.floorUser = path.join(ctx.work, 'floor.user');
+  ctx.floorWords = path.join(ctx.work, 'floor.words');
+  const lines = (/** @type {string[]} */ l) => l.map((x) => x + '\n').join('');
+  fs.writeFileSync(ctx.floorClaude, lines(floor));
+  fs.writeFileSync(ctx.floorUser, lines(userFloor(ctx, floor, source.denyWithoutAdminLayer)));
+  fs.writeFileSync(ctx.floorWords, lines(floorWords(floor)));
+  if (hasOverlayFile('deny-floor.conf') && ctx.mode !== 'uninstall') {
+    say(ctx, 'NOTE    ' + overlay + '/deny-floor.conf is no longer read; put your own rules in permissions.deny of ' + ctx.paths.settings + ', where install keeps them');
   }
 
   // The allow list (Issue #83, ADR-0031): parsed and checked against the floor before anything is written,
@@ -791,7 +812,7 @@ export function mergeSettings(ctx) {
     return;
   }
   const args = [ctx.scriptDir + '/../src/render/settings-merge.js', '--phase=merge', '--mode=' + ctx.mode, '--settings=' + settings,
-    '--floor-claude=' + ctx.floorClaude, '--stamp=' + ctx.stamp];
+    '--floor-claude=' + ctx.floorUser, '--stamp=' + ctx.stamp];
   if (ctx.pasteOk && ctx.hooksMode !== 'managed') {
     // No --paste-cmd since #600: without it the merge removes a `mhw hook prompt` entry an earlier install
     // left, as it removes every entry of ours it is not given. legacyPasteCmd is a step driver's switch
@@ -855,7 +876,7 @@ export function uninstallUser(ctx) {
     return;
   }
   const rc = runNode(ctx, /** @type {string} */ (ctx.allowNode), [ctx.scriptDir + '/../src/render/settings-merge.js', '--phase=uninstall',
-    '--settings=' + p.settings, '--floor-claude=' + ctx.floorClaude]);
+    '--settings=' + p.settings, '--floor-claude=' + ctx.floorUser]);
   if (rc === 4) throw new Exit(1);
   raise(ctx, rc);
 }
@@ -932,9 +953,8 @@ export function chromeStep(ctx) {
 }
 
 /**
- * The allow-list step (ADR-0031): Claude Code permissions.allow and defaultMode (src/render/allow-list.js). An allow list never lands without the deny floor beside it.
- * With the baseline's gh api rule set in every tier, and the hand-kept "Bash(gh api:*)" deny retired with a
- * backup (#593, ADR-0048).
+ * The allow-list step (ADR-0031): Claude Code permissions.allow (src/render/allow-list.js). An allow list never lands without the deny floor beside it.
+ * With the gh api allows in every tier, and the hand-kept "Bash(gh api:*)" deny retired with a backup (#593, ADR-0048).
  * @param {Ctx} ctx
  */
 export function allowStep(ctx) {
@@ -956,7 +976,7 @@ export function allowStep(ctx) {
     '--codex-home=' + (ctx.env.CODEX_HOME || ''), '--repo-root=' + ctx.repoRoot, '--cmd=' + ctx.cmd,
     // Where methodStep puts the method's scripts, computed by the same function.
     '--scripts-dir=' + homes({ cwd: process.cwd(), env: ctx.env, platform: process.platform, home: '' }).scripts,
-    // #593 (ADR-0048): the baseline's gh api rule set, and the retirement of the hand-kept "Bash(gh api:*)",
+    // #593 (ADR-0048): the gh api allows, and the retirement of the hand-kept "Bash(gh api:*)",
     // whenever its source is beside the others (a tree assembled from older frozen sources has none).
     ...(fs.existsSync(ctx.scriptDir + '/gh-api.conf') ? ['--gh-api=' + ctx.scriptDir + '/gh-api.conf'] : [])]));
 }
