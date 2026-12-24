@@ -975,7 +975,6 @@ steps you run. Each condition below says which of the two holds it.
 |---|---|---|
 | `delivery-ci` | every job the `tests` workflow owes this pull request's base branch passed on this head; a job skipped where the check does not accept the skip for that base makes it fail | the `tests` workflow |
 | `scan` | the outbound scan ran (its findings never block) | the `outbound-scan` workflow |
-| `docs-baseline` | every touched capability changed a document, or the body says why not | the `docs-baseline` workflow |
 | `semver-label` | the pull request carries exactly one `semver:major\|minor\|patch` label | the `semver-label` workflow, on both bases |
 | `SonarCloud Code Analysis` | the quality gate passed | the analysis app |
 | `review/route` | a slice comes from its own branch into `rc/next`; `main` accepts only `rc/next`; same repository only | the `review-status` workflow |
@@ -1001,14 +1000,15 @@ its decision record (ADR-0045 there). They are not restated here.
    itself. A skipped job is fine only when `delivery-ci` accepts that skip for this pull request's base
    branch; any other skipped job is a gate that did not pass. A pull request that is clean but on which no tests ran has no `delivery-ci` status, so it
    cannot merge. *Held by the required `delivery-ci` status, pinned to GitHub Actions.*
-6. **SonarCloud, `docs-baseline` and the scan are green.** A Sonar status not yet registered is pending,
+6. **SonarCloud and the scan are green.** A Sonar status not yet registered is pending,
    not permission to race ahead. *Held by the required statuses.*
 7. **Only the newest run of each check counts.** A re-run that passed supersedes an older failure; a
    newer failed or running re-run blocks. *Held by GitHub's own reading of a required check.*
 8. **No other check on the head is failed or pending.** A ruleset requires only the checks it names; the
    removed command refused any red or pending check. Run `gh pr checks N --repo OWNER/REPO` and stop on
    any line that is not a pass, except a skipped job that `delivery-ci` accepts as skipped for this pull
-   request's base branch. *A step: nothing mechanical holds it.*
+   request's base branch. A `docs-baseline` check, where the repository runs one, is held here. *A step: nothing
+   mechanical holds it.*
 9. **The merge state is clean.** `mergeStateStatus` is `CLEAN` (or `HAS_HOOKS`); stop on `DIRTY`,
    `BEHIND`, `BLOCKED`, `UNSTABLE` or `UNKNOWN` and say which. A conflict and a stale head are also
    refused by GitHub (`strict` status checks). *Held by the ruleset, and read by you so you can say why.*

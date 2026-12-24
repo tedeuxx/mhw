@@ -21,6 +21,11 @@
 // A head that moves gets no status until the next run, so a required status is head-scoped by
 // construction. Every state is success, pending (the verdict or marker is not posted yet) or failure.
 //
+// Two runs for one pull request can overlap (Issue #743): a comment run and a workflow_run whose
+// pull_requests[] is empty are in different concurrency groups. So a run reads the pull request again just
+// before it posts, and posts nothing when what it judged changed. Whatever changes it starts a run of its
+// own, and that run posts. A change that lands between that read and the posts is not seen.
+//
 // Trust: a comment counts only when GitHub reports its author as OWNER, MEMBER or COLLABORATOR, that is
 // anyone with write access. Every persona posts through the owner's account, so a status says "a trusted
 // account posted a well-formed verdict at this head", never "this persona reviewed it". ADR-0045 states
@@ -200,6 +205,17 @@ export function evaluate({ pr, paths, history, repoClass = () => 'unclassified' 
 }
 
 /**
+ * What the statuses are judged from, to compare two reads of one pull request (Issue #743): the state, the
+ * head, the base, and the newest gate verdict and lens marker by id and text (an edit keeps the id).
+ * @param {Record<string, any>} pr @returns {string}
+ */
+export function judged(pr) {
+  const comments = Array.isArray(pr.comments) ? pr.comments : [];
+  const newest = [newestGate(comments), newestLens(comments)].map((c) => (isDict(c) ? [c.id, c.body] : null));
+  return JSON.stringify([pr.state, pr.headRefOid, pr.baseRefName, ...newest]);
+}
+
+/**
  * @typedef {import('../../src/lib/gh.js').ToolRunner} ToolRunner
  * @typedef {{ argv: string[], env: Record<string, string | undefined>, cwd: string, exec?: ToolRunner,
  *   readEvent?: (file: string) => string }} Options
@@ -310,9 +326,13 @@ function judgePr(o, exec, repo, number, dryRun, expect) {
   /** @type {string[]} */
   const lines = [];
   const t = { number, dryRun };
-  const pr = JSON.parse(run(exec, 'gh', ['pr', 'view', t.number, '--repo', repo, '--json',
-    'headRefOid,headRefName,baseRefName,isCrossRepository,state,comments']));
-  if (!isDict(pr)) throw new Error('the pull request view is not an object');
+  const view = () => {
+    const read = JSON.parse(run(exec, 'gh', ['pr', 'view', t.number, '--repo', repo, '--json',
+      'headRefOid,headRefName,baseRefName,isCrossRepository,state,comments']));
+    if (!isDict(read)) throw new Error('the pull request view is not an object');
+    return read;
+  };
+  const pr = view();
   if (pr.state !== 'OPEN') return { code: 0, lines: ['PR #' + t.number + ' is ' + pr.state + '; nothing to judge'] };
   if (!BASES.includes(pr.baseRefName)) return { code: 0, lines: ['PR #' + t.number + ' targets another base; nothing to judge'] };
   if (expect !== null) {
@@ -332,6 +352,9 @@ function judgePr(o, exec, repo, number, dryRun, expect) {
     // Read from the base and head trees the fetch above brought in; nothing is checked out.
     repoClass: () => classifyRepo(exec, pr.baseRefName, head),
   });
+  if (!t.dryRun && judged(view()) !== judged(pr)) {
+    return { code: 1, lines: ['PR #' + t.number + ' changed while it was judged; nothing is posted, the run of that change judges it'] };
+  }
   for (const s of statuses) {
     lines.push(s.context + ' ' + s.state + ': ' + s.description);
     if (t.dryRun) continue;

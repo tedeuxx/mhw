@@ -99,7 +99,7 @@ release candidate gets no lens status, because the command did not gate it; it d
 `global/github-repo-settings.json` gains `rulesets`, one GitHub ruleset API body per delivery branch,
 held to `global/github-repo-settings.schema.json`. Both require a pull request with merge commits only
 (`allowed_merge_methods: ["merge"]`), forbid deletion and force-push, and require an up-to-date head and
-these statuses: `delivery-ci`, `scan`, `docs-baseline`, `semver-label` (which now runs on both bases),
+these statuses: `delivery-ci`, `scan`, ~~`docs-baseline`,~~ `semver-label` (which now runs on both bases),
 `SonarCloud Code Analysis`, `review/route`, `review/quality-assurance`, and on `rc/next` also
 `review/agents-lead`. Every status posted by a workflow is pinned to the GitHub Actions app
 (`integration_id` 15368); Sonar's is not pinned. `rc/next` has no bypass actor. `main` keeps one, the
@@ -127,7 +127,7 @@ merge, with its version workflow green).
 | same repository; base `rc/next` or `main`; `main` only from `rc/next`; a slice not from `rc/next` or `main` | `review/route` |
 | exactly one semver label | `semver-label`, on both bases |
 | the `tests` run registered on the head, every aggregated job and `delivery-ci` | required `delivery-ci`, pinned to GitHub Actions |
-| `delivery-ci`, Sonar, `docs-baseline` green; the newest run of each counts | required statuses; GitHub reads the newest |
+| `delivery-ci`, Sonar, `docs-baseline` green; the newest run of each counts | required statuses; GitHub reads the newest *(since 2026-12-24 `docs-baseline` is **a step**, with the other checks; see the amendment of that date)* |
 | no other head check pending or failed | **a step** in the skill (`gh pr checks`); a ruleset cannot say "every check" |
 | merge state clean; not behind the base | the ruleset (`strict`, and GitHub refuses a conflict); the skill reads the state to name it |
 | the verdict at the head | `review/quality-assurance` |
@@ -276,6 +276,27 @@ do not change. The sync slice of the consequence above (QA B1 on PR #608) stays,
 commit instead of a bump commit, and it is now the slice that carries the version. The `main` bypass, in
 `pull_request` mode, is not needed by the release; it stays because the owner's own merge of a held
 candidate may rest on it (the first 2026-12-20 amendment above).
+
+## Amendment 2026-12-24: `docs-baseline` is no longer required, and a run re-reads before it posts (#743)
+
+**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).**
+
+**`docs-baseline` leaves both rulesets.** [#700](https://github.com/tedeuxx/mhw/issues/700) removes that gate
+later, and a ruleset that requires a check nobody posts blocks every merge. The rulesets are not applied yet,
+so leaving it out now means the owner applies them once. The gate itself stays until #700 and still runs on
+every pull request. *Cost:* until then, a red or missing `docs-baseline` is refused by the `github` skill's
+step on other checks and by the review gate, not by GitHub. *Rejected:* keeping it until #700, which would
+need a second change to live rulesets on the day the gate goes.
+
+**A run of the evaluator reads the pull request again just before it posts.** When the state, the head, the
+base, the newest verdict or the newest lens marker changed since it judged, it posts nothing: the change
+started a run of its own, and that run posts. Without it, a run that read the comments before a new
+`REQUEST-CHANGES` could post its older success after the newer run, when the two were in different
+concurrency groups (a `workflow_run` whose `pull_requests[]` is empty is grouped by the head, a comment by
+the pull request). *Rejected:* a first job that resolves the number, so that both events share one group;
+it adds a job to every run, and the group alone does not cover a re-run by hand of an older run.
+*Limit:* the read and the posts are not one act. A change between them, a few API calls, is not seen by that
+run; the statuses are then wrong only if a run that saw the change posts before those posts land.
 
 ## Links
 
