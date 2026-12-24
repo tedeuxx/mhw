@@ -167,18 +167,18 @@ Each is raised one at a time, when a slice reaches it.
 29. ~~**Ratify the mechanism in the 2026-12-23 amendment of [ADR-0031](0031-pre-authorisation-allow-list-behind-the-admin-floor.md),
    *the installed `hold-2.mjs`***~~
    Done 2026-12-24 ([ratification](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8037483309)).
-30. **Ratify the 2026-12-23 amendment of [ADR-0046](0046-delivery-gates-as-a-reusable-github-action.md), *the release version
-   check and tag*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). The Action checks the version and makes the tag in the
-   checkout, and still holds no token. Yours to decide: whether it should ever take one, to publish the release itself.
-31. **Ratify the 2026-12-23 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md), *a
-   project adjusts an mhw skill in a section of its `AGENTS.md`*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). The way
-   is yours. The agents' part: the heading `## Adjustments to mhw skills`, and the rule in the user-level brief.
-32. **Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md), *the
-   parts of `github` that are one activity are skills of their own*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). The
-   way is yours. The agents' part: the four parts and their names.
-33. **Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
-   *`github` states each rule once, with no history*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). No rule about who
-   merges changes. The agents' part: what was cut, and stopping at about 8,400 tokens instead of 5,000.
+30. ~~**Ratify the 2026-12-23 amendment of [ADR-0046](0046-delivery-gates-as-a-reusable-github-action.md), *the release version
+   check and tag***~~
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
+31. ~~**Ratify the 2026-12-23 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md), *a
+   project adjusts an mhw skill in a section of its `AGENTS.md`***~~
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
+32. ~~**Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md), *the
+   parts of `github` that are one activity are skills of their own***~~
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
+33. ~~**Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
+   *`github` states each rule once, with no history***~~
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
 
 ## Index
 

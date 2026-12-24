@@ -121,9 +121,9 @@ them; the released `@v11` reference is not measured. No project calls the Action
 
 **Evidence level.** *Written and tested* (`test/action/gates.test.js`, `test/project-policy/`).
 
-## Amendment 2026-12-23: the release version check and tag ([#757](https://github.com/tedeuxx/mhw/issues/757), proposed)
+## Amendment 2026-12-23: the release version check and tag ([#757](https://github.com/tedeuxx/mhw/issues/757))
 
-**Proposed, for the owner's ratification.** He decided that every project carries the version inside the pull request
+**~~Proposed, for the owner's ratification~~ Accepted 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of #782).** He decided that every project carries the version inside the pull request
 ([ADR-0002](0002-automatic-semver-cut-policy.md), 2026-12-23). Nothing let another project run the check.
 
 - **Gate `version`** runs mhw's own check on the merge of a pull request with its trunk. The new input `part` is the
