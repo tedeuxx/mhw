@@ -353,7 +353,10 @@ describe('GitHub', { skip: !SHELL && 'needs a POSIX sh' }, () => {
       s.env.WORKSTATION_GITHUB_URL = svc.url;
       [code, out] = s.check();
       assert.match(out, /^NOAUTH {2}gh \[required\]: .*not authenticated \(gh auth status failed with GitHub reachable\)/m);
-      assert.deepEqual(svc.seen(), [{ path: '/zen', auth: '' }]);
+      s.env.FAKE_API = '0'; // a cloud session: the proxy authenticates gh api alone (#680)
+      assert.match(s.check()[1], /^OK {6}gh \[required\]: .* authenticated \(gh api answers, gh auth status does not\) · merge settings match/m);
+      delete s.env.FAKE_API;
+      assert.deepEqual(svc.seen(), [{ path: '/zen', auth: '' }, { path: '/zen', auth: '' }]);
     } finally {
       svc.stop();
     }

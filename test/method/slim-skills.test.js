@@ -52,6 +52,11 @@ test('the method writes the REST form: a cloud session refuses gh issue and gh p
   const found = files.flatMap((f) => graphql(fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/^shell-allowlist:.*$/gm, '')).map((c) => f.replace(/^method\/skills\/(.+)\/SKILL\.md$/, '$1') + ': ' + c)).sort();
   // Each is a name in a rule about permissions or spelling, but for one: the local form of the pinned merge, whose cloud form stands beside it.
   assert.deepEqual(found, ALLOWED);
+  // The CLI writes a command as a list of words. The pattern check names the commands it watches for, and runs none.
+  const listed = (/** @type {string} */ t) => /'(?:issue|pr|label|project|repo)',\s*'(?:view|list|status|create|comment|edit|close|checks|merge)'/.test(t);
+  const code = ['src', 'method/scripts'].flatMap((d) => fs.readdirSync(path.join(ROOT, d), { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.js') && !f.endsWith('pattern-check.js')).map((f) => path.join(ROOT, d, f)));
+  assert.ok(code.length > 40 && listed("['repo', 'view', r]"));
+  assert.deepEqual(code.filter((f) => listed(fs.readFileSync(f, 'utf8'))), []);
   for (const c of ['gh pr view 3', 'gh issue comment 3', 'gh -R o/r pr checks 3', 'gh repo view o/r']) assert.equal(graphql('Run `' + c + '`.').length, 1, c);
   assert.deepEqual(graphql('`gh pr diff 3`, `gh api repos/o/r/pulls/3`'), []);
 });

@@ -405,6 +405,8 @@ export function checkAuth(item, presentPath, env, probeEnv = env) {
     // gh auth status contacts GitHub: offline, it fails like a rejected token. Ask GitHub, no token.
     const [status] = httpGet(baseUrl(env, 'WORKSTATION_GITHUB_URL', GITHUB_URL) + '/zen', null, env);
     if (status === 0) return ['unreachable', 'authentication not checked (GitHub unreachable)'];
+    // A cloud session's proxy adds the credential to each request: gh auth status fails there, and gh api works (#680).
+    if (probe(presentPath, ['api', 'rate_limit', '-X', 'GET'], probeEnv)[0] === 0) return ['ok', 'authenticated (gh api answers, gh auth status does not)'];
     return ['no', 'not authenticated (gh auth status failed with GitHub reachable)'];
   }
   const token = env[auth.env] || '';

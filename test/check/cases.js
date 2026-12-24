@@ -80,6 +80,7 @@ printf '%s\\n' "$*" >> "$STUB_LOG"
 case "$1 $2" in
   "--version "*) echo "gh version 2.40.1 (2024-01-01)"; exit 0 ;;
   "auth status") echo "\${FAKE_GH_MSG:-Logged in to github.com account} $FAKE_LOGIN"; exit "\${FAKE_GH_AUTH:-0}" ;;
+  "api rate_limit") exit "\${FAKE_API:-3}" ;;
   "api repos/"*) [ -n "\${FAKE_VIEW_FAIL:-}" ] && { cat "$STUB_REPO"; exit 1; }; cat "$STUB_REPO"; exit 0 ;;
 esac
 exit 3
