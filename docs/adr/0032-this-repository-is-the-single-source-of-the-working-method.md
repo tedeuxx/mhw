@@ -1644,8 +1644,9 @@ way to the amendment *how a project adjusts an mhw skill*, for a small differenc
   for each skill. A project skill under another name stays the way to replace a whole skill.
 - **The rule is stated once, in the user-level brief**: the section wins over the skill it names, for the difference it states.
 - **What the section never changes**: the merge rules, the holds, the verdicts and the safety rules. It may only add to the
-  Definition of Done.
-- mhw has no code that reads the section, writes no file in the project, and changes no skill.
+  Definition of Done. An entry that lets something pass that mhw would stop has no effect, and in doubt mhw's text stands.
+- **A pull request that changes the section is judged without that change**, so it cannot adjust its own review.
+- mhw has no code that reads the section, writes no file in the project, and changes no other skill.
 
 **Measured** on Claude Code 2.1.357, in a throwaway home against a local mock, with the brief of this change. "Loaded" means
 that the text reached the model's context, not that a model followed it.
@@ -1664,7 +1665,7 @@ grant itself the precedence. The `workflow` skill: the main session does not sta
 **Consequences.**
 
 - Good: a small difference needs no copy of a skill, so mhw's later changes to that skill still arrive.
-- Bad: every session and agent on this workstation reads four more lines, also where no project adjusts anything.
+- Bad: every session and agent on this workstation reads five more lines and a heading, also where no project adjusts anything.
 - Bad: following the section is an instruction. Nothing refuses an entry that loosens a rule, and nothing warns when a
   `CLAUDE.md` hides the section.
 - Bad: an agent that does not receive the instruction files receives neither the rule nor the section.

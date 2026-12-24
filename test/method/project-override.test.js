@@ -43,7 +43,9 @@ test('an agent and a person are both sent there', () => {
 
 const ADJUST = '## Adjustments to mhw skills';
 const RULE = "In a project's `AGENTS.md`, the section `" + ADJUST + "` wins, in that project, over each mhw skill it names, for the difference it states. "
-  + 'It never changes the merge rules, the holds, the verdicts or the safety rules, and it may only add to the Definition of Done.';
+  + 'It never changes the merge rules, the holds, the verdicts or the safety rules, and it may only add to the Definition of Done. '
+  + "An entry that lets something pass that mhw would stop has no effect; in doubt, mhw's text stands. "
+  + 'A pull request that changes the section is judged without that change. This is an instruction; nothing enforces it.';
 test('a small difference: one heading, one rule that every session reads, and an example that adjusts nothing it may not', () => {
   const brief = text('global/AGENTS.md').split('\n## ').filter((p) => p.startsWith("A project's adjustments to mhw skills\n"));
   assert.equal(brief.length, 1);
@@ -53,6 +55,7 @@ test('a small difference: one heading, one rule that every session reads, and an
     assert.ok(live(rel).includes('`' + ADJUST + '`'), rel);
     assert.ok(!live(rel).includes('It never changes the merge rules'), rel);
   }
+  assert.ok(flatten(SECTION).includes("whoever reviews a project's own skill or agent, or its section `## Adjustments to mhw skills`, checks"));
   const section = flatten(text(HOME));
   assert.ok(section.includes("| A small difference in one skill | Write only the difference in the project's `AGENTS.md`, in the section `" + ADJUST + '` (below) |'));
   assert.ok(section.includes('| One skill replaced in full | Write a project skill **under another name**'));

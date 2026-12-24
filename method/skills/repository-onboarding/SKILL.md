@@ -189,8 +189,8 @@ but no mhw skill does it, so do not write such a file. Take a case that needs it
 
 **What no project adjusts, by any of these ways:** the merge rules, the Definition of Done, the holds, the verdicts and
 the safety rules in `~/.claude/CLAUDE.md`. A project may add to them, a criterion to the Definition of Done for example,
-and never loosens one. Nothing mechanical refuses one that does, so whoever reviews a project's own skill or agent checks,
-above all a project's own `product-lead`, which can block a merge, or `scrum-master`, which carries requests to the owner.
+and never loosens one. Nothing mechanical refuses one that does, so whoever reviews a project's own skill or agent, or its
+section `## Adjustments to mhw skills`, checks, above all a project's own `product-lead`, which can block a merge, or `scrum-master`, which carries requests to the owner.
 
 **No project replaces `quality-assurance` or `harness-engineer`.** Before dispatching either, the main session checks
 that the checkout's `.claude/agents/` defines neither; if it does, stop and tell the owner. The `name:` field decides, not
