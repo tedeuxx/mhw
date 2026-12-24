@@ -324,7 +324,8 @@ script» ("allow only this script"), over the whole folder and over asking each 
 - **The script turns off the programs that the clone's configuration can name**: hooks, `remote.origin.uploadpack`,
   `core.fsmonitor`, `core.alternateRefsCommand`, `core.sshCommand`, `core.gitProxy`, `core.askPass`, the credential helpers,
   and a remote helper, `ext::` included. The ssh command, the askpass program and the credential helpers come from the user's
-  own environment and configuration. The fetch serves `https`, `ssh` and local remotes only, so with an `http://` or `git://`
+  own environment and configuration, which is every scope but the clone's `local` and `worktree`, so a scope that a vendor's git
+  names `unknown` counts as the user's (tested with a changed scope name, not on a Mac). The fetch serves `https`, `ssh` and local remotes only, so with an `http://` or `git://`
   remote, or one that needs a remote helper, the hold applies.
 - **It fetches no missing object in a partial clone** (`GIT_NO_LAZY_FETCH=1`, and no protocol allowed outside its own fetch).
   A clone without its blobs is judged as usual. One without its trees gives "cannot tell", and the hold applies.

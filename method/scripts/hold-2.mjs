@@ -349,8 +349,9 @@ function onPath(name) {
 // fetchHead fixes the upload-pack program, and fetchEnv covers the transports.
 const NO_PROGRAMS = ['core.hooksPath=/dev/null', 'core.fsmonitor=false', 'core.alternateRefsCommand=true'];
 const PROTOCOLS = ['https', 'ssh', 'file'];
-// Where the user's own configuration is, as `git config --show-scope` names it; the clone's is local or worktree.
-const USER_SCOPES = new Set(['system', 'global', 'command']);
+// The clone's own configuration, as `git config --show-scope` names it, with the files it includes. Every other scope is
+// the user's: a vendor's build may give its bundled file another name, such as `unknown`.
+const CLONE_SCOPES = new Set(['local', 'worktree']);
 
 /** One word for a POSIX shell. @param {string} word */
 const quoted = (word) => "'" + word.replaceAll("'", String.raw`'\''`) + "'";
@@ -373,7 +374,7 @@ export function fetchEnv(git, env) {
     const [key] = fields[i + 1].split('\n', 1);
     // Git runs `git remote-<name>` for a helper, and an alias of the clone may be that command.
     if (key === 'remote.origin.vcs') return null;
-    if (USER_SCOPES.has(fields[i])) user.push([key, fields[i + 1].slice(key.length + 1)]);
+    if (!CLONE_SCOPES.has(fields[i])) user.push([key, fields[i + 1].slice(key.length + 1)]);
   }
   if (/^[A-Za-z0-9+.-]*::/.test(url.stdout)) return null;
   const last = (/** @type {string} */ key) => user.findLast(([k]) => k === key)?.[1];
