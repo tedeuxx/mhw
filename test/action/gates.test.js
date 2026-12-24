@@ -225,11 +225,13 @@ test('version and version-tag: the rule, the tag, and what each refusal says', {
     assert.equal(r.status, 0, args.join(' ') + ': ' + r.stderr);
     return r.stdout.trim();
   };
+  // What the pull request's configuration may say beyond the version.
+  let tagName = 'v{new_version}', filename = 'VERSION', more = '';
   /** @param {string} v @param {string} [second] */
   const write = (v, second = v) => {
     fs.writeFileSync(path.join(dir, '.bumpversion.toml'), '[tool.bumpversion]\ncurrent_version = "' + v + '"\nparse = "(?P<major>\\\\d+)\\\\.(?P<minor>\\\\d+)\\\\.(?P<patch>\\\\d+)"\n'
-      + 'serialize = ["{major}.{minor}.{patch}"]\ntag = true\ntag_name = "v{new_version}"\ncommit = true\nmessage = "bump"\ntag_message = "bump: {current_version} to {new_version}"\nallow_dirty = false\n\n'
-      + '[[tool.bumpversion.files]]\nfilename = "VERSION"\nsearch = "{current_version}"\nreplace = "{new_version}"\n');
+      + 'serialize = ["{major}.{minor}.{patch}"]\ntag = true\ntag_name = "' + tagName + '"\n' + more + 'commit = true\nmessage = "bump"\ntag_message = "bump: {current_version} to {new_version}"\nallow_dirty = false\n\n'
+      + '[[tool.bumpversion.files]]\nfilename = "' + filename + '"\nsearch = "{current_version}"\nreplace = "{new_version}"\n');
     fs.writeFileSync(path.join(dir, 'VERSION'), second + '\n');
   };
   /** @param {string} gate @param {string} part @param {string} [where] */
@@ -238,6 +240,9 @@ test('version and version-tag: the rule, the tag, and what each refusal says', {
     const r = step({ gate, part, 'project-dir': where }, { ...who, GITHUB_OUTPUT: out });
     // Nothing of mhw's own in a message another project reads.
     assert.doesNotMatch(r.out + r.err, /workspace\/|version-main|\bmain\b|release candidate|rc\/next|ADR-/, r.err);
+    // Nothing the configuration says starts a line of its own, or holds the runner's other command marker.
+    assert.equal(r.err.split('\n').length, r.code === 0 ? 1 : 2, JSON.stringify(r.err));
+    assert.ok(!r.err.includes('##['), r.err);
     if (r.code !== 0) {
       assert.match(r.err, new RegExp('^BLOCK {2}' + gate + ': '), r.err);
       assert.equal(fs.readFileSync(out, 'utf8'), '', 'a refusal writes no output');
@@ -302,6 +307,34 @@ test('version and version-tag: the rule, the tag, and what each refusal says', {
   r = gate('version', 'patch');
   assert.equal(r.code, 1);
   assert.match(r.err, /VERSION does not carry 0\.1\.1/);
+  // The configuration belongs to the pull request: it may choose neither the tag nor a line of the log.
+  for (const [i, bad] of ['v{new_version};id', 'v{new_version}\\ntag=v9.9.9', 'V{new_version}', 'v{new_version} ', '{new_version}', 'v1.0.0', '--force'].entries()) {
+    tagName = bad;
+    merge('tag' + i, () => write('0.1.1'));
+    for (const name of ['version', 'version-tag']) {
+      r = gate(name, 'patch');
+      assert.equal(r.code, 2, name + ' ' + bad);
+      assert.match(r.err, /tag_name must give v0\.1\.1, not "/);
+    }
+    assert.equal(git('tag', '--list'), 'v0.1.0\nv0.2.0', bad);
+  }
+  tagName = 'v{new_version}';
+  for (const bad of ['x\\n::warning::hi', 'x\\r::warning::hi', 'x\\u2028::warning::hi', 'x##[warning]hi', '/x\\n::warning::hi']) {
+    filename = bad;
+    merge('name' + bad.length + (bad.charCodeAt(2) || 0), () => write('0.1.1'));
+    r = gate('version', 'patch');
+    // git takes a name with brackets as a pattern that matches no file: a wrong version, not an unreadable file.
+    assert.equal(r.code, bad.includes('[') ? 1 : 2, bad + ' ' + r.err);
+  }
+  filename = 'VERSION';
+  merge('current', () => write('0.1.1\\n::error::hi'));
+  r = gate('version', 'patch');
+  assert.equal(r.code, 1);
+  assert.match(r.err, /not 0\.1\.1\\u000a::error::hi\./);
+  more = '"k\\n::warning::hi" = true\n';
+  merge('key', () => write('0.1.1'));
+  assert.match(gate('version', 'patch').err, /unsupported key k\\u000a::warning::hi/);
+  more = '';
   merge('late', () => write('0.2.0', '0.2.0\n#'));
   r = gate('version-tag', 'minor');
   assert.equal(r.code, 2, 'the tag is at another commit');

@@ -49,6 +49,15 @@ export class Refusal extends Error {}
 export class WrongVersion extends Refusal {}
 
 /**
+ * A message on one line, with every control character and line separator written as an escape. A pull request
+ * writes the configuration, and a CI runner reads a log line that starts with `::`, or holds `##[`, as a command.
+ * @param {string} text
+ */
+export const oneLine = (text) => text
+  .replace(/[\p{Cc}\u2028\u2029]/gu, (c) => String.raw`\u` + c.charCodeAt(0).toString(16).padStart(4, '0'))
+  .replaceAll('##[', '## [');
+
+/**
  * Python str.format with named fields only, as bump-my-version uses it: {name} from ctx. Any other
  * brace form is refused, so a template this script does not understand never renders half-right.
  * @param {string} template
@@ -325,7 +334,10 @@ function mergedVersion(git, part, advice) {
     }
   }
   const ctx = { current_version: before.current, new_version: next };
-  return { released: before.current, tagName: format(cfg.tagName, ctx, 'tag_name'), tagMessage: format(cfg.tagMessage, ctx, 'tag_message') };
+  // The pull request can change tag_name, and the tag reaches a job output and other jobs' shell.
+  const tagName = format(cfg.tagName, ctx, 'tag_name');
+  if (tagName !== 'v' + next) throw new Refusal(CONFIG + ': tag_name must give v' + next + ', not ' + JSON.stringify(tagName));
+  return { released: before.current, tagName, tagMessage: format(cfg.tagMessage, ctx, 'tag_message') };
 }
 
 /** @param {Options} o @returns {string} */
@@ -369,7 +381,9 @@ export function main(argv) {
     return 0;
   } catch (e) {
     const refused = e instanceof Refusal;
-    process.stderr.write((refused ? 'REFUSE  ' : 'FAIL    ') + (e instanceof Error ? e.message : String(e)) + '\n');
+    const message = e instanceof Error ? e.message : String(e);
+    // prepare runs in the author's own terminal, and lists files one per line.
+    process.stderr.write((refused ? 'REFUSE  ' : 'FAIL    ') + (argv[0] === 'prepare' ? message : oneLine(message)) + '\n');
     return refused ? 2 : 1;
   }
 }

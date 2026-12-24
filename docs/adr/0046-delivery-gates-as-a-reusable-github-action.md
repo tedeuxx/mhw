@@ -128,7 +128,9 @@ them; the released `@v11` reference is not measured. No project calls the Action
 
 - **Gate `version`** runs mhw's own check on the merge of a pull request with its trunk. The new input `part` is the
   label's part: reading the label needs a token, so the caller does it. A wrong version is exit 1. A shallow checkout, a
-  commit that is not a merge, or an unreadable configuration is exit 2.
+  commit that is not a merge, an unreadable configuration, or a `tag_name` that does not give
+  exactly `v` and the next version is exit 2. The pull request writes that configuration, so a message shows its control
+  characters as escapes.
 - **Gate `version-tag`** applies the same rule after the merge and makes the annotated tag in the checkout. Output `tag`
   names it.
 - **The Action still holds no token.** The caller's release job sends the tag and publishes the release with its own.

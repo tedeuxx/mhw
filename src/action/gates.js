@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { main as policyMain } from '../commands/project-policy.js';
 import { main as deliveryGateMain } from '../commands/delivery-gate.js';
 import { checkMain as docsBaselineMain } from '../commands/docs-baseline.js';
-import { check, parseArgs, tag, WrongVersion } from '../commands/release-bump.js';
+import { check, oneLine, parseArgs, tag, WrongVersion } from '../commands/release-bump.js';
 import { runAbsolute } from '../lib/run.js';
 
 const SELF = fileURLToPath(import.meta.url);
@@ -46,7 +46,7 @@ function versionMain(argv) {
   const gate = argv[0] === 'tag' ? 'version-tag' : 'version';
   /** @param {string} message @param {number} code */
   const block = (message, code) => {
-    fs.writeSync(2, 'BLOCK  ' + gate + ': ' + message + '\n');
+    fs.writeSync(2, 'BLOCK  ' + gate + ': ' + oneLine(message) + '\n');
     return code;
   };
   try {
