@@ -204,8 +204,8 @@ export function loadDeclaration(p) {
 /** The overlay directory, or null for none. @param {Env} env */
 export function overlayDir(env) {
   const value = env.WORKSTATION_OVERLAY;
-  if (value === 'none') return null;
-  return value || path.join(ROOT, 'overlay');
+  if (value === 'none' || value === '') return null;
+  return value ?? path.join(ROOT, 'overlay');
 }
 
 /** pathlib's is_file(). @param {string} p */

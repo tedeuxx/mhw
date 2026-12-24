@@ -501,8 +501,8 @@ It changes nothing.
   merges the floor as a union and never removes a deny entry, so after an update the old rule is still
   in `permissions.deny` and in the ownership key, and `check` exits 0. `uninstall` removes it, because
   it is in the ownership key.
-- **An exported `WORKSTATION_OVERLAY` changes the default.** An empty value reads as not set. It is the one way to name a profile, so if it is exported in your shell, a plain `mhw install-user` or `./mhw
-  install` uses that profile instead of the repository's `overlay/`, and no output line says so. With
+- **An exported `WORKSTATION_OVERLAY` changes the default.** An empty value means no profile, as `none` does. It is the one way to name a profile, so if it is exported in your shell, a plain `mhw install-user` or `./mhw
+  install` uses that profile instead of the repository's `overlay/`. The plan of `mhw install` names the profile it will apply, or says none; `mhw install-user` does not. With
   `WORKSTATION_OVERLAY=none` exported, `install.sh` dropped the overlay's deny rules and still exited 0
   (measured before #503; `mhw install-user` reads the variable the same way):
   `jq '.permissions.deny | length' ~/.claude/settings.json` in the throwaway HOME read 215 for a

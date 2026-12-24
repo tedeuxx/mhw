@@ -161,7 +161,7 @@ test('install --method does nothing but say so, in one line, and the install goe
 
 test('a bad WORKSTATION_OVERLAY is refused by name by every command but mcp, and mcp takes no --overlay', () => {
   for (const w of SIX.filter((x) => x !== 'mcp')) {
-    const r = mhw([w], { WORKSTATION_OVERLAY: '/nonexistent/overlay/dir' });
+    const r = mhw([w], { WORKSTATION_OVERLAY: '/no/such/overlay/dir' });
     assert.deepEqual([r.code, r.err, r.out], [2, "mhw: WORKSTATION_OVERLAY takes 'none' or an existing directory\n", ''], w);
   }
   // mcp check is refused at parse: no server starts, no network.

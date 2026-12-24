@@ -734,12 +734,13 @@ export function validOverlay(value, env, cwd) {
 }
 
 /**
- * The overlay the environment names, as the children get it: nothing when WORKSTATION_OVERLAY is not set, or is empty.
+ * The overlay the environment names, as the children get it: nothing when WORKSTATION_OVERLAY is not set, and none when it is empty.
  * @param {Env} env @param {string} cwd @returns {{ env: Env } | { err: string }}
  */
 export function overlayOf(env, cwd) {
   const value = env[OVERLAY_ENV];
-  if (!value) return { env: {} };
+  if (value === undefined) return { env: {} };
+  if (value === '') return { env: { [OVERLAY_ENV]: 'none' } };
   const valid = validOverlay(value, env, cwd);
   return valid === null ? { err: 'mhw: ' + OVERLAY_ENV + " takes 'none' or an existing directory" } : { env: { [OVERLAY_ENV]: valid } };
 }

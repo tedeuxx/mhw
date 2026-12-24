@@ -37,6 +37,7 @@ import { npmBinary } from './update.js';
 import { targets as adminTargets, FILES as ADMIN_FILES, LEGACY as ADMIN_LEGACY } from '../lib/admin-paths.js';
 import { USER_LEFT, SESSION_LEFT, ANALYTICS_LEFT } from '../lib/retired.js';
 import { KEPT } from '../render/method.js';
+import { OVERLAY_ENV } from '../lib/removed-options.js';
 import { JOURNAL_ENV, openRun, closeRun, journaled, incompleteRun } from '../lib/journal.js';
 import { planRollback, applyRollback, recordRollback, pidAlive, journalOwnerOk } from '../lib/rollback.js';
 
@@ -120,6 +121,17 @@ function retiredStep(env, noAdmin, cmd) {
     + ' install` without --no-admin to remove them (one that holds content of yours stays, and is named); it asks for your administrator password.'];
 }
 
+/**
+ * Which profile the run applies: nobody takes the repository owner's by default without being told (#700).
+ * @param {Env} env the environment the installers get @param {string} cmd
+ */
+export function profileLine(env, cmd) {
+  const at = env[OVERLAY_ENV];
+  if (at === 'none' || at === '') return 'Profile: none. WORKSTATION_OVERLAY chooses one';
+  return 'Profile: ' + (at === undefined ? 'overlay/ of this copy of mhw, which is its owner\'s own' : at)
+    + ' (instructions, model and rules, where it has them). For none: `WORKSTATION_OVERLAY=none ' + cmd + ' install`';
+}
+
 /** The line the npx route adds to the plan (Issue #584). @param {string} version */
 export const commandLine = (version) => 'The mhw command: install mhw ' + version.replace(/^v+/, '') + ' with npm, so `mhw` stays on PATH (no password needed)';
 
@@ -181,14 +193,15 @@ export function install(o, env, io, t = {}) {
   const changes = planLines(plan, !managedRoot(env) && isRoot());
   if (npx) changes.unshift(commandLine(version));
   const kept = plan.kept ?? [];
+  const profile = profileLine(env, cmd);
   if (!changes.length) {
     heading(w.npm ? 'mhw ' + version.replace(/^v+/, '') + ' is already installed and up to date' : 'This workstation already matches this checkout', env, io);
-    for (const line of kept) io.out('  - ' + line + '\n');
+    for (const line of [...kept, profile]) io.out('  - ' + line + '\n');
     nextSteps([...retiredStep(env, noAdmin, cmd), 'Run `' + cmd + ' status` to see what is installed.'], env, io);
     return 0;
   }
   heading(w.npm ? 'mhw ' + version.replace(/^v+/, '') + ' will change this workstation:' : 'mhw will change this workstation from this checkout:', env, io);
-  for (const line of [...changes, ...kept]) io.out('  - ' + line + '\n');
+  for (const line of [...changes, ...kept, profile]) io.out('  - ' + line + '\n');
   if (!asking && !yes) {
     io.out('\nNothing was changed: no terminal to confirm in.\n');
     nextSteps(['Run `' + cmd + ' install` in a terminal (or `' + cmd + ' install --yes` to skip the question).'], env, io);

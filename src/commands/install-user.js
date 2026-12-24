@@ -60,7 +60,7 @@ The owner runs it through mhw install, update and uninstall; this is their inter
   mhw install-user --check          exit non-zero if any target is missing, drifted, unmanaged, or carries a
                                     provenance stamp (release and commit) other than the source's
   mhw install-user --overlay=DIR    owner overlay directory (default: <repo>/overlay); --overlay=none for none.
-                                    WORKSTATION_OVERLAY=DIR|none in the environment sets the same default;
+                                    WORKSTATION_OVERLAY=DIR|none in the environment sets the same default (empty: none);
                                     an --overlay argument wins over it
   mhw install-user --hooks=managed  the hooks run from the admin layer (mhw install-admin, ADR-0025): remove
                                     this project's hook entries from the user settings instead of writing them
@@ -334,7 +334,7 @@ export function parseArgs(argv, env, repoRoot) {
   let mode = 'install';
   let hooksMode = ''; // '' until a --hooks= names it; hooksModeOf then derives it (#714)
   let overlay = repoRoot + '/overlay';
-  if (env.WORKSTATION_OVERLAY) overlay = env.WORKSTATION_OVERLAY === 'none' ? '' : env.WORKSTATION_OVERLAY;
+  if (env.WORKSTATION_OVERLAY !== undefined) overlay = env.WORKSTATION_OVERLAY === 'none' ? '' : env.WORKSTATION_OVERLAY;
   let managedRoot = '';
   let shellRc = '';
   for (const arg of argv) {

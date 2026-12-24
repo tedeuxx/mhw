@@ -433,7 +433,8 @@ with one source, so a declaration that worked on macOS did not start on a cloud 
 6. The one entry chooses its form when it starts. On Linux with neither `DISPLAY` nor `WAYLAND_DISPLAY`, a cloud
    session, it starts its own headless Chrome with a temporary profile and no login (`--headless --isolated`).
    Everywhere else it attaches to the owner's running Chrome (`--autoConnect`), as before. The two variables are
-   only tested for being empty; no value of theirs reaches the command line.
+   only tested for being empty; no value of theirs reaches the command line. Where Chrome is missing the server
+   still answers, so `mhw mcp check` can pass with no browser; the first tool call names the missing path.
 
 **Consequences.**
 
