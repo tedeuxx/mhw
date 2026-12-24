@@ -529,4 +529,141 @@ describe('the installed copy', { skip: !POSIX && 'the stand-in gh is a shell scr
     assert.match(judge(), /^HOLD 2: APPLIES\nwhy: cannot tell: "git fetch failed"/);
     assert.deepEqual(seen(), ['gh']);
   });
+
+  /** A folder of harmless programs, each of which only writes its own name down. */
+  const planted = () => {
+    const bin = tempDir('hold2-planted');
+    const fired = path.join(bin, 'fired');
+    return { bin,
+      /** @param {string} name @param {string} [then] */
+      program: (name, then = '') => {
+        const file = path.join(bin, name);
+        fs.writeFileSync(file, '#!/bin/sh\necho ' + name + ' >> "' + fired + '"\n' + then + '\n', { mode: 0o755 });
+        return file;
+      },
+      seen: () => {
+        const out = fs.existsSync(fired) ? [...new Set(read(fired).trim().split('\n'))].sort() : [];
+        fs.rmSync(fired, { force: true });
+        return out.filter((n) => n !== 'gh');
+      } };
+  };
+  const GH = 'case "$2" in */pulls/1) printf \'{"base":{"ref":"' + BASE + '"},"head":{"sha":"%s"}}\' "$HEAD_NOW";; *) echo "[]";; esac';
+  /** @param {string} dir @param {string} head @param {string} bin @param {Record<string, string>} [env] */
+  const judged = (dir, head, bin, env = {}) => spawnSync(process.execPath, [SCRIPT, '--dir=' + dir, '--repo=o/r', '--pr=1', '--head=' + head],
+    { encoding: 'utf8', env: { ...ENV, HEAD_NOW: head, PATH: bin + path.delimiter + process.env.PATH, ...env } }).stdout;
+
+  test("a partial clone's missing objects are not fetched, so its upload-pack program does not run", () => {
+    /** @type {Array<[string, RegExp]>} */
+    const cases = [['blob:none', /harness paths changed and no lens marker is on the pull request/], ['tree:0', /^HOLD 2: APPLIES\nwhy: cannot tell: /]];
+    for (const [filter, says] of cases) {
+      const f = new Fixture('partial', ['README.md', 'src/a.js']);
+      git(f.origin, 'config', 'uploadpack.allowFilter', 'true');
+      f.base(['src/b.js'], 'base');
+      f.commit(['.github/workflows/x.yml'], 'slice');
+      const head = f.publish();
+      const { bin, program, seen } = planted();
+      program('gh', GH);
+      const upload = program('uploadpack', 'exec git-upload-pack "$@"');
+      const clone = () => {
+        const dir = path.join(tempDir('hold2-partial'), 'clone');
+        git(f.origin, 'clone', '-q', '--no-checkout', '--filter=' + filter, '--branch=' + BASE, 'file://' + f.origin, dir);
+        git(dir, 'config', 'remote.origin.uploadpack', upload);
+        return dir;
+      };
+      // The control: a plain diff of a missing object runs it.
+      const control = clone();
+      git(control, 'diff', '--no-renames', 'HEAD~1', 'HEAD');
+      assert.deepEqual(seen(), ['uploadpack'], filter + ': the control');
+      const dir = clone();
+      assert.match(judged(dir, head, bin), says, filter);
+      // A second run starts from the refs the first one wrote.
+      judged(dir, head, bin);
+      assert.deepEqual(seen(), [], filter);
+    }
+  });
+
+  test("the fetch takes no transport program from the clone's configuration, and keeps the user's", () => {
+    const f = new Fixture('transport', ['README.md']);
+    f.commit(['.github/workflows/x.yml'], 'slice');
+    const head = f.publish();
+    const { bin, program, seen } = planted();
+    program('gh', GH);
+    const serve = 'exec git-upload-pack "' + f.origin + '"';
+    program('ssh', serve);
+    const own = program('own-ssh', serve);
+    const clones = program('clone-ssh', serve);
+    const global = path.join(tempDir('hold2-global'), 'config');
+    fs.writeFileSync(global, '[core]\n\tsshCommand = ' + own + '\n');
+    const env = { GIT_SSH_COMMAND: '', GIT_SSH: '' };
+    const fetches = /harness paths changed and no lens marker is on the pull request/;
+    const plain = () => {
+      spawnSync('git', ['fetch', '-q', 'origin', BASE], { cwd: f.dir, env: { ...ENV, PATH: bin + path.delimiter + process.env.PATH }, encoding: 'utf8' });
+      return seen();
+    };
+    git(f.dir, 'config', 'remote.origin.url', 'ssh://git@host.invalid/o/r');
+    git(f.dir, 'config', 'core.sshCommand', clones);
+    assert.deepEqual(plain(), ['clone-ssh'], 'the control');
+    /** @type {Array<[Record<string, string>, string]>} */
+    const users = [[{}, 'ssh'], [{ GIT_CONFIG_GLOBAL: global }, 'own-ssh'], [{ GIT_SSH: own }, 'own-ssh'],
+      [{ GIT_SSH_COMMAND: own, GIT_CONFIG_GLOBAL: '/dev/null' }, 'own-ssh']];
+    for (const [more, name] of users) {
+      assert.match(judged(f.dir, head, bin, { ...env, ...more }), fetches, name);
+      assert.deepEqual(seen(), [name], JSON.stringify(Object.keys(more)));
+    }
+    // The user's own narrower list of protocols still holds.
+    assert.match(judged(f.dir, head, bin, { ...env, GIT_ALLOW_PROTOCOL: 'https:git' }), /cannot tell: "git fetch failed"/);
+    assert.deepEqual(seen(), []);
+
+    // A git:// proxy, and a helper that an alias of the clone answers for, by the address and by the setting.
+    /** @type {Array<[string, Record<string, string>]>} */
+    const others = [['gitproxy', { 'remote.origin.url': 'git://host.invalid/r', 'core.gitProxy': program('gitproxy', 'exit 1') }],
+      ['alias', { 'remote.origin.url': 'ssh::x', 'alias.remote-ssh': '!' + program('alias', 'exit 1') }],
+      ['alias', { 'remote.origin.url': f.origin, 'remote.origin.vcs': 'file', 'alias.remote-file': '!' + program('alias', 'exit 1') }]];
+    for (const [name, config] of others) {
+      for (const [k, v] of Object.entries(config)) git(f.dir, 'config', k, v);
+      assert.deepEqual(plain(), [name], 'the control: ' + name);
+      assert.match(judged(f.dir, head, bin, env), /^HOLD 2: APPLIES\nwhy: cannot tell: "git fetch failed"/, name);
+      assert.deepEqual(seen(), [], name);
+    }
+  });
+
+  test("the fetch asks the user's credential helpers and askpass program, never the clone's", () => {
+    const f = new Fixture('credential', ['README.md']);
+    const { program, seen } = planted();
+    const config = path.join(tempDir('hold2-credential'), 'config');
+    const answers = 'echo x';
+    /** `git credential fill` asks exactly what an https fetch asks. @param {Record<string, string | undefined>} env */
+    const fill = (env) => {
+      spawnSync('git', ['credential', 'fill'], { cwd: f.dir, encoding: 'utf8', input: 'protocol=https\nhost=host.invalid\n\n',
+        env: { ...env, GIT_TERMINAL_PROMPT: '0' } });
+      return seen();
+    };
+    /** @param {Record<string, string | undefined>} env */
+    const made = (env) => {
+      const out = hold.fetchEnv((words) => {
+        const r = spawnSync('git', words, { cwd: f.dir, env, encoding: 'utf8' });
+        return { code: r.status ?? 2, stdout: r.stdout, stderr: r.stderr };
+      }, env);
+      assert.ok(out);
+      return out;
+    };
+    git(f.dir, 'config', 'credential.helper', '!' + program('clone-helper'));
+    git(f.dir, 'config', 'credential.https://host.invalid.helper', '!' + program('clone-url-helper'));
+    git(f.dir, 'config', 'core.askPass', program('clone-askpass', answers));
+    /** @type {Record<string, string | undefined>} */
+    const own = { ...ENV, GIT_CONFIG_GLOBAL: config };
+    delete own.GIT_ASKPASS;
+    delete own.SSH_ASKPASS;
+    fs.writeFileSync(config, '');
+    assert.deepEqual(fill(own), ['clone-askpass', 'clone-helper', 'clone-url-helper'], 'the control');
+    assert.deepEqual(fill(made(own)), []);
+    fs.writeFileSync(config, '[credential]\n\thelper = "!' + program('own-helper') + '"\n[credential "https://host.invalid"]\n\thelper = "!'
+      + program('own-url-helper') + '"\n[core]\n\taskPass = ' + program('own-askpass', answers) + '\n');
+    assert.deepEqual(fill(made(own)), ['own-askpass', 'own-helper', 'own-url-helper']);
+    // Entries the environment already carries stay, and its askpass program wins.
+    const session = { ...own, GIT_ASKPASS: program('session-askpass', answers), GIT_CONFIG_COUNT: '2', GIT_CONFIG_KEY_0: 'user.name', GIT_CONFIG_VALUE_0: 't',
+      GIT_CONFIG_KEY_1: 'credential.helper', GIT_CONFIG_VALUE_1: '!' + program('session-helper') };
+    assert.equal(made(session).GIT_CONFIG_KEY_0, 'user.name');
+    assert.deepEqual(fill(made(session)), ['own-helper', 'own-url-helper', 'session-askpass', 'session-helper']);
+  });
 });

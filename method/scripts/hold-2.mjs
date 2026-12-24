@@ -28,7 +28,9 @@
 // One file with node: modules only, because the method's install copies this file alone into the user's home.
 // .github/scripts/review-status.js, the workflow that posts the review statuses, imports the same functions.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -342,20 +344,75 @@ function onPath(name) {
   return files.find((file) => runnable(file, win)) ?? null;
 }
 
-// The clone's configuration may name programs for git to run. This command may run without a prompt, so it turns off
-// the ones that no fetch needs: hooks, the file monitor, the reader of alternate refs and the ext:: transport. The
-// upload-pack program is fixed in the fetch itself. What a real transport needs is left as the user set it:
-// core.sshCommand, core.gitProxy, the credential helpers and a remote helper.
-const NO_PROGRAMS = ['core.hooksPath=/dev/null', 'core.fsmonitor=false', 'core.alternateRefsCommand=true', 'protocol.ext.allow=never'];
+// The clone's configuration may name programs for git to run, and this command may run without a prompt, so none of
+// those programs runs. These are off in every call: hooks, the file monitor and the reader of alternate refs.
+// fetchHead fixes the upload-pack program, and fetchEnv covers the transports.
+const NO_PROGRAMS = ['core.hooksPath=/dev/null', 'core.fsmonitor=false', 'core.alternateRefsCommand=true'];
+const PROTOCOLS = ['https', 'ssh', 'file'];
+// Where the user's own configuration is, as `git config --show-scope` names it; the clone's is local or worktree.
+const USER_SCOPES = new Set(['system', 'global', 'command']);
+
+/** One word for a POSIX shell. @param {string} word */
+const quoted = (word) => "'" + word.replaceAll("'", String.raw`'\''`) + "'";
+
+/**
+ * The environment of the fetch: the ssh command, the askpass program and the credential helpers come from the
+ * user's environment and configuration, never the clone's, and only https, ssh and local remotes are served, so no
+ * git:// proxy and no other remote helper runs.
+ * @param {(words: string[]) => ToolResult} git @param {Record<string, string | undefined>} env
+ * @returns {Record<string, string | undefined> | null} null when origin cannot be read or names a remote helper
+ */
+export function fetchEnv(git, env) {
+  const list = git(['config', '--show-scope', '--list', '-z']);
+  const url = git(['ls-remote', '--get-url', 'origin']);
+  if (list.error || list.code || url.error || url.code) return null;
+  /** @type {Array<[string, string]>} */
+  const user = [];
+  const fields = list.stdout.split('\0');
+  for (let i = 0; i + 1 < fields.length; i += 2) {
+    const [key] = fields[i + 1].split('\n', 1);
+    // Git runs `git remote-<name>` for a helper, and an alias of the clone may be that command.
+    if (key === 'remote.origin.vcs') return null;
+    if (USER_SCOPES.has(fields[i])) user.push([key, fields[i + 1].slice(key.length + 1)]);
+  }
+  if (/^[A-Za-z0-9+.-]*::/.test(url.stdout)) return null;
+  const last = (/** @type {string} */ key) => user.findLast(([k]) => k === key)?.[1];
+  const allowed = env.GIT_ALLOW_PROTOCOL?.split(':');
+  /** @type {Record<string, string | undefined>} */
+  const out = { ...env,
+    GIT_ALLOW_PROTOCOL: PROTOCOLS.filter((p) => !allowed || allowed.includes(p)).join(':'),
+    GIT_SSH_COMMAND: env.GIT_SSH_COMMAND || last('core.sshcommand') || (env.GIT_SSH ? quoted(env.GIT_SSH) : 'ssh'),
+    GIT_ASKPASS: env.GIT_ASKPASS ?? last('core.askpass')?.replace(/^~(?=\/)/, () => os.homedir()) ?? env.SSH_ASKPASS ?? '' };
+  // An empty helper clears the ones before it, the clone's included; the user's are then added again, in their order.
+  // They go in the environment because a helper's text may hold a secret, and an argument list is public.
+  let n = Number(env.GIT_CONFIG_COUNT) || 0;
+  for (const [key, value] of [['credential.helper', ''], ...user.filter(([k]) => /^credential\.(?:.*\.)?helper$/s.test(k))]) {
+    out['GIT_CONFIG_KEY_' + n] = key;
+    out['GIT_CONFIG_VALUE_' + n] = value;
+    n += 1;
+  }
+  return { ...out, GIT_CONFIG_COUNT: String(n) };
+}
 
 /** gh and git, run in dir by absolute path with no shell. @param {string} dir @returns {ToolRunner} */
 function tools(dir) {
   return (tool, words) => {
-    const args = tool === 'git' ? [...NO_PROGRAMS.flatMap((c) => ['-c', c]), ...words] : words;
     const exe = onPath(tool);
     if (!exe) return { code: 2, stdout: '', stderr: '', error: new Error(tool + ' was not found on PATH') };
-    const r = spawnSync(exe, args, { cwd: dir, encoding: 'utf8', timeout: 60000, maxBuffer: 64 * 1024 * 1024, windowsHide: true });
-    return { code: r.status ?? 2, stdout: r.stdout ?? '', stderr: r.stderr ?? '', error: r.error };
+    const spawn = (/** @type {string[]} */ args, /** @type {Record<string, string | undefined>} */ env) => {
+      const r = spawnSync(exe, args, { cwd: dir, env, encoding: 'utf8', timeout: 60000, maxBuffer: 64 * 1024 * 1024, windowsHide: true });
+      return { code: r.status ?? 2, stdout: r.stdout ?? '', stderr: r.stderr ?? '', error: r.error };
+    };
+    if (tool !== 'git') return spawn(words, process.env);
+    const base = { ...process.env, GIT_NO_LAZY_FETCH: '1' };
+    const git = (/** @type {string[]} */ args, /** @type {Record<string, string | undefined>} */ env) =>
+      spawn([...NO_PROGRAMS.flatMap((c) => ['-c', c]), ...args], env);
+    // In a partial clone a read fetches the objects it misses, and that fetch runs the clone's own upload-pack
+    // program. It is off; for a git that does not know the variable, no protocol has this name either.
+    const read = (/** @type {string[]} */ args) => git(args, { ...base, GIT_ALLOW_PROTOCOL: randomUUID() });
+    if (words[0] !== 'fetch') return read(words);
+    const env = fetchEnv(read, base);
+    return env ? git(words, env) : { code: 2, stdout: '', stderr: '', error: new Error('origin cannot be used') };
   };
 }
 
