@@ -54,6 +54,8 @@ describe('the source shape', () => {
     // The skills the owner does not type: every one declares user-invocable: false (PRD decision 42).
     assert.deepEqual(SKILLS.filter((s) => !COMMANDS.includes(s)), ['workflow', 'shell', 'documentation-standard', 'engineering-standards', 'definition-of-ready',
       'definition-of-done', 'github', 'github-actions', 'terraform', 'planning-poker', 'quality-gate', 'copy-review',
+      // #757: the parts of github that are one activity each.
+      'post-merge', 'versioning', 'permission-rules', 'repository-settings',
       // #594: the worklog, which replaced mhw worklog.
       'worklog',
       // #599: onboarding, which replaced mhw onboard.
@@ -241,8 +243,8 @@ describe('capability skills', () => {
       assert.deepEqual(p.section.slice(1).filter((l) => l.startsWith('## ')), [], name + ': the tool section must be the last section');
     }
   });
-  test('github keeps the two layers and deny wins', () => {
-    const text = capabilityParts('github').rest.join('\n');
+  test('permission-rules keeps the two layers and deny wins', () => {
+    const text = read(src('skills/permission-rules/SKILL.md'));
     assert.ok(text.includes('Deny from any layer wins'));
     assert.ok(text.includes('settings.local.json'));
   });

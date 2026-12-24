@@ -144,7 +144,9 @@ flowchart LR
   project-level agents and skills ~~for the three harnesses~~ (#576).
 - **How (amended 2026-12-23, [#757](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8007210240)).** An agent of
   the same name in the project's `.claude/agents/` replaces mhw's whole agent. A skill of the same name is ignored,
-  so a project writes its own skill under another name and says in its `AGENTS.md` that it replaces mhw's. The
+  so a project writes its own skill under another name and says in its `AGENTS.md` that it replaces mhw's. For a small
+  difference it needs no skill: it writes the difference in the section `## Adjustments to mhw skills` of its `AGENTS.md`
+  ([owner, 2026-12-23](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8013279545)). The
   explanation for a project is in the `repository-onboarding` skill.
 - **Uniformity is the default.** An override needs a real case, and there is none today: "today we want uniformity
   across the projects"; "the override scenario is possible, but we have no case for it today"; "the point is that a

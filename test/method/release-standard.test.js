@@ -9,7 +9,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { ROOT, SOURCE, read, flatten, methodFiles } from '../helpers/method-home.js';
 
-const GITHUB = 'method/skills/github/SKILL.md';
+const VERSIONING = 'method/skills/versioning/SKILL.md';
 const ACTIONS = 'method/skills/github-actions/SKILL.md';
 /** @param {string} rel */
 const text = (rel) => read(path.join(ROOT, ...rel.split('/')));
@@ -19,9 +19,9 @@ const section = (rel, start) => {
   assert.equal(parts.length, 1, rel + ': ' + start);
   return parts[0];
 };
-const RELEASE = section(GITHUB, 'Versioning and the release flow');
+const RELEASE = text(VERSIONING);
 
-test('github states the standard', () => {
+test('versioning states the standard', () => {
   const live = flatten(RELEASE);
   for (const clause of ['**Every project releases the same way: the version travels in the pull request, and nothing is pushed to the trunk.**',
     '**Every pull request into the trunk carries exactly one `semver:major|minor|patch` label**',
@@ -38,7 +38,7 @@ test('github states the standard', () => {
   }
 });
 
-test('github-actions wires the same standard and sends the rules to github', () => {
+test('github-actions wires the same standard and sends the rules to versioning', () => {
   const live = flatten(section(ACTIONS, 'The version gate and the release') + section(ACTIONS, 'Tool section'));
   for (const clause of ['the version travels in the pull request, and nothing is pushed to the trunk after the merge',
     '**The version gate is a required check on every pull request into the trunk.**', 'on the merge commit and never on the trunk\'s tip',
@@ -55,16 +55,15 @@ test('github-actions wires the same standard and sends the rules to github', () 
 
 test('a project that has not moved is told, in the same words in both skills, to leave its release alone', () => {
   const line = '**A project whose release workflow still pushes a version commit to its trunk has not moved to this standard.** Keep its release workflow, its labels, its credential and its protection bypass exactly as they are, and add no version commit to its pull requests. Before any re-run, look at what the first run did: the version commit, the tag or the release may already exist, and a second run can bump twice. Change any of this only in the one pull request that moves the whole release.';
-  for (const rel of [GITHUB, ACTIONS]) assert.equal(flatten(text(rel)).split(line).length, 2, rel);
+  for (const rel of [VERSIONING, ACTIONS]) assert.equal(flatten(text(rel)).split(line).length, 2, rel);
 });
 
 test('a project that has not moved is exempt from both Version rows and from the plain re-run', () => {
   const rows = text('method/skills/definition-of-done/SKILL.md').split('\n').filter((l) => l.startsWith('| Version |'));
   assert.equal(rows.length, 2);
-  for (const row of rows) assert.ok(row.includes('; not in a project that has not moved to that standard (`github`)'), row);
-  const live = flatten(text(GITHUB));
-  assert.ok(live.includes("When the project has not moved to it, a second run can bump twice: follow that section's paragraph on such a project first."));
-  assert.ok(live.includes('No release under this standard needs a bypass.'));
+  for (const row of rows) assert.ok(row.includes('; not in a project that has not moved to that standard (`versioning`)'), row);
+  assert.ok(flatten(text('method/skills/post-merge/SKILL.md')).includes("When the project has not moved to it, a second run can bump twice: follow that skill's paragraph on such a project first."));
+  assert.ok(flatten(text('method/skills/repository-settings/SKILL.md')).includes('No release under the standard in `versioning` needs a bypass.'));
 });
 
 test('no method file instructs the old way', () => {

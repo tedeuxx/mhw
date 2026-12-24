@@ -42,25 +42,9 @@ scope fragmented across issues, the relationship to estimation) is preconditione
 before you can state feasibility or sequencing at all, which is why it earns a preload rather than a
 `Read` on demand.
 
-**Superseded at #97, and kept because the reasoning still decides what you carry.** The paragraph
-below argued for preloading the former `devops` skill whole. #97 split it by capability, and you carry
-`github` (the release cadence and SemVer flow you sequence against), `github-actions` (pipeline architecture) and
-`terraform` (infra-first ordering); the Sonar mechanics went to `definition-of-done`, which you do not
-need to preload. Read the `devops` references below as that former skill.
-
-**A real decision landed here at #258, and it is recorded rather than resolved silently.** Release
-cadence is a sequencing/architecture call (#227), so `versioning` used to be your fifth preload entry —
-the two leads disagreed only on whether `tech-lead` or `harness-engineer` should hold a second seat alongside
-`developer`, and the issue allowed adding both rather than adjudicating. #258 folded the standalone
-`versioning` skill into `devops` (its trigger workflows are pipeline wiring, the same object as the rest
-of `devops`), which left two options: drop the content from this brief's preload, or preload `devops`
-whole to keep it. **The README's own "whose domain" table already named `tech-lead` a `devops` domain
-holder (#227)** — a claim about accountability that this preload list did not, until now, back with an
-actual load. Swapping `versioning` for `devops` closes that gap and keeps the sequencing content you
-relied on; the cost is a heavier preload (`devops` carries OIDC, secrets, TFC and the permission model
-alongside the versioning section you actually need) rather than a narrow one. Accepted here because the
-alternative — losing versioning content this brief already argued it needs — is worse than the extra
-bytes; see the README's persona-preload table for the re-measured total.
+**You also carry the delivery side, because sequencing rests on it:** `github` (branching and the merge route),
+`github-actions` (pipeline architecture) and `terraform` (infra-first ordering). Release cadence is a sequencing call too:
+load `versioning` when you make one.
 
 - **`definition-of-done`** — withheld deliberately. Since #698 it also carries the CI gates (the former
   `quality-gates` skill, absorbed at #698), so one entry now withholds what was two. The DoD and the gates

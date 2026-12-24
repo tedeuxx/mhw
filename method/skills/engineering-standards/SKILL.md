@@ -562,7 +562,7 @@ this tells you *how to decide* while you do. Today that means three reference sk
 repository without them, none of the three resolves.
 
 See also: `/definition-of-done` (the Definition of Done itself — the criteria, the gate tables per
-loop model and the thresholds for every stack), `/quality-gate` (what proves each criterion), `/github` (branching, the path to the trunk, the release flow and the
+loop model and the thresholds for every stack), `/quality-gate` (what proves each criterion), `/github` (branching, the path to the trunk and who merges), `/versioning` (the release flow), `/permission-rules` (the
 permission zones), `/github-actions` (OIDC and the deploy workflows), `/terraform` (infrastructure state and
 the pipeline-only floor; the three were the former `devops`, split at #97), and — for the loop these principles
 are applied inside, which is where every mechanism named above actually lives —

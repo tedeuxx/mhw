@@ -1,6 +1,6 @@
 ---
 name: "repository-onboarding"
-description: "Onboard a repository onto the documentation baseline: validate docs/documentation-baseline.json and the five baseline items read-only and report each gap, or, when asked to scaffold, first write the missing default files (never one that exists, never an ADR record). Use when a repository is new to the method, when the owner asks what documentation a repository is missing, or before its first pull request runs the delivery gates Action's docs-baseline gate. It reports; it opens no Issue and posts nothing. Use it also when a project needs to work differently from one of mhw's skills or agents, or to add a skill of its own: it says what works and what does not."
+description: "Onboard a repository onto the documentation baseline: check its baseline items read-only and report each gap, or, when asked to scaffold, write the missing default files, never over one that exists. Use when a repository is new to the method, when the owner asks what documentation it is missing, or when a project needs to work differently from one of mhw's skills or agents, or to add a skill of its own. Not for its merge declaration and GitHub settings (see repository-settings)."
 user-invocable: false
 purpose: "a repository can be brought onto the documentation baseline from inside any agent harness, with no CLI in the path, and the delivery gates Action stays the one authority that judges it"
 ---
@@ -12,7 +12,7 @@ purpose: "a repository can be brought onto the documentation baseline from insid
 line. Asked to scaffold, it first writes the missing files of the default proposal. It was
 `mhw onboard [--project=DIR] [--scaffold]` until mhw#599; this skill carries the procedure that command
 ran, and you run it yourself. It also says how a project adjusts mhw or adds a skill of its own (*How a project
-adjusts an mhw skill or agent*, below).
+adjusts an mhw skill or agent*, below). The merge route's declaration and settings are in `repository-settings`.
 
 **What decides, and what does not.** **The delivery gates Action is the authority**: its
 `docs-baseline` gate judges the manifest and every pull request against it, and its `contract` gate
@@ -165,8 +165,20 @@ Checked on one Claude Code version: the text reaches the agent. Whether the agen
 
 | What the project needs | What to do | What to know |
 |---|---|---|
-| One skill to work differently | Write a project skill **under another name**, and add one line to the project's `AGENTS.md`: `For <subject>, follow <project skill>; here it replaces mhw's <skill>.` | An agent that preloads mhw's skill still carries it, so it has both texts in front of it. Only the line in `AGENTS.md` tells it which one to follow, and Claude Code does not read `AGENTS.md` where the project has a `CLAUDE.md`, a `.claude/CLAUDE.md` or a `CLAUDE.local.md` |
+| A small difference in one skill | Write only the difference in the project's `AGENTS.md`, in the section `## Adjustments to mhw skills` (below) | The agent has mhw's whole skill and the difference. The user-level brief says that the difference wins. Claude Code does not read the section where the project has one of the three files named in the next row |
+| One skill replaced in full | Write a project skill **under another name**, and add one line to the project's `AGENTS.md`: `For <subject>, follow <project skill>; here it replaces mhw's <skill>.` | An agent that preloads mhw's skill still carries it, so it has both texts in front of it. Only the line in `AGENTS.md` tells it which one to follow, and Claude Code does not read `AGENTS.md` where the project has a `CLAUDE.md`, a `.claude/CLAUDE.md` or a `CLAUDE.local.md` |
 | One agent to work differently | Write `.claude/agents/<name>.md` in the project, with the same `name:`. Start from a copy of `~/.claude/agents/<name>.md`, without its `managed-by` line. Never `quality-assurance` or `harness-engineer` (below) | It replaces the whole mhw agent in that project. mhw's later changes to that agent do not arrive, so the project keeps it up to date |
+
+**The section for small differences** has this fixed heading and one entry for each skill, with the skill's exact name. Write
+the difference and the case that needs it, never a copy of the skill:
+
+```
+## Adjustments to mhw skills
+
+### documentation-standard
+
+Diagrams are in PlantUML, not Mermaid, because this project's site renders only PlantUML.
+```
 
 **What does not work: a project skill with the same name as an mhw skill.** Claude Code loads mhw's copy and ignores
 the project's, with no warning. The same happens when mhw later takes a name that a project already uses: rename the
@@ -177,8 +189,8 @@ but no mhw skill does it, so do not write such a file. Take a case that needs it
 
 **What no project adjusts, by any of these ways:** the merge rules, the Definition of Done, the holds, the verdicts and
 the safety rules in `~/.claude/CLAUDE.md`. A project may add to them, a criterion to the Definition of Done for example,
-and never loosens one. Nothing mechanical refuses one that does, so whoever reviews a project's own skill or agent checks,
-above all a project's own `product-lead`, which can block a merge, or `scrum-master`, which carries requests to the owner.
+and through the section only to the Definition of Done, and never loosens one. Nothing mechanical refuses one that does, so
+whoever reviews a project's own skill or agent, or its section `## Adjustments to mhw skills`, checks, above all a project's own `product-lead`, which can block a merge, or `scrum-master`, which carries requests to the owner.
 
 **No project replaces `quality-assurance` or `harness-engineer`.** Before dispatching either, the main session checks
 that the checkout's `.claude/agents/` defines neither; if it does, stop and tell the owner. The `name:` field decides, not
