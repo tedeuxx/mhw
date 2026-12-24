@@ -134,6 +134,10 @@ them; the released `@v11` reference is not measured. No project calls the Action
 - **Gate `version-tag`** applies the same rule after the merge and makes the annotated tag in the checkout. Output `tag`
   names it.
 - **The Action still holds no token.** The caller's release job sends the tag and publishes the release with its own.
+- **A file may not leave the list in `.bumpversion.toml` while it still carries a version where the entry found it**, and an
+  entry's `search` must name the version. Without that, a pull request could drop `package.json`, and nothing would compare
+  its version again. A deleted file, or one that no longer has a version there, may leave. One legitimate case is refused:
+  the entry finds a bare number, and the file keeps another `x.y.z` number. A first pull request makes `search` narrower.
 - The check's messages no longer name a document, a workflow or a branch of mhw. mhw's two workflows print those pointers.
 
 ### Considered options
