@@ -191,6 +191,10 @@ Each is raised one at a time, when a slice reaches it.
 38. ~~**Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
    *the other skills and both briefs state only the rule in force***~~
    Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
+50. ~~**Ratify the 2026-12-24 amendment of [ADR-0062](0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md),
+   *CI runs it on every pull request, and a worse skill blocks***, `--trust-plugin` for this repository's own suite included~~
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)). **Still his:** store the repository secret
+   `CLAUDE_CODE_OAUTH_TOKEN`; the evals do not run before it.
 
 ## Index
 

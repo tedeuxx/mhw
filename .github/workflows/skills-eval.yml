@@ -1,0 +1,76 @@
+# The behaviour evals of the method (#758, ADR-0062; PRD decision 59, layer 4), on every pull request, ONCE THE OWNER HAS STORED
+# THE TOKEN. Until then nothing is evaluated: the first job says so, and `skills-eval` is SKIPPED, which is grey and not green.
+#
+# The token is the repository secret CLAUDE_CODE_OAUTH_TOKEN, made by the owner with `claude setup-token`; it draws on his
+# subscription and lasts one year. What keeps it here:
+# - `pull_request`, never `pull_request_target`: GitHub gives no secret to a pull request from a fork, and the condition on
+#   the head repository below skips the job for one as well;
+# - it is in the environment of one step, and the step that installs from npm does not have it;
+# - no artifact, and a log that carries names, scores and the cost only (the script's header).
+# It does NOT protect the token from whoever can push a branch here: that pull request could change this file.
+#
+# A skipped check counts as passed on GitHub. So `skills-eval` is not in the rulesets and not in delivery-ci: before it
+# becomes required, something must refuse the skip, as delivery-ci does for its own jobs.
+name: skills-eval
+
+on:
+  pull_request:
+    branches: [main, rc/next]
+
+permissions: {}
+
+# Each run spends the owner's allowance: a new push stops the run of the old head.
+concurrency:
+  group: skills-eval-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  token:
+    name: skills-eval token lookup (evaluates nothing)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      present: ${{ steps.look.outputs.present }}
+    steps:
+      - id: look
+        name: say whether the behaviour evals can run
+        env:
+          # Whether it exists, never its value.
+          PRESENT: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+          SAME_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        run: |
+          echo "present=$PRESENT" >> "$GITHUB_OUTPUT"
+          if [ "$SAME_REPOSITORY" != true ]; then
+            say="The behaviour evals did NOT run: this pull request comes from a fork, which never gets the token."
+          elif [ "$PRESENT" != true ]; then
+            say="The behaviour evals did NOT run: the secret CLAUDE_CODE_OAUTH_TOKEN does not exist. No skill was evaluated."
+          else
+            say="The token exists: the job skills-eval runs the behaviour evals, and its result is the one to read."
+          fi
+          echo "::notice title=skills-eval::$say"
+          echo "$say" >> "$GITHUB_STEP_SUMMARY"
+
+  skills-eval:
+    needs: token
+    if: needs.token.outputs.present == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      # actions/checkout v6.1.0 and actions/setup-node v7.1.0, the pins of tests.yml. Full history, for the version in force.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26.13.1
+      - name: install Claude Code and stage both versions (no token here)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: node .github/scripts/skills-eval.js prepare --base="$BASE" --work="$RUNNER_TEMP/skills-eval"
+      - name: run the cases on both versions and compare
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: node .github/scripts/skills-eval.js run --work="$RUNNER_TEMP/skills-eval"

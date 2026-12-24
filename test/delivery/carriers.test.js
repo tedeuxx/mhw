@@ -184,33 +184,17 @@ test('post-merge closes a slice\'s Issues after its merge into rc/next, citing t
   assert.ok(!status.includes('until the release candidate lands'), 'no RC-merge fallback in live text');
 });
 
-test('the release-candidate route names the informative model-graded eval, run in a cloud session, and its evidence level (#554, #699)', () => {
+test('the release-candidate route says where the behaviour evals run, and that they do not run without the token (#554, #758)', () => {
   const route = liveOf('workspace/README.md').split(/\s+/).join(' ');
   const release = route.slice(route.indexOf('## Releasing the candidate'), route.indexOf('## Boundaries and recovery'));
-  const clauses = [
-    // #699 (ADR-0062 ratified with one change, 2026-12-19): quality-assurance runs it in a cloud session.
-    '**Before the merge, `quality-assurance` runs the model-graded skills eval in a cloud session**',
-    '`claude plugin eval` in the session, against this PR\'s head.',
-    'Claude Code 2.1.353 in a cloud VM ran one bare case, one run, an LLM grader, in 4 seconds for USD 0.02.',
-    '**The target is the owner\'s to choose, and none resolves yet**',
-    'the repository has no plugin manifest and no eval suite (no `evals/` directory), so until one is authored the step has nothing to run.',
-    'The result is informative: it is not a merge condition, and a missing or failing result does not hold the merge.',
-    'No API secret goes into CI, and CI makes no model call.',
-    '**Evidence level: an instruction; nothing enforces it.** No check, status or ruleset runs the eval or reads its result.',
-    'the structural check `skills-structural-check` (#553)',
-    '*ADR-0062\'s reading, ratified:* run it with `--no-publish`',
-    'with `--output-dir` and `--report` pointing outside this checkout',
-    '`evals/results/` is gitignored',
-    'no prompts, transcripts or grader text.',
+  for (const clause of [
+    'CI runs the behaviour evals on every pull request, in the `skills-eval` workflow, and is red when a case is worse than the version in force.',
+    '**Until the owner stores the token `CLAUDE_CODE_OAUTH_TOKEN`, nothing is evaluated**: `skills-eval` is skipped, and the verdict says that this layer did not run.',
+    'It is not a required check.',
+    'they prove structure and wording, not that a skill triggers or helps.',
     '0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md',
-  ];
-  for (const clause of clauses) assert.ok(release.includes(clause), clause);
-  // Inversions a reworded step could slip in beside the pinned clauses.
-  for (const m of release.matchAll(/\bholds? the merge/g)) {
-    assert.ok(release.slice(Math.max(0, m.index - 9), m.index) === 'does not ', 'only "does not hold the merge"');
-  }
-  assert.ok(!/(?<!No )API secret (goes|is) (in|into) CI/.test(release), 'no API secret in CI');
-  assert.ok(!/\b(is|are) enforced\b/i.test(release), 'not enforced');
+  ]) assert.ok(release.includes(clause), clause);
+  assert.ok(!release.includes('in a cloud session'), 'the replaced step is not live');
   const ignored = read('.gitignore').split(/\r?\n/);
   assert.ok(ignored.includes('evals/results/'), 'the default eval output is gitignored');
   const adrPath = 'docs/adr/0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md';
@@ -228,5 +212,8 @@ test('the release-candidate route names the informative model-graded eval, run i
     '**No eval suite exists yet.**',
     'The target is the owner\'s to choose, and none resolves yet',
     'effectiveness of subagents',
+    '## Amendment 2026-12-24: CI runs it on every pull request, and a worse skill blocks (#758)',
+    '**With no token nothing is evaluated.**',
+    'and `skills-eval` is *skipped*, never green',
   ]) assert.ok(adr.includes(clause), clause);
 });

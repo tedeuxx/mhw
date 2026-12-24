@@ -68,5 +68,12 @@ body unchanged. It is structural only: it does not show that a skill triggers or
 link or `/name` that does not resolve fails it; fix the reference, or declare it there with a reason.
 The `native-validation` job (#758) also runs the latest Claude Code's own validation over these files.
 
+**`test/method/harness-text.test.js` holds the wording (#758)**, from the record `test/method/harness-text.json`: no history and no citation, a size
+ceiling whose named exceptions only shrink, no pointer to a skill, agent or heading that does not exist, no name of a native
+command or agent, and every sentence listed as a protection still in its file. To remove, reword or move a protection, or raise a ceiling, name in `released` the owner's
+comment that decided it. It reads sentences: a rule still written and contradicted elsewhere passes.
+
+**The behaviour evals are `test/evals`**, run by the `skills-eval` workflow once the owner has stored its token (ADR-0062). Until then they do not run.
+
 The method carries **no hooks**. Edit the source here, never a rendered file; the next install
 overwrites a rendered file and `check` reports the difference as `DRIFT`.
