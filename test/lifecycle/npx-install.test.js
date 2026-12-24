@@ -139,10 +139,10 @@ test('the npx route asks once: an abort runs no npm, RETURN puts mhw on PATH and
   assert.ok(!s.text.includes('Installation successful!'), 'the installed mhw says how it ended, not this copy');
 });
 
-test('the npx route forwards --admin, --no-admin and --method, and returns the installed mhw\'s exit code', () => {
+test('the npx route forwards --admin and --no-admin, and returns the installed mhw\'s exit code', () => {
   const root = npxTree('flags');
   const modules = globalModules();
-  for (const [o, flags] of /** @type {const} */ ([[{ adminOnly: true }, ['--admin', '--yes']], [{ noAdmin: true, method: true }, ['--no-admin', '--method', '--yes']]])) {
+  for (const [o, flags] of /** @type {const} */ ([[{ adminOnly: true }, ['--admin', '--yes']], [{ noAdmin: true }, ['--no-admin', '--yes']]])) {
     const s = sink();
     /** @type {string[]} */
     let got = [];

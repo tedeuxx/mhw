@@ -26,7 +26,9 @@ import { readGolden, writeGolden, UPDATE } from '../helpers/golden.js';
 import { throwawayHome, which } from '../helpers/home.js';
 import { copyWorkingTree, snapshotTree, setRelease } from '../helpers/parity.js';
 import { goldenName, differences as diffsOf, baseTree } from '../helpers/mcp-golden.js';
-import { stripStream, harnessPathOf, withoutEmptiedEtc } from '../helpers/s756.js';
+import { stripStream } from '../helpers/s700.js';
+import { harnessPathOf, withoutEmptiedEtc, stripStream as withoutHarnesses } from '../helpers/s756.js';
+import { played } from '../helpers/removed-args.js';
 import { CASES, git } from './cases.js';
 import { load } from '../../src/render/method.js';
 import { stubInstallers, stubEnv } from './stub-installers.js';
@@ -66,7 +68,7 @@ function archive(tree) {
 function copyTree(from, dest) {
   if (from === ROOT) copyWorkingTree(ROOT, dest);
   else fs.cpSync(from, dest, { recursive: true, verbatimSymlinks: true });
-  // The method is a frozen input: install-user-layer installs it (install --method) and the golden keeps each
+  // The method is a frozen input: every install brings it and the golden keeps each
   // installed path, so the checkout's own method/ would move the golden on every method change, and with
   // workstation.py retired the golden can no longer be re-recorded. Copied from origin/rc/next at b3c3b16,
   // the method the goldens hold, then brought to the form the renderer requires (#757: each commands/<name>.md
@@ -160,7 +162,8 @@ function play(c, from) {
     if (c.stub) Object.assign(env, stubEnv(base));
     for (const [k, v] of Object.entries({ ...(c.env || {}), ...(step.env || {}) })) env[k] = v.replaceAll('<NPM>', path.join(base, 'npm-stand-in'));
     const args = step.args.map((a) => (a === '<OVERLAY>' ? '--overlay=' + path.join(base, 'overlay') : a));
-    const p = spawnSync(NODE, [path.join(tree, 'bin', 'mhw.js'), ...args], { env, cwd: base, encoding: 'utf8', timeout: 600000 });
+    const now = played(tree, args);
+    const p = spawnSync(NODE, now.argv, { env: { ...env, ...now.env }, cwd: base, encoding: 'utf8', timeout: 600000 });
     const label = 'step' + i + ' ' + step.args.join(' ');
     out[label] = { code: p.status };
     out[label + ' stdout'] = normalise(p.stdout, subs);
@@ -275,7 +278,8 @@ test('the frozen method is one the renderer accepts, and its files are the recor
   for (const n of agents.keys()) head['home/.claude/agents/' + n + '.md'] = 'file 644';
   for (const n of skills.keys()) Object.assign(head, { ['home/.claude/skills/' + n]: 'dir 755', ['home/.claude/skills/' + n + '/SKILL.md']: 'file 644' });
   const was = Object.fromEntries(Object.entries(readGolden(SLICE, goldenName('install-user-layer')).files).filter(([f]) => inMethod(f)));
-  const diffs = (/** @type {Record<string, string>} */ files) => differences('install-user-layer', { files: was }, { files });
+  // Without stripStream's method rule, which takes these very files out of the golden arm (#751).
+  const diffs = (/** @type {Record<string, string>} */ files) => diffsOf(expected, 'install-user-layer', withHeadOnly('install-user-layer', { files: was }), { files }, withoutHarnesses);
   assert.deepEqual(diffs(head), []);
   const { 'home/.claude/skills/handoff/SKILL.md': _, ...without } = head;
   assert.equal(diffs(without).length, 1, 'a moved skill the head does not write');

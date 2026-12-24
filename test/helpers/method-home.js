@@ -82,7 +82,7 @@ export function sourceCopy(label = 'src') {
 export const read = (p) => fs.readFileSync(p, 'utf8').replaceAll('\r\n', '\n');
 
 /**
- * @typedef {{ root: string, p: (rel: string) => string, run: (args: string[], o?: { stamp?: string | null, optIn?: boolean, env?: Record<string, string> }) => { code: number, out: string, stdout: string, stderr: string }, files: () => string[] }} Home
+ * @typedef {{ root: string, p: (rel: string) => string, run: (args: string[], o?: { stamp?: string | null, env?: Record<string, string> }) => { code: number, out: string, stdout: string, stderr: string }, files: () => string[] }} Home
  */
 
 /** @param {string} [label] @returns {Home} */
@@ -97,7 +97,6 @@ export function methodHome(label = 'home') {
       const all = [...args];
       const stamp = o.stamp === undefined ? STAMP : o.stamp;
       if (stamp !== null && !all.some((a) => a.startsWith('--stamp='))) all.push('--stamp=' + stamp);
-      if (o.optIn !== false) all.push('--opt-in');
       let stdout = '';
       let stderr = '';
       const env = { PATH: process.env.PATH || '', HOME: root, ...(o.env || {}) };

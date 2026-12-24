@@ -22,7 +22,8 @@ import { readGolden, writeGolden, UPDATE } from '../helpers/golden.js';
 import { throwawayHome, which } from '../helpers/home.js';
 import { copyWorkingTree, snapshotTree } from '../helpers/parity.js';
 import { goldenName, differences as diffsOf, baseTree } from '../helpers/mcp-golden.js';
-import { stripStream } from '../helpers/s756.js';
+import { stripStream } from '../helpers/s700.js';
+import { played } from '../helpers/removed-args.js';
 import { CASES, STUB_GH } from './cases.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -121,7 +122,9 @@ function play(c, tree, o = {}) {
       const args = step.args.map((a) => (a.startsWith('<P:') ? '--project=' + path.join(base, 'work', a.slice(3, -1)) : a === '<OVERLAY>' ? '--overlay=' + path.join(base, 'overlay') : a));
       /** @type {string} */
       const before = !step.setup && o.readOnly ? JSON.stringify([tree0(home), tree0(root)]) : '';
-      const p = spawnSync(NODE, [path.join(tree, 'bin', 'mhw.js'), ...args], { env, cwd: step.cwd ? path.join(base, step.cwd) : base, encoding: 'utf8', timeout: 600000 });
+      const now = played(tree, args);
+      const cwd = now.cwd ? path.resolve(base, now.cwd) : path.join(base, step.cwd ?? '');
+      const p = spawnSync(NODE, now.argv, { env: { ...env, ...now.env }, cwd, encoding: 'utf8', timeout: 600000 });
       const label = 'step' + i + ' ' + step.args.join(' ');
       out[label] = { code: p.status };
       if (step.setup) {

@@ -28,10 +28,10 @@ function mhw(args, version, env) {
 }
 
 test('mhw status prints a NODE line that fails visibly on an older node, and keeps its exit code', () => {
-  const env = {};
-  const old = mhw(['status', '--overlay=none'], 'v20.11.1', env);
+  const env = { WORKSTATION_OVERLAY: 'none' };
+  const old = mhw(['status'], 'v20.11.1', env);
   assert.equal(old.out[0], 'NODE    FAIL  node v20.11.1 is older than engines.node >=26; install the Node 26 LTS line or later');
-  const cur = mhw(['status', '--overlay=none'], 'v26.13.1', env);
+  const cur = mhw(['status'], 'v26.13.1', env);
   assert.equal(cur.out[0], 'NODE    ok    node v26.13.1 meets engines.node >=26');
   // A report, like the rest of status: the NODE line never changes status's own exit code.
   assert.equal(old.code, cur.code);

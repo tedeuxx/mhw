@@ -8,6 +8,7 @@
 //   golden: the Node answers against test/golden/S23/prose.json, recorded from the base's merge_authority.py.
 //   The golden is frozen: the live arm and its recorder (test/helpers/s23-prose.py) were deleted by #502
 //           (S32 of #470, one Node runtime).
+// The golden's `blocks` and `declarations` were the project declaration check's, which #700 removed: they are not compared.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -84,14 +85,8 @@ function nodeAnswers() {
     projection: sha(ma.projection(contract, skill)),
     answers: corpus().map((text) => {
       const live = ma.liveProse(text);
-      const blocks = ma.declarationBlocks(text);
       return {
-        live: sha(live), flat: sha(ma.flatten(live)), legacy: ma.legacyFindings(text), blocks,
-        declarations: blocks.map((b) => {
-          if (b === null) return null;
-          const d = ma.checkDeclaration(b, contract);
-          return { findings: d.findings, unsupported: d.unsupported, model: d.model, branch: d.branch };
-        }),
+        live: sha(live), flat: sha(ma.flatten(live)), legacy: ma.legacyFindings(text),
         copy: ma.methodCopyFindings(text, contract, contract.verdicts, skill),
       };
     }),
@@ -106,7 +101,7 @@ function firstDiffs(want, got) {
   const diffs = [];
   for (const [i, a] of want.answers.entries()) {
     const b = got.answers[i];
-    for (const k of Object.keys(a)) {
+    for (const k of Object.keys(b)) {
       if (!isDeepStrictEqual(a[k], b[k])) diffs.push('text ' + i + ' ' + k + ': python ' + JSON.stringify(a[k]).slice(0, 300) + ' | node ' + JSON.stringify(b[k]).slice(0, 300));
     }
   }

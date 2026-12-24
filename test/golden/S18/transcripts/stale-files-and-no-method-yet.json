@@ -1,5 +1,5 @@
 {
-  "name": "stale-without-a-method-install-and-without-opt-in",
+  "name": "stale-files-and-no-method-yet",
   "runs": [
     {
       "code": 1,

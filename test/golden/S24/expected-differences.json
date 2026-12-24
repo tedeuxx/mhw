@@ -505,8 +505,8 @@
       "package-install-and-uninstall"
     ],
     "stream": [
-      "step14 postinstall",
-      "step15 postinstall --method",
+      "step11 postinstall",
+      "step12 postinstall --method",
       "step0 postinstall"
     ],
     "base": "^\\{\\n \"code\": 0\\n\\}$",
@@ -520,8 +520,8 @@
       "package-install-and-uninstall"
     ],
     "stream": [
-      "step14 postinstall stdout",
-      "step15 postinstall --method stdout",
+      "step11 postinstall stdout",
+      "step12 postinstall --method stdout",
       "step0 postinstall stdout"
     ],
     "base": "^mhw \\d+\\.\\d+\\.\\d+ is ready\\. Run `mhw install` to set up or update this workstation\\.\\n$",
@@ -535,8 +535,8 @@
       "package-install-and-uninstall"
     ],
     "stream": [
-      "step14 postinstall stderr",
-      "step15 postinstall --method stderr",
+      "step11 postinstall stderr",
+      "step12 postinstall --method stderr",
       "step0 postinstall stderr"
     ],
     "base": "^$",
@@ -734,5 +734,125 @@
     "head": "^file 644$",
     "replace": "<#757: a skill that was a command>",
     "why": "#757 (PRD decisions 42 and 47): the owner's commands are skills and the renderer refuses a commands/ source, so the frozen method of test/golden/S24/inputs was brought to that form and the case installs each of these nine as a skill. Each skill file is on the head's side only, and required there: a missing one, or one with another mode, fails; a skill not named here fails too."
+  },
+  {
+    "case": [
+      "usage-and-refusals"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "                                          admin layer and then the user layer, end with the next steps\\n",
+    "head": "(?!)",
+    "replace": "                                          admin layer and then the user layer, the working method (its\n                                          agents and skills) included, end with the next steps\n",
+    "why": "#751 and #700: the usage text no longer names an option that left with the per-project structures and the wizard, and says that every install brings the method. Held by test/cli-surface.test.js (each removed option refused by name with its replacement) and test/cli.test.js."
+  },
+  {
+    "case": [
+      "usage-and-refusals"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "    \\./mhw install --method              also install the working method \\(method/: agents and skills\\);\\n                                          once installed, every install and update keeps it current\\n    \\./mhw install --project=DIR         also render DIR's own agents and skills \\(DIR/\\.mhw/method/\\) into its\\n                                          Claude Code[^\\n]* before any user copy is removed;\\n                                          it installs the working method at user level too, as --method does\\n    \\./mhw status \\[--verbose\\]            what is installed, which layers and protections, the version key\\n",
+    "head": "(?!)",
+    "replace": "    ./mhw status [--verbose]            what is installed, which layers and protections\n",
+    "why": "#751 and #700: the usage text no longer names an option that left with the per-project structures and the wizard, and says that every install brings the method. Held by test/cli-surface.test.js (each removed option refused by name with its replacement) and test/cli.test.js."
+  },
+  {
+    "case": [
+      "usage-and-refusals"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "    \\./mhw status --project=DIR          read DIR as the workspace: its \\.workstation-version and its own\\n                                          settings \\(default: the git root of the current directory\\)\\n",
+    "head": "(?!)",
+    "replace": "",
+    "why": "#751 and #700: the usage text no longer names an option that left with the per-project structures and the wizard, and says that every install brings the method. Held by test/cli-surface.test.js (each removed option refused by name with its replacement) and test/cli.test.js."
+  },
+  {
+    "case": [
+      "usage-and-refusals"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "                                          #595; it was status --mcp-connect until v11\\); on a Windows node\\n",
+    "head": "(?!)",
+    "replace": "                                          #595); on a Windows node\n",
+    "why": "#751 and #700: the usage text no longer names an option that left with the per-project structures and the wizard, and says that every install brings the method. Held by test/cli-surface.test.js (each removed option refused by name with its replacement) and test/cli.test.js."
+  },
+  {
+    "case": [
+      "usage-and-refusals"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "    \\./mhw check --prerequisites         the prerequisites section only \\(Issue #89\\); never applies anything\\n    \\./mhw check --project=DIR           also check DIR's root AGENTS\\.md merge-authority declaration against\\n                                          the installed method contract \\(Issue #195\\): exit 1 on a finding,\\n                                          2 when the installed method cannot validate it \\(fail closed\\)\\n",
+    "head": "(?!)",
+    "replace": "",
+    "why": "#751 and #700: the usage text no longer names an option that left with the per-project structures and the wizard, and says that every install brings the method. Held by test/cli-surface.test.js (each removed option refused by name with its replacement) and test/cli.test.js."
+  },
+  {
+    "case": [
+      "usage-and-refusals"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "    Every command but mcp takes --overlay=DIR\\|none: the profile to install or compare \\(default: the\\n",
+    "head": "(?!)",
+    "replace": "    WORKSTATION_OVERLAY=DIR|none in the environment names the profile to install or compare (default: the\n",
+    "why": "#751 and #700: the usage text no longer names an option that left with the per-project structures and the wizard, and says that every install brings the method. Held by test/cli-surface.test.js (each removed option refused by name with its replacement) and test/cli.test.js."
+  },
+  {
+    "case": [
+      "usage-and-refusals"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "Options for every subcommand: --overlay=DIR\\|none \\(default: the repository's overlay/\\), and\\n--project=DIR for status \\(default: the git root of the current directory\\) and for check \\(no default:\\nthe project-brief section runs only when it is given\\)\\.\\n",
+    "head": "(?!)",
+    "replace": "status reports on the project it runs in: the git root of the current directory.\n",
+    "why": "#751 and #700: the usage text no longer names an option that left with the per-project structures and the wizard, and says that every install brings the method. Held by test/cli-surface.test.js (each removed option refused by name with its replacement) and test/cli.test.js."
+  },
+  {
+    "case": [
+      "usage-and-refusals"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "Version key \\(Issue #57\\): a project declares the\\nworkstation release range it needs in a \\.workstation-version file, for example \">=3\\.1 <4\"; status\\ncompares it with the installed provenance stamp \\(ADR-0029\\) and never fails on a mismatch\\.\\n",
+    "head": "(?!)",
+    "replace": "",
+    "why": "#751 and #700: the usage text no longer names an option that left with the per-project structures and the wizard, and says that every install brings the method. Held by test/cli-surface.test.js (each removed option refused by name with its replacement) and test/cli.test.js."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "(?<=predates \\./mhw \\(then \\./workstation\\) and )cannot receive --overlay(?=; nothing checked out)",
+    "head": "(?!)",
+    "replace": "does not read WORKSTATION_OVERLAY",
+    "why": "#751: --overlay left mhw update, and the refusal of a release too old to take an overlay names the variable that replaced it."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "recorded"
+    ],
+    "base": " \\[--method\\]",
+    "head": "(?!)",
+    "replace": "",
+    "why": "#751: --method left install-user, which renders the method in every run. Held by test/install/method-in-every-install.test.js."
   }
 ]

@@ -85,7 +85,7 @@ export function verdict(installed, latest) {
  */
 export function fixText(state, tag, where) {
   if ((state !== 'behind' && state !== 'absent') || tag === null) return '';
-  const install = "npx -y 'github:" + REPO + '#semver:>=' + tag.slice(1) + "' install --yes --method";
+  const install = "npx -y 'github:" + REPO + '#semver:>=' + tag.slice(1) + "' install --yes";
   if (where.remote) {
     const runbook = 'https://github.com/' + REPO + '/blob/main/docs/runbooks/cloud-environment.md';
     const tail = ' (a changed script clears the cached setup; the next session starts on ' + tag + ')';

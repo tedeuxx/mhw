@@ -161,6 +161,23 @@ them; the released `@v11` reference is not measured. No project calls the Action
 
 **Evidence level.** *Written and tested* in throwaway repositories. Not measured on a GitHub runner; no project calls it.
 
+## Amendment 2026-12-24: the documentation gate is removed ([#700](https://github.com/tedeuxx/mhw/issues/700))
+
+**Status of this amendment: accepted 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).**
+
+The `docs-baseline` gate read `docs/documentation-baseline.json`, which mhw no longer has
+([ADR-0044](0044-documentation-and-dod-baseline-with-an-add-only-override.md), amendment of the same date).
+
+- **The interface is public, so a removed gate is refused by name**: exit 2, which gate, and to remove the step. A step
+  that names one never passes. A caller pinned to an earlier commit keeps that commit's gates.
+- The inputs only that gate used are removed. GitHub warns about an input the Action does not declare, and ignores it
+  (documented; not measured here), so the refusal rests on `gate` alone.
+- `version` and `version-tag` do not change. They are the release route of other projects.
+
+*Rejected:* accepting a removed gate and doing nothing, which would turn a check green without checking.
+
+**Evidence level.** *Written and tested* (`test/action/gates.test.js`).
+
 ## Links
 
 - [Issue #592](https://github.com/tedeuxx/mhw/issues/592); the PRD's sections 3 and 5

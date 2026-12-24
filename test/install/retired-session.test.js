@@ -156,8 +156,9 @@ test('what mhw cannot call its own stays as it is, and is named: an edited file,
   assert.match(plain.out, /already (?:matches|installed)/i);
   assert.doesNotMatch(plain.out, /LEFT|container/);
   assert.equal(lines(mhw('check').out, /container sessions/i)[0], note[0]);
-  // An install that runs the cleanup, as --method does, names each. With the stage gone, the last file of mhw goes too.
-  const again = mhw('install', '--yes', '--no-admin', '--method');
+  // An install that has something to write runs the cleanup and names each. With the stage gone, the last file of mhw goes too.
+  fs.appendFileSync(path.join(home, '.claude', 'CLAUDE.md'), 'edited\n');
+  const again = mhw('install', '--yes', '--no-admin', '--verbose');
   assert.equal(again.code, 0, again.out);
   assert.doesNotMatch(again.out, /RETIRED/);
   assert.ok(left(again.out, at('Containerfile'), 'without mhw\'s mark, or not readable') && left(again.out, at('launcher.js'), 'changed since'), again.out);

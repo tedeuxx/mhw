@@ -148,8 +148,9 @@ export const REFUSED = {
 };
 // `mhw paste-wrapper` (#487) left the CLI at #590 with the wrapper itself: a pasted credential is caught by
 // the fixed-pattern check on submit (#588), which blocks and shows a redacted copy, so the word is unknown.
-// `mhw docs-baseline check`, `mhw policy check` and `mhw delivery-gate` left the CLI at #592 (ADR-0046):
-// they are the delivery gates Action (actions/delivery-gates/). `mhw onboard` (#523) left at #599: it is
+// An option that left a public command is refused by name too: src/lib/removed-options.js.
+// `mhw policy check` and `mhw delivery-gate` left the CLI at #592 (ADR-0046): they are the delivery gates Action
+// (actions/delivery-gates/). `mhw docs-baseline check` left with them, and the check itself is removed (ADR-0044). `mhw onboard` (#523) left at #599: it is
 // the method skill `repository-onboarding`. Each word is an unknown subcommand like any other.
 
 // `mcp check` tests connections (it starts processes); `mcp render --check` checks drift (it starts none).

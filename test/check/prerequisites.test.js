@@ -161,7 +161,7 @@ function sandbox() {
     },
     /** @param {string[]} extra @returns {[number | null, string]} */
     check(...extra) {
-      const p = spawnSync(process.execPath, [path.join(REPO, 'bin', 'mhw.js'), 'check', '--prerequisites', ...extra], { env, encoding: 'utf8', timeout: 120000 });
+      const p = spawnSync(process.execPath, [path.join(REPO, 'test', 'helpers', 'prerequisites-driver.js'), REPO, ...extra], { env, encoding: 'utf8', timeout: 120000 });
       return [p.status, p.stdout + p.stderr];
     },
     calls: () => (fs.existsSync(log) ? fs.readFileSync(log, 'utf8') : ''),

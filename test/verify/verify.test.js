@@ -98,19 +98,19 @@ test('a prompt hook that blocks nothing fails the run', { skip }, () => {
   }
 });
 
-test('check --verify takes --overlay only; the word verify is refused with the route (#596)', { skip }, () => {
+test('check --verify takes no other option; the word verify is refused with the route (#596)', { skip }, () => {
   const r = mhw(['check', '--verify', '--now']);
   assert.equal(r.code, 2);
   assert.equal(r.err, 'mhw: unknown argument for check: --now\n');
   for (const extra of ['--prerequisites', '--project=.']) {
     const c = mhw(['check', '--verify', extra]);
     assert.equal(c.code, 2, extra);
-    assert.equal(c.err, 'mhw: check --verify takes --overlay only\n', extra);
+    assert.equal(c.err, 'mhw: check ' + extra.split('=')[0] + ' was removed: ' + (extra === '--project=.' ? 'mhw no longer checks a project\'s own brief, and a project declares nothing to it; run `mhw check` for this workstation' : '`mhw check` always checks them, so run `mhw check`') + '\n', extra);
     assert.equal(c.out, '', extra + ': nothing ran');
   }
-  const o = mhw(['check', '--verify', '--overlay=' + path.join(h.dir, 'no-such-dir')]);
+  const o = mhw(['check', '--verify'], { WORKSTATION_OVERLAY: path.join(h.dir, 'no-such-dir') });
   assert.equal(o.code, 2);
-  assert.match(o.err, /--overlay takes/);
+  assert.match(o.err, /WORKSTATION_OVERLAY takes/);
   // `mhw verify` (#429) left the CLI at #596: refused by name, nothing measured.
   for (const args of [['verify'], ['verify', '--overlay=none']]) {
     const v = mhw(args);

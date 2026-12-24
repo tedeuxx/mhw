@@ -714,7 +714,7 @@ const NOT_HERE = new Set(['claude', 'github']);
 
 /** @param {Box} box */
 function checkCli(box) {
-  let p = box.run('mhw', 'status', '--project=' + path.join(box.d, 'proj'));
+  let p = box.run('mhw', 'status');
   check(p.returncode === 0, 'mhw status exits 0', 'exit ' + p.returncode + '\n' + tail(p.stdout + p.stderr, 3000));
   out('      ' + splitLines(p.stdout).map(pyStrip).filter((l) => l.startsWith('source ') || l.startsWith('evidence ')).join('\n      '));
   p = box.run('mhw', 'check');

@@ -1,12 +1,11 @@
 // The merge-authority contract (#195), moved from global/merge_authority_test.py with the check (#494, S23
-// of #470): the contract has one home, the github skill, and no other method file restates it (#757); and
-// `mhw check --project=DIR` against a project brief. Throwaway HOMEs and project directories only; nothing outside TMPDIR is written.
+// of #470): the contract has one home, the github skill, and no other method file restates it (#757).
+// Nothing is written.
 //
-// Every negative case mutates the SUBJECT (a method file's text, a project brief, an installed copy),
-// asserts red, restores it and asserts green. These are checks over strings and one bounded block: they
+// Every negative case mutates the SUBJECT (a method file's text), asserts red, restores it and asserts green. These are checks over strings and one bounded block: they
 // cannot observe a gate follow the contract, and a paraphrase outside the parsed surface stays a false
 // negative (asserted below, so the limit is visible).
-import { test, describe, beforeEach, afterEach } from 'node:test';
+import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,8 +13,6 @@ import { fileURLToPath } from 'node:url';
 import * as ma from '../../src/lib/merge-authority.js';
 import { splitFrontMatter } from '../../src/render/method.js';
 import { MERGE_LITERALS, RETIRED_LITERALS } from '../../.github/scripts/review-status.js';
-import { throwawayHome } from '../helpers/home.js';
-import { BLOCK, CORRECTED_SECTION, HISTORY, LEGACY_SECTION, RC_BRIEF, brief } from './briefs.js';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SKILL = path.join(REPO, 'method', 'skills', ma.SKILL, 'SKILL.md');
@@ -465,193 +462,5 @@ describe("the owner's own merge discharges a hold (#737, contract v5)", () => {
     const shape = ma.flatten(read('method/skills/quality-gate/SKILL.md'));
     for (const needle of ['on APPROVE-PENDING-HUMAN too: if the owner merges the held PR himself, the Issue close reads this line',
       'never for his own merge: his merge discharges the hold while your newest verdict at that head is APPROVE-PENDING-HUMAN']) assert.ok(shape.includes(needle), needle);
-  });
-});
-
-describe('a project brief against the installed contract', () => {
-  /** @type {import('../helpers/home.js').Home} */
-  let h;
-  /** @type {string} */
-  let project;
-  const skillText = readText(SKILL);
-  const install = () => {
-    for (const [, p] of ma.installedSkillPaths(h.home)) {
-      fs.mkdirSync(path.dirname(p), { recursive: true });
-      fs.writeFileSync(p, '---\nmanaged-by: x\n---\n' + skillText);
-    }
-  };
-  /** @param {string} text */
-  const writeBrief = (text) => fs.writeFileSync(path.join(project, 'AGENTS.md'), brief(text));
-  const check = () => ma.checkProject(project, h.home);
-  /** @param {string | null} needle @param {number} [code] */
-  const red = (needle, code = 1) => {
-    const [got, lines] = check();
-    assert.equal(got, code, lines.join('\n'));
-    if (needle) assert.ok(lines.some((l) => l.includes(needle)), needle + ' in ' + lines.join('\n'));
-  };
-  const green = () => {
-    const [got, lines] = check();
-    assert.equal(got, 0, lines.join('\n'));
-  };
-  /** @param {string} line */
-  const withLine = (line) => CORRECTED_SECTION.replace('- loop-model:', line + '\n- loop-model:');
-  beforeEach(() => {
-    h = throwawayHome('merge-authority');
-    project = path.join(h.dir, 'project');
-    fs.mkdirSync(project);
-    install();
-  });
-  afterEach(() => h.cleanup());
-
-  test('scenario 1: the legacy brief is red and the corrected one green', () => {
-    writeBrief(LEGACY_SECTION + '\n' + BLOCK);
-    red('changes method-owned merge authority: the gate escalates the boundary class');
-    red('claims it wins over the method');
-    writeBrief(LEGACY_SECTION);
-    red('no `<!-- merge-authority:begin -->` block');
-    writeBrief(CORRECTED_SECTION);
-    green();
-  });
-
-  test('scenario 2: an executor override is named', () => {
-    for (const line of ['- executor: owner', '- merged-by: developer', '- merges: orchestrator']) {
-      writeBrief(withLine(line));
-      red('executor override');
-      writeBrief(CORRECTED_SECTION);
-      green();
-    }
-  });
-
-  test('scenario 3: a hold added, removed or replaced is red', () => {
-    for (const [line, needle] of [['- hold: owner ratification for all published content', 'hold override'],
-      ['- holds-removed: iac', 'hold override'], ['- holds: (1) iac (2) articles', 'hold override'],
-      ['- verdict: APPROVE-PENDING-HUMAN for boundary', 'verdict override'], ['- boundary: owner', 'class relationship override'],
-      ['- boundary-trigger: published content, which the owner ratifies before merge', 'may classify, not assign authority'],
-      ['- reviewer: product-lead', 'unknown key']]) {
-      writeBrief(withLine(line));
-      red(needle);
-      writeBrief(CORRECTED_SECTION);
-      green();
-    }
-  });
-
-  test('scenario 4: a project boundary trigger is green', () => {
-    writeBrief(CORRECTED_SECTION.replace('<!-- merge-authority:end -->', "- boundary-trigger: any change under `apps/edge/` or to a public route's metadata\n<!-- merge-authority:end -->"));
-    green();
-  });
-
-  test('scenario 5: each model validates and an unknown one does not', () => {
-    writeBrief(CORRECTED_SECTION.replaceAll('trunk-single-env', 'gitflow-multi-env'));
-    green();
-    writeBrief(CORRECTED_SECTION.replace('- loop-model: trunk-single-env', '- loop-model: trunk-multi-env'));
-    red('not one the contract maps');
-    writeBrief(CORRECTED_SECTION.replace('- loop-model: trunk-single-env', '- loop-model: gitflow-multi-env'));
-    red('the prose names loop model `trunk-single-env`');
-    writeBrief(CORRECTED_SECTION);
-    green();
-  });
-
-  test('scenario 7: history, quotes and fences stay green', () => {
-    writeBrief(CORRECTED_SECTION + HISTORY);
-    green();
-    // The calibration: the same sentence outside the struck span is red.
-    writeBrief(CORRECTED_SECTION + HISTORY + '\nThe gate escalates the **boundary class** to the owner.\n');
-    red('escalates the boundary class');
-  });
-
-  test('scenario 8: a paraphrase outside the block is a known false negative', () => {
-    // Documented limit, asserted so it stays visible: this paraphrase overrides the executor in words the
-    // check does not know, and it passes.
-    writeBrief(CORRECTED_SECTION + "\nEvery boundary diff waits for the owner's own click.\n");
-    green();
-  });
-
-  test('scenario 9: an absent or older method fails closed', () => {
-    writeBrief(CORRECTED_SECTION);
-    for (const [, p] of ma.installedSkillPaths(h.home)) fs.rmSync(p);
-    red('CANNOT VALIDATE (fail closed)', 2);
-    red('mhw install --method', 2);
-    install();
-    writeBrief(CORRECTED_SECTION.replace('merge-authority v1', 'merge-authority v2'));
-    red('understands only v1', 2);
-    writeBrief(CORRECTED_SECTION);
-    green();
-  });
-
-  test('an installed copy that does not parse fails closed (exit 2)', () => {
-    writeBrief(CORRECTED_SECTION);
-    const copy = ma.installedSkillPaths(h.home)[0][1];
-    const original = readText(copy);
-    fs.writeFileSync(copy, original.replace('```merge-authority-contract', '```json'));
-    red('expected one', 2);
-    fs.writeFileSync(copy, original);
-    green();
-  });
-
-  test('a missing, duplicated or unclosed block is red', () => {
-    writeBrief(CORRECTED_SECTION.replace(BLOCK, ''));
-    red('no `<!-- merge-authority:begin -->` block');
-    writeBrief(CORRECTED_SECTION + '\n' + BLOCK);
-    red('2 declaration blocks');
-    writeBrief(CORRECTED_SECTION.replace('<!-- merge-authority:end -->', ''));
-    red('never closed');
-    writeBrief(CORRECTED_SECTION.replace('- contract: merge-authority v1\n', ''));
-    red('exactly one `contract');
-    // B2 (PR #423): a fence opened inside a list item, indented past three spaces, is still a fence.
-    writeBrief(CORRECTED_SECTION + '\n- an example, quoted:\n\n    ```\n' + BLOCK + '    ```\n');
-    green();
-    // A marker not at column 0 (here inside a list item) is not a declaration.
-    writeBrief(CORRECTED_SECTION.replace(BLOCK, BLOCK.split('\n').map((l) => '  ' + l).join('\n')));
-    red('no `<!-- merge-authority:begin -->` block');
-    writeBrief(CORRECTED_SECTION);
-    green();
-  });
-
-  test('an integration-branch brief keeps the release-candidate hold', () => {
-    // Lens on PR #419: the rc/next variant's release-candidate hold must be the contract's. This repository's
-    // own brief is the subject, as global/merge_authority_test.py had it.
-    const own = read('AGENTS.md');
-    const declared = BLOCK.replace('- loop-model: trunk-single-env\n', '- loop-model: trunk-single-env\n- integration-branch: rc/next\n');
-    fs.writeFileSync(path.join(project, 'AGENTS.md'), own + '\n' + declared);
-    green();
-    fs.writeFileSync(path.join(project, 'AGENTS.md'), own + '\n' + BLOCK);
-    red('no `integration-branch`');
-    fs.writeFileSync(path.join(project, 'AGENTS.md'), RC_BRIEF + '\n' + BLOCK);
-    red('no `integration-branch`');
-    fs.writeFileSync(path.join(project, 'AGENTS.md'), own + '\n' + declared);
-    green();
-  });
-
-  test('the release-candidate hold cannot be turned off', () => {
-    const rc = CORRECTED_SECTION.replace('- loop-model: trunk-single-env\n', '- loop-model: trunk-single-env\n- integration-branch: rc/next\n');
-    for (const [line, needle] of [['- rc-hold: none', 'hold override'], ['- promotion-executor: quality-assurance', 'executor override'],
-      ['- integration-branch: rc/other', 'at most one']]) {
-      writeBrief(rc.replace('- loop-model:', line + '\n- loop-model:'));
-      red(needle);
-      writeBrief(rc);
-      green();
-    }
-    writeBrief(rc.replaceAll('trunk-single-env', 'gitflow-multi-env'));
-    red('no integration-branch variant');
-    writeBrief(rc + '\nSlices merge into rc/next; the release candidate waits for the owner.\n');
-    green();
-  });
-
-  test('an undecodable copy or empty declaration-versions fails closed', () => {
-    writeBrief(CORRECTED_SECTION);
-    const copy = ma.installedSkillPaths(h.home)[0][1];
-    const original = fs.readFileSync(copy);
-    fs.writeFileSync(copy, Buffer.from([0xff, 0xfe, 0x00, 0x6e]));
-    red('cannot be read', 2);
-    fs.writeFileSync(copy, Buffer.from(original.toString('utf8').replace('"declaration-versions": [1]', '"declaration-versions": []')));
-    red('non-empty list', 2);
-    fs.writeFileSync(copy, original);
-    green();
-  });
-
-  test('no AGENTS.md is red, and one that is not UTF-8 is a finding, not a crash', () => {
-    red('no AGENTS.md');
-    fs.writeFileSync(path.join(project, 'AGENTS.md'), Buffer.from([0x23, 0x20, 0xff, 0x0a]));
-    red('is not readable UTF-8');
   });
 });

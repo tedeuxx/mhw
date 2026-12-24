@@ -2,10 +2,7 @@
 // runs it before it writes anything, `mhw uninstall` runs it with the same judgement, and `mhw check` and `mhw status`
 // run it to say whether something is left. What may be the owner's stays, and is named.
 //
-//   node src/render/retired-harnesses.js --mode=install|uninstall|check|dry-run [--project=DIR]
-//
-// --project=DIR also clears what an earlier release rendered from DIR/.mhw/method/ into DIR's own .codex, .agents and
-// .kiro, by the same rules. The copies go to the data directory too, so nothing new lands in the project.
+//   node src/render/retired-harnesses.js --mode=install|uninstall|check|dry-run
 //
 // Two kinds of file:
 //   mhw's own     briefs, deny rules, allow rules, hook files, the permission profile and agent, method skills and
@@ -23,7 +20,7 @@
 // goes, is named, and the backup holds its content.
 //
 // Every file changed or removed is first copied, 0600 (src/lib/retire-files.js). The same command then runs the cleanup of
-// the container sessions, src/render/retired-session.js, into the same directory of copies. mhw's records go last, so an interrupted run is finished by the next one. node: modules, the
+// the container sessions, src/render/retired-session.js, and of the analytics server, src/render/retired-analytics.js, into the same directory of copies. mhw's records go last, so an interrupted run is finished by the next one. node: modules, the
 // vendored TOML parser and the renderers' own helpers only. The admin files are src/commands/install-admin.js's.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -45,18 +42,17 @@ import { readRecord, recordText } from './model-defaults.js';
 import { HEADER as KIRO_HEADER, permissionsPath, ownedPath, readOwned, matchEntries, same, withKiroLock } from './retired-kiro.js';
 import { tomlInvalid } from './toml-guard.js';
 import { parse as parseToml } from '../vendor/smol-toml/dist/index.js';
-import { projectRefusal, retiredRoots, PROJECT_PREFIX } from './method.js';
 import { retireSession } from './retired-session.js';
+import { retireAnalytics } from './retired-analytics.js';
 import { tomlLines, eolOf, commentOnly } from '../lib/toml-lines.js';
-import { USER_LEFT, PROJECT_LEFT, LINKED, RETIRED_DIRS } from '../lib/retired.js';
+import { USER_LEFT, LINKED } from '../lib/retired.js';
 
 /** @typedef {Record<string, string | undefined>} Env */
 /** @typedef {import('../lib/toml-lines.js').Line} Line */
 /** @typedef {{ file: string, text: string | null, base: string | null, what: string, lock?: boolean, unsure?: boolean }} Change
  *   text null removes the file; base is its digest when planned; unsure: no record says what mhw wrote there */
 /** @typedef {{ file: string, why: string }} Left */
-/** @typedef {{ own: Change[], shared: Change[], records: Change[], left: Left[], notes: Left[], linked: string[], foreign: Left[], stops: string[],
- *   project: { own: Change[], left: Left[], stops: string[] } }} Plan linked: files Claude Code reaches through a link; stops: the harness directories the run may work in; project: --project's files */
+/** @typedef {{ own: Change[], shared: Change[], records: Change[], left: Left[], notes: Left[], linked: string[], foreign: Left[], stops: string[] }} Plan linked: files Claude Code reaches through a link; stops: the harness directories the run may work in */
 
 /** The first word of every line that tells the owner what the retirement did; `mhw install` always shows it. */
 export const RETIRED = 'RETIRED ';
@@ -128,11 +124,11 @@ function ownFiles(w, codexHomes) {
 /**
  * Whether a method file stands under the name mhw gave it: its managed-by line names the source it was rendered
  * from, and the skill's directory or the agent's file carries that name. A copy under another name is the owner's.
- * @param {string} file @param {string} text @param {string} [prefix] where its source is: method/, or a project's
+ * @param {string} file @param {string} text
  */
-function ownName(file, text, prefix = 'method/') {
+function ownName(file, text) {
   const line = text.split('\n').slice(0, 5).find((l) => l.includes(MARKER_ID)) || '';
-  const from = line.split('source: ' + prefix)[1] || '';
+  const from = line.split('source: method/')[1] || '';
   const source = /^(?:skills\/([^/;]+)\/SKILL|(?:agents|commands)\/([^/;]+))\.md;/.exec(from);
   const at = /\/skills\/([^/]+)\/(?:SKILL\.md|agents\/openai\.yaml)$/.exec(file) || /\/agents\/([^/]+)\.(?:toml|json)$/.exec(file);
   return source !== null && at !== null && (source[1] || source[2]) === at[1];
@@ -203,9 +199,8 @@ function kiroMarked(file, text) {
  * One of mhw's own files: planned for removal, left, or not there.
  * @param {Pick<Plan, 'own' | 'left' | 'linked' | 'foreign'>} plan @param {string} file @param {boolean} fixed one of mhw's fixed paths, where a file of someone else is worth naming
  * @param {Map<string, Set<string>>} written @param {string[]} stops @param {Set<string>} claude see claudeEntries
- * @param {string} [prefix] see ownName
  */
-function planOwn(plan, file, fixed, written, stops, claude, prefix) {
+function planOwn(plan, file, fixed, written, stops, claude) {
   const st = lstat(file);
   if (!st || st.isDirectory()) return;
   const read = readStrict(file);
@@ -217,7 +212,7 @@ function planOwn(plan, file, fixed, written, stops, claude, prefix) {
   else if (linked(file, stops)) plan.left.push({ file, why: 'a symbolic link' });
   else if (briefChanged(read.text) || (written.has(path.resolve(file)) && !written.get(path.resolve(file))?.has(read.sha))) {
     plan.left.push({ file, why: 'changed since mhw wrote it; delete it, or its managed-by line to keep it as yours' });
-  } else if (!fixed && !ownName(file, read.text, prefix)) plan.foreign.push({ file, why: 'a copy of a mhw file under a name mhw did not give it; kept as yours' });
+  } else if (!fixed && !ownName(file, read.text)) plan.foreign.push({ file, why: 'a copy of a mhw file under a name mhw did not give it; kept as yours' });
   else plan.own.push({ file, text: null, base: read.sha, what: '', unsure: !written.has(path.resolve(file)) && !BRIEF.test(read.text) });
 }
 
@@ -493,48 +488,13 @@ function activeRecord(active) {
 const strings = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
 
 /**
- * What an earlier release rendered into a project's own Codex and Kiro directories, planned by the rules of the user's
- * files. A project the method step refuses is not touched.
- * @param {Plan} plan @param {string} project @param {Env} env @param {Map<string, Set<string>>} written
- */
-function planProject(plan, project, env, written) {
-  const abs = path.resolve(project);
-  const ctx = { env, platform: process.platform, cwd: process.cwd(), home: null };
-  if (!lstat(abs + '/.') || projectRefusal(abs, ctx)) return;
-  const root = process.platform === 'win32' ? abs.replaceAll('\\', '/') : abs;
-  const [codex, agents, kiro] = RETIRED_DIRS.map((d) => root + '/' + d);
-  const files = [
-    ...names(codex + '/agents').filter((n) => n.endsWith('.toml')).map((n) => codex + '/agents/' + n),
-    ...names(agents + '/skills').map((n) => agents + '/skills/' + n + '/SKILL.md'),
-    ...names(kiro + '/agents').filter((n) => n.endsWith('.json')).map((n) => kiro + '/agents/' + n),
-    ...names(kiro + '/skills').map((n) => kiro + '/skills/' + n + '/SKILL.md'),
-  ];
-  const mine = files.filter((f) => (readStrict(f)?.text || '').includes('source: ' + PROJECT_PREFIX) && !lstat(f)?.isSymbolicLink());
-  if (projectRefusal(abs, ctx, { dirs: [codex, agents, kiro], user: retiredRoots(ctx), files: mine })) return;
-  plan.project.stops = [codex, agents, kiro];
-  // The project may be named by another path than at the earlier install: its records are found by real path.
-  /** @type {Map<string, Set<string>>} */
-  const known = new Map(written);
-  for (const f of files) {
-    if (!lstat(f) || known.has(path.resolve(f))) continue;
-    const same = [...written].filter(([p]) => path.basename(p) === path.basename(f) && real(p) === real(f)).flatMap(([, d]) => [...d]);
-    if (same.length) known.set(path.resolve(f), new Set(same));
-  }
-  const to = { own: plan.project.own, left: plan.project.left, linked: plan.linked, foreign: plan.foreign };
-  const claude = claudeEntries(root + '/.claude');
-  for (const f of files) planOwn(to, f, false, known, plan.project.stops, claude, PROJECT_PREFIX);
-  onceEach(to);
-  plan.project.own = to.own;
-}
-
-/**
  * What a run would do, read-only.
- * @param {Env} env @param {string} [project] a project directory whose own files are planned too @returns {Plan}
+ * @param {Env} env @returns {Plan}
  */
-export function planRetire(env, project = '') {
+export function planRetire(env) {
   const w = where(env);
   /** @type {Plan} */
-  const plan = { own: [], shared: [], records: [], left: [], notes: [], linked: [], foreign: [], stops: [], project: { own: [], left: [], stops: [] } };
+  const plan = { own: [], shared: [], records: [], left: [], notes: [], linked: [], foreign: [], stops: [] };
   const written = writtenDigests(env);
   const rfile = w.p.dataDir + '/model-defaults.json';
   const record = readRecord(rfile);
@@ -563,7 +523,6 @@ export function planRetire(env, project = '') {
   for (const f of fixed) planOwn(plan, f, true, written, stops, claude);
   for (const f of method) planOwn(plan, f, false, written, stops, claude);
   onceEach(plan);
-  if (project) planProject(plan, project, env, written);
 
   /**
    * One shared file. Its records may go when it was cleaned, is absent, or held nothing of mhw's.
@@ -695,7 +654,7 @@ function planRecord(plan, file, text) {
  */
 function applyPlan(plan, env, copies) {
   const w = where(env);
-  const stops = [...plan.project.stops, ...plan.stops];
+  const { stops } = plan;
   /** @type {Change[]} */
   const done = [];
   /** @type {Left[]} */
@@ -719,9 +678,8 @@ function applyPlan(plan, env, copies) {
   [...plan.shared, ...plan.own].forEach(one);
   // The records say what is mhw's: they stay while a file they describe could not be cleaned.
   if (!failed.length) plan.records.forEach(one);
-  plan.project.own.forEach(one);
   // A harness directory that is empty now held only mhw's files. One the owner named in CODEX_HOME stays.
-  for (const d of [w.home + '/.codex', w.agents, w.kiro, ...plan.project.stops]) {
+  for (const d of [w.home + '/.codex', w.agents, w.kiro]) {
     if (!done.some((c) => c.file.startsWith(d + '/'))) continue;
     try {
       fs.rmdirSync(d);
@@ -742,39 +700,33 @@ function oldBackups(env, stops) {
 /** @param {Left[]} left */
 const leftWords = (left) => left.map((l) => l.file + ' (' + l.why + ')').join(', ');
 
-/**
- * @param {string} mode @param {Env} env @param {(line: string) => void} say @param {string} [project]
- * @param {() => string} [copies] the run's backup directory
- * @returns {number} 0 nothing to do or done, 1 install would clean something (check), 3 a file could not be changed
- */
-export function retireHarnesses(mode, env, say, project = '', copies = copyDir(where(env).p.dataDir)) {
-  const plan = planRetire(env, project);
-  const theirs = plan.project;
+/** @typedef {ReturnType<typeof planRetire>} Retire */
+/** @typedef {(line: string) => void} Say */
+
+/** The check line; 1 when install would clean something. @param {Retire} plan @param {Env} env @param {Say} say */
+function sayCheck(plan, env, say) {
   const files = plan.own.length + plan.shared.length + (plan.own.length + plan.shared.length ? 0 : plan.records.length);
   const cmd = (env.MHW_CMD || './mhw') + ' install';
-  if (mode === 'check') {
-    const kept = theirs.left.length ? theirs.left.length + ' file(s) left for you: ' + leftWords(theirs.left) : '';
-    if (theirs.own.length) {
-      say('STALE   ' + PROJECT_LEFT + theirs.own.length + ' file(s) an earlier release rendered in ' + project + '; ' + cmd + ' --project=' + project
-        + ' clears them' + (kept ? '; ' + kept : ''));
-    } else if (kept) say('NOTE    ' + PROJECT_LEFT + kept);
-    const left = plan.left.length ? plan.left.length + ' file(s) left for you: ' + leftWords(plan.left) : '';
-    if (files) {
-      say('STALE   ' + USER_LEFT + files + ' file(s) still hold what an earlier release installed; ' + cmd + ' clears them'
-        + (left ? '; ' + left : ''));
-      return 1;
-    }
-    if (left) say('NOTE    ' + USER_LEFT + left + '; ' + cmd + ' clears each one once that is resolved');
-    return theirs.own.length ? 1 : 0;
+  const left = plan.left.length ? plan.left.length + ' file(s) left for you: ' + leftWords(plan.left) : '';
+  if (files) {
+    say('STALE   ' + USER_LEFT + files + ' file(s) still hold what an earlier release installed; ' + cmd + ' clears them'
+      + (left ? '; ' + left : ''));
+    return 1;
   }
-  if (mode === 'dry-run') {
-    for (const c of [...plan.shared, ...plan.own, ...plan.records, ...theirs.own]) {
-      say((c.text === null ? 'WOULD REMOVE ' : 'WOULD CHANGE ') + c.file + (c.what ? ' (' + c.what + ')' : '') + ' (Codex and Kiro are no longer supported)');
-    }
-    for (const l of [...plan.left, ...theirs.left]) say(LEFT + l.file + ': ' + l.why);
-    return 0;
+  if (left) say('NOTE    ' + USER_LEFT + left + '; ' + cmd + ' clears each one once that is resolved');
+  return 0;
+}
+
+/** @param {Retire} plan @param {Say} say */
+function sayDryRun(plan, say) {
+  for (const c of [...plan.shared, ...plan.own, ...plan.records]) {
+    say((c.text === null ? 'WOULD REMOVE ' : 'WOULD CHANGE ') + c.file + (c.what ? ' (' + c.what + ')' : '') + ' (Codex and Kiro are no longer supported)');
   }
-  const { done, failed, dir } = applyPlan(plan, env, copies);
+  for (const l of plan.left) say(LEFT + l.file + ': ' + l.why);
+}
+
+/** Say each file removed or changed. @param {Retire} plan @param {ReturnType<typeof applyPlan>['done']} done @param {Say} say */
+function sayChanges(plan, done, say) {
   const own = done.filter((c) => plan.own.includes(c));
   const edits = done.filter((c) => plan.shared.includes(c));
   for (const c of own) say('REMOVED ' + c.file);
@@ -785,16 +737,29 @@ export function retireHarnesses(mode, env, say, project = '', copies = copyDir(w
     say(RETIRED + 'no record says what mhw wrote in ' + unsure.length + ' of them, so an edit of yours there cannot be told; look in the copy: '
       + unsure.map((c) => c.file).join(', '));
   }
-  for (const c of done.filter((x) => theirs.own.includes(x))) {
-    say(RETIRED + c.file + ': removed from the project' + (c.unsure ? '; no record says what mhw wrote there, so an edit of yours cannot be told: look in the copy' : ''));
+}
+
+/**
+ * @param {string} mode @param {Env} env @param {(line: string) => void} say
+ * @param {() => string} [copies] the run's backup directory
+ * @returns {number} 0 nothing to do or done, 1 install would clean something (check), 3 a file could not be changed
+ */
+export function retireHarnesses(mode, env, say, copies = copyDir(where(env).p.dataDir)) {
+  const plan = planRetire(env);
+  if (mode === 'check') return sayCheck(plan, env, say);
+  if (mode === 'dry-run') {
+    sayDryRun(plan, say);
+    return 0;
   }
-  const backups = done.length ? oldBackups(env, plan.stops) : [];
-  if (backups.length) say(LEFT + backups.length + ' backup file(s) earlier installs kept, with your files as they were: ' + backups.join(', '));
+  const { done, failed, dir } = applyPlan(plan, env, copies);
+  sayChanges(plan, done, say);
   if (done.length) {
+    const backups = oldBackups(env, plan.stops);
+    if (backups.length) say(LEFT + backups.length + ' backup file(s) earlier installs kept, with your files as they were: ' + backups.join(', '));
     say(RETIRED + 'a copy of each, as it was, is kept in ' + dir + ' (0600; delete it when you no longer need it)');
     say(RETIRED + UNPROTECTED);
   }
-  for (const l of [...plan.left, ...theirs.left, ...failed, ...plan.notes, ...(done.length ? plan.foreign : [])]) say(LEFT + l.file + ': ' + l.why);
+  for (const l of [...plan.left, ...failed, ...plan.notes, ...(done.length ? plan.foreign : [])]) say(LEFT + l.file + ': ' + l.why);
   if (plan.linked.length) say('NOTE    ' + LINKED + plan.linked.join(', '));
   return failed.length ? 3 : 0;
 }
@@ -808,16 +773,17 @@ const real = (p) => {
   }
 };
 if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.url))) {
-  const [first = '', second = '--project=', ...rest] = process.argv.slice(2);
-  const mode = first.startsWith('--mode=') && second.startsWith('--project=') && !rest.length ? first.slice('--mode='.length) : '';
+  const [first = '', ...rest] = process.argv.slice(2);
+  const mode = first.startsWith('--mode=') && !rest.length ? first.slice('--mode='.length) : '';
   if (MODES.includes(mode)) {
     const say = (/** @type {string} */ l) => fs.writeSync(1, l + '\n');
     const { home, p } = where(process.env);
     const copies = copyDir(p.dataDir);
-    const harnesses = retireHarnesses(mode, process.env, say, second.slice('--project='.length), copies);
-    process.exitCode = Math.max(harnesses, retireSession(mode, process.env, say, { home, dataDir: p.dataDir, copies }));
+    const harnesses = retireHarnesses(mode, process.env, say, copies);
+    const at = { home, dataDir: p.dataDir, copies };
+    process.exitCode = Math.max(harnesses, retireSession(mode, process.env, say, at), retireAnalytics(mode, process.env, say, at));
   } else {
-    fs.writeSync(2, 'usage: retired-harnesses.js --mode=install|uninstall|check|dry-run [--project=DIR]\n');
+    fs.writeSync(2, 'usage: retired-harnesses.js --mode=install|uninstall|check|dry-run\n');
     process.exitCode = 2;
   }
 }

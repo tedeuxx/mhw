@@ -50,6 +50,9 @@ function project(w, name, key) {
   const d = proj(w, name);
   fs.mkdirSync(d, { recursive: true });
   if (key !== null) put(path.join(d, '.workstation-version'), key);
+  // Recorded with --project=<the directory>; status now reads the repository it runs in, so each is one.
+  const git = which('git');
+  if (!git || spawnSync(git, ['-C', d, 'init', '-q']).status !== 0) throw new Error('needs git on PATH');
   return d;
 }
 
@@ -87,7 +90,7 @@ export const CASES = [
     name: 'nothing-installed',
     setup: withProjects(),
     steps: [S([NONE]), S(['--summary', NONE]), S(['--verbose', NONE]), S(['--summary', NONE, '-v']),
-      S([NONE, '--project=work/key']), S(['--summary', NONE, '--project=work/missing'])],
+      S([NONE, '--project=work/key'])],
   },
   {
     name: 'user-only',
@@ -248,8 +251,7 @@ export const CASES = [
     steps: [S([NONE])], // the two --mcp-connect steps moved to mhw mcp check (#595, test/mcp/check.test.js)
   },
   {
-    // PR #535 (QA B1, lens finding 3): an empty --project= is no --project, as workstation.py's `if project:`
-    // read it: from a subdirectory of a repository the workspace is its git root, where the version key is.
+    // Recorded with an empty --project=: from a subdirectory of a repository the workspace is its git root.
     name: 'empty-project-value',
     setup: withProjects((w) => {
       const git = which('git');
@@ -264,7 +266,7 @@ export const CASES = [
   },
   {
     name: 'usage-errors',
-    steps: [S(['--bogus']), S(['--mcp-connect=0']), S(['--mcp-connect=99999']), S(['--mcp-connect=x']), S(['--overlay=/nonexistent/s22']),
-      S(['--overlay=-x']), S(['--overlay=']), S(['--yes']), S(['--project'])],
+    // The refusal of each option that left status (#751) is test/cli-surface.test.js's.
+    steps: [S(['--bogus']), S(['--yes'])],
   },
 ];

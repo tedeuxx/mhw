@@ -116,7 +116,8 @@ flowchart LR
    *(Written 2026-12-05, [#581](https://github.com/tedeuxx/mhw/issues/581): the line is
    `npx -y 'github:tedeuxx/mhw#semver:>=11.0.0' install --yes --method`, in the
    [cloud environment runbook](runbooks/cloud-environment.md) with what it installs and skips, its
-   evidence levels and the canary. The range takes the newest release from v11, the first with the npx
+   evidence levels and the canary. *(2026-12-24, [#751](https://github.com/tedeuxx/mhw/issues/751): the line is now `install --yes`, from v12 on; `--method` is
+   still accepted, with no effect, so an earlier script keeps working.)* The range takes the newest release from v11, the first with the npx
    route; before v11 is released the line fails, measured.)*
 
 ## 4. Accepted risks

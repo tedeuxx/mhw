@@ -29,7 +29,7 @@ test('the method carries the five new names, none typed by the user, and no old 
 // What an agent or a reader acts on today. Decision records, requirements, planning and retrospective records,
 // golden transcripts and the fixtures of an earlier release are history and keep the names they were written with.
 const LIVE = ['method', 'src', 'global', 'overlay', '.github', 'actions', 'workspace', 'AGENTS.md', 'README.md', 'distribution.json', 'test',
-  'docs/runbooks', 'docs/prerequisites.md', 'docs/project-policy-contract.md'];
+  'docs/runbooks', 'docs/prerequisites.md'];
 const HISTORY = [/^test\/golden\//, /\/fixtures\//, /^test\/render\/skill-renames\.test\.js$/, /^test\/install\/retired-harnesses\.test\.js$/];
 // A path or a slash name of any of the five, a preload entry, and a name in backticks or after "skill". `ci`
 // alone in backticks is also a check's name and a lane, so it counts only as a path, a slash name or a preload.
@@ -77,7 +77,7 @@ function upgraded(label) {
   const first = mhw(String(old), ['install', '--yes', '--no-admin', '--method']);
   for (const [was] of RENAMES) assert.ok(read(home.p(file(was))).includes(MARKER), 'the previous release installed ' + was + '\n' + first.out.slice(-2000));
   const now = (/** @type {string[]} */ args) => mhw(path.join(ROOT, 'bin', 'mhw.js'), args);
-  return { home, mhw: now, install: (/** @type {string[]} */ ...more) => now(['install', '--yes', '--no-admin', '--method', ...more]) };
+  return { home, mhw: now, install: (/** @type {string[]} */ ...more) => now(['install', '--yes', '--no-admin', ...more]) };
 }
 
 describe('an install over the previous release', { skip: SKIP }, () => {
@@ -265,27 +265,4 @@ test('a link that leads nowhere at a new name is refused by name, in every mode,
   const r = home.run(['--mode=install']);
   assert.equal(r.code, 3);
   assert.match(r.out, /leads nowhere, so nothing can be written there; until that is fixed an agent that loads \S+ finds no skill; remove or repair the link, then run install again$/m);
-});
-
-test('a project agent that preloads an old name stops the install, unless the project carries its own skill of that name', () => {
-  const home = methodHome('project-old');
-  const put = (/** @type {string} */ rel, /** @type {string} */ text) => {
-    const f = home.p('work/proj/.mhw/method/' + rel);
-    fs.mkdirSync(path.dirname(f), { recursive: true });
-    fs.writeFileSync(f, text);
-  };
-  const agent = (/** @type {string} */ name) => put('agents/own-agent.md', '---\nname: own-agent\ndescription: d\ntools: Read\nskills:\n  - ' + name + '\n---\nBody.\n');
-  const install = () => home.run(['--mode=install', '--project=' + home.p('work/proj')]);
-  put('skills/own/SKILL.md', '---\nname: own\ndescription: d\nuser-invocable: false\n---\nBody.\n');
-  for (const [was, now] of RENAMES) {
-    agent(was);
-    const r = install();
-    assert.equal(r.code, 2, r.out);
-    assert.ok(r.out.includes('preloads unknown skill ' + was), r.out);
-    agent(now);
-    assert.equal(install().code, 0, now);
-  }
-  agent('scm');
-  put('skills/scm/SKILL.md', '---\nname: scm\ndescription: d\nuser-invocable: false\n---\nBody.\n');
-  assert.equal(install().code, 0);
 });

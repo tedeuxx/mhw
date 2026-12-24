@@ -78,7 +78,7 @@
         "src/lib/readers/",
         "src/lib/prerequisites.js",
         "src/lib/http-get.js",
-        "src/lib/merge-authority.js",
+        "src/lib/removed-options.js",
         "src/render/chrome-debugging.js",
         "src/lib/private-copy.js",
         "src/lib/journal.js",
@@ -105,12 +105,6 @@
       "gap": "A contract a deploying project declares, not a harness carrier: mhw install-user renders nothing from it. Written and tested only; the delivery gates Action (actions/delivery-gates, #592; it was mhw policy check, src/commands/project-policy.js, Node since #498) validates a project's copy (#245) and its gates (src/commands/delivery-gate.js, Node since #499; mhw delivery-gate until #592) apply it to a revision's evidence (#246, docs/reference-cicd.md), with the recovery gates and runbook template of #247 (docs/recovery-reference.md), but no project declares one or runs any of them (ADR-0015, #244)."
     },
     {
-      "id": "documentation-baseline",
-      "layer": "user",
-      "paths": ["src/commands/docs-baseline.js"],
-      "gap": "The check a repository's CI runs, not a harness carrier: install renders nothing from it. Written and tested; only this repository runs it, through .github/workflows/docs-baseline.yml and the delivery gates Action's docs-baseline gate against docs/documentation-baseline.json (ADR-0044, #523, #592). Onboarding left the CLI at #599: it is the method skill repository-onboarding, rendered with the method."
-    },
-    {
       "id": "model-defaults",
       "layer": "user",
       "paths": ["src/render/model-defaults.js"]
@@ -135,7 +129,7 @@
       "id": "working-method",
       "layer": "user",
       "paths": ["method/", "global/method/"],
-      "gap": "Opt-in (install --method) until the plugin cutover (ADR-0032, proposed); while the plugin is also enabled the method sits in two layers, which mhw status reports as DUPLICATE."
+      "gap": "Every install renders it. While the tadeumendonca-skills plugin is also enabled the method sits in two layers: mhw does not turn the plugin off, and mhw status reports DUPLICATE."
     },
     {
       "id": "workspace-session-contract",
@@ -143,7 +137,6 @@
       "paths": [
         "AGENTS.md",
         ".claude/",
-        ".workstation-version",
         "workspace/README.md",
         "workspace/session-policy.json",
         ".github/workflows/review-status.yml",

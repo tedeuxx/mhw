@@ -88,8 +88,7 @@ pending; a pause for questions publishes nothing.
    workflow aggregates, so a "CLEAN" PR on which no tests ran cannot merge), `scan`,
    `semver-label` (on both bases since #591), Sonar and three review statuses, plus a pull request,
    merge commits only and an up-to-date head (a stale or conflicting head is refused). The skill's
-   steps hold the rest: no other check pending or failed (`gh pr checks`; `docs-baseline` is one of
-   these), a clean merge state read and
+   steps hold the rest: no other check pending or failed (`gh pr checks`), a clean merge state read and
    named, and the owner's go on a high-risk release candidate (his cited comment, or his own merge while
    the newest verdict at that head is `APPROVE-PENDING-HUMAN`, #737). Then one command, a real merge commit
    pinned to the head that was reviewed:
@@ -263,9 +262,7 @@ docker (`CONTAINER_RUNTIME`).
    (The first one also brings the version lines the old workflow pushed to `main`.)
    `prepare` counts from `origin/main`'s version, commits `.bumpversion.toml` and `package.json`, prints
    the tag the release will get, and makes no tag. Push, and open a PR into `rc/next` labelled
-   `semver:patch` (its own label; it does not raise the candidate's). Its body needs the line
-   `docs-baseline: none — the release version and main's merge commit; it changes no behaviour`, or the
-   `docs-baseline` check fails the `workstation` capability. `package.json` is a harness path in a method
+   `semver:patch` (its own label; it does not raise the candidate's). `package.json` is a harness path in a method
    repository, so the slice needs the `harness-engineer` marker as well as the gate's verdict.
 
    **What refuses a wrong version:** `semver-label`, on the candidate's PR. The merge route already waits

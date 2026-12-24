@@ -187,6 +187,27 @@ Each is raised one at a time, when a slice reaches it.
    [ADR-0067](0067-container-session-mode-install-time-default-and-runtime-adapters.md) and
    [ADR-0069](0069-firewall-layers-in-the-container-read-only-mount-and-a-copy-at-each-start.md).~~
    Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
+45. ~~**Ratify the 2026-12-24 amendment of [ADR-0046](0046-delivery-gates-as-a-reusable-github-action.md),
+   *the documentation gate is removed***~~
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
+46. ~~**Ratify the 2026-12-24 amendment of [ADR-0044](0044-documentation-and-dod-baseline-with-an-add-only-override.md),
+   *the declared baseline and its gate are removed***~~
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
+47. ~~**Ratify the 2026-12-24 amendment of [ADR-0030](0030-version-key-and-one-entry-point.md),
+   *the version key is removed; `status` reads the project it runs in***~~
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
+48. ~~**Ratify the 2026-12-24 amendment of [ADR-0057](0057-the-cli-only-distributes-six-public-commands.md),
+   *each option left after the wizard is removed***~~
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
+49. ~~**Ratify the 2026-12-24 amendment of [ADR-0064](0064-site-analytics-read-through-a-keychain-launched-read-only-server.md),
+   *the server left mhw, and install takes it out***~~
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
+50. ~~**Ratify the 2026-12-24 amendment of [ADR-0066](0066-the-content-lane-is-project-level-in-its-one-consumer.md),
+   *mhw installs nothing into a project, and the held copies go***~~
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
+51. ~~**Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
+   *every install brings the method, and the project target is removed***~~
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
 
 ## Index
 

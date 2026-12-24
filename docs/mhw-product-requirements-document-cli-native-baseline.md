@@ -82,6 +82,9 @@ the owner's ruling on [#551](https://github.com/tedeuxx/mhw/issues/551): the rol
 `install`, not in a seventh command. The next `mhw install` offers to roll a stopped run back after one
 confirmation; a failure can still leave a partial install until then.)*
 
+*(2026-12-24, [#751](https://github.com/tedeuxx/mhw/issues/751): `--project`, `--prerequisites` and `--overlay` left these commands too, each refused by
+name with its replacement; `install --method` left the help and is accepted with no effect: [ADR-0057](adr/0057-the-cli-only-distributes-six-public-commands.md), amendment of that date.)*
+
 ## 5. Where each removed command goes
 
 | Today | Destination | Owner's words |

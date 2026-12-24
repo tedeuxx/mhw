@@ -106,14 +106,14 @@ test('update without git on PATH refuses with a line, before anything runs', { s
   assert.equal(s.text, '');
 });
 
-test('main refuses a bad --overlay before running anything, for install, update and uninstall', () => {
+test('main refuses a bad WORKSTATION_OVERLAY before running anything, for install, update and uninstall', () => {
   for (const cmd of ['install', 'uninstall', 'update']) {
     const s = sink();
-    assert.equal(main([cmd, '--overlay=/nonexistent/overlay/dir'], { PATH: '' }, { io: s.io }), 2);
-    assert.equal(s.err, "mhw: --overlay takes 'none' or an existing directory\n");
+    assert.equal(main([cmd], { PATH: '', WORKSTATION_OVERLAY: '/nonexistent/overlay/dir' }, { io: s.io }), 2);
+    assert.equal(s.err, "mhw: WORKSTATION_OVERLAY takes 'none' or an existing directory\n");
     assert.equal(s.text, '');
   }
-  assert.deepEqual(parse('update', ['v1.0.0', '--yes']), { command: 'update', overlay: null, verbose: false, admin: false, wanted: 'v1.0.0', method: false, yes: true, noAdmin: false, project: null });
+  assert.deepEqual(parse('update', ['v1.0.0', '--yes']), { command: 'update', verbose: false, admin: false, wanted: 'v1.0.0', yes: true, noAdmin: false, method: false });
   assert.deepEqual(parse('install', ['--yes', 'x']), { err: 'mhw: unknown argument for install: x' });
 });
 
@@ -211,14 +211,14 @@ const PY = which('python3');
 const ON_CI = !!process.env.CI;
 const ptySkip = (!POSIX && 'POSIX') || (!JQ && 'needs jq') || (!PY && !ON_CI && 'needs python3 for the pty driver') || false;
 
-/** `./mhw install --overlay=none` on a pty, answering the prompt with key. @param {ReturnType<typeof box>} b @param {string} key */
+/** `./mhw install` with no overlay on a pty, answering the prompt with key. @param {ReturnType<typeof box>} b @param {string} key */
 function inTerminal(b, key) {
   assert.ok(PY, 'CI is set and python3 is not on PATH: the pty driver (test/helpers/pty-run.py) cannot run, and on CI that is a failure, not a skip');
   /** @type {Record<string, string>} */
   const env = { ...b.env, TERM: 'dumb', NO_COLOR: '1' };
-  delete env.WORKSTATION_OVERLAY;
+  env.WORKSTATION_OVERLAY = 'none';
   const p = spawnSync(/** @type {string} */ (PY), ['-I', '-B', path.join(ROOT, 'test', 'helpers', 'pty-run.py'), Buffer.from(key).toString('hex'), '120', '--',
-    process.execPath, path.join(ROOT, 'mhw'), 'install', '--overlay=none'], { cwd: b.dir, env, encoding: 'utf8', timeout: 150000 });
+    process.execPath, path.join(ROOT, 'mhw'), 'install'], { cwd: b.dir, env, encoding: 'utf8', timeout: 150000 });
   assert.equal(p.status, 0, p.stderr);
   const r = JSON.parse(p.stdout.trim().split('\n').pop() || '{}');
   assert.notEqual(r.code, null, 'no exit within 120 s: ' + String(r.text).slice(-400));

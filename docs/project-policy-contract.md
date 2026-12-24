@@ -232,7 +232,7 @@ documentation baseline in its `documentation-standard` skill. This section can o
 it removes, lowers, waives or marks anything not applicable, and an unknown key fails. The quantitative
 floor is tightened through `coverage.threshold_percent`, not here. Which baseline items do not apply to
 a project's shape (a project with no UI has no sequence diagram of screens, say) is declared, with the
-reason, in its documentation manifest, `docs/documentation-baseline.json`, not in this file.
+reason, in its README, not in this file.
 
 - `definition_of_done`: optional. An object with:
   - `additional_criteria`: at least one criterion the project adds to mhw's list, each an object with

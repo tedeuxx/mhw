@@ -10,7 +10,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import * as st from '../../src/commands/status.js';
-import { keyVerdict, readKey, mismatchLine } from '../../src/lib/readers/version-key.js';
 import { readHooks, hooksText, LEFTOVER, GUARD, OLD_PASTE, oldPasteLeftover, hookPromptLeftover, hookNodeText, termListsState } from '../../src/lib/readers/hooks.js';
 import { adminState, adminInstalled, adminDropin, adminStamp, adminPresent, issues } from '../../src/lib/readers/admin.js';
 import { USER_LEFT, ADMIN_LEFT } from '../../src/lib/retired.js';
@@ -47,9 +46,9 @@ function facts(over = {}) {
     source: STAMP, user_stamps: { 'Claude Code': STAMP }, admin: false, admin_stamp: 'none', user_issues: 0,
     admin_issues: 0, user_lines: ['OK      /h/.claude/CLAUDE.md (x)'], admin_lines: [],
     harnesses: { 'Claude Code': '2.1.0' },
-    workspace: { name: 'proj', root: '/proj', carriers: ['.workstation-version'] }, plugins: [],
+    workspace: { name: 'proj', root: '/proj', carriers: ['AGENTS.md'] }, plugins: [],
     brief: 'installed (an instruction)', floor: USER_FLOOR, admin_state: 'absent',
-    hooks: 'user layer (paste filter)', key: { required: '>=3.1 <4', state: 'match', line: '' },
+    hooks: 'user layer (paste filter)',
     runtime: 'host (Linux x86_64; no container marker found)',
     chrome_debugging: 'off (devtools.remote_debugging.user-enabled absent; no DevToolsActivePort)', ...over,
   });
@@ -62,45 +61,6 @@ function row(out, label) {
   return hits[0].slice(19);
 }
 
-describe('version key', () => {
-  /** @param {string} r @param {string} rel */
-  const verdict = (r, rel) => keyVerdict(r, rel)[0];
-  test('range bounds', () => {
-    for (const [r, rel, want] of [['>=3.1 <4', 'v3.1.0', 'match'], ['>=3.1 <4', 'v3.9.12', 'match'], ['>=3.1 <4', 'v3.0.9', 'mismatch'],
-      ['>=3.1 <4', 'v4.0.0', 'mismatch'], ['>=3.1,<4', 'v3.2.0', 'match'], ['>3.1 <=3.2', 'v3.1.0', 'mismatch'], ['>3.1 <=3.2', 'v3.2.0', 'match'],
-      ['>3.1 <=3.2', 'v3.2.1', 'mismatch'], ['=3.1.2', 'v3.1.2', 'match'], ['=3.1.2', 'v3.1.3', 'mismatch'], ['>=v3', 'v3.0.0', 'match']]) {
-      assert.equal(verdict(r, rel), want, r + ' ' + rel);
-    }
-  });
-  test('installed release forms', () => {
-    assert.equal(verdict('>=3.1 <4', 'unreleased, after v3.1.0'), 'match');
-    assert.equal(verdict('>=3.1 <4', 'unreleased, after v3.0.0'), 'mismatch');
-    for (const rel of ['none', '', 'unreleased, no tag reachable', 'mixed', 'unknown, not a git checkout (.bumpversion.toml says 3.1.0)',
-      'v3.1', '3.1.0', 'v3.1.0-rc1', 'not v3.1.0']) assert.equal(verdict('>=0', rel), 'mismatch', rel);
-  });
-  test('invalid ranges', () => {
-    for (const r of ['', '~3.1', '>=a', '3.1', '>= 3.1', '>=3.1.2.4']) assert.equal(verdict(r, 'v3.1.0'), 'invalid', r);
-    assert.equal(keyVerdict('', 'v3.1.0')[1], 'Workstation version key: .workstation-version holds no valid range (empty range).');
-    assert.equal(keyVerdict('~3.1', 'v3.1.0')[1], 'Workstation version key: .workstation-version holds no valid range (not a comparator: ~3.1).');
-  });
-  test('Unicode decimal digits count, as Python\'s \\d and int() read them', () => {
-    assert.equal(verdict('>=٣', 'v3.0.0'), 'match');
-    assert.equal(verdict('>=3', 'v٣.0.0'), 'match');
-  });
-  test('the key file: its first meaningful line', () => {
-    assert.equal(readKey('# comment\n\n  >=3.1 <4  # why\n<9\n'), '>=3.1 <4');
-    assert.equal(readKey('# only a comment\n'), '');
-  });
-  test('the mismatch line is the brief\'s line', () => {
-    const brief = fs.readFileSync(path.join(ROOT, 'global', 'AGENTS.md'), 'utf8');
-    const m = /^`(Workstation version key: required <range>.*)`$/m.exec(brief);
-    assert.ok(m);
-    const want = m[1].replace('<range>', '>=3.1 <4').replace('<release>', 'v3.0.0');
-    assert.deepEqual(keyVerdict('>=3.1 <4', 'v3.0.0'), ['mismatch', want]);
-    assert.deepEqual(keyVerdict('>=3.1 <4', 'v3.1.0'), ['match', '']);
-  });
-});
-
 describe('the status view', () => {
   test('short view', () => {
     const out = st.renderStatus(facts());
@@ -109,22 +69,15 @@ describe('the status view', () => {
     assert.ok(out.includes('  installed        user: v3.1.0 @ aaaaaaa · admin: not installed'));
     assert.ok(out.includes('  check            matches this checkout'));
     assert.ok(out.includes('  agent harnesses  Claude Code'));
-    assert.ok(out.includes('  version key      >=3.1 <4: match'));
-    assert.ok(out.some((l) => l.startsWith('  layers           managed: absent · user: installed · workspace: proj (.workstation-version) · plugin: none')));
+    assert.ok(!out.join('\n').includes('version key'));
+    assert.ok(out.some((l) => l.startsWith('  layers           managed: absent · user: installed · workspace: proj (AGENTS.md) · plugin: none')));
     assert.ok(!out.some((l) => l.startsWith('  |')));
   });
-  test('a mismatch prints the line', () => {
-    const line = mismatchLine('>=3.1 <4', 'v3.0.0');
-    const out = st.renderStatus(facts({ key: { required: '>=3.1 <4', state: 'mismatch', line } }));
-    assert.ok(out.includes('  version key      >=3.1 <4: mismatch'));
-    assert.ok(out.includes('                   ' + line));
-  });
-  test('differences, the admin layer and an absent key', () => {
-    const out = st.renderStatus(facts({ admin: true, admin_stamp: STAMP, user_issues: 1, admin_issues: 2, key: null }));
+  test('differences, and the admin layer', () => {
+    const out = st.renderStatus(facts({ admin: true, admin_stamp: STAMP, user_issues: 1, admin_issues: 2 }));
     assert.ok(out.includes('  check            3 target(s) differ (admin layer: 2); run ./mhw install'));
     assert.ok(out.includes('  installed        user: v3.1.0 @ aaaaaaa · admin: v3.1.0 @ aaaaaaa'));
     assert.ok(out.some((l) => l.includes('managed: installed')));
-    assert.ok(out.includes('  version key      none (.workstation-version absent in the workspace)'));
   });
   test('two user stamps are both shown', () => {
     const other = 'release: unreleased, after v3.0.0; commit: ' + 'b'.repeat(40) + '-dirty';
@@ -196,7 +149,7 @@ describe('the runtime summary', () => {
   });
   test('the summary names the compared source', () => {
     const out = st.renderSummary(facts({ user_stamps: { 'Claude Code': OTHER } }), ENV);
-    assert.equal(row(out, 'workstation'), 'v3.0.0 @ bbbbbbb · source: checkout v3.1.0 @ aaaaaaa · version key: >=3.1 <4 match');
+    assert.equal(row(out, 'workstation'), 'v3.0.0 @ bbbbbbb · source: checkout v3.1.0 @ aaaaaaa');
     assert.equal(st.sourceText(STAMP), 'checkout v3.1.0 @ aaaaaaa');
   });
   test('an admin STAMP is a stamp, not admin drift', () => {
@@ -223,7 +176,7 @@ describe('the runtime summary', () => {
     assert.ok(out.length <= 10);
     assert.equal(row(out, 'agent harness'), 'Claude Code 2.1.0');
     assert.equal(row(out, 'model, effort'), 'Claude Code: default; the session\'s own values: Claude Code /status');
-    assert.equal(row(out, 'workstation'), 'v3.1.0 @ aaaaaaa · source: checkout v3.1.0 @ aaaaaaa · version key: >=3.1 <4 match');
+    assert.equal(row(out, 'workstation'), 'v3.1.0 @ aaaaaaa · source: checkout v3.1.0 @ aaaaaaa');
     assert.equal(row(out, 'layers'), 'managed: absent · user: installed · workspace: proj · plugin: none');
     assert.equal(row(out, 'overrides'), 'no workspace setting overrides a user default');
     assert.equal(row(out, 'cannot override'), 'nothing (no admin layer) · deny floor NOT locked: ' + USER_FLOOR);
@@ -256,11 +209,9 @@ describe('the runtime summary', () => {
     assert.ok(st.renderStatus(facts({ admin_state: 'legacy' })).includes('  installed        user: v3.1.0 @ aaaaaaa · admin: installed (legacy, pre-#66; reinstall to update)'));
     assert.ok(row(st.renderSummary(facts({ admin_state: 'legacy' }), ENV), 'cannot override').startsWith('managed layer (admin-owned) · deny floor NOT locked: '));
   });
-  test('a mismatch and no agent harness', () => {
-    const line = mismatchLine('>=3.1 <4', 'v3.0.0');
-    const out = st.renderSummary(facts({ key: { required: '>=3.1 <4', state: 'mismatch', line }, harnesses: { 'Claude Code': null } }), ENV);
-    assert.equal(out[out.length - 1], '  ' + line);
-    assert.ok(out.length <= 11);
+  test('no agent harness', () => {
+    const out = st.renderSummary(facts({ harnesses: { 'Claude Code': null } }), ENV);
+    assert.ok(out.length <= 10);
     assert.equal(row(out, 'agent harness'), 'none detected on PATH');
     assert.equal(row(out, 'model, effort'), 'Claude Code: default; the session\'s own values: Claude Code /status');
   });
@@ -307,15 +258,15 @@ describe('the models and MCP lines', () => {
     assert.equal(mcp([absent, ok])[0], 'declared; nothing on outside the set and no set member missing');
     assert.ok(mcp([skip, 'DRIFT   claude-code: on outside the set: synth-b (1); install turns them off (/h/k.json)' + tag])[0].startsWith('not read for claude-desktop; 1 finding(s); '));
   });
-  test('--mcp-connect is an unknown option of status, in every form, and names mhw mcp check (#595)', () => {
+  test('--mcp-connect is refused by status, in every form, and names mhw mcp check (#595)', () => {
     // The connection test moved to mhw mcp check (test/mcp/check.test.js): status starts no process.
     for (const bad of ['--mcp-connect', '--mcp-connect=2', '--mcp-connect=30', '--mcp-connect=0', '--mcp-connect=x', '--mcp-connect=99999']) {
       /** @type {string[]} */
       const err = [];
       /** @type {string[]} */
       const out = [];
-      assert.equal(st.main(['--overlay=none', bad], {}, { err: (l) => err.push(l), out: (l) => out.push(l) }), 2, bad);
-      assert.deepEqual(err, ['mhw: unknown argument for status: ' + bad + ' (the MCP connection test is now mhw mcp check [--timeout=SECONDS])']);
+      assert.equal(st.main([bad], { WORKSTATION_OVERLAY: 'none' }, { err: (l) => err.push(l), out: (l) => out.push(l) }), 2, bad);
+      assert.deepEqual(err, ['mhw: status --mcp-connect was removed: the MCP connection test is now `mhw mcp check [--timeout=SECONDS]`']);
       assert.deepEqual(out, [], bad + ': nothing is printed or run');
     }
     assert.equal(typeof (/** @type {Record<string, unknown>} */ (st)).mcpConnectStatus, 'undefined', 'status no longer carries the connection test');
@@ -384,10 +335,11 @@ describe('the root brief', () => {
     agents(40000);
     assert.deepEqual(local(), []);
   });
-  test('the workspace carries the findings; status and summary report them', () => {
+  test('the workspace carries the findings; status and summary report them', { skip: !which('git') && 'needs git' }, () => {
     agents(100);
+    assert.equal(spawnSync(/** @type {string} */ (which('git')), ['-C', top, 'init', '-q']).status, 0);
     write(path.join(top, 'CLAUDE.md'), 'x\n');
-    assert.ok(/** @type {string[]} */ (workspace(top, env(), dir).brief).includes(SHADOW('CLAUDE.md')));
+    assert.ok(/** @type {string[]} */ (workspace(env(), top).brief).includes(SHADOW('CLAUDE.md')));
     const found = [SHADOW('CLAUDE.md'), SHADOW('CLAUDE.local.md')];
     const space = { name: 'proj', root: '/proj', carriers: ['AGENTS.md', 'CLAUDE.md'], brief: found };
     assert.deepEqual(st.renderStatus(facts({ workspace: space })).filter((l) => l.startsWith('  root brief       ')).map((l) => l.slice(19)), found);
@@ -477,13 +429,13 @@ describe('the settings readers', () => {
     assert.equal(permissionsText({ HOME: home, WORKSTATION_MANAGED_ROOT: path.join(dir, 'root') }, null),
       'Claude Code: acceptEdits (user), 2 allow rules');
   });
-  test('the method: opt-in, and a duplicate named', () => {
-    const m = methodState(['METHOD  not installed (opt-in: ...)'], ['tadeumendonca-skills@tadeumendonca']);
+  test('the method: not installed, and a duplicate named', () => {
+    const m = methodState(['METHOD  not installed: 6 agents'], ['tadeumendonca-skills@tadeumendonca']);
     assert.deepEqual(m, { installed: false, duplicate: [] });
-    assert.ok(st.methodText(m).includes('opt-in: ./mhw install --method'));
+    assert.equal(st.methodText(m), 'not installed; next: ' + W.cmd + ' install');
     const d = methodState(['METHOD  installed: 8 agents'], ['tadeumendonca-skills@tadeumendonca']);
     assert.deepEqual(d.duplicate, ['Claude Code']);
-    assert.ok(st.methodText(d).includes('DUPLICATE'));
+    assert.ok(st.methodText(d).includes('DUPLICATE') && st.methodText(d).includes('disable it with /plugin in Claude Code'));
     assert.deepEqual(methodState(['METHOD  installed: 8 agents'], []).duplicate, []);
     assert.equal(st.methodText(undefined), 'not reported');
   });
@@ -687,9 +639,8 @@ describe('inputs on which workstation.py stopped with a traceback read as unread
     assert.deepEqual(readSettings(env, null), []);
     assert.equal(readHooks(env).user, 'not read');
   });
-  test('no git on PATH and no --project: not in a git repository', () => {
-    assert.deepEqual(workspace(null, { PATH: path.join(dir, 'nothing') }, dir), { name: '', root: null, carriers: [] });
-    assert.deepEqual(workspace('', { PATH: path.join(dir, 'nothing') }, dir), { name: '', root: null, carriers: [] });
+  test('no git on PATH: not in a git repository', () => {
+    assert.deepEqual(workspace({ PATH: path.join(dir, 'nothing') }, dir), { name: '', root: null, carriers: [] });
   });
   test('QA ST2: an admin --check that fails with no counted line is still a difference, never `matches`', () => {
     const out = st.renderStatus(facts({ admin_code: 3, admin_issues: 0, admin_lines: ['NOTE    could not read'] }));
@@ -697,12 +648,11 @@ describe('inputs on which workstation.py stopped with a traceback read as unread
     assert.ok(!out.some((l) => l.includes('matches this checkout')));
     assert.ok(st.renderStatus(facts({ admin_code: 0, admin_issues: 0 })).includes('  check            matches this checkout'));
   });
-  test('QA ST7: briefs carrying different stamps compare as mixed, which matches no range', () => {
+  test('QA ST7: briefs carrying different stamps read as mixed, which is no release', () => {
     const other = 'release: v3.2.0; commit: ' + 'b'.repeat(40);
-    assert.equal(st.keyRelease({ 'Claude Code': STAMP, 'Another harness': other }), 'mixed');
-    assert.equal(keyVerdict('>=3.1 <4', st.keyRelease({ 'Claude Code': STAMP, 'Another harness': other }))[0], 'mismatch');
-    assert.equal(st.keyRelease({ 'Claude Code': STAMP, 'Another harness': STAMP }), 'v3.1.0');
-    assert.equal(st.keyRelease({}), 'none');
+    assert.equal(st.installedRelease({ 'Claude Code': STAMP, 'Another harness': other }), 'mixed');
+    assert.equal(st.installedRelease({ 'Claude Code': STAMP, 'Another harness': STAMP }), 'v3.1.0');
+    assert.equal(st.installedRelease({}), 'none');
   });
   test('QA AD3: a requirements.toml without our managed-by line is not an admin layer of ours', () => {
     write(env.WORKSTATION_MANAGED_ROOT + '/etc/codex/requirements.toml', '[hooks]\n# someone else\'s\n');
@@ -710,26 +660,20 @@ describe('inputs on which workstation.py stopped with a traceback read as unread
     write(env.WORKSTATION_MANAGED_ROOT + '/etc/codex/requirements.toml', '# ' + MARKER + '\n');
     assert.equal(adminPresent(env), true);
   });
-  test('QA B1: --project= reads as no --project, outside a git repository too', () => {
-    const outside = { PATH: process.env.PATH || '', HOME: env.HOME };
-    assert.deepEqual(workspace('', outside, dir), workspace(null, outside, dir));
-  });
-  test('an empty --project= is unset: the git root of the current directory, as Python read it (PR #535 lens 3)', { skip: (!POSIX && 'POSIX only: the readers name paths as pathlib does on POSIX, and on Windows mhw status is install.ps1 -Check') || (!which('git') && 'needs git') }, () => {
+  test('the workspace is the git root of the current directory', { skip: (!POSIX && 'POSIX only: the readers name paths as pathlib does on POSIX, and on Windows mhw status is install.ps1 -Check') || (!which('git') && 'needs git') }, () => {
     const repo = path.join(dir, 'repo');
     const sub = path.join(repo, 'src', 'lib');
     fs.mkdirSync(sub, { recursive: true });
     assert.equal(spawnSync(/** @type {string} */ (which('git')), ['-C', repo, 'init', '-q']).status, 0);
     const wenv = { PATH: process.env.PATH || '', HOME: env.HOME };
-    const top = workspace('', wenv, sub);
+    const top = workspace(wenv, sub);
     assert.equal(top.name, 'repo');
     assert.equal(fs.realpathSync.native(/** @type {string} */ (top.root)), fs.realpathSync.native(repo));
-    assert.deepEqual(workspace('', wenv, sub), workspace(null, wenv, sub));
-    assert.equal(workspace('.', wenv, sub).name, 'lib');
   });
 });
 
 describe('the command', () => {
-  test('--overlay takes none or an existing directory, and refuses before anything runs', () => {
+  test('WORKSTATION_OVERLAY takes none or an existing directory, and refuses before anything runs', () => {
     const dir = tmp('overlay');
     try {
       fs.mkdirSync(path.join(dir, 'prof'));
@@ -742,8 +686,8 @@ describe('the command', () => {
       const err = [];
       /** @type {string[]} */
       const out = [];
-      assert.equal(st.main(['--overlay=/nonexistent/overlay/dir'], {}, { err: (l) => err.push(l), out: (l) => out.push(l) }), 2);
-      assert.deepEqual([err, out], [["mhw: --overlay takes 'none' or an existing directory"], []]);
+      assert.equal(st.main([], { WORKSTATION_OVERLAY: '/nonexistent/overlay/dir' }, { err: (l) => err.push(l), out: (l) => out.push(l) }), 2);
+      assert.deepEqual([err, out], [["mhw: WORKSTATION_OVERLAY takes 'none' or an existing directory"], []]);
       assert.equal(st.main(['--yes'], {}, { err: (l) => err.push(l), out: (l) => out.push(l) }), 2);
       assert.equal(err[1], 'mhw: unknown argument for status: --yes');
     } finally {
@@ -1034,7 +978,7 @@ describe('the latest release: read with gh api, compared with the installed one,
     assert.deepEqual(lr.verdict('v11.0.0', [null, 'gh exited 1']), { state: 'not read', text: 'not read (gh exited 1)' });
   });
   test('the fix: the setup script in the cloud, the update command or the install line locally, nothing when current', () => {
-    const script = "npx -y 'github:tedeuxx/mhw#semver:>=11.1.0' install --yes --method";
+    const script = "npx -y 'github:tedeuxx/mhw#semver:>=11.1.0' install --yes";
     const runbook = 'https://github.com/tedeuxx/mhw/blob/main/docs/runbooks/cloud-environment.md';
     const behind = lr.fixText('behind', 'v11.1.0', { remote: true, cmd: 'mhw' });
     assert.ok(behind.startsWith('cloud: in the environment setup script, set the install line to `' + script + '`'), behind);

@@ -6,8 +6,8 @@
 #         project-dir: .
 #
 # with no mhw installed on the runner: GitHub fetches this repository at the ref named, and the step runs
-# src/action/gates.js from that copy on the Node this Action sets up. It replaces `mhw policy check`,
-# `mhw delivery-gate` and `mhw docs-baseline check`, which left the CLI in v11; every gate keeps their
+# src/action/gates.js from that copy on the Node this Action sets up. It replaces `mhw policy check`
+# and `mhw delivery-gate`, which left the CLI in v11; every gate keeps their
 # exit contract (0 pass, 1 block, 2 usage or cannot decide, and both 1 and 2 fail the step).
 #
 # One gate per step:
@@ -21,8 +21,6 @@
 #   recovery-plan    the recovery mode before PROD; outputs `mode`, `rollback_target`, and for manual
 #                    recovery `runbook`, `recovery_time_objective_minutes` and `operator`
 #   prod-validation  PROD validation evidence; any failure is the caller's signal to recover
-#   docs-baseline    every capability a change touches changed one of its documents (the PR body's escape
-#                    lines in `body-file`), against `base`
 #   version          the version travels in the pull request: its merge with the trunk carries the trunk's version
 #                    plus `part`, in every file .bumpversion.toml lists; outputs `tag`
 #   version-tag      after the merge, on the merge commit: the same rule, then the annotated tag, in the
@@ -30,18 +28,20 @@
 #                    own job token
 #   Both need a checkout with fetch-depth: 0, and the caller reads the label: that needs a token.
 #
+# docs-baseline was removed. A step that names it fails and says what to do; it never passes.
+#
 # Security: it holds no secret and reads no token; it asks the caller's job for `contents: read` only.
 # Its one third-party step is actions/setup-node, pinned to a full commit SHA. Inputs reach the script
 # through env, never by expression interpolation into a run block. Setting up Node changes the node on
 # the caller's job PATH for the steps after this one.
 name: mhw delivery gates
-description: The ADR-0015 delivery gates, the project-policy validator, the documentation baseline check and the release version check
+description: The ADR-0015 delivery gates, the project-policy validator and the release version check
 inputs:
   gate:
-    description: "contract, container, installed-stg, classify, environment, recovery-plan, prod-validation, docs-baseline, version or version-tag"
+    description: "contract, container, installed-stg, classify, environment, recovery-plan, prod-validation, version or version-tag"
     required: true
   project-dir:
-    description: "The directory holding project-policy.json (or the documentation baseline), relative to the working directory"
+    description: "The directory holding project-policy.json, or the project's checkout for the version gates, relative to the working directory"
     default: "."
   repository:
     description: "contract: the OWNER/NAME the contract must be bound to"
@@ -72,18 +72,6 @@ inputs:
     default: ""
   prod-revision:
     description: "recovery-plan: the revision PROD runs now, or none"
-    default: ""
-  base:
-    description: "docs-baseline: the base ref of the diff, for example origin/main"
-    default: ""
-  head:
-    description: "docs-baseline: the head ref (default HEAD)"
-    default: ""
-  body-file:
-    description: "docs-baseline: a file holding the pull request body"
-    default: ""
-  manifest:
-    description: "docs-baseline: the manifest path (default docs/documentation-baseline.json)"
     default: ""
   part:
     description: "version, version-tag: major, minor or patch, from the pull request's one semver label"
@@ -138,9 +126,5 @@ runs:
         MHW_INPUT_NAME: ${{ inputs.name }}
         MHW_INPUT_PROTECTION: ${{ inputs.protection }}
         MHW_INPUT_PROD_REVISION: ${{ inputs.prod-revision }}
-        MHW_INPUT_BASE: ${{ inputs.base }}
-        MHW_INPUT_HEAD: ${{ inputs.head }}
-        MHW_INPUT_BODY_FILE: ${{ inputs.body-file }}
-        MHW_INPUT_MANIFEST: ${{ inputs.manifest }}
         MHW_INPUT_PART: ${{ inputs.part }}
       run: node "$GITHUB_ACTION_PATH/../../src/action/gates.js" --action

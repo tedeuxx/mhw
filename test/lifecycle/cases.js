@@ -72,11 +72,11 @@ const npmArgs = (w) => {
 /** @type {Case[]} */
 export const CASES = [
   {
+    // The refusal of each option that left these commands (#751) is test/cli-surface.test.js's.
     name: 'usage-and-refusals',
     layout: 'checkout',
     steps: [S(['--help']), S(['-h']), S(['help']), S([]), S(['nope']), S(['nope', '--x']), S(['install', '--bogus']),
-      S(['install', '--admin', '--no-admin']), S(['install', '--overlay=/nonexistent/overlay/dir']), S(['uninstall', '--overlay=']),
-      S(['update', '--overlay=-x']), S(['update', 'v1.0.0', 'v2.0.0']), S(['update', '--admin']), S(['uninstall', '--method']),
+      S(['install', '--admin', '--no-admin']), S(['update', 'v1.0.0', 'v2.0.0']), S(['update', '--admin']), S(['uninstall', '--method']),
       S(['postinstall']), S(['postinstall', '--method']), S(['postinstall', '--yes']), S(['install', 'extra']), S(['uninstall', '-v', '-y', '--bad']),
       S(['uninstall', '--no-admin']), S(['update', '--no-admin']), S(['postinstall', '--admin']), S(['update', '--method']), S(['postinstall', '-v']),
       S(['update', '-y', '-v', '--yes'], { env: { MHW_NPM: '/nonexistent/npm' } })],
@@ -86,8 +86,7 @@ export const CASES = [
     layout: 'checkout',
     steps: [S(['install', NONE]), S(['install', '--no-admin', NONE]), S(['install', '--yes', '--no-admin', NONE], { post: briefLine }),
       S(['install', '--yes', '--no-admin', NONE]),
-      S(['install', '-y', '--no-admin', '-v', NONE], { pre: (w) => fs.appendFileSync(brief(w), 'edited\n') }),
-      S(['install', '--yes', '--no-admin', '--method', NONE])],
+      S(['install', '-y', '--no-admin', '-v', NONE], { pre: (w) => fs.appendFileSync(brief(w), 'edited\n') })],
   },
   {
     name: 'install-and-uninstall-admin-layer',

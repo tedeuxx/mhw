@@ -320,14 +320,28 @@ export function main(o) {
 }
 
 /**
+ * Post each status on the head, in order. A post that fails throws, and the ones after it are not made.
+ * @param {Options['env']} env @param {ToolRunner} exec @param {string} repo @param {string} head
+ * @param {ReturnType<typeof evaluate>} statuses
+ */
+function postStatuses(env, exec, repo, head, statuses) {
+  for (const s of statuses) {
+    const args = ['api', '--method', 'POST', 'repos/' + repo + '/statuses/' + head,
+      '-f', 'state=' + s.state, '-f', 'context=' + s.context, '-f', 'description=' + s.description];
+    if (env.GITHUB_SERVER_URL && env.GITHUB_RUN_ID) {
+      args.push('-f', 'target_url=' + env.GITHUB_SERVER_URL + '/' + repo + '/actions/runs/' + env.GITHUB_RUN_ID);
+    }
+    run(exec, 'gh', args);
+  }
+}
+
+/**
  * Judge one pull request and post its statuses. The head judged is the pull request's current one, whatever
  * event or run woke this one. `fromRun` is a workflow_run: it posts only for a pull request from this repository.
  * @param {Options} o @param {ToolRunner} exec @param {string} repo @param {string} number @param {boolean} dryRun
  * @param {boolean} fromRun @returns {{ code: number, lines: string[] }}
  */
 function judgePr(o, exec, repo, number, dryRun, fromRun) {
-  /** @type {string[]} */
-  const lines = [];
   const t = { number, dryRun };
   const view = () => {
     const read = JSON.parse(run(exec, 'gh', ['pr', 'view', t.number, '--repo', repo, '--json',
@@ -357,16 +371,8 @@ function judgePr(o, exec, repo, number, dryRun, fromRun) {
   if (!t.dryRun && judged(view()) !== judged(pr)) {
     return { code: 1, lines: ['PR #' + t.number + ' changed while it was judged; nothing is posted, the run of that change judges it'] };
   }
-  for (const s of statuses) {
-    lines.push(s.context + ' ' + s.state + ': ' + s.description);
-    if (t.dryRun) continue;
-    const args = ['api', '--method', 'POST', 'repos/' + repo + '/statuses/' + head,
-      '-f', 'state=' + s.state, '-f', 'context=' + s.context, '-f', 'description=' + s.description];
-    if (o.env.GITHUB_SERVER_URL && o.env.GITHUB_RUN_ID) {
-      args.push('-f', 'target_url=' + o.env.GITHUB_SERVER_URL + '/' + repo + '/actions/runs/' + o.env.GITHUB_RUN_ID);
-    }
-    run(exec, 'gh', args);
-  }
+  if (!t.dryRun) postStatuses(o.env, exec, repo, head, statuses);
+  const lines = statuses.map((s) => s.context + ' ' + s.state + ': ' + s.description);
   lines.push((t.dryRun ? 'dry run, nothing posted: ' : 'posted on ') + head);
   return { code: statuses.every((s) => s.state === 'success') ? 0 : 1, lines };
 }

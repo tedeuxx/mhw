@@ -31,10 +31,11 @@ export const SCENARIOS = [
   },
   { name: 'dry-run-fresh', declared: true, runs: [{ args: ['--dry-run'] }] }, // #588: the semantic diff carries the check's entries
   {
-    // --hooks=managed (ADR-0025): the user layer drops the hook entries and the Codex hooks.json; --method.
+    // --hooks=managed (ADR-0025): the user layer drops the hook entries and the Codex hooks.json. The labels name `--method`, which
+    // was an option when these were recorded (#751).
     name: 'hooks-managed-and-method',
     runs: [{ args: ['--hooks=managed'] }, { args: ['--check', '--hooks=managed'] }, { args: ['--check'] }, { args: [] },
-      { args: ['--hooks=managed', '--method'] }, { args: ['--check', '--hooks=managed', '--method'] }, { args: ['--uninstall'] }],
+      { args: ['--hooks=managed'], label: '--hooks=managed --method' }, { args: ['--check', '--hooks=managed'], label: '--check --hooks=managed --method' }, { args: ['--uninstall'] }],
   },
   {
     // An unmanaged file in the way is never overwritten (exit 3); a marker on line six does not make it ours.

@@ -22,7 +22,8 @@ const skip = process.platform === 'win32' && 'a simulation of the platform word 
 const base = fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-win-git-bash-'));
 after(() => fs.rmSync(base, { recursive: true, force: true }));
 const FAKE = path.join(base, 'fake-win32.mjs');
-fs.writeFileSync(FAKE, "Object.defineProperty(process, 'platform', { value: 'win32' });\n");
+// Not in the method's renderer: it joins and compares Windows paths under that word, which this file system does not have.
+fs.writeFileSync(FAKE, "if (!process.argv[1]?.endsWith('/src/render/method.js')) Object.defineProperty(process, 'platform', { value: 'win32' });\n");
 
 /**
  * install-user in a fresh throwaway HOME and admin root, with process.platform read as `platform`.
@@ -88,7 +89,7 @@ function mhw(name, platform, runs) {
   for (const d of [home, tmp, path.join(dir, 'root')]) fs.mkdirSync(d, { recursive: true });
   /** @type {Record<string, string>} */
   const env = { PATH: path.dirname(process.execPath) + ':/usr/bin:/bin', HOME: home, TMPDIR: tmp, TEMP: tmp, LANG: 'C.UTF-8',
-    WORKSTATION_MANAGED_ROOT: path.join(dir, 'root') };
+    WORKSTATION_OVERLAY: 'none', WORKSTATION_MANAGED_ROOT: path.join(dir, 'root') };
   if (platform) env.NODE_OPTIONS = '--import=' + FAKE;
   return runs.map((args) => {
     const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), ...args], { env, cwd: dir, encoding: 'utf8' });
@@ -98,7 +99,7 @@ function mhw(name, platform, runs) {
 
 // Lens B1 and B6 on PR #650: the NOTE reaches the owner without --verbose, and nothing offers an admin layer (or its password) that Windows lacks.
 test('mhw install and status under Git Bash: the NOTE shown, no admin layer offered', { skip }, () => {
-  const [inst, st] = mhw('win32-cli', 'win32', [['install', '--yes', '--overlay=none'], ['status', '--overlay=none']]);
+  const [inst, st] = mhw('win32-cli', 'win32', [['install', '--yes'], ['status']]);
   assert.equal(inst.code, 0, inst.text);
   assert.ok(inst.text.includes('    ' + WINDOWS_HOOKS_NOTE + '\n'), inst.text);
   assert.equal(st.code, 0, st.text);
@@ -112,7 +113,7 @@ test('mhw install and status under Git Bash: the NOTE shown, no admin layer offe
 test('control: on this platform install keeps the admin offer, and prints no NOTE', { skip }, () => {
   assert.ok(adminSupported());
   assert.ok(!adminSupported('win32'));
-  const [inst, st] = mhw('posix-cli', null, [['install', '--yes', '--no-admin', '--overlay=none'], ['status', '--overlay=none']]);
+  const [inst, st] = mhw('posix-cli', null, [['install', '--yes', '--no-admin'], ['status']]);
   assert.equal(inst.code, 0, inst.text);
   assert.ok(!inst.text.includes(WINDOWS_HOOKS_NOTE), inst.text);
   assert.ok(st.text.includes('administrator password'), st.text);

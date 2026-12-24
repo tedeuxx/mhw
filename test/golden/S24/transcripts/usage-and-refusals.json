@@ -39,90 +39,75 @@
   },
   "step7 install --admin --no-admin stdout": "",
   "step7 install --admin --no-admin stderr": "mhw: --admin and --no-admin exclude each other\n",
-  "step8 install --overlay=/nonexistent/overlay/dir": {
+  "step8 update v1.0.0 v2.0.0": {
     "code": 2
   },
-  "step8 install --overlay=/nonexistent/overlay/dir stdout": "",
-  "step8 install --overlay=/nonexistent/overlay/dir stderr": "mhw: --overlay takes 'none' or an existing directory\n",
-  "step9 uninstall --overlay=": {
+  "step8 update v1.0.0 v2.0.0 stdout": "",
+  "step8 update v1.0.0 v2.0.0 stderr": "mhw: unknown argument for update: v2.0.0\n",
+  "step9 update --admin": {
     "code": 2
   },
-  "step9 uninstall --overlay= stdout": "",
-  "step9 uninstall --overlay= stderr": "mhw: --overlay takes 'none' or an existing directory\n",
-  "step10 update --overlay=-x": {
+  "step9 update --admin stdout": "",
+  "step9 update --admin stderr": "mhw: unknown argument for update: --admin\n",
+  "step10 uninstall --method": {
     "code": 2
   },
-  "step10 update --overlay=-x stdout": "",
-  "step10 update --overlay=-x stderr": "mhw: --overlay takes 'none' or an existing directory\n",
-  "step11 update v1.0.0 v2.0.0": {
-    "code": 2
-  },
-  "step11 update v1.0.0 v2.0.0 stdout": "",
-  "step11 update v1.0.0 v2.0.0 stderr": "mhw: unknown argument for update: v2.0.0\n",
-  "step12 update --admin": {
-    "code": 2
-  },
-  "step12 update --admin stdout": "",
-  "step12 update --admin stderr": "mhw: unknown argument for update: --admin\n",
-  "step13 uninstall --method": {
-    "code": 2
-  },
-  "step13 uninstall --method stdout": "",
-  "step13 uninstall --method stderr": "mhw: unknown argument for uninstall: --method\n",
-  "step14 postinstall": {
+  "step10 uninstall --method stdout": "",
+  "step10 uninstall --method stderr": "mhw: unknown argument for uninstall: --method\n",
+  "step11 postinstall": {
     "code": 0
   },
-  "step14 postinstall stdout": "mhw 10.1.0 is ready. Run `mhw install` to set up or update this workstation.\n",
-  "step14 postinstall stderr": "",
-  "step15 postinstall --method": {
+  "step11 postinstall stdout": "mhw 10.1.0 is ready. Run `mhw install` to set up or update this workstation.\n",
+  "step11 postinstall stderr": "",
+  "step12 postinstall --method": {
     "code": 0
   },
-  "step15 postinstall --method stdout": "mhw 10.1.0 is ready. Run `mhw install` to set up or update this workstation.\n",
-  "step15 postinstall --method stderr": "",
-  "step16 postinstall --yes": {
+  "step12 postinstall --method stdout": "mhw 10.1.0 is ready. Run `mhw install` to set up or update this workstation.\n",
+  "step12 postinstall --method stderr": "",
+  "step13 postinstall --yes": {
     "code": 2
   },
-  "step16 postinstall --yes stdout": "",
-  "step16 postinstall --yes stderr": "mhw: unknown argument for postinstall: --yes\n",
-  "step17 install extra": {
+  "step13 postinstall --yes stdout": "",
+  "step13 postinstall --yes stderr": "mhw: unknown argument for postinstall: --yes\n",
+  "step14 install extra": {
     "code": 2
   },
-  "step17 install extra stdout": "",
-  "step17 install extra stderr": "mhw: unknown argument for install: extra\n",
-  "step18 uninstall -v -y --bad": {
+  "step14 install extra stdout": "",
+  "step14 install extra stderr": "mhw: unknown argument for install: extra\n",
+  "step15 uninstall -v -y --bad": {
     "code": 2
   },
-  "step18 uninstall -v -y --bad stdout": "",
-  "step18 uninstall -v -y --bad stderr": "mhw: unknown argument for uninstall: --bad\n",
-  "step19 uninstall --no-admin": {
+  "step15 uninstall -v -y --bad stdout": "",
+  "step15 uninstall -v -y --bad stderr": "mhw: unknown argument for uninstall: --bad\n",
+  "step16 uninstall --no-admin": {
     "code": 2
   },
-  "step19 uninstall --no-admin stdout": "",
-  "step19 uninstall --no-admin stderr": "mhw: unknown argument for uninstall: --no-admin\n",
-  "step20 update --no-admin": {
+  "step16 uninstall --no-admin stdout": "",
+  "step16 uninstall --no-admin stderr": "mhw: unknown argument for uninstall: --no-admin\n",
+  "step17 update --no-admin": {
     "code": 2
   },
-  "step20 update --no-admin stdout": "",
-  "step20 update --no-admin stderr": "mhw: unknown argument for update: --no-admin\n",
-  "step21 postinstall --admin": {
+  "step17 update --no-admin stdout": "",
+  "step17 update --no-admin stderr": "mhw: unknown argument for update: --no-admin\n",
+  "step18 postinstall --admin": {
     "code": 2
   },
-  "step21 postinstall --admin stdout": "",
-  "step21 postinstall --admin stderr": "mhw: unknown argument for postinstall: --admin\n",
-  "step22 update --method": {
+  "step18 postinstall --admin stdout": "",
+  "step18 postinstall --admin stderr": "mhw: unknown argument for postinstall: --admin\n",
+  "step19 update --method": {
     "code": 2
   },
-  "step22 update --method stdout": "",
-  "step22 update --method stderr": "mhw: unknown argument for update: --method\n",
-  "step23 postinstall -v": {
+  "step19 update --method stdout": "",
+  "step19 update --method stderr": "mhw: unknown argument for update: --method\n",
+  "step20 postinstall -v": {
     "code": 2
   },
-  "step23 postinstall -v stdout": "",
-  "step23 postinstall -v stderr": "mhw: unknown argument for postinstall: -v\n",
-  "step24 update -y -v --yes": {
+  "step20 postinstall -v stdout": "",
+  "step20 postinstall -v stderr": "mhw: unknown argument for postinstall: -v\n",
+  "step21 update -y -v --yes": {
     "code": 2
   },
-  "step24 update -y -v --yes stdout": "",
-  "step24 update -y -v --yes stderr": "REFUSE  <ROOT> is not a git checkout; update needs one\n",
+  "step21 update -y -v --yes stdout": "",
+  "step21 update -y -v --yes stderr": "REFUSE  <ROOT> is not a git checkout; update needs one\n",
   "files": {}
 }

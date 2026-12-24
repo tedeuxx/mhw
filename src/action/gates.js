@@ -1,29 +1,27 @@
 // The engine of the delivery gates Action (#592, slice 6 of the CLI native baseline PRD, ADR-0046):
 // actions/delivery-gates/action.yml runs this file with the node it sets up, from the Action's own
 // checkout, so a project references `uses: tedeuxx/mhw/actions/delivery-gates@<ref>` and installs no mhw.
-// `mhw policy check`, `mhw delivery-gate` and `mhw docs-baseline check` left the CLI with this slice; their
-// code is unchanged and answers here.
+// `mhw policy check` and `mhw delivery-gate` left the CLI with this slice; their code is unchanged and answers here.
 //
 //     node src/action/gates.js policy check [--project=DIR | --file=PATH]
 //     node src/action/gates.js delivery-gate <gate> ...      (src/commands/delivery-gate.js)
-//     node src/action/gates.js docs-baseline check ...       (src/commands/docs-baseline.js)
 //     node src/action/gates.js version check|tag <part> [--repo=DIR]   (src/commands/release-bump.js)
 //     node src/action/gates.js --action                      the Action's step: the inputs from MHW_INPUT_*
 //
 // `version` answers with the same contract: 1 when the version is wrong, 2 when it cannot decide.
-// The first three take the arguments the three commands took, word for word, and keep their exit
+// The first two take the arguments the two commands took, word for word, and keep their exit
 // contract (exit 0 pass, 1 block, 2 usage or cannot decide): the golden transcripts of S28 and S29 run
 // against this file (test/project-policy/*-golden.test.js). `--action` builds those argument lists from
 // the Action's inputs (plan() below), runs each in a child process of this file, forwards its output,
 // appends its `key=value` stdout lines to $GITHUB_OUTPUT where the gate prints outputs, and stops at the
 // first exit other than 0, which it returns. The `contract` gate is two runs: the validator
-// (`policy check`), then the contract gate. node: modules only.
+// (`policy check`), then the contract gate. A gate that was removed (REMOVED_GATES) is refused by name with
+// exit 2, so a caller that still names one never passes. node: modules only.
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { main as policyMain } from '../commands/project-policy.js';
 import { main as deliveryGateMain } from '../commands/delivery-gate.js';
-import { checkMain as docsBaselineMain } from '../commands/docs-baseline.js';
 import { check, oneLine, parseArgs, tag, WrongVersion } from '../commands/release-bump.js';
 import { runAbsolute } from '../lib/run.js';
 
@@ -33,7 +31,6 @@ const SELF = fileURLToPath(import.meta.url);
 export const COMMANDS = {
   policy: (argv, env) => policyMain(argv, env),
   'delivery-gate': (argv, env) => deliveryGateMain(argv, env),
-  'docs-baseline': docsBaselineMain,
   version: versionMain,
 };
 
@@ -70,12 +67,18 @@ function versionMain(argv) {
 
 /** The gates the Action's `gate` input accepts, in the order a delivery runs them. */
 export const GATES = ['contract', 'container', 'installed-stg', 'classify', 'environment', 'recovery-plan',
-  'prod-validation', 'docs-baseline', 'version', 'version-tag'];
+  'prod-validation', 'version', 'version-tag'];
+
+/** The gates that were removed, each with what a caller does instead. @type {Record<string, string>} */
+export const REMOVED_GATES = {
+  'docs-baseline': 'it read docs/documentation-baseline.json, which mhw no longer has. Remove this step: the documentation a change owes is a '
+    + 'criterion of the definition-of-done skill, which the review checks',
+};
 
 /** The gates whose stdout carries `key=value` lines for $GITHUB_OUTPUT. */
 export const OUTPUT_GATES = new Set(['classify', 'recovery-plan', 'version', 'version-tag']);
 
-export const USAGE = 'usage: node src/action/gates.js policy check ... | delivery-gate <gate> ... | docs-baseline check ... | version check|tag <part> | --action';
+export const USAGE = 'usage: node src/action/gates.js policy check ... | delivery-gate <gate> ... | version check|tag <part> | --action';
 
 /**
  * One command, by its word.
@@ -106,6 +109,7 @@ export function plan(input) {
   const project = '--project=' + (input('project-dir') || '.');
   /** @param {string[]} names */
   const flags = (...names) => names.map((n) => '--' + n + '=' + input(n));
+  if (Object.hasOwn(REMOVED_GATES, gate)) return { error: 'the ' + gate + ' gate was removed: ' + REMOVED_GATES[gate] };
   switch (gate) {
     case 'contract': {
       const repository = input('repository');
@@ -127,12 +131,6 @@ export function plan(input) {
       return { runs: [['delivery-gate', 'environment', ...flags('name', 'protection')]] };
     case 'recovery-plan':
       return { runs: [['delivery-gate', 'recovery-plan', project, ...flags('revision', 'prod-revision')]] };
-    case 'docs-baseline': {
-      /** @type {string[]} */
-      const optional = [];
-      for (const n of ['head', 'body-file', 'manifest']) if (input(n)) optional.push('--' + n + '=' + input(n));
-      return { runs: [['docs-baseline', 'check', ...flags('base'), ...optional, project]] };
-    }
     case 'version':
     case 'version-tag':
       return { runs: [['version', gate === 'version' ? 'check' : 'tag', input('part'), '--repo=' + (input('project-dir') || '.')]] };

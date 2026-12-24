@@ -75,7 +75,7 @@ the same lines under WSL or Git Bash. Source and output paths must stay within t
 directory, including after resolving parent symlinks. To create your own profile, copy the example
 into a directory you control, change into that directory, and invoke the compiler by its absolute
 path (~~`node /path/to/repository/bin/mhw.js profile ...`~~ `node /path/to/repository/src/commands/profile.js ...`
-since #596) with `--source profile.json --output .`; then pass the directory to `mhw install --overlay=DIR`. Installers scope their drift check to the explicitly
+since #596) with `--source profile.json --output .`; then pass the directory to `WORKSTATION_OVERLAY=DIR mhw install`. Installers scope their drift check to the explicitly
 selected overlay directory. Generated artifact names are restricted to the four names above.
 
 `validate` and `plan` write nothing. `render` updates only its marked outputs, leaves unrelated files
@@ -93,8 +93,8 @@ Exit codes: `0` success; `1` generated output missing or stale; `2` invalid prof
 
 ## Install the prepared overlay
 
-After reviewing it, use the existing installer with the generated directory as `--overlay=PATH`
-(Windows too: `--overlay=PATH`; ~~`-Overlay PATH`~~ was install.ps1's, deleted by #497). Follow [the onboarding guide](../../docs/new-workstation.md). Compilation
+After reviewing it, use the existing installer with the generated directory in the environment:
+`WORKSTATION_OVERLAY=PATH mhw install`. Follow [the onboarding guide](../../docs/new-workstation.md). Compilation
 and the installer's file check are separate checks. When an overlay contains `profile.json`, both
 installers run the compiler's drift check before writing any target and refuse stale output. Such an
 overlay therefore requires node (26 or later) at installation too. Hand-authored overlays and `none` retain
