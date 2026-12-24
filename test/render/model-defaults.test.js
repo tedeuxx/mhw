@@ -447,8 +447,8 @@ test('the repository overlay policy is valid', () => {
   assert.deepEqual(fs.readdirSync(home), []);
 });
 
-test('the main session\'s model is the alias `opus`, never a model ID (decision 61, #757)', () => {
-  assert.deepEqual(loadPolicy(path.join(ROOT, 'overlay', 'model-defaults.json'), process.platform), { 'claude-code': { model: 'opus', effortLevel: 'medium' } });
+test('the main session\'s model is the alias `opus[1m]`, never a model ID nor the alias without the long window (decision 61, #757)', () => {
+  assert.deepEqual(loadPolicy(path.join(ROOT, 'overlay', 'model-defaults.json'), process.platform), { 'claude-code': { model: 'opus[1m]', effortLevel: 'medium' } });
 });
 
 test('a policy may name one model family by its alias, or a model by its ID; a name of neither is refused (#757)', () => {
@@ -486,17 +486,18 @@ test('an ID an earlier release wrote moves to the alias; uninstall gives back on
     assert.equal(go('install', ID), 0);
     if (between !== null) fs.writeFileSync(file, JSON.stringify({ theme: 'dark', model: between }));
     const held = between === null ? ID : between;
-    assert.equal(go('check', 'opus'), 1);
-    assert.ok(out.includes('install would change model "' + held + '" -> "opus"'), out);
-    assert.equal(go('install', 'opus'), 0);
-    assert.ok(out.includes(': model "' + held + '" -> "opus"'), out);
-    assert.equal(model(), 'opus');
-    assert.equal(go('check', 'opus'), 0, out);
-    assert.equal(go('uninstall', 'opus'), 0);
+    assert.equal(go('check', 'opus[1m]'), 1);
+    assert.ok(out.includes('install would change model "' + held + '" -> "opus[1m]"'), out);
+    assert.equal(go('install', 'opus[1m]'), 0);
+    assert.ok(out.includes(': model "' + held + '" -> "opus[1m]"'), out);
+    assert.equal(model(), 'opus[1m]');
+    assert.equal(go('check', 'opus[1m]'), 0, out);
+    assert.equal(go('uninstall', 'opus[1m]'), 0);
     return model();
   };
   assert.equal(move(null, null), undefined, 'no value before mhw: the key goes, and the old ID does not come back');
   assert.equal(move('sonnet', null), 'sonnet', 'the value the earlier release replaced');
+  assert.equal(move('opus[1m]', null), 'opus[1m]', 'his own value stays his, though the policy now names the same alias');
   assert.equal(move(null, 'haiku'), 'haiku', 'the value he set after it');
 });
 

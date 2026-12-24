@@ -1000,31 +1000,31 @@ test('17. the session-start model defaults, through the installer with the repos
   assert.equal(s.effortLevel, policy['claude-code'].effort);
   assert.equal(s.theme, 'dark');
   assert.equal(inst(hm, ['--check', ...ov]).code, 0);
-  s.model = 'opus[1m]';
+  s.model = 'sonnet';
   fs.writeFileSync(hm + '/.claude/settings.json', JSON.stringify(s, null, 2) + '\n');
   const pinned = policy['claude-code'].model;
   let r = inst(hm, ['--check', ...ov]);
   assert.equal(r.code, 1);
-  assert.ok(r.out.includes('DRIFT   ' + hm + '/.claude/settings.json: install would change model "opus[1m]" -> "' + pinned + '"'));
+  assert.ok(r.out.includes('DRIFT   ' + hm + '/.claude/settings.json: install would change model "sonnet" -> "' + pinned + '"'));
   assert.doesNotMatch(r.out, /^KEPT/m);
   r = inst(hm, ov);
   assert.equal(r.code, 0);
   assert.equal(json(hm + '/.claude/settings.json').model, pinned);
-  assert.ok(r.out.includes('CHANGED ' + hm + '/.claude/settings.json: model "opus[1m]" -> "' + pinned + '"'));
+  assert.ok(r.out.includes('CHANGED ' + hm + '/.claude/settings.json: model "sonnet" -> "' + pinned + '"'));
   assert.ok(!r.out.includes('Delete the key'));
   assert.equal(inst(hm, ['--check', ...ov]).code, 0);
   inst(hm, ['--uninstall']);
   s = json(hm + '/.claude/settings.json');
-  assert.deepEqual({ model: s.model, effortLevel: s.effortLevel ?? null, theme: s.theme }, { model: 'opus[1m]', effortLevel: null, theme: 'dark' });
+  assert.deepEqual({ model: s.model, effortLevel: s.effortLevel ?? null, theme: s.theme }, { model: 'sonnet', effortLevel: null, theme: 'dark' });
   const hm2 = dir('home-models-owner');
   fs.mkdirSync(hm2 + '/.claude');
-  fs.writeFileSync(hm2 + '/.claude/settings.json', '{"theme": "dark", "model": "opus[1m]"}\n');
+  fs.writeFileSync(hm2 + '/.claude/settings.json', '{"theme": "dark", "model": "sonnet"}\n');
   r = inst(hm2, ov);
   assert.equal(r.code, 0);
   assert.equal(json(hm2 + '/.claude/settings.json').model, pinned);
   inst(hm2, ['--uninstall']);
   s = json(hm2 + '/.claude/settings.json');
-  assert.deepEqual({ model: s.model, theme: s.theme }, { model: 'opus[1m]', theme: 'dark' });
+  assert.deepEqual({ model: s.model, theme: s.theme }, { model: 'sonnet', theme: 'dark' });
 });
 
 test('18. the user-level allow entries the policy retired are removed with a backup, old -> new', { skip }, () => {

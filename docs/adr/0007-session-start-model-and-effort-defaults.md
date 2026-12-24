@@ -22,7 +22,7 @@ dropped from the table.
 
 | Harness / surface | Honours a configurable default? | Default model | Default effort |
 | --- | --- | --- | --- |
-| Claude Code | yes (user-level settings) | ~~`opus[1m]`~~ ~~`claude-opus-5-5[1m]`, pinned by ID~~ the alias `opus` (see the 2026-10-10 and 2026-12-24 amendments below; the reference install still holds `opus[1m]`) | `effortLevel` = `medium` |
+| Claude Code | yes (user-level settings) | ~~`opus[1m]`~~ ~~`claude-opus-5-5[1m]`, pinned by ID~~ the alias `opus[1m]` again (see the 2026-10-10 and 2026-12-24 amendments below; the reference install still holds `opus[1m]`) | `effortLevel` = `medium` |
 | Codex | yes (user-level config) | a top-tier GPT model (`model`) | `model_reasoning_effort` = ~~`medium`~~ `high` (re-read 2026-10-01, see the amendment below) |
 | Kiro IDE | ~~to be measured~~ see the amendment below (no active subscription, ADR-0003) | ~~to be measured~~ see below | ~~to be measured~~ see below |
 | Kiro CLI | ~~to be measured~~ see the amendment below (no active subscription, ADR-0003) | ~~to be measured~~ see below | ~~to be measured~~ see below |
@@ -168,19 +168,21 @@ The owner chose the alias over the pinned ID (*"I agree with alias and models pe
 [requirements document](../mhw-product-requirements-document-project.md)), so each family's new version arrives on
 its own. This reverses the 2026-10-10 amendment for the model. The effort stays `medium`.
 
-- **The value** in `overlay/model-defaults.json` is `opus`. The renderer accepts the alias of one model family or a
+- **The value** in `overlay/model-defaults.json` is `opus[1m]`, because the ID it replaces, `claude-opus-5-5[1m]`,
+  asked for the long context window. Decision 61 asks for an alias, not for a smaller window. The renderer accepts the alias of one model family or a
   full model ID. It still refuses `default`, `best` and `opusplan`, which name no one family.
 - **An install from an earlier release.** An ID that mhw recorded writing moves to the alias at the next install.
   Uninstall then restores the value the owner had before mhw, never the old ID. A value he set himself is handled as
   before: replaced, reported old -> new, recorded, and restored by uninstall.
+- **Rejected: plain `opus`.** It may give a shorter context window with no notice.
 - **Rejected: keep the ID.** It makes each model change a reviewed change, but goes stale at every vendor release,
   and a retired ID breaks the session.
 - **The cost.** A new model reaches the main session with no pull request here. The usage recorded per agent and the
   behaviour evaluation are what would show a change for the worse.
 - **Measured, 2026-12-24,** Claude Code 2.1.358 on Linux, against a local mock with a stand-in API key. `opus` and
-  `opus[1m]` both asked for `claude-opus-5-6`, at medium effort, with no context-window beta header on either. The old
-  ID asked for `claude-opus-5-5`. When the mock refused every request, the alias went on to older Opus models, and
+  `opus[1m]` sent the same request: `claude-opus-5-6` at medium effort, and no difference in any header or body field
+  once the session ids and the throwaway home path were normalised. So the mock does not show which window either gets.
+  The old ID asked for `claude-opus-5-5`. When the mock refused every request, the alias went on to older Opus models, and
   the ID did not.
-- **Not measured.** What `opus` resolves to on the owner's subscription, and whether its context window there is as
-  long as the one the `[1m]` of the old value asked for. The canary after the install reads both from `/status` and
-  `/context`.
+- **Not measured.** Which model and which context window `opus[1m]` gives on the owner's subscription. The canary after
+  the install reads the model from `/status`, and the window there or in `/context`.

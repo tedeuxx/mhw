@@ -206,7 +206,7 @@ machine** until the release candidate merges and he installs it and runs the can
 - **The CLI** is six public commands (`install`, `update`, `uninstall`, `status`, `check`, `mcp`) and two documented internals
   (`install-user`, `install-admin`). The profile and Chrome debugging steps run inside `mhw install`, which refuses a stale
   profile; the compiler is the script `node src/commands/profile.js`.
-- **Session-start model and effort.** Claude Code's model is the alias `opus`, at medium effort, from `overlay/model-defaults.json`
+- **Session-start model and effort.** Claude Code's model is the alias `opus[1m]`, at medium effort, from `overlay/model-defaults.json`
   through `src/render/model-defaults.js`. Install writes it over any other value, reports old -> new and records the replaced
   value, which uninstall restores. No default has been checked in a new session.
 - **The allow list.** Install removes the wildcard allows of `find` and `awk` from the Claude Code user allow list

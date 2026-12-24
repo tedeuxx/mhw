@@ -324,7 +324,7 @@ ships its own carrier, run as one step of `global/install.sh`:
 
 | Harness | Pinned model | Effort | Evidence |
 | --- | --- | --- | --- |
-| Claude Code | ~~`claude-opus-5-5[1m]`~~ `opus` (2026-12-24) | `medium` | the keys documented and read from the bundle; not checked in a new session |
+| Claude Code | ~~`claude-opus-5-5[1m]`~~ `opus[1m]` (2026-12-24) | `medium` | the keys documented and read from the bundle; not checked in a new session |
 | Codex | `gpt-5.6-sol` | `medium` | the keys read from the binary; not checked in a new session |
 | Kiro CLI | `claude-sonnet-4.5` | not set | the model list measured (`kiro-cli chat --list-models`, 2.29.0): it is the top model offered; not checked in a new session |
 
@@ -1155,7 +1155,9 @@ Claude Code cloud session refuses (HTTP 403, measured 2026-12-21), so `mhw statu
 
 - **Status:** accepted, under [the owner's authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547) (ask 60).
 
-The session-start model is set by alias, `opus`, and no longer pinned by ID. The ownership rules of slice B do not
+The session-start model is set by alias, `opus[1m]`, and no longer pinned by ID. The `[1m]` keeps
+the request for the long context window that the old ID made. Against a local mock, `opus` and `opus[1m]` sent the same
+request, so the window he gets is read from `/status` in the canary. The ownership rules of slice B do not
 change: install writes the policy's value over any other, records the one it replaced, and uninstall restores it. Of
 the gaps slice B declares, the two about a pinned ID (a retired one breaks the session, and it implies a minimum
 version) now apply only to an overlay that names an ID. The reason, the cost and what was measured are in

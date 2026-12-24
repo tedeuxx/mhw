@@ -1,4 +1,4 @@
 {
   "version": 1,
-  "claude-code": { "model": "opus", "effort": "medium" }
+  "claude-code": { "model": "opus[1m]", "effort": "medium" }
 }

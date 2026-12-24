@@ -257,8 +257,9 @@ release is urgent.
 - **Measured, 2026-12-23, Claude Code 2.1.357 against a local mock.** A dispatched agent rendered by mhw runs with
   the `model` alias and `effort` of its role (decision 61) and, with `Skill` among its tools, loads a skill it does not
   preload. The agents carry these fields.
-- **Measured, 2026-12-24, Claude Code 2.1.358 against a local mock.** In the main session `opus` asked for
-  `claude-opus-5-6`, at medium effort. What it resolves to on his subscription is not measured.
+- **Measured, 2026-12-24, Claude Code 2.1.358 against a local mock.** In the main session `opus` and
+  `opus[1m]` sent the same request, for `claude-opus-5-6` at medium effort. mhw sets `opus[1m]`, which keeps the request
+  for the long context window. The model and the window on his subscription are read from `/status` in the canary.
 - **Documented by the vendor, not measured here.** Cowork does not read `~/.claude`; account connectors
   and account plugins reach both Claude Code and Cowork.
 - **Not known.** Whether Cowork honours `user-invocable: false`; whether the desktop app shows a plugin's
