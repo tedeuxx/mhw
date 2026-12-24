@@ -1930,7 +1930,7 @@ do not run here.
 | What the agent starts with, in characters of the request | Before | After |
 |---|---:|---:|
 | `software-engineer`, formerly `developer` | 407,560 | 37,104 |
-| `product-lead` | 407,129 | 36,357 |
+| `product-lead` | 407,129 | 36,524 |
 | `tech-lead` | 433,941 | 36,678 |
 | `harness-engineer` | 446,300 | 36,866 |
 
