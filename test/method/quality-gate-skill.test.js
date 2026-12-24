@@ -95,15 +95,14 @@ test('the skill states only the rule in force', () => {
   for (const re of [/~~/, /#\d/, /\bADR-\d/, /\b20\d\d-\d\d-\d\d\b/, /[Ss]truck/]) assert.doesNotMatch(skill, re);
 });
 
-test('both agents that work to the skill preload it, and only the gate is told to act as the gate', () => {
+test('the gate preloads the skill, the author loads its own part, and only the gate is told to act as the gate', () => {
   const dir = path.join(ROOT, 'method', 'agents');
   const carriers = fs.readdirSync(dir).filter((f) => preloads(read(path.join(dir, f))).includes('quality-gate')).sort();
-  assert.deepEqual(carriers, ['developer.md', 'quality-assurance.md']);
+  assert.deepEqual(carriers, ['quality-assurance.md']);
   const who = section(text(SKILL), 'Who uses which part');
   assert.ok(who.includes("*The gate's review* is not the author's to perform, whatever agent has this skill loaded."));
   assert.ok(who.includes('It gives no verdict, clears nothing and merges nothing.'));
   assert.ok(who.includes("**The author's pass is a claim, never evidence for the gate**"));
-  const developer = flat(text('method/agents/developer.md'));
-  assert.ok(developer.includes("**Run `/quality-gate`, *For both* and *The author's pass*, before opening the MR.**"));
-  assert.ok(developer.includes("*The gate's review*, is `quality-assurance`'s: you give no verdict."));
+  const author = flat(text('method/agents/software-engineer.md'));
+  assert.ok(author.includes("- `quality-gate`, *For both* and *The author's pass*, before you open or update the pull request. *The gate's review* is not yours;"));
 });

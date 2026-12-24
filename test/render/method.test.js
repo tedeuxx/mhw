@@ -45,8 +45,8 @@ const count = (text, re) => (text.match(re) || []).length;
 
 describe('the source shape', () => {
   test('the target set', () => {
-    assert.deepEqual(Object.keys(AGENTS).sort(byCode), ['developer', 'harness-engineer', 'product-lead',
-      'quality-assurance', 'scrum-master', 'tech-lead']);
+    assert.deepEqual(Object.keys(AGENTS).sort(byCode), ['harness-engineer', 'product-lead',
+      'quality-assurance', 'scrum-master', 'software-engineer', 'tech-lead']);
     // harness-engineer was named agents-lead until #699 (PRD revision 5, decision 21).
     // #577: content-writer and content-reviewer left for project level with the content lane.
     // #698: workflow absorbed agents-configuration and orchestration, github absorbed merge-authority (#195) and
@@ -520,9 +520,9 @@ const HEAD_CHECK_CLAUSES = [
   'The SHA-pinned verdict and merge are unchanged',
   'Run this first, before the copy review below, so no copy artifact is posted at a head that moves.',
 ];
-const BUILDER_CLAUSE = '**Your report of done names the full forty-character head your work is on, and declares that no background process you started is still running** (mhw#439).';
+const BUILDER_CLAUSE = 'The full forty-character head your work is on, and that no background process you started is still running. Stop them first.';
 // content-writer, the other builder, left for project level with the content lane (#577).
-const BUILDER_BRIEFS = ['agents/developer.md'];
+const BUILDER_BRIEFS = ['agents/software-engineer.md'];
 
 describe('the builder reports a head and nothing running', () => {
   test('the skill carries the head check before the gate', () => {
@@ -539,7 +539,7 @@ describe('the builder reports a head and nothing running', () => {
     assert.equal(r.code, 0, r.out);
     const [skill] = preGateCarriers(home);
     for (const clause of HEAD_CHECK_CLAUSES) assert.ok(skill.includes(clause), clause);
-    assert.ok(flatten(read(home.p('.claude/agents/developer.md'))).includes(BUILDER_CLAUSE));
+    assert.ok(flatten(read(home.p('.claude/agents/software-engineer.md'))).includes(BUILDER_CLAUSE));
   });
 });
 
@@ -704,7 +704,7 @@ describe('render', () => {
   test('an unknown front-matter field stops the render', () => {
     // #524: the retired field, restored, is refused rather than ignored; so is any other unknown field.
     for (const [rel, extra, field] of [['skills/new-prd/SKILL.md', 'deprecated-aliases:\n  - new-idea\n', 'deprecated-aliases'],
-      ['skills/shell/SKILL.md', 'colour: blue\n', 'colour'], ['agents/developer.md', 'colour: blue\n', 'colour']]) {
+      ['skills/shell/SKILL.md', 'colour: blue\n', 'colour'], ['agents/software-engineer.md', 'colour: blue\n', 'colour']]) {
       const copy = sourceCopy();
       const f = path.join(copy, ...rel.split('/'));
       fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('\n---\n', '\n' + extra + '---\n'));
@@ -735,19 +735,19 @@ describe('render', () => {
     assert.equal(r.code, 0, r.out);
     assert.equal(count(r.out, /^OK /gm), allTargets().length);
     // another commit's stamp on unchanged content -> STAMP; a content change -> DRIFT; absent -> MISSING
-    const f1 = home.p('.claude/agents/developer.md');
+    const f1 = home.p('.claude/agents/software-engineer.md');
     fs.writeFileSync(f1, fs.readFileSync(f1, 'utf8').replace(STAMP, OTHER));
     const f2 = home.p('.claude/agents/tech-lead.md');
     fs.appendFileSync(f2, 'an edit\n');
     fs.unlinkSync(home.p('.claude/skills/shell/SKILL.md'));
     r = home.run(['--mode=check']);
     assert.equal(r.code, 1);
-    assert.match(r.out, /^STAMP {3}.*[\\/]\.claude[\\/]agents[\\/]developer\.md: .*commit: fedcba98/m);
+    assert.match(r.out, /^STAMP {3}.*[\\/]\.claude[\\/]agents[\\/]software-engineer\.md: .*commit: fedcba98/m);
     assert.match(r.out, /^DRIFT {3}.*[\\/]\.claude[\\/]agents[\\/]tech-lead\.md/m);
     assert.match(r.out, /^MISSING .*[\\/]\.claude[\\/]skills[\\/]shell[\\/]SKILL\.md/m);
     r = home.run(['--mode=install']);
     assert.equal(r.code, 0, r.out);
-    assert.match(r.out, /^RESTAMPED .*developer\.md/m);
+    assert.match(r.out, /^RESTAMPED .*software-engineer\.md/m);
     assert.equal(home.run(['--mode=check']).code, 0);
   });
 
@@ -768,11 +768,11 @@ describe('render', () => {
     }
     assert.deepEqual(home.files(), []);
     assert.equal(home.run(['--mode=install']).code, 0);
-    const f = home.p('.claude/agents/developer.md');
+    const f = home.p('.claude/agents/software-engineer.md');
     fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(STAMP, OTHER));
     const r = home.run(['--mode=check'], { optIn: false }); // once present, it is checked without the flag
     assert.equal(r.code, 1, r.out);
-    assert.match(r.out, /^STAMP {3}.*developer\.md/m);
+    assert.match(r.out, /^STAMP {3}.*software-engineer\.md/m);
   });
 
   test('the home argument wins over HOME', () => {
@@ -781,18 +781,18 @@ describe('render', () => {
     const other = methodHome('other');
     const r = home.run(['--mode=install', '--home=' + other.root]);
     assert.equal(r.code, 0, r.out);
-    assert.ok(fs.statSync(other.p('.claude/agents/developer.md')).isFile());
+    assert.ok(fs.statSync(other.p('.claude/agents/software-engineer.md')).isFile());
     assert.deepEqual(home.files(), []);
   });
 
   test('an unmanaged file is refused and kept', () => {
     const home = methodHome();
-    const mine = home.p('.claude/agents/developer.md');
+    const mine = home.p('.claude/agents/software-engineer.md');
     fs.mkdirSync(path.dirname(mine), { recursive: true });
     fs.writeFileSync(mine, "owner's own agent\n");
     const r = home.run(['--mode=install']);
     assert.equal(r.code, 3, r.out);
-    assert.match(r.out, /REFUSE {2}.*developer\.md/);
+    assert.match(r.out, /REFUSE {2}.*software-engineer\.md/);
     assert.equal(fs.readFileSync(mine, 'utf8'), "owner's own agent\n");
   });
 
@@ -932,8 +932,8 @@ describe('render', () => {
   });
 
   test('every installed agent may load a skill on demand, and carries the model and effort of its role', () => {
-    // PRD decision 61. developer is the role it names software-engineer.
-    const roles = { developer: 'sonnet medium', 'harness-engineer': 'opus medium', 'product-lead': 'opus medium',
+    // PRD decision 61.
+    const roles = { 'software-engineer': 'sonnet medium', 'harness-engineer': 'opus medium', 'product-lead': 'opus medium',
       'quality-assurance': 'opus high', 'scrum-master': 'sonnet medium', 'tech-lead': 'opus medium' };
     assert.deepEqual(Object.keys(AGENTS).sort(byCode), Object.keys(roles).sort(byCode));
     const home = methodHome();
@@ -953,7 +953,7 @@ describe('render', () => {
   test('a pinned model ID, an unknown effort or a scoped Skill is refused, and an agent may omit both fields', () => {
     const edit = (/** @type {RegExp} */ from, /** @type {string} */ to) => {
       const copy = sourceCopy();
-      const f = path.join(copy, 'agents', 'developer.md');
+      const f = path.join(copy, 'agents', 'software-engineer.md');
       const text = fs.readFileSync(f, 'utf8');
       assert.match(text, from);
       fs.writeFileSync(f, text.replace(from, to));
@@ -968,18 +968,18 @@ describe('render', () => {
     ])) {
       const { home, r } = edit(from, to);
       assert.equal(r.code, 2, to + ' ' + r.out);
-      assert.ok(r.out.includes('method/agents/developer.md: ' + says), r.out);
+      assert.ok(r.out.includes('method/agents/software-engineer.md: ' + says), r.out);
       assert.ok(!fs.existsSync(home.p('.claude')), to);
     }
     const { home, r } = edit(/^model: .*\neffort: .*\n/m, '');
     assert.equal(r.code, 0, r.out);
-    assert.deepEqual(frontMatter(home.p('.claude/agents/developer.md')).filter((l) => /^(model|effort):/.test(l)), []);
+    assert.deepEqual(frontMatter(home.p('.claude/agents/software-engineer.md')).filter((l) => /^(model|effort):/.test(l)), []);
   });
 
   test('a source agent without tools is refused', () => {
     const home = methodHome();
     const copy = sourceCopy('bad-source');
-    const f = path.join(copy, 'agents', 'developer.md');
+    const f = path.join(copy, 'agents', 'software-engineer.md');
     fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/^tools:.*\n/m, ''));
     const r = home.run(['--mode=install', '--source=' + copy]);
     assert.equal(r.code, 2, r.out);
@@ -1006,7 +1006,7 @@ describe('through the installer', { skip: !POSIX && 'POSIX only: the throwaway t
     let r = installer(home, []);
     assert.equal(r.code, 0, r.out);
     assert.ok(r.stdout.includes('METHOD  not installed'), r.out); // off by default until the plugin cutover
-    assert.ok(!fs.existsSync(path.join(home, '.claude', 'agents', 'developer.md')));
+    assert.ok(!fs.existsSync(path.join(home, '.claude', 'agents', 'software-engineer.md')));
     r = installer(home, ['--method']);
     assert.equal(r.code, 0, r.out);
     const source = /** @type {RegExpExecArray} */ (/^SOURCE {2}(.*)$/m.exec(r.stdout))[1];
@@ -1017,7 +1017,7 @@ describe('through the installer', { skip: !POSIX && 'POSIX only: the throwaway t
     assert.equal(r.code, 0, r.out);
     r = installer(home, ['--uninstall']);
     assert.equal(r.code, 0, r.out);
-    assert.ok(!fs.existsSync(path.join(home, '.claude', 'agents', 'developer.md')));
+    assert.ok(!fs.existsSync(path.join(home, '.claude', 'agents', 'software-engineer.md')));
     assert.ok(!fs.existsSync(path.join(home, '.codex')));
     assert.ok(!fs.existsSync(path.join(home, '.kiro')));
   });
@@ -1152,7 +1152,7 @@ describe('every profile carries its mandate (#699)', () => {
       assert.ok(m, name);
       return { does: m[1], never: m[2] };
     };
-    assert.match(cell('developer').never, /review or merge/);
+    assert.match(cell('software-engineer').never, /review or merge/);
     assert.match(cell('harness-engineer').never, /merge/);
     assert.match(cell('quality-assurance').does, /execute the merge/);
     assert.match(cell('quality-assurance').never, /merge on a criterion that is not written/);

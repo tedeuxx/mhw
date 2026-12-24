@@ -290,7 +290,7 @@ test('workflow states the rework loop as a loop step (decision 32)', () => {
   const wf = flat(text('method/skills/workflow/SKILL.md'));
   for (const clause of ['**2. A criterion not met is rework of the same Issue, on the same pull request (decision 32,',
     'https://github.com/tedeuxx/mhw/issues/682#issuecomment-7870653027',
-    'the work goes back to `developer` as **rework of the same Issue on the same pull request**',
+    'the work goes back to `software-engineer` as **rework of the same Issue on the same pull request**',
     'It is **never a new Issue** and **never an escalation to the owner**',
     '`quality-assurance` re-verdicts at that head, and the loop repeats until every criterion is met']) {
     assert.ok(wf.includes(clause), clause);

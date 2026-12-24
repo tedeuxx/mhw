@@ -187,6 +187,10 @@ Each is raised one at a time, when a slice reaches it.
    something reaches the owner has a skill of its own*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). The way is
    yours. The agents' part: what moved, and that only `scrum-master` starts with it. Still yours to decide: whether a choice
    is yours because it trades something, or because it cannot be undone.
+35. **Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md), *the
+   agent that builds is `software-engineer`*** ([#757](https://github.com/tedeuxx/mhw/issues/757),
+   [#735](https://github.com/tedeuxx/mhw/issues/735)). The name and the slimming are yours. The agents' part: the two skills it
+   starts with, and where each rule went.
 
 ## Index
 
