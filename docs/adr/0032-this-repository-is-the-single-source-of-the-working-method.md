@@ -1603,11 +1603,12 @@ them left the brief, and the others moved to one of them.
   owed, and the gate rechecks what changed and gives a whole verdict at the new head. That recheck is not one of the two
   review rounds.
 - A gate dispatched only to merge may use the approval that another instance posted at the current head, after it reads that
-  verdict whole on the pull request. The executor in the contract is the role, `quality-assurance`, not one instance of it.
+  verdict whole on the pull request. It takes the newest verdict from an author with write access, whatever head that one
+  names, as the `review/quality-assurance` status does, so neither a stranger's comment nor an older approval counts. The executor in the contract is the role, `quality-assurance`, not one instance of it.
 - A pull request that waits for the owner gives its turn to the next one.
 
-The verdict and marker formats, the holds and the merge-authority contract do not change. The turn only narrows what the gate
-may do, and the last point states what "a verdict you posted" left unclear. The brief's section *Classify — who may merge* gains the turn, so hold 1 applies to this change.
+The verdict and marker formats, the holds and the merge-authority contract do not change. The turn narrows what the gate
+may do. The point about a gate dispatched only to merge widens the old brief, which said "a verdict you posted". The brief's section *Classify — who may merge* gains the turn, so hold 1 applies to this change.
 
 **These points are the agents' readings, for the owner to confirm or change:** the main session gives the turn; only the next
 in line updates; the recheck is not a round; a held pull request passes its turn; one instance may merge on

@@ -94,6 +94,9 @@ const MOVED = [
   [COPY, "The gate's part", '**nothing in the diff may read like a paraphrase of private material**'],
   [COPY, "The gate's part", 'is not yours to reopen.**'],
   [COPY, "The gate's part", 'So does a missing review file on a `content`-typed diff in the lane.'],
+  [HOME, 'The four verdicts', 'keep those that the forge reports as written by an `OWNER`, a `MEMBER` or a `COLLABORATOR` (`author_association`).'],
+  [HOME, 'The four verdicts', 'Take the newest of them, **whatever head it names and however it is written**.'],
+  [HOME, 'The four verdicts', '**If it does not, no older verdict takes its place**: do not merge.'],
   [WORKFLOW, 'Impediments and escalations', '**The gate does not wait for this route.** It posts its verdict on the pull request first, `APPROVE-PENDING-HUMAN` included'],
   [WORKFLOW, 'Impediments and escalations', '**A meeting never changes** a criterion, a verdict, a hold'],
 ];
