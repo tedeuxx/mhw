@@ -31,12 +31,13 @@ try {
     if (fs.lstatSync(path.join(ROOT, f), { throwIfNoEntry: false })) fs.cpSync(path.join(ROOT, f), path.join(copy, f), { recursive: true });
   }
   fs.mkdirSync(path.join(base, 'tmp'));
-  // A node of nobody's own, as on a workstation: two tests read who can write it. npm stays the one beside the real node.
+  // A node of nobody's own, as on a workstation: two tests read who can write it. npm is linked beside it, where a test looks.
   const real = fs.realpathSync(process.execPath);
   const node = path.join(base, 'bin', 'node');
   fs.mkdirSync(path.dirname(node));
   fs.copyFileSync(real, node);
   fs.chmodSync(node, 0o755);
+  for (const tool of ['npm', 'npx']) if (fs.existsSync(path.join(path.dirname(real), tool))) fs.symlinkSync(path.join(path.dirname(real), tool), path.join(path.dirname(node), tool));
   must('chown', ['-R', 'nobody', base]);
   const files = process.argv.slice(2);
   code = spawnSync('setpriv', ['--reuid=nobody', '--regid=' + must('id', ['-g', 'nobody']).trim(), '--clear-groups', 'env', '-i', 'PATH=' + [path.dirname(node), path.dirname(real), '/usr/bin', '/bin'].join(':'), 'LANG=C.UTF-8',
