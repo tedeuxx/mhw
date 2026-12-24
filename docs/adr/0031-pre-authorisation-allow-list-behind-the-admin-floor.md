@@ -307,7 +307,8 @@ Claude Code's `:*` rule, not against Claude Code. Evidence level: *written and t
 
 ## Amendment 2026-12-23: the installed `hold-2.mjs` ([#757](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8011578662))
 
-**The entry is the owner's decision of 2026-12-23; the mechanism is proposed, for his ratification.** Asked whether the
+**The entry is the owner's decision of 2026-12-23; the mechanism is ~~proposed, for his ratification~~ accepted 2026-12-24
+([ratification](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8037483309)).** Asked whether the
 script that `quality-assurance` runs before every merge may run without asking him, the owner chose «Liberar só esse
 script» ("allow only this script"), over the whole folder and over asking each time.
 
@@ -326,9 +327,9 @@ script» ("allow only this script"), over the whole folder and over asking each 
   and a remote helper, `ext::` included. The ssh command, the askpass program and the credential helpers come from the user's
   own environment and configuration, which is every scope but the clone's `local` and `worktree`, so a scope that a vendor's git
   names `unknown` counts as the user's (tested with a changed scope name, not on a Mac). The fetch serves `https`, `ssh` and local remotes only, so with an `http://` or `git://`
-  remote, or one that needs a remote helper, the hold applies.
+  remote, or one that needs a remote helper, the hold applies unless the newest lens marker names the head.
 - **It fetches no missing object in a partial clone** (`GIT_NO_LAZY_FETCH=1`, and no protocol allowed outside its own fetch).
-  A clone without its blobs is judged as usual. One without its trees gives "cannot tell", and the hold applies.
+  A clone without its blobs is judged as usual. One without its trees gives "cannot tell", and the hold applies unless the newest lens marker names the head.
 - **These stay open.** The programs that the user's own configuration and `ssh` configuration name still run. The clone still
   chooses the address and network settings of the fetch, such as `remote.origin.url` and `http.proxy`; they name no program.
   The hooks that a newer git reads from the configuration (`hook.<name>.command`) were not tested: the git used here, 2.43.0,

@@ -143,7 +143,9 @@ pending; a pause for questions publishes nothing.
    `AGENTS.md` and `CLAUDE.md`, at any depth. When either read fails, the repository is unclassified and
    the status applies the union of both classes. The gate detects the hold with
    `method/scripts/hold-2.mjs`, and the status imports the same functions, so the two share one implementation; a
-   test pins the brief's words to its lists. Lines 1 and 2 are the plugin's required marker shape. **Line 3
+   test pins the brief's words to its lists. The script runs no program that the clone's own git configuration names
+   (limits in ADR-0031). Unless the newest lens marker names the head, it also answers that the hold applies when the remote is
+   `http://` or `git://`, needs a remote helper, or the clone has no trees. Lines 1 and 2 are the plugin's required marker shape. **Line 3
    is this repository's contract, not the plugin's:** the plugin brief asks the lens to say
    `the lens is CLOSED` in those words but fixes no position, so a marker that follows only the
    plugin brief is refused here (fail closed) until line 3 is exactly that sentence. Any other
@@ -269,6 +271,8 @@ docker (`CONTAINER_RUNTIME`).
    for it; GitHub itself refuses the merge only once the rulesets are applied. Its
    merge with `main` must carry exactly `main`'s version bumped by the label, and `main`'s version must be
    the highest release tag. A missing bump, a double one and one made stale by a label change are all red.
+   So is a candidate that takes a file off the list in `.bumpversion.toml` while its entry still finds a version in
+   that file, or moves its `search` to another place.
    **If the label changes after this step, run the step again** with the new part, on a new branch:
    `prepare` counts from `main`, so it corrects the version and never adds to it. **If the two files
    disagree** (a bump that reached only one of them), run it again too: it sets both. It refuses only a

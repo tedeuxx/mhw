@@ -238,7 +238,7 @@ versioned mhw"* and *"I always want to use each harness's standard mechanisms"*.
   in a global skill, ~~`scm`~~ `github` (renamed 2026-12-23, #757), with the merge rules (#698). High risk is `semver:major`, or a change to
   the deny floor, the hooks, the global brief, the admin installer or the merge route (decision 7). ~~A
   repository overrides the skill through its harness's own agent and skill hierarchy (decision 10).~~ *(Struck
-  2026-12-23, #757: a project skill of the same name is ignored. See the amendment of that date, proposed.)*
+  2026-12-23, #757: a project skill of the same name is ignored. See the amendment of that date.)*
 - **What does not change.** The refusal to materially advance a violation; PROD as the harm perimeter,
   with STG as its checkpoint; risk-based authorization (a low-risk change may promote automatically
   after every gate passes, a high-risk PROD deployment needs the owner's explicit approval for the exact
@@ -336,5 +336,5 @@ declares them.
   request and on macOS, as `macos-canary`, on the release candidate only. The lock's reference workflows are
   removed ([ADR-0046](0046-delivery-gates-as-a-reusable-github-action.md), 2026-12-22 amendment); the lock
   itself does not change.
-- No project overrides the risk rule (2026-12-23, proposed): [#757](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8007210240),
+- No project overrides the risk rule (2026-12-23, [ratified](https://github.com/tedeuxx/mhw/pull/778#issuecomment-8011237712)): [#757](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8007210240),
   the `github` and `repository-onboarding` skills, requirements document section 0a.

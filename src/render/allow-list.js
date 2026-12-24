@@ -622,6 +622,15 @@ function ownModeNote(ctx, cur) {
   }
 }
 
+/** Says which script got no rule, because no exact one can name it. @param {Ctx} ctx @param {Parsed} parsed @param {Tier} tier */
+function missingScriptNote(ctx, parsed, tier) {
+  const missing = scriptRules(ctx, parsed, tier).missing;
+  if (missing.length) {
+    ctx.out('NOTE    ' + ctx.opts['--settings'] + ': no allow rule for ' + missing.join(', ')
+      + ': its installed directory is not known, or not a plain absolute path, so an exact rule cannot name it\n');
+  }
+}
+
 /** @param {Ctx} ctx @param {Parsed} parsed @param {Tier} tier */
 function claudeStep(ctx, parsed, tier) {
   const settings = ctx.opts['--settings'];
@@ -633,11 +642,7 @@ function claudeStep(ctx, parsed, tier) {
     if (!cur) return;
   } else cur = new Map();
   const gh = ghRules(ctx);
-  const missing = scriptRules(ctx, parsed, tier).missing;
-  if (missing.length) {
-    ctx.out('NOTE    ' + settings + ': no allow rule for ' + missing.join(', ')
-      + ': its installed directory is not known, or not a plain absolute path, so an exact rule cannot name it\n');
-  }
+  missingScriptNote(ctx, parsed, tier);
   const render = (/** @type {Tier} */ t) => claudeRender(cur,
     [...words(parsed, t, ['cmd', 'runner', 'route']).map((x) => 'Bash(' + x + ':*)'), ...scriptRules(ctx, parsed, t).allow, ...gh.claudeAllow],
     t === 'wide' ? 'acceptEdits' : null,
