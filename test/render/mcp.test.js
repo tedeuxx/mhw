@@ -328,7 +328,7 @@ group('the trusted path', () => {
     fs.chmodSync(d, 0o311);
     let p;
     try {
-      p = run(h, ['--source=' + src, '--dry-run']);
+      p = run(h, ['--active', '--mode=dry-run', '--source=' + src]);
     } finally {
       fs.chmodSync(d, 0o755);
     }

@@ -255,11 +255,11 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
     fs.writeFileSync(file, '{\n    "model": "synthetic"\n}\n');
     assert.equal(active(h, 'install').code, 0);
     assert.match(fs.readFileSync(file, 'utf8'), /^\{\n {4}"model": "synthetic",\n {4}"deniedMcpServers": \[/);
-    for (const bad of ['{ "permissions": { "deny": "x" } }\n', '{ "permissions": [] }\n', '{ "hooks": 3 }\n']) {
+    for (const bad of ['{ "permissions": { "deny": "x" } }\n', '{ "permissions": [] }\n', '{ "hooks": 3 }\n', '{"a":'.repeat(300) + '{}' + '}'.repeat(300)]) {
       fs.writeFileSync(file, bad);
       const p = active(h, 'install');
       assert.equal(p.code, 3, p.all);
-      assert.match(p.stderr, /REFUSE {2}claude-code: its (permissions|hooks) section has an unexpected shape; left untouched/);
+      assert.match(p.stderr, /REFUSE {2}claude-code: (its (permissions|hooks) section has an unexpected shape|not readable by the settings merge); left untouched/);
       assert.equal(fs.readFileSync(file, 'utf8'), bad);
     }
   });

@@ -6,13 +6,14 @@
 //   - the launcher's copy, the active set's backup of settings.json and, when it records nothing else, the manifest;
 //   - the entry in settings.json and in the manifest;
 //   - every output line about the launcher, or about that one entry where no active set is declared, the words of
-//     the undeclared set's line, and which of the two steps says the manifest left.
+//     the undeclared set's line, the refusal beside the settings step's own, and which of the two steps says the manifest left.
 const MARK = / \(MCP active set\)$/;
 
 /** An output line about this material. @param {string} line */
 const ours = (line) => /\/mcp-launch\.mjs\b/.test(line) || /\/mcp-managed\.json \(it recorded only /.test(line)
   || /^ *claude-code: on: claude-in-chrome \(1\)/.test(line)
-  || (MARK.test(line) && /\bclaude-code: (?:turned (?:off|back on) claude-in-chrome \(1\)|on: claude-in-chrome \(1\)|turned off by mhw and no longer outside the set: claude-in-chrome \(1\)|1 turned off by mhw)/.test(line));
+  || (MARK.test(line) && /\bclaude-code: (?:turned (?:off|back on) claude-in-chrome \(1\)|(?:would change: )?on: claude-in-chrome \(1\)|turned off by mhw and no longer outside the set: claude-in-chrome \(1\)|1 turned off by mhw)/.test(line))
+  || (MARK.test(line) && /^REFUSE {2}claude-code: (?:its (?:permissions|hooks) section has an unexpected shape|not readable by the settings merge); left untouched/.test(line));
 
 /** Output without it. @param {string} text */
 export const stripMcpOutput = (text) => text.split('\n').filter((l) => !ours(l)).join('\n')

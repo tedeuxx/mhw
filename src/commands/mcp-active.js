@@ -32,6 +32,7 @@ import path from 'node:path';
 import { dumps, cmpStr } from '../lib/py.js';
 import { PyOSError } from '../lib/py-os.js';
 import { RETIRED_NAMES } from '../lib/retired.js';
+import { readSettings } from '../render/settings-merge.js';
 import {
   Refuse, SURFACES, MANIFEST_KEYS, ACTIVE_BACKUP, BROWSER_TOOL, isD, get, pyEq, home, surfaceTarget,
   defaultSource, manifestPath, loadManifestDoc, writeManifest, provenance, atomicWrite, looksLikeCredentialValue,
@@ -573,7 +574,10 @@ class Run {
       return prior;
     }
     try {
-      data = readJsonObject(path.resolve(this.ctx.cwd, cfg))[1];
+      const file = path.resolve(this.ctx.cwd, cfg);
+      data = readJsonObject(file)[1];
+      // What the settings step cannot merge (nesting past 256 levels), it refuses and leaves: so does this one.
+      if (exists(file) && readSettings(file).kind !== 'object') throw new Refuse(3, 'not readable by the settings merge; left untouched');
     } catch (e) {
       if (!(e instanceof Refuse)) throw e;
       this.refuse('claude-code', cfg, e.message, e.code);
