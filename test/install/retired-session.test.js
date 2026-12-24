@@ -138,7 +138,7 @@ test('what mhw cannot call its own stays as it is, and is named: an edited file,
   assert.equal(r.code, 0, r.out);
   for (const [f, text] of Object.entries(mine)) assert.equal(read(f), text, f);
   assert.ok(fs.lstatSync(at('runtime.js')).isSymbolicLink());
-  for (const [f, why] of [[at('launcher.js'), 'changed since mhw wrote it'], [at('Containerfile'), 'not written by mhw'], [at('runtime.js'), 'reached through a symbolic link'],
+  for (const [f, why] of [[at('launcher.js'), 'changed since mhw wrote it'], [at('Containerfile'), 'without mhw\'s mark, or not readable'], [at('runtime.js'), 'reached through a symbolic link'],
     [record, 'not the content mhw writes there'], [at('pre-push.js'), 'a container session that is still running may use it'], [path.join(session, 'firewall', 'mhw-session-9'), 'mhw\'s copy of its protections']]) {
     assert.ok(left(r.out, f, why), f + '\n' + r.out);
   }
@@ -149,16 +149,43 @@ test('what mhw cannot call its own stays as it is, and is named: an edited file,
   const note = lines(c.out, /container sessions/i);
   assert.equal(note.length, 1, c.out);
   assert.match(note[0], /^NOTE {4}Local container sessions, removed: 6 item\(s\) left for you: /);
-  assert.ok(note[0].includes(at('Containerfile') + ' (not written by mhw)'), note[0]);
-  // Nothing left to remove: install still names each. With the stage gone, the last file of mhw goes too.
+  assert.ok(note[0].includes(at('Containerfile') + ' (without mhw\'s mark, or not readable)'), note[0]);
+  // Nothing left to remove: a plain install stops before the cleanup and names none; mhw check names them every time.
+  const plain = mhw('install', '--yes', '--no-admin');
+  assert.equal(plain.code, 0, plain.out);
+  assert.match(plain.out, /already (?:matches|installed)/i);
+  assert.doesNotMatch(plain.out, /LEFT|container/);
+  assert.equal(lines(mhw('check').out, /container sessions/i)[0], note[0]);
+  // An install that runs the cleanup, as --method does, names each. With the stage gone, the last file of mhw goes too.
   const again = mhw('install', '--yes', '--no-admin', '--method');
   assert.equal(again.code, 0, again.out);
   assert.doesNotMatch(again.out, /RETIRED/);
-  assert.ok(left(again.out, at('Containerfile'), 'not written by mhw') && left(again.out, at('launcher.js'), 'changed since'), again.out);
+  assert.ok(left(again.out, at('Containerfile'), 'without mhw\'s mark, or not readable') && left(again.out, at('launcher.js'), 'changed since'), again.out);
   fs.unlinkSync(stage);
   assert.equal(mhw('check').code, 1);
   assert.equal(mhw('install', '--yes', '--no-admin').code, 0);
   assert.ok(!fs.existsSync(at('pre-push.js')) && !fs.existsSync(path.join(session, 'firewall')));
+});
+
+test('a stage directory that cannot be read is named and counts as in use: pre-push.js stays', { skip: skip || process.getuid?.() === 0 }, () => {
+  for (const closed of [path.join(session, 'firewall'), path.join(session, 'firewall', 'mhw-session-9')]) {
+    fresh();
+    put(stage, '{}\n');
+    fs.chmodSync(closed, 0);
+    try {
+      const r = mhw('install', '--yes', '--no-admin');
+      assert.equal(r.code, 0, r.out);
+      assert.ok(left(r.out, closed, 'cannot be read'), r.out);
+      assert.ok(fs.existsSync(path.join(session, 'pre-push.js')), r.out);
+      assert.ok(!fs.existsSync(path.join(session, 'launcher.js')), 'control');
+      assert.ok(lines(mhw('check').out, /container sessions/i)[0].includes(closed + ' (cannot be read'));
+      const u = mhw('uninstall', '--yes');
+      assert.ok(left(u.out, closed, 'cannot be read'), u.out);
+    } finally {
+      fs.chmodSync(closed, 0o700);
+    }
+    assert.equal(read(stage), '{}\n');
+  }
 });
 
 test('a linked stage directory is named and not followed, on install and on uninstall', { skip }, () => {
@@ -215,6 +242,7 @@ test('uninstall removes the same files and a stage too, each with a copy, and le
   put(note, 'mine\n');
   const r = mhw('uninstall', '--yes');
   assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /mhw will remove[^]*Codex or Kiro, or from local container sessions \(/);
   assert.deepEqual(fs.readdirSync(session), ['notes.txt']);
   assert.equal(read(note), 'mine\n');
   assert.ok(!fs.existsSync(record));

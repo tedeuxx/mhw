@@ -83,7 +83,7 @@ nothing for it.*
 conversation, with the confirmation moved before the npm step):
 
 1. it lists what will change: your settings in Claude Code, what an earlier release left for Codex, Kiro
-   and local container sessions, which it removes with a copy of each
+   and local container sessions, of which it removes what it can tell is its own, with a copy of each, and names what it leaves
    ([#756](https://github.com/tedeuxx/mhw/issues/756), [#79](https://github.com/tedeuxx/mhw/issues/79)), and the system-wide protections no session can
    switch off (the admin layer);
 2. it waits for RETURN (any other key aborts and changes nothing);

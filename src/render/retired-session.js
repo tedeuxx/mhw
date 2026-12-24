@@ -10,7 +10,7 @@
 //   session has mounted, and names both; uninstall removes them.
 //
 // Every file is copied first, 0600 (src/lib/retire-files.js). A symbolic link is never followed. The image and the login
-// volumes are the container runtime's, not files here: install names them once. node: modules only.
+// volumes are the container runtime's, not files here: a run that removes a file prints the commands. node: modules only.
 import fs from 'node:fs';
 import path from 'node:path';
 import { isManaged } from '../lib/marker.js';
@@ -26,6 +26,7 @@ import { SESSION_LEFT } from '../lib/retired.js';
 export const SESSION_FILES = Object.freeze(['package.json', 'launcher.js', 'record.js', 'runtime.js', 'pre-push.js', 'Containerfile']);
 /** The whole record, as mhw wrote it. */
 const RECORD = /^\{"session_mode":"(host|container)","container_runtime":"[a-z][a-z0-9-]{0,31}"\}\n$/;
+const CLOSED = 'cannot be read, so mhw does not know what it holds; it may be a container session\'s copy of the protections';
 const LINK = 'reached through a symbolic link, so it is not touched';
 const IN_RUNTIME = 'If you ever started a container session, the container runtime still holds its image and its login volumes, '
   + 'and those keep a signed-in session. mhw does not remove them. With podman (or docker): podman image rm localhost/mhw-session, '
@@ -43,6 +44,16 @@ const names = (d) => {
 /** Every entry below a directory that is not a directory itself. @param {string} d @returns {string[]} */
 const below = (d) => names(d).flatMap((n) => (lstat(d + '/' + n)?.isDirectory() ? below(d + '/' + n) : [d + '/' + n]));
 
+/** Whether a directory, or one below it, cannot be listed, so what it holds is not known. @param {string} d @returns {boolean} */
+const unlisted = (d) => {
+  if (!lstat(d)?.isDirectory()) return false;
+  try {
+    return fs.readdirSync(d).some((n) => unlisted(d + '/' + n));
+  } catch {
+    return true;
+  }
+};
+
 /** @param {string} dataDir */
 const stagesIn = (dataDir) => names(dataDir + '/session/firewall').filter((n) => n.startsWith('mhw-session-')).map((n) => dataDir + '/session/firewall/' + n);
 
@@ -58,16 +69,18 @@ function plan(mode, env, dataDir) {
   const dir = dataDir + '/session';
   if (lstat(dir)?.isSymbolicLink()) left.push({ file: dir, why: LINK });
   else {
-    const stages = stagesIn(dataDir).map((d) => ({ d, link: lstat(d)?.isSymbolicLink() === true, files: below(d) }));
+    const stages = stagesIn(dataDir).map((d) => ({ d, link: lstat(d)?.isSymbolicLink() === true, files: below(d), closed: unlisted(d) }));
     const linkedStages = lstat(dir + '/firewall')?.isSymbolicLink() === true;
-    const maybeRunning = linkedStages || stages.some((s) => s.link || s.files.length);
+    // One that cannot be listed counts as a copy in use; the directory of stages itself too.
+    const closedStages = !linkedStages && !stages.length && unlisted(dir + '/firewall');
+    const maybeRunning = linkedStages || closedStages || stages.some((s) => s.link || s.closed || s.files.length);
     const written = names(dir).length ? writtenDigests(env) : new Map();
     for (const file of SESSION_FILES.map((n) => dir + '/' + n)) {
       const st = lstat(file);
       if (!st) continue;
       const read = st.isFile() ? readStrict(file) : null;
       if (st.isSymbolicLink()) left.push({ file, why: LINK });
-      else if (!read || !isManaged(read.text)) left.push({ file, why: 'not written by mhw' });
+      else if (!read || !isManaged(read.text)) left.push({ file, why: 'without mhw\'s mark, or not readable' });
       else if (mode !== 'uninstall' && maybeRunning && file.endsWith('/pre-push.js')) left.push({ file, why: 'a container session that is still running may use it; install removes it once the copy under session/firewall is gone' });
       else {
         const base = read.sha;
@@ -77,13 +90,15 @@ function plan(mode, env, dataDir) {
       }
     }
     if (linkedStages) left.push({ file: dir + '/firewall', why: LINK });
-    for (const { d: stage, link, files } of stages) {
+    if (closedStages) left.push({ file: dir + '/firewall', why: CLOSED });
+    for (const { d: stage, link, files, closed } of stages) {
       if (link) {
         left.push({ file: stage, why: LINK });
         continue;
       }
+      if (closed) left.push({ file: stage, why: CLOSED });
       if (mode !== 'uninstall') {
-        if (files.length) left.push({ file: stage, why: 'mhw\'s copy of its protections for a container session; delete it once no container session is running' });
+        if (files.length && !closed) left.push({ file: stage, why: 'mhw\'s copy of its protections for a container session; delete it once no container session is running' });
         continue;
       }
       for (const file of files) {

@@ -35,7 +35,7 @@ export function uninstall(o, env, io, t = {}) {
   const asking = t.asking ?? interactive();
   const admin = adminPresent(env) && adminSupported();
   heading('mhw will remove from this workstation:', env, io);
-  io.out('  - Your settings in Claude Code that mhw wrote, and anything it still has in Codex or Kiro (your own entries stay; in Codex and Kiro where mhw can tell them from its own, and a copy of each file is kept)\n');
+  io.out('  - Your settings in Claude Code that mhw wrote, and anything it still has in Codex or Kiro, or from local container sessions (your own entries stay; in Codex and Kiro where mhw can tell them from its own, and a copy of each file is kept)\n');
   if (admin) io.out('  - The system-wide protections (needs your administrator password, once)\n');
   if (!asking && !yes) {
     io.out('\nNothing was changed: no terminal to confirm in.\n');
