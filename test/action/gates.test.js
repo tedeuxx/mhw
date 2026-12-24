@@ -336,7 +336,7 @@ test('version and version-tag: the rule, the tag, and what each refusal says', {
   assert.match(gate('version', 'patch').err, /unsupported key k\\u000a::warning::hi/);
   more = '';
 
-  // An entry may not leave the list while its file still carries a version: nothing would check it again.
+  // An entry may not leave the list, or look elsewhere, while it still finds a version: nothing would check it again.
   const config = path.join(dir, '.bumpversion.toml');
   const pkg = path.join(dir, 'pkg.json');
   /** @param {string} v @param {{ entry?: string, at?: string | null }} [how] */
@@ -362,14 +362,37 @@ test('version and version-tag: the rule, the tag, and what each refusal says', {
     if (says) assert.match(got.err, says, name);
   };
   listed('kept', {}, 0);
-  listed('left-old', { entry: '', at: '{"version": "0.1.0"}' }, 1, /no longer lists pkg\.json, which still carries a version where the trunk looks for it\. Put the entry back/);
-  listed('left-new', { entry: '' }, 1, /no longer lists pkg\.json/);
-  listed('left-other', { entry: '', at: '{"version": "9.9.9"}' }, 1, /no longer lists pkg\.json/);
+  listed('left-old', { entry: '', at: '{"version": "0.1.0"}' }, 1, /no longer looks for the version in pkg\.json where the trunk does, and a version is still there\. Put the entry back/);
+  const gone = /no longer looks for the version in pkg\.json/;
+  listed('left-new', { entry: '' }, 1, gone);
+  listed('left-other', { entry: '', at: '{"version": "9.9.9"}' }, 1, gone);
   listed('file-gone', { entry: '', at: null }, 0);
   listed('no-version', { entry: '', at: '{"private": true, "node": "26.0.0"}' }, 0);
-  listed('moved', { entry: '"other": "{current_version}"', at: '{"version": "0.1.0", "other": "0.1.1"}' }, 1, /changes the search of pkg\.json, which still carries 0\.1\.0/);
+  listed('moved', { entry: '"other": "{current_version}"', at: '{"version": "0.1.0", "other": "0.1.1"}' }, 1, gone);
+  listed('moved-new', { entry: '"other": "{current_version}"', at: '{"version": "0.1.1", "other": "0.1.1"}' }, 1, gone);
   listed('reworded', { entry: '"release": "{current_version}"', at: '{"release": "0.1.1"}' }, 0);
-  listed('no-place', { entry: '"private"', at: '{"private": true}' }, 2, /the search of pkg\.json names no version/);
+  listed('no-place', { entry: '"private"', at: '{"private": true}' }, 0);
+  listed('no-place-left', { entry: '"private"', at: '{"private": true, "version": "0.1.1"}' }, 1, gone);
+
+  // A trunk whose entry finds a bare number, beside a dependency at the same version: a longer search only narrows it.
+  /** @param {string} name @param {string} entry @param {string} at */
+  const trunk = (name, entry, at) => {
+    git('switch', '-q', 'develop');
+    two('0.1.0', { entry, at });
+    git('add', '-A');
+    git('commit', '-qm', name);
+  };
+  trunk('bare', '{current_version}', '{"version": "0.1.0", "needs": "0.1.0"}');
+  const needs = '{"version": "0.1.1", "needs": "0.1.0"}';
+  listed('narrowed', { at: needs }, 0);
+  listed('narrowed-wrong', { at: '{"version": "0.1.0", "needs": "0.1.0"}' }, 1, /pkg\.json does not carry 0\.1\.1/);
+  listed('bare-left', { entry: '', at: needs }, 1, gone);
+
+  // A trunk entry that names no version, as a changelog's: it may stay, change or leave, and nothing is compared there.
+  trunk('changelog', '## Unreleased', '## Unreleased');
+  listed('changelog-kept', { entry: '## Unreleased', at: '## Unreleased\n\n## 0.1.1' }, 0);
+  listed('changelog-left', { entry: '', at: '## Unreleased' }, 0);
+  listed('changelog-reworded', { entry: '## Next', at: '## Next\n\n## Unreleased' }, 0);
   git('tag', '-a', 'v0.2.0', '-m', 'x', 'good');
   merge('late', () => two('0.2.0'));
   r = gate('version-tag', 'minor');
