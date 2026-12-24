@@ -1,5 +1,5 @@
-// scrum-master's mandate (#757, PRD decisions 54 to 56): the brief holds the limits, escalation and workflow hold how it is
-// done, and every escalation to the owner passes through it without its being able to hold back what is always his.
+// scrum-master's mandate (#757, PRD decisions 54 to 56): the brief holds the limits, escalation and sprint-coordination hold
+// how it is done, and every escalation to the owner passes through it without its being able to hold back what is always his.
 // Drift checks over STRINGS: they assert that the rules are written, once and where a reader is sent, never that
 // a session follows them, and a contradiction in other words is not caught.
 import { test } from 'node:test';
@@ -11,22 +11,17 @@ import { ROOT, read, flatten } from '../helpers/method-home.js';
 const AGENT = 'method/agents/scrum-master.md';
 const WORKFLOW = 'method/skills/workflow/SKILL.md';
 const ESCALATION = 'method/skills/escalation/SKILL.md';
+const COORDINATION = 'method/skills/sprint-coordination/SKILL.md';
 /** @param {string} rel */
 const text = (rel) => read(path.join(ROOT, ...rel.split('/')));
 /** @param {string} rel */
 const live = (rel) => flatten(text(rel).split('\n\n').map((p) => flatten(p).replace(/~~.*?~~/g, '')).join(' '));
 
-/** What stays in workflow, up to the next section: its record template carries a `## ` line of its own. */
-const SECTION = (() => {
-  const parts = text(WORKFLOW).split('\n## Impediments and escalations\n');
-  assert.equal(parts.length, 2, 'one section');
-  const end = parts[1].indexOf('\n## Record usage on each Issue');
-  assert.ok(end > 0);
-  return parts[1].slice(0, end);
-})();
-/** A part of either home: `### ` in workflow, `## ` in escalation. @param {string} heading */
+/** The record's template carries `## ` and `### ` lines of its own, so code blocks are read apart. */
+const SECTION = text(COORDINATION);
+/** A section of either skill, without its code blocks. @param {string} heading */
 function sub(heading) {
-  const parts = [...SECTION.split('\n### '), ...text(ESCALATION).split('\n## ')].filter((p) => p.startsWith(heading + '\n'));
+  const parts = [COORDINATION, ESCALATION].flatMap((f) => text(f).replace(/^```[\s\S]*?^```$/gm, '').split('\n## ')).filter((p) => p.startsWith(heading + '\n'));
   assert.equal(parts.length, 1, 'one part named ' + heading);
   return flatten(parts[0]);
 }
@@ -54,9 +49,9 @@ test('the brief says what it cannot hold back, and sends the reader to sections 
   assert.ok(body.includes('**An act only the owner may perform, a lens `ESCALATE`, and a confidentiality or safety finding always go to him.**'));
   assert.ok(body.includes('no meeting first, no refusal, no waiting. When you cannot tell whether a request is one of these, it is.'));
   assert.ok(body.includes('Carry the finding, its severity and what it blocks as the agent stated them. A confidentiality or safety finding never goes in a tracker comment.'));
-  assert.ok(body.includes('`escalation` holds the route, the meeting and how the owner is asked. `workflow`, *Impediments and escalations*, holds the parallelism plan, what you watch, and what you return and record.'));
-  // It answers a request in every dispatch, so it starts with both.
-  for (const s of ['workflow', 'escalation']) assert.ok(text(AGENT).split('\n---\n')[0].includes('\n  - ' + s + '\n'), s);
+  assert.ok(body.includes('`escalation` holds the route, the meeting and how the owner is asked. Load `sprint-coordination` when you are dispatched to look at the sprint: it holds the parallelism plan, what you watch, and what you return and record.'));
+  // It answers a request in any dispatch, so it starts with the route.
+  assert.ok(text(AGENT).split('\n---\n')[0].includes('\n  - escalation\n'));
   assert.ok(body.includes('`shell`, *A shell limited to a list*, holds how you run your commands.'));
   assert.ok(text('method/skills/shell/SKILL.md').includes('\n## A shell limited to a list\n'));
   assert.ok(body.includes('If you cannot see one of those sections, load its skill before you act.'));
@@ -96,10 +91,12 @@ const RULES = {
     "**This covers only the request and `scrum-master`'s record, never a verdict.** The gate states every safety finding in its verdict, in the form that `quality-gate`, *What a verdict never quotes*, sets."],
   "At the session's close": ["**The main session's closing message lists every request that was declined**, each with its full URL and the rule or the decision cited, **what each meeting settled**, each with a link to its record, and every request still waiting."],
   'The meeting': ['**The decision belongs to the agent whose mandate holds it.** `scrum-master` never takes it for that agent.', '**When they disagree, there is one more round**',
-    'when the choice trades time, cost or scope, or when two of them share the mandate that holds the decision, as the two leads do at intake.', 'Otherwise the one agent whose mandate holds it has the last word.',
+    'when the choice is his, or when two of them share the mandate that holds the decision, as the two leads do at intake.', 'Otherwise the one agent whose mandate holds it has the last word.',
     '**A meeting never changes** a criterion, a verdict, a hold, the `ready` label, the order of work or what the sprint contains.', 'A criterion not met is rework on the same pull request, not an impediment.'],
   'The parallelism plan': ['**`scrum-master` assesses it when a sprint or a drain starts, and again when an item merges or stops.**', '**It then presses the leads to agree a plan, in a meeting**',
-    "It is the leads' plan: `product-lead` keeps the order of work, and rules 5 and 6 of *The loop-mode contract* apply unchanged."],
+    "It is the leads' plan: `product-lead` keeps the order of work, and rules 5 and 6 of `workflow`, *The loop-mode contract*, apply unchanged."],
+  'The closing rites': ['**In `scrum`, the sprint ends when the work that a drain took at its start is exhausted.**', '1. `sprint-review`', '3. `sprint-retrospective`', '4. `sprint-planning`',
+    '**The main session runs each rite; `scrum-master` names the one that is owed.** Nothing starts them.', 'In `kanban` none runs at a boundary.'],
   'What it watches': ['a closing rite that is owed', 'an eligible Issue nobody started', 'the main session doing work it should have dispatched',
     '**A planned date is never a reason to wait, and finishing early is never a reason to cut a criterion.**', "Which item comes next stays `product-lead`'s."],
   'What it writes on the tracker': ['**Whoever acted writes the record, so `scrum-master` writes only its own acts**', 'it never writes a state change, evidence or a verdict for them, and nobody posts its record for it.',
@@ -125,7 +122,6 @@ test('merges stay one at a time, and How to ask the owner keeps the form', () =>
 
 /** Every place that says how something reaches the owner, or that sends an agent to the section. @type {[string, string][]} */
 const POINTERS = [
-  [WORKFLOW, 'takes the route in `escalation` first.'],
   ['method/skills/autonomy/SKILL.md', "Write the question **on the issue** at once, in the form the owner answers in one line, with the trade-off named, unless it is a confidentiality or safety finding, which never goes in a tracker comment. Then send it through the `escalation` skill's *The route*."],
   ['method/skills/autonomy/SKILL.md', "listed as the `escalation` skill says (*At the session's close*)"],
   ['method/skills/autonomy/SKILL.md', 'escalates immediately, through `scrum-master` (the `escalation` skill, *The route*)'],

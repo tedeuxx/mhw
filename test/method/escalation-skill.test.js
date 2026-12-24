@@ -29,17 +29,18 @@ test('it states only the rule in force, under the size target, and the owner doe
   assert.equal(field(SKILL, 'user-invocable'), 'false');
 });
 
-test('what makes a decision his: the wording in force, unchanged until he settles it against the user brief', () => {
+test('what makes a decision his: an agent decides what can be undone with evidence, and a promise that changes is always his', () => {
   const p = part(SKILL, "What makes a decision the owner's");
-  for (const words of ['**There is no escalation without work on a filed Issue.**', 'never whether a sprint is open',
-    '**The trigger is a trade** of time (hours of work and of waiting), cost (tokens) or scope (what the Issue promises) for that item.',
-    '**Anything that moves scope is a candidate, not an automatic escalation.**',
-    "**An act with no trade is the loop's, however irreversible it is.**", "**An act with a trade is the owner's, however cheap and reversible it is.**",
-    "**This loop's rule is the trade test**, not *reversibility, not seniority*", 'it decides what may never execute without a human, not whose decision a choice is.',
-    '**No number says how far time or cost may run before it is worth escalating.** Do not invent one.']) assert.ok(p.includes(words), words);
-  // The other wording, in the user brief: neither was changed here.
+  for (const words of ['**Decide what can be undone and what you have the evidence for, then report it.** Raise it when either is missing.',
+    '**A change to what an Issue promises always goes to the owner**, however small or easy to undo: adding to it, cutting it, deferring it or dropping it.',
+    '**Carrying out a decision already made is not a new decision.**', '**There is no escalation without work on a filed Issue**, whether or not a sprint is open.',
+    '**No number says how far time or cost may run before you raise it.** Do not invent one.']) assert.ok(p.includes(words), words);
+  // The user brief says the same, and the test it replaces is in no method file.
   assert.ok(flatten(text('global/AGENTS.md')).includes('4. **Decide what is yours.** If it is reversible and you have the evidence, decide and report. Ask only what is his.'));
   assert.ok(flatten(SKILL).includes('it is the floor: where it and this skill differ, follow the stricter.**'));
+  const former = /trade test|act with a trade|trades? (?:nothing|scope for|time, cost)|trigger is a (?:\*\*)?trade/i;
+  assert.match('**The trigger is a trade** of time', former);
+  for (const rel of FILES) assert.doesNotMatch(flatten(text(rel)), former, rel);
 });
 
 test('a decision has options, an act has none, and the five rules keep their words', () => {
@@ -60,9 +61,10 @@ test('workflow keeps what always reaches the owner, whether or not the skill loa
 
 /** @type {[string, string][]} */
 const LOADS = [
-  ['method/agents/tech-lead.md', '**Load `escalation` before you raise something for the owner or answer in a meeting.**'],
-  ['method/agents/product-lead.md', '**Load `escalation` before you raise something for the owner or answer in a meeting.**'],
-  ['method/agents/harness-engineer.md', '**Load `escalation` before you raise something for the owner or answer in a meeting.**'],
+  ['method/agents/tech-lead.md', '- to raise anything for the owner, or when a meeting calls you: `escalation`.'],
+  ['method/agents/product-lead.md', '- to raise anything for the owner, or when a meeting calls you: `escalation`.'],
+  ['method/agents/harness-engineer.md', '- to raise anything for the owner, or when a meeting calls you: `escalation`.'],
+  ['method/agents/software-engineer.md', '- `escalation`, before you raise something'],
   ['method/agents/quality-assurance.md', '- `escalation`, when you have something to raise;'],
   ['method/skills/autonomy/SKILL.md', '**Load `escalation` too before you put anything to the owner or raise something for him**'],
   ['method/skills/need-me/SKILL.md', "the `escalation` skill's **How to ask the owner**, where it is installed. Load it."],
@@ -79,7 +81,7 @@ test('each reader is told to load it, and can; only scrum-master starts with it'
 
 test('no other method file keeps the text, and every pointer names a section that exists', () => {
   const paragraphs = SKILL.split('\n---\n')[1].split(/\n\s*\n/).map(flatten).filter((p) => p.length > 80 && !p.startsWith("The owner reads a piece in the application's"));
-  assert.ok(paragraphs.length > 20, String(paragraphs.length));
+  assert.ok(paragraphs.length > 18, String(paragraphs.length));
   const moved = /The escalation standard|DECISION or ACTION|Who composes the options|`workflow`(?: skill)?(?:'s|,)? \*(?:How to ask the owner|The route|The meeting)\*/;
   assert.match("the `workflow` skill's *How to ask the owner*", moved);
   let pointers = 0;
@@ -93,6 +95,26 @@ test('no other method file keeps the text, and every pointer names a section tha
     }
   }
   assert.ok(pointers >= 9, String(pointers));
+});
+
+test('every pointer to a part of the old workflow names a section that exists', () => {
+  const heads = (/** @type {string} */ n) => [...text('method/skills/' + n + '/SKILL.md').replace(/^```[\s\S]*?^```$/gm, '').matchAll(/^#{2,3} (.+)$/gm)].map((m) => m[1]);
+  /** @type {Record<string, number>} */
+  const seen = {};
+  for (const name of ['workflow', 'escalation', 'github-milestones', 'sprint-coordination']) {
+    const have = heads(name);
+    // The one shortened form in use is a heading up to its colon.
+    const ok = (/** @type {string} */ h) => have.some((x) => x === h || x.startsWith(h + ': '));
+    for (const rel of FILES) {
+      for (const m of flatten(text(rel)).matchAll(new RegExp('`/?' + name + "`(?: skill)?(?:'s|,)? ?\\(?\\*{1,2}([A-Z][^*]+?)\\*{1,2}", 'g'))) {
+        // `name` **Bold sentence.** is prose, not a pointer.
+        if (/[.:]$/.test(m[1])) continue;
+        seen[name] = (seen[name] ?? 0) + 1;
+        assert.ok(ok(m[1]), rel + ' -> ' + name + ': ' + m[1]);
+      }
+    }
+  }
+  assert.ok(seen.workflow > 3 && seen.escalation > 5 && seen['github-milestones'] > 3 && seen['sprint-coordination'] >= 1, JSON.stringify(seen));
 });
 
 test('a change to it makes a release candidate high risk: it says who waits for whom', () => {

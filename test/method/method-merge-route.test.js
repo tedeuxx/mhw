@@ -254,7 +254,7 @@ test("the owner's own merge after a verdict discharges a hold, in every surface 
     // Condensed to fit the carriers test's 30,000-byte bound with CRLF (Windows checkout); github carries the detail.
     'AGENTS.md': ['or he merges it himself while the newest verdict is `APPROVE-PENDING-HUMAN` (#737; the fallback is in `github`).',
       'and `delivery-ci` green on the merged head);'],
-    'method/skills/workflow/SKILL.md': ['**Never unless the newest verdict at that head is `APPROVE-PENDING-HUMAN`** (#737)'],
+    'method/skills/workflow/SKILL.md': ['**Never unless the newest verdict at that head is `APPROVE-PENDING-HUMAN`.**'],
     'method/skills/definition-of-done/SKILL.md': ['| **`delivery-ci` on the merged head** | **required after every merge, whoever merged**'],
     'README.md': ['his own merge while the gate\'s newest verdict at its head is `APPROVE-PENDING-HUMAN`, with no comment and no re-verdict'],
   };
@@ -288,11 +288,9 @@ test('definition-of-done: the three rulers are the only basis, and the CI regres
 
 test('workflow states the rework loop as a loop step (decision 32)', () => {
   const wf = flat(text('method/skills/workflow/SKILL.md'));
-  for (const clause of ['**2. A criterion not met is rework of the same Issue, on the same pull request (decision 32,',
-    'https://github.com/tedeuxx/mhw/issues/682#issuecomment-7870653027',
-    'the work goes back to `software-engineer` as **rework of the same Issue on the same pull request**',
-    'It is **never a new Issue** and **never an escalation to the owner**',
-    '`quality-assurance` re-verdicts at that head, and the loop repeats until every criterion is met']) {
+  for (const clause of ['**A criterion not met is rework of the same Issue, on the same pull request.** The verdict is `REQUEST-CHANGES` and names each one.',
+    '`software-engineer` pushes the fix to the same branch and reports the new head, and the gate judges that head, until every criterion is met.',
+    'It is **never a new Issue and never an escalation to the owner**.']) {
     assert.ok(wf.includes(clause), clause);
   }
 });

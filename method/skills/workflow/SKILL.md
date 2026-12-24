@@ -58,10 +58,12 @@ that `product-lead` gives.
 ## Review does not open work
 
 **Only the owner decides what enters the queue.** A review names its findings, in its verdict and on the pull request, and he decides whether
-one becomes an Issue. No dispatched agent files an Issue.
+one becomes an Issue. **A dispatched agent files no Issue.**
 
-**The one exception: `software-engineer` splits a story into tasks**, only under a story that carries `ready`, naming its parent, and never
-extending it. `quality-assurance` checks that on the task's own pull request.
+**The one exception: `software-engineer` splits a story into tasks**, only under a story that carries `ready`. In each one, the task's body
+names the story, and the task divides the story and never extends it. Work outside what the story promised is a finding in the report.
+It opens nothing else: no adjacent debt, no defect seen in passing, no follow-up. `quality-assurance` checks a task against its story,
+on the task's own pull request.
 
 ## The states
 
@@ -118,7 +120,7 @@ refused by name. Where a record and this contract disagree, this contract wins, 
      instance of the gate posted it. The gate reads that verdict itself, and reads the base again before it merges
      (`github`, *One merge at a time*).
 6. **The later pull request merges its base, keeps both sides and re-runs every gate before it merges.** Its author resolves each conflict by
-   the intent of both sides, generates generated files again instead of merging them by hand, and the gate checks the merged head. Files in
+   the intent of both sides, generates generated files again instead of merging them by hand, and runs the tests and CI again; then the review gate rechecks that head. Files in
    common never bar parallel work. Never a rebase: it rewrites the commits a reviewer read. **A conflict whose two intents cannot both
    survive is not merged: raise it as `escalation` says.**
 7. **Inside an iteration there is no approval for each item.** `product-lead` proposes the order, and the main session opens a worktree for
@@ -157,7 +159,7 @@ find -L <checkout> <main checkout> <added folder> -path '*/.claude/agents/*' -na
 The first prints the main checkout on its first line. In the second, type those paths, the main checkout only when it is another folder, and
 every folder added to the session (`--add-dir`). Then read the `name:` field of each file it prints.
 
-**The `name:` field decides, never the file name.** Claude Code also reads folders nested inside `.claude/agents/`, every `.claude/agents/`
+**The `name:` field decides, never the file name**, and Claude Code also reads folders nested inside `.claude/agents/`, every `.claude/agents/`
 between the folder the session started in and the top of the repository, the main checkout's when a linked worktree has none, and those of an
 added folder. A name you cannot read counts as one of the two. No file printed, with no error and no path left out, means that there is no
 project agent.
