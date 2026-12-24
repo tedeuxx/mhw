@@ -12,6 +12,8 @@ const MARK = / \(MCP active set\)$/;
 /** An output line about this material. @param {string} line */
 const ours = (line) => /\/mcp-launch\.mjs\b/.test(line) || /\/mcp-managed\.json \(it recorded only /.test(line)
   || /^ *claude-code: on: claude-in-chrome \(1\)/.test(line)
+  // Status shows the active set's refusal of a settings file under an undeclared set too; the settings step's own stays.
+  || /^ {19}claude-code: not readable JSON \([A-Za-z]+\); left untouched$/.test(line)
   || (MARK.test(line) && /\bclaude-code: (?:turned (?:off|back on) claude-in-chrome \(1\)|(?:would change: )?on: claude-in-chrome \(1\)|turned off by mhw and no longer outside the set: claude-in-chrome \(1\)|1 turned off by mhw)/.test(line))
   || (MARK.test(line) && /^REFUSE {2}claude-code: (?:its (?:permissions|hooks) section has an unexpected shape|not readable by the settings merge); left untouched/.test(line));
 
