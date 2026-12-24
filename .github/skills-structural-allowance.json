@@ -33,10 +33,6 @@
       "reason": "A skill of the site project, which the method's text says is not part of this method."
     },
     {
-      "name": "devops",
-      "reason": "The former devops skill, split at #97 into four: the skills now named github, github-actions and terraform, and quality-gates (in definition-of-done since #698); named as history."
-    },
-    {
       "name": "new-idea",
       "reason": "The old name of /new-prd, removed as an alias at #524; named as history."
     },
