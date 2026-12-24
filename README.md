@@ -93,7 +93,7 @@ Windows are in [Install in detail](#install-in-detail).
 ## What it puts on your machine
 
 This list is the source on `rc/next`. The newest release, **v11.4.0**, carries 16 skills and 12 commands
-instead of the 32 skills below. Releases up to v11.4.0 also write to Codex and Kiro;
+instead of the 36 skills below. Releases up to v11.4.0 also write to Codex and Kiro;
 [installing a later release removes those files](#codex-and-kiro-what-the-next-install-removes).
 
 - **The global brief**, the same instructions for every session: `~/.claude/CLAUDE.md`
@@ -132,7 +132,7 @@ mhw wrote and restores the values it replaced.
 
 **v11, released since v11.0.0.** A major release planned in the
 [CLI native baseline requirements](docs/mhw-product-requirements-document-cli-native-baseline.md).
-All of it is *written and tested*. The 32 skills and the end of Codex and Kiro support are on `rc/next` only, after v11.4.0:
+All of it is *written and tested*. The 36 skills and the end of Codex and Kiro support are on `rc/next` only, after v11.4.0:
 
 - **The CLI only distributes**: `install`, `update`, `uninstall`, `status`, `check` and `mcp`
   ([#596](https://github.com/tedeuxx/mhw/issues/596)). **One install command**, `npx -y github:tedeuxx/mhw install`, and no

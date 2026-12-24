@@ -123,6 +123,14 @@ test('a child that names no HOME or admin root gets throwaway ones, whatever cal
   }
 });
 
+test('a test may leave the npm prefix out of a child by name, and nothing else', () => {
+  const r = planted("show(spawnSync(node, ['-e', 'console.log(JSON.stringify([process.env.npm_config_prefix, process.env.HOME, process.env.WORKSTATION_MANAGED_ROOT]))'], "
+    + '{ env: { npm_config_prefix: undefined, HOME: undefined, WORKSTATION_MANAGED_ROOT: undefined } }));');
+  const [prefix, home, admin] = JSON.parse(r.stdout);
+  assert.equal(prefix, null);
+  for (const dir of [home, admin]) assert.match(dir, /mhw-isolated-/);
+});
+
 test('a variable that the caller exported does not move a write out of the throwaway directories', () => {
   const names = [...WHERE, ...PROGRAMS];
   const set = names.map((n) => 'process.env[' + JSON.stringify(n) + "] = os.userInfo().homedir + '/moved';").join(' ');

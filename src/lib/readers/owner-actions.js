@@ -91,42 +91,63 @@ export function read(o = {}) {
   try {
     return readOrThrow(o);
   } catch {
-    return [null, 'gh output not understood'];
+    return [null, NOT_UNDERSTOOD];
   }
+}
+
+const NOT_UNDERSTOOD = 'gh output not understood';
+
+/**
+ * One page of the queue: how many entries it held, pull requests included, and the numbers of its issues; or the reason it was not read.
+ * @param {(args: string[]) => [number, string, string] | string} ask @param {number} page
+ * @returns {{ held: number, numbers: string[] } | string}
+ */
+function onePage(ask, page) {
+  // The issues endpoint lists pull requests too; only an issue carries no pull_request key. A body that is
+  // not a list makes gh fail: `.[]` on an empty object would print nothing and read as zero.
+  const r = ask(['repos/' + REPO + '/issues?labels=' + LABEL + '&state=open&per_page=' + PAGE + '&page=' + page,
+    '--jq', 'if type=="array" then length,(.[]|select(.pull_request|not)|.number) else error("not a list") end']);
+  if (typeof r === 'string') return r;
+  const [code, out, err] = r;
+  if (code !== 0) return failure(code, err);
+  const [size, ...numbers] = out.split('\n').filter(Boolean);
+  const held = Number(size);
+  if (![size, ...numbers].every((l) => /^\d+$/.test(l ?? '')) || held > PAGE || numbers.length > held) return NOT_UNDERSTOOD;
+  return { held, numbers };
+}
+
+/**
+ * Why a queue that listed nothing is not a 0, or ''. An absent label also lists nothing, with exit 0 (measured). A 404 here
+ * means the label, not the repository: the calls before it have just read that repository.
+ * @param {(args: string[]) => [number, string, string] | string} ask
+ */
+function notZero(ask) {
+  const r = ask(['repos/' + REPO + '/labels/' + LABEL, '--jq', '.name']);
+  if (typeof r === 'string') return r;
+  const [code, out, err] = r;
+  if (code !== 0) return err.includes('HTTP 404') ? 'label ' + LABEL + ' absent in ' + REPO : failure(code, err);
+  return out.trim() === LABEL ? '' : NOT_UNDERSTOOD;
 }
 
 /** @param {{ gh?: string | null, timeout?: number, env?: Env }} o @returns {Result} */
 function readOrThrow(o) {
   const env = o.env || process.env;
-  const timeout = o.timeout ?? TIMEOUT;
   const gh = o.gh || onPath('gh', env);
   if (!gh) return [null, 'gh not found'];
-  // The issues endpoint lists pull requests too; only an issue carries no pull_request key. A body that is
-  // not a list makes gh fail: `.[]` on an empty object would print nothing and read as zero.
-  // The first line is how many entries the page held, pull requests included: that says whether to go on.
+  /** @param {string[]} args */
+  const ask = (args) => ghRun(gh, ['api', ...args], o.timeout ?? TIMEOUT, env);
   /** @type {Set<string>} */
   const found = new Set();
-  for (let page = 1, held = PAGE; held === PAGE; page++) {
-    if (page > MAX_PAGES) return [null, 'more than ' + MAX_PAGES + ' pages of issues'];
-    const r = ghRun(gh, ['api', 'repos/' + REPO + '/issues?labels=' + LABEL + '&state=open&per_page=' + PAGE + '&page=' + page,
-      '--jq', 'if type=="array" then length,(.[]|select(.pull_request|not)|.number) else error("not a list") end'], timeout, env);
-    if (typeof r === 'string') return [null, r];
-    const [code, out, err] = r;
-    if (code !== 0) return [null, failure(code, err)];
-    const [size, ...numbers] = out.split('\n').filter(Boolean);
-    held = /^\d+$/.test(size ?? '') ? Number(size) : NaN;
-    if (!(held <= PAGE && numbers.length <= held) || !numbers.every((l) => /^\d+$/.test(l))) return [null, 'gh output not understood'];
-    for (const n of numbers) found.add(n); // an issue opened between two reads can appear on both pages
+  let whole = false;
+  for (let page = 1; page <= MAX_PAGES && !whole; page++) {
+    const p = onePage(ask, page);
+    if (typeof p === 'string') return [null, p];
+    for (const n of p.numbers) found.add(n); // an issue opened between two reads can appear on both pages
+    whole = p.held < PAGE;
   }
-  if (found.size) return [found.size, ''];
-  // An absent label also lists nothing, with exit 0 (measured): confirm it exists before saying 0. A 404
-  // here means the label, not the repository: the calls above have just read that repository.
-  const r = ghRun(gh, ['api', 'repos/' + REPO + '/labels/' + LABEL, '--jq', '.name'], timeout, env);
-  if (typeof r === 'string') return [null, r];
-  const [code, out, err] = r;
-  if (code !== 0) return [null, err.includes('HTTP 404') ? 'label ' + LABEL + ' absent in ' + REPO : failure(code, err)];
-  if (out.trim() !== LABEL) return [null, 'gh output not understood'];
-  return [0, ''];
+  if (!whole) return [null, 'more than ' + MAX_PAGES + ' pages of issues'];
+  const why = found.size ? '' : notZero(ask);
+  return why ? [null, why] : [found.size, ''];
 }
 
 /**

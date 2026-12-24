@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { ROOT, read, byCode, tempDir } from '../helpers/method-home.js';
+import { ROOT, SKILLS, read, byCode, tempDir } from '../helpers/method-home.js';
 import { onPath } from '../../src/lib/onpath.js';
 import { parityBase } from '../helpers/parity-base.js';
 import { blocks, hides, history, listed, loosened, missing, nevers, pointers, sizes, unlisted, unread } from '../helpers/harness-text.js';
@@ -68,6 +68,31 @@ test('each file stays within its ceiling, and a named exception only shrinks', (
     assert.match(sizes({ ...TREE, [file]: 'x' }, RECORD).join(), /take it out of over/, file);
   }
   assert.match(sizes(TREE, changed((r) => { r.over['method/skills/gone/SKILL.md'] = 30000; })).join(), /does not exist/);
+});
+
+test('a pull request cannot make these checks slow: the time grows with the length of a line, never with its square', () => {
+  const n = 200000;
+  const lines = ['# x' + ' '.repeat(n) + 'x', ' '.repeat(n) + 'x', '> '.repeat(n) + 'x', '- '.repeat(n) + 'x', '`'.repeat(n) + 'x', '```' + 'x'.repeat(n), '` '.repeat(n) + 'x',
+    '<!--'.repeat(n), '-->'.repeat(n), '~~x'.repeat(n), '<s>'.repeat(n), '<del>'.repeat(n), '1'.repeat(n), '`shell`, *A' + '.'.repeat(80) + '* ' + '.'.repeat(n), '| a '.repeat(n), '-'.repeat(n) + 'x', '#'.repeat(n), '`<!--'.repeat(n)];
+  const list = 'skills:\n' + '  - a - b'.repeat(n / 10);
+  const start = performance.now();
+  for (const line of lines) {
+    const texts = { ...TREE, [SKILL]: TREE[SKILL] + '\n' + line + '\n' };
+    for (const check of [history, sizes, pointers, unread]) check(texts, RECORD);
+    blocks(texts[SKILL]);
+  }
+  for (const t of [TREE[AGENT].replace('skills:', list), '| You do | You never do |\n|' + '-|'.repeat(n) + 'x\n| ' + 'a | '.repeat(n)]) {
+    pointers({ ...TREE, [AGENT]: t }, RECORD);
+    nevers({ [AGENT]: t });
+  }
+  // Two seconds where this was written. One quadratic pattern over such a line takes more than a minute.
+  assert.ok(performance.now() - start < 60000, String(performance.now() - start));
+});
+
+test('the README counts the skills that the method has', () => {
+  const said = [...read(path.join(ROOT, 'README.md')).matchAll(/\b(\d+) skills\b(?! and 12 commands)/g)].map((m) => Number(m[1]));
+  assert.ok(said.length >= 5, String(said.length));
+  assert.deepEqual([...new Set(said)], [SKILLS.length]);
 });
 
 test('every skill, agent and heading that a text names exists', () => {

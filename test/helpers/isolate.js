@@ -21,7 +21,8 @@
 // refused. It is how product code called in this process, with an environment of its own, is held.
 //
 // What still passes: a script file that a test writes and runs, which may set these variables, call sudo or start its child with
-// `env -i`; a command text that hides those names; and a write by such a child. It stops mistakes, not an author who means to.
+// `env -i`; a command text that hides those names, or that `env sh -c` or an option before the command
+// keeps from being read, which still gets the throwaway HOME; and a write by such a child. It stops mistakes, not an author who means to.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -88,10 +89,15 @@ Object.assign(process.env, SAFE, { USERPROFILE: SAFE.HOME });
 /** @param {string} what */
 const refuse = (what) => { throw new Error('test/helpers/isolate.js: refused, a test must not touch this machine: ' + what); };
 
-/** The environment a child gets: what the test wrote, the missing names filled in. @param {NodeJS.ProcessEnv} env */
+/**
+ * The environment a child gets: what the test wrote, the missing names filled in. A test whose subject is the child's whole environment
+ * writes `npm_config_prefix: undefined`, and then its child starts no npm.
+ * @param {NodeJS.ProcessEnv} env
+ */
 function childEnv(env) {
   const out = { ...env };
-  for (const name of Object.keys(SAFE)) if (out[name] === undefined) out[name] = SAFE[name];
+  const bare = 'npm_config_prefix' in out && out.npm_config_prefix === undefined;
+  for (const name of Object.keys(SAFE)) if (out[name] === undefined && !(bare && name === 'npm_config_prefix')) out[name] = SAFE[name];
   const home = out.HOME ?? '';
   if (home && !throwaway(home) && real(home) === real(REAL_HOME)) refuse('HOME is the account\'s own');
   for (const name of Object.keys(out)) {
@@ -113,7 +119,7 @@ function checkCommand(file, args) {
 }
 
 /** A command given as text: sudo, or mhw with a command that writes. */
-const TEXT = /(?:^|[\s;&|(){}`"'/])sudo(?:[\s"']|$)|\bmhw(?:\.js)?["']?\s+["']?(?:install|uninstall|update)|\binstall-(?:admin|user)\b/;
+const TEXTS = [/(?:^|[\s;&|(){}`"'/])sudo(?:[\s"']|$)/, /\bmhw(?:\.js)?["']?\s+["']?(?:install|uninstall|update)/, /\binstall-(?:admin|user)\b/];
 /** The text a shell would read, or ''. @param {string} name @param {string} file @param {string[]} args @param {any} options */
 function shellText(name, file, args, options) {
   if (name === 'exec' || name === 'execSync' || options?.shell) return [file, ...args].join(' ');
@@ -137,7 +143,7 @@ for (const name of ['spawn', 'spawnSync', 'execFile', 'execFileSync', 'exec', 'e
       if (i < 0) i = rest.length;
       rest.splice(i, typeof rest[i] === 'function' ? 0 : 1, {});
     }
-    if (TEXT.test(shellText(name, String(file), args.map(String), rest[i]))) refuse('a shell command that names sudo, or mhw with a command that writes');
+    if (TEXTS.some((re) => re.test(shellText(name, String(file), args.map(String), rest[i])))) refuse('a shell command that names sudo, or mhw with a command that writes');
     rest[i] = { ...rest[i], env: childEnv(rest[i].env ?? process.env) };
     return original(file, ...rest);
   };
