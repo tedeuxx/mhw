@@ -321,11 +321,17 @@ script» ("allow only this script"), over the whole folder and over asking each 
   command, a command substitution, and a redirect outside the working folder.
 - **An agent's edit of that file is denied**, as for the other files that decide what runs without a prompt.
   This is the agents' addition.
-- **The script turns off the programs that the clone's configuration can name and no fetch needs**: hooks,
-  `remote.origin.uploadpack`, `core.fsmonitor`, `core.alternateRefsCommand`, and the `ext::` transport. **These stay open**,
-  because a real remote may need them: `core.sshCommand`, `core.gitProxy`, `core.askPass`, the credential helpers, a remote
-  helper, and the user's own `ssh` configuration. Whoever can change the clone's `.git/config` can still make the script run a
-  program through them. An agent's edit of that file is denied; a change to it from the shell is not covered by that deny.
+- **The script turns off the programs that the clone's configuration can name**: hooks, `remote.origin.uploadpack`,
+  `core.fsmonitor`, `core.alternateRefsCommand`, `core.sshCommand`, `core.gitProxy`, `core.askPass`, the credential helpers,
+  and a remote helper, `ext::` included. The ssh command, the askpass program and the credential helpers come from the user's
+  own environment and configuration. The fetch serves `https`, `ssh` and local remotes only, so with an `http://` or `git://`
+  remote, or one that needs a remote helper, the hold applies.
+- **It fetches no missing object in a partial clone** (`GIT_NO_LAZY_FETCH=1`, and no protocol allowed outside its own fetch).
+  A clone without its blobs is judged as usual. One without its trees gives "cannot tell", and the hold applies.
+- **These stay open.** The programs that the user's own configuration and `ssh` configuration name still run. The clone still
+  chooses the address and network settings of the fetch, such as `remote.origin.url` and `http.proxy`; they name no program.
+  The hooks that a newer git reads from the configuration (`hook.<name>.command`) were not tested: the git used here, 2.43.0,
+  has none. The configuration was reviewed by hand, so a setting that nobody thought of is not ruled out.
 
 **What it costs**, as he was shown: a change made to that file any other way, such as by a shell command, runs with no
 warning. Not in what he was shown: whatever the script itself runs, which is `git` and `gh`, also runs without a prompt.

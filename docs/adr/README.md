@@ -169,7 +169,8 @@ Each is raised one at a time, when a slice reaches it.
 29. **Ratify the mechanism in the 2026-12-23 amendment of [ADR-0031](0031-pre-authorisation-allow-list-behind-the-admin-floor.md),
    *the installed `hold-2.mjs`*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). The entry is your choice. The agents'
    part: a closed kind with one script, the exact quoted path, no rule at all when the path cannot be exact, and a deny on
-   editing that file.
+   editing that file. The script also turns off some programs a clone's configuration can name; ADR-0031 lists those that stay
+   open.
 
 ## Index
 
