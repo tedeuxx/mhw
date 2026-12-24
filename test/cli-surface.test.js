@@ -122,7 +122,7 @@ test('the help\'s --overlay sentence is true: every command but mcp takes it, an
   assert.match(c.err, /^mhw: unknown argument for mcp check: --overlay=none\n/);
   const l = mhw(['mcp', 'launch', '--overlay=none']);
   assert.equal(l.code, 2);
-  assert.match(l.err, /unexpected argument '--overlay=none'/);
+  assert.match(l.err, /^mcp-launch: unexpected argument \(not shown; /);
   // mcp render left the public surface (#759): refused by name, with the route, whatever follows it.
   for (const args of [[], ['--check'], ['--overlay=none']]) {
     const d = mhw(['mcp', 'render', ...args]);

@@ -201,6 +201,32 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
     assert.match(p.stderr, /could be committed/);
   });
 
+  test('ADR-0058: claude-in-chrome is denied whatever is wrong with the definition, which is still refused', () => {
+    const file = (/** @type {string} */ h) => path.join(h, '.claude', 'settings.json');
+    for (const [name, text] of [['json', '{ nope'], ['shape', '{"version":1,"servers":"x","active_set":{}}'], ['key', '{"version":1,"servers":{},"active_set":{"wrong":1}}']]) {
+      const h = mkHome('home-active-bad-' + name);
+      const src = writeSource(h, { version: 1, active_set: {}, servers: {} });
+      // What a valid definition turned off stays off: nothing says it is wanted back.
+      putJson(targets(h)['claude-code'], { mcpServers: { other: { command: '/bin/echo' } } });
+      assert.equal(active(h, 'install').code, 0);
+      const s = jload(file(h));
+      assert.deepEqual(s.deniedMcpServers, [{ serverName: 'other' }, { serverName: 'claude-in-chrome' }]);
+      putJson(file(h), { ...s, deniedMcpServers: [{ serverName: 'other' }] });
+      fs.writeFileSync(src, text);
+      const c = active(h, 'check');
+      assert.equal(c.code, 2, c.all);
+      assert.ok(c.stdout.includes('DRIFT   claude-code: on: claude-in-chrome (1)'), c.all);
+      const p = active(h, 'install');
+      assert.equal(p.code, 2, p.all);
+      assert.notEqual(p.stderr, '');
+      assert.deepEqual(jload(file(h)).deniedMcpServers, s.deniedMcpServers);
+      assert.equal(active(h, 'check').code, 2, 'the definition is still wrong');
+      assert.doesNotMatch(active(h, 'check').stdout, /DRIFT/);
+      assert.equal(active(h, 'uninstall').code, 0);
+      assert.equal(jload(file(h)).deniedMcpServers, undefined);
+    }
+  });
+
   test('python3 is not needed: with no python3 and no node on PATH the active set runs', () => {
     const h = mkHome('home-active-nopython');
     writeSource(h, { version: 1, active_set: {}, servers: {} });

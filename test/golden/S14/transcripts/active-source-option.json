@@ -12,7 +12,7 @@
   "step2 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic --source=<BASE>/broken.json": {
     "code": 2
   },
-  "step2 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic --source=<BASE>/broken.json stdout": "",
+  "step2 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic --source=<BASE>/broken.json stdout": "DRIFT   claude-code: on: claude-in-chrome (1); install turns them off (<HOME>/.claude/settings.json) (MCP active set)\n",
   "step2 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic --source=<BASE>/broken.json stderr": "cannot read the MCP definition <BASE>/broken.json: Expecting property name enclosed in double quotes: line 1 column 3 (char 2)\n",
   "step3 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic --source=<BASE>/elsewhere.json --mode=install": {
     "code": 0

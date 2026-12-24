@@ -442,7 +442,7 @@ function kiroMcp(raw, active, managed) {
     else s.delete('disabled');
   }
   const gone = managed.filter((n) => has(servers, n));
-  const want = jsonPlan(next, dict(), managed, false);
+  const want = jsonPlan(next, dict(), managed);
   let text = raw;
   for (const n of back.filter((x) => !gone.includes(x))) {
     const was = get(active, n);
