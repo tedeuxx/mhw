@@ -85,7 +85,7 @@ The set is the `servers` of the local definition, `active_set` opts in, and the 
   "active_set": { "connectors": { "<claude.ai display name>": "on", "<another>": "off" } } }
 ```
 
-- **Opt-in.** With no definition, or a definition without `active_set`, nothing is turned off, and
+- **Opt-in.** With no definition, or a definition without `active_set`, ~~nothing is turned off~~ only `claude-in-chrome` is turned off (2026-12-24), and
   what an earlier install turned off is turned back on. So an install on a machine that renders a
   definition for [ADR-0017](0017-single-source-mcp-with-secret-indirection.md) alone keeps every other
   server running, as before.
@@ -419,6 +419,18 @@ All three are the owner's to run in a fresh session, after installing a release 
 Evidence: the baseline parity is written and tested (`test/render/policy-baseline.test.js`). The Kiro
 reading is a configuration read. Parity on the reference machine is **not** measured: it needs the
 owner's overlay acts, `mhw install` and the three checks above.
+
+## Amendment 2026-12-24: one entry with no declared set, and `computer-use` exempt ([#701](https://github.com/tedeuxx/mhw/issues/701), [#759](https://github.com/tedeuxx/mhw/issues/759), accepted)
+
+- **Status of this amendment:** accepted, on the owner's [authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547).
+
+An undeclared set turns off `claude-in-chrome` only, on every install
+([ADR-0058](0058-chrome-devtools-is-the-one-browser-tool.md)). `computer-use` joins `node_repl` on the
+exemption list. The commands this record names as `mhw mcp render ...` left the CLI: `mhw install` runs the
+active set, `mhw check` reports its drift, and a set member that is missing is added by the user
+([ADR-0017, 2026-12-24 amendment](0017-single-source-mcp-with-secret-indirection.md)).
+
+*Written and tested* in throwaway homes; not installed.
 
 ## Links
 

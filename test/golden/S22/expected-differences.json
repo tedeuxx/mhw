@@ -477,5 +477,28 @@
     "head": "(?!)",
     "replace": "",
     "why": "#756: mhw no longer supports Codex and Kiro, so status shows Claude Code alone. The original printed one segment, setting, brief count, hook, missing or drifting target for each of the three. Both sides are compared without the material of those two (test/helpers/s756.js), so every other line is still held to the recording; status.test.js and test/install/retired-harnesses.test.js pin the new lines, the leftovers line included."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "head": "(?!)",
+    "replace": "",
+    "why": "#759, #749 and #701: every install writes the credential launcher (mcp-launch.mjs) and the deniedMcpServers entry for claude-in-chrome, whether or not a definition or an active set exists, and check reports each when it is missing. Both sides are compared without that material (test/helpers/s759.js), so every other line and file is still held to the recording; test/render/mcp.test.js and test/mcp/active.test.js pin it."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "(?<=drift: [^\\n]*), MCP(?: servers)?(?=, | — )",
+    "head": "(?<=drift: [^\\n]*), MCP(?: servers)?(?=, | — )",
+    "replace": "",
+    "why": "#749 (ADR-0017, 2026-12-24 amendment): every install writes the credential launcher, a target of the MCP category, so the summary's drift list names that category on a home that lacks it, where the recorded one did not. The category is dropped from the list on both sides, so the others and their order are still compared; status.test.js and test/render/mcp.test.js hold the launcher's own lines."
   }
 ]

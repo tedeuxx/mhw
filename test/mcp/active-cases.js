@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { put, putJson, source, sourcePath, targets as t, activeHome, policyCopy, CANARY, STAMP } from '../render/mcp-cases.js';
+import { put, putJson, source, sourcePath, targets as t, activeHome, policyCopy, CANARY, STAMP, configureByHand } from '../render/mcp-cases.js';
 
 export { CANARY };
 export const STUB_SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'helpers', 'mcp-connect-stub.js');
@@ -31,6 +31,9 @@ function stub(w, mode, more = {}) {
 }
 /** @param {Where} w */
 const copyStub = (w) => fs.copyFileSync(STUB_SRC, path.join(w.base, 'stub.mjs'));
+
+/** @param {Where} w */
+const byHand = (w) => configureByHand(sourcePath(w), [t(w).cc]);
 
 /** @type {Case[]} */
 export const CASES = [
@@ -97,7 +100,7 @@ export const CASES = [
       source(w, { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/echo' }, 'chrome-devtools': policyCopy() } });
       putJson(t(w).cc, { mcpServers: { 'chrome-devtools': { command: '/bin/sh' } } });
     },
-    steps: [A('check'), { args: [] }, A('check'), A('install'), A('check')],
+    steps: [A('check'), { ...A('install'), pre: byHand }, A('check')],
   },
   // ---------------------------------------------------------------------------- the connection check
   {
@@ -110,9 +113,9 @@ export const CASES = [
       servers['s-nocmd'] = { command: '/bin/echo' };
       servers['s-nobin'] = { command: '/bin/echo' };
       source(w, { version: 1, active_set: {}, servers });
+      byHand(w);
     },
     steps: [
-      { args: [] },
       {
         ...C(),
         env: { SYNTH_SRC: 'synthetic-token-' + CANARY, SYNTH_CANARY: CANARY },
@@ -133,9 +136,9 @@ export const CASES = [
       copyStub(w);
       const ac = { command: process.execPath, args: [path.join(w.base, 'stub.mjs'), 'argcheck', path.join(w.base, 'pid-argcheck'), 'expanded-value'], env: { SYNTH_E: 'expanded-value' } };
       source(w, { version: 1, active_set: {}, servers: { 's-arg': ac } });
+      byHand(w);
     },
     steps: [
-      { args: [] },
       {
         ...C(),
         env: { SYNTH_X: 'expanded-value', SYNTH_EMPTY: '' },
@@ -150,9 +153,11 @@ export const CASES = [
   },
   {
     name: 'connect-http',
-    setup: (w) => source(w, { version: 1, active_set: {}, servers: Object.fromEntries(['h-ok', 'h-login', 'h-bare', 'h-empty', 'h-404', 'h-500', 'h-sse', 'h-sse-post', 'h-302', 'h-307', 'h-loop', 'h-closed', 'h-env', 'h-header', 'h-userinfo', 'h-redir-userinfo'].map((n) => [n, { command: '/bin/echo' }])) }),
+    setup: (w) => {
+      source(w, { version: 1, active_set: {}, servers: Object.fromEntries(['h-ok', 'h-login', 'h-bare', 'h-empty', 'h-404', 'h-500', 'h-sse', 'h-sse-post', 'h-302', 'h-307', 'h-loop', 'h-closed', 'h-env', 'h-header', 'h-userinfo', 'h-redir-userinfo'].map((n) => [n, { command: '/bin/echo' }])) });
+      byHand(w);
+    },
     steps: [
-      { args: [] },
       {
         ...C(),
         env: { SYNTH_HOST_URL: '<URL>' },
@@ -187,9 +192,11 @@ export const CASES = [
     // A URL with no scheme: the original's urllib refused it outside its try, so a traceback ended the run
     // at the first such server (exit 1); the Node check reports it and goes on.
     name: 'connect-not-a-url',
-    setup: (w) => source(w, { version: 1, active_set: {}, servers: { 'h-noscheme': { command: '/bin/echo' } } }),
+    setup: (w) => {
+      source(w, { version: 1, active_set: {}, servers: { 'h-noscheme': { command: '/bin/echo' } } });
+      byHand(w);
+    },
     steps: [
-      { args: [] },
       {
         ...C(),
         pre: (w) => {
@@ -205,9 +212,9 @@ export const CASES = [
     setup: (w) => {
       copyStub(w);
       source(w, { version: 1, active_set: {}, servers: { 's-ok': stub(w, 'ok') } });
+      byHand(w);
     },
     steps: [
-      { args: [] },
       { ...C(), pre: (w) => put(t(w).cc, '{ broken') },
       { ...C(), pre: (w) => putJson(t(w).cc, { mcpServers: [] }) },
       { ...C(), pre: (w) => putJson(t(w).cc, ['x']) },

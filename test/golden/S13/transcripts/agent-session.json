@@ -1,0 +1,43 @@
+{
+  "step0 --policy --mode=install --stamp=release: v0.0.0-test; commit: synthetic": {
+    "code": 0
+  },
+  "step0 --policy --mode=install --stamp=release: v0.0.0-test; commit: synthetic stdout": "CHANGED <HOME>/.claude.json: chrome-devtools absent -> /bin/sh -c 'exec npx --ignore-scripts -y chrome-devtools-mcp@1.8.0 --autoConnect --channel stable --no-usage-statistics --no-performance-crux' (policy MCP servers, ADR-0038; previous file kept as <HOME>/.claude.json.pmhwc-mcp-policy-backup)\nSKIP    <HOME>/.claude.json: fake-plain, rendered by an earlier release (mhw renders chrome-devtools only) stay: writing harness configs outside a throwaway HOME is the owner's act (ADR-0017), and this process runs inside an agent session. Run it from your own terminal (<BASE>/elsewhere-data/personal-multi-harness-workstation-configuration/mcp-managed.json is outside HOME)\nWROTE   <BASE>/elsewhere-data/personal-multi-harness-workstation-configuration/mcp-launch.mjs\n",
+  "step0 --policy --mode=install --stamp=release: v0.0.0-test; commit: synthetic stderr": "",
+  "step1 --policy --mode=install --stamp=release: v0.0.0-test; commit: synthetic": {
+    "code": 0
+  },
+  "step1 --policy --mode=install --stamp=release: v0.0.0-test; commit: synthetic stdout": "OK      <HOME>/.claude.json: 1 policy MCP server(s) (ADR-0038)\nCHANGED <HOME>/.claude.json: removed fake-plain, fake-secret, rendered by an earlier release (mhw renders chrome-devtools only); previous file kept as <HOME>/.claude.json.pmhwc-backup\nWROTE   <HOME>/.local/share/personal-multi-harness-workstation-configuration/mcp-launch.mjs\n",
+  "step1 --policy --mode=install --stamp=release: v0.0.0-test; commit: synthetic stderr": "",
+  "step2 --scan": {
+    "code": 2
+  },
+  "step2 --scan stdout": "",
+  "step2 --scan stderr": "--scan is owner-run only (ADR-0017): it reads the real configs that may hold credentials, and this process runs inside an agent session\n",
+  "files": {
+    ".claude.json": {
+      "mode": "600",
+      "text": "{\n  \"numStartups\": 3,\n  \"mcpServers\": {\n    \"hand-made\": {\n      \"command\": \"x\",\n      \"args\": [],\n      \"env\": {\n        \"HAND_TOKEN\": \"synthetic-s13-canary-4b1d7e\"\n      }\n    },\n    \"chrome-devtools\": {\n      \"type\": \"stdio\",\n      \"command\": \"/bin/sh\",\n      \"args\": [\n        \"-c\",\n        \"exec npx --ignore-scripts -y chrome-devtools-mcp@1.8.0 --autoConnect --channel stable --no-usage-statistics --no-performance-crux\"\n      ]\n    }\n  }\n}\n"
+    },
+    ".claude.json.pmhwc-backup": {
+      "mode": "600",
+      "text": "{\n  \"numStartups\": 3,\n  \"mcpServers\": {\n    \"fake-plain\": {\n      \"type\": \"stdio\",\n      \"command\": \"/bin/echo\",\n      \"args\": [\n        \"hello\"\n      ],\n      \"env\": {\n        \"FAKE_REGION\": \"zz-1\"\n      }\n    },\n    \"fake-secret\": {\n      \"type\": \"stdio\",\n      \"command\": \"/some/node\",\n      \"args\": [\n        \"<HOME>/.local/share/personal-multi-harness-workstation-configuration/mcp-launch.mjs\",\n        \"--secret\",\n        \"FAKE_API_TOKEN=env:FAKE_SRC_VAR\",\n        \"--\",\n        \"/bin/cat\",\n        \"-u\"\n      ]\n    },\n    \"hand-made\": {\n      \"command\": \"x\",\n      \"args\": [],\n      \"env\": {\n        \"HAND_TOKEN\": \"synthetic-s13-canary-4b1d7e\"\n      }\n    },\n    \"chrome-devtools\": {\n      \"type\": \"stdio\",\n      \"command\": \"/bin/sh\",\n      \"args\": [\n        \"-c\",\n        \"exec npx --ignore-scripts -y chrome-devtools-mcp@1.8.0 --autoConnect --channel stable --no-usage-statistics --no-performance-crux\"\n      ]\n    }\n  }\n}\n"
+    },
+    ".claude.json.pmhwc-mcp-policy-backup": {
+      "mode": "600",
+      "text": "{\"numStartups\":3,\"mcpServers\":{\"fake-plain\":{\"type\":\"stdio\",\"command\":\"/bin/echo\",\"args\":[\"hello\"],\"env\":{\"FAKE_REGION\":\"zz-1\"}},\"fake-secret\":{\"type\":\"stdio\",\"command\":\"/some/node\",\"args\":[\"<HOME>/.local/share/personal-multi-harness-workstation-configuration/mcp-launch.mjs\",\"--secret\",\"FAKE_API_TOKEN=env:FAKE_SRC_VAR\",\"--\",\"/bin/cat\",\"-u\"]},\"hand-made\":{\"command\":\"x\",\"args\":[],\"env\":{\"HAND_TOKEN\":\"synthetic-s13-canary-4b1d7e\"}}}}"
+    },
+    ".local/share/personal-multi-harness-workstation-configuration/local-overlay/mcp-servers.json": {
+      "mode": "600",
+      "text": "{\"version\":1,\"servers\":{\"fake-plain\":{\"command\":\"/bin/echo\",\"args\":[\"hello\"],\"env\":{\"FAKE_REGION\":\"zz-1\"}},\"fake-secret\":{\"command\":\"/bin/cat\",\"args\":[\"-u\"],\"secrets\":{\"FAKE_API_TOKEN\":\"env:FAKE_SRC_VAR\"}}}}"
+    },
+    ".local/share/personal-multi-harness-workstation-configuration/mcp-launch.mjs": {
+      "mode": "700",
+      "text": "#!/usr/bin/env node\n// managed-by: personal-multi-harness-workstation-configuration; source: src/commands/mcp-launch.js; <STAMP>; do not edit, re-run the renderer\n<the launcher source>"
+    },
+    ".local/share/personal-multi-harness-workstation-configuration/mcp-managed.json": {
+      "mode": "600",
+      "text": "{\n  \"version\": 1,\n  \"surfaces\": {},\n  \"stamps\": {},\n  \"policy\": {\n    \"claude-code\": [\n      \"chrome-devtools\"\n    ]\n  },\n  \"policy_stamps\": {\n    \"claude-code\": \"<STAMP>\"\n  }\n}\n"
+    }
+  }
+}

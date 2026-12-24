@@ -390,6 +390,53 @@ every run (`test/render/mcp-golden.test.js`). This record's decisions do not cha
 *Written and tested* in throwaway HOMEs (macOS locally; Linux and Windows in CI). Not installed on the
 reference machine.
 
+## Amendment 2026-12-24: mhw renders `chrome-devtools` only, and one secret declaration serves every target ([#759](https://github.com/tedeuxx/mhw/issues/759), [#701](https://github.com/tedeuxx/mhw/issues/701), [#749](https://github.com/tedeuxx/mhw/issues/749), [#750](https://github.com/tedeuxx/mhw/issues/750), accepted)
+
+- **Status of this amendment:** accepted, on the owner's [authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547). It builds PRD decisions 38, 39
+  and 64. Decision 39's headless form for a cloud session is not built here.
+
+**Context.** The local definition was rendered into each surface by `mhw mcp render`, an act of the owner. The
+servers he uses are now connectors of his claude.ai account, which no local file holds, so the render had
+nothing left to do but `chrome-devtools`, which the tracked policy file already carries. A secret was declared
+with one source, so a declaration that worked on macOS did not start on a cloud machine.
+
+**Considered options.**
+
+- **Chosen: remove the local render, keep the launcher.** One server is rendered, by install. Trade-off: a
+  user with a local server adds it himself, with `claude mcp add`.
+- **Rejected: keep the local render and take it into `mhw install`** (#750 as filed). It keeps a second
+  source for servers the account already provides, and a step that must refuse inside an agent session.
+
+**Decision.**
+
+1. `chrome-devtools` is the only server mhw renders. `mhw install` removes each server the manifest says an
+   earlier release rendered, and keeps the previous file as `<config>.pmhwc-backup`. It touches no server the
+   manifest does not name. A rendered server that was changed since is kept and named (`KEPT`). In an agent
+   session with the real home the servers stay and the line says why: the refusal of the first decision is
+   unchanged.
+2. `mhw mcp render` leaves the CLI and is refused by name, with the route. `src/render/mcp.js` stays as the
+   program install runs. `--adopt`, `--check` and `--dry-run` of the local render are gone with it; `--scan`
+   stays, run by the owner from a checkout, with its agent refusal.
+3. The local definition stays only to declare the active set (ADR-0041) and is written into no file.
+4. The launcher takes `NAME=env:VAR,keychain:SERVICE`: the variable where it is set and not empty, else the
+   Keychain item. It prints on stderr which source it used, never the value, and exits 3 when neither has one.
+   That order is the only chain. Every install writes the launcher, whether or not a server uses it.
+5. `mhw status` reads the servers of the workspace's `.mcp.json` and of `~/.claude.json` that start through
+   the launcher, and names each declared secret that is missing on this machine, with the fix. On macOS it asks
+   the Keychain whether the item exists and does not read the value.
+
+**Consequences.**
+
+- Good: one declaration, committed in a project, serves macOS and the cloud. An install needs no MCP command.
+- Bad: removing a public command is a breaking change (`semver:major`). `mhw uninstall` removes the launcher,
+  so a project's server that starts through it stops starting. A server an agent session could not remove stays
+  until the owner's next install.
+- The presence check says an item exists, not that its value is well formed or that the launcher may read it.
+
+**Evidence level.** *Written and tested* in throwaway homes on Linux, with a stand-in for the Keychain. The arm
+that uses the real `security` binary runs in CI on macOS only. Not measured: one declaration starting a real
+server on both macOS and a cloud session. Not installed.
+
 ## Links
 
 - Issue #8. ADR-0003 (h4: connectors are cloud-side). ADR-0006 (surfaces; this record discharges its

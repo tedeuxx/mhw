@@ -60,9 +60,11 @@ const inProjects = (file, projects) => (isObject(projects) ? Object.entries(proj
 /**
  * What one file needs: an edit, nothing, or why it is left. It throws nothing.
  * @param {string} file @param {string} member the object that holds the servers @param {string[]} stops
- * @param {string[]} recorded the servers mhw's record names for this file @returns {Edit | Left | null}
+ * @param {string[]} recorded the servers mhw's record names for this file
+ * @param {boolean} rendered a file mhw rendered into: the MCP step takes out, or names, each recorded server (#759)
+ * @returns {Edit | Left | null}
  */
-function editOf(file, member, stops, recorded) {
+function editOf(file, member, stops, recorded, rendered) {
   const st = lstat(file);
   if (!st) return null;
   const read = readStrict(file);
@@ -73,7 +75,7 @@ function editOf(file, member, stops, recorded) {
     const doc = JSON.parse(read.text);
     const found = starting(doc?.[member]);
     const names = found.filter(([n, at]) => isMhws(at, recorded.includes(n))).map(([n]) => n);
-    const others = found.filter(([n]) => !names.includes(n)).map(([n]) => ({ file, why: 'the server ' + n + ' starts a file named ' + FILE
+    const others = found.filter(([n]) => !names.includes(n) && !(rendered && recorded.includes(n))).map(([n]) => ({ file, why: 'the server ' + n + ' starts a file named ' + FILE
       + ' that mhw cannot show to be its own, so it stays' }));
     let { text } = read;
     for (const n of names) text = editMember(text, [member, n]);
@@ -148,7 +150,7 @@ function plan(home, dataDir, env, stops) {
   const recorded = recordedNames(dataDir);
   for (const { file, member, surface } of files(home, dataDir, env)) {
     // The definition is what mhw rendered every surface from, so a name recorded for any of them is one it read there.
-    const e = editOf(file, member, stops, surface ? recorded[surface] ?? [] : Object.values(recorded).flat());
+    const e = editOf(file, member, stops, surface ? recorded[surface] ?? [] : Object.values(recorded).flat(), Boolean(surface));
     if (e === null) continue;
     if ('why' in e) {
       left.push(e);

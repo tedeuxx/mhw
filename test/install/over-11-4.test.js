@@ -116,20 +116,22 @@ describe('an install over 11.4.0', { skip: SKIP }, () => {
       fs.writeFileSync(m.p('.claude.json'), JSON.stringify(doc, null, 2) + '\n');
     });
 
-    test('only mhw\'s goes; the site\'s own, rendered by mhw or not, and a project\'s entry stay and are named', () => {
+    // The server mhw rendered from the definition leaves with the local render (#759), named and with a copy; the definition itself stays.
+    test('mhw\'s goes; the site\'s own and a project\'s entry stay and are named', () => {
       const r = m.mhw(['install', '--yes', '--no-admin']);
       assert.equal(r.code, 0, r.out);
       const doc = json(m.p('.claude.json'));
-      assert.deepEqual(Object.keys(doc.mcpServers).filter((n) => n !== 'chrome-devtools').sort(), ['site-ga', 'site-rendered']);
+      assert.deepEqual(Object.keys(doc.mcpServers).filter((n) => n !== 'chrome-devtools'), ['site-ga']);
+      assert.match(r.out, /^ *CHANGED .*\.claude\.json: removed site-rendered, rendered by an earlier release .*; previous file kept as /m);
       assert.deepEqual(doc.mcpServers['site-ga'], site);
       assert.deepEqual(doc.projects, { '/work/x': project });
       assert.deepEqual(Object.keys(json(m.p(DATA + '/local-overlay/mcp-servers.json')).servers), ['site-rendered']);
-      assert.deepEqual(json(m.p(DATA + '/mcp-managed.json')).surfaces['claude-code'].filter((/** @type {string} */ n) => n !== 'chrome-devtools'), ['site-rendered']);
       const c = m.mhw(['check']);
       assert.equal(c.code, 0, c.out);
       for (const out of [r.out, c.out]) {
         for (const said of ['the server site-ga starts a file named analytics-read.js that mhw cannot show to be its own, so it stays', 'the server site-rendered starts',
           'the server project-ga of the project /work/x starts a file named analytics-read.js; mhw does not touch a project\'s entry']) assert.ok(out.includes(said), said + '\n' + out);
+        assert.doesNotMatch(out, /claude\.json(?:: | \()the server site-rendered/, 'nothing says a server stays that the next step takes out');
         assert.ok(!out.includes(site.args[0]), 'no value of an entry is printed');
       }
     });

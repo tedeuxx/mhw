@@ -14,6 +14,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
 import { plan, SECURITY, FORWARDED } from '../../src/commands/mcp-launch.js';
+import { MCP_USAGE } from '../../src/cli.js';
 import { throwawayHome } from '../helpers/home.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -126,6 +127,24 @@ function refusal(argv, env, security) {
 }
 
 // ------------------------------------------------------------------------------------------- refusals
+
+test('one declaration for every target: env: first, keychain: second; says which, never the value (#749)', () => {
+  const v = synthetic();
+  const spec = 'OK=env:SRC_VAR,keychain:synthetic.svc';
+  const none = path.join(h.dir, 'no-such-security');
+  /** @type {string[]} */
+  const said = [];
+  const p = plan(['--secret', spec, '--', 'srv'], { ...BASE_ENV, SRC_VAR: v }, none, (m) => said.push(m));
+  assert.equal(p.childEnv.OK, v);
+  assert.deepEqual(said, ['secret OK: from env:SRC_VAR']);
+  // Neither source: exit 3 naming both, on a machine with no Keychain; an empty variable is not a value.
+  for (const env of [BASE_ENV, { ...BASE_ENV, SRC_VAR: '' }, { ...BASE_ENV, SRC_VAR: '\n' }]) {
+    assert.deepEqual(refusal(['--secret', spec, '--', 'x'], env, none),
+      { code: 3, message: 'secret OK: environment variable SRC_VAR is not set or is empty, and then: secret OK: keychain: needs macOS (/usr/bin/security not found)' });
+  }
+  // The other order is not a form.
+  assert.equal(refusal(['--secret', 'OK=env:SRC_VAR,env:B', '--', 'x'], { ...BASE_ENV, SRC_VAR: v }, none)?.code, 2);
+});
 
 test('every argument and source refusal stops before anything starts, naming NAME and SOURCE, never a value', () => {
   const env = { ...BASE_ENV, SET_ONE: 'x', EMPTY_ONE: '', NEWLINES: '\n\n' };
@@ -467,17 +486,11 @@ test('the copy the renderer installs (one marker line added, .mjs, anywhere) run
   assert.equal(imported.status, 0, String(imported.stderr));
 });
 
-test('mhw mcp without launch, render or check is a usage error', async () => {
+test('mhw mcp without launch or check is a usage error', async () => {
   for (const args of [[], ['launchx'], ['checkx'], ['--', 'x']]) {
     const p = spawnSync(NODE, [BIN, 'mcp', ...args], { env: BASE_ENV, encoding: 'utf8' });
     assert.equal(p.status, 2, JSON.stringify(args));
-    // #595: the usage tells mcp check (connection test) from mcp render --check (drift check).
-    assert.equal(p.stderr, 'usage: mhw mcp check [--timeout=SECONDS]   connection test: start each MCP active-set server and say\n'
-      + '                                          whether it answers (default 30 seconds per server; exit 1 when one fails)\n'
-      + '       mhw mcp render --check             drift check: exit 1 when an installed MCP configuration differs from the\n'
-      + '                                          definition; it starts nothing (mhw mcp render --help)\n'
-      + '       mhw mcp render [--dry-run | --scan | --policy ... | --active ...]\n'
-      + '       mhw mcp launch [--keychain PATH] [--secret NAME=SOURCE]... -- command [args...]\n');
+    assert.equal(p.stderr, MCP_USAGE + '\n');
   }
 });
 

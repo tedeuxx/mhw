@@ -48,7 +48,6 @@ import { main as mcpCheckMain } from './commands/mcp-check.js';
 import { main as statusMain } from './commands/status.js';
 import { main as checkMain } from './commands/check.js';
 import { main as lifecycleMain } from './commands/lifecycle.js';
-import { RETIRED_NAMES } from './lib/retired.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // #606 (ADR-0055): the native Windows installer left the CLI; on Windows mhw runs under WSL or Git Bash.
@@ -104,7 +103,8 @@ const PUBLIC = {
   },
   // #494 (S23); `mhw check --verify` is the post-install measurement (#429), `mhw verify` until #596.
   check: (argv, env) => checkMain(argv.slice(1), env),
-  // #483, S12: `mhw mcp launch`, the MCP launcher the renderer installs a copy of; #484, S13: `mhw mcp render`;
+  // #483, S12: `mhw mcp launch`, the MCP launcher the renderer installs a copy of; `mhw mcp render`
+  // (#484) left the public surface with #759: mhw install renders the one server;
   // #595: `mhw mcp check`, the connection test (`mhw status --mcp-connect` until v11).
   mcp: (argv, env) => mcpMain(argv.slice(1), env),
 };
@@ -153,30 +153,26 @@ export const REFUSED = {
 // they checked left mhw with the project structures they read. `mhw onboard` (#523) left at #599: it is
 // the method skill `repository-onboarding`. Each word is an unknown subcommand like any other.
 
-// `mcp check` tests connections (it starts processes); `mcp render --check` checks drift (it starts none).
+// `mcp check` tests connections (it starts processes); `mhw check` compares the installed configuration (it starts none).
 export const MCP_USAGE = 'usage: mhw mcp check [--timeout=SECONDS]   connection test: start each MCP active-set server and say\n'
   + '                                          whether it answers (default 30 seconds per server; exit 1 when one fails)\n'
-  + '       mhw mcp render --check             drift check: exit 1 when an installed MCP configuration differs from the\n'
-  + '                                          definition; it starts nothing (mhw mcp render --help)\n'
-  + '       mhw mcp render [--dry-run | --scan | --policy ... | --active ...]\n'
-  + '       mhw mcp launch [--keychain PATH] [--secret NAME=SOURCE]... -- command [args...]';
+  + '       mhw mcp launch [--secret NAME=SOURCE]... -- command [args...]\n'
+  + '                                          start one server with its secrets; SOURCE is env:VAR, keychain:SERVICE\n'
+  + '                                          or env:VAR,keychain:SERVICE';
+export const MCP_RENDER_GONE = 'mhw: mcp render left the CLI (#759): mhw renders chrome-devtools only, and mhw install does it. Drift: mhw check.\n'
+  + 'Other servers are connectors in your claude.ai account, or servers you add with claude mcp add.';
 
 /**
- * `mhw mcp launch ...` (#483), `mhw mcp render ...` (#484) and `mhw mcp check ...` (#595); anything else is a
- * usage error.
+ * `mhw mcp launch ...` (#483) and `mhw mcp check ...` (#595). `mcp render` is refused by name, with the route that
+ * replaced it; anything else is a usage error.
  * @param {string[]} argv
  * @param {Record<string, string | undefined>} env
  */
 function mcpMain(argv, env) {
   if (argv[0] === 'launch') return mcpLaunchMain(argv.slice(1), env);
-  // A child process, not an import: the renderer stays off the
-  // import graph of the hook path (convention 5 of #470, test/deps-graph.test.js).
   if (argv[0] === 'render') {
-    if (argv.some((a) => a.startsWith('--surfaces=') && a.slice(11).split(',').some((s) => RETIRED_NAMES.includes(s)))) {
-      console.error('mhw: mcp render: Codex and Kiro are no longer supported; the surfaces are claude-code and claude-desktop');
-      return 2;
-    }
-    return exitWith(runAbsolute(process.execPath, [path.join(ROOT, 'src', 'render', 'mcp.js'), ...argv.slice(1)], { stdio: 'inherit', env }));
+    console.error(MCP_RENDER_GONE);
+    return 2;
   }
   if (argv[0] === 'check') return mcpCheckMain(argv.slice(1), env);
   console.error(MCP_USAGE);

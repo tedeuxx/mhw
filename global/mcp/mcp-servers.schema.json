@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/tedeuxx/mhw/global/mcp/mcp-servers.schema.json",
-  "title": "Single-source MCP server definition (ADR-0017)",
-  "description": "Lives only in the untracked local overlay. Holds server names, commands, args and NON-secret environment values. A credential is never written here: it is named under secrets with its source and read by the Node launcher (mhw mcp launch, src/commands/mcp-launch.js) when the server starts. The renderer (mhw mcp render, src/render/mcp.js) enforces this schema itself (plus two credential-name checks a schema cannot express); this file documents it for editors.",
+  "title": "Local MCP definition (ADR-0017)",
+  "description": "Lives only in the untracked local overlay. It names the servers of the MCP active set; mhw renders none of them (#759), so each is added by the owner. A credential is never written here: it is named under secrets with its source. src/render/mcp.js enforces this schema itself (plus two credential-name checks a schema cannot express); this file documents it for editors.",
   "type": "object",
   "additionalProperties": false,
   "required": ["version", "servers"],
@@ -17,7 +17,7 @@
     "active_set": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Issue #219 (ADR-0041). When present, the servers above are the MCP active set: mhw install turns off every other MCP server in Claude Code, through its own switch (deniedMcpServers), reports the Claude desktop app's, and uninstall turns back on what it turned off. Absent, nothing is turned off. With it, a server's surfaces must include claude-code, or be left out.",
+      "description": "Issue #219 (ADR-0041). When present, the servers above are the MCP active set: mhw install turns off every other MCP server in Claude Code, through its own switch (deniedMcpServers), reports the Claude desktop app's, and uninstall turns back on what it turned off. Absent, only claude-in-chrome is turned off (ADR-0058). With it, a server's surfaces must include claude-code, or be left out.",
       "properties": {
         "description": { "type": "string" },
         "connectors": {
@@ -47,11 +47,11 @@
         },
         "secrets": {
           "type": "object",
-          "description": "Environment variable NAME -> where its value comes from at launch. keychain:<service> is macOS only.",
+          "description": "Environment variable NAME -> where its value comes from at launch. keychain:<service> is macOS only; env:<VAR>,keychain:<service> is the one form for every target.",
           "propertyNames": { "$ref": "#/$defs/envName" },
           "additionalProperties": {
             "type": "string",
-            "pattern": "^(keychain:[A-Za-z0-9][A-Za-z0-9._@:+-]{0,127}|env:[A-Za-z_][A-Za-z0-9_]*)$"
+            "pattern": "^(keychain:[A-Za-z0-9][A-Za-z0-9._@:+-]{0,127}|env:[A-Za-z_][A-Za-z0-9_]*(,keychain:[A-Za-z0-9][A-Za-z0-9._@:+-]{0,127})?)$"
           }
         },
         "surfaces": {

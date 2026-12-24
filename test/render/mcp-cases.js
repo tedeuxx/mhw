@@ -1,7 +1,7 @@
-// The S13 parity cases (#484, convention 3 of #470): each one builds a throwaway HOME, runs the MCP renderer
+// The S13 cases (#484, convention 3 of #470): each one builds a throwaway HOME, runs the MCP renderer
 // through a list of steps and records what it printed and every file under that HOME. The golden test
-// (test/render/mcp-golden.test.js) plays them on the head (node src/render/mcp.js) and on the base
-// revision's deleted global/mcp/mcp_render.py. Every name, command and value here is SYNTHETIC.
+// (test/render/mcp-golden.test.js) plays them on the head (node src/render/mcp.js). The cases of the local
+// render left with it (#759). Every name, command and value here is SYNTHETIC.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,6 +49,34 @@ export function sourceDoc(extra = {}) {
   };
 }
 
+/** A HOME as an earlier release's local render left it (#759): two recorded servers, a hand server between keys. @param {Where} w */
+export function renderedBefore(w) {
+  source(w, sourceDoc());
+  const launcher = path.join(w.data, 'mcp-launch.mjs');
+  putJson(t(w).cc, {
+    numStartups: 3,
+    mcpServers: {
+      'fake-plain': { type: 'stdio', command: '/bin/echo', args: ['hello'], env: { FAKE_REGION: 'zz-1' } },
+      'fake-secret': { type: 'stdio', command: '/some/node', args: [launcher, '--secret', 'FAKE_API_TOKEN=env:FAKE_SRC_VAR', '--', '/bin/cat', '-u'] },
+      'hand-made': { command: 'x', args: [], env: { HAND_TOKEN: CANARY } },
+    },
+  });
+  putJson(path.join(w.data, 'mcp-managed.json'), { version: 1, surfaces: { 'claude-code': ['fake-plain', 'fake-secret'] }, stamps: { 'claude-code': STAMP } });
+}
+
+const LAUNCHER = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'commands', 'mcp-launch.js');
+/** The definition's servers as the user configures them himself, one with secrets through the launcher (mhw renders none, #759). @param {string} definition @param {string[]} files */
+export function configureByHand(definition, files) {
+  /** @type {Array<[string, any]>} */
+  const servers = Object.entries(JSON.parse(fs.readFileSync(definition, 'utf8')).servers);
+  const mcpServers = Object.fromEntries(servers.map(([n, { command, args = [], env, secrets }]) => [n, {
+    type: 'stdio',
+    ...(secrets ? { command: process.execPath, args: [LAUNCHER, ...Object.entries(secrets).flatMap(([k, v]) => ['--secret', k + '=' + v]), '--', command, ...args] } : { command, args }),
+    ...(env ? { env } : {}),
+  }]));
+  for (const f of files) putJson(f, { mcpServers });
+}
+
 /** The policy server's command and args, every surface by default, as the local definition copies it. @param {Record<string, unknown>} [change] */
 export function policyCopy(change = {}) {
   const p = JSON.parse(fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'global', 'mcp', 'policy-servers.json'), 'utf8'));
@@ -71,68 +99,23 @@ export function activeHome(w) {
 
 const P = (/** @type {string} */ mode, /** @type {string[]} */ ...more) => ({ args: ['--policy', '--mode=' + mode, '--stamp=' + STAMP, ...more] });
 const A = (/** @type {string} */ mode, /** @type {string[]} */ ...more) => ({ args: ['--active', '--mode=' + mode, '--stamp=' + STAMP, ...more] });
-const legacy = (/** @type {Where} */ w) => put(path.join(w.data, 'mcp-launch.sh'), '#!/bin/sh\n# managed-by: ' + PROJECT + '; source: global/mcp/mcp-launch.sh; x; do not edit\nexec "$@"\n');
 
 /** @type {Case[]} */
 export const CASES = [
-  { name: 'render-dry-run', setup: (w) => source(w, sourceDoc()), steps: [{ args: ['--dry-run'] }] },
-  { name: 'render-install-check-reinstall', setup: (w) => source(w, sourceDoc()), steps: [{ args: [] }, { args: ['--check'] }, { args: [] }] },
   {
-    name: 'render-keeps-other-keys-and-hand-servers',
-    setup: (w) => {
-      putJson(t(w).cc, { preferences: { theme: 'dark' }, numStartups: 3, mcpServers: { 'hand-made': { command: 'x', args: [], env: { HAND_TOKEN: CANARY } } } });
-      fs.chmodSync(t(w).cc, 0o640);
-      source(w, sourceDoc());
-    },
-    steps: [{ args: ['--dry-run'] }, { args: [] }, { args: ['--check'] }],
+    // #759: what an earlier release rendered from the local definition leaves; the hand server and the other keys stay.
+    name: 'retire-the-local-render',
+    setup: renderedBefore,
+    steps: [P('check'), P('dry-run'), P('install'), P('check'), P('install'), P('uninstall')],
   },
   {
-    name: 'render-drift-and-repair',
-    setup: (w) => source(w, sourceDoc()),
-    steps: [
-      { args: [] },
-      {
-        args: ['--check'],
-        pre: (w) => {
-          const d = JSON.parse(fs.readFileSync(t(w).cc, 'utf8'));
-          d.mcpServers['fake-plain'].args = ['tampered'];
-          putJson(t(w).cc, d);
-        },
-      },
-      { args: [] },
-      { args: ['--check'] },
-    ],
-  },
-  {
-    name: 'render-a-removed-server-leaves',
-    setup: (w) => {
-      putJson(t(w).cc, { mcpServers: { 'hand-made': { command: 'x' } } });
-      source(w, sourceDoc());
-    },
-    steps: [
-      { args: [] },
-      { args: ['--check'], pre: (w) => { const d = sourceDoc(); delete (/** @type {any} */ (d.servers))['fake-plain']; source(w, d); } },
-      { args: [] },
-      { args: [], pre: (w) => source(w, { version: 1, servers: {} }) },
-      { args: ['--check'] },
-    ],
-  },
-  {
-    name: 'render-hand-server-json-adopted',
-    setup: (w) => {
-      putJson(t(w).cc, { mcpServers: { 'fake-plain': { command: 'mine' } } });
-      source(w, sourceDoc());
-    },
-    steps: [{ args: ['--surfaces=claude-code'] }, { args: ['--surfaces=claude-code', '--adopt'] }, { args: ['--surfaces=claude-code', '--check'] }],
-  },
-  {
-    name: 'render-invalid-definitions',
+    name: 'invalid-definitions',
     setup: (w) => source(w, { version: 1, servers: { s: { command: 'x', env: { MY_SECRET: 'v' } } } }),
     steps: [
-      { args: [] },
-      { args: ['--dry-run'], pre: (w) => source(w, { version: 1, servers: { s: { command: 'x', env: { SETTING: 'gh' + 'p_' + 'Q'.repeat(36) } } } }) },
+      A('check'),
+      { ...A('check'), pre: (w) => source(w, { version: 1, servers: { s: { command: 'x', env: { SETTING: 'gh' + 'p_' + 'Q'.repeat(36) } } } }) },
       {
-        args: ['--check'],
+        ...A('check'),
         pre: (w) => source(w, {
           version: 2,
           extra: 1,
@@ -144,138 +127,23 @@ export const CASES = [
           active_set: { connectors: { ' Synth': 'maybe' }, unknown: 1, description: 3 },
         }),
       },
-      { args: ['--dry-run'], pre: (w) => put(sourcePath(w), '{ "version": 1, ') },
-      { args: ['--dry-run'], pre: (w) => fs.rmSync(sourcePath(w)) },
-      { args: ['--dry-run', '--source=' + '<BASE>/a-directory'], pre: (w) => fs.mkdirSync(path.join(w.base, 'a-directory'), { recursive: true }) },
+      { ...A('check'), pre: (w) => put(sourcePath(w), '{ "version": 1, ') },
+      { ...A('check'), pre: (w) => fs.rmSync(sourcePath(w)) },
+      { ...A('check', '--source=' + '<BASE>/a-directory'), pre: (w) => fs.mkdirSync(path.join(w.base, 'a-directory'), { recursive: true }) },
     ],
   },
   {
-    name: 'render-invalid-existing-configs',
-    setup: (w) => {
-      put(t(w).cc, '{ "numStartups": ');
-      source(w, sourceDoc());
-    },
-    steps: [{ args: [] }, { args: ['--check'] }, { args: [], pre: (w) => putJson(t(w).cc, ['not', 'an', 'object']) }],
-  },
-  {
-    name: 'render-foreign-launcher',
-    setup: (w) => {
-      put(path.join(w.data, 'mcp-launch.mjs'), "#!/usr/bin/env node\nconsole.log('someone else')\n");
-      source(w, sourceDoc());
-    },
-    steps: [{ args: [] }],
-  },
-  {
-    name: 'render-retired-shell-launcher',
-    setup: (w) => source(w, sourceDoc()),
+    name: 'agent-session',
+    setup: renderedBefore,
     steps: [
-      { args: [] },
-      { args: ['--check'], pre: legacy },
-      { args: ['--dry-run'] },
-      { args: [] },
-      { args: ['--check'] },
-      { args: [], pre: (w) => put(path.join(w.data, 'mcp-launch.sh'), '#!/bin/sh\necho someone else\n') },
-    ],
-  },
-  {
-    name: 'render-retired-launcher-kept-while-named',
-    setup: (w) => source(w, sourceDoc()),
-    steps: [
-      { args: [] },
-      {
-        args: [],
-        pre: (w) => {
-          legacy(w);
-          const d = JSON.parse(fs.readFileSync(t(w).cc, 'utf8'));
-          d.mcpServers['hand-made'] = { command: path.join(w.data, 'mcp-launch.sh'), args: ['--', '/bin/true'] };
-          putJson(t(w).cc, d);
-        },
-      },
-      { args: [], pre: (w) => put(t(w).cc, '{ not json') },
-    ],
-  },
-  {
-    name: 'render-stamp-only-difference',
-    setup: (w) => source(w, sourceDoc()),
-    steps: [
-      { args: [] },
-      {
-        args: ['--check'],
-        pre: (w) => {
-          const other = 'release: v0.0.1; commit: 0123456789abcdef0123456789abcdef01234567';
-          const re = /release: [^;\n]*; commit: [^;\n")]*/g;
-          for (const f of [path.join(w.data, 'mcp-launch.mjs')]) {
-            const mode = fs.statSync(f).mode & 0o777;
-            fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replaceAll(re, other));
-            fs.chmodSync(f, mode);
-          }
-          const m = JSON.parse(fs.readFileSync(path.join(w.data, 'mcp-managed.json'), 'utf8'));
-          m.stamps['claude-code'] = other;
-          putJson(path.join(w.data, 'mcp-managed.json'), m);
-        },
-      },
-      { args: [] },
-      { args: ['--check'] },
-    ],
-  },
-  {
-    name: 'render-secrets-without-node',
-    setup: (w) => source(w, sourceDoc()),
-    steps: [
-      { args: [], env: { PATH: '<BASE>/empty-path' }, unset: ['MHW_NODE'], pre: (w) => fs.mkdirSync(path.join(w.base, 'empty-path'), { recursive: true }) },
-      { args: [], env: { MHW_NODE: '<BASE>/no-such-node' } },
-      {
-        args: [],
-        env: { PATH: '<BASE>/empty-path' },
-        unset: ['MHW_NODE'],
-        pre: (w) => {
-          const d = sourceDoc();
-          delete (/** @type {any} */ (d.servers))['fake-secret'];
-          source(w, d);
-        },
-      },
-    ],
-  },
-  {
-    name: 'render-agent-session',
-    setup: (w) => source(w, sourceDoc()),
-    steps: [
-      { args: [], env: { CLAUDECODE: '1', XDG_DATA_HOME: '<BASE>/elsewhere-data' }, pre: (w) => fs.mkdirSync(path.join(w.base, 'elsewhere-data'), { recursive: true }) },
-      { args: [], env: { CLAUDECODE: '1' } },
+      { ...P('install'), env: { CLAUDECODE: '1', XDG_DATA_HOME: '<BASE>/elsewhere-data' }, pre: (w) => fs.cpSync(path.join(w.home, '.local', 'share'), path.join(w.base, 'elsewhere-data'), { recursive: true }) },
+      { ...P('install'), env: { CLAUDECODE: '1' } },
       { args: ['--scan'], env: { CLAUDECODE: '1' } },
     ],
   },
   {
-    name: 'render-usage',
-    steps: [{ args: ['--bogus'] }, { args: ['--surfaces=vim,claude-code'] }, { args: ['--surfaces='] }, { args: ['--policy', '--active'] }, P('report'), { args: ['--policy', '--stamp='] }, { args: ['--policy', '--adopt'] }, A('report'), { args: ['--active', '--stamp='] }, { args: ['--active', '--adopt'] }, { args: ['--active', '--mode=connect', '--timeout=0'] }, { args: ['--active', '--mode=check', '--timeout=5'] }],
-  },
-  {
-    name: 'render-policy-extension-identical',
-    setup: (w) => source(w, sourceDoc({ 'chrome-devtools': policyCopy() })),
-    steps: [{ args: [] }, P('install'), { args: [] }, { args: ['--check'] }, P('check'), P('uninstall'), { args: ['--check'] }],
-  },
-  {
-    name: 'render-policy-extension-conflict',
-    setup: (w) => source(w, sourceDoc({ 'chrome-devtools': policyCopy({ args: ['-c', 'exec /bin/echo synthetic'] }) })),
-    steps: [
-      { args: [] },
-      { args: [], pre: (w) => source(w, sourceDoc({ 'chrome-devtools': policyCopy() })) },
-      { args: [], pre: (w) => source(w, sourceDoc({ 'chrome-devtools': policyCopy({ args: ['-c', 'exec /bin/echo synthetic'] }), 'fake-new': { command: '/bin/echo' } })) },
-      { args: ['--check'] },
-      { args: [], pre: (w) => source(w, sourceDoc({ 'chrome-devtools': policyCopy({ args: ['-c', 'exec /bin/echo synthetic'], surfaces: ['claude-desktop'] }) })) },
-    ],
-  },
-  {
-    // PR #520 QA B1: integer-like server names keep the definition's order (a raw JSON text, since a plain
-    // JavaScript object would list them first) through the render, check and the remove list.
-    name: 'render-integer-like-server-names',
-    setup: (w) => put(sourcePath(w), '{"version": 1, "servers": {"zeta": {"command": "/bin/echo"}, "10": {"command": "/bin/cat"}, "9": {"command": "/bin/true"}}}'),
-    steps: [
-      { args: [] },
-      { args: ['--check'] },
-      { args: ['--check'], pre: (w) => put(sourcePath(w), '{"version": 1, "servers": {}}') },
-      { args: [] },
-    ],
+    name: 'usage',
+    steps: [{ args: [] }, { args: ['--dry-run'] }, { args: ['--adopt'] }, { args: ['--bogus'] }, { args: ['--surfaces=vim,claude-code'] }, { args: ['--surfaces='] }, { args: ['--policy', '--active'] }, P('report'), { args: ['--policy', '--stamp='] }, { args: ['--policy', '--adopt'] }, A('report'), { args: ['--active', '--stamp='] }, { args: ['--active', '--adopt'] }, { args: ['--active', '--mode=connect', '--timeout=0'] }, { args: ['--active', '--mode=check', '--timeout=5'] }],
   },
   {
     name: 'scan-integer-like-server-names',
@@ -339,8 +207,8 @@ export const CASES = [
     ],
   },
   {
-    name: 'active-with-the-render-and-the-policy',
-    setup: (w) => source(w, { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/echo', surfaces: ['claude-code'] }, 'chrome-devtools': policyCopy(), 'fake-secret': { command: '/bin/cat', secrets: { S_TOKEN: 'env:S_SRC' } } } }),
-    steps: [P('install'), { args: [] }, A('check'), A('install'), A('check'), { args: A('check').args, pre: (w) => source(w, { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/echo' }, 'chrome-devtools': policyCopy({ args: ['-c', 'exec /bin/echo other'] }) } }) }],
+    name: 'active-with-the-policy',
+    setup: (w) => source(w, { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/echo', surfaces: ['claude-code'] }, 'chrome-devtools': policyCopy(), 'fake-secret': { command: '/bin/cat', secrets: { S_TOKEN: 'env:S_SRC,keychain:synthetic.svc' } } } }),
+    steps: [P('install'), A('check'), A('install'), A('check')],
   },
 ];

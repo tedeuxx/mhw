@@ -2,12 +2,17 @@
   "step0 --policy --mode=install --stamp=release: v0.0.0-test; commit: synthetic": {
     "code": 0
   },
-  "step0 --policy --mode=install --stamp=release: v0.0.0-test; commit: synthetic stdout": "SKIP    claude-code: not installed (<HOME>/.claude absent)\n",
+  "step0 --policy --mode=install --stamp=release: v0.0.0-test; commit: synthetic stdout": "SKIP    claude-code: not installed (<HOME>/.claude absent)\nWROTE   <HOME>/.local/share/personal-multi-harness-workstation-configuration/mcp-launch.mjs\n",
   "step0 --policy --mode=install --stamp=release: v0.0.0-test; commit: synthetic stderr": "",
   "step1 --policy --mode=check --stamp=release: v0.0.0-test; commit: synthetic": {
     "code": 0
   },
-  "step1 --policy --mode=check --stamp=release: v0.0.0-test; commit: synthetic stdout": "SKIP    claude-code: not installed (<HOME>/.claude absent)\n",
+  "step1 --policy --mode=check --stamp=release: v0.0.0-test; commit: synthetic stdout": "SKIP    claude-code: not installed (<HOME>/.claude absent)\nOK      <HOME>/.local/share/personal-multi-harness-workstation-configuration/mcp-launch.mjs (<STAMP>)\n",
   "step1 --policy --mode=check --stamp=release: v0.0.0-test; commit: synthetic stderr": "",
-  "files": {}
+  "files": {
+    ".local/share/personal-multi-harness-workstation-configuration/mcp-launch.mjs": {
+      "mode": "700",
+      "text": "#!/usr/bin/env node\n// managed-by: personal-multi-harness-workstation-configuration; source: src/commands/mcp-launch.js; <STAMP>; do not edit, re-run the renderer\n<the launcher source>"
+    }
+  }
 }

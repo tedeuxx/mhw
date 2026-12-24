@@ -267,5 +267,16 @@
     "head": "(?!)",
     "replace": "",
     "why": "#756: mhw no longer supports Codex and Kiro, so check compares no file of theirs and prints no FLOOR line for them, and a project's merge authority is read against Claude Code's copy of the contract alone. The case project-fail-closed breaks that copy where it broke Kiro's. Both sides are compared without the material of those two (test/helpers/s756.js); test/install/retired-harnesses.test.js pins the STALE line that replaced it."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "head": "(?!)",
+    "replace": "",
+    "why": "#759, #749 and #701: every install writes the credential launcher (mcp-launch.mjs) and the deniedMcpServers entry for claude-in-chrome, whether or not a definition or an active set exists, and check reports each when it is missing. Both sides are compared without that material (test/helpers/s759.js), so every other line and file is still held to the recording; test/render/mcp.test.js and test/mcp/active.test.js pin it."
   }
 ]

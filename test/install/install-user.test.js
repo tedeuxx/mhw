@@ -565,6 +565,8 @@ test('6. merge into an existing settings file keeps everything else', { skip }, 
   delete d.hooks.SessionStart;
   for (const k of [NAME, NAME + '-owned-deny', NAME + '-owned-allow']) delete d[k];
   delete d.permissions.defaultMode;
+  assert.deepEqual(d.deniedMcpServers, [{ serverName: 'claude-in-chrome' }]);
+  delete d.deniedMcpServers;
   d.permissions.deny = d.permissions.deny.slice(0, 2);
   d.permissions.allow = d.permissions.allow.slice(0, 1);
   assert.deepEqual(d, orig, 'pre-existing content changed');
@@ -1115,18 +1117,20 @@ test('19c. the MCP active set, through the installer', { skip }, () => {
   let r = inst(ha);
   assert.equal(r.code, 0);
   assert.ok(r.out.includes('SKIP    MCP active set: not declared'));
-  assert.equal(denied(), '[]');
+  assert.equal(denied(), '[{"serverName":"claude-in-chrome"}]', 'denied with no declared set too (#701)');
+  assert.ok(exists(data(ha) + '/mcp-launch.mjs'), 'the launcher comes with every install (#749)');
   fs.writeFileSync(def, '{"version": 1, "servers": {"set-a": {"command": "/bin/echo"}}, "active_set": {}}\n');
   assert.equal(inst(ha, ['--check']).code, 1);
   r = inst(ha);
   assert.equal(r.code, 0);
-  assert.ok(r.out.includes('turned off out-b, claude-in-chrome (2)'), r.out);
+  assert.ok(r.out.includes('turned off out-b (1)'), r.out);
   assert.ok(denied().includes('out-b') && !denied().includes('set-a'), denied());
   assert.equal(inst(ha, ['--check']).code, 0);
   r = inst(ha, ['--uninstall']);
   assert.equal(r.code, 0);
   assert.equal(denied(), '[]');
   assert.ok(r.out.includes('turned back on out-b, claude-in-chrome (2)'), r.out);
+  assert.ok(!exists(data(ha) + '/mcp-launch.mjs'));
 });
 
 test('20. install and uninstall leave the owner\'s ~/.zshrc byte for byte; an old block is taken out on uninstall too (#590)', { skip }, () => {
@@ -1150,8 +1154,8 @@ test('21. every backup of a harness config the installer writes is owner-only (0
   fs.writeFileSync(hb + '/.zshrc', 'export MINE=1\n' + blockOf(hb), { mode: 0o644 });
   assert.equal(inst(hb, ['--overlay=' + REPO_OVERLAY]).code, 0);
   const backups = files(hb).filter((f) => /\.pmhwc-.*backup$/.test(f));
-  // settings.json before the merge, before the model pin and before the allow removal, and the start-up file.
-  assert.equal(backups.length, 4, backups.join(' '));
+  // settings.json before the merge, the claude-in-chrome entry, the model pin and the allow removal, and the start-up file.
+  assert.equal(backups.length, 5, backups.join(' '));
   assert.deepEqual(backups.filter((b) => mode(b) !== '600'), []);
 });
 

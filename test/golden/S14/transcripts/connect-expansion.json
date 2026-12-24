@@ -1,14 +1,9 @@
 {
-  "step0 install": {
+  "step0 --active --mode=connect --timeout=2": {
     "code": 0
   },
-  "step0 install stdout": "SOURCE  <STAMP>\nWROTE   <HOME>/.claude.json (add s-arg)\n",
-  "step0 install stderr": "",
-  "step1 --active --mode=connect --timeout=2": {
-    "code": 0
-  },
-  "step1 --active --mode=connect --timeout=2 stdout": "OK      claude-code: s-arg: ok (MCP connect)\n",
-  "step1 --active --mode=connect --timeout=2 stderr": "",
+  "step0 --active --mode=connect --timeout=2 stdout": "OK      claude-code: s-arg: ok (MCP connect)\n",
+  "step0 --active --mode=connect --timeout=2 stderr": "",
   "files": {
     ".claude.json": {
       "mode": "600",
@@ -17,10 +12,6 @@
     ".local/share/personal-multi-harness-workstation-configuration/local-overlay/mcp-servers.json": {
       "mode": "600",
       "text": "{\"version\":1,\"active_set\":{},\"servers\":{\"s-arg\":{\"command\":\"<NODE>\",\"args\":[\"<BASE>/stub.mjs\",\"argcheck\",\"<BASE>/pid-argcheck\",\"expanded-value\"],\"env\":{\"SYNTH_E\":\"expanded-value\"}}}}"
-    },
-    ".local/share/personal-multi-harness-workstation-configuration/mcp-managed.json": {
-      "mode": "600",
-      "text": "{\n  \"version\": 1,\n  \"surfaces\": {\n    \"claude-code\": [\n      \"s-arg\"\n    ]\n  },\n  \"stamps\": {\n    \"claude-code\": \"<STAMP>\"\n  }\n}\n"
     }
   }
 }

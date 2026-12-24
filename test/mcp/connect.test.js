@@ -10,13 +10,13 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { throwawayHome } from '../helpers/home.js';
 import { mcpHomes } from '../helpers/mcp-home.js';
 import * as M from '../../src/render/mcp.js';
 import * as C from '../../src/commands/mcp-connect.js';
 import { ActiveSet } from '../../src/commands/mcp-active.js';
-import { put, putJson, policyCopy } from '../render/mcp-cases.js';
+import { put, putJson, policyCopy, configureByHand } from '../render/mcp-cases.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const RENDER = path.join(ROOT, 'src', 'render', 'mcp.js');
@@ -29,7 +29,9 @@ after(() => box.cleanup());
 const BASE = box.dir;
 const synth = () => 'synthetic-' + crypto.randomBytes(12).toString('hex');
 
-const { mkHome, targets, writeSource, cleanEnv } = mcpHomes(BASE, RENDER);
+const { mkHome, targets, writeSource, cleanEnv, data } = mcpHomes(BASE, RENDER);
+/** @param {string} h */
+const configure = (h) => configureByHand(path.join(data(h), 'local-overlay', 'mcp-servers.json'), Object.values(targets(h)));
 /** @param {string} p */
 const jload = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 /** A child run while this process keeps serving the HTTP stub. @param {string[]} args @param {Record<string, string>} env */
@@ -207,7 +209,7 @@ group('the behaviour table', { skip: POSIX_ONLY }, () => {
     // Through the CLI on Claude Code: a ${VAR} expanded into userinfo stays on this machine.
     const h = mkHome('home-connect-userinfo');
     writeSource(h, { version: 1, active_set: {}, servers: { 'h-u': { command: '/bin/echo' } } });
-    assert.equal(spawnSync(NODE, [RENDER], { env: cleanEnv(h), cwd: BASE }).status, 0);
+    configure(h);
     const cc = jload(targets(h)['claude-code']);
     cc.mcpServers['h-u'] = { type: 'http', url: URL_BASE.replace('//', '//${SYNTH_SECRET_VAR}@') + '/ok' };
     putJson(targets(h)['claude-code'], cc);
@@ -315,7 +317,7 @@ group('the connection check, through the CLI', { skip: POSIX_ONLY }, () => {
     fs.mkdirSync(pids);
     const server = (/** @type {string} */ m, more = {}) => ({ command: NODE, args: [STUB, m, path.join(pids, m)], ...more });
     writeSource(h, { version: 1, active_set: {}, servers: { 's-ok': server('ok'), 's-err': server('error'), 's-hang': server('hang'), 's-secret': server('needenv', { secrets: { SYNTH_TOKEN: 'env:SYNTH_SRC' } }), 's-web': { command: '/bin/echo' } } });
-    assert.equal(spawnSync(NODE, [RENDER], { env: cleanEnv(h), cwd: BASE }).status, 0, 'the renderer writes every surface');
+    configure(h);
     const started = path.join(h, 'not-a-member-started');
     const cc = jload(targets(h)['claude-code']);
     cc.mcpServers['s-web'] = { type: 'http', url: URL_BASE + '/login' };
@@ -342,7 +344,7 @@ group('the connection check, through the CLI', { skip: POSIX_ONLY }, () => {
   test('all ok exits 0 at the default timeout; an undeclared set checks nothing', async () => {
     const h = mkHome('home-connect-ok');
     writeSource(h, { version: 1, active_set: {}, servers: { 's-ok': { command: NODE, args: [STUB, 'ok', path.join(h, 'pid')] } } });
-    assert.equal(spawnSync(NODE, [RENDER], { env: cleanEnv(h), cwd: BASE }).status, 0);
+    configure(h);
     let p = await runAsync(['--active', '--mode=connect'], cleanEnv(h));
     assert.equal(p.code, 0, p.stdout + p.stderr);
     // Claude Code, and the Claude desktop app where it is published (macOS here).
@@ -368,7 +370,7 @@ group('the connection check, through the CLI', { skip: POSIX_ONLY }, () => {
 test('Windows: the connection check is not available, and says so', async () => {
   const lines = /** @type {string[]} */ ([]);
   const ctx = { env: {}, platform: 'win32', cwd: BASE, out: (/** @type {string} */ s) => { lines.push(s); }, err: () => {} };
-  const aset = new ActiveSet(M.activeFacts(null, ctx));
+  const aset = new ActiveSet(M.activeFacts(null));
   assert.equal(await C.connect(aset, 30, ctx), 0);
   assert.deepEqual(lines, ['SKIP    MCP connect: not available on Windows (MCP connect)\n']);
 });

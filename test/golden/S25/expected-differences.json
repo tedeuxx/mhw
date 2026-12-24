@@ -336,5 +336,11 @@
     "pattern": "^REMOVED  ?<T>/home/\\.local/share/personal-multi-harness-workstation-configuration \\(empty\\)\\n",
     "replace": "",
     "why": "#751: the uninstall removed the method's files after the step that removes the data directory, so it left method/scripts/ and method/ empty and the data directory with them. Every install brings the method now, so every uninstall would leave them. The method goes first, and the data directory goes with it, as it does in a home that never had the method (lifecycle-generic)."
+  },
+  {
+    "name": "#759: the launcher and the claude-in-chrome entry on every install",
+    "stream": "stdout",
+    "pattern": null,
+    "why": "#759, #749 and #701: every install writes the credential launcher (mcp-launch.mjs) and the deniedMcpServers entry for claude-in-chrome, whether or not a definition or an active set exists, and check reports each when it is missing. Both sides are compared without that material (test/helpers/s759.js), so every other line and file is still held to the recording; test/render/mcp.test.js and test/mcp/active.test.js pin it."
   }
 ]

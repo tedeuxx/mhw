@@ -24,6 +24,7 @@ import { copyWorkingTree, snapshotTree } from '../helpers/parity.js';
 import { goldenName, differences as diffsOf, baseTree } from '../helpers/mcp-golden.js';
 import { stripStream } from '../helpers/s700.js';
 import { played } from '../helpers/removed-args.js';
+import { stripMcpStream } from '../helpers/s759.js';
 import { CASES, STUB_GH } from './cases.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -145,7 +146,7 @@ function play(c, tree, o = {}) {
 }
 
 /** @param {string} name @param {Record<string, any>} base @param {Record<string, any>} head */
-const differences = (name, base, head) => diffsOf(expected, name, base, head, stripStream);
+const differences = (name, base, head) => diffsOf(expected, name, base, head, (t, s) => stripMcpStream(stripStream(t, s), s));
 
 test('every case has a golden transcript, every golden a case, and every expected difference names a case and says why', () => {
   const names = new Set(CASES.map((c) => c.name));

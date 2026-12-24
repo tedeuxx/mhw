@@ -26,9 +26,10 @@ import { readGolden, writeGolden, UPDATE } from '../helpers/golden.js';
 import { throwawayHome, which } from '../helpers/home.js';
 import { copyWorkingTree, snapshotTree, setRelease } from '../helpers/parity.js';
 import { goldenName, differences as diffsOf, baseTree } from '../helpers/mcp-golden.js';
-import { stripStream } from '../helpers/s700.js';
+import { stripStream as stripMethodStream } from '../helpers/s700.js';
 import { harnessPathOf, withoutEmptiedEtc, stripStream as withoutHarnesses } from '../helpers/s756.js';
 import { played } from '../helpers/removed-args.js';
+import { stripMcpStream } from '../helpers/s759.js';
 import { CASES, git } from './cases.js';
 import { load } from '../../src/render/method.js';
 import { stubInstallers, stubEnv } from './stub-installers.js';
@@ -203,6 +204,8 @@ function withHeadOnly(name, base) {
   return files.length ? { ...base, files: { ...Object.fromEntries(files), ...base.files } } : base;
 }
 
+/** Both sides without Codex and Kiro (#756) and without #759's MCP material. @param {string} t @param {string} s */
+const stripStream = (t, s) => stripMcpStream(stripMethodStream(t, s), s);
 /** @param {string} name @param {Record<string, any>} base @param {Record<string, any>} head */
 const differences = (name, base, head) => diffsOf(expected, name, withHeadOnly(name, withoutEmptiedEtc(base, head)), head, stripStream);
 

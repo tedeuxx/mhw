@@ -854,5 +854,40 @@
     "head": "(?!)",
     "replace": "",
     "why": "#751: --method left install-user, which renders the method in every run. Held by test/install/method-in-every-install.test.js."
+  },
+  {
+    "case": [
+      "*"
+    ],
+    "stream": [
+      "*"
+    ],
+    "head": "(?!)",
+    "replace": "",
+    "why": "#759, #749 and #701: every install writes the credential launcher (mcp-launch.mjs) and the deniedMcpServers entry for claude-in-chrome, whether or not a definition or an active set exists, and check reports each when it is missing. Both sides are compared without that material (test/helpers/s759.js), so every other line and file is still held to the recording; test/render/mcp.test.js and test/mcp/active.test.js pin it."
+  },
+  {
+    "case": [
+      "usage-and-refusals"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "(?<=\\n)    \\./mhw mcp render --check {12}drift check: exit 1 when an installed MCP configuration differs\\n {42}from the definition; it starts nothing \\(mhw mcp render --help\\)\\n",
+    "head": "(?!)",
+    "replace": "",
+    "why": "A break of the public interface (#759, #750; ADR-0017 and ADR-0057, 2026-12-24 amendments): `mhw mcp render` left the CLI. The usage text drops its two lines. Applied on the original's side, after the entries above that add them; every other line is compared unchanged."
+  },
+  {
+    "case": [
+      "usage-and-refusals"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "The MCP commands: mhw mcp render --help; mhw mcp launch is what an installed\\n    MCP entry runs\\.",
+    "head": "(?!)",
+    "replace": "mhw mcp launch is what a server with secrets starts through (--secret\n    NAME=env:VAR,keychain:SERVICE); mhw renders one MCP server, chrome-devtools, in mhw install.",
+    "why": "A break of the public interface (#759, #750; ADR-0017 and ADR-0057, 2026-12-24 amendments): `mhw mcp render` left the CLI. The closing line names launch, its one declaration for every target (#749) and the one server. Applied on the original's side; the new text is compared."
   }
 ]
