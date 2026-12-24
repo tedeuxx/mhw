@@ -124,6 +124,7 @@ const MOVED = [
   ['work-selection', 'What you read', '**A `content` Issue is in the pool only when the owner put it there.**'],
   ['work-selection', 'What you read', 'follow the record and say what contradicts it: a new order is a proposal, never a quiet change.'],
   ['work-selection', 'How you order', '1. **`loop` before `product`**, among what is eligible.'],
+  ['work-selection', 'How you order', '2. **Inside a type, by worth**: what the reader or the loop gains, against what the item costs and what waiting costs.'],
   ['work-selection', 'How you order', '**Give the reason and the price of each place in one line, marked `judgement`**'],
   ['work-selection', 'How you order', '**An order comes with its cost**: what waits because of it. Name what you did not recommend, and why.'],
   ['work-selection', 'Several items at once', 'No number limits the set, and none is a target.'],
@@ -147,6 +148,7 @@ const MOVED = [
   ['sprint-review', 'The report', '**`routes emitted: N` and `routes visited: N` come first**'],
   ['sprint-review', 'The report', 'The two halves are never merged, and **an empty half says that it is empty**.'],
   ['sprint-review', 'The report', 'the routes could not be listed; the browser did not start or the first page failed; fewer routes were visited than emitted, for any reason.'],
+  ['sprint-review', 'After the sweep', 'as `github-milestones`, *Rites ran*, says'],
   ['sprint-review', 'After the sweep', '**The findings are proposals.** Nothing here opens an Issue.'],
 ];
 test('each procedure that left a brief is in the skill that owns it, and in no brief', () => {
