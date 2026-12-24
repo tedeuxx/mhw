@@ -686,13 +686,13 @@ test('11b. #759: an upgrade takes out the rules mhw recorded as its own, and kee
   const his = ['Bash(my-own-rule:*)', 'Bash(terraform plan:*)'];
   const before = (/** @type {string} */ h) => {
     fs.mkdirSync(h + '/.claude', { recursive: true });
-    fs.writeFileSync(h + '/.claude/settings.json', JSON.stringify({ permissions: { allow: ['Bash(git diff:*)'], defaultMode: 'acceptEdits', deny: [...his, ...was, 'Edit(**/.git/config)', 'Bash(gh api *..*)'] },
+    fs.writeFileSync(h + '/.claude/settings.json', JSON.stringify({ permissions: { allow: ['Bash(git diff:*)'], defaultMode: 'acceptEdits', deny: [...his, ...was, 'Edit(**/.git/config)', 'Bash(gh api *hostname*)'] },
       [NAME]: MARKER + '; release: v11.0.0; commit: abc; do not edit', [NAME + '-owned-deny']: was,
-      [NAME + '-owned-allow']: { allow: ['Bash(git diff:*)'], deny: ['Edit(**/.git/config)', 'Bash(gh api *..*)'], defaultMode: 'acceptEdits' } }, null, 2) + '\n');
+      [NAME + '-owned-allow']: { allow: ['Bash(git diff:*)'], deny: ['Edit(**/.git/config)', 'Bash(gh api *hostname*)'], defaultMode: 'acceptEdits' } }, null, 2) + '\n');
     return h + '/.claude/settings.json';
   };
   // Without the admin layer: his rules, then the whole list, each rule once: "Read(~/.netrc)" was in the old list
-  // and "Bash(gh api *..*)" beside the old allow list; both are in this one.
+  // and "Bash(gh api *hostname*)" beside the old allow list; both are in this one.
   const h = dir('home-upgrade');
   let s = before(h);
   assert.equal(inst(h, ['--check']).code, 1, 'an old layer is drift');
@@ -708,12 +708,23 @@ test('11b. #759: an upgrade takes out the rules mhw recorded as its own, and kee
   const root = dir('root-upgrade');
   const drop = (process.platform === 'darwin' ? root + '/Library/Application Support/ClaudeCode' : root + '/etc/claude-code') + '/managed-settings.d/50-' + NAME + '.json';
   fs.mkdirSync(path.dirname(drop), { recursive: true });
-  fs.writeFileSync(drop, JSON.stringify({ permissions: { deny: FLOOR } }));
+  fs.writeFileSync(drop, JSON.stringify({ permissions: { deny: FLOOR, disableBypassPermissionsMode: 'disable' } }));
   s = before(hm);
   assert.equal(inst(hm, ['--managed-root=' + root]).code, 0);
   perms = json(s).permissions;
   assert.deepEqual(perms.deny.filter((/** @type {string} */ x) => !x.startsWith('Edit(//')), his);
   assert.equal(inst(hm, ['--check', '--managed-root=' + root]).code, 0);
+  // The admin layer has the whole list and not the bypass switch: the two rules that stand in for it are here, and
+  // only them; they leave again once the switch is back.
+  for (const off of [undefined, 'enable']) {
+    fs.writeFileSync(drop, JSON.stringify({ permissions: { deny: FLOOR, disableBypassPermissionsMode: off } }));
+    assert.equal(inst(hm, ['--check', '--managed-root=' + root]).code, 1, 'the missing switch is drift');
+    assert.equal(inst(hm, ['--managed-root=' + root]).code, 0);
+    assert.deepEqual(json(s).permissions.deny.filter((/** @type {string} */ x) => !x.startsWith('Edit(//')), [...his, ...SOURCE.denyWithoutAdminLayer]);
+    fs.writeFileSync(drop, JSON.stringify({ permissions: { deny: FLOOR, disableBypassPermissionsMode: 'disable' } }));
+    assert.equal(inst(hm, ['--managed-root=' + root]).code, 0);
+    assert.deepEqual(json(s).permissions.deny.filter((/** @type {string} */ x) => !x.startsWith('Edit(//')), his);
+  }
   // A layer with no record of its rules (before v4.0.0): nothing says they are mhw's, so they stay.
   const ho = dir('home-unrecorded');
   s = before(ho);

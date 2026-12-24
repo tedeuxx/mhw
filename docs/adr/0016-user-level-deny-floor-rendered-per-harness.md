@@ -674,15 +674,15 @@ mode: the classifier is a model, approves reads by itself, lets a clear request 
 
 **Decision: (c).**
 
-- `global/permissions.json` is the only source: 80 deny patterns, 6 more against a direct push to `main`, the connector acts
+- `global/permissions.json` is the only source: 85 deny patterns, 8 more against a direct push to `main`, the connector acts
   ([ADR-0073](0073-connector-acts-are-ruled-by-effect.md)) and the prose for auto mode. `global/deny-floor.conf` and the
   overlay's `deny-floor.conf` are gone. An overlay file that still exists is named by install and not read; the owner's own rules go
   in `permissions.deny` of his settings, where install keeps them.
 - The admin layer carries the list. The user settings carry a copy only while the admin layer is missing or incomplete, with two
-  more patterns for the bypass flags.
+  more patterns for the bypass flags. An admin layer that lacks only the bypass switch gets those two and no copy.
 - The admin layer sets `permissions.disableBypassPermissionsMode` to `disable` and `permissions.defaultMode` to `auto`. The
   second is where a session starts, not a lock.
-- The 6 trunk patterns are temporary. They leave when every repository whose `main` deploys has its ruleset, seen refusing a push.
+- The 8 trunk patterns are temporary. They leave when every repository whose `main` deploys has its ruleset, seen refusing a push.
 - Install and uninstall remove only the rules an earlier release recorded as its own. Rules from before v4.0.0 were never
   recorded, so they stay until the owner removes them.
 
@@ -690,7 +690,8 @@ mode: the classifier is a model, approves reads by itself, lets a clear request 
 `.pem` and `credentials*` are refused outside the working directory too. Bad: 52 old rules have no pattern any more (Codex, `--no-verify`,
 tags, `master`, squash, terraform acts that change nothing, archive and rename); a ruleset, the native switch, the prose or an
 instruction holds each, and the prose and the instructions are best effort; Codex is no longer supported. Bad: outside auto mode the prose does nothing. Bad: a wider pattern also matches
-quoted text, such as a commit message.
+quoted text, such as a commit message, and refuses some harmless commands: a dry run of `git clean` on a path with an `f`, a push
+through `git -C` of a branch whose name ends in `main`, a `gh api` call whose text holds `delete` after an `X`.
 
 **Evidence.** Written and tested in throwaway homes. *Measured* once on 2.1.358, through `--settings`, with harmless stand-ins: the
 pattern shapes, and a session starting in `auto`. *Documented*: that a managed file can set the mode and outranks the user's. *Read

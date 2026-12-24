@@ -24,7 +24,10 @@
       "Bash(security dump-keychain*)",
       "Bash(aws *configure export-credentials*)",
       "Bash(aws *configure get aws_secret_access_key*)",
-      "Bash(aws *secretsmanager *)",
+      "Bash(aws *secretsmanager *-secret *)",
+      "Bash(aws *secretsmanager *-secret-*)",
+      "Bash(aws *secretsmanager *policy*)",
+      "Bash(aws *secretsmanager *replica*)",
       "Bash(aws *ssm get-parameter*--with-decryption*)",
       "Bash(aws *ssm put-parameter*)",
       "Bash(aws *iam create-access-key*)"
@@ -50,10 +53,11 @@
     ],
     "GitHub API": [
       "Bash(gh api *DELETE*)",
-      "Bash(gh api * -X delete*)",
+      "Bash(gh api *X*elete*)",
+      "Bash(gh api *--method*elete*)",
       "Bash(gh api repos/*/pulls/*/reviews*)",
       "Bash(gh api *hostname*)",
-      "Bash(gh api *..*)"
+      "Bash(gh api */..*)"
     ],
     "Cloud and infrastructure": [
       "Bash(gh workflow run*)",
@@ -96,7 +100,8 @@
       "Bash(rm -fr*)",
       "Bash(rm -Rf*)",
       "Bash(rm -fR*)",
-      "Bash(rm -* -*)"
+      "Bash(rm -*f* -*)",
+      "Bash(rm -* -*f*)"
     ],
     "Pushing to the trunk (until every repository has its rulesets)": [
       "Bash(git push * main*)",
@@ -104,7 +109,9 @@
       "Bash(git push *refs/heads/main*)",
       "Bash(git push *--all*)",
       "Bash(git -C * push *main)",
-      "Bash(git -C * push *--all)"
+      "Bash(git -C * push *main *)",
+      "Bash(git -C * push *--all)",
+      "Bash(git -C * push *--all *)"
     ]
   },
   "denyWithoutAdminLayer": [

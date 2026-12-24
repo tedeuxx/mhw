@@ -5,7 +5,7 @@
 //
 //   allow "Bash(gh api repos/<owner>/<repo>/<endpoint>*)": the milestones, issues and pulls of that repository,
 //   read and write. The "*" admits any text after it, and an allowed command is judged by nothing else, so the
-//   deny list bounds it: DELETE, the review endpoint, another host ("hostname") and a path walk ("..") are denied
+//   deny list bounds it: DELETE, the review endpoint, another host ("hostname") and a path walk ("/..") are denied
 //   there (global/permissions.json, "GitHub API"). A deny beats an allow.
 //
 // What no rule holds: a flag bash expands from a glob ("[-]XPUT", "--host*"), and a review path in another

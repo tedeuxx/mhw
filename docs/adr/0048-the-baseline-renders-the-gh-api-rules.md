@@ -229,5 +229,5 @@ Status: accepted with the merge of the pull request that adds it, under the owne
 
 This rule set now renders only the allows of the repositories the overlay names. ~~The method-first POST, PUT and PATCH
 denies~~ leave: no allow matches a call that names the method before the endpoint, so auto mode judges it, and the other modes ask. The DELETE,
-review, `hostname` and `..` denies stay, as five patterns in `global/permissions.json`: the allows would let those calls through unjudged.
+review, `hostname` and `..` (now `/..`) denies stay, as six patterns in `global/permissions.json`: the allows would let those calls through unjudged.
 Written and tested against a model of the matcher; not installed.

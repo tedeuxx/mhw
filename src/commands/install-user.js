@@ -25,7 +25,7 @@ import { termLeftovers } from '../lib/term-leftovers.js';
 import { remote, WINDOWS_HOOKS_NOTE } from '../lib/environment.js';
 import { journaled } from '../lib/journal.js';
 import { adminInstalled, adminDropin, denyRules, permissionsSource } from '../lib/readers/admin.js';
-import { adminFile, claudeComplete } from '../render/allow-list.js';
+import { adminFile, bypassOff, claudeComplete } from '../render/allow-list.js';
 // In process since #596 (ADR-0057): `mhw profile` and `mhw chrome-debugging` left the CLI.
 import { run as profileRun } from './profile.js';
 import { main as chromeMain } from '../render/chrome-debugging.js';
@@ -468,12 +468,15 @@ export function prepare(argv, env, io, repoRoot = ROOT) {
 }
 
 /**
- * What the user layer denies: nothing while the admin layer carries the whole list, since a second copy only adds
- * rules to read; else the whole list, and the two rules that stand in for the admin layer's bypass switch.
+ * What the user layer denies: no copy of the list while the admin layer carries the whole of it, since a second copy
+ * only adds rules to read; else the whole list. The two rules that stand in for the bypass switch are here whenever
+ * the admin layer does not carry both the list and that switch.
  * @param {Ctx} ctx @param {string[]} floor @param {string[]} extra
  */
 export function userFloor(ctx, floor, extra) {
-  return claudeComplete(adminFile(ctx.managedRoot || '/', process.platform), floor.join('\n')) ? [] : [...floor, ...extra];
+  const admin = adminFile(ctx.managedRoot || '/', process.platform);
+  if (!claudeComplete(admin, floor.join('\n'))) return [...floor, ...extra];
+  return bypassOff(admin) ? [] : [...extra];
 }
 
 /** The fixed words each Bash rule starts with, which no allow entry may cover or fall under. @param {string[]} floor */

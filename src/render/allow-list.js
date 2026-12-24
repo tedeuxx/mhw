@@ -393,6 +393,16 @@ function tierInput(ctx, key) {
   return (file && readOrNull(file)) || '';
 }
 
+/** Does the Claude Code admin file switch the bypass mode off? A file that cannot be read does not. @param {string} file */
+export function bypassOff(file) {
+  try {
+    const perms = get(parseJson(fs.readFileSync(file, 'utf8')), 'permissions');
+    return perms instanceof Map && get(perms, 'disableBypassPermissionsMode') === 'disable';
+  } catch {
+    return false;
+  }
+}
+
 /** Does the Claude Code admin file deny every rule of the floor? @param {string} file @param {string} floorText */
 export function claudeComplete(file, floorText) {
   const want = [...new Set(records(floorText).filter((l) => l.length > 0))];

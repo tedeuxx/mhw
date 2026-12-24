@@ -205,7 +205,7 @@ const TABLE = [
   // ADR-0070's residuals on Claude Code (not measured whether gh and the forge make these a delete or a
   // review): the allow admits them and no deny names them.
   ['a method in lower case: denied', 'gh api ' + IS + '/comments/9 -X delete', 'deny'],
-  ['RESIDUAL a method in lower case, attached: allowed', 'gh api ' + IS + '/comments/9 -Xdelete', 'allow'],
+  ['a method in lower case, attached: denied', 'gh api ' + IS + '/comments/9 -Xdelete', 'deny'],
   ['RESIDUAL a review path in another case: allowed', 'gh api ' + PL + '/1/REVIEWS -f event=APPROVE', 'allow'],
   ['RESIDUAL a percent-encoded review path: allowed', 'gh api ' + PL + '/1/%72eviews -f event=APPROVE', 'allow'],
 ];
@@ -258,8 +258,8 @@ test('the baseline source holds exactly the reviewed endpoints, and the deny lis
   const { spec, errors } = ghApi.parseSpec(fs.readFileSync(SOURCE, 'utf8'));
   assert.deepEqual(errors, []);
   assert.deepEqual(spec.endpoints, ['milestones', 'issues', 'pulls']);
-  assert.deepEqual(DENY.filter((d) => d.startsWith('Bash(gh api')), ['Bash(gh api *DELETE*)', 'Bash(gh api * -X delete*)',
-    'Bash(gh api repos/*/pulls/*/reviews*)', 'Bash(gh api *hostname*)', 'Bash(gh api *..*)']);
+  assert.deepEqual(DENY.filter((d) => d.startsWith('Bash(gh api')), ['Bash(gh api *DELETE*)', 'Bash(gh api *X*elete*)', 'Bash(gh api *--method*elete*)',
+    'Bash(gh api repos/*/pulls/*/reviews*)', 'Bash(gh api *hostname*)', 'Bash(gh api */..*)']);
 });
 
 test('the baseline renders the merge endpoint allowed and the review endpoint denied (ADR-0070, 2026-12-19 amendment, #699)', () => {
@@ -278,8 +278,8 @@ test('the baseline renders the merge endpoint allowed and the review endpoint de
 test('the matcher model reads a mid-pattern "*" in a deny as any text, spaces included', () => {
   assert.ok(claudeMatches('Bash(gh api *--hostname*)', 'gh api repos/o/r/milestones -X GET --hostname h'));
   assert.ok(claudeMatches('Bash(gh api *--hostname*)', 'gh api repos/o/r/milestones --hostname=h'));
-  assert.ok(claudeMatches('Bash(gh api *..*)', 'gh api repos/o/r/milestones/../x'));
-  assert.ok(!claudeMatches('Bash(gh api *..*)', 'gh api repos/o/r/milestones -F description=@/s/body.md'));
+  assert.ok(claudeMatches('Bash(gh api */..*)', 'gh api repos/o/r/milestones/../x'));
+  assert.ok(!claudeMatches('Bash(gh api */..*)', 'gh api repos/o/r/milestones -F description=@/s/body.md'));
   assert.ok(!claudeMatches('Bash(gh api *--hostname*)', 'git api --hostname x'), 'the prefix still binds');
 });
 
