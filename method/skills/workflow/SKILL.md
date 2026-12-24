@@ -58,9 +58,7 @@ that `product-lead` gives.
 ## Review does not open work
 
 **Only the owner decides what enters the queue.** A review names its findings, in its verdict and on the pull request, and he decides whether
-one becomes an Issue. **Until he does, a dispatched agent other than `software-engineer` does not run `gh issue create`.**
-
-**The one exception: `software-engineer` splits a story into tasks**, on three conditions:
+one becomes an Issue. **A dispatched agent files no Issue.** **The one exception: `software-engineer` splits a story into tasks**, on three conditions:
 
 - the story carries `ready`: check it with `gh api repos/<owner>/<repo>/issues/<n> -X GET --jq '.labels[].name'`. With no `ready`, or no
   story, there is no task;

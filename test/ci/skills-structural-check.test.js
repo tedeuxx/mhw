@@ -210,21 +210,23 @@ describe('references arm', () => {
     assert.ok(found.some((f) => /resolves outside the repository$/.test(f)), found.join('\n'));
   });
 
+  /** Made up: the method itself declares no link. */
+  const GONE = { file: 'method/skills/shell/SKILL.md', target: '../gone.md', reason: 'r' };
   test('red: an allowance entry declared twice', () => {
     const root = copy();
     const twice = { ...REAL, names: [...REAL.names, REAL.names[0]] };
     assert.deepEqual(referenceFindings(root, twice), ['references: the allowance declares an entry twice']);
-    const twiceLink = { ...REAL, links: [...REAL.links, REAL.links[0]] };
+    edit(root, 'method/skills/shell/SKILL.md', '\n## Working files', '\nSee [x](../gone.md).\n\n## Working files');
+    const twiceLink = { ...REAL, links: [...REAL.links, GONE, GONE] };
     assert.deepEqual(referenceFindings(root, twiceLink), ['references: the allowance declares an entry twice']);
   });
 
   test('red: a declared link stops being exempt for another file', () => {
     const root = copy();
-    const entry = REAL.links[0];
-    edit(root, 'method/skills/shell/SKILL.md', '\n## Working files', '\nSee [x](' + entry.target + ').\n\n## Working files');
-    const found = referenceFindings(root, REAL);
+    for (const f of ['shell', 'worklog']) fs.appendFileSync(path.join(root, 'method', 'skills', f, 'SKILL.md'), '\nSee [x](../gone.md).\n');
+    const found = referenceFindings(root, { ...REAL, links: [...REAL.links, GONE] });
     assert.equal(found.length, 1);
-    assert.match(found[0], /^references: method\/skills\/shell\/SKILL\.md:/);
+    assert.match(found[0], /^references: method\/skills\/worklog\/SKILL\.md:/);
   });
 });
 

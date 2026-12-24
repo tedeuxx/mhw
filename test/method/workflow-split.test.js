@@ -31,7 +31,7 @@ test('each one states only the rule in force, under the size target, and the own
     assert.equal(field(t, 'user-invocable'), 'false', name);
     assert.match(field(t, 'description'), /Use .*Not for .*\(see [a-z-]+\)/, name);
     // GraphQL is refused in a cloud session, so a command goes through REST.
-    assert.doesNotMatch(t.replace('does not run `gh issue create`', ''), /\bgh (?:pr|issue) (?:list|view|create|edit)\b/, name);
+    assert.doesNotMatch(t, /\bgh (?:pr|issue) (?:list|view|create|edit)\b/, name);
   }
 });
 
@@ -41,7 +41,7 @@ const RULES = [
     '| `harness-engineer` | closes the description of a `loop` Issue, and is its lens | builds, merges |', '**The gate merges on written criteria only**', 'with no bypass.']],
   ['workflow', 'How work enters', ['**Nothing is worked that is not in the issue tracker.**', '`tech-lead` never co-signs, with no exception', 'the owner decides; the main session applies the label', '**No `ready`, no work.**',
     '**A change to the loop goes to `harness-engineer` before it is built, and how work is decided is the owner\'s.**', '**Work that you discover goes first only when the requested work ships wrong, or not at all, without it.**']],
-  ['workflow', 'Review does not open work', ['**Only the owner decides what enters the queue.**', 'does not run `gh issue create`.**', 'the task divides the story and never extends it']],
+  ['workflow', 'Review does not open work', ['**Only the owner decides what enters the queue.**', '**A dispatched agent files no Issue.**', 'the task divides the story and never extends it']],
   ['workflow', 'The states', ['| ready → **in progress** | `product`, `loop` | `software-engineer` | an open pull request |', '| any → **blocked** → back |', '**A delivered Issue is closed by `post-merge`.** Any other close is proposed to the owner with its reason']],
   ['workflow', 'The labels', ['**A label needs something that queries it.**']],
   ['workflow', 'The loop-mode contract', ['4. **A mechanism that needs the mode is reviewed before it is written.**', '7. **Inside an iteration there is no approval for each item.**', 'A missing or unknown value is refused by name.']],
