@@ -135,7 +135,13 @@ flowchart LR
 
 - Creating or editing environments programmatically (no documented API).
 - Codex, Kiro and other cloud surfaces.
-- Secrets for services: they go in the environment's network secrets, never in mhw output.
+- Secrets for services: ~~they go in the environment's network secrets, never in mhw output.~~ never in mhw
+  output. *(Amended 2026-12-24, [#749](https://github.com/tedeuxx/mhw/issues/749).)* Where one goes depends on who uses it.
+  A secret sent as a request header goes in the environment's network secrets: the proxy adds it for the hosts named,
+  and the session never holds it. A key that signs locally, such as a service account's, must be in the process that
+  signs, and the proxy cannot sign for it, so it goes in an environment variable that the MCP server declares as
+  `env:NAME`. Anyone who uses the environment can read that variable, so the environment stays personal and the key
+  read-only.
 
 ## 6. Acceptance
 

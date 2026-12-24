@@ -3,13 +3,14 @@
 //   node src/render/model-defaults.js --mode=install|check|dry-run|uninstall [--stamp="release: R; commit: C"]
 //                                     [--policy=FILE|none] [--home=DIR]
 //
-// The policy is one versioned file, overlay/model-defaults.json (the owner's values: model IDs depend on
-// his subscriptions, so the generic layer pins none). Each value is written into Claude Code's own user-level keys,
+// The policy is one versioned file, overlay/model-defaults.json (the owner's values: the models
+// depend on his subscriptions, so the generic layer sets none). A model is an alias, so a new version of its
+// family arrives on its own; a full model ID is accepted too. Each value is written into Claude Code's own user-level keys,
 // model and effortLevel in ~/.claude/settings.json, and nothing else in that file is touched.
 //
 // Ownership. The keys mhw set are recorded, with the provenance stamp, in
 // ${XDG_DATA_HOME:-~/.local/share}/personal-multi-harness-workstation-configuration/model-defaults.json.
-// The pinned value is written whatever the key holds (Issue #145; ADR-0035, amendment of 2026-10-11).
+// The policy's value is written whatever the key holds (Issue #145; ADR-0035, amendment of 2026-10-11).
 // Every write is reported as old -> new on a CHANGED line. A value of the owner's that it replaces is
 // recorded beside the key, so uninstall puts it back. Uninstall touches a key only while it still holds
 // the value mhw recorded: it restores the replaced value, or removes the key when there was none. Every
@@ -44,12 +45,12 @@ export const BACKUP = '.pmhwc-models-backup';
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9._:/-]*(?:\[1m\])?$/;
 const MODES = ['install', 'check', 'dry-run', 'uninstall'];
 
-/** harness -> {policy field: native key}, efforts, aliases refused */
-export const HARNESSES = /** @type {Record<string, { keys: Record<string, string>, efforts: string[], aliases: string[] }>} */ ({
+/** harness -> {policy field: native key}, efforts, and the native names refused because they name no one model family */
+export const HARNESSES = /** @type {Record<string, { keys: Record<string, string>, efforts: string[], refused: string[] }>} */ ({
   'claude-code': {
     keys: { model: 'model', effort: 'effortLevel' },
     efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
-    aliases: ['default', 'best', 'opus', 'sonnet', 'haiku', 'fable', 'opusplan'],
+    refused: ['default', 'best', 'opusplan'],
   },
 });
 const HARNESS_NAMES = Object.keys(HARNESSES);
@@ -234,7 +235,7 @@ function asDict(rec) {
 // ── The policy ──────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * -> {harness: {native key: value}}. Model IDs only, never an alias (ADR-0035, decision 8).
+ * -> {harness: {native key: value}}. A model is a family's alias or a full model ID.
  * @param {string} file
  * @param {string} platform
  * @returns {Record<string, Record<string, string>>}
@@ -257,7 +258,7 @@ export function loadPolicy(file, platform) {
     if (!Object.hasOwn(HARNESSES, harness)) {
       throw new PolicyError(file + ': unknown agent harness ' + pyRepr(harness) + ' (known: ' + HARNESS_NAMES.join(', ') + ')');
     }
-    const { keys, efforts, aliases } = HARNESSES[harness];
+    const { keys, efforts, refused } = HARNESSES[harness];
     const e = /** @type {Record<string, unknown>} */ (entry);
     if (!isDict(entry) || typeof e.model !== 'string') throw new PolicyError(file + ': ' + harness + ' needs a "model" string');
     for (const field of Object.keys(e)) {
@@ -266,8 +267,8 @@ export function loadPolicy(file, platform) {
       }
     }
     const model = /** @type {string} */ (e.model);
-    if (!ID_RE.test(model) || aliases.includes(model.split('[')[0])) {
-      throw new PolicyError(file + ': ' + harness + ' model ' + pyRepr(model) + ' is not a pinned model ID (an alias is refused)');
+    if (!ID_RE.test(model) || refused.includes(model.split('[')[0])) {
+      throw new PolicyError(file + ': ' + harness + ' model ' + pyRepr(model) + ' is not the alias of one model family, nor a model ID');
     }
     if (Object.hasOwn(e, 'effort') && !efforts.includes(/** @type {string} */ (e.effort))) {
       throw new PolicyError(file + ': ' + harness + ' effort ' + pyRepr(e.effort) + ' is not one of ' + efforts.join(', '));

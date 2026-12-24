@@ -112,7 +112,7 @@
     {
       "code": 2,
       "stdout": "",
-      "stderr": "REFUSE  model defaults: <BASE>/policy.json: claude-code model '-starts-with-dash' is not a pinned model ID (an alias is refused); nothing written\n",
+      "stderr": "REFUSE  model defaults: <BASE>/policy.json: claude-code model '-starts-with-dash' is not the alias of one model family, nor a model ID; nothing written\n",
       "tree": [
         {
           "path": "home",
@@ -130,7 +130,7 @@
     {
       "code": 2,
       "stdout": "",
-      "stderr": "REFUSE  model defaults: <BASE>/policy.json: claude-code model 'a b' is not a pinned model ID (an alias is refused); nothing written\n",
+      "stderr": "REFUSE  model defaults: <BASE>/policy.json: claude-code model 'a b' is not the alias of one model family, nor a model ID; nothing written\n",
       "tree": [
         {
           "path": "home",

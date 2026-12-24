@@ -235,6 +235,9 @@ Each is raised one at a time, when a slice reaches it.
 53. ~~**Ratify the 2026-12-24 amendment of [ADR-0066](0066-the-content-lane-is-project-level-in-its-one-consumer.md),
    *mhw installs nothing into a project, and the held copies go***~~
    Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
+54. ~~**Ratify the 2026-12-24 amendments of [ADR-0007](0007-session-start-model-and-effort-defaults.md) and
+   [ADR-0035](0035-workstation-blueprint-reconciliation.md)**, *the main session's model is an alias* and *decision 8 is
+   reversed*.~~ Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
 
 ## Index
 
