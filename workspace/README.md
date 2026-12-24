@@ -271,7 +271,8 @@ docker (`CONTAINER_RUNTIME`).
    for it; GitHub itself refuses the merge only once the rulesets are applied. Its
    merge with `main` must carry exactly `main`'s version bumped by the label, and `main`'s version must be
    the highest release tag. A missing bump, a double one and one made stale by a label change are all red.
-   So is a candidate that takes a file off the list in `.bumpversion.toml` while its entry still finds a version in that file.
+   So is a candidate that takes a file off the list in `.bumpversion.toml` while its entry still finds a version in
+   that file, or moves its `search` to another place.
    **If the label changes after this step, run the step again** with the new part, on a new branch:
    `prepare` counts from `main`, so it corrects the version and never adds to it. **If the two files
    disagree** (a bump that reached only one of them), run it again too: it sets both. It refuses only a
