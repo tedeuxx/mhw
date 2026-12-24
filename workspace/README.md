@@ -103,7 +103,7 @@ pending; a pause for questions publishes nothing.
    denied.
 
    After a slice merges into `rc/next`, the executor closes the Issues on the gate verdict's `closes:`
-   line, citing the merge commit, by the skill's *After the merge* step (#434). GitHub runs closing
+   line, citing the merge commit, by the `post-merge` skill (#434). GitHub runs closing
    keywords only on the default branch, the release candidate's body carries none, and commits keep a
    non-closing `Refs #N` by convention, so that step is the close a slice relies on (a stray closing
    keyword in a commit message still closes its Issue when the release candidate merges).
@@ -209,7 +209,7 @@ pending; a pause for questions publishes nothing.
    GitHub Actions app, which stops a status written by a personal token but not one written by another
    workflow. Such a PR touches `.github/`, a harness path, so it needs the lens; that is review, not a
    mechanism. ADR-0045 records the model.
-4. Prove the merge as the skill's *After the merge* says: for a slice, the PR is `MERGED` into
+4. Prove the merge as the `post-merge` skill says: for a slice, the PR is `MERGED` into
    `rc/next` with a merge commit; no tag or release is expected. ~~Run `./mhw delivery verify`~~ *(struck
    2026-11-23, #591.)*
 
@@ -271,6 +271,8 @@ docker (`CONTAINER_RUNTIME`).
    for it; GitHub itself refuses the merge only once the rulesets are applied. Its
    merge with `main` must carry exactly `main`'s version bumped by the label, and `main`'s version must be
    the highest release tag. A missing bump, a double one and one made stale by a label change are all red.
+   So is a candidate that takes a file off the list in `.bumpversion.toml` while its entry still finds a version in
+   that file, or moves its `search` to another place.
    **If the label changes after this step, run the step again** with the new part, on a new branch:
    `prepare` counts from `main`, so it corrects the version and never adds to it. **If the two files
    disagree** (a bump that reached only one of them), run it again too: it sets both. It refuses only a
@@ -338,7 +340,7 @@ docker (`CONTAINER_RUNTIME`).
    rulesets are applied. The release needs no bypass. An agent acting through the
    owner's admin account can still merge a pull request past the required checks
    (`gh pr merge --admin`); not doing so is an instruction.
-4. Prove the release as the skill's *After the merge* says (~~`./mhw delivery verify --pr NUMBER`~~,
+4. Prove the release as the `post-merge` skill says (~~`./mhw delivery verify --pr NUMBER`~~,
    struck 2026-11-23, #591): the PR is merged, the newest version workflow run for its head succeeded,
    and the latest release is published, stable, newer than the version before the merge, and contains
    the merge commit, and `delivery-ci` succeeded on the merged head, whoever merged (#737: on #736 the

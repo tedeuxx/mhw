@@ -9,7 +9,7 @@
 //   node .github/scripts/release-risk.js --label=<name> [--label=<name> ...] [--base=REF] [--head=REF]
 //
 //   --label   each label of the release candidate's pull request, as the forge reads them (github, *The
-//             release risk rule's label read*). No --label at all is an unread label set: high.
+//             reads and posts of the merge rules*). No --label at all is an unread label set: high.
 //   --base    the trunk ref (default origin/main); --head the integration ref (default origin/rc/next).
 //
 // Everything is read from git, never from the working tree: the rule block from the BASE (so a candidate

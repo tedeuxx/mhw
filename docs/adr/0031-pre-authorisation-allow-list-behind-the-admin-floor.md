@@ -307,7 +307,8 @@ Claude Code's `:*` rule, not against Claude Code. Evidence level: *written and t
 
 ## Amendment 2026-12-23: the installed `hold-2.mjs` ([#757](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8011578662))
 
-**The entry is the owner's decision of 2026-12-23; the mechanism is proposed, for his ratification.** Asked whether the
+**The entry is the owner's decision of 2026-12-23; the mechanism is ~~proposed, for his ratification~~ accepted 2026-12-24
+([ratification](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8037483309)).** Asked whether the
 script that `quality-assurance` runs before every merge may run without asking him, the owner chose «Liberar só esse
 script» ("allow only this script"), over the whole folder and over asking each time.
 

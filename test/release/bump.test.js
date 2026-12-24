@@ -327,3 +327,11 @@ test('refuses git named by a relative path', g, () => {
   assert.equal(p.status, 2);
   assert.match(p.stderr, /absolute path/);
 });
+
+test("check and tag print a message on one line, whatever the pull request's configuration holds", () => {
+  for (const command of ['check', 'tag']) {
+    const r = spawnSync(process.execPath, [SCRIPT, command, 'patch', '--x\n::warning::hi ##[error]y'], { encoding: 'utf8' });
+    assert.equal(r.status, 2);
+    assert.equal(r.stderr, 'REFUSE  unknown option --x\\u000a::warning::hi ## [error]y\n');
+  }
+});

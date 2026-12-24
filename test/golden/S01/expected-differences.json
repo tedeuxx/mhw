@@ -311,5 +311,15 @@
     "pattern": "^[0-9]+\\. Start a session on the host or in a container with `node [^`]*session/launcher\\.js` \\(--help\\)\\.$|^  - Session mode: record the default \\(host or container\\) and the container runtime in .*$|^Session mode: host, container runtime: none \\(recorded in .*\\)$",
     "whenBaseHas": "src/session/launcher.js",
     "why": "#79 and #624: a base with the launcher plans and reports the session-mode record, and ends its next steps by naming the launcher; the head does neither. The three lines are left out on both sides while the base holds the launcher."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.claude/CLAUDE\\.md$",
+    "whenBaseLacksLine": [
+      "global/AGENTS.md",
+      "In a project's `AGENTS.md`, the section `## Adjustments to mhw skills` wins, in that project, over each mhw skill it"
+    ],
+    "why": "#757: the global brief gains the rule that lets a project adjust an mhw skill in its AGENTS.md, so its installed copy differs in text. Compared by kind and mode only until the base's brief holds that line."
   }
 ]

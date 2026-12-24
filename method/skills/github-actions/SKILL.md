@@ -1,6 +1,6 @@
 ---
 name: "github-actions"
-description: "Wire continuous integration for a `<project>` repo — workflows, required checks, runners, pinned actions, short-lived cloud credentials, the secrets standard, version and release workflows, AI review. Use when writing or changing a workflow, making a check required, granting a pipeline a cloud role, or a required check never reports. Not for branching or release rules (see github), gate thresholds or the analysis tool (see definition-of-done), or infrastructure state (see terraform)."
+description: "Wire continuous integration for a `<project>` repo — workflows, required checks, runners, pinned actions, short-lived cloud credentials, the secrets standard, version and release workflows, AI review. Use when writing or changing a workflow, making a check required, granting a pipeline a cloud role, or a required check never reports. Not for branching (see github), releases (see versioning), gate thresholds or the analysis tool (see definition-of-done), or infrastructure state (see terraform)."
 user-invocable: false
 purpose: "hold the pipeline wiring, so every gate the loop relies on actually runs, reports, and blocks"
 ---
@@ -39,7 +39,7 @@ Context: $ARGUMENTS
 |---|---|---|
 | Build/test gate | every pull request | lint, typecheck, coverage ≥85%, E2E, the quality-gate analysis (`/definition-of-done`) |
 | Infrastructure gate | pull request touching `iac/` | policy scan (`checkov`), format/validate, plan (`/terraform`) |
-| Version gate | pull request into `main` | one `semver:` label, and `main`'s version plus that label (`/github` for the rules) |
+| Version gate | pull request into `main` | one `semver:` label, and `main`'s version plus that label (`/versioning` for the rules) |
 | Release, then deploy or apply | merge to `main` | tag the merge commit and publish the release; then, in the same run, deploy the app and apply the infrastructure plan |
 | AI assistant and AI review | mention, and every pull-request revision | advisory, never blocking |
 
@@ -59,15 +59,17 @@ Two axes: **scope** (does the value change per environment?) and **name**.
 
 ## The version gate and the release
 
-The rules are in `/github`, *Versioning and the release flow*: the version travels in the pull request, and nothing is
+The rules are in `/versioning`: the version travels in the pull request, and nothing is
 pushed to the trunk after the merge. The wiring:
 
 - **The version gate is a required check on every pull request into the trunk.** It runs again when a label changes. It
   checks out the merge of the pull request with the trunk, with full history and tags, and needs only read access.
+  It is `tedeuxx/mhw/actions/delivery-gates` with `gate: version`, pinned to a full commit SHA that carries that gate.
 - **The release job runs when a pull request into the trunk is merged**, on the merge commit and never on the trunk's tip, so a
   late re-run cannot tag a later commit. It applies the same version rule, pushes one tag and publishes the release. It
   needs its own job token with contents write, and no stored credential. A tag that is already on that commit stays, and
-  a tag on another commit stops it.
+  a tag on another commit stops it. The same Action with `gate: version-tag` makes the tag in the checkout and prints its
+  name; it holds no token, so the job pushes the tag and publishes the release itself.
 - **Both read the label from the API when they run**, never from the event, which a re-run replays. A failed read stops
   them.
 - **Releases run one at a time, with the concurrency group on the job, never on the workflow**, so that a pull request
@@ -106,6 +108,18 @@ Everything below is specific to GitHub Actions. A tool switch replaces this sect
 - `permissions:` per job, least privilege; `concurrency:` groups on deploys; third-party actions pinned
   `uses: owner/action@<40-char-sha>` (every `@<sha>` below means that pin, never a tag such as `@v4`).
 
+### The version steps
+Read the label first, from the API, into `steps.part.outputs.part`. The check, on `pull_request`:
+```yaml
+- uses: actions/checkout@<sha>          # no ref: the merge of the pull request with its base
+  with: { fetch-depth: 0, persist-credentials: false }
+- uses: tedeuxx/mhw/actions/delivery-gates@<sha>
+  with: { gate: version, part: "${{ steps.part.outputs.part }}" }
+```
+The release job checks out `github.event.pull_request.merge_commit_sha` with `fetch-depth: 0`, sets git's `user.name` and
+`user.email`, runs the same step with `gate: version-tag`, then pushes `refs/tags/<the step's output tag>` and creates the
+release for it.
+
 ### A required check behind a `paths:` filter never reports
 If a *required* check is gated by a trigger-level `on.pull_request.paths:` filter, a pull request
 touching none of those paths never starts the workflow, and branch protection leaves it permanently
@@ -143,7 +157,7 @@ The trust policy pins the repository's **immutable** OIDC subject,
 ### The Claude Code GitHub App workflows
 Both use `anthropics/claude-code-action` (major version v1), pinned to a full commit SHA like every
 third-party action; `<sha>` in the examples stands for that pin. They use the `CLAUDE_CODE_OAUTH_TOKEN`
-repository secret; the app install is in `/github`.
+repository secret; the app install is in `/repository-settings`.
 
 **`claude.yml` — on-demand assistant (`@claude`):**
 ```yaml

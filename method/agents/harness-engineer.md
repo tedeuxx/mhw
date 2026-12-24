@@ -85,13 +85,11 @@ needed — harmless, since nothing in it describes machinery you own either.
 
 **`github` and `github-actions` are different from that exception, and it's worth naming the reversal.** They were
 one `devops` entry (#227) until #97 split that skill by capability; you carry the two halves that touch
-your object and not `definition-of-done`' tool section or `terraform`. `github`'s permission-floor section
-describes the deny floor and the plugin mirror's guard, which does not run in this method — genuinely a description of your object, the
-exact case reason 1 below says to leave unloaded. It's loaded anyway, because you own that floor and the
-forge and pipeline content around it is operational enough that reading it live, per dispatch, costs
+your object and not `definition-of-done`' tool section or `terraform`. They are loaded because the forge and pipeline content is operational enough that reading it live, per dispatch, costs
 more than the staleness risk buys — the same trade `workflow` already accepted (reason 2
-below), extended here. **You own `.github/workflows/version-main.yml` too**: its rules arrive in `github-actions`
-(the workflow) and `github` (the numeric SemVer scheme and the cut label).
+below), extended here. **Load `permission-rules` before you review or design a permission entry**: it describes the deny
+floor, which is your object, so it is not preloaded. **You own `.github/workflows/version-main.yml` too**: its rules arrive in `github-actions`
+(the workflow) and `versioning` (the numeric SemVer scheme and the cut label), which you load for it.
 
 Before this batch it was `skills: []`, and the three reasons below argued for staying empty. Read them as
 *still the rule for anything not named above*, not as overruled:

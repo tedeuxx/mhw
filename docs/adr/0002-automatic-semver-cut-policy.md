@@ -517,9 +517,11 @@ workflow still pushes the version after the merge. It moves in its own repositor
 
 - **An automatic dependency update cannot set the version.** The rule is that an agent adds the version commit before the
   review. Not tested.
-- **No supported way runs `release-bump.js` from another project.** It worked there from an unpacked package, on Node 22
-  and 26, in one local test with a corrected configuration. But no `mhw` command runs it, its refusals name mhw's own
-  documents, and it refused the site's present `.bumpversion.toml`, which has no `allow_dirty`, `search` or `replace`.
+- ~~**No supported way runs `release-bump.js` from another project.**~~ *(Since 2026-12-23 the delivery gates Action runs its
+  check and its tag, [ADR-0046](0046-delivery-gates-as-a-reusable-github-action.md), 2026-12-23 amendment. No supported way makes the
+  version commit there.)* It worked there from an unpacked package, on Node 22
+  and 26, in one local test with a corrected configuration. But no `mhw` command runs it, its refusals named mhw's own
+  documents until that change, and it refused the site's present `.bumpversion.toml`, which has no `allow_dirty`, `search` or `replace`.
 - **A deploy from a `pull_request` run may be refused.** A hypothesis to check when the site moves: environment branch
   rules, or a cloud trust limited to `refs/heads/main`, may not accept it.
 

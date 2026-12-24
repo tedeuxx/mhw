@@ -1581,7 +1581,8 @@ fixed, without how to exploit it.
 
 ## Amendment 2026-12-23: the gate's brief holds its mandate only, and reviews run in parallel (#757)
 
-**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** It carries out decisions 50, 52,
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-24
+([ratification](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8037483309)).** It carries out decisions 50, 52,
 57 and 58 of the requirements document.
 
 **The brief.** `quality-assurance` states what it decides, what it never does and which skills it loads. How it reviews is in
@@ -1633,3 +1634,144 @@ the verdict of another.
 
 *Evidence level:* written and tested as text, and the base read is run in a throwaway repository; not installed, and no gate has
 run with this brief.
+
+## Amendment 2026-12-23: a project adjusts an mhw skill in a section of its `AGENTS.md` (#757)
+
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-24
+([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).** The way is his:
+[«vai com a seção no AGENTS.md do projeto»](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8013279545). It adds a
+way to the amendment *how a project adjusts an mhw skill*, for a small difference.
+
+- **The project writes only the difference**, in the section `## Adjustments to mhw skills` of its `AGENTS.md`, with one entry
+  for each skill. A project skill under another name stays the way to replace a whole skill.
+- **The rule is stated once, in the user-level brief**: the section wins over the skill it names, for the difference it states.
+- **What the section never changes**: the merge rules, the holds, the verdicts and the safety rules. It may only add to the
+  Definition of Done. An entry that lets something pass that mhw would stop has no effect, and in doubt mhw's text stands.
+- **A pull request that changes the section, or an `AGENTS.md` line that replaces an mhw skill, is judged without that
+  change**, so it cannot adjust its own review.
+- mhw has no code that reads the section, writes no file in the project, and changes no other skill.
+
+**Measured** on Claude Code 2.1.357, in a throwaway home against a local mock, with the brief of this change. "Loaded" means
+that the text reached the model's context, not that a model followed it.
+
+| Files in the project | Main session | A user-level agent that preloads the adjusted skill |
+|---|---|---|
+| `AGENTS.md` with the section | the brief's rule and the section | the rule, the section and mhw's whole skill |
+| the same, with a `CLAUDE.md`, a `.claude/CLAUDE.md` or a `CLAUDE.local.md` | the rule, not the section | the rule and the skill, not the section |
+
+**The agents' choices, for the owner to confirm or change:** the heading, and the place of the rule.
+
+**Considered and not chosen.** The rule inside the section itself: it reaches exactly the same readers and costs nothing in a
+project with no adjustment. But each project would carry its own copy of the limits, could write them looser, and would
+grant itself the precedence. The `workflow` skill: the main session does not start with it.
+
+**Consequences.**
+
+- Good: a small difference needs no copy of a skill, so mhw's later changes to that skill still arrive.
+- Bad: every session and agent on this workstation reads five more lines and a heading, also where no project adjusts anything.
+- Bad: following the section is an instruction. Nothing refuses an entry that loosens a rule, and nothing warns when a
+  `CLAUDE.md` hides the section.
+- Bad: an agent that does not receive the instruction files receives neither the rule nor the section.
+
+*Evidence level:* written and tested as text; the loading is measured on one version; not installed. Codex and Kiro are not
+measured.
+
+## Amendment 2026-12-24: the parts of `github` that are one activity are skills of their own (#757)
+
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-24
+([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).** The way is his:
+[«vai com skills separadas»](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8032982089).
+
+**Context.** A skill that an agent preloads is in its context whole, on every dispatch. The `github` skill was about 21,800
+tokens, and four of its parts each serve one activity that most dispatches never reach.
+
+**Decision.**
+
+- **Four skills, each loaded by name when its activity starts:**
+
+| Skill | What it holds | When it is loaded |
+|---|---|---|
+| `post-merge` | the proof on the merged head, the worktree and the branch, the Issue close, the release proof, the post-merge record | before the gate merges: if it does not load, the gate does not merge; or when the owner merged |
+| `versioning` | the release standard, the version files, the notes | before a label is chosen or judged, a version, or a re-run of a release |
+| `permission-rules` | the zones, the two layers, how an entry matches | before a permission entry, or to explain a refusal |
+| `repository-settings` | the declaration in `AGENTS.md`, its check, branch protection, merge methods, the GitHub App | when a repository is set up or checked |
+
+- **What is hard to undo stays in `github`**: who merges, the holds, the verdicts, the owner's own merge, the risk rule, and
+  the conditions and the order of the merge. `github` says which skill to load, at the moment each is needed.
+- **A change to any of the four makes a release candidate high risk**, as it did when the text was in `github`.
+- **No agent preloads one.** All six have the `Skill` tool.
+- **The text of the skill list does not grow**, although the skills go from 28 to 32. Every session gets each skill's name and
+  description, so seven long descriptions were shortened to make room for four new ones.
+
+**Measured** on Claude Code 2.1.358, on Linux, in throwaway homes with a dummy key and a local mock: each of the six agents
+loaded each of the four skills by name, with no prompt, in the `default` mode; two of these loads were repeated in
+`acceptEdits`. Auto mode was not measured. No real model ran, so nothing shows that a model loads the skill when told to.
+
+| What an agent starts with, in characters of the request | Before | After |
+|---|---|---|
+| `developer` | 461,435 | 436,664 |
+| `harness-engineer` | 500,372 | 475,404 |
+| `tech-lead` | 489,476 | 463,045 |
+| `product-lead` | 407,154 | 407,129 |
+| `scrum-master` | 257,577 | 257,502 |
+| `quality-assurance` | 52,300 | 52,295 |
+
+**Considered and not chosen.**
+
+- **Support files beside `SKILL.md`.** On Claude Code 2.1.357, in the `default` and `acceptEdits` modes, a dispatched agent
+  could not open a file in a user-level skill's folder: the read needs a prompt, and a dispatched agent has none. A `Read`
+  rule for the installed skills, or the folder in `additionalDirectories`, opens it, and both widen a permission.
+  `allowed-tools` in the preloaded skill does not. The installer would also need a second kind of file.
+- **Only shortening the text.** Every agent would still carry all of it, on every dispatch.
+- **One skill for each heading.** Every session pays for each name and description.
+- **The repository settings inside `repository-onboarding`.** That skill checks documentation, and a merge declaration there
+  would be hard to find.
+
+**Consequences.**
+
+- Good: three agents start with about 25,000 characters less, and no rule was lost.
+- Good: each of the four can be changed or replaced alone.
+- Bad: an agent that does not load the skill does not have the rule. Nothing enforces the load, and nothing reports a miss.
+- Bad: shorter descriptions carry fewer words for a session to choose a skill by.
+- Bad: `github` is still about 15,600 tokens, over the 5,000 target.
+
+*Evidence level:* written and tested; not installed.
+
+## Amendment 2026-12-24: `github` states each rule once, with no history (#757)
+
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-24
+([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).** Splitting the large skills is his
+way; this shortens what stayed in `github` after the split above.
+
+**Context.** `github` was still about 15,600 tokens. Much of it was history, reasons, and prose that said again what the
+contract block already says.
+
+**Decision.**
+
+- **The contract block and the risk rule block do not change.** Programs read them.
+- **A rule that a block states is not repeated in prose.** The prose says only how to apply it.
+- **The conditions of the merge and the table of statuses become one list.** The table says what each status proves. The list
+  keeps the steps that no status covers.
+- **History, dates, quotes and citations leave the skill.** They are in this library and in git.
+- **No verdict, marker format or hold changes, and neither does who merges.**
+- **A test holds it**: no history in the file, no sentence of the block copied into the prose, and a limit of 33,700
+  characters.
+
+**Result.** About 8,400 tokens, from 15,600. The target is 5,000. The blocks and the commands alone are about 1,650.
+What is left above the target is rules: the holds, the verdicts, the owner's evidence, and the order of the merge.
+
+**Considered and not chosen.**
+
+- **Moving the holds or the verdicts to a skill of their own.** It would reach the target, but the gate would then need two
+  loads to know whether it may merge, and a missed one removes a merge rule.
+- **Shortening the text inside the contract block.** Projects are checked against it, and its words are its meaning.
+- **Leaving the prose as it was.** Three agents carry it on every dispatch.
+
+**Consequences.**
+
+- Good: three agents start with about 29,000 characters less than after the split, and `github` is about half as long for the
+  gate, which loads it on every review.
+- Bad: the reasons behind the rules are no longer beside them. They are in this library.
+- Bad: a rule that is only in the block is read as JSON.
+
+*Evidence level:* written and tested; not installed.

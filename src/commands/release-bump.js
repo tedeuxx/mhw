@@ -45,6 +45,17 @@ const TOP_KEYS = new Set(['current_version', 'parse', 'serialize', 'commit', 'ta
 const FILE_KEYS = new Set(['filename', 'search', 'replace']);
 
 export class Refusal extends Error {}
+/** The version rule itself is broken, as against an input or a repository the script cannot judge. */
+export class WrongVersion extends Refusal {}
+
+/**
+ * A message on one line, with every control character and line separator written as an escape. A pull request
+ * writes the configuration, and a CI runner reads a log line that starts with `::`, or holds `##[`, as a command.
+ * @param {string} text
+ */
+export const oneLine = (text) => text
+  .replace(/[\p{Cc}\u2028\u2029]/gu, (c) => String.raw`\u` + Number(c.codePointAt(0)).toString(16).padStart(4, '0'))
+  .replaceAll('##[', '## [');
 
 /**
  * Python str.format with named fields only, as bump-my-version uses it: {name} from ctx. Any other
@@ -144,6 +155,14 @@ export function nextVersion(cfg, part) {
 const literal = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
 /**
+ * What an entry's search matches with any version in the place of the current one.
+ * @param {ReturnType<typeof readConfig>['files'][number]} f
+ * @param {{ current_version: string, new_version: string }} ctx
+ */
+const anyVersion = (f, ctx) => new RegExp(format(f.search, { ...ctx, current_version: '\0' }, f.filename + ' search')
+  .split('\0').map(literal).join(String.raw`\d+\.\d+\.\d+`), 'g');
+
+/**
  * The text to replace in a configured file: search as configured, or, in a file that carries another version
  * there, the one place that matches search with any version. Refused when there is not exactly one.
  * @param {ReturnType<typeof readConfig>['files'][number]} f
@@ -154,8 +173,7 @@ const literal = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 function versionText(f, before, ctx) {
   const search = format(f.search, ctx, f.filename + ' search');
   if (before.includes(search)) return search;
-  const parts = format(f.search, { ...ctx, current_version: '\0' }, f.filename + ' search').split('\0');
-  const others = before.match(new RegExp(parts.map(literal).join(String.raw`\d+\.\d+\.\d+`), 'g')) || [];
+  const others = [...before.matchAll(anyVersion(f, ctx))].map((m) => m[0]);
   if (others.length !== 1) {
     throw new Refusal('did not find ' + JSON.stringify(search) + ' in ' + f.filename + ', nor one other version there (found '
       + others.length + '); write ' + JSON.stringify(format(f.replace, ctx, f.filename + ' replace'))
@@ -299,9 +317,33 @@ export function prepare(o) {
   return tagName;
 }
 
+/** An entry whose search names no version, as a changelog's `## Unreleased` does: nothing can be compared there. */
+const namesVersion = (/** @type {{ search: string }} */ f) => f.search.includes('{current_version}');
+
+/**
+ * Refuse a merge that takes an entry off the trunk's list, or moves its search to another place, while the entry
+ * still finds a version in the file: nothing would compare that version again. A longer search that holds the
+ * trunk's own only narrows it. An entry may leave when its file is gone, or has no version there.
+ * @param {ReturnType<typeof gitIn>} git
+ * @param {ReturnType<typeof readConfig>} before the trunk's configuration
+ * @param {ReturnType<typeof readConfig>} cfg the merge's
+ * @param {string} next
+ */
+function keptEntries(git, before, cfg, next) {
+  for (const f of before.files.filter(namesVersion)) {
+    const kept = cfg.files.some((c) => c.filename === f.filename && c.search.includes(f.search));
+    if (kept || git.code(['cat-file', '-e', 'HEAD:' + f.filename]) !== 0) continue;
+    if (anyVersion(f, { current_version: before.current, new_version: next }).test(git.ok(['show', 'HEAD:' + f.filename]))) {
+      throw new WrongVersion(CONFIG + ' no longer looks for the version in ' + f.filename + ' where the trunk does, and a '
+        + 'version is still there. Put the entry back, or take the version out of the file');
+    }
+  }
+}
+
 /**
  * The version rule check and tag share: HEAD carries, in every configured file, exactly the version of its
- * first parent (main before the merge) plus the part.
+ * first parent (the trunk before the merge) plus the part, and drops no entry that still finds one. An entry whose
+ * search names no version is not checked. Other projects run this through the delivery gates Action, so no message names a document, a workflow or a branch of this repository.
  * @param {ReturnType<typeof gitIn>} git
  * @param {string} part
  * @param {string} advice what to do when it refuses
@@ -311,29 +353,33 @@ function mergedVersion(git, part, advice) {
   const cfg = configAt(git, 'HEAD');
   const next = nextVersion(before, part);
   if (cfg.current !== next) {
-    throw new Refusal((cfg.current === before.current ? 'the version is not bumped' : 'the version is bumped wrongly')
-      + ': main carries ' + before.current + ' and the label says ' + part + ', so the merge must carry ' + next + ', not '
+    throw new WrongVersion((cfg.current === before.current ? 'the version is not bumped' : 'the version is bumped wrongly')
+      + ': the trunk carries ' + before.current + ' and the label says ' + part + ', so the merge must carry ' + next + ', not '
       + cfg.current + '. ' + advice);
   }
-  for (const f of cfg.files) {
+  for (const f of cfg.files.filter(namesVersion)) {
     const line = format(f.search, { current_version: next, new_version: next }, f.filename + ' search');
     if (!git.ok(['show', 'HEAD:' + f.filename]).includes(line)) {
-      throw new Refusal(f.filename + ' does not carry ' + next + '. ' + advice);
+      throw new WrongVersion(f.filename + ' does not carry ' + next + '. ' + advice);
     }
   }
+  keptEntries(git, before, cfg, next);
   const ctx = { current_version: before.current, new_version: next };
-  return { released: before.current, tagName: format(cfg.tagName, ctx, 'tag_name'), tagMessage: format(cfg.tagMessage, ctx, 'tag_message') };
+  // The pull request can change tag_name, and the tag reaches a job output and other jobs' shell.
+  const tagName = format(cfg.tagName, ctx, 'tag_name');
+  if (tagName !== 'v' + next) throw new Refusal(CONFIG + ': tag_name must give v' + next + ', not ' + JSON.stringify(tagName));
+  return { released: before.current, tagName, tagMessage: format(cfg.tagMessage, ctx, 'tag_message') };
 }
 
 /** @param {Options} o @returns {string} */
 export function check(o) {
   const git = gitIn(o);
-  const v = mergedVersion(git, o.part, 'See workspace/README.md, Releasing the candidate, step 0');
+  const v = mergedVersion(git, o.part, 'Set the version in ' + CONFIG + ' and in every file it lists, in one commit on the pull request');
   const tags = git.ok(['tag', '--list', '--sort=-v:refname', 'v*']).split(/\r?\n/);
   const latest = tags.find((t) => NUMERIC.test(t.slice(1)));
   if (latest !== 'v' + v.released) {
-    throw new Refusal('main carries ' + v.released + ' but the highest release tag is ' + (latest || 'absent')
-      + '; finish that release (re-run its version-main run) before cutting another');
+    throw new WrongVersion('the trunk carries ' + v.released + ' but the highest release tag is ' + (latest || 'absent')
+      + '; finish the release of ' + v.released + ' first, by running its release job again. If its tag exists, the checkout lacks it: fetch every tag');
   }
   return v.tagName;
 }
@@ -342,7 +388,7 @@ export function check(o) {
 export function tag(o) {
   const git = gitIn(o);
   const v = mergedVersion(git, o.part,
-    'If the label was edited after the merge, put it back and re-run this run; otherwise see workspace/README.md, Boundaries and recovery');
+    'If the label was edited after the merge, put it back and run this again; otherwise tag nothing by hand, the owner decides the repair');
   const ref = 'refs/tags/' + v.tagName;
   if (git.code(['rev-parse', '--quiet', '--verify', ref]) === 0) {
     const at = git.ok(['rev-parse', '--verify', ref + '^{commit}']).trim();
@@ -366,7 +412,9 @@ export function main(argv) {
     return 0;
   } catch (e) {
     const refused = e instanceof Refusal;
-    process.stderr.write((refused ? 'REFUSE  ' : 'FAIL    ') + (e instanceof Error ? e.message : String(e)) + '\n');
+    const message = e instanceof Error ? e.message : String(e);
+    // prepare runs in the author's own terminal, and lists files one per line.
+    process.stderr.write((refused ? 'REFUSE  ' : 'FAIL    ') + (argv[0] === 'prepare' ? message : oneLine(message)) + '\n');
     return refused ? 2 : 1;
   }
 }

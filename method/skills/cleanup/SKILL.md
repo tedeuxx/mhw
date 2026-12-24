@@ -1,6 +1,6 @@
 ---
 name: "cleanup"
-description: "Clear what a workstation accumulates: scan read-only and show, per class (merged worktrees, merged local branches, regenerable tool caches, unused container images, old harness-config backups), the count and the size each would free; then, after one owner confirmation, remove only the items proven merged, regenerable or unused, move old backups to a restorable hold instead of deleting them, re-check each item just before acting, and report names and sizes, never contents. Never forces a git or container removal (npm's cache clean, which requires --force, is the one forced command), never unlocks, never prunes, never touches a remote. Use when the owner asks to clean the disk or the leftover worktrees and branches of a repository. Not for the slice just merged (the github skill's After the merge step removes that one)."
+description: "Clear what a workstation accumulates: scan read-only for merged worktrees and local branches, regenerable tool caches, unused container images and old harness-config backups, show the count and size of each, and remove after one owner confirmation. Never forces a git or container removal and never touches a remote. Use when the owner asks to clean the disk or a repository's leftover worktrees and branches. Not for the slice just merged (see post-merge)."
 user-invocable: true
 purpose: "the worktrees, branches, tool caches, container images and backups a workstation accumulates are cleared under one confirmation, and nothing that is not proven merged, regenerable or unused, or that would lose a file, is removed; old backups are held, never deleted"
 example: "/cleanup"
@@ -17,7 +17,7 @@ container images and old backups are the next Issue's classes, not this command'
 - The owner asks to free disk, or to clear the leftover worktrees and branches of a repository, the
   tool caches, the unused container images or the old install backups of the workstation. Old backups
   are moved to a hold, which frees nothing until the owner empties it.
-- Not for the slice that has just merged: the `github` skill's *After the merge* step
+- Not for the slice that has just merged: the `post-merge` skill
   removes that slice's worktree and branch (#433). This command clears the backlog that step leaves.
 
 ## The base: what "merged" means here
@@ -25,7 +25,7 @@ container images and old backups are the next Issue's classes, not this command'
 Run `git fetch origin` first: it is the one write this command makes before the owner's confirmation,
 and it writes only remote-tracking refs and `FETCH_HEAD` (git may also pack objects). **BASE** is `origin/<integration branch>` where the repository declares
 one (`origin/rc/next` in this workstation's repository), otherwise `origin/<trunk>`. An item is merged
-when its head is an ancestor of BASE: the same merged-head proof the *After the merge* step uses
+when its head is an ancestor of BASE: the same merged-head proof the `post-merge` skill uses
 (its condition 3), applied to every item instead of to one pull request's head.
 
 ## The proof, per item
@@ -42,7 +42,7 @@ A worktree is removable only when all three hold:
 1. **its head is merged**: `git -C WORKTREE merge-base --is-ancestor HEAD BASE` exits 0;
 2. **nothing would be lost**: `git -C WORKTREE status --porcelain --ignored --untracked-files=normal` prints no line but `!!` entries, and every `!!` entry is regenerable (`node_modules/`, `__pycache__/`, `.DS_Store`), matched on the entry's last path segment, so `app/node_modules/` is regenerable.
 
-Condition 2 is the *After the merge* step's condition 2, word for word, and it exists for the same
+Condition 2 is `post-merge`'s condition 2, word for word, and it exists for the same
 reason: an unforced `git worktree remove` deletes ignored files, and a repository ignores local-only
 files (`.env`, `*.local.json`, `auth.json`, `secrets/`). Any other `!!` path, or any line that is not
 `!!`, keeps the worktree; report its path and how many entries kept it.
@@ -51,7 +51,7 @@ layer, hides untracked and ignored files from `status` and from git's own refusa
 
 3. **no edit is hidden from status**: `git -C WORKTREE ls-files -v` prints no line starting with `S` or a lowercase letter.
 
-Condition 3 is the *After the merge* step's condition 4, word for word. A tracked file flagged
+Condition 3 is `post-merge`'s condition 4, word for word. A tracked file flagged
 skip-worktree (`S`) or assume-unchanged (a lowercase letter) can be edited without `status` showing
 it, and an unforced `git worktree remove` deletes the edit. Any such line keeps the worktree; report
 its path and how many files are flagged. In a sparse checkout every worktree shows `S` lines, so every
