@@ -223,6 +223,7 @@ comment.
 
 6. **A verdict not acted on.** If an open pull request of this session carries `REQUEST-CHANGES`, or a verdict for an old head, say so.
 7. **The link to a pull request.** Give the owner one only when every check is green and the gate's verdict leaves the act to him. **Never unless
-   the newest verdict at that head is `APPROVE-PENDING-HUMAN`.** A skipped job is green only when the repository's aggregate check accepts it.
+   the newest verdict at that head is `APPROVE-PENDING-HUMAN`**, where the decision is his, **or `APPROVE-EXECUTOR-BLOCKED`**, where only the
+   act is. A skipped job is green only when the repository's aggregate check accepts it.
 8. **A closed Issue without its artifact.** If an Issue closed this turn declares `invocable:` and the artifact is not there, report it.
 9. **What you did with your own hands.** List what the main session wrote and posted itself, not through an agent.
