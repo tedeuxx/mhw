@@ -256,7 +256,9 @@ release is urgent.
   applied. No skill mhw installed declared `user-invocable`; since decision 42 was built, every one does.
 - **Measured, 2026-12-23, Claude Code 2.1.357 against a local mock.** A dispatched agent rendered by mhw runs with
   the `model` alias and `effort` of its role (decision 61) and, with `Skill` among its tools, loads a skill it does not
-  preload. The agents carry these fields; the main session's model is still pinned by ID.
+  preload. The agents carry these fields.
+- **Measured, 2026-12-24, Claude Code 2.1.358 against a local mock.** In the main session `opus` asked for
+  `claude-opus-5-6`, at medium effort. What it resolves to on his subscription is not measured.
 - **Documented by the vendor, not measured here.** Cowork does not read `~/.claude`; account connectors
   and account plugins reach both Claude Code and Cowork.
 - **Not known.** Whether Cowork honours `user-invocable: false`; whether the desktop app shows a plugin's
@@ -297,7 +299,7 @@ version inside the release pull request, and the removal of local container sess
 1. **Two large pull requests into `rc/next`.** One carries the method's text with the checks that judge it (48 to 50, 52 to
    59 and 63, with [#680](https://github.com/tedeuxx/mhw/issues/680) and [#734](https://github.com/tedeuxx/mhw/issues/734)). The other
    carries the installer: MCP reduced to `chrome-devtools` (38), one secret declaration
-   ([#749](https://github.com/tedeuxx/mhw/issues/749)), no structure of mhw's own in a project, `project-policy.json` included
+   ([#749](https://github.com/tedeuxx/mhw/issues/749)), the main session's model by alias (61), no structure of mhw's own in a project, `project-policy.json` included
    (65), and the smaller CLI ([#751](https://github.com/tedeuxx/mhw/issues/751)). Each lists its rules before and after, and passes
    the same CI, reviews and verdict as any other.
 2. **Release v12**, then the owner installs it and runs the canary
@@ -307,16 +309,14 @@ version inside the release pull request, and the removal of local container sess
 4. **Turn on what waits for him:** the token of the behaviour evaluation (59), and the `Default` environment (36) with the
    analytics credential (64), proven in a fresh session.
 5. **Cut the permission lists and make auto mode the default** (62), only after step 3 is proven.
-6. **Last release and its canary.** It also carries what v12 leaves open: the cloud form of `chrome-devtools` (39) and the
-   main session's model by alias (61).
+6. **Last release and its canary.** It also carries what v12 leaves open: the cloud form of `chrome-devtools` (39).
 7. **The other two repositories** (43, 44): rename and reduce `skills`, publish `tedeuxx-skills`, then remove the generated
    copies from the site.
 
 What is not done at the end is cancelled, not kept as backlog. Until the cutover, the agents merge every pull request of
 this list, high-risk release candidates included, once CI is green and the reviews and the verdict hold at its head, and
 the merge ratifies the decision records it amends
-([the owner's authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)). ADR-0015 is the exception:
-he ratifies its amendments by name.
+([the owner's authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
 
 ### Later, not in this revision
 
@@ -344,7 +344,7 @@ Cancelled by the owner ([record](https://github.com/tedeuxx/mhw/issues/757#issue
 - **Sections of this document:** 1b, 3, 3a, 3b, 4, 4b, 6, 7, 8, 9 and 10; decision 15, cancelled; decisions 16 and 21 on the names `scm` and
   `developer`; and decisions 13, 25, 27 and 28 to the extent that they name Codex, Kiro or ChatGPT.
 - **Records to amend or supersede:** ADR-0006, ADR-0007, ADR-0013,
-  ADR-0015 (locks 2 and 4), ADR-0016, ADR-0017, ADR-0030, ADR-0031, ADR-0032, ADR-0035 (decision 8), ADR-0036, ADR-0038, ADR-0041, ADR-0044, ADR-0046, ADR-0057, ADR-0058, ADR-0061, ADR-0062, ADR-0064 and
+  ADR-0016, ADR-0017, ADR-0030, ADR-0031, ADR-0032, ADR-0035 (decision 8), ADR-0036, ADR-0038, ADR-0041, ADR-0044, ADR-0046, ADR-0057, ADR-0058, ADR-0061, ADR-0062, ADR-0064 and
   ADR-0066, and
   ADR-0067 and ADR-0069, superseded by ADR-0076.
 
