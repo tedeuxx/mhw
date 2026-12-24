@@ -1,6 +1,6 @@
 ---
 name: "sprint-review"
-description: "Sweep the running product when an iteration closes: every route, on a phone and a desktop viewport and in every locale, and report what a reader would meet. Use when the drain says its work is exhausted, or when the owner asks for it, by iteration title or for the active one. It returns observations, never a verdict, and gates nothing."
+description: "Sweep the running product when an iteration closes: every route, on a phone and a desktop viewport and in every locale, and report what a reader would meet. Use when the drain says its work is exhausted, or when the owner asks for it, by iteration title, named in the request, or for the active one. It returns observations, never a verdict, and gates nothing."
 user-invocable: false
 purpose: "give the closing of an iteration a look at the running product, because every gate in this loop reads a diff and none of them can see a page that renders wrong"
 ---
@@ -8,9 +8,7 @@ purpose: "give the closing of an iteration a look at the running product, becaus
 Run the sprint review for the iteration the owner names, or for the active one. `workflow` says how the active one is found:
 read it, never type a milestone's name from memory.
 
-Context: $ARGUMENTS
-
-**The owner does not type this skill's name.** He asks in his own words, or `autonomy` reaches it.
+> `/sprint-review` does nothing. The owner asks in his own words, or `autonomy` reaches this rite.
 
 ## What it is
 

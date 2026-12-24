@@ -92,7 +92,7 @@ test('the list of skills every session sees does not grow with the split', () =>
   const dir = path.join(ROOT, 'method', 'skills');
   const total = fs.readdirSync(dir).filter((d) => fs.existsSync(path.join(dir, d, 'SKILL.md')))
     .reduce((n, d) => n + d.length + (JSON.parse(field(skill(d), 'description'))).length, 0);
-  assert.ok(total + 5 * 4 + 127 <= 15717, String(total));
+  assert.ok(total + 6 * 4 + 127 <= 15717, String(total));
 });
 
 test('the README counts the skills and who types them, and the push to main is stated as the floor leaves it', () => {

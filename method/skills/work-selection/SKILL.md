@@ -39,8 +39,8 @@ Then ask of each item near the top:
 ## Several items at once
 
 **Return one selection for each item that can start**, each one clear on its own. No number limits the set, and none is a
-target. **A file that two items share does not keep either out**: name it, so that whoever merges later knows where the base
-will move. When you cannot know which files an item touches, write `UNASSESSED` and what you were not shown; do not guess.
+target. **A file that two items share does not keep either out**: name it, for the merge. Merges run one at a time, and the later
+pull request merges its base, keeps both sides and re-runs every gate before it merges. When you cannot know which files an item touches, write `UNASSESSED` and what you were not shown; do not guess.
 
 ## The record
 
