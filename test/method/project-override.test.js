@@ -30,7 +30,7 @@ test('the section states what works, what does not, what is not built and what i
     'Start from a copy of `~/.claude/agents/<name>.md`, without its `managed-by` line. Never `quality-assurance` or `harness-engineer`', 'It replaces the whole mhw agent in that project.',
     "**What does not work: a project skill with the same name as an mhw skill.** Claude Code loads mhw's copy and ignores the project's, with no warning.",
     '**What is not built:** an mhw skill that reads a file of adjustments kept in the project.',
-    '**What no project adjusts, by any of these ways:** the merge rules, the Definition of Done, the holds, the verdicts and the safety rules in `~/.claude/CLAUDE.md`. A project may add to them, a criterion to the Definition of Done for example, and never loosens one.']) {
+    '**What no project adjusts, by any of these ways:** the merge rules, the Definition of Done, the holds, the verdicts and the safety rules in `~/.claude/CLAUDE.md`. A project may add to them, a criterion to the Definition of Done for example, and through the section only to the Definition of Done, and never loosens one.']) {
     assert.ok(flatten(SECTION).includes(clause), clause);
   }
   for (const re of [/~~/, /#\d/, /\bADR-\d/, /\b20\d\d-\d\d-\d\d\b/, /\bdecision \d/]) assert.doesNotMatch(SECTION, re);
@@ -45,7 +45,7 @@ const ADJUST = '## Adjustments to mhw skills';
 const RULE = "In a project's `AGENTS.md`, the section `" + ADJUST + "` wins, in that project, over each mhw skill it names, for the difference it states. "
   + 'It never changes the merge rules, the holds, the verdicts or the safety rules, and it may only add to the Definition of Done. '
   + "An entry that lets something pass that mhw would stop has no effect; in doubt, mhw's text stands. "
-  + 'A pull request that changes the section is judged without that change. This is an instruction; nothing enforces it.';
+  + 'A pull request that changes the section, or an `AGENTS.md` line that replaces an mhw skill, is judged without that change. This is an instruction; nothing enforces it.';
 test('a small difference: one heading, one rule that every session reads, and an example that adjusts nothing it may not', () => {
   const brief = text('global/AGENTS.md').split('\n## ').filter((p) => p.startsWith("A project's adjustments to mhw skills\n"));
   assert.equal(brief.length, 1);

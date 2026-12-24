@@ -1645,7 +1645,8 @@ way to the amendment *how a project adjusts an mhw skill*, for a small differenc
 - **The rule is stated once, in the user-level brief**: the section wins over the skill it names, for the difference it states.
 - **What the section never changes**: the merge rules, the holds, the verdicts and the safety rules. It may only add to the
   Definition of Done. An entry that lets something pass that mhw would stop has no effect, and in doubt mhw's text stands.
-- **A pull request that changes the section is judged without that change**, so it cannot adjust its own review.
+- **A pull request that changes the section, or an `AGENTS.md` line that replaces an mhw skill, is judged without that
+  change**, so it cannot adjust its own review.
 - mhw has no code that reads the section, writes no file in the project, and changes no other skill.
 
 **Measured** on Claude Code 2.1.357, in a throwaway home against a local mock, with the brief of this change. "Loaded" means
