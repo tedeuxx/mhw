@@ -174,7 +174,7 @@ export function update(wanted, o, env, io, t = {}) {
   // Node install command since.
   const newEntry = git('cat-file', '-e', target + ':global/workstation.py')[0] === 0
     || git('cat-file', '-e', target + ':src/commands/install.js')[0] === 0;
-  if (!newEntry && env[OVERLAY_ENV] !== undefined) {
+  if (!newEntry && env[OVERLAY_ENV]) {
     io.err('REFUSE  ' + target + ' predates ./mhw (then ./workstation) and does not read WORKSTATION_OVERLAY; nothing checked out\n');
     return 2;
   }

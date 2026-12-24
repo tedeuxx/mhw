@@ -780,15 +780,21 @@ describe('render', () => {
     assert.deepEqual(home.files(), []);
   });
 
-  test('an unmanaged file is refused and kept', () => {
+  test('the user\'s own file is kept, named, and not a failure; one in mhw\'s own directory is refused', () => {
     const home = methodHome();
     const mine = home.p('.claude/agents/developer.md');
     fs.mkdirSync(path.dirname(mine), { recursive: true });
     fs.writeFileSync(mine, "owner's own agent\n");
     const r = home.run(['--mode=install']);
-    assert.equal(r.code, 3, r.out);
-    assert.match(r.out, /REFUSE {2}.*developer\.md/);
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /^KEPT {4}.*developer\.md: your own agent stays/m);
     assert.equal(fs.readFileSync(mine, 'utf8'), "owner's own agent\n");
+    const script = home.p(SCRIPTS_DIR + '/hold-2.mjs');
+    fs.writeFileSync(script, 'not the one mhw wrote\n');
+    const s = home.run(['--mode=install']);
+    assert.equal(s.code, 3, s.out);
+    assert.ok(s.out.includes('REFUSE  ' + script + ': exists and is NOT managed'), s.out);
+    assert.equal(fs.readFileSync(script, 'utf8'), 'not the one mhw wrote\n');
   });
 
   test('STALE and uninstall touch only method files', () => {

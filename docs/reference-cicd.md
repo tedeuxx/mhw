@@ -20,7 +20,7 @@ the Action runs from GitHub's copy of mhw at the ref a workflow names.
 ## Evidence level, said first
 
 **Written and tested, in the suites only. No project runs the gates, and no workflow in mhw runs these.**
-mhw's own CI calls the Action for its `docs-baseline` gate alone. The lock's deployment half is not
+mhw's own CI does not call the Action (its `docs-baseline` gate was removed, #700). The lock's deployment half is not
 installed, loaded or enforced in any repository.
 
 ## The gates

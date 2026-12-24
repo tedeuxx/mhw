@@ -732,17 +732,18 @@ function linkedToAnother(wanted, candidates, platform) {
 }
 
 /**
- * What keeps a target from being written, or null: a link above it that leads nowhere, its directory being a link
- * linkedToAnother names, or a file this step did not write (any link included).
+ * What keeps a target from being written, or null: a link above it that leads nowhere, a file this step did not write
+ * (any link included), or its directory being a link linkedToAnother names. The user's own file comes before that last
+ * one: whatever its directory is, the file is his.
  * @typedef {{ kind: 'dead', link: string } | ({ kind: 'shared' } & Shared) | { kind: 'other' }} Obstacle
  * @param {string} file @param {Map<string, Shared>} shared @returns {Obstacle | null}
  */
 function obstacleTo(file, shared) {
   const link = deadLinkOver(file);
   if (link !== null) return { kind: 'dead', link };
+  if (isLink(file) || (fs.existsSync(file) && !ours(file))) return { kind: 'other' };
   const at = shared.get(file);
-  if (at !== undefined) return { kind: 'shared', ...at };
-  return isLink(file) || (fs.existsSync(file) && !ours(file)) ? { kind: 'other' } : null;
+  return at === undefined ? null : { kind: 'shared', ...at };
 }
 
 /**
@@ -757,18 +758,37 @@ function refusalOf(file, o, held, platform) {
     shared: (/** @type {Shared} */ { to, another }) => ({ what: ' is a link to ' + to + (another ? ', which is another skill\'s directory, so writing there would replace that skill; '
       : ', which is inside the skills directory, so mhw does not write there; '),
       act: 'remove the link only (what it leads to stays)' + (another ? '' : '; to keep a store of your own, move it outside the skills directory and link there'), blocker: 'that link', until: 'gets what the link leads to' }),
-    other: () => ({ what: 'exists and is NOT managed by this project\'s method step; ', act: 'rename or move your directory',
-      blocker: 'your own skill in ' + dir, until: 'gets your skill, not mhw\'s' }),
   };
-  const t = o.kind === 'shared' ? say.shared(o) : say[o.kind]();
-  const what = (o.kind === 'other' ? '' : dir) + t.what;
+  if (o.kind === 'other') return 'exists and is NOT managed by this project\'s method step; move it aside or merge it by hand';
+  const t = o.kind === 'shared' ? say.shared(o) : say.dead();
+  const what = dir + t.what;
   const until = 'an agent that loads ' + renderedName(file, platform) + ' ' + t.until;
-  if (held === null) return what + (o.kind === 'other' ? 'move it aside or merge it by hand' : 'until that is fixed ' + until + '; ' + t.act + ', then run install again');
+  if (held === null) return what + 'until that is fixed ' + until + '; ' + t.act + ', then run install again';
   return what + t.blocker + ' blocks the new name of mhw\'s skill ' + renderedName(held, platform) + ', so mhw\'s copy stays in ' + held
     + '. Until then ' + until + '. ' + t.act[0].toUpperCase() + t.act.slice(1)
     + ', then run install again: it finishes the rename';
 }
 const DEAD = ' is a link that leads nowhere, so nothing can be written there; ';
+
+/** The word that starts the line of an agent or skill of the user's own that install leaves in place. */
+export const KEPT = 'KEPT    ';
+
+/**
+ * What is said of the user's own agent or skill under a name mhw uses: it stays, and what that means. It is not a
+ * failure: the rest of the method is installed, and the exit code does not count it.
+ * @param {string} file @param {string | null} held the former copy of a renamed skill, which stays while its new name is taken
+ * @param {string} platform
+ */
+function keptOf(file, held, platform) {
+  const name = renderedName(file, platform);
+  const what = basename(file, platform) === 'SKILL.md' ? 'skill' : 'agent';
+  const effect = what === 'agent' && name === 'quality-assurance'
+    ? 'This one decides who judges a merge: mhw\'s quality-assurance agent checks each pull request against the written criteria and merges it, and while yours is there yours does that instead, by its own rules'
+    : 'Whatever of mhw\'s names ' + name + ' gets yours';
+  return KEPT + file + ': your own ' + what + ' stays, so mhw\'s ' + name + ' is not installed. ' + effect
+    + (held === null ? '' : '. mhw\'s copy stays under its former name, in ' + held)
+    + '. To have mhw\'s, rename or move yours, then run install again';
+}
 
 /** How the text on disk compares with the wanted one. @param {string} file @param {string} text @returns {'missing' | 'same' | 'stamp' | 'drift'} */
 function stateOf(file, text) {
@@ -798,9 +818,10 @@ function writeTarget(file, text, restamp, platform) {
 
 /**
  * One run. shared: linkedToAnother's answer for the targets being written. dead: the links above whole directories
- * already refused, each said once and not once per file.
+ * already refused, each said once and not once per file. isUsers: the file is in Claude Code's own directories, where a
+ * user keeps his; one in mhw's data directory is not.
  * @typedef {{ mode: string, stamp: string, say: (s: string) => void, warn: (s: string) => void, platform: string,
- *   shared: Map<string, Shared>, dead: Set<string> }} Run
+ *   shared: Map<string, Shared>, dead: Set<string>, isUsers: (file: string) => boolean }} Run
  */
 
 /** Say why a target is refused. @param {Run} r @param {string} file @param {Obstacle} o @param {string | null} held */
@@ -814,12 +835,17 @@ function refuse({ warn, platform, dead }, file, o, held) {
 }
 
 /**
- * @param {{ status: number }} st @param {Run} r @param {Target} target
+ * @param {{ status: number, agents: number, skills: number }} st agents, skills: how many of the user's own stay @param {Run} r @param {Target} target
  * @param {string | null} [held] the former copy of a renamed skill, which stays while its new name is taken
  */
 function processTarget(st, r, [file, text], held = null) {
   const { mode, stamp, say, platform } = r;
   const obstacle = obstacleTo(file, r.shared);
+  if (obstacle?.kind === 'other' && r.isUsers(file)) {
+    say(keptOf(file, held, platform));
+    st[basename(file, platform) === 'SKILL.md' ? 'skills' : 'agents']++;
+    return;
+  }
   if (obstacle !== null) {
     refuse(r, file, obstacle, held);
     st.status = Math.max(st.status, 3);
@@ -957,7 +983,7 @@ export function run(argv, opts = {}) {
     warn('method_render: --mode must be install, check, dry-run or uninstall');
     return 2;
   }
-  const st = { status: 0 };
+  const st = { status: 0, agents: 0, skills: 0 };
   if (mode === 'uninstall') {
     for (const file of withoutAliases(candidateFiles(ctx), platform)) {
       if (ours(file) && !linkedInto(file, retiredRoots(ctx), platform)) {
@@ -979,7 +1005,7 @@ export function run(argv, opts = {}) {
   const shown = sourceArg === null ? DEFAULT_SOURCE : pyPath(sourceArg, platform);
   const source = sourceArg === null ? DEFAULT_SOURCE : path.resolve(ctx.cwd, sourceArg);
   /** @type {Run} */
-  const r = { mode, stamp, say, warn, platform, shared: new Map(), dead: new Set() };
+  const r = { mode, stamp, say, warn, platform, shared: new Map(), dead: new Set(), isUsers: (f) => isUnder(homes(ctx).claude, f, platform) };
   /** @type {Target[]} */
   let wanted;
   const counts = { agents: 0, skills: 0, typed: 0 };
@@ -1041,7 +1067,7 @@ export function run(argv, opts = {}) {
   const scripts = wanted.filter((t) => scriptName(basename(t[0], platform))).length;
   const carried = scripts === 1 ? ', with 1 script' : ', with ' + scripts + ' scripts';
   const absent = !before && (mode === 'check' || mode === 'dry-run');
-  say('METHOD  ' + (absent ? 'not installed: ' : 'installed: ') + counts.agents + ' agents, ' + counts.skills + ' skills (' + counts.typed + ' typed by the user as /<name>) from method/ ' + (absent ? 'go ' : '') + 'into '
+  say('METHOD  ' + (absent ? 'not installed: ' : 'installed: ') + (counts.agents - st.agents) + ' agents, ' + (counts.skills - st.skills) + ' skills (' + counts.typed + ' typed by the user as /<name>) from method/ ' + (absent ? 'go ' : '') + 'into '
     + 'Claude Code; the documents its rites name in ' + homes(ctx).scripts
     + (scripts ? carried : ' (no scripts: the rites run mhw commands)'));
   return st.status;

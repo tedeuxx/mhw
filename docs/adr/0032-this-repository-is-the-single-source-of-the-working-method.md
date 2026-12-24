@@ -1787,6 +1787,9 @@ What is left above the target is rules: the holds, the verdicts, the owner's evi
   turns it off, because both would be read at once.
 - **The project target of 2026-11-23 and 2026-12-09 is removed**, with its holds of 2026-12-11. A project keeps its own
   agents and skills in its `.claude/`.
+- **An agent or skill of the user's own, under a name mhw installs, stays.** The rest is installed, the plan, the end of
+  the install and `mhw check` name the file, and none of it is a failure. For `quality-assurance` they add that this file
+  decides who judges a merge. A file nobody marked inside mhw's own directory is still refused.
 - *Rejected:* an option to leave the method out. Nobody asked for one, and it would be a second shape of every install to
   test.
 

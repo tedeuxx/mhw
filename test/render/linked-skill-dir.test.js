@@ -128,7 +128,7 @@ describe('linked skill directories', { skip: process.platform === 'win32' && 'PO
     fs.writeFileSync(home.p(at('github')), 'mine\n');
     link(DIR + 'a-name', OLD);
     const r = install();
-    assert.equal(r.code, 3, r.out);
+    assert.equal(r.code, 0, r.out);
     assert.ok(has(OLD) && has('a-name'), r.out);
   });
 

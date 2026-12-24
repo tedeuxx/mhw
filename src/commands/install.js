@@ -36,6 +36,7 @@ import { ROOT, packageVersion, packageName, npxCopy } from '../lib/package.js';
 import { npmBinary } from './update.js';
 import { targets as adminTargets, FILES as ADMIN_FILES, LEGACY as ADMIN_LEGACY } from '../lib/admin-paths.js';
 import { USER_LEFT, SESSION_LEFT, ANALYTICS_LEFT } from '../lib/retired.js';
+import { KEPT } from '../render/method.js';
 import { JOURNAL_ENV, openRun, closeRun, journaled, incompleteRun } from '../lib/journal.js';
 import { planRollback, applyRollback, recordRollback, pidAlive, journalOwnerOk } from '../lib/rollback.js';
 
@@ -49,9 +50,9 @@ export const DECLINED_ENV = 'MHW_ROLLBACK_DECLINED';
 /** @typedef {import('../lib/lifecycle.js').Io} Io */
 /** @typedef {import('../lib/lifecycle.js').Runner} Runner */
 /** @typedef {{ user: number, admin: 'skipped' | 'absent' | 'current' | 'differs', admin_count: number, retired?: string, session?: string, analytics?: string,
- *   method?: string, plugin?: boolean }} Plan retired, session, analytics: how many Codex and Kiro files, files of the removed container sessions, and files
+ *   method?: string, plugin?: boolean, kept?: string[] }} Plan retired, session, analytics: how many Codex and Kiro files, files of the removed container sessions, and files
  *   that start the removed analytics server, are cleaned, in words; method: what the working method brings when this machine has none of it; plugin: its
- *   plugin form is on in Claude Code */
+ *   plugin form is on in Claude Code; kept: the user's own agents and skills under a name of mhw's, each in one sentence */
 
 /** installSteps' code for a run whose user layer is in place and whose admin layer was not asked for (no terminal). */
 const PARTLY = -1;
@@ -80,6 +81,7 @@ function planUser(plan, env, run) {
   plan.user = issues(lines.filter((l) => !own.includes(l))) || (code && !own.length ? 1 : 0);
   const method = lines.map((l) => /^METHOD {2}not installed: (\d+ agents, \d+ skills)/.exec(l)).find((m) => m !== null);
   if (method) plan.method = method[1];
+  plan.kept = lines.filter((l) => l.startsWith(KEPT)).map((l) => l.slice(KEPT.length));
   plan.plugin = enabledPlugins(env, null).some((p) => p.split('@')[0] === METHOD_PLUGIN);
 }
 
@@ -178,13 +180,15 @@ export function install(o, env, io, t = {}) {
   const plan = installPlan(!noAdmin, !adminOnly, env, run);
   const changes = planLines(plan, !managedRoot(env) && isRoot());
   if (npx) changes.unshift(commandLine(version));
+  const kept = plan.kept ?? [];
   if (!changes.length) {
     heading(w.npm ? 'mhw ' + version.replace(/^v+/, '') + ' is already installed and up to date' : 'This workstation already matches this checkout', env, io);
+    for (const line of kept) io.out('  - ' + line + '\n');
     nextSteps([...retiredStep(env, noAdmin, cmd), 'Run `' + cmd + ' status` to see what is installed.'], env, io);
     return 0;
   }
   heading(w.npm ? 'mhw ' + version.replace(/^v+/, '') + ' will change this workstation:' : 'mhw will change this workstation from this checkout:', env, io);
-  for (const line of changes) io.out('  - ' + line + '\n');
+  for (const line of [...changes, ...kept]) io.out('  - ' + line + '\n');
   if (!asking && !yes) {
     io.out('\nNothing was changed: no terminal to confirm in.\n');
     nextSteps(['Run `' + cmd + ' install` in a terminal (or `' + cmd + ' install --yes` to skip the question).'], env, io);
@@ -366,7 +370,7 @@ function checkInstalled({ o, plan, env, io, run }, out) {
 }
 
 /** Say how it went. @param {Install} i @param {Outcome} out */
-function reportInstall({ cmd, env, io }, { failed, steps, pending }) {
+function reportInstall({ plan, cmd, env, io }, { failed, steps, pending }) {
   io.out('\n');
   if (failed.length) {
     io.out(styled('31;1', 'Installation incomplete:', env, io) + '\n');
@@ -378,6 +382,7 @@ function reportInstall({ cmd, env, io }, { failed, steps, pending }) {
   } else {
     io.out(styled('32;1', 'Installation successful!', env, io) + '\n');
   }
+  for (const line of plan.kept ?? []) io.out('  - ' + line + '\n');
 }
 
 /**

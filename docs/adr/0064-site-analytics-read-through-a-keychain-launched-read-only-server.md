@@ -182,8 +182,10 @@ effect and the Viewer role's limits are *documented* (vendor documentation), not
 its own analytics carries its own server.
 
 - **`mhw install` takes the server out of the MCP configuration of this machine**: Claude Code's, Claude desktop's and
-  the local definition. An entry goes when it starts that file, whatever its name, because the file is no longer in the
-  package. A copy of each file is kept first, readable by the owner only. A linked file, or one mhw cannot parse, is named
+  the local definition. An entry goes when it starts mhw's own copy of that file, whatever its name: the path is in
+  an mhw package, or nothing is there any more and mhw's record says mhw wrote the entry. An entry that starts another
+  file of that name, a site's own server for one, is named and left, and so is an entry of one project in
+  `~/.claude.json`. A copy of each file is kept first, readable by the owner only. A linked file, or one mhw cannot parse, is named
   and left. `uninstall` does the same.
 - **The credential stays in the Keychain.** install names the item and does not remove it.
 - *Cost:* until that project has its own server, no session on this machine reads the analytics through MCP.

@@ -334,7 +334,7 @@ export function parseArgs(argv, env, repoRoot) {
   let mode = 'install';
   let hooksMode = ''; // '' until a --hooks= names it; hooksModeOf then derives it (#714)
   let overlay = repoRoot + '/overlay';
-  if (env.WORKSTATION_OVERLAY !== undefined) overlay = env.WORKSTATION_OVERLAY === 'none' ? '' : env.WORKSTATION_OVERLAY;
+  if (env.WORKSTATION_OVERLAY) overlay = env.WORKSTATION_OVERLAY === 'none' ? '' : env.WORKSTATION_OVERLAY;
   let managedRoot = '';
   let shellRc = '';
   for (const arg of argv) {

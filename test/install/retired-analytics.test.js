@@ -98,13 +98,13 @@ test('a linked and an unparsable file stay and are named; the others go; the rec
   const r = m.run('install');
   assert.equal(r.code, 0, r.out);
   assert.deepEqual([real, m.at.desktop].map((f) => fs.readFileSync(f, 'utf8')), text);
-  assert.ok(r.out.includes('LEFT    ' + m.at.claude + ': reached through a symbolic link, so it is not touched; take the server'), r.out);
+  assert.ok(r.out.includes('LEFT    ' + m.at.claude + ': reached through a symbolic link, so it is not touched; it names analytics-read.js'), r.out);
   assert.match(r.out, new RegExp('LEFT {4}' + m.at.desktop.replaceAll('.', '\\.') + ': .*by hand'));
   assert.deepEqual(json(m.at.definition).servers, { 'chrome-devtools': other });
   assert.deepEqual(json(m.at.record).surfaces['claude-code'], ['chrome-devtools', 'google-analytics']);
   const c = m.run('check');
   assert.equal(c.code, 0, c.out);
-  assert.match(c.out, /^NOTE {4}Site-analytics read server, removed: 2 file\(s\) left for you: /m);
+  assert.match(c.out, /^NOTE {4}Site-analytics read server, removed: 2 left for you: /m);
 });
 
 test('a server of another file name, or one that only mentions the file, is not mhw\'s to take', { skip }, () => {
@@ -115,4 +115,20 @@ test('a server of another file name, or one that only mentions the file, is not 
   const r = m.run('install');
   assert.deepEqual([r.code, r.out], [0, '']);
   assert.deepEqual(json(m.at.claude), doc);
+});
+
+test('a path where nothing is any more is mhw\'s only when its record names the entry; a file that is there never is', { skip }, () => {
+  const m = machine();
+  const at = path.join(m.home, 'gone', 'src', 'mcp', 'analytics-read.js');
+  const doc = { mcpServers: { recorded: { command: 'node', args: [at] }, unrecorded: { command: 'node', args: [at] } } };
+  for (const f of [m.at.desktop, m.at.definition]) fs.unlinkSync(f);
+  put(m.at.record, { version: 1, surfaces: { 'claude-code': ['recorded'] } });
+  put(m.at.claude, doc);
+  put(at, '// somebody\'s\n');
+  assert.equal(m.run('install').code, 0);
+  assert.deepEqual(json(m.at.claude), doc, 'the file is there');
+  fs.unlinkSync(at);
+  assert.equal(m.run('install').code, 0);
+  assert.deepEqual(Object.keys(json(m.at.claude).mcpServers), ['unrecorded']);
+  assert.deepEqual(json(m.at.record).surfaces['claude-code'], []);
 });

@@ -124,12 +124,11 @@ describe('an install over the previous release', { skip: SKIP }, () => {
     const r = install();
     assert.equal(read(home.p(file('provisioning'))), mine);
     assert.equal(read(home.p(file('github'))), mine);
-    const refusal = [...new Set(r.out.split('\n').filter((l) => l.includes('REFUSE')))];
-    assert.equal(refusal.length, 1, r.out);
-    for (const part of ['REFUSE  ' + home.p(file('github')) + ': exists and is NOT managed', 'your own skill in ' + home.p('.claude/skills/github') + ' blocks the new name',
-      'stays in ' + home.p(file('scm')), 'Rename or move your directory, then run install again']) assert.ok(refusal[0].includes(part), refusal[0]);
-    assert.ok(refusal[0].includes('an agent that loads github gets your skill, not mhw\'s'), refusal[0]);
-    assert.equal(r.code, 1, 'the refusal is loud');
+    assert.equal(r.code, 0, r.out);
+    assert.doesNotMatch(r.out, /REFUSE|Installation incomplete/);
+    const said = '  - ' + home.p(file('github')) + ': your own skill stays, so mhw\'s github is not installed. Whatever of mhw\'s names github gets yours'
+      + '. mhw\'s copy stays under its former name, in ' + home.p(file('scm')) + '. To have mhw\'s, rename or move yours, then run install again\n';
+    assert.equal(r.out.split(said).length, 3, 'in the plan and at the end\n' + r.out);
   });
 
   test('while the new name is blocked the old copy stays, on every run; once it is free the next install moves it', () => {
@@ -141,19 +140,19 @@ describe('an install over the previous release', { skip: SKIP }, () => {
     fs.writeFileSync(home.p(file('github')), mine);
     for (let n = 0; n < 2; n++) {
       const r = install('--verbose');
-      assert.equal(r.code, 1);
+      assert.equal(r.code, 0, r.out);
       assert.equal(read(was), before, 'run ' + n + ' leaves the old copy as it was');
-      assert.ok(r.out.includes('HELD    ' + was), r.out);
+      assert.ok(r.out.includes('mhw\'s copy stays under its former name, in ' + was), r.out);
       assert.ok(!r.out.includes('REMOVED ' + was) && !r.out.includes('LEFT    ' + was), r.out);
       assert.ok(!fs.existsSync(home.p(file('ci'))), 'a name that is free moves all the same');
     }
     const c = mhw(['check']);
-    assert.notEqual(c.code, 0, 'check reports the refusal');
-    assert.ok(c.out.includes('REFUSE  ' + home.p(file('github'))), c.out);
+    assert.ok(c.out.includes('KEPT    ' + home.p(file('github')) + ': your own skill stays'), c.out);
     assert.ok(c.out.includes('HELD    ' + was), c.out);
     assert.ok(!c.out.includes('STALE   ' + was), c.out);
     const s = mhw(['status', '--verbose']);
-    assert.match(s.out, /^  check +1 target\(s\) differ/m, s.out);
+    assert.doesNotMatch(s.out, /target\(s\) differ/, 'his own skill is not a difference');
+    assert.ok(s.out.includes('KEPT    ' + home.p(file('github'))), s.out);
     assert.ok(s.out.includes('HELD    ' + was), s.out);
     assert.ok(!s.out.includes('STALE   ' + was), s.out);
     fs.renameSync(home.p('.claude/skills/github'), home.p('.claude/skills/my-github'));
@@ -206,8 +205,8 @@ test('a hand-edited old copy whose new name is blocked stays as it is, with no b
   fs.writeFileSync(home.p(file('github')), 'mine\n');
   for (const mode of ['check', 'dry-run', 'install']) {
     const r = home.run(['--mode=' + mode]);
-    assert.equal(r.code, 3, mode);
-    assert.ok(r.out.includes('HELD    ' + was), r.out);
+    assert.equal(r.code, 0, mode);
+    assert.ok(r.out.includes('HELD    ' + was) && r.out.includes('KEPT    ' + home.p(file('github'))), r.out);
     assert.doesNotMatch(r.out, /^(?:STALE|WOULD REMOVE|REMOVED|LEFT) /m, mode);
     assert.equal(read(was), text, mode);
     assert.deepEqual(fs.readdirSync(path.dirname(was)), ['SKILL.md'], mode);
