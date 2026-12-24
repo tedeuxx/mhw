@@ -7,6 +7,7 @@
  * @typedef {object} Record_
  * @property {{ agent: number, skill: number, document: number }} ceilings
  * @property {Record<string, number>} over
+ * @property {Record<string, string[]>} comments file -> each whole line that opens or closes an HTML comment
  * @property {Record<string, string>} external
  * @property {{ source: string, names: string[] }} native
  * @property {Record<string, Record<string, Record<string, string>>>} protections file -> place -> id -> text
@@ -97,9 +98,49 @@ export const hides = (texts, r) => Object.keys(texts).flatMap((f) => {
 export const listed = (r) => Object.entries(r.protections).flatMap(([file, places]) => Object.entries(places)
   .flatMap(([place, texts]) => Object.entries(texts).map(([id, text]) => ({ id, file, place, text }))));
 
+const FENCE = /^[ >]*(`{3,}|~{3,})\s*(\S*)/;
+/** @param {string} line @param {string} fence */
+const closes = (line, fence) => new RegExp('^[ >]*' + fence[0] + '{' + fence.length + ',}\\s*$').test(line);
+
+/** The HTML elements that could give a sentence another heading or hide it. A placeholder such as <project> is none of them, and one in a code span may take such a name. */
+const ELEMENT = /<\/?(?:a|abbr|b|big|blockquote|body|br|button|caption|center|cite|code|dd|del|details|dfn|dialog|div|dl|dt|em|fieldset|figure|figcaption|font|footer|form|frame|head|header|hgroup|hr|html|i|iframe|img|input|ins|kbd|label|legend|li|link|main|mark|menu|meta|nav|noscript|object|ol|option|p|param|picture|pre|q|s|samp|script|section|select|small|source|span|strike|strong|style|sub|summary|sup|svg|table|tbody|td|template|textarea|tfoot|th|thead|title|tr|tt|u|ul|var|video|wbr)(?:[\s/>]|$)/i;
+/** What may stand before a heading or a fence and still leave it one: spaces, quotes, list markers. */
+const LEAD = '(?=[ \\t>*+\\-\\d])[ \\t>]*(?:(?:[-*+]|\\d+[.)])[ \\t]+)*[ \\t>]*';
+/** @type {[string, RegExp][]} */
+const FORMS = [
+  ['a heading that does not start its line', new RegExp('^' + LEAD + '#{1,6}(?:[ \\t]|$)')],
+  ['an HTML heading', /<\/?h[1-6](?:[\s/>]|$)/i],
+  ['a code fence in a list marker\'s line', /^[ \t>]*(?:[-*+]|\d+[.)])[ \t]+(?:`{3}|~{3})/],
+  ['a code fence with a backtick after it', /^[ \t>]*`{3,}[^`]*[^`\s][^`]*`/],
+];
+
+/**
+ * The Markdown that `blocks` does not read, so a method file may not carry it, outside a code fence: a heading in any form but `#` at the
+ * start of its line, an HTML element, an unusual fence, and a comment that the record does not list by its whole line.
+ * @param {Texts} texts @param {Record_} r
+ */
+export const unread = (texts, r) => Object.entries(texts).flatMap(([file, t]) => {
+  /** @type {string[]} */
+  const found = [];
+  let fence = '';
+  let front = t.startsWith('---\n');
+  const lines = t.split('\n');
+  lines.forEach((line, i) => {
+    if (front) { front = i === 0 || line !== '---'; return; }
+    if (fence) { if (closes(line, fence)) fence = ''; return; }
+    const say = (/** @type {string} */ what) => found.push(file + ':' + (i + 1) + ': ' + what + ', which this check does not read');
+    for (const [what, form] of FORMS) if (form.test(line)) say(what);
+    if (ELEMENT.test(line.replace(/`[^`]*`/g, ''))) say('an HTML element');
+    if (/^[ \t>]*(?:=+|-+)[ \t]*$/.test(line) && i > 0 && /[^ \t>]/.test(lines[i - 1]) && lines[i - 1] !== '---') say('a heading made by underlining');
+    if (/<!--|-->/.test(line) && !r.comments[file]?.includes(line.trim())) say('a comment that is not in the record');
+    fence = FENCE.exec(line)?.[1] ?? '';
+  });
+  return found;
+});
+
 /**
  * What a reader takes as the rule, by the place where it stands: every heading above it, then [json] for a code fence of
- * that kind, [quote] or [front matter]. Comments and struck text are out. A run of lines in one place is one text.
+ * that kind, [quote], [indented] or [front matter]. Comments and struck text are out. A run of lines in one place is one text.
  * @param {string} t @returns {{ place: string, text: string }[]}
  */
 export function blocks(t) {
@@ -110,13 +151,14 @@ export function blocks(t) {
   let fence = '';
   let how = '';
   let comment = false;
+  let prose = false;
   t.split('\n').forEach((raw, i) => {
     let line = raw;
     if (i === 0 && line === '---') { how = '[front matter]'; return; }
     if (how === '[front matter]') {
       if (line === '---') { how = ''; return; }
     } else if (fence) {
-      if (new RegExp('^[ >]*' + fence[0] + '{' + fence.length + ',}\\s*$').test(line)) { fence = ''; how = ''; return; }
+      if (closes(line, fence)) { fence = ''; how = ''; return; }
     } else {
       if (comment) {
         const end = line.indexOf('-->');
@@ -127,11 +169,14 @@ export function blocks(t) {
       line = line.replace(/<!--.*?-->/g, '');
       const open = line.indexOf('<!--');
       if (open >= 0 && !/`[^`]*<!--[^`]*`/.test(line)) { comment = true; line = line.slice(0, open); }
-      const f = /^[ >]*(`{3,}|~{3,})\s*(\S*)/.exec(line);
-      if (f) { fence = f[1]; how = '[' + (f[2] || 'code') + ']'; return; }
+      const f = FENCE.exec(line);
+      if (f) { prose = false; fence = f[1]; how = '[' + (f[2] || 'code') + ']'; return; }
       const h = /^(#{1,6}) +(.+?)\s*$/.exec(line);
-      if (h) { heads.length = h[1].length - 1; heads[h[1].length - 1] = bare(h[2]); return; }
-      how = /^ *>/.test(line) ? '[quote]' : '';
+      if (h) { prose = false; heads.length = h[1].length - 1; heads[h[1].length - 1] = bare(h[2]); return; }
+      // Four spaces are code unless they carry a paragraph on, and so are five after a list marker.
+      const code = /^(?: {4}| {0,3}\t)/.test(line) ? !prose : /^ *(?:[-*+]|\d+[.)])(?: {5}|\t)/.test(line);
+      how = /^ *>/.test(line) ? '[quote]' : code && line.trim() ? '[indented]' : '';
+      prose = line.trim() !== '' && !code;
     }
     const place = [heads.filter(Boolean).join(' > '), how].filter(Boolean).join(' ');
     const last = out.at(-1);
@@ -179,6 +224,11 @@ export function loosened(base, head) {
   }
   for (const [file, size] of Object.entries(head.over)) {
     if (size > (base.over[file] ?? 0)) found.push(file + (file in base.over ? ': raised from ' + base.over[file] + ' to ' : ': a new exception, ') + size);
+  }
+  for (const name of Object.keys(head.external)) if (!(name in base.external)) found.push(name + ': a new name that no file here has to back');
+  for (const name of base.native.names) if (!head.native.names.includes(name)) found.push(name + ': no longer refused as a native name');
+  for (const [file, lines] of Object.entries(head.comments)) {
+    for (const line of lines) if (!(base.comments ?? {})[file]?.includes(line)) found.push(file + ': a new comment allowed, ' + line);
   }
   return found;
 }

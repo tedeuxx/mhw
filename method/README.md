@@ -64,7 +64,9 @@ The `native-validation` job also runs the latest Claude Code's own validation ov
 `test/method/harness-text.json`: no history and no citation, a size ceiling whose named exceptions only shrink, no pointer to a skill, agent or heading
 that does not exist, no name of a native command or agent, and every sentence listed as a protection still in its file, as live text and under its own
 heading. What an agent never does, in its brief's table, is always one. To raise a ceiling, or to remove, reword or move a protection, change the record in the
-same pull request: the check then shows the change, and it needs the owner's go. It reads sentences: a rule still written and contradicted elsewhere passes.
+same pull request: the check then shows the change, and it needs the owner's go. It refuses the Markdown it does not
+read: a heading not written as `#` at the start of its line, an HTML element, and a comment that the record does not list. It catches drift, not somebody
+determined to get round it: a rule still written and contradicted elsewhere passes.
 
 **The behaviour evals are `test/evals`**, run by the `skills-eval` workflow from the default branch's copy, once the owner has made the environment `skills-eval` and stored its token there. Until then they do not run.
 

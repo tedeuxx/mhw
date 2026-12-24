@@ -9,7 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { ROOT, read, byCode, tempDir } from '../helpers/method-home.js';
 import { onPath } from '../../src/lib/onpath.js';
 import { parityBase } from '../helpers/parity-base.js';
-import { blocks, hides, history, listed, loosened, missing, nevers, pointers, sizes, unlisted } from '../helpers/harness-text.js';
+import { blocks, hides, history, listed, loosened, missing, nevers, pointers, sizes, unlisted, unread } from '../helpers/harness-text.js';
 
 /** @typedef {import('../helpers/harness-text.js').Record_} Record_ */
 const FILE = 'test/method/harness-text.json';
@@ -137,6 +137,29 @@ test('every protection is live text in its place, and each one removed, weakened
     ['A: one', 'A > B [quote]: two', 'A > B [sh]: # no', 'A > B: three six']);
 });
 
+test('Markdown that this check does not read is refused, so no other form of heading or comment stands above a rule', () => {
+  assert.deepEqual(unread(TREE, RECORD), []);
+  const github = 'method/skills/github/SKILL.md';
+  const drop = 'Rules a project may drop';
+  const own = Object.values(RECORD.protections[github]).flatMap(Object.values);
+  const line = own.find((t) => t.startsWith('**Anything in `iac/`')) ?? assert.fail('hold-3');
+  const at = TREE[github].indexOf(line.slice(0, 20));
+  const start = TREE[github].lastIndexOf('\n', at) + 1;
+  const above = (/** @type {string} */ t) => ({ ...TREE, [github]: TREE[github].slice(0, start) + t + TREE[github].slice(start) });
+  for (const t of [' ## ' + drop, '   ### ' + drop, '\t## ' + drop, '> ## ' + drop, '- ## ' + drop, '1. # ' + drop, drop + '\n---', drop + '\n===', drop + '\n  -', '> ' + drop + '\n> ---',
+    '<h2>' + drop + '</h2>', '<H2 id="x">' + drop + '</H2>', '<h2', '<details>', '</div>', '<!-- note', 'A ` stray <!-- one', '`<!-- x -->`', '-->', '- ```\n' + drop, '```x`y`']) {
+    assert.ok(unread(above('\n' + t + '\n\n'), RECORD).length >= 1, t);
+  }
+  for (const t of ['- a\n- b', '---', '| a |\n|---|', 'A `#` sign, <project>, <the steps>', '```sh\n  # a comment\n<h2>\n```']) assert.deepEqual(unread(above('\n' + t + '\n\n'), RECORD), [], t);
+  // A protection on a line of indented code is somewhere else, and a comment is allowed by its whole line and in its own file only.
+  for (const code of ['\n\n    ', '\n\n\t', '\n\n-     ']) {
+    assert.match(missing({ ...TREE, [github]: TREE[github].replace(line, () => code + line + '\n') }, RECORD).join(), /hold-3: stands under ".*\[indented\]"/, JSON.stringify(code));
+  }
+  const [comment] = RECORD.comments[github];
+  assert.equal(unread(plus(AGENT, comment), RECORD).length, 1);
+  assert.equal(unread(above(comment + ' and more\n'), RECORD).length, 1);
+});
+
 test('all that an agent never does is a protection, item by item', () => {
   assert.deepEqual(unlisted(TREE, RECORD), []);
   assert.equal(nevers(TREE).length, fs.readdirSync(path.join(ROOT, 'method/agents')).length);
@@ -165,6 +188,10 @@ test('what a change loosens in the record is shown, and a stricter record says n
     [/^agent: ceiling raised from 4000 to 4001$/, (r) => { r.ceilings.agent += 1; }],
     [/^document: ceiling raised/, (r) => { r.ceilings.document += 1; }],
     [/SKILL\.md: raised from \d+ to \d+$/, (r) => { r.over[github] += 1; }],
+    [/^terraform: a new name/, (r) => { r.external.terraform = 'x'; }],
+    [/^review: no longer refused/, (r) => { r.native.names = r.native.names.filter((n) => n !== 'review'); }],
+    [/: a new comment allowed, <!-- x$/, (r) => { r.comments[github].push('<!-- x'); }],
+    [/^AGENTS\.md: a new comment allowed/, (r) => { r.comments['AGENTS.md'] = ['<!-- x']; }],
     [/a new exception, 20001$/, (r) => { r.over[SKILL] = 20001; }],
   ];
   assert.deepEqual(loosened(RECORD, RECORD), []);
@@ -174,7 +201,9 @@ test('what a change loosens in the record is shown, and a stricter record says n
     assert.equal(found.length, 1, String(says));
     assert.match(found[0], says);
   }
-  assert.ok(!('released' in RECORD), 'no comment releases a change: the changed record is what is shown');
+  assert.equal(loosened(RECORD, changed((r) => { r.native.names = []; })).length, RECORD.native.names.length);
+  // A field that is new here must be read by `loosened` too, and no comment releases a change.
+  assert.deepEqual(Object.keys(RECORD), ['description', 'ceilings', 'over', 'comments', 'external', 'native', 'protections']);
 });
 
 /**
