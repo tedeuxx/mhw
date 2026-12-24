@@ -213,11 +213,11 @@ Each is raised one at a time, when a slice reaches it.
 51. ~~**Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
    *every install brings the method, and the project target is removed***~~
    Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
-52. ~~**Ratify the 2026-12-24 amendments of [ADR-0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md),
+52. **Ratify the 2026-12-24 amendments of [ADR-0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md),
    *the contract is removed, and the gates that read it go with it*, and of
-   [ADR-0046](0046-delivery-gates-as-a-reusable-github-action.md), *the gates that read the contract are removed***~~
-   Done 2026-12-24: the owner chose to remove them all ([recorded on #700](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8042926286)), under
-   his [authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547).
+   [ADR-0046](0046-delivery-gates-as-a-reusable-github-action.md), *the gates that read the contract are removed***.
+   He chose the removal in the session of 2026-12-24 ([an agent's record](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8042926286));
+   what is missing is his own comment on [#700](https://github.com/tedeuxx/mhw/issues/700).
 
 ## Index
 

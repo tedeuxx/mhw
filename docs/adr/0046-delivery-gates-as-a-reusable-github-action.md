@@ -180,9 +180,9 @@ The `docs-baseline` gate read `docs/documentation-baseline.json`, which mhw no l
 
 ## Amendment 2026-12-24: the gates that read the contract are removed ([#700](https://github.com/tedeuxx/mhw/issues/700))
 
-**Status of this amendment: accepted 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), and the
-owner's [choice on #700](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8042926286)).** It carries out
-[ADR-0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md)'s amendment of the same date.
+**Status of this amendment: proposed.** It carries out
+[ADR-0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md)'s amendment of the same date, and waits for the
+same ratification (ask 52 of the [index](README.md)).
 
 The gates that applied a project's `project-policy.json` (`contract`, `container`, `installed-stg`, `classify`,
 `recovery-plan`, `prod-validation`) are removed with that file. The Action keeps `version`, `version-tag` and
