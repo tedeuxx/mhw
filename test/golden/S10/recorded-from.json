@@ -1,5 +1,5 @@
 {
   "cpython": "3.14.6",
   "why": "The CPython the S10 golden transcripts were recorded from (python3 -B global/models/model_defaults.py at the base revision, macOS). The goldens are the binding oracle; the live arm compares only against this exact version, because json and tomllib error messages change between CPython releases.",
-  "rerecorded": "Since #756 the transcripts are recorded from src/render/model-defaults.js: the Codex and Kiro entries are gone, and every other line of a kept case was compared with the CPython recording and is unchanged."
+  "rerecorded": "Since #756 the transcripts are recorded from src/render/model-defaults.js: the Codex and Kiro entries are gone, and every other line of a kept case was compared with the CPython recording and is unchanged. Since #757 an alias of one model family is accepted, so policy-refuses-names-of-no-one-model uses names that are still refused, and the refusal in it and in policy-shapes has the new words; no other line changed."
 }

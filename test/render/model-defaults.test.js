@@ -447,6 +447,59 @@ test('the repository overlay policy is valid', () => {
   assert.deepEqual(fs.readdirSync(home), []);
 });
 
+test('the main session\'s model is the alias `opus`, never a model ID (decision 61, #757)', () => {
+  assert.deepEqual(loadPolicy(path.join(ROOT, 'overlay', 'model-defaults.json'), process.platform), { 'claude-code': { model: 'opus', effortLevel: 'medium' } });
+});
+
+test('a policy may name one model family by its alias, or a model by its ID; a name of neither is refused (#757)', () => {
+  const file = path.join(freshDir('alias'), 'p.json');
+  /** @param {string} model */
+  const load = (model) => {
+    fs.writeFileSync(file, JSON.stringify({ version: 1, 'claude-code': { model } }));
+    return loadPolicy(file, process.platform)['claude-code'].model;
+  };
+  for (const m of ['opus', 'opus[1m]', 'sonnet', 'haiku', 'claude-opus-5-5[1m]']) assert.equal(load(m), m);
+  for (const m of ['default', 'best', 'opusplan', 'opusplan[1m]']) assert.throws(() => load(m), /is not the alias of one model family, nor a model ID/, m);
+});
+
+test('an ID an earlier release wrote moves to the alias; uninstall gives back only what the owner had (#757)', () => {
+  const ID = 'claude-opus-5-5[1m]';
+  /**
+   * @param {string | null} before the model the owner had before the earlier release's install; null for none
+   * @param {string | null} between a model he set after it; null for none
+   */
+  const move = (before, between) => {
+    const dir = freshDir('to-alias');
+    const home = path.join(dir, 'home');
+    const file = path.join(home, '.claude', 'settings.json');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify({ theme: 'dark', ...(before === null ? {} : { model: before }) }));
+    const policy = path.join(dir, 'p.json');
+    let out = '';
+    /** @param {string} mode @param {string} model */
+    const go = (mode, model) => {
+      fs.writeFileSync(policy, JSON.stringify({ version: 1, 'claude-code': { model } }));
+      out = '';
+      return run(['--mode=' + mode, '--policy=' + policy, '--home=' + home], { env: { HOME: home }, out: (t) => { out += t; } });
+    };
+    const model = () => JSON.parse(fs.readFileSync(file, 'utf8')).model;
+    assert.equal(go('install', ID), 0);
+    if (between !== null) fs.writeFileSync(file, JSON.stringify({ theme: 'dark', model: between }));
+    const held = between === null ? ID : between;
+    assert.equal(go('check', 'opus'), 1);
+    assert.ok(out.includes('install would change model "' + held + '" -> "opus"'), out);
+    assert.equal(go('install', 'opus'), 0);
+    assert.ok(out.includes(': model "' + held + '" -> "opus"'), out);
+    assert.equal(model(), 'opus');
+    assert.equal(go('check', 'opus'), 0, out);
+    assert.equal(go('uninstall', 'opus'), 0);
+    return model();
+  };
+  assert.equal(move(null, null), undefined, 'no value before mhw: the key goes, and the old ID does not come back');
+  assert.equal(move('sonnet', null), 'sonnet', 'the value the earlier release replaced');
+  assert.equal(move(null, 'haiku'), 'haiku', 'the value he set after it');
+});
+
 test('on Windows a written file has \\r\\n line ends, as Python\'s text mode wrote it', { skip: POSIX && 'Windows only' }, () => {
   const dir = freshDir('crlf');
   const home = path.join(dir, 'home');

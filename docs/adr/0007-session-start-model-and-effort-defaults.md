@@ -22,7 +22,7 @@ dropped from the table.
 
 | Harness / surface | Honours a configurable default? | Default model | Default effort |
 | --- | --- | --- | --- |
-| Claude Code | yes (user-level settings) | ~~`opus[1m]`~~ `claude-opus-5-5[1m]`, pinned by ID (see the 2026-10-10 amendment below; the reference install still holds `opus[1m]`) | `effortLevel` = `medium` |
+| Claude Code | yes (user-level settings) | ~~`opus[1m]`~~ ~~`claude-opus-5-5[1m]`, pinned by ID~~ the alias `opus` (see the 2026-10-10 and 2026-12-24 amendments below; the reference install still holds `opus[1m]`) | `effortLevel` = `medium` |
 | Codex | yes (user-level config) | a top-tier GPT model (`model`) | `model_reasoning_effort` = ~~`medium`~~ `high` (re-read 2026-10-01, see the amendment below) |
 | Kiro IDE | ~~to be measured~~ see the amendment below (no active subscription, ADR-0003) | ~~to be measured~~ see below | ~~to be measured~~ see below |
 | Kiro CLI | ~~to be measured~~ see the amendment below (no active subscription, ADR-0003) | ~~to be measured~~ see below | ~~to be measured~~ see below |
@@ -129,7 +129,7 @@ no extra spending or paid API use. Native configuration and fresh-session verifi
 [ADR-0035](0035-workstation-blueprint-reconciliation.md) decisions 5 and 8 amend this record, and its
 "Amendment 2026-10-10: implementing decisions 5 and 8 (slice B)" implements them (pull request #119).
 
-- **The rendering is now a concrete ID, never an alias.** The alias `opus[1m]`, shown above as the
+- ~~**The rendering is now a concrete ID, never an alias.**~~ *(Reversed 2026-12-24; see that amendment.)* The alias `opus[1m]`, shown above as the
   Claude Code default, is replaced by the pinned ID `claude-opus-5-5[1m]`. The baseline table is
   struck in place. Codex is pinned to `gpt-5.6-sol` and Kiro CLI to `claude-sonnet-4.5`.
 - **Effort is medium** on Claude Code and Codex. Kiro gets no effort, a declared gap.
@@ -159,3 +159,28 @@ Codex included**, and each model pinned by ID as `overlay/model-defaults.json` i
 the 2026-10-01 question about Codex reading `high`: the value moves to medium, and the policy stands.
 Kiro's missing effort default stays a declared gap. This ruling also decides
 [Issue #29](https://github.com/tedeuxx/mhw/issues/29#issuecomment-6956068620).
+
+## Amendment 2026-12-24: the main session's model is an alias ([#757](https://github.com/tedeuxx/mhw/issues/757))
+
+- **Status:** accepted, under [the owner's authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547) (ask 60).
+
+The owner chose the alias over the pinned ID (*"I agree with alias and models per role"*, decision 61 of the
+[requirements document](../mhw-product-requirements-document-project.md)), so each family's new version arrives on
+its own. This reverses the 2026-10-10 amendment for the model. The effort stays `medium`.
+
+- **The value** in `overlay/model-defaults.json` is `opus`. The renderer accepts the alias of one model family or a
+  full model ID. It still refuses `default`, `best` and `opusplan`, which name no one family.
+- **An install from an earlier release.** An ID that mhw recorded writing moves to the alias at the next install.
+  Uninstall then restores the value the owner had before mhw, never the old ID. A value he set himself is handled as
+  before: replaced, reported old -> new, recorded, and restored by uninstall.
+- **Rejected: keep the ID.** It makes each model change a reviewed change, but goes stale at every vendor release,
+  and a retired ID breaks the session.
+- **The cost.** A new model reaches the main session with no pull request here. The usage recorded per agent and the
+  behaviour evaluation are what would show a change for the worse.
+- **Measured, 2026-12-24,** Claude Code 2.1.358 on Linux, against a local mock with a stand-in API key. `opus` and
+  `opus[1m]` both asked for `claude-opus-5-6`, at medium effort, with no context-window beta header on either. The old
+  ID asked for `claude-opus-5-5`. When the mock refused every request, the alias went on to older Opus models, and
+  the ID did not.
+- **Not measured.** What `opus` resolves to on the owner's subscription, and whether its context window there is as
+  long as the one the `[1m]` of the old value asked for. The canary after the install reads both from `/status` and
+  `/context`.

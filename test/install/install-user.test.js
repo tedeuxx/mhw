@@ -1170,7 +1170,7 @@ test('22. the uninstall backup of ~/.claude/settings.json is owner-only too', { 
 
 test('23. the README states each #145 behaviour still carried', () => {
   const readme = /** @type {string} */ (read(path.join(ROOT, 'README.md')));
-  for (const needle of ['install writes the pin over any value', 'uninstall restores the value it replaced',
+  for (const needle of ['install writes the policy\'s value over any other', 'uninstall restores the value it replaced',
     'install also removes the user-level `Bash(find:*)` and `Bash(awk:*)`']) {
     assert.ok(readme.includes(needle), needle);
   }

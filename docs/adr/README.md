@@ -196,6 +196,9 @@ Each is raised one at a time, when a slice reaches it.
 38. ~~**Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
    *the other skills and both briefs state only the rule in force***~~
    Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
+60. ~~**Ratify the 2026-12-24 amendments of [ADR-0007](0007-session-start-model-and-effort-defaults.md) and
+   [ADR-0035](0035-workstation-blueprint-reconciliation.md)**, *the main session's model is an alias* and *decision 8 is
+   reversed*.~~ Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
 
 ## Index
 

@@ -1,10 +1,10 @@
 {
-  "name": "policy-refuses-aliases-and-unknown-names",
+  "name": "policy-refuses-names-of-no-one-model",
   "runs": [
     {
       "code": 2,
       "stdout": "",
-      "stderr": "REFUSE  model defaults: <BASE>/policy.json: claude-code model 'opus[1m]' is not a pinned model ID (an alias is refused); nothing written\n",
+      "stderr": "REFUSE  model defaults: <BASE>/policy.json: claude-code model 'opusplan' is not the alias of one model family, nor a model ID; nothing written\n",
       "tree": [
         {
           "path": "home",
@@ -15,14 +15,14 @@
           "path": "policy.json",
           "kind": "file",
           "mode": "644",
-          "text": "{\"version\":1,\"claude-code\":{\"model\":\"opus[1m]\"}}"
+          "text": "{\"version\":1,\"claude-code\":{\"model\":\"opusplan\"}}"
         }
       ]
     },
     {
       "code": 2,
       "stdout": "",
-      "stderr": "REFUSE  model defaults: <BASE>/policy.json: claude-code model 'opus' is not a pinned model ID (an alias is refused); nothing written\n",
+      "stderr": "REFUSE  model defaults: <BASE>/policy.json: claude-code model 'default' is not the alias of one model family, nor a model ID; nothing written\n",
       "tree": [
         {
           "path": "home",
@@ -33,7 +33,7 @@
           "path": "policy.json",
           "kind": "file",
           "mode": "644",
-          "text": "{\"version\":1,\"claude-code\":{\"model\":\"opus\"}}"
+          "text": "{\"version\":1,\"claude-code\":{\"model\":\"default\"}}"
         }
       ]
     },
