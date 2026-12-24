@@ -283,9 +283,9 @@ or PROD only with this evidence, for the exact revision:
 - **recovery prepared**: automatic rollback on a critical failure, or a tested manual recovery with its time objective and
   a named operator.
 
-Each project's CI/CD is to carry that evidence; none does yet, and until a project's does, this half is written policy
-only and does not change that project's merge route. Ask through the escalation rules above. Only a new decision record that the owner ratifies changes this
-lock; a session instruction does
+Each project's CI/CD is to carry that evidence; none does yet, and until a project's does, this half is written
+policy only and does not change that project's merge route. Ask through the escalation rules above. Only a new decision
+record that the owner ratifies changes this lock; a session instruction does
 not unlock it. This is an instruction: no hook enforces it, and whether a session follows it is not
 measured.
 
