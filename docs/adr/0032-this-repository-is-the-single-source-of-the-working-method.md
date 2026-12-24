@@ -1874,55 +1874,73 @@ This replaces the choice, in the amendment of 2026-12-23 that introduced the rou
 
 *Evidence level:* written and tested, with its commands run against a stub; not installed, and not tried with a real model.
 
-## Amendment 2026-12-24: the agent that builds is `software-engineer`, and its brief holds its mandate only (#757)
+## Amendment 2026-12-24: every agent holds its mandate only, and the builder is `software-engineer` (#757)
 
-**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** The new name and the slimming are
-his decisions (requirements document, revision 6, decisions 50, 52, 53 and 58; #735). What moved where, and which skills the
-agent starts with, were chosen by the agents.
+**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** The name `software-engineer`, the
+slimming, its targets and one change for all the agents that were left are his decisions (requirements document, revision 6,
+decisions 50, 52, 53 and 58; #735). What went where, and the choices marked *agents'* below, were made by the agents.
 
-**Context.** `developer` started with eight skills and a brief of about 5,500 tokens: about 102,000 tokens before its first
-step. Most of the brief said again what a skill says, or told the history of a rule.
+**Context.** `product-lead`, `tech-lead`, `harness-engineer` and `developer` each started with about 100,000 tokens or more. Most of
+each brief told the history of a rule, or said again what a skill says. The briefs named the plugin's hooks as controls, and those
+do not run here.
 
 **Decision.**
 
-- **The agent is `software-engineer`, in one change with the slimming.** Every live reference uses the new name. Decision
-  records, requirements, retrospectives, golden inputs and recorded fixtures keep the old one.
-- **The brief says what it builds, what it never does, when it does not start, what to load and what it returns.** It is
-  under 4,000 characters, with no history.
-- **It starts with two skills**: `definition-of-done`, so that it builds against the criteria from the first step, and
-  `shell`, which every command needs. It loads each other one before the step that needs it, and stops at that step when
-  one does not load.
-- **The rule for filing a task is whole in `workflow`**, *Review does not open work*. It used to point at the brief.
-- **`quality-gate` gains one rule from the brief**: run the check that can see the defect, not the quickest one.
-- **Install moves a renamed agent as it moves a renamed skill.** The old file is removed. A copy that mhw has no record of
-  writing is kept beside it, under a name that Claude Code does not load. While an agent of the user holds the new name, the
-  old copy stays and install says why.
-- **Two rules about one project's stack leave the method**: its styling choices, and the names of its own skills. They belong
-  in that project's own files.
+- **A brief holds what the agent does, never does and may block, which skill each task needs, and the limits that must hold before a
+  skill loads.** Each one is under 4,000 characters, with no history.
+- **`developer` is now `software-engineer`.** It starts with `definition-of-done` and `shell`. The three leads start with `shell`
+  alone. Each agent loads the skill of its task by name, and stops when one does not load.
+- **`software-engineer` builds `loop` Issues, and `harness-engineer` reviews them.** The brief of `harness-engineer` no longer lets it
+  build.
+- **Each procedure has one home:**
+
+| Skill | Holds | From |
+|---|---|---|
+| `work-selection`, new | how the work is ordered, the selection record, the verdict on an order | `product-lead` |
+| `copy-review` | how the lens judges: what blocks, what advises, what it looks for | `product-lead` |
+| `sprint-review` | the whole sweep: the browser check, the routes, the pages, the report | `product-lead`, and the skill itself, rewritten |
+| `documentation-standard`, `definition-of-ready`, `github`, `versioning` | what `tech-lead` and `harness-engineer` repeated from them | both |
+
+- *Agents':* **Inside a type, the order is by worth**, with a reason and a price marked as judgement. The Issue number only breaks a tie.
+  Before, the brief called worth a judgement and then ranked by number.
+- *Agents':* **A published claim shown to be false is rework on the same pull request.** Only an `ESCALATE` reaches the owner. Before,
+  the brief said both.
+- *Agents':* **`product-lead` keeps its list of commands as it is.** It reads a diff through `gh api`, which is on the list, and the
+  main session runs the project's route generator for it. No permission is widened.
+- **Calls that need GraphQL are written in their REST form** in the texts that this change touches.
+- **Install moves a renamed agent as it moves a renamed skill.** The old file is removed. A copy that mhw has no record of writing is
+  kept beside it, under a name that Claude Code does not load. While an agent of the user holds the new name, the old copy stays and
+  install says why.
+- **Rules about one project leave the method**: its styling choices, its market side, the names of its own skills and the count of
+  its pages. They belong in that project's own files.
 
 | What the agent starts with, in characters of the request | Before | After |
-|---|---|---|
-| `software-engineer`, formerly `developer` | 407,560 | 64,971 |
+|---|---:|---:|
+| `software-engineer`, formerly `developer` | 407,560 | 52,168 |
+| `product-lead` | 407,129 | 35,495 |
+| `tech-lead` | 433,941 | 35,810 |
+| `harness-engineer` | 446,300 | 36,016 |
 
-**Measured** on Claude Code 2.1.358, on Linux, as an unprivileged user in throwaway homes, with a dummy key and a local mock:
-the method before this change was installed, then this one. The old file went, and the new agent loaded each of the eight
-skills by name, with no prompt, in the `default` mode. No real model ran, so nothing shows that a model loads a skill when
+**Measured** on Claude Code 2.1.358, on Linux, as an unprivileged user in throwaway homes, with a dummy key and a local mock. The
+method before these changes was installed, then this one with the shorter skills. The old file went, and each agent loaded by name the
+skills that its brief names and that were tried, 18 in all, with no prompt, in the `default` mode. The figures leave out the user's
+brief and the project's `AGENTS.md`, which add their own size. No real model ran, so nothing shows that a model loads a skill when
 told to.
 
 **Considered and not chosen.**
 
-- **Starting with `quality-gate` as well.** The start would pass 20,000 tokens, and half of that skill is the gate's.
-- **Keeping an alias under the old name.** Both names would be offered for the same work, and the old one would have to be
-  removed later.
-- **Renaming only, and slimming later.** The file, and every reference to its sections, would change twice.
+- **An alias under the old name.** Both names would be offered for the same work, and the old one would have to be removed later.
+- **`copy-review` or `definition-of-ready` preloaded in a lead.** Each lead does several tasks, and one dispatch needs one of them.
+- **`git diff` on the command list of `product-lead`.** It widens a permission to save one call, and the REST read gives the same diff.
+- **One skill for ordering the work and composing a sprint.** `sprint-planning` is a rite that the main session runs with the owner.
 
 **Consequences.**
 
-- Good: the start is about 16,200 tokens, from about 102,000, on every dispatch.
-- Good: each procedure is in one place.
+- Good: a dispatch of one of these agents starts with about 90,000 tokens less. Part of it comes from the shorter `shell`.
+- Good: a change to how the work is ordered, how copy is judged or how the sweep runs is made in one place.
 - Bad: an agent that does not load a skill does not have its rules. Nothing enforces the load, and nothing reports a miss.
-- Bad: `workflow` is about 51,000 tokens, and the agent loads it whole to file a task or to raise something.
-- Bad: a session that started before the install keeps the old agent until it ends, and a dispatch of `developer` in a later
+- Bad: the order by worth cannot be checked by a command, as an order by number could.
+- Bad: a session that started before the install keeps the old agents until it ends, and a dispatch of `developer` in a later
   session finds no agent. A project file that names `developer` has to be changed by hand.
 
-*Evidence level:* written and tested; not installed.
+*Evidence level:* written and tested; not installed, and not tried with a real model.

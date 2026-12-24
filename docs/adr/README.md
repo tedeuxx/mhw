@@ -187,10 +187,10 @@ Each is raised one at a time, when a slice reaches it.
    *`workflow` says who acts next, and three parts of it are skills of their own*** ([#757](https://github.com/tedeuxx/mhw/issues/757)).
    The split, who builds a `loop` Issue, the end of the shared branch and what makes a decision yours are your answers. The agents'
    part: the names, what stayed in `workflow`, and that an exhausted sprint triggers the rites.
-35. **Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md), *the
-   agent that builds is `software-engineer`*** ([#757](https://github.com/tedeuxx/mhw/issues/757),
-   [#735](https://github.com/tedeuxx/mhw/issues/735)). The name and the slimming are yours. The agents' part: the two skills it
-   starts with, and where each rule went.
+35. **Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
+   *every agent holds its mandate only, and the builder is `software-engineer`*** ([#757](https://github.com/tedeuxx/mhw/issues/757),
+   [#735](https://github.com/tedeuxx/mhw/issues/735)). The name, the slimming and its targets are yours. The agents' part: where
+   each rule went, the order of work by worth, and that a false published claim is rework and not a question for you.
 36. **Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md), *the
    other skills and both briefs state only the rule in force*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). The rules it
    applies are yours. The agents' part: what was cut, the wording of the four new rules, and that `quality-gate` stays above 5,000

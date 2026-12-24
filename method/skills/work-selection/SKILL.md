@@ -15,7 +15,7 @@ Context: $ARGUMENTS
 dispatch names. If a page is missing or refused, say so: a short list reads as a complete one.
 
 - **The pool** is the open Issues of type `product` or `loop` that carry `ready` and not `blocked`, in the active sprint.
-  `workflow` says how the active sprint is found.
+  `github-milestones` says how the active sprint is found.
 - **A `content` Issue is in the pool only when the owner put it there.** He selects those one at a time.
 - **The order of record** is the sprint's milestone description. Rank against it. Where the pool contradicts it, follow the
   record and say what contradicts it: a new order is a proposal, never a quiet change.
@@ -39,8 +39,9 @@ Then ask of each item near the top:
 ## Several items at once
 
 **Return one selection for each item that can start**, each one clear on its own. No number limits the set, and none is a
-target. **A file that two items share does not keep either out**: name it, for the merge. Merges run one at a time, and the later
-pull request merges its base, keeps both sides and re-runs every gate before it merges. When you cannot know which files an item touches, write `UNASSESSED` and what you were not shown; do not guess.
+target. **A file that two items share does not keep either out**: name it, for the merge. Merges run one at a time, and the
+later pull request merges its base, keeps both sides and re-runs every gate before it merges. When you cannot know which
+files an item touches, write `UNASSESSED` and what you were not shown; do not guess.
 
 ## The record
 

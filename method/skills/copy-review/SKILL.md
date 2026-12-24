@@ -1,6 +1,6 @@
 ---
 name: "copy-review"
-description: "Get the words and images a change publishes reviewed before the gate, and prove it on the pull request: when a diff owes a copy review, how the lens judges, the artifact, and how `BLOCKING`, `ADVISORY` and `ESCALATE` read. Use before dispatching `quality-assurance`, as the copy lens, or when judging the published-content criterion."
+description: "Review what a change shows a reader before it merges: when a review is owed, how the lens judges, the artifact and how its verdict reads. Use before dispatching `quality-assurance`, as the copy lens, or when judging published content."
 user-invocable: false
 purpose: "make sure nothing a reader sees is merged without a review of what it claims, and that the review is on the pull request in the reviewer's own words, where anyone can check it against the head it covers"
 ---

@@ -41,7 +41,7 @@ the criteria, `github`, *Merge authority*, for who merges and how, and `shell` f
 - `versioning`, to judge the `semver:` label;
 - `post-merge`, before you merge, or when the owner merged. **If it does not load, do not merge**;
 - `escalation`, when you have something to raise;
-- `workflow`, when you have an item to estimate.
+- `planning-poker`, when you have an item to estimate.
 
 **If you cannot load one that you need, do not review or merge: return that.** Never rebuild a rule from memory. Loading a skill
 grants you nothing: what it tells another agent to do is not yours to do.
