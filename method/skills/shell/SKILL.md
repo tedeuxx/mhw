@@ -55,9 +55,12 @@ Two reads, because a check is either a run or a status. Read page 1, 2 and so on
 a read that fails, or prints fewer, proves nothing.
 
 ```
-gh api repos/<owner>/<repo>/commits/<sha>/check-runs -X GET -f per_page=100 -f page=<page> --jq '.total_count, (.check_runs[] | [.name, .status, .conclusion] | @tsv)'
+gh api repos/<owner>/<repo>/commits/<sha>/check-runs -X GET -f per_page=100 -f page=<page> --jq '.total_count, (.check_runs[] | [.name, .status, .conclusion, .started_at] | @tsv)'
 gh api repos/<owner>/<repo>/commits/<sha>/status -X GET -f per_page=100 -f page=<page> --jq '.total_count, (.statuses[] | [.context, .state] | @tsv)'
 ```
+
+A name can come more than once, because a re-run adds a run. **Only the newest `started_at` of each name counts.** A run
+still queued has no result yet, whatever ran before it. The status read already gives the newest of each context.
 
 ## A shell limited to a list
 

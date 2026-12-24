@@ -448,7 +448,7 @@ repository carries it, `node .github/scripts/review-status.js --pr N --dry-run` 
      branch, check directly what each `review/` row says, or by the dry run. Merge only when each one holds.
    - **`review/harness-engineer` does not apply to a release candidate.**
 3. **No other check on the head is failed or pending**: both reads of
-   `shell`, *The checks on a commit*. Stop on any line that is not a success,
+   `shell`, *The checks on a commit*. Stop unless each newest run is a success,
    except a skipped job that `delivery-ci` accepts for this pull request's base branch. No ruleset holds this.
 4. **`mergeable_state` is `clean` or `has_hooks`.** On `unknown`, read again; on anything else, stop and say which. **A release candidate that is
    `behind` `main`** is synced by a slice: a branch cut from `origin/rc/next` with `origin/main` merged into it, labelled

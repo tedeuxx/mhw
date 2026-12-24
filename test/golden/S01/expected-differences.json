@@ -331,5 +331,15 @@
       "as the setup script's floor."
     ],
     "why": "#680: the global brief's update paragraph points a cloud session with no mhw at the runbook's setup block, so its installed copy differs in text. No setting changes. Compared by kind and mode only while the base's global/AGENTS.md still holds that line."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "pattern-check/src/hooks/pattern-check\\.js$",
+    "whenBaseLacksLine": [
+      "src/hooks/pattern-check.js",
+      "export function createsByApi(args) {"
+    ],
+    "why": "#680: the fixed-pattern check reads a gh api call that opens a pull request as it reads gh pr create, so the installed copy of src/hooks/pattern-check.js differs. Compared by kind and mode only while the base's script lacks createsByApi; test/hooks/pattern-check-api.test.js holds the behaviour, mutation-checked."
   }
 ]
