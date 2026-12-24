@@ -391,6 +391,7 @@ test('version and version-tag: the rule, the tag, and what each refusal says', {
   // A trunk entry that names no version, as a changelog's: it may stay, change or leave, and nothing is compared there.
   trunk('changelog', '## Unreleased', '## Unreleased');
   listed('changelog-kept', { entry: '## Unreleased', at: '## Unreleased\n\n## 0.1.1' }, 0);
+  listed('changelog-not-found', { entry: '## Unreleased', at: '## 0.1.1' }, 0);
   listed('changelog-left', { entry: '', at: '## Unreleased' }, 0);
   listed('changelog-reworded', { entry: '## Next', at: '## Next\n\n## Unreleased' }, 0);
   git('tag', '-a', 'v0.2.0', '-m', 'x', 'good');
