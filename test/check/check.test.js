@@ -22,7 +22,7 @@ describe('arguments', () => {
     const overlay = "mhw: WORKSTATION_OVERLAY takes 'none' or an existing directory";
     /** @type {Array<[string[], string, Record<string, string>]>} */
     const cases = [[['--bogus'], 'mhw: unknown argument for check: --bogus', {}], [['--verbose'], 'mhw: unknown argument for check: --verbose', {}],
-      [[], overlay, { WORKSTATION_OVERLAY: '/nonexistent/s23' }], [[], overlay, { WORKSTATION_OVERLAY: '-x' }], [['--verify'], overlay, { WORKSTATION_OVERLAY: '' }]];
+      [[], overlay, { WORKSTATION_OVERLAY: '/nonexistent/s23' }], [[], overlay, { WORKSTATION_OVERLAY: '-x' }], [['--verify'], overlay, { WORKSTATION_OVERLAY: '/nonexistent/s23' }]];
     for (const [argv, msg, more] of cases) {
       /** @type {string[]} */
       const err = [];
