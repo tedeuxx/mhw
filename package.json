@@ -23,7 +23,6 @@
     "src/",
     "npm-shrinkwrap.json",
     "global/",
-    "!global/project-policy/reference/",
     "!global/**/*.test.sh",
     "!global/**/*.test.ps1",
     "!global/**/*.test.stub",

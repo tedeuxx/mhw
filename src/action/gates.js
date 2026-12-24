@@ -1,27 +1,19 @@
-// The engine of the delivery gates Action (#592, slice 6 of the CLI native baseline PRD, ADR-0046):
-// actions/delivery-gates/action.yml runs this file with the node it sets up, from the Action's own
-// checkout, so a project references `uses: tedeuxx/mhw/actions/delivery-gates@<ref>` and installs no mhw.
-// `mhw policy check` and `mhw delivery-gate` left the CLI with this slice; their code is unchanged and answers here.
+// The engine of the delivery gates Action (ADR-0046): actions/delivery-gates/action.yml runs this file with the
+// node it sets up, from the Action's own checkout, so a project references
+// `uses: tedeuxx/mhw/actions/delivery-gates@<ref>` and installs no mhw.
 //
-//     node src/action/gates.js policy check [--project=DIR | --file=PATH]
-//     node src/action/gates.js delivery-gate <gate> ...      (src/commands/delivery-gate.js)
+//     node src/action/gates.js environment --name=ENV --protection=FILE
 //     node src/action/gates.js version check|tag <part> [--repo=DIR]   (src/commands/release-bump.js)
 //     node src/action/gates.js --action                      the Action's step: the inputs from MHW_INPUT_*
 //
-// `version` answers with the same contract: 1 when the version is wrong, 2 when it cannot decide.
-// The first two take the arguments the two commands took, word for word, and keep their exit
-// contract (exit 0 pass, 1 block, 2 usage or cannot decide): the golden transcripts of S28 and S29 run
-// against this file (test/project-policy/*-golden.test.js). `--action` builds those argument lists from
-// the Action's inputs (plan() below), runs each in a child process of this file, forwards its output,
-// appends its `key=value` stdout lines to $GITHUB_OUTPUT where the gate prints outputs, and stops at the
-// first exit other than 0, which it returns. The `contract` gate is two runs: the validator
-// (`policy check`), then the contract gate. A gate that was removed (REMOVED_GATES) is refused by name with
-// exit 2, so a caller that still names one never passes. node: modules only.
+// Exit 0 pass, 1 block, 2 usage or cannot decide; the Action's step fails on 1 and on 2. `--action` builds the
+// argument list from the Action's inputs (plan() below), runs it in a child process of this file, forwards its
+// output, and appends its `key=value` stdout lines to $GITHUB_OUTPUT where the gate prints outputs. A gate that
+// was removed (REMOVED_GATES) is refused by name with exit 2, so a caller that still names one never passes.
+// node: modules only.
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { main as policyMain } from '../commands/project-policy.js';
-import { main as deliveryGateMain } from '../commands/delivery-gate.js';
 import { check, oneLine, parseArgs, tag, WrongVersion } from '../commands/release-bump.js';
 import { runAbsolute } from '../lib/run.js';
 
@@ -29,10 +21,53 @@ const SELF = fileURLToPath(import.meta.url);
 
 /** @type {Record<string, (argv: string[], env: Record<string, string | undefined>) => number>} */
 export const COMMANDS = {
-  policy: (argv, env) => policyMain(argv, env),
-  'delivery-gate': (argv, env) => deliveryGateMain(argv, env),
+  environment: environmentMain,
   version: versionMain,
 };
+
+/** @param {unknown} v @returns {v is Record<string, unknown>} */
+const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+/**
+ * Why the environment a high-risk deployment waits in does not hold it, or [] when it does: the protection read is
+ * for that environment, and it has a required reviewer. The caller reads the protection, because that needs a token.
+ * @param {string} name @param {string} protection a file, as the environments API answers it @returns {string[]}
+ */
+export function gateEnvironment(name, protection) {
+  /** @type {unknown} */
+  let doc;
+  try {
+    doc = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(fs.readFileSync(protection)));
+  } catch (e) {
+    const code = e instanceof Error && 'code' in e && e.code !== 'ERR_ENCODING_INVALID_ENCODED_DATA' ? String(e.code) : '';
+    return [oneLine(protection) + (code ? ' is missing or unreadable (' + code + ')' : ' is malformed (not UTF-8 JSON)')];
+  }
+  if (!isObject(doc)) return [oneLine(protection) + ' is not a JSON object'];
+  if (doc.name !== name) {
+    return ['the protection read is for ' + oneLine(JSON.stringify(doc.name) ?? 'no name') + ', not ' + oneLine(name)
+      + ' (a missing environment is created unprotected when a job names it)'];
+  }
+  const rules = Array.isArray(doc.protection_rules) ? doc.protection_rules : [];
+  const held = rules.some((r) => isObject(r) && r.type === 'required_reviewers' && Array.isArray(r.reviewers) && r.reviewers.length > 0);
+  return held ? [] : [oneLine(name) + " has no required reviewer, so nothing waits for the owner's approval"];
+}
+
+/** @param {string[]} argv @returns {number} */
+function environmentMain(argv) {
+  /** @param {string} why @param {number} code */
+  const block = (why, code) => {
+    fs.writeSync(2, 'BLOCK  environment: ' + why + '\n');
+    return code;
+  };
+  const [name, protection] = ['--name=', '--protection='].map((k, i) => (argv[i]?.startsWith(k) ? argv[i].slice(k.length) : ''));
+  if (!name || !protection || argv.length !== 2) return block('needs the environment\'s name and its protection file', 2);
+  // Bytes that are not UTF-8 arrive as U+FFFD, and two different names would then read as the same one.
+  if (argv.some((a) => a.includes('\uFFFD'))) return block('an argument is not valid UTF-8', 2);
+  const [why] = gateEnvironment(name, protection);
+  if (why) return block(why, 1);
+  fs.writeSync(1, 'OK  environment: ' + oneLine(name) + ' requires a reviewer\n');
+  return 0;
+}
 
 /**
  * The version rule on a project's merge commit: `check` before the merge, `tag` after it. `tag` makes the tag in
@@ -66,19 +101,22 @@ function versionMain(argv) {
 }
 
 /** The gates the Action's `gate` input accepts, in the order a delivery runs them. */
-export const GATES = ['contract', 'container', 'installed-stg', 'classify', 'environment', 'recovery-plan',
-  'prod-validation', 'version', 'version-tag'];
+export const GATES = ['environment', 'version', 'version-tag'];
 
+const POLICY_GONE = 'it applied project-policy.json, which mhw no longer has. Remove this step: the risk rule is in the github skill, '
+  + "and your project's own CI carries its tests and its recovery";
 /** The gates that were removed, each with what a caller does instead. @type {Record<string, string>} */
 export const REMOVED_GATES = {
+  contract: POLICY_GONE, container: POLICY_GONE, 'installed-stg': POLICY_GONE, classify: POLICY_GONE, 'recovery-plan': POLICY_GONE,
+  'prod-validation': POLICY_GONE,
   'docs-baseline': 'it read docs/documentation-baseline.json, which mhw no longer has. Remove this step: the documentation a change owes is a '
     + 'criterion of the definition-of-done skill, which the review checks',
 };
 
 /** The gates whose stdout carries `key=value` lines for $GITHUB_OUTPUT. */
-export const OUTPUT_GATES = new Set(['classify', 'recovery-plan', 'version', 'version-tag']);
+export const OUTPUT_GATES = new Set(['version', 'version-tag']);
 
-export const USAGE = 'usage: node src/action/gates.js policy check ... | delivery-gate <gate> ... | version check|tag <part> | --action';
+export const USAGE = 'usage: node src/action/gates.js environment --name=ENV --protection=FILE | version check|tag <part> [--repo=DIR] | --action';
 
 /**
  * One command, by its word.
@@ -99,41 +137,20 @@ export function inputs(env) {
 }
 
 /**
- * The argument lists one gate runs, or an error. A flag a gate requires is always passed, empty when
- * its input is empty, so the gate itself refuses it in its own words; an optional one only when set.
+ * The argument list a gate runs, or an error. A flag a gate requires is always passed, empty when its input is
+ * empty, so the gate itself refuses it in its own words.
  * @param {(name: string) => string} input
- * @returns {{ runs: string[][] } | { error: string }}
+ * @returns {{ run: string[] } | { error: string }}
  */
 export function plan(input) {
   const gate = input('gate');
-  const project = '--project=' + (input('project-dir') || '.');
-  /** @param {string[]} names */
-  const flags = (...names) => names.map((n) => '--' + n + '=' + input(n));
   if (Object.hasOwn(REMOVED_GATES, gate)) return { error: 'the ' + gate + ' gate was removed: ' + REMOVED_GATES[gate] };
   switch (gate) {
-    case 'contract': {
-      const repository = input('repository');
-      return { runs: [
-        ['policy', 'check', project],
-        ['delivery-gate', 'contract', project, ...(repository ? ['--repository=' + repository] : [])],
-      ] };
-    }
-    case 'container':
-      return { runs: [['delivery-gate', 'container', project,
-        ...flags('evidence', 'revision', 'checkout-head', 'container-image'),
-        ...(input('no-container-check') === 'true' ? ['--no-container-check'] : [])]] };
-    case 'installed-stg':
-    case 'prod-validation':
-      return { runs: [['delivery-gate', gate, project, ...flags('evidence', 'revision', 'checkout-head')]] };
-    case 'classify':
-      return { runs: [['delivery-gate', 'classify', project, ...flags('rules')]] };
     case 'environment':
-      return { runs: [['delivery-gate', 'environment', ...flags('name', 'protection')]] };
-    case 'recovery-plan':
-      return { runs: [['delivery-gate', 'recovery-plan', project, ...flags('revision', 'prod-revision')]] };
+      return { run: ['environment', '--name=' + input('name'), '--protection=' + input('protection')] };
     case 'version':
     case 'version-tag':
-      return { runs: [['version', gate === 'version' ? 'check' : 'tag', input('part'), '--repo=' + (input('project-dir') || '.')]] };
+      return { run: ['version', gate === 'version' ? 'check' : 'tag', input('part'), '--repo=' + (input('project-dir') || '.')] };
     default:
       return { error: 'unknown gate ' + JSON.stringify(gate) + ' (' + GATES.join(', ') + ')' };
   }
@@ -160,12 +177,7 @@ export function runAction(env, io) {
     io.err('BLOCK  delivery gates action: ' + p.error + '\n');
     return 2;
   }
-  const outputs = OUTPUT_GATES.has(input('gate')) ? env.GITHUB_OUTPUT : undefined;
-  for (const argv of p.runs) {
-    const code = runOne(argv, env, io, outputs);
-    if (code !== 0) return code;
-  }
-  return 0;
+  return runOne(p.run, env, io, OUTPUT_GATES.has(input('gate')) ? env.GITHUB_OUTPUT : undefined);
 }
 
 /**

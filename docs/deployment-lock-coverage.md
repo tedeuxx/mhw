@@ -1,60 +1,48 @@
 # ADR-0015's first concrete lock: the coverage report
 
 What carries [ADR-0015](adr/0015-master-of-first-principles-ethical-locks-on-own-aims.md)'s first
-concrete lock, per capability of [#192](https://github.com/tedeuxx/mhw/issues/192), with its carrier,
-the operating systems and agent harnesses it reaches, and its real evidence level. The five slices are
-[#243](https://github.com/tedeuxx/mhw/issues/243) to [#247](https://github.com/tedeuxx/mhw/issues/247).
-Each slice also has a row in the README's [Current state](../README.md#current-state); this page
-reads the lock as one control.
+concrete lock, per capability of [#192](https://github.com/tedeuxx/mhw/issues/192), at its real evidence level.
 
 ## Said first
 
-**The lock is written and tested, and enforced nowhere.** Its agent half is an instruction in the
-global brief, not installed on the reference machine. Its deployment half is a contract, a validator,
-a set of gates and a runbook template that a project's CI/CD is meant to run, and **no project runs them**. mhw
-can distribute and test those carriers; it cannot claim enforcement in another repository until that
-repository adopts them through its own Issue and measures them there (#192, *Required design before
-build*). No hook carries any of it, by design.
+**The lock stays a rule, and no mhw gate checks it. Each project's own pipeline must.** Its agent half is an
+instruction in the global brief. Its deployment half is written policy: the contract, its validator and the gates
+that read it left mhw on 2026-12-24 ([#700](https://github.com/tedeuxx/mhw/issues/700)). No project ran them, so the
+lock was enforced nowhere before, and is enforced nowhere now. What is lost is the ready-made check a project could
+have adopted. No hook carries any of it, by design.
 
 Evidence words, strongest last: *written* (in the source), *tested* (a suite in mhw's CI), *installed*,
 *loaded*, *enforced*. The last three are claims about a place, so each says where.
 
 ## Per capability
 
-| #192 capability | Carrier | Agent harness | OS | Evidence level |
-| --- | --- | --- | --- | --- |
-| 1. The material-advancement refusal and its uncertainty rule (#243) | the global brief, rendered as the user brief | Claude Code: the user brief; desktop apps: pasted by hand | macOS, Linux; Windows under Git Bash, not tested by CI | written and tested (generated-source drift); not installed on the reference machine. An instruction: no agent harness can check intent, so never *enforced* |
-| 2. The versioned project-policy contract (#244) | `global/project-policy/project-policy.schema.json` and its examples ([contract](project-policy-contract.md)) | none: a file a project's CI/CD is meant to read | any (the suite runs in CI) | written and tested. No project declares it |
-| 3. Conservative validation, fail closed (#245) | the delivery gates Action's `contract` gate (`mhw policy check` until #592) | none: a CI step a project's CI/CD is meant to run | GitHub Actions; the validator's suite in CI (Node since #498) | written and tested; mutation-checked. Run by no project |
-| 4. Exact-revision containerised evidence before STG and PROD, installed-STG evidence before PROD (#246) | the `contract`, `container` and `installed-stg` gates of the delivery gates Action ([the delivery gates](reference-cicd.md)) | none: GitHub Actions | GitHub Actions; the gate suite in CI | written and tested, in the suite only. No ready workflow runs them. Adopted by no project |
-| 5. Risk-based authorisation: low risk automatic, high risk the owner's approval of the exact revision (#246) | the `classify` and `environment` gates; the project's environment with a required reviewer | none | as row 4 | written and tested: both classes and the environment check in the suite only; never against a real protected environment. Residual: a reviewer-free rollback environment (row 6) is a standing PROD path without the owner's approval, held only by workflow review |
-| 6. Recovery: automatic rollback by default, manual only with an objective, a tested runbook and an operator (#247) | the `recovery-plan` and `prod-validation` gates and the runbook template ([recovery reference](recovery-reference.md)) | none | the suite in CI | written and tested: both paths and each blocking class in the suite. No recovery job exists and no rollback has run anywhere |
-| 7. This coverage report (#247) | this page and the README's Current state rows | none | n/a | written. A report, not a control |
+| #192 capability | Carrier now | Evidence level | What was lost on 2026-12-24 |
+| --- | --- | --- | --- |
+| 1. The material-advancement refusal and its uncertainty rule (#243) | the global brief, on Claude Code; pasted by hand in the desktop apps | written and tested (generated-source drift). An instruction: no agent harness can check intent, so never *enforced* | nothing |
+| 2. The versioned project-policy contract (#244) | none. The project's MADR, which the owner ratifies, holds the same facts in prose | written, as policy | the file, its schema and its examples |
+| 3. Conservative validation, fail closed (#245) | none | written, as policy | the `contract` gate, and its refusal of a coverage threshold below 85% |
+| 4. Exact-revision evidence before STG and PROD, and from the installed STG before PROD (#246) | the project's own pipeline ([what to check](reference-cicd.md)) | written | the `container` and `installed-stg` gates |
+| 5. Risk-based authorisation: low risk automatic, high risk with the owner's approval of the exact revision (#246) | the risk rule in the `github` skill, and the Action's `environment` gate, which checks that an environment has a required reviewer | the skill is an instruction; the gate is written and tested, never against a real protected environment | the `classify` gate: nothing blocks an unclassified change |
+| 6. Recovery: automatic rollback by default, manual only with an objective, a tested runbook and an operator (#247) | the project's own pipeline ([what to write](recovery-reference.md)) and the [runbook template](templates/recovery-runbook.md) | written. No rollback has run anywhere | the `recovery-plan` and `prod-validation` gates |
+| 7. This coverage report (#247) | this page and the README's [Current state](../README.md#current-state) | written. A report, not a control | nothing |
 
 ## What no carrier reaches
 
-- **Truth.** Every gate checks that evidence is complete, bound to the exact revision and inside the
-  floor. A project command that writes `pass` without testing passes.
-- **People.** Whether the owner ratified a project MADR, whether a reviewer is the owner, whether an
-  operator is available: names and settings are read, presence is not.
-- **The reviewer-free rollback environment.** An automatic rollback needs a PROD environment
-  with no required reviewer. Any job on the
-  trunk that names that environment deploys to PROD without the owner's approval, whatever its risk
-  class. Only review of the project's workflows holds that path; no gate reads it.
-  [docs/recovery-reference.md](recovery-reference.md) recommends how to narrow it.
-- **Another repository.** Nothing here installs a carrier in a project, and nothing here can see
-  whether a project's CI/CD runs one.
-- **The desktop apps, for the deployment half.** The deployment half has no agent harness
-  carrier at all; it lives in a project's CI/CD. The table above says *none* for every agent harness
-  rather than implying one.
-- **A deploying project without an STG.** The owner's only deploying project has none; the
-  `installed-stg` gate blocks there until that project decides otherwise.
+- **Truth.** A check reads evidence. A project command that writes `pass` without testing passes.
+- **People.** Whether a reviewer is the owner, or an operator is available: names and settings can be read, presence
+  cannot.
+- **The rollback environment without a reviewer.** An automatic rollback needs one, and any job on the trunk that names
+  it deploys to PROD without the owner's approval. Only a review of the project's workflows holds that
+  ([how to narrow it](recovery-reference.md#the-rollback-environment)).
+- **Another repository.** mhw installs nothing in a project, and cannot see whether its pipeline makes these checks.
+- **A deploying project without an STG.** It cannot prove an installed revision before PROD, and needs its own decision.
 
-## Owner actions and target-repository follow-ups
+## What each deploying project owes
 
-None of these is opened by this page; each is the owner's or a target repository's own work.
+This page opens none of these; each is that repository's own Issue.
 
-- Install the release that carries lock 1, in a fresh session, and run its canary.
-- For each deploying project that adopts the lock: an Issue in that repository to declare the
-  contract, ratify its MADR, write its delivery workflow around the gates, create its environments, expose the commit STG and PROD run, write its
-  evidence and recovery commands and, for manual recovery, fill and test the runbook.
+- A MADR the owner ratifies, with the coverage threshold, the critical journeys, the risk scenarios and the risk model.
+- Pipeline checks for each point of [what to check](reference-cicd.md#what-a-projects-pipeline-checks), as required
+  checks, and an environment with the owner as reviewer.
+- STG and PROD that report the commit they run.
+- The recovery jobs and, for manual recovery, a filled and tested runbook.

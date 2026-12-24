@@ -286,6 +286,32 @@ declares them.
   project agent that loosens the rule.
 - *Evidence level:* the precedence is measured on one version; the rule is written, not installed.
 
+#### Amendment — the contract is removed, and the gates that read it go with it (2026-12-24, Issue #700)
+
+- **Status of this amendment: accepted 2026-12-24**, under the owner's standing
+  [authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547) and his choice of the same day,
+  *"Remover tudo agora"* ("remove everything now"), which an agent [recorded on #700](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8042926286).
+  The option he chose named this record, the removal, and the updates of the lock's four documents.
+- **Removed, as the 2026-12-19 amendment decided:** `project-policy.json`, its schema and examples,
+  `docs/project-policy-contract.md`, its validator (the `contract` gate) and `baseline_override`.
+- **Removed with it, which that amendment does not name:** the `container`, `installed-stg`, `classify`,
+  `recovery-plan` and `prod-validation` gates of the delivery gates Action. Each one began by validating the contract
+  and took from it what it checked: the image, the journeys, the risk scenarios, the thresholds, the risk rules and
+  the recovery mode. Without the contract none of them can run. No project ran one.
+- **The lock does not change.** What STG and PROD need before a revision reaches them is what the 2026-10-17 amendment
+  says. A project holds it with its own workflow, required checks and protected environments. The `environment` gate
+  stays: it checks that an environment has a required reviewer.
+- **A step that still names a removed gate fails**, with exit 2 and the gate's name. It never passes.
+
+Options considered: (1) **remove them with the contract (chosen)**. (2) Rewrite each to take its values as inputs: a
+new interface that no project asked for, to test and to version. (3) Keep the contract for these gates alone: the
+per-project structure the owner refused.
+
+Bad: **the lock stays a rule, and no mhw gate checks it; each project's own pipeline must.** mhw no longer checks, in any repository, that evidence is complete and bound to the exact revision. No project had
+adopted that check, so nothing that ran before stops running. A project that adopts the lock writes these checks itself.
+
+**Evidence level.** The refusal of a removed gate is written and tested. The rest is a removal.
+
 ## Consequences
 
 - **A lock on his own aims makes the firewall a two-sided control: it can refuse the owner.** To stay
@@ -332,7 +358,7 @@ declares them.
   `global/project-policy/project-policy.schema.json`.
 - The carrier moves to native elements (2026-12-19, ~~proposed~~ accepted): Issue #692, implementation #700
   (removal) and #698 (the risk rule in the `scm` skill); requirements document revision 5, section 0a.
-- mhw's own PROD test on macOS (2026-12-22, proposed): [#759](https://github.com/tedeuxx/mhw/issues/759), [PRD](../mhw-product-requirements-document-project.md) decision 45. The canary runs on Linux on every pull
+- mhw's own PROD test on macOS (2026-12-22, ~~proposed~~ accepted 2026-12-24, [authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)): [#759](https://github.com/tedeuxx/mhw/issues/759), [PRD](../mhw-product-requirements-document-project.md) decision 45. The canary runs on Linux on every pull
   request and on macOS, as `macos-canary`, on the release candidate only. The lock's reference workflows are
   removed ([ADR-0046](0046-delivery-gates-as-a-reusable-github-action.md), 2026-12-22 amendment); the lock
   itself does not change.

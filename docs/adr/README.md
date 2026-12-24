@@ -134,7 +134,8 @@ Each is raised one at a time, when a slice reaches it.
 19. **Ratify the 2026-12-22 amendments of [ADR-0055](0055-windows-through-wsl-or-git-bash.md),
    [ADR-0046](0046-delivery-gates-as-a-reusable-github-action.md),
    [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md) and
-   [ADR-0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md)**
+   ~~[ADR-0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md)~~** (ADR-0015's is done, 2026-12-24,
+   [authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547))
    ([#759](https://github.com/tedeuxx/mhw/issues/759)): macOS in CI on the release candidate only, no Windows,
    and the method Issue sync and three delivery-gates workflows removed. The direction is his; the text is the agents'.
 20. ~~**Ratify the 2026-12-23 amendments of [ADR-0002](0002-automatic-semver-cut-policy.md) and
@@ -208,6 +209,11 @@ Each is raised one at a time, when a slice reaches it.
 51. ~~**Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
    *every install brings the method, and the project target is removed***~~
    Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
+52. ~~**Ratify the 2026-12-24 amendments of [ADR-0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md),
+   *the contract is removed, and the gates that read it go with it*, and of
+   [ADR-0046](0046-delivery-gates-as-a-reusable-github-action.md), *the gates that read the contract are removed***~~
+   Done 2026-12-24: the owner chose to remove them all ([recorded on #700](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8042926286)), under
+   his [authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547).
 
 ## Index
 

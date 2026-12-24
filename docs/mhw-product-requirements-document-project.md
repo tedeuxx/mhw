@@ -106,7 +106,7 @@ lives in a global skill (`scm`, with the merge rules), ~~overridable by a reposi
 own hierarchy~~ which no repository overrides (amended 2026-12-23, below); and the four per-project structures mhw versions today leave in the final version, each
 behaviour moving to a native element: `project-policy.json` (ADR-0015 lock 2, ratified: needs the
 owner's amendment), the `merge-authority` block in a project's `AGENTS.md`, `docs/documentation-baseline.json`
-and `.workstation-version`. *The last three left on 2026-12-24 ([#700](https://github.com/tedeuxx/mhw/issues/700)); [3a](#3a-where-the-agent-harnesses-differ) says what does the job of each.*
+and `.workstation-version`. *They left on 2026-12-24 ([#700](https://github.com/tedeuxx/mhw/issues/700)); [3a](#3a-where-the-agent-harnesses-differ) says what does the job of each.*
 
 Open: whether a naming and mandate standard for the agents is written down (none was found in the
 repository; decisions 20 and 21 move the names toward job titles). The inventory review is otherwise
@@ -559,8 +559,7 @@ file, and Kiro IDE user versus workspace precedence.
 
 ### What replaced each structure a project declared to mhw
 
-Since 2026-12-24 ([#700](https://github.com/tedeuxx/mhw/issues/700)) mhw reads, checks and writes no file a project declares, but for
-`project-policy.json`, which a gate of the delivery gates Action still reads.
+Since 2026-12-24 ([#700](https://github.com/tedeuxx/mhw/issues/700)) mhw reads, checks and writes no file a project declares.
 
 | Removed | What does its job |
 | --- | --- |
@@ -568,6 +567,7 @@ Since 2026-12-24 ([#700](https://github.com/tedeuxx/mhw/issues/700)) mhw reads, 
 | `docs/documentation-baseline.json` and the `docs-baseline` gate | the method's Definition of Done, read at the review gate; the project's own linters and link checks in its CI |
 | The version key, `.workstation-version` | `mhw status`, which compares the installed release with the latest one and names the command that updates it |
 | `mhw install --project` and a project's `.mhw/method/` | the project's own `.claude/agents` and `.claude/skills`, which Claude Code reads there. A project agent replaces the user-level one of the same name; a project skill of the same name is ignored (measured) |
+| `project-policy.json`, its schema and the gates that read it | the risk rule in the `github` skill; the project's workflow, required checks and protected environments ([ADR-0015](adr/0015-master-of-first-principles-ethical-locks-on-own-aims.md), 2026-12-24 amendment, waiting for the owner) |
 
 *Cost:* what a schema or a gate of mhw refused is now refused by the project's own CI and settings, or by a reviewer.
 
