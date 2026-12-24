@@ -40,7 +40,7 @@ test('github says, where each part is needed, to load it, and keeps no copy', ()
   const live = flatten(GITHUB);
   for (const words of ['**Load `versioning` before you choose or judge the label, set or change a version, or re-run or repair a release.**',
     '**Load `permission-rules` before you add or change an allow, ask or deny entry, or explain a refusal or an unexpected prompt.**',
-    "**Load `repository-settings` before you write, change or check that block, or set a repository's protection, merge methods, required statuses or review app.**",
+    "**Load `repository-settings` before you set or check a repository's protection, merge methods, required statuses or review app.**",
     '**Load `post-merge` before you merge: it holds the proof and the closing steps. If it does not load, do not merge.**',
     '**As soon as the pull request is merged, whoever merged it, do what `post-merge` says before you report anything as delivered**',
     'load that skill to post one.**']) assert.equal(live.split(words).length, 2, words);
@@ -128,7 +128,7 @@ test('the steps before a merge that no status covers are all in github', () => {
   for (const words of ['1. **The pull request is open, and its head is the one that was reviewed.**', '2. **Every status in the table is success on this head**, in its newest run. A newer failed or running run blocks',
     'a status that is not there yet is pending, never a pass',
     '**Where no review status can be posted**, because the repository has no `review-status` workflow on its default branch, check directly what each `review/` row says, or by the dry run. Merge only when each one holds.',
-    '**`review/harness-engineer` does not apply to a release candidate.**', '3. **No other check on the head is failed or pending**', '4. **`mergeStateStatus` is `CLEAN` or `HAS_HOOKS`.** On anything else, stop',
+    '**`review/harness-engineer` does not apply to a release candidate.**', '3. **No other check on the head is failed or pending**', '4. **`mergeable_state` is `clean` or `has_hooks`.** On `unknown`, read again; on anything else, stop',
     'Never use *Update branch* or `--admin` for it.', "5. **On a high-risk release candidate, the owner's go**", "6. **On a release candidate, also do what the repository's own delivery route asks"]) assert.ok(steps.includes(words), words);
   assert.ok(flatten(GITHUB).includes('**Merge commits only: never squash, never rebase.**'));
   assert.ok(flatten(GITHUB).includes('**Anything else, a failed fetch included: do not merge.** Say which. If the base moved, the author takes it in,'));

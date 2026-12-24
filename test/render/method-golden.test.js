@@ -27,7 +27,7 @@ const cleanups = /** @type {Array<() => void>} */ ([]);
 after(() => cleanups.forEach((c) => c()));
 
 /**
- * @typedef {{ run?: string, args?: string[], optIn?: boolean, home?: string, stamp?: string, env?: Record<string, string>,
+ * @typedef {{ run?: string, args?: string[], home?: string, stamp?: string, env?: Record<string, string>,
  *   write?: string, text?: string, bytes?: string, hex?: string, edit?: string, from?: string, to?: string, rm?: string,
  *   mkdir?: string, symlink?: string, target?: string, crlf?: boolean }} Step
  * @typedef {{ name: string, posix?: boolean, steps: Step[] }} Case
@@ -183,7 +183,7 @@ function transcript(c, runner, sourceDir) {
         ? s.args.map(fill)
         : [
           '--mode=' + s.run, '--stamp=' + (s.stamp || STAMP), '--source=' + src,
-          ...(s.optIn === false ? [] : ['--opt-in']), ...(s.home === undefined ? [] : ['--home=' + fill(s.home)]),
+          ...(s.home === undefined ? [] : ['--home=' + fill(s.home)]),
         ];
       /** @type {Record<string, string>} */
       const env = { PATH: process.env.PATH || '', HOME: home, USERPROFILE: home };
@@ -272,8 +272,8 @@ test('a dry-run counts the bytes install writes', () => {
   fs.mkdirSync(home, { recursive: true });
   writeFixture(src);
   const env = { PATH: process.env.PATH || '', HOME: home, USERPROFILE: home };
-  const dry = nodeRunner(['--mode=dry-run', '--stamp=' + STAMP, '--source=' + src, '--opt-in'], env, base);
-  assert.equal(nodeRunner(['--mode=install', '--stamp=' + STAMP, '--source=' + src, '--opt-in'], env, base).code, 0);
+  const dry = nodeRunner(['--mode=dry-run', '--stamp=' + STAMP, '--source=' + src], env, base);
+  assert.equal(nodeRunner(['--mode=install', '--stamp=' + STAMP, '--source=' + src], env, base).code, 0);
   const lines = dry.stdout.split('\n').filter((l) => l.startsWith('WOULD WRITE '));
   assert.equal(lines.length, 9);
   for (const l of lines) {

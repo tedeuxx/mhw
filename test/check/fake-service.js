@@ -62,6 +62,8 @@ if (mode === 'proxy') {
 }
 server.listen(0, '127.0.0.1', () => {
   const addr = server.address();
-  fs.writeFileSync(portFile, String(addr && typeof addr === 'object' ? addr.port : 0));
+  // Written beside and renamed: a caller waits for the file to exist, and under load it read one still empty.
+  fs.writeFileSync(portFile + '.new', String(addr && typeof addr === 'object' ? addr.port : 0));
+  fs.renameSync(portFile + '.new', portFile);
 });
 process.on('SIGTERM', () => server.close(() => process.exit(0)));

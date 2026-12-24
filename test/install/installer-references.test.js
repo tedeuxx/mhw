@@ -104,7 +104,7 @@ test('every mhw install-user command in a live document is one the installer acc
 });
 
 // #497 (PR #547 lens F1): a live instruction may not name a deleted installer file or one of the deleted
-// install.ps1's PowerShell parameters (-Overlay, -Method, -DryRun, -Check; mhw's are --overlay=, --method,
+// install.ps1's PowerShell parameters (-Overlay, -Method, -DryRun, -Check; install-user's are --overlay=,
 // --dry-run, --check). A struck span (~~...~~) is history and is not read; a line that names the old route
 // as history says so in one of these words: until, was, were, deleted, retired, removed, replaced, formerly.
 const HISTORY = /\b(until|was|were|deleted|retired|removed|replaced|formerly)\b/i;
@@ -128,7 +128,7 @@ test('the stale-name detector finds a deleted installer or a PowerShell paramete
   assert.deepEqual(staleNames('tested by `global/install.test.ps1` on Windows'), ['global/install.test.ps1']);
   assert.deepEqual(staleNames('~~`global/install.ps1 -Method`~~ `mhw install-windows --method`'), []);
   assert.deepEqual(staleNames('`install.ps1` until #497 ran `global/install.ps1 -Check`'), []);
-  assert.deepEqual(staleNames('`mhw install --overlay=none --method`'), []);
+  assert.deepEqual(staleNames('`mhw install-user --overlay=none --check`'), []);
 });
 
 test('no live document names a deleted installer file or a PowerShell parameter of install.ps1', () => {

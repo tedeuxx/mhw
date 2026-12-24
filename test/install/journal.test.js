@@ -133,7 +133,7 @@ test('mhw install records every write as it happens, paths and digests only, nev
   fs.writeFileSync(path.join(b.home, '.claude', 'settings.json'), '{"note": "' + sentinel + '"}\n');
   const before = snapshot([b.home, b.root]);
   const s = sink();
-  assert.equal(install({ yes: true, verbose: true, method: true }, env, s.io, { asking: false }), 0, s.text);
+  assert.equal(install({ yes: true, verbose: true }, env, s.io, { asking: false }), 0, s.text);
   const changed = [...snapshot([b.home, b.root])].filter(([p, d]) => before.get(p) !== d).map(([p]) => p);
   const file = newest(env);
   const text = fs.readFileSync(file, 'utf8');

@@ -145,7 +145,7 @@ test("the checkout's ./mhw is a Node file and answers exactly as the npm mhw", {
   const env = { PATH: path.dirname(NODE) + ':/usr/bin:/bin', HOME: fresh('same-home'), LANG: 'C.UTF-8' };
   // Every command here is refused or prints before any git call: `update v4.2` ran `git fetch --tags` on this
   // checkout before refusing the tag (measured with a git shim, lens B2 on PR #650), so `update --nope` stands in.
-  for (const args of [['--help'], [], ['nope'], ['postinstall'], ['install', '--admin', '--no-admin'], ['update', '--nope'], ['install', '--overlay=/nonexistent'],
+  for (const args of [['--help'], [], ['nope'], ['postinstall'], ['install', '--admin', '--no-admin'], ['update', '--nope'], ['install', '--overlay=none'],
     ['delivery', '--help'], ['policy', 'check', '--file=/nonexistent/x.json']]) {
     const a = spawnSync(path.join(ROOT, 'mhw'), args, { env, encoding: 'utf8' });
     const b = spawnSync(NODE, [path.join(ROOT, 'bin', 'mhw.js'), ...args], { env, encoding: 'utf8' });
@@ -257,13 +257,13 @@ test('the packed file list: what mhw needs, no Python file, nothing private (npm
     'npm-shrinkwrap.json', 'src/vendor/smol-toml/dist/index.js', 'src/vendor/smol-toml/LICENSE', 'src/commands/install.js', 'src/commands/update.js',
     'src/commands/uninstall.js', 'src/commands/lifecycle.js', 'src/lib/lifecycle.js', 'src/commands/status.js',
     'src/commands/check.js', 'src/lib/prerequisites.js', 'src/lib/http-get.js', 'src/lib/merge-authority.js', 'src/commands/install-user.js', 'src/commands/install-admin.js',
-    'global/AGENTS.md', 'global/deny-floor.conf', 'global/project-policy/project-policy.schema.json', 'overlay/profile.json', 'package.json']) {
+    'global/AGENTS.md', 'global/deny-floor.conf', 'overlay/profile.json', 'package.json']) {
     assert.ok(names.has(needed), needed);
   }
   const all = [...names];
   assert.deepEqual(all.filter((n) => n.endsWith('.py')), [], 'the tarball carries a Python file');
   assert.deepEqual(all.filter((n) => /\.test\.(sh|ps1|stub)$/.test(n)), []);
-  for (const gone of ['bin/postinstall.js', 'src/commands/postinstall.js', 'workstation', 'bin/workstation.js', 'global/workstation.py', 'global/install.sh', 'global/install.test.sh', 'global/install.ps1', 'global/install.test.ps1', 'global/install-managed.sh', 'global/github-repo-settings.sh', 'global/method/plugin_retire.py', 'global/mcp/mcp_retire.py']) {
+  for (const gone of ['src/mcp/analytics-read.js', 'src/lib/version-key.js', 'bin/postinstall.js', 'src/commands/postinstall.js', 'workstation', 'bin/workstation.js', 'global/workstation.py', 'global/install.sh', 'global/install.test.sh', 'global/install.ps1', 'global/install.test.ps1', 'global/install-managed.sh', 'global/github-repo-settings.sh', 'global/method/plugin_retire.py', 'global/mcp/mcp_retire.py']) {
     assert.ok(!names.has(gone), gone);
   }
   assert.deepEqual(all.filter((n) => /^(docs|workspace|\.github|\.git|test|node_modules)\//.test(n)), []);
@@ -297,7 +297,7 @@ test('npm installs nothing and prints nothing; mhw install sets up; update runs 
   assert.ok(!(p.stdout + p.stderr).includes('sudo'));
   assert.equal(brief(d), null);
   assert.deepEqual(fs.readdirSync(path.join(d, 'root')), []);
-  p = mhw(d, env, 'status', '--project=' + path.join(d, 'proj'));
+  p = mhw(d, env, 'status');
   assert.ok(p.stdout.includes(NOT_RUN), p.stdout);
   // No terminal: mhw install says what it would do and changes nothing.
   p = mhw(d, env, 'install');
@@ -316,7 +316,7 @@ test('npm installs nothing and prints nothing; mhw install sets up; update runs 
   p = npm(d, env, 'install', '-g', '--offline', tarball());
   assert.equal(p.status, 0, p.stdout + p.stderr);
   assert.deepEqual(fs.readFileSync(path.join(d, 'home', '.claude', 'CLAUDE.md')), before);
-  p = mhw(d, env, 'status', '--project=' + path.join(d, 'proj'));
+  p = mhw(d, env, 'status');
   assert.equal(p.status, 0, p.stderr);
   assert.ok(!p.stdout.includes(NOT_RUN));
   assert.ok(!p.stdout.includes('  npm  '));
@@ -375,7 +375,7 @@ test('--ignore-scripts is reported by status and check, and mhw install still se
   let p = npm(d, env, 'install', '-g', '--offline', '--ignore-scripts', tarball());
   assert.equal(p.status, 0, p.stdout + p.stderr);
   assert.equal(brief(d), null);
-  p = mhw(d, env, 'status', '--project=' + path.join(d, 'proj'));
+  p = mhw(d, env, 'status');
   assert.equal(p.status, 0, p.stderr);
   assert.match(p.stdout, /^ {2}npm {14}installed by npm; the workstation is not set up from it yet: .*the user layer carries nothing; run mhw install$/m);
   p = mhw(d, env, 'check');
@@ -383,7 +383,7 @@ test('--ignore-scripts is reported by status and check, and mhw install still se
   assert.match(p.stdout, /^NPM {5}installed by npm; the workstation is not set up from it yet/m);
   p = mhw(d, env, 'install', '--yes');
   assert.equal(p.status, 0, p.stdout + p.stderr);
-  p = mhw(d, env, 'status', '--project=' + path.join(d, 'proj'));
+  p = mhw(d, env, 'status');
   assert.ok(!p.stdout.includes(NOT_RUN));
 });
 
@@ -414,7 +414,7 @@ test("npm's git-dependency preparation (git+file://) leaves a real package direc
   assert.equal(brief(d), null);
   assert.equal(mhw(d, env, 'install', '--yes').status, 0);
   assert.ok(brief(d)?.includes('; ' + expectedStamp() + ';'));
-  p = mhw(d, env, 'status', '--project=' + path.join(d, 'proj'));
+  p = mhw(d, env, 'status');
   assert.equal(p.status, 0, p.stderr);
   assert.ok(!p.stdout.includes(NOT_RUN));
 });
@@ -433,7 +433,7 @@ test('the upgrade from the package before the rename (v4.1.0)', { skip: npmSkip 
   assert.equal(p.status, 0, p.stdout + p.stderr);
   assert.ok(fs.existsSync(path.join(d, 'prefix', 'lib', 'node_modules', 'mhw')));
   assert.ok(fs.existsSync(path.join(d, 'prefix', 'lib', 'node_modules', LEGACY_PACKAGE)));
-  p = mhw(d, env, 'status', '--project=' + path.join(d, 'proj'));
+  p = mhw(d, env, 'status');
   assert.ok(p.stdout.includes('  npm              the v4.1.0 package (the name before mhw) is still installed beside mhw; ' + UPGRADE_FIRST + ', then run mhw update'), p.stdout);
   for (const doc of ['README.md', 'docs/runbooks/npm-install.md']) assert.ok(fs.readFileSync(path.join(ROOT, doc), 'utf8').includes(UPGRADE_FIRST), doc);
   ({ d, env } = npmEnv('up2'));
@@ -443,7 +443,7 @@ test('the upgrade from the package before the rename (v4.1.0)', { skip: npmSkip 
   assert.equal(p.status, 0, p.stdout + p.stderr);
   assert.equal(mhw(d, env, 'install', '--yes').status, 0);
   assert.ok(brief(d)?.includes('; ' + expectedStamp() + ';'));
-  p = mhw(d, env, 'status', '--project=' + path.join(d, 'proj'));
+  p = mhw(d, env, 'status');
   assert.equal(p.status, 0, p.stderr);
   assert.ok(!p.stdout.includes('still installed beside mhw'));
   assert.ok(!fs.existsSync(path.join(d, 'prefix', 'bin', 'workstation')));

@@ -1,6 +1,6 @@
 // The delivery rulesets (Issue #591, ADR-0045): global/github-repo-settings.json validates against
-// global/github-repo-settings.schema.json (applied with the project-policy evaluator, the one JSON Schema
-// subset this repository implements), the schema refuses each weakening, and every required context names
+// global/github-repo-settings.schema.json (applied with test/helpers/json-schema.js, where a keyword
+// it does not know is an error), the schema refuses each weakening, and every required context names
 // a check that something here actually posts. Applying the rulesets is the owner's act; nothing here
 // calls GitHub.
 import '../helpers/isolate.js';
@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { strictLoads, validateSchema, evaluate } from '../../src/commands/project-policy.js';
+import { validate } from '../helpers/json-schema.js';
 import { CONTEXT } from '../../.github/scripts/review-status.js';
 import { repoStandard } from '../../src/lib/prerequisites.js';
 
@@ -17,14 +17,14 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 // LF whatever the checkout: a Windows checkout has core.autocrlf=true.
 const read = (/** @type {string} */ rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replaceAll('\r\n', '\n');
 const DECLARATION = 'global/github-repo-settings.json';
-const SCHEMA = strictLoads(read('global/github-repo-settings.schema.json'));
+const SCHEMA = JSON.parse(read('global/github-repo-settings.schema.json'));
 // GitHub Actions' app id, documented by GitHub; the review statuses are posted by its GITHUB_TOKEN.
 const ACTIONS = 15368;
 
 /** The declaration as plain JSON, to mutate. @returns {any} */
 const doc = () => JSON.parse(read(DECLARATION));
 /** Schema findings for a plain-JSON document. @param {unknown} d */
-const findings = (d) => evaluate(strictLoads(JSON.stringify(d)), SCHEMA);
+const findings = (d) => validate(SCHEMA, d);
 /** @param {any} d @param {string} branch @returns {any} */
 const ruleset = (d, branch) => d.rulesets.find((/** @type {any} */ x) => x.conditions.ref_name.include[0] === 'refs/heads/' + branch);
 /** @param {any} rs @param {string} type @returns {any} */
@@ -32,10 +32,9 @@ const rule = (rs, type) => rs.rules.find((/** @type {any} */ x) => x.type === ty
 /** @param {any} rs @returns {string[]} */
 const contexts = (rs) => rule(rs, 'required_status_checks').parameters.required_status_checks.map((/** @type {any} */ c) => c.context);
 
-test('the declaration validates against its schema, and the schema is one the evaluator implements', () => {
-  validateSchema(SCHEMA);
+test('the declaration validates against its schema', () => {
   assert.deepEqual(findings(doc()), []);
-  assert.deepEqual(repoStandard().map(([k, , v]) => [k, v]), [['allow_merge_commit', true], ['allow_rebase_merge', false], ['allow_squash_merge', false]],
+  assert.deepEqual(repoStandard().map(([k, v]) => [k, v]), [['allow_merge_commit', true], ['allow_rebase_merge', false], ['allow_squash_merge', false]],
     'mhw check still reads the settings beside the rulesets');
 });
 

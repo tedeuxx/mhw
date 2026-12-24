@@ -1,0 +1,33 @@
+{
+  "step0 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic": {
+    "code": 2
+  },
+  "step0 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic stdout": "DRIFT   claude-code: on: claude-in-chrome (1); install turns them off (<HOME>/.claude/settings.json) (MCP active set)\n",
+  "step0 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic stderr": "invalid MCP definition <HOME>/.local/share/personal-multi-harness-workstation-configuration/local-overlay/mcp-servers.json:\n  - server 's': env 'MY_SECRET' looks like a credential, so its value may not be written in plain text. Move it to \"secrets\", or list it in \"not_secret\" if it is not one\n",
+  "step1 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic": {
+    "code": 2
+  },
+  "step1 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic stdout": "DRIFT   claude-code: on: claude-in-chrome (1); install turns them off (<HOME>/.claude/settings.json) (MCP active set)\n",
+  "step1 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic stderr": "invalid MCP definition <HOME>/.local/share/personal-multi-harness-workstation-configuration/local-overlay/mcp-servers.json:\n  - server 's': the value of env 'SETTING' looks like a credential (not shown). Put the whole value in the Keychain and reference it under \"secrets\"\n",
+  "step2 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic": {
+    "code": 2
+  },
+  "step2 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic stdout": "DRIFT   claude-code: on: claude-in-chrome (1); install turns them off (<HOME>/.claude/settings.json) (MCP active set)\n",
+  "step2 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic stderr": "invalid MCP definition <HOME>/.local/share/personal-multi-harness-workstation-configuration/local-overlay/mcp-servers.json:\n  - unknown top-level key 'extra'\n  - \"version\" must be 1\n  - server 'bad name': the name must match ^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$\n  - server 'k': unknown key 'commandd'\n  - server 'k': \"surfaces\" must be a non-empty list of claude-code, claude-desktop\n  - server 'k': a control character is in a string\n  - server 'k': args[0] flag '--auth-token' looks like it carries a credential on the command line. Pass it through \"secrets\" (an environment variable), or list the flag in \"not_secret\" if it is not one\n  - server 'k': secret 'T': the source must be \"keychain:<service>\", \"env:<VAR>\" or \"env:<VAR>,keychain:<service>\"\n  - server 'k': secret 'V': its env: source is not a valid variable name (not shown)\n  - server 'k': the active set is on in Claude Code, so \"surfaces\" must include claude-code, or be left out (a policy server's own surfaces count)\n  - server 'e': \"command\" must be a non-empty string\n  - server 'e': 'T' is both in env and in secrets\n  - active_set: unknown key 'unknown'\n  - active_set: \"description\" must be a string\n  - active_set: connector ' Synth': the name must be the display name claude.ai shows, without leading or trailing blanks or control characters\n  - active_set: connector ' Synth': the state must be \"on\" or \"off\"\n",
+  "step3 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic": {
+    "code": 2
+  },
+  "step3 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic stdout": "DRIFT   claude-code: on: claude-in-chrome (1); install turns them off (<HOME>/.claude/settings.json) (MCP active set)\n",
+  "step3 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic stderr": "cannot read the MCP definition <HOME>/.local/share/personal-multi-harness-workstation-configuration/local-overlay/mcp-servers.json: Expecting property name enclosed in double quotes: line 1 column 17 (char 16)\n",
+  "step4 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic": {
+    "code": 1
+  },
+  "step4 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic stdout": "SKIP    MCP active set: no local MCP definition at <HOME>/.local/share/personal-multi-harness-workstation-configuration/local-overlay/mcp-servers.json, so no server but claude-in-chrome is turned off (MCP active set)\nDRIFT   claude-code: on: claude-in-chrome (1); install turns them off (<HOME>/.claude/settings.json) (MCP active set)\n",
+  "step4 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic stderr": "",
+  "step5 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic --source=<BASE>/a-directory": {
+    "code": 2
+  },
+  "step5 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic --source=<BASE>/a-directory stdout": "DRIFT   claude-code: on: claude-in-chrome (1); install turns them off (<HOME>/.claude/settings.json) (MCP active set)\n",
+  "step5 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic --source=<BASE>/a-directory stderr": "the MCP definition <BASE>/a-directory is not a regular file\n",
+  "files": {}
+}

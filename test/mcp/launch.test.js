@@ -14,6 +14,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
 import { plan, SECURITY, FORWARDED } from '../../src/commands/mcp-launch.js';
+import { MCP_USAGE } from '../../src/cli.js';
 import { throwawayHome } from '../helpers/home.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -127,33 +128,76 @@ function refusal(argv, env, security) {
 
 // ------------------------------------------------------------------------------------------- refusals
 
-test('every argument and source refusal stops before anything starts, naming NAME and SOURCE, never a value', () => {
+test('one declaration for every target: env: first, keychain: second; says which, never the value (#749)', () => {
+  const v = synthetic();
+  const spec = 'OK=env:SRC_VAR,keychain:synthetic.svc';
+  const none = path.join(h.dir, 'no-such-security');
+  /** @type {string[]} */
+  const said = [];
+  const p = plan(['--secret', spec, '--', 'srv'], { ...BASE_ENV, SRC_VAR: v }, none, (m) => said.push(m));
+  assert.equal(p.childEnv.OK, v);
+  assert.deepEqual(said, ['secret OK: from its env: source']);
+  // Neither source: exit 3 naming both kinds, on a machine with no Keychain; an empty variable is not a value.
+  for (const env of [BASE_ENV, { ...BASE_ENV, SRC_VAR: '' }, { ...BASE_ENV, SRC_VAR: '\n' }]) {
+    assert.deepEqual(refusal(['--secret', spec, '--', 'x'], env, none),
+      { code: 3, message: 'secret OK: its env: source is not set or is empty, and then: secret OK: its keychain: source needs macOS (/usr/bin/security not found)' });
+  }
+  // The other order is not a form.
+  assert.equal(refusal(['--secret', 'OK=env:SRC_VAR,env:B', '--', 'x'], { ...BASE_ENV, SRC_VAR: v }, none)?.code, 2);
+});
+
+test('a value typed where the declaration names something is never on stderr, in any place it can be typed', () => {
+  const value = 'synthetic' + 'Typed4c81';
+  const chain = 'its env: source is not set or is empty';
+  for (const [argv, code, says] of /** @type {Array<[string[], number, string]>} */ ([
+    [['--secret', 'K=' + value], 2, 'secret K: unknown source'], [['--secret', value], 2, 'not NAME=SOURCE'],
+    [['--secret', value + '='], 2, 'not NAME=SOURCE'], [['--secret', value + '=='], 2, 'not NAME=SOURCE'],
+    [['--secret', 'a-' + value + '=env:A'], 2, 'a --secret name'], [['--secret', 'K=env:' + value], 3, 'secret K: the variable its env: source'],
+    [['--secret', 'K=env:a-' + value], 2, 'secret K: its env: source'], [['--secret', 'K=keychain:' + value], 2, 'secret K: its keychain: source'],
+    [['--secret', 'K=env:' + value + ',keychain:' + value], 3, 'secret K: ' + chain], [['--secret', 'K=env:PATH', value], 2, 'unexpected argument'],
+    [['--keychain', value], 2, '--keychain'], [[value], 2, 'unexpected argument'],
+  ])) {
+    const p = spawnSync(process.execPath, [SRC, ...argv, '--', 'x'], { env: BASE_ENV, encoding: 'utf8' });
+    const r = refusal([...argv, '--', 'x'], BASE_ENV, path.join(h.dir, 'no-such-security'));
+    assert.equal(r?.code, code, JSON.stringify(argv));
+    assert.ok(r?.message.includes(says), r?.message);
+    assert.ok(!r?.message.includes(value) && !(p.stdout + p.stderr).includes(value), JSON.stringify(argv));
+    assert.notEqual(p.status, 0);
+  }
+  // A Keychain that has no such item: its name is not said either.
+  if (process.platform === 'win32') return;
+  const r = refusal(['--secret', 'K=keychain:' + value, '--', 'x'], BASE_ENV, STUB);
+  assert.equal(r?.code, 3);
+  assert.ok(!r?.message.includes(value));
+});
+
+test('every argument and source refusal stops before anything starts, naming NAME and the kind of source, never what follows it', () => {
   const env = { ...BASE_ENV, SET_ONE: 'x', EMPTY_ONE: '', NEWLINES: '\n\n' };
-  const usage = "unexpected argument '--bogus' (usage: mhw mcp launch [--secret NAME=SOURCE]... -- command [args...])";
+  const usage = "unexpected argument (not shown; usage: mhw mcp launch [--secret NAME=SOURCE]... -- command [args...])";
   /** @type {Array<[string[], number, string]>} */
   const cases = [
     [[], 2, 'no server command after --'],
     [['--'], 2, 'no server command after --'],
     [['--secret', 'A=env:SET_ONE'], 2, 'no server command after --'],
     [['--keychain'], 2, '--keychain needs an absolute path'],
-    [['--keychain', 'relative.keychain-db', '--', 'x'], 2, "--keychain 'relative.keychain-db' is not an absolute path"],
-    [['--keychain', '/', '--', 'x'], 2, "--keychain '/' is not an absolute path"],
+    [['--keychain', 'relative.keychain-db', '--', 'x'], 2, '--keychain is not an absolute path (not shown)'],
+    [['--keychain', '/', '--', 'x'], 2, '--keychain is not an absolute path (not shown)'],
     [['--secret', 'A=env:SET_ONE', '--keychain', '/k.keychain-db', '--', 'x'], 2, '--keychain must come before every --secret'],
     [['--secret', 'A=env:SET_ONE', '--keychain'], 2, '--keychain needs an absolute path'],
     [['--secret'], 2, '--secret needs NAME=SOURCE'],
-    [['--secret', 'NOEQUALS', '--', 'x'], 2, "--secret 'NOEQUALS' is not NAME=SOURCE"],
-    [['--secret', '1BAD=env:SET_ONE', '--', 'x'], 2, "secret name '1BAD' is not a valid environment variable name"],
-    [['--secret', '=env:SET_ONE', '--', 'x'], 2, "secret name '' is not a valid environment variable name"],
-    [['--secret', 'A-B=env:SET_ONE', '--', 'x'], 2, "secret name 'A-B' is not a valid environment variable name"],
-    [['--secret', 'OK=file:/x', '--', 'x'], 2, "secret OK: unknown source 'file:/x' (use keychain:<service> or env:<VAR>)"],
-    [['--secret', 'OK=env:', '--', 'x'], 2, "secret OK: unknown source 'env:' (use keychain:<service> or env:<VAR>)"],
-    [['--secret', 'OK=keychain:', '--', 'x'], 2, "secret OK: unknown source 'keychain:' (use keychain:<service> or env:<VAR>)"],
-    [['--secret', 'OK=env:BAD-NAME', '--', 'x'], 2, "secret OK: 'BAD-NAME' is not a valid environment variable name"],
-    [['--secret', 'OK=env:UNSET_ONE', '--', 'x'], 3, "secret OK: environment variable UNSET_ONE is not set in the launcher's environment"],
-    [['--secret', 'OK=env:EMPTY_ONE', '--', 'x'], 3, 'secret OK: the source env:EMPTY_ONE is empty'],
-    [['--secret', 'OK=env:NEWLINES', '--', 'x'], 3, 'secret OK: the source env:NEWLINES is empty'],
+    [['--secret', 'NOEQUALS', '--', 'x'], 2, '--secret is not NAME=SOURCE (not shown)'],
+    [['--secret', '1BAD=env:SET_ONE', '--', 'x'], 2, 'a --secret name is not a valid environment variable name (not shown)'],
+    [['--secret', '=env:SET_ONE', '--', 'x'], 2, 'a --secret name is not a valid environment variable name (not shown)'],
+    [['--secret', 'A-B=env:SET_ONE', '--', 'x'], 2, 'a --secret name is not a valid environment variable name (not shown)'],
+    [['--secret', 'OK=file:/x', '--', 'x'], 2, 'secret OK: unknown source (not shown; use env:<VAR>, keychain:<service>, or env:<VAR>,keychain:<service>)'],
+    [['--secret', 'OK=env:', '--', 'x'], 2, 'secret OK: unknown source (not shown; use env:<VAR>, keychain:<service>, or env:<VAR>,keychain:<service>)'],
+    [['--secret', 'OK=keychain:', '--', 'x'], 2, 'secret OK: unknown source (not shown; use env:<VAR>, keychain:<service>, or env:<VAR>,keychain:<service>)'],
+    [['--secret', 'OK=env:BAD-NAME', '--', 'x'], 2, 'secret OK: its env: source does not name a variable (not shown)'],
+    [['--secret', 'OK=env:UNSET_ONE', '--', 'x'], 3, "secret OK: the variable its env: source names is not set in the launcher's environment"],
+    [['--secret', 'OK=env:EMPTY_ONE', '--', 'x'], 3, 'secret OK: its env: source is empty'],
+    [['--secret', 'OK=env:NEWLINES', '--', 'x'], 3, 'secret OK: its env: source is empty'],
     [['--bogus'], 2, usage],
-    [['--secret', 'OK=keychain:svc', '--', 'x'], 2, 'secret OK: keychain: needs macOS (/usr/bin/security not found)'],
+    [['--secret', 'OK=keychain:svc', '--', 'x'], 2, 'secret OK: its keychain: source needs macOS (/usr/bin/security not found)'],
   ];
   for (const [argv, code, message] of cases) {
     const sec = argv.includes('OK=keychain:svc') ? path.join(h.dir, 'no-such-security') : STUB;
@@ -172,7 +216,7 @@ test('a NAME or VAR that Object.prototype owns is an ordinary variable: set as N
     assert.ok(Object.hasOwn(p.childEnv, n), n + ': the secret was dropped');
     assert.equal(p.childEnv[n], v, n);
     assert.deepEqual(refusal(['--secret', 'X=env:' + n, '--', 'srv'], BASE_ENV, STUB), {
-      code: 3, message: 'secret X: environment variable ' + n + " is not set in the launcher's environment",
+      code: 3, message: "secret X: the variable its env: source names is not set in the launcher's environment",
     }, n);
   }
 });
@@ -228,11 +272,11 @@ test('keychain: reads through security with --keychain on every call; absent, lo
     ['find-generic-password', '-s', 'svc.ok', '-w', kc],
   ]);
   assert.ok(calls.every((c) => c.home === h.home), 'security runs under the throwaway HOME');
-  const absent = "secret TOKEN: no readable Keychain item for service 'svc.none' (absent, or the Keychain is locked)";
+  const absent = "secret TOKEN: no readable Keychain item for its keychain: source (absent, or the Keychain is locked)";
   assert.deepEqual(refusal(['--keychain', kc, '--secret', 'TOKEN=keychain:svc.none', '--', 'x'], env, STUB), { code: 3, message: absent });
   assert.deepEqual(refusal(['--keychain', kc, '--secret', 'TOKEN=keychain:svc.hex', '--', 'x'], env, STUB), {
     code: 3,
-    message: "secret TOKEN: the Keychain value for 'svc.hex' is not printable text, and security would hand it over hex-encoded; store it as text",
+    message: "secret TOKEN: the value of its keychain: source is not printable text, and security would hand it over hex-encoded; store it as text",
   });
   // Without --keychain no keychain path is passed at all (production: the default search list). The stub
   // refuses a call with no keychain file, which the launcher reports as an absent item.
@@ -242,12 +286,12 @@ test('keychain: reads through security with --keychain on every call; absent, lo
   // A value that is only newlines is empty.
   const kc2 = keychain([{ s: 'svc.blank', text: '' }]);
   assert.deepEqual(refusal(['--keychain', kc2, '--secret', 'T=keychain:svc.blank', '--', 'x'], env, STUB), {
-    code: 3, message: 'secret T: the source keychain:svc.blank is empty',
+    code: 3, message: 'secret T: its keychain: source is empty',
   });
   // Locked: the value read fails, so it stops.
   assert.equal(spawnSync(STUB, ['lock-keychain', kc], { env: BASE_ENV }).status, 0);
   assert.deepEqual(refusal(['--keychain', kc, '--secret', 'TOKEN=keychain:svc.ok', '--', 'x'], env, STUB), {
-    code: 3, message: "secret TOKEN: no readable Keychain item for service 'svc.ok' (absent, or the Keychain is locked)",
+    code: 3, message: "secret TOKEN: no readable Keychain item for its keychain: source (absent, or the Keychain is locked)",
   });
 });
 
@@ -256,7 +300,7 @@ test('a -g form that succeeds while -w fails stops too (the second read is check
   const fake = fresh('security');
   fs.writeFileSync(fake, '#!/bin/sh\ncase "$*" in *" -g"*) echo \'password: "x"\' >&2; exit 0 ;; esac\nexit 44\n', { mode: 0o700 });
   assert.deepEqual(refusal(['--secret', 'T=keychain:svc', '--', 'x'], BASE_ENV, fake), {
-    code: 3, message: "secret T: no readable Keychain item for service 'svc' (absent, or the Keychain is locked)",
+    code: 3, message: "secret T: no readable Keychain item for its keychain: source (absent, or the Keychain is locked)",
   });
 });
 
@@ -445,7 +489,7 @@ test('a refusal through each entry prints one line and exits with its code, star
   for (const entry of /** @type {Entry[]} */ (['cli', 'file', 'driver'])) {
     const r = await run(entry, ['--secret', 'OK=env:UNSET_ONE', '--', NODE, FAKE, 'wait', mark]);
     assert.equal(r.code, 3, entry);
-    assert.equal(r.stderr, "mcp-launch: secret OK: environment variable UNSET_ONE is not set in the launcher's environment\n", entry);
+    assert.equal(r.stderr, "mcp-launch: secret OK: the variable its env: source names is not set in the launcher's environment\n", entry);
     assert.equal(r.stdout.length, 0);
   }
   assert.ok(!fs.existsSync(mark), 'a server started after a refusal');
@@ -467,17 +511,11 @@ test('the copy the renderer installs (one marker line added, .mjs, anywhere) run
   assert.equal(imported.status, 0, String(imported.stderr));
 });
 
-test('mhw mcp without launch, render or check is a usage error', async () => {
-  for (const args of [[], ['launchx'], ['checkx'], ['--', 'x']]) {
+test('mhw mcp with any other word is a usage error', async () => {
+  for (const args of [['launchx'], ['checkx'], ['--', 'x']]) {
     const p = spawnSync(NODE, [BIN, 'mcp', ...args], { env: BASE_ENV, encoding: 'utf8' });
     assert.equal(p.status, 2, JSON.stringify(args));
-    // #595: the usage tells mcp check (connection test) from mcp render --check (drift check).
-    assert.equal(p.stderr, 'usage: mhw mcp check [--timeout=SECONDS]   connection test: start each MCP active-set server and say\n'
-      + '                                          whether it answers (default 30 seconds per server; exit 1 when one fails)\n'
-      + '       mhw mcp render --check             drift check: exit 1 when an installed MCP configuration differs from the\n'
-      + '                                          definition; it starts nothing (mhw mcp render --help)\n'
-      + '       mhw mcp render [--dry-run | --scan | --policy ... | --active ...]\n'
-      + '       mhw mcp launch [--keychain PATH] [--secret NAME=SOURCE]... -- command [args...]\n');
+    assert.equal(p.stderr, MCP_USAGE + '\n');
   }
 });
 

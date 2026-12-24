@@ -98,8 +98,7 @@ password. Without a terminal (CI, a pipe, an agent's shell) `mhw install` only s
 reads `Partly installed:` (exit 1), not `Installation successful!`. **Already root** (a Claude Code cloud
 VM's setup script, #580), there is no `sudo` and no password: with `--yes` the system-wide protections are
 installed directly. In a cloud VM (`CLAUDE_CODE_REMOTE=true`) no shell start-up file is read or changed.
-`mhw install --method` also renders the working method; once rendered, every later install keeps it
-current.
+Every install brings the working method, its agents and skills, and keeps it current.
 
 ## Update
 

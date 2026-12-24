@@ -1,14 +1,14 @@
 // mhw status (#493, S22 of #470), moved from global/workstation.py: what is installed, which layers and
-// protections, the version key, and the owner-action queue, each at the evidence level this view has.
+// protections, and the owner-action queue, each at the evidence level this view has.
 //
 //   mhw status [--verbose]              the status view
 //   mhw status --summary                the session-start runtime summary an agent harness relays (#80)
 //   (The MCP connection test, --mcp-connect until v11, is `mhw mcp check` since #595: status starts no process.)
-//   Options: --overlay=DIR|none, --project=DIR (default: the git root of the current directory).
+//   The project it reports on is the git root of the current directory.
 //
 // Read-only. It runs `mhw install-user --check` (global/install.sh until #503) and, when an admin layer of ours is on disk,
 // `mhw install-admin --check` on this node (global/install-managed.sh until #496), and summarises their lines; it renders nothing
-// itself. The validated --overlay reaches the installers through WORKSTATION_OVERLAY, never their argv.
+// itself. A WORKSTATION_OVERLAY in the environment is validated, and the installers read it from there.
 // git, gh and the agent harness CLIs are the first on PATH, run by absolute path (src/lib/onpath.js).
 // Status never fails on what it reads: exit 0, 2 on a usage error.
 // One route on every OS since #606 (ADR-0055): Windows runs it under WSL or Git Bash (`mhw install-windows --check`
@@ -16,22 +16,23 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NAME, KEY_FILE, MARKER, inHome, managedRoot, isFile, readText, runLines, resolvePath, homeOf,
+import { NAME, MARKER, inHome, managedRoot, isFile, runLines, resolvePath, homeOf,
   readJson, get } from '../lib/readers/common.js';
-import { keyVerdict, readKey, mismatchLine } from '../lib/readers/version-key.js';
-import { adminDropin, adminState, adminInstalled, adminPresent, adminStamp, adminReport, issues, leadingWord } from '../lib/readers/admin.js';
+import { adminState, adminInstalled, adminPresent, adminStamp, adminReport, issues, leadingWord } from '../lib/readers/admin.js';
 import { readHooks, hooksText, hookNodeText, termListsState } from '../lib/readers/hooks.js';
-import { readSettings, enabledPlugins, methodState, permissionsText, unreadSources, METHOD_PLUGIN } from '../lib/readers/settings.js';
+import { readSettings, enabledPlugins, methodState, permissionsText, unreadSources, PLUGIN_OFF, METHOD_PLUGIN } from '../lib/readers/settings.js';
 import { workspace } from '../lib/readers/workspace.js';
 import { harnessVersions, runtime } from '../lib/readers/host.js';
 import { remote, adminSupported, NO_ADMIN_HERE } from '../lib/environment.js';
+import { OVERLAY_ENV, removedOption } from '../lib/removed-options.js';
 import * as ownerActions from '../lib/readers/owner-actions.js';
 import * as latestRelease from '../lib/readers/latest-release.js';
 import { workspaceFindings as baseUrlFindings } from '../lib/base-url.js';
 import { statusText as chromeStatus, systemName } from '../render/chrome-debugging.js';
 import { cmpStr, isPyWs } from '../lib/py.js';
 import { incompleteRun } from '../lib/journal.js';
-import { isLeftover, leftoverTexts, SESSION_LEFT } from '../lib/retired.js';
+import { secretLines } from '../lib/declared-secrets.js';
+import { isLeftover, leftoverTexts, SESSION_LEFT, ANALYTICS_LEFT } from '../lib/retired.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export { MARKER };
@@ -43,12 +44,13 @@ export { MARKER };
  * @typedef {{ source: string, user_stamps: Record<string, string>, admin: boolean, admin_stamp: string,
  *   user_issues: number, admin_issues: number, user_lines: string[], admin_lines: string[],
  *   harnesses: Record<string, string | null>, workspace: Workspace, plugins: string[], brief: string,
- *   floor: string, hooks: string, key: { required: string, state: string, line: string } | null,
+ *   floor: string, hooks: string,
  *   runtime: string, admin_state?: string, admin_code?: number, settings?: Setting[], permissions?: string,
  *   method?: { installed: boolean | null, duplicate: string[] }, npm?: string[], chrome_debugging?: string | null,
  *   unread?: import('../lib/readers/settings.js').Unread[],
  *   owner_actions?: string, hook_node?: string, terms?: [boolean, string], base_url?: string[],
- *   install_run?: ReturnType<typeof incompleteRun>, latest?: { text: string, fix: string } }} Facts
+ *   install_run?: ReturnType<typeof incompleteRun>, latest?: { text: string, fix: string },
+ *   mcp_secrets?: { missing: number, unread: number, lines: string[] } }} Facts
  *   latest: #680, the latest published release beside the installed one, and the fix where this runs
  *   install_run: #550, the newest `mhw install` run when its write journal says it stopped part-way
  *   hook_node, terms: #488 (the prompt hook's node); terms since #589: what an earlier install left of the term lists
@@ -175,8 +177,11 @@ export function mcpActiveLines(f) {
   const hits = (f.user_lines || []).filter((l) => l.endsWith(MCP_ACTIVE_TAG));
   if (!hits.length) return [head + 'not read (the check printed no MCP active-set line)'];
   const skip = 'SKIP    MCP active set: ';
-  for (const line of hits) {
-    if (line.startsWith(skip)) return [head + line.slice(skip.length, line.length - (' ' + MCP_ACTIVE_TAG).length)];
+  const undeclared = hits.find((l) => l.startsWith(skip));
+  if (undeclared) { // only the withdrawn browser tool is acted on (ADR-0058, #701)
+    const found = hits.map(activeLine).filter((m) => m !== null && ['DRIFT', 'REFUSE'].includes(m[0]));
+    return [head + undeclared.slice(skip.length, undeclared.length - (' ' + MCP_ACTIVE_TAG).length),
+      ...found.map((m) => MCP_INDENT + /** @type {string[]} */ (m)[1] + ': ' + /** @type {string[]} */ (m)[2])];
   }
   /** @type {string[]} */
   const findings = [];
@@ -336,7 +341,10 @@ const DRIFT_WORDS = ['DRIFT', 'MISSING', 'STALE', 'REFUSE', 'STAMP'];
  * @param {Env} env
  */
 export function driftCategory(line, env) {
-  if (isLeftover(line)) return line.includes(SESSION_LEFT) ? 'container session leftovers' : 'Codex and Kiro leftovers';
+  if (isLeftover(line)) {
+    if (line.includes(ANALYTICS_LEFT)) return 'analytics server leftovers';
+    return line.includes(SESSION_LEFT) ? 'container session leftovers' : 'Codex and Kiro leftovers';
+  }
   const home = slashed(env.HOME || '');
   const text = home.length > 1 ? slashed(line).replaceAll(home + '/', '~/') : slashed(line);
   if (/^STALE(?!.*(?:model[ -]defaults|: rendered by an earlier ))/.test(text)) return 'removed controls';
@@ -428,12 +436,12 @@ function pluginWords(f, suffix, none) {
 /** @param {{ installed: boolean | null, duplicate: string[] } | undefined} m */
 export function methodText(m) {
   if (!m || m.installed === null) return 'not reported';
-  if (!m.installed) return 'not installed (opt-in: ' + W.cmd + ' install --method, until the plugin cutover #63 #64)';
+  if (!m.installed) return 'not installed; next: ' + W.cmd + ' install';
   let text = 'installed in the user layer';
   if (m.duplicate.length) {
     text += '; DUPLICATE: the ' + METHOD_PLUGIN + ' plugin is also enabled in ' + m.duplicate.join(' and ') +
-      ', so every agent, skill and command appears twice and its hooks refuse the bare-named agents; ' + W.cmd +
-      ' install --method retires it at user scope (#130), and a project that enables it changes its own settings';
+      ', so every agent and skill appears twice and its hooks refuse the bare-named agents; mhw does not turn it off: '
+      + PLUGIN_OFF + ', and a project that enables it changes its own settings';
   }
   return text;
 }
@@ -508,14 +516,11 @@ function renderRest(f, verbose, lines) {
   lines.push('  method           ' + methodText(f.method));
   lines.push('  models           ' + modelsText(f));
   lines.push(...mcpActiveLines(f));
+  // #749: the secrets declared through the credential launcher; no line when none is.
+  const secrets = f.mcp_secrets?.lines || [];
+  if (secrets.length) lines.push('  mcp secrets      ' + secrets[0], ...secrets.slice(1).map((x) => MCP_INDENT + x));
   if (f.chrome_debugging) lines.push('  chrome debugging ' + f.chrome_debugging);
   if (f.permissions) lines.push('  permissions      ' + f.permissions);
-  const key = f.key;
-  if (key === null) lines.push('  version key      none (' + KEY_FILE + ' absent in the workspace)');
-  else {
-    lines.push('  version key      ' + key.required + ': ' + key.state);
-    if (key.line) lines.push('                   ' + key.line);
-  }
   lines.push('  runtime          ' + f.runtime);
   if (f.owner_actions) lines.push('  owner actions    ' + f.owner_actions + ' · label ' + ownerActions.LABEL + ' in ' + ownerActions.REPO);
   for (const note of f.npm || []) lines.push('  npm              ' + note);
@@ -544,14 +549,12 @@ export function renderSummary(f, env) {
     shown.map((h) => h + ' ' + NATIVE_VIEW[h]).join(', '));
   const user = sortedSet(Object.values(f.user_stamps));
   const stamp = user.length ? user.map(shortStamp).join(' / ') : 'none';
-  const key = f.key;
-  const keyText = key === null ? 'no ' + KEY_FILE + ' in the workspace' : key.required + ' ' + key.state;
   const owner = f.owner_actions ? ' · owner actions: ' + f.owner_actions : '';
   // #550: an incomplete install rides on the workstation item, so the summary keeps its ten-line limit.
   const run = f.install_run ? ' · INCOMPLETE INSTALL (' + W.fix + ' rolls it back or finishes it)' : '';
   // #680: the latest release rides on the workstation item too, so the summary keeps its ten-line limit.
   const latest = f.latest ? ' · latest: ' + f.latest.text + (f.latest.fix ? '; fix: ' + f.latest.fix : '') : '';
-  lines.push('  workstation      ' + stamp + latest + ' · source: ' + sourceText(f.source || 'none') + ' · version key: ' + keyText + owner + run);
+  lines.push('  workstation      ' + stamp + latest + ' · source: ' + sourceText(f.source || 'none') + owner + run);
   const ws = f.workspace;
   // The root-brief check rides on the workspace item, so the summary keeps its ten-line limit.
   const brief = (ws.brief || []).length;
@@ -570,12 +573,13 @@ export function renderSummary(f, env) {
   const drift = driftText(f.user_lines || [], f.admin_lines || [], f.admin_code || 0, env);
   // #589: a term list or salt an earlier install left rides on the protections item too, so it is never silent.
   const terms = f.terms && !f.terms[0] ? ' · TERMS ' + f.terms[1] : '';
-  lines.push('  protections      brief ' + f.brief + ' · hooks ' + f.hooks + (drift ? ' · ' + drift : '') + terms +
+  const left = [f.mcp_secrets?.missing && f.mcp_secrets.missing + ' missing', f.mcp_secrets?.unread && f.mcp_secrets.unread + ' not read'].filter(Boolean);
+  const secrets = left.length ? ' · MCP SECRETS ' + left.join(', ') + ' (' + W.cmd + ' status)' : '';
+  lines.push('  protections      brief ' + f.brief + ' · hooks ' + f.hooks + (drift ? ' · ' + drift : '') + terms + secrets +
     ' · evidence: installed; loaded and enforced need a session canary');
   lines.push('  permission mode  ' + settingsText(settings, MODE_KEYS, shown, f.unread) + '; session flags: ' +
     shown.map((h) => h + ' ' + NATIVE_VIEW[h]).join(', '));
   lines.push('  runtime          ' + f.runtime);
-  if (key !== null && key.line) lines.push('  ' + key.line);
   for (const note of f.npm || []) lines.push('  npm              ' + note);
   return lines;
 }
@@ -603,11 +607,11 @@ export function summariseProtections(lines, env) {
 }
 
 /**
- * The release the version key is compared with: the one release every user-level brief carries, 'none'
- * when none carries a stamp, and 'mixed' when they carry different stamps, which matches no range.
+ * The installed release: the one every user-level brief carries, 'none' when none carries a stamp, and 'mixed'
+ * when they carry different stamps.
  * @param {Record<string, string>} userStamps
  */
-export function keyRelease(userStamps) {
+export function installedRelease(userStamps) {
   const stamps = sortedSet(Object.values(userStamps));
   if (stamps.length === 1) return releaseOf(stamps[0]);
   return stamps.length ? 'mixed' : 'none';
@@ -647,12 +651,11 @@ export function npmNotes(source, userStamps, root = ROOT) {
 
 /**
  * Everything the two views print, read from the installed files and the installers' --check.
- * @param {string | null} project
  * @param {Env} env the environment the children get (MHW_CMD and the overlay already set)
  * @param {string} cwd
  * @returns {Facts}
  */
-export function gather(project, env, cwd) {
+export function gather(env, cwd) {
   const admin = adminInstalled(env);
   const managedState = adminState(env);
   const hooksMode = admin ? 'managed' : 'user';
@@ -676,23 +679,14 @@ export function gather(project, env, cwd) {
     const s = stampIn(p);
     if (s !== 'none') userStamps[h] = s;
   }
-  const ws = workspace(project, env, cwd);
-  let key = null;
-  if (ws.root && isFile(path.join(ws.root, KEY_FILE))) {
-    // Python read it as UTF-8 and stopped on bytes that are not; here they read as U+FFFD (declared).
-    const raw = fs.readFileSync(path.join(ws.root, KEY_FILE)).toString('utf8').replaceAll('\r\n', '\n').replaceAll('\r', '\n');
-    const required = readKey(raw);
-    const release = keyRelease(userStamps);
-    const [state, line] = keyVerdict(required, release);
-    key = { required: required || '(empty)', state, line };
-  }
+  const ws = workspace(env, cwd);
   const { brief, floor, hooks } = summariseProtections(userLines, env);
   const plugins = enabledPlugins(env, ws.root);
   return {
     source, user_stamps: userStamps, admin, admin_stamp: stamp,
     user_issues: issues(userLines), admin_issues: issues(adminLines),
     user_lines: userLines, admin_lines: adminLines, harnesses: harnessVersions(env),
-    workspace: ws, plugins, brief, floor, hooks, hook_node: hookNodeText(env), terms: termListsState(env), key, runtime: (remote(env) ? 'Claude Code cloud VM (CLAUDE_CODE_REMOTE=true) · ' : '') + runtime(env), admin_state: managedState,
+    workspace: ws, plugins, brief, floor, hooks, hook_node: hookNodeText(env), terms: termListsState(env), runtime: (remote(env) ? 'Claude Code cloud VM (CLAUDE_CODE_REMOTE=true) · ' : '') + runtime(env), admin_state: managedState,
     admin_code: adminCode, settings: readSettings(env, ws.root), unread: unreadSources(env, ws.root),
     permissions: permissionsText(env, ws.root),
     method: methodState(userLines, plugins), npm: npmNotes(source, userStamps),
@@ -701,6 +695,7 @@ export function gather(project, env, cwd) {
     // #27: a workspace env.ANTHROPIC_BASE_URL, as file:line and a category; it informs and never blocks.
     base_url: baseUrlFindings(ws.root),
     install_run: incompleteRun(env),
+    mcp_secrets: secretLines({ env, home: homeOf(env), root: ws.root, remote: remote(env) }),
     latest: latestFacts(userStamps, env),
   };
 }
@@ -711,17 +706,17 @@ export function gather(project, env, cwd) {
  */
 export function latestFacts(userStamps, env) {
   const result = latestRelease.read({ env });
-  const v = latestRelease.verdict(keyRelease(userStamps), result);
+  const v = latestRelease.verdict(installedRelease(userStamps), result);
   return { text: v.text, fix: latestRelease.fixText(v.state, result[0], { remote: remote(env), cmd: W.cmd }) };
 }
 
 // ---------------------------------------------------------------------------------------------------
 // The command.
 
-export const OVERLAY_ENV = 'WORKSTATION_OVERLAY';
+export { OVERLAY_ENV };
 
 /**
- * The --overlay value an installer may receive: 'none', or an existing directory as an absolute,
+ * The WORKSTATION_OVERLAY value an installer may receive: 'none', or an existing directory as an absolute,
  * resolved path. Anything else is null, and status refuses before anything runs.
  * @param {string} value @param {Env} env @param {string} cwd
  */
@@ -739,6 +734,18 @@ export function validOverlay(value, env, cwd) {
 }
 
 /**
+ * The overlay the environment names, as the children get it: nothing when WORKSTATION_OVERLAY is not set. An empty value reaches
+ * them as it is, and they read it as no profile.
+ * @param {Env} env @param {string} cwd @returns {{ env: Env } | { err: string }}
+ */
+export function overlayOf(env, cwd) {
+  const value = env[OVERLAY_ENV];
+  if (!value) return { env: {} };
+  const valid = validOverlay(value, env, cwd);
+  return valid === null ? { err: 'mhw: ' + OVERLAY_ENV + " takes 'none' or an existing directory" } : { env: { [OVERLAY_ENV]: valid } };
+}
+
+/**
  * @param {string[]} argv the arguments after `status`
  * @param {Env} env
  * @param {{ cwd?: string, out?: (line: string) => void, err?: (line: string) => void }} [o]
@@ -748,41 +755,31 @@ export function main(argv, env, o = {}) {
   const out = o.out || ((/** @type {string} */ l) => fs.writeSync(1, l + '\n'));
   const err = o.err || ((/** @type {string} */ l) => fs.writeSync(2, l + '\n'));
   const cwd = o.cwd || process.cwd();
-  /** @type {string | null} */
-  let overlay = null;
-  /** @type {string | null} */
-  let project = null;
   let verbose = false;
   let summary = false;
   for (const arg of argv) {
-    if (arg.startsWith('--overlay=')) overlay = arg.slice('--overlay='.length);
-    else if (arg.startsWith('--project=')) project = arg.slice('--project='.length);
-    else if (arg === '-v' || arg === '--verbose') verbose = true;
+    if (arg === '-v' || arg === '--verbose') verbose = true;
     else if (arg === '--summary') summary = true;
-    else if (arg === '--mcp-connect' || arg.startsWith('--mcp-connect=')) {
-      // Removed in v11 (#595): the connection test starts processes, and status never does.
-      err('mhw: unknown argument for status: ' + arg + ' (the MCP connection test is now mhw mcp check [--timeout=SECONDS])');
-      return 2;
-    } else {
-      err('mhw: unknown argument for status: ' + arg);
+    else {
+      err(removedOption('status', arg) ?? 'mhw: unknown argument for status: ' + arg);
       return 2;
     }
   }
   // The installers' messages name the same command this process was reached by (Issue #68).
   /** @type {Env} */
   const child = { ...env, MHW_CMD: W.cmd, MHW_NODE: process.execPath };
-  if (overlay !== null) {
-    const valid = validOverlay(overlay, env, cwd);
-    if (valid === null) {
-      err("mhw: --overlay takes 'none' or an existing directory");
-      return 2;
-    }
-    child[OVERLAY_ENV] = valid;
+  const overlay = overlayOf(env, cwd);
+  if ('err' in overlay) {
+    err(overlay.err);
+    return 2;
   }
-  const facts = gather(project, child, cwd);
+  Object.assign(child, overlay.env);
+  const facts = gather(child, cwd);
   for (const line of summary && !verbose ? renderSummary(facts, child) : renderStatus(facts, verbose)) out(line);
   return 0;
 }
 
 // Re-exported for the tests, which build facts by hand.
-export { keyVerdict, readKey, mismatchLine, issues, adminDropin, managedRoot, readText };
+export { issues, managedRoot };
+export { adminDropin } from '../lib/readers/admin.js';
+export { readText } from '../lib/readers/common.js';

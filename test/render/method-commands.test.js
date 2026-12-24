@@ -14,7 +14,7 @@ import { spawnSync } from 'node:child_process';
 import { findSpans, categories, sanitise } from '../../src/lib/clean.js';
 import { ROOT, SOURCE, byCode, methodHome, sourceCopy, tempDir, read, filesUnder, methodFiles, flatten, unstruckFlat } from '../helpers/method-home.js';
 import { which } from '../helpers/home.js';
-import { MOVED_TO_PROJECT } from '../../src/render/method.js';
+import { LEFT_THE_METHOD } from '../../src/render/method.js';
 
 const POSIX = process.platform !== 'win32';
 // The sections each command must carry. "What this command never does" holds the merge, publish and hook
@@ -336,7 +336,7 @@ describe('rites', () => {
         ]);
         // A rite that moved to project level (#577) resolves in a project that carries it: the pointer is
         // allowed where its file carries the content-lane note (test/render/method-content-lane.test.js).
-        const projectLevel = (/** @type {string} */ name) => MOVED_TO_PROJECT.has(name) && /\*\*The content lane is project-level(?: \(mhw#577\))?\.\*\*/.test(read(path.join(SOURCE, rel)));
+        const projectLevel = (/** @type {string} */ name) => LEFT_THE_METHOD.has(name) && /\*\*The content lane is project-level(?: \(mhw#577\))?\.\*\*/.test(read(path.join(SOURCE, rel)));
         for (const name of names) if (!fs.existsSync(path.join(SOURCE, 'skills', name, 'SKILL.md')) && !projectLevel(name)) unresolved.push(rel + ':' + (n + 1) + ' -> ' + name);
         if (new RegExp('commands/' + RITE_RE + '\\.md').test(line)) {
           history.push([rel, line]);
@@ -482,7 +482,7 @@ describe('method scripts', () => {
     fs.appendFileSync(path.join(copy, 'skills', 'sprint-review', 'SKILL.md'), '\nSee `{{method-scripts}}/probe-contract/README.md`.\n');
     assert.equal(home.run(['--mode=install', '--source=' + copy]).code, 0);
     assert.ok(filesUnder(home.p(SCRIPTS_REL)).length);
-    home.run(['--mode=uninstall', '--source=' + copy], { stamp: null, optIn: false });
+    home.run(['--mode=uninstall', '--source=' + copy], { stamp: null });
     assert.deepEqual(filesUnder(home.p(SCRIPTS_REL)), []);
   });
 });

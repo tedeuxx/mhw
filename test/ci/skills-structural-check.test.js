@@ -247,7 +247,7 @@ describe('renders arm', () => {
         continue;
       }
       const text = f(t[1]);
-      if (text !== null) out.push(t[2] === undefined ? [t[0], text] : [t[0], text, t[2]]);
+      if (text !== null) out.push([t[0], text]);
     }
     return out;
   };

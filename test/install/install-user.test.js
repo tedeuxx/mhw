@@ -565,6 +565,8 @@ test('6. merge into an existing settings file keeps everything else', { skip }, 
   delete d.hooks.SessionStart;
   for (const k of [NAME, NAME + '-owned-deny', NAME + '-owned-allow']) delete d[k];
   delete d.permissions.defaultMode;
+  assert.deepEqual(d.deniedMcpServers, [{ serverName: 'claude-in-chrome' }]);
+  delete d.deniedMcpServers;
   d.permissions.deny = d.permissions.deny.slice(0, 2);
   d.permissions.allow = d.permissions.allow.slice(0, 1);
   assert.deepEqual(d, orig, 'pre-existing content changed');
@@ -994,37 +996,38 @@ test('17. the session-start model defaults, through the installer with the repos
   fs.mkdirSync(hm + '/.claude');
   fs.writeFileSync(hm + '/.claude/settings.json', '{"theme": "dark"}\n');
   const ov = ['--overlay=' + REPO_OVERLAY];
-  assert.equal(inst(hm, ov).code, 0);
+  const first = inst(hm, ov);
+  assert.equal(first.code, 0, first.out);
   let s = json(hm + '/.claude/settings.json');
   assert.equal(s.model, policy['claude-code'].model);
   assert.equal(s.effortLevel, policy['claude-code'].effort);
   assert.equal(s.theme, 'dark');
   assert.equal(inst(hm, ['--check', ...ov]).code, 0);
-  s.model = 'opus[1m]';
+  s.model = 'sonnet';
   fs.writeFileSync(hm + '/.claude/settings.json', JSON.stringify(s, null, 2) + '\n');
   const pinned = policy['claude-code'].model;
   let r = inst(hm, ['--check', ...ov]);
   assert.equal(r.code, 1);
-  assert.ok(r.out.includes('DRIFT   ' + hm + '/.claude/settings.json: install would change model "opus[1m]" -> "' + pinned + '"'));
+  assert.ok(r.out.includes('DRIFT   ' + hm + '/.claude/settings.json: install would change model "sonnet" -> "' + pinned + '"'));
   assert.doesNotMatch(r.out, /^KEPT/m);
   r = inst(hm, ov);
   assert.equal(r.code, 0);
   assert.equal(json(hm + '/.claude/settings.json').model, pinned);
-  assert.ok(r.out.includes('CHANGED ' + hm + '/.claude/settings.json: model "opus[1m]" -> "' + pinned + '"'));
+  assert.ok(r.out.includes('CHANGED ' + hm + '/.claude/settings.json: model "sonnet" -> "' + pinned + '"'));
   assert.ok(!r.out.includes('Delete the key'));
   assert.equal(inst(hm, ['--check', ...ov]).code, 0);
   inst(hm, ['--uninstall']);
   s = json(hm + '/.claude/settings.json');
-  assert.deepEqual({ model: s.model, effortLevel: s.effortLevel ?? null, theme: s.theme }, { model: 'opus[1m]', effortLevel: null, theme: 'dark' });
+  assert.deepEqual({ model: s.model, effortLevel: s.effortLevel ?? null, theme: s.theme }, { model: 'sonnet', effortLevel: null, theme: 'dark' });
   const hm2 = dir('home-models-owner');
   fs.mkdirSync(hm2 + '/.claude');
-  fs.writeFileSync(hm2 + '/.claude/settings.json', '{"theme": "dark", "model": "opus[1m]"}\n');
+  fs.writeFileSync(hm2 + '/.claude/settings.json', '{"theme": "dark", "model": "sonnet"}\n');
   r = inst(hm2, ov);
   assert.equal(r.code, 0);
   assert.equal(json(hm2 + '/.claude/settings.json').model, pinned);
   inst(hm2, ['--uninstall']);
   s = json(hm2 + '/.claude/settings.json');
-  assert.deepEqual({ model: s.model, theme: s.theme }, { model: 'opus[1m]', theme: 'dark' });
+  assert.deepEqual({ model: s.model, theme: s.theme }, { model: 'sonnet', theme: 'dark' });
 });
 
 test('18. the user-level allow entries the policy retired are removed with a backup, old -> new', { skip }, () => {
@@ -1115,18 +1118,20 @@ test('19c. the MCP active set, through the installer', { skip }, () => {
   let r = inst(ha);
   assert.equal(r.code, 0);
   assert.ok(r.out.includes('SKIP    MCP active set: not declared'));
-  assert.equal(denied(), '[]');
+  assert.equal(denied(), '[{"serverName":"claude-in-chrome"}]', 'denied with no declared set too (#701)');
+  assert.ok(exists(data(ha) + '/mcp-launch.mjs'), 'the launcher comes with every install (#749)');
   fs.writeFileSync(def, '{"version": 1, "servers": {"set-a": {"command": "/bin/echo"}}, "active_set": {}}\n');
   assert.equal(inst(ha, ['--check']).code, 1);
   r = inst(ha);
   assert.equal(r.code, 0);
-  assert.ok(r.out.includes('turned off out-b, claude-in-chrome (2)'), r.out);
+  assert.ok(r.out.includes('turned off out-b (1)'), r.out);
   assert.ok(denied().includes('out-b') && !denied().includes('set-a'), denied());
   assert.equal(inst(ha, ['--check']).code, 0);
   r = inst(ha, ['--uninstall']);
   assert.equal(r.code, 0);
   assert.equal(denied(), '[]');
   assert.ok(r.out.includes('turned back on out-b, claude-in-chrome (2)'), r.out);
+  assert.ok(!exists(data(ha) + '/mcp-launch.mjs'));
 });
 
 test('20. install and uninstall leave the owner\'s ~/.zshrc byte for byte; an old block is taken out on uninstall too (#590)', { skip }, () => {
@@ -1150,8 +1155,8 @@ test('21. every backup of a harness config the installer writes is owner-only (0
   fs.writeFileSync(hb + '/.zshrc', 'export MINE=1\n' + blockOf(hb), { mode: 0o644 });
   assert.equal(inst(hb, ['--overlay=' + REPO_OVERLAY]).code, 0);
   const backups = files(hb).filter((f) => /\.pmhwc-.*backup$/.test(f));
-  // settings.json before the merge, before the model pin and before the allow removal, and the start-up file.
-  assert.equal(backups.length, 4, backups.join(' '));
+  // settings.json before the merge, the claude-in-chrome entry, the model pin and the allow removal, and the start-up file.
+  assert.equal(backups.length, 5, backups.join(' '));
   assert.deepEqual(backups.filter((b) => mode(b) !== '600'), []);
 });
 
@@ -1170,7 +1175,7 @@ test('22. the uninstall backup of ~/.claude/settings.json is owner-only too', { 
 
 test('23. the README states each #145 behaviour still carried', () => {
   const readme = /** @type {string} */ (read(path.join(ROOT, 'README.md')));
-  for (const needle of ['install writes the pin over any value', 'uninstall restores the value it replaced',
+  for (const needle of ['install writes the policy\'s value over any other', 'uninstall restores the value it replaced',
     'install also removes the user-level `Bash(find:*)` and `Bash(awk:*)`']) {
     assert.ok(readme.includes(needle), needle);
   }

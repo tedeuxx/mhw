@@ -118,11 +118,11 @@ test('a cloud VM leaves a shell start-up file alone, even one holding the retire
   assert.notEqual(fs.readFileSync(path.join(c.home, '.bashrc'), 'utf8'), text, 'off the cloud the block is removed');
 });
 
-test('Codex and Kiro on the machine, with the method opted in: install writes nothing for either', { skip }, () => {
+test('Codex and Kiro on the machine: install writes nothing for either', { skip }, () => {
   const m = machine('both-present', ['codex', 'kiro-cli']);
   for (const d of ['.codex', '.kiro']) fs.mkdirSync(path.join(m.home, d));
   fs.writeFileSync(path.join(m.home, '.codex', 'config.toml'), 'model = "mine"\n');
-  const r = mhw(['install', '--yes', '--method'], envOf(m));
+  const r = mhw(['install', '--yes'], envOf(m));
   assert.equal(r.code, 0, r.out);
   assert.ok(files(path.join(m.home, '.claude', 'skills')).length > 0, 'the Claude Code method is rendered');
   assert.deepEqual(files(path.join(m.home, '.codex')), ['config.toml'], 'the owner\'s own file, alone');
@@ -132,7 +132,7 @@ test('Codex and Kiro on the machine, with the method opted in: install writes no
   assert.deepEqual(files(m.root).filter((f) => /codex|kiro/i.test(f)), [], 'no admin file for either');
   assert.match(r.out, /Your settings in Claude Code: /);
   // Neither directory is a finding of the check, and neither harness is a floor to complete.
-  const c = mhw(['install-user', '--check', '--method', '--managed-root=' + m.root], envOf(m));
+  const c = mhw(['install-user', '--check', '--managed-root=' + m.root], envOf(m));
   assert.equal(c.code, 0, c.out);
   assert.doesNotMatch(c.out, /^FLOOR +(Codex|Kiro)/m);
 });

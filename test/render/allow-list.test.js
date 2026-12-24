@@ -596,7 +596,7 @@ test('install.sh: narrow without an admin floor, wide with it, narrow again with
   fs.mkdirSync(h2);
   assert.deepEqual(allowOf(s).filter((a) => a.includes('hold-2')), ['Bash(node "' + script + '":*)']);
   assert.ok(denyOf(s).includes('Edit(/' + script + ')'));
-  assert.equal(spawnSync(process.execPath, [path.join(ROOT, 'src/render/method.js'), '--mode=install', '--stamp=' + STAMP, '--opt-in'],
+  assert.equal(spawnSync(process.execPath, [path.join(ROOT, 'src/render/method.js'), '--mode=install', '--stamp=' + STAMP],
     { encoding: 'utf8', env: env(h2) }).status, 0);
   assert.ok(fs.existsSync(h2 + installed), 'the rule names the file the method step installs');
   assert.equal(permsOf(s).get('defaultMode'), 'acceptEdits');
@@ -848,7 +848,7 @@ test('install.sh: an npm layout Edit-denies its own package directory, a checkou
     const d = freshDir(layout);
     const pkg = layout === 'copy' ? path.join(d, 'plain-copy', 'mhw') : path.join(d, 'lib', 'node_modules', 'mhw');
     fs.mkdirSync(pkg, { recursive: true });
-    for (const x of ['global', 'overlay', 'bin', 'src']) fs.cpSync(path.join(ROOT, x), path.join(pkg, x), { recursive: true });
+    for (const x of ['global', 'overlay', 'bin', 'src', 'method']) fs.cpSync(path.join(ROOT, x), path.join(pkg, x), { recursive: true });
     for (const x of ['.bumpversion.toml', 'package.json', '.workstation-archive']) fs.copyFileSync(path.join(ROOT, x), path.join(pkg, x));
     if (layout === 'npm-with-git') fs.writeFileSync(path.join(pkg, '.git'), 'gitdir: /nowhere\n');
     const h = path.join(d, 'home');

@@ -81,14 +81,14 @@ export function nextSteps(steps, env, io) {
 /**
  * The installers' lines: all of them with --verbose; otherwise the problems, the retirement, and every CHANGED line,
  * which names a setting of the owner's that install replaced or removed, old -> new (Issue #145).
- * @param {string[]} lines @param {boolean} verbose @param {Io} io
+ * @param {string[]} lines @param {boolean} verbose @param {Io} io @param {string[]} [also] more leading words to show
  */
-export function show(lines, verbose, io) {
+export function show(lines, verbose, io, also = []) {
   for (const line of lines) {
     // A step that could not append to the write journal (#550) says so whatever --verbose, and so does the
     // declared hook gap on Windows outside WSL (#606, lens B1 on PR #650), and the files the cleanup leaves to
     // Claude Code because of a link (#756).
-    if (verbose || leadingWord(line, [...PROBLEM, ...RETIREMENT]) || line.startsWith('CHANGED ') || line.startsWith(JOURNAL_NOTE) || line.startsWith('NOTE    ' + LINKED) || line === WINDOWS_HOOKS_NOTE) io.out('    ' + line + '\n');
+    if (verbose || leadingWord(line, [...PROBLEM, ...RETIREMENT, ...also]) || line.startsWith('CHANGED ') || line.startsWith(JOURNAL_NOTE) || line.startsWith('NOTE    ' + LINKED) || line === WINDOWS_HOOKS_NOTE) io.out('    ' + line + '\n');
   }
 }
 

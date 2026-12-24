@@ -57,66 +57,90 @@ const unlisted = (d) => {
 /** @param {string} dataDir */
 const stagesIn = (dataDir) => names(dataDir + '/session/firewall').filter((n) => n.startsWith('mhw-session-')).map((n) => dataDir + '/session/firewall/' + n);
 
+/** @typedef {{ own: Gone[], left: Left[] }} Judged what goes and what stays */
+/** @typedef {{ d: string, link: boolean, files: string[], closed: boolean }} Stage one session's copy of the protections */
+
+/**
+ * One file mhw may have written in the session directory.
+ * @param {string} file @param {Map<string, Set<string>>} written what the journal says mhw wrote @param {boolean} inUse
+ * @param {Judged} out
+ */
+function judgeFile(file, written, inUse, { own, left }) {
+  const st = lstat(file);
+  if (!st) return;
+  if (st.isSymbolicLink()) {
+    left.push({ file, why: LINK });
+    return;
+  }
+  const read = st.isFile() ? readStrict(file) : null;
+  if (!read || !isManaged(read.text)) left.push({ file, why: 'without mhw\'s mark, or not readable' });
+  else if (inUse && file.endsWith('/pre-push.js')) left.push({ file, why: 'a container session that is still running may use it; install removes it once the copy under session/firewall is gone' });
+  else {
+    const known = written.get(path.resolve(file));
+    if (known && !known.has(read.sha)) left.push({ file, why: 'changed since mhw wrote it; delete it when you no longer need it' });
+    else own.push({ file, text: null, base: read.sha, unsure: !known });
+  }
+}
+
+/** @param {string} mode @param {Stage} stage @param {Judged} out */
+function judgeStage(mode, { d: file, link, files, closed }, { own, left }) {
+  if (link) {
+    left.push({ file, why: LINK });
+    return;
+  }
+  if (closed) left.push({ file, why: CLOSED });
+  if (mode !== 'uninstall') {
+    if (files.length && !closed) left.push({ file, why: 'mhw\'s copy of its protections for a container session; delete it once no container session is running' });
+  } else {
+    for (const f of files) {
+      if (lstat(f)?.isFile()) own.push({ file: f, text: null, base: digest(f) });
+      else left.push({ file: f, why: LINK });
+    }
+  }
+}
+
+/** The session directory. @param {string} mode @param {Env} env @param {string} dataDir @param {Judged} out */
+function judgeSession(mode, env, dataDir, out) {
+  const dir = dataDir + '/session';
+  if (lstat(dir)?.isSymbolicLink()) {
+    out.left.push({ file: dir, why: LINK });
+    return;
+  }
+  const stages = stagesIn(dataDir).map((d) => ({ d, link: lstat(d)?.isSymbolicLink() === true, files: below(d), closed: unlisted(d) }));
+  const linkedStages = lstat(dir + '/firewall')?.isSymbolicLink() === true;
+  // One that cannot be listed counts as a copy in use; the directory of stages itself too.
+  const closedStages = !linkedStages && !stages.length && unlisted(dir + '/firewall');
+  const maybeRunning = linkedStages || closedStages || stages.some((s) => s.link || s.closed || s.files.length);
+  const written = names(dir).length ? writtenDigests(env) : new Map();
+  for (const n of SESSION_FILES) judgeFile(dir + '/' + n, written, mode !== 'uninstall' && maybeRunning, out);
+  if (linkedStages) out.left.push({ file: dir + '/firewall', why: LINK });
+  if (closedStages) out.left.push({ file: dir + '/firewall', why: CLOSED });
+  for (const s of stages) judgeStage(mode, s, out);
+}
+
+/** The session-mode record. @param {string} dataDir @param {Judged} out */
+function judgeRecord(dataDir, { own, left }) {
+  const file = dataDir + '/local-overlay/session.local.json';
+  if (!lstat(file)) return;
+  if (linked(file, [dataDir])) {
+    left.push({ file, why: LINK });
+    return;
+  }
+  const read = readStrict(file);
+  if (read && RECORD.test(read.text)) own.push({ file, text: null, base: read.sha });
+  else left.push({ file, why: 'not the content mhw writes there; nothing reads it now, delete it when you no longer need it' });
+}
+
 /**
  * What goes and what stays. @param {string} mode @param {Env} env @param {string} dataDir
- * @returns {{ own: Gone[], left: Left[] }}
+ * @returns {Judged}
  */
 function plan(mode, env, dataDir) {
-  /** @type {Gone[]} */
-  const own = [];
-  /** @type {Left[]} */
-  const left = [];
-  const dir = dataDir + '/session';
-  if (lstat(dir)?.isSymbolicLink()) left.push({ file: dir, why: LINK });
-  else {
-    const stages = stagesIn(dataDir).map((d) => ({ d, link: lstat(d)?.isSymbolicLink() === true, files: below(d), closed: unlisted(d) }));
-    const linkedStages = lstat(dir + '/firewall')?.isSymbolicLink() === true;
-    // One that cannot be listed counts as a copy in use; the directory of stages itself too.
-    const closedStages = !linkedStages && !stages.length && unlisted(dir + '/firewall');
-    const maybeRunning = linkedStages || closedStages || stages.some((s) => s.link || s.closed || s.files.length);
-    const written = names(dir).length ? writtenDigests(env) : new Map();
-    for (const file of SESSION_FILES.map((n) => dir + '/' + n)) {
-      const st = lstat(file);
-      if (!st) continue;
-      const read = st.isFile() ? readStrict(file) : null;
-      if (st.isSymbolicLink()) left.push({ file, why: LINK });
-      else if (!read || !isManaged(read.text)) left.push({ file, why: 'without mhw\'s mark, or not readable' });
-      else if (mode !== 'uninstall' && maybeRunning && file.endsWith('/pre-push.js')) left.push({ file, why: 'a container session that is still running may use it; install removes it once the copy under session/firewall is gone' });
-      else {
-        const base = read.sha;
-        const known = written.get(path.resolve(file));
-        if (known && !known.has(base)) left.push({ file, why: 'changed since mhw wrote it; delete it when you no longer need it' });
-        else own.push({ file, text: null, base, unsure: !known });
-      }
-    }
-    if (linkedStages) left.push({ file: dir + '/firewall', why: LINK });
-    if (closedStages) left.push({ file: dir + '/firewall', why: CLOSED });
-    for (const { d: stage, link, files, closed } of stages) {
-      if (link) {
-        left.push({ file: stage, why: LINK });
-        continue;
-      }
-      if (closed) left.push({ file: stage, why: CLOSED });
-      if (mode !== 'uninstall') {
-        if (files.length && !closed) left.push({ file: stage, why: 'mhw\'s copy of its protections for a container session; delete it once no container session is running' });
-        continue;
-      }
-      for (const file of files) {
-        if (lstat(file)?.isFile()) own.push({ file, text: null, base: digest(file) });
-        else left.push({ file, why: LINK });
-      }
-    }
-  }
-  const record = dataDir + '/local-overlay/session.local.json';
-  if (lstat(record)) {
-    if (linked(record, [dataDir])) left.push({ file: record, why: LINK });
-    else {
-      const read = readStrict(record);
-      if (read && RECORD.test(read.text)) own.push({ file: record, text: null, base: read.sha });
-      else left.push({ file: record, why: 'not the content mhw writes there; nothing reads it now, delete it when you no longer need it' });
-    }
-  }
-  return { own, left };
+  /** @type {Judged} */
+  const out = { own: [], left: [] };
+  judgeSession(mode, env, dataDir, out);
+  judgeRecord(dataDir, out);
+  return out;
 }
 
 /** A directory and those below it, the deepest first; a link is not one. @param {string} d @returns {string[]} */
@@ -135,6 +159,28 @@ function sweep(dataDir) {
   }
 }
 
+/** The check line; 1 when install would remove something. @param {Judged} plan @param {Env} env @param {(line: string) => void} say */
+function sayCheck({ own, left }, env, say) {
+  const cmd = (env.MHW_CMD || './mhw') + ' install';
+  const kept = left.length ? left.length + ' item(s) left for you: ' + left.map((l) => l.file + ' (' + l.why + ')').join(', ') : '';
+  if (own.length) say('STALE   ' + SESSION_LEFT + own.length + ' file(s) an earlier release installed; ' + cmd + ' clears them' + (kept ? '; ' + kept : ''));
+  else if (kept) say('NOTE    ' + SESSION_LEFT + kept);
+  return own.length ? 1 : 0;
+}
+
+/** Say what was removed and where its copy is. @param {Gone[]} done @param {string} dir @param {(line: string) => void} say */
+function sayDone(done, dir, say) {
+  say('RETIRED ' + done.length + ' file(s) mhw had installed for local container sessions removed (the session launcher, the session-mode record); '
+    + 'sessions run on this machine directly, without a container around them');
+  const unsure = done.filter((c) => c.unsure);
+  if (unsure.length) {
+    say('RETIRED no record says what mhw wrote in ' + unsure.length + ' of them, so an edit of yours there cannot be told; look in the copy: '
+      + unsure.map((c) => c.file).join(', '));
+  }
+  say('RETIRED a copy of each, as it was, is kept in ' + dir + ' (0600; delete it when you no longer need it)');
+  say('RETIRED ' + IN_RUNTIME);
+}
+
 /**
  * @param {string} mode install, uninstall, check or dry-run @param {Env} env @param {(line: string) => void} say
  * @param {{ home: string, dataDir: string, copies: () => string }} at copies gives the run's directory of copies
@@ -142,13 +188,7 @@ function sweep(dataDir) {
  */
 export function retireSession(mode, env, say, { home, dataDir, copies }) {
   const { own, left } = plan(mode, env, dataDir);
-  if (mode === 'check') {
-    const cmd = (env.MHW_CMD || './mhw') + ' install';
-    const kept = left.length ? left.length + ' item(s) left for you: ' + left.map((l) => l.file + ' (' + l.why + ')').join(', ') : '';
-    if (own.length) say('STALE   ' + SESSION_LEFT + own.length + ' file(s) an earlier release installed; ' + cmd + ' clears them' + (kept ? '; ' + kept : ''));
-    else if (kept) say('NOTE    ' + SESSION_LEFT + kept);
-    return own.length ? 1 : 0;
-  }
+  if (mode === 'check') return sayCheck({ own, left }, env, say);
   if (mode === 'dry-run') {
     for (const c of own) say('WOULD REMOVE ' + c.file + ' (local container sessions are removed)');
     for (const l of left) say('LEFT    ' + l.file + ': ' + l.why);
@@ -170,17 +210,7 @@ export function retireSession(mode, env, say, { home, dataDir, copies }) {
     }
   }
   sweep(dataDir);
-  if (done.length) {
-    say('RETIRED ' + done.length + ' file(s) mhw had installed for local container sessions removed (the session launcher, the session-mode record); '
-      + 'sessions run on this machine directly, without a container around them');
-    const unsure = done.filter((c) => c.unsure);
-    if (unsure.length) {
-      say('RETIRED no record says what mhw wrote in ' + unsure.length + ' of them, so an edit of yours there cannot be told; look in the copy: '
-        + unsure.map((c) => c.file).join(', '));
-    }
-    say('RETIRED a copy of each, as it was, is kept in ' + dir + ' (0600; delete it when you no longer need it)');
-    say('RETIRED ' + IN_RUNTIME);
-  }
+  if (done.length) sayDone(done, dir, say);
   for (const l of [...left, ...failed]) say('LEFT    ' + l.file + ': ' + l.why);
   return failed.length ? 3 : 0;
 }

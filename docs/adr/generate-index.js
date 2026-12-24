@@ -22,8 +22,9 @@
 //     word is not "superseded" but the field still says "superseded", a second part: "superseded", or
 //     "parts superseded" when "part" or "parts" comes earlier in the same clause (a clause ends at ";" or "."). A record
 //     named as ADR-NNNN after "superseded", in the same clause, is added as "by NNNN". A link counts by its
-//     text, never its target.
-// The cell does not carry dates, scope or the status of an amendment: those stay in the record, which wins.
+//     text, never its target. A live sentence "The [second] YYYY-MM-DD amendment is proposed" adds
+//     "YYYY-MM-DD amendment proposed", so an accepted record does not hide a decision still open.
+// The cell carries no other date, scope or amendment status: those stay in the record, which wins.
 // Everything outside the markers (the introduction and the owner asks) is hand-written and kept byte for
 // byte. node: modules only.
 import fs from 'node:fs';
@@ -95,6 +96,12 @@ export function statusOf(file, text) {
     .replace(/~~[\s\S]*?~~/g, ' ')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/[*_`]/g, '');
+  const open = [...live.matchAll(/\b(\d{4}-\d{2}-\d{2}) amendment is proposed\b/gi)].map((m) => `; ${m[1]} amendment proposed`).join('');
+  return lifecycle(file, live) + open;
+}
+
+/** @param {string} file @param {string} live the Status field without struck text, link targets and emphasis */
+function lifecycle(file, live) {
   const first = LIFECYCLE.exec(live);
   if (!first) throw new IndexError(`${file}: no lifecycle word (accepted, proposed, superseded, rejected) in the Status field`);
   const word = first[1].toLowerCase();

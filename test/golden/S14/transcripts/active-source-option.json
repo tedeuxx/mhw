@@ -5,14 +5,14 @@
   "step0 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic --source=<BASE>/elsewhere.json stdout": "REPORT  claude-code: on outside the set, a plugin server with no documented match (a ${VAR}, a wildcard or a credential-looking value in its URL or command), so it is not denied: plugin:plug1:varred, plugin:plug1:leaky, plugin:plug1:envurl (3) (<HOME>/.claude/settings.json) (MCP active set)\nNOTE    claude-code: browser tool(s) ADR-0058 withdrew, chrome-devtools being the one browser tool: claude-in-chrome on, install denies it (documented in the settings reference, not probed in a signed-in session) (<HOME>/.claude/settings.json) (MCP active set)\nDRIFT   claude-code: on outside the set: claude-in-chrome, out-u, plugin:plug2:local, plugin:plug1:web (4); install turns them off (<HOME>/.claude/settings.json) (MCP active set)\n",
   "step0 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic --source=<BASE>/elsewhere.json stderr": "",
   "step1 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic --source=<BASE>/absent.json": {
-    "code": 0
+    "code": 1
   },
-  "step1 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic --source=<BASE>/absent.json stdout": "SKIP    MCP active set: no local MCP definition at <BASE>/absent.json, so nothing is turned off (MCP active set)\n",
+  "step1 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic --source=<BASE>/absent.json stdout": "SKIP    MCP active set: no local MCP definition at <BASE>/absent.json, so no server but claude-in-chrome is turned off (MCP active set)\nDRIFT   claude-code: on: claude-in-chrome (1); install turns them off (<HOME>/.claude/settings.json) (MCP active set)\n",
   "step1 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic --source=<BASE>/absent.json stderr": "",
   "step2 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic --source=<BASE>/broken.json": {
     "code": 2
   },
-  "step2 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic --source=<BASE>/broken.json stdout": "",
+  "step2 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic --source=<BASE>/broken.json stdout": "DRIFT   claude-code: on: claude-in-chrome (1); install turns them off (<HOME>/.claude/settings.json) (MCP active set)\n",
   "step2 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic --source=<BASE>/broken.json stderr": "cannot read the MCP definition <BASE>/broken.json: Expecting property name enclosed in double quotes: line 1 column 3 (char 2)\n",
   "step3 --active --mode=check --stamp=release: v0.0.0-test; commit: synthetic --source=<BASE>/elsewhere.json --mode=install": {
     "code": 0

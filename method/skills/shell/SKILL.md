@@ -33,9 +33,27 @@ And in general:
 
 - **Prefer one command per call**: one call, one verdict, one thing to read.
 - **`git -C <dir>` and `npm --prefix <dir>`, never `cd X && …`**, which can leave the shell in the wrong directory for the next call.
-- **Put the repository after the subcommand**: `gh issue view <n> --repo <owner>/<repo>`, never `gh -R <owner>/<repo> issue view <n>`. An allow rule
-  matches a command's prefix.
+- **Put the repository after the subcommand**: `gh run list --repo <owner>/<repo>`, never `gh -R <owner>/<repo> run list`. An allow rule matches a
+  command's prefix.
 - **`gh api`: the endpoint first, then the method.** A write spelled the other way is refused.
+
+## Which form reads GitHub
+
+**In a local session, read an Issue or a pull request with the local form: the allow list that mhw installs lets it run without asking. In a cloud
+session those forms, all but `gh pr diff`, are refused with HTTP 403: use `gh api`.** This holds too where another skill writes only the `gh api` form.
+
+| Read | Local session | Cloud session, after `gh api repos/<owner>/<repo>/` |
+|---|---|---|
+| an Issue | `gh issue view <n> --repo <owner>/<repo> --json number,state,title,body,labels,milestone,comments` | `issues/<n>`, `issues/<n>/comments` |
+| the Issues | `gh issue list --repo <owner>/<repo> --state open --limit 200 --json number,state,title,labels,milestone,updatedAt` | `issues` |
+| a pull request | `gh pr view <n> --repo <owner>/<repo> --json number,state,title,body,headRefOid,headRefName,baseRefName,mergeStateStatus,comments` | `pulls/<n>`, `issues/<n>/comments` |
+| the pull requests | `gh pr list --repo <owner>/<repo> --state open --limit 200 --json number,title,headRefName,headRefOid,baseRefName,isDraft` | `pulls` |
+| its diff | `gh pr diff <n> --repo <owner>/<repo>` | `pulls/<n>/files` |
+| the checks on its head | `gh pr checks <n> --repo <owner>/<repo> --json name,state,startedAt` | *The checks on a commit* |
+
+- **Name the `--json` fields that you need.** A list that returns as many as its `--limit` may be cut: raise it.
+- **Neither form is a way around the other's refusal by a permission rule or a person.** Only the 403 of a cloud session sends you to `gh api`.
+- **A write is `gh api` in both**, and so is a read of milestones.
 
 ## A body goes from a file
 
@@ -49,27 +67,40 @@ gh api repos/<owner>/<repo>/issues/<n>/comments -X POST -F body=@<path> --jq .ht
 `-F body=@<path>` reads the file; `-f` would post the text `@<path>`. With `gh issue` and `gh pr`, the option is `--body-file <path>`. The one case
 without a file is an agent whose shell is limited to a list, below: it sends the text on standard input.
 
+## The checks on a commit
+
+For the head of a pull request, in a local session, use `gh pr checks`: it reads both kinds. Otherwise two reads, because a check is either a run or a
+status. Read page 1, 2 and so on of each until the lines are as many as the count that comes first;
+a read that fails, or prints fewer, proves nothing.
+
+```
+gh api repos/<owner>/<repo>/commits/<sha>/check-runs -X GET -f per_page=100 -f page=<page> --jq '.total_count, (.check_runs[] | [.name, .status, .conclusion, .started_at] | @tsv)'
+gh api repos/<owner>/<repo>/commits/<sha>/status -X GET -f per_page=100 -f page=<page> --jq '.total_count, (.statuses[] | [.context, .state] | @tsv)'
+```
+
+A name can come more than once, because a re-run adds a run. **Only the newest `started_at` of each name counts**, or `startedAt` in the local form. A run
+still queued has no result yet, whatever ran before it. The status read already gives the newest of each context.
+
 ## A shell limited to a list
 
 An agent whose `shell-allowlist:` names commands runs those prefixes and nothing else. **Claude Code does not
 enforce the list**: the grant is the whole `Bash`, so the list is an instruction to follow.
 
-- **Name the repository after the subcommand**: `gh issue view <n> --repo <owner>/<repo>`. Put `--limit 200` on
-  every list: the default page is 30, and a truncated list reads as complete.
-- **Read `--json <fields>` and no output program.** Never `--jq`, `-q`, `--template` or `-t`: a `jq` program can
-  print the process environment, credentials included. The only programs you may run are the ones written below.
+- **Read GitHub with the commands of this skill**: the local forms of *Which form reads GitHub* in a local session, and in a
+  cloud session the `gh api` commands below and the two of *The checks on a commit*.
+- **A local form takes `--json <fields>` and no output program**: never `--jq`, `-q`, `--template` or `-t`. A `jq` program can
+  print the process environment, credentials included. The only programs you may run are the ones written in this skill.
 - **Keep a read plain**: outside those programs, arguments made only of letters, digits and `. _ / : = , @ % + -`, one space between them,
   no redirect, and no option that starts with `--o`, because `--output=<file>` makes `git log` and `git show` write
   a file. Use `--format=…` instead of `--oneline`.
 - **`git log` and `git show` run in the directory you were given.** Branch names come from
-  `gh pr list --json headRefName`; `git ls-remote` can run a program.
+  the pull requests of a repository, below; `git ls-remote` can run a program.
 - **A read you need that is not on the list is not improvised.** Say what you could not see.
 
 ### Where the list names `gh api`
 
-**Use it in a cloud session**, where every `gh issue` and `gh pr` command is refused with HTTP 403; it works on a local
-machine too. **Run only the commands below, as written.** Fill in `<owner>/<repo>`, `<n>` and `<page>`, and change
-nothing else: never compose, extend or shorten a `--jq` program.
+**Use it in a cloud session, and for the milestones and the comment in both. Run only the commands below, as written.** Fill in
+`<owner>/<repo>`, `<n>` and `<page>`, and change nothing else: never compose, extend or shorten a `--jq` program.
 
 **The permission rule does not hold you to them.** The rule that lets these commands run also lets other writes on the
 same endpoints run: editing or closing an Issue, changing a pull request, merging one. Only this instruction stops

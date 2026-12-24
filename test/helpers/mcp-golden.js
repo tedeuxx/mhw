@@ -1,6 +1,7 @@
 // The parts of the MCP parity tests (S13 test/render/mcp-golden.test.js, S14 test/mcp/active-golden.test.js)
 // that are the same for both: applying a slice's expected differences, comparing two transcripts, the
 // catalogue checks, and finding the base revision's tree (convention 3 of #470).
+import { attachOnly } from './s759.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -34,9 +35,9 @@ export function allow(expected, name, stream, text, side) {
 /**
  * Every difference between two transcripts of one case, after the expected ones are applied.
  * @param {Expected[]} expected @param {string} name @param {Record<string, any>} base @param {Record<string, any>} head
- * @param {(text: string, stream: string) => string} [after] a last normalisation of both sides (stripStream, #756)
+ * @param {(text: string, stream: string) => string} [after] a last normalisation of both sides (stripStream, #756; else the launch text of #759)
  */
-export function differences(expected, name, base, head, after = (t) => t) {
+export function differences(expected, name, base, head, after = attachOnly) {
   /** @type {string[]} */
   const diffs = [];
   /** @param {unknown} v */

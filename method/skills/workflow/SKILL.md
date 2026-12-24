@@ -213,7 +213,6 @@ comment.
 **At session start, in a git repository:**
 
 1. **The open pull requests.** Name each one whose newest gate verdict is `REQUEST-CHANGES`, or is for a head that is no longer the current one.
-2. **The workstation version key**, as the user brief says.
 3. **The rites.** In `scrum`, say when each one last ran: `github-milestones`, *Rites ran*.
 4. **Finished worktrees.** Name each one whose branch is merged. Remove one only as part of its own work; `/cleanup` clears the rest.
 5. **Tools.** If `git`, `gh` or `jq` is missing, say so before the first command that needs it.

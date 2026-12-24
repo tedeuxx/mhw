@@ -47,10 +47,10 @@ node /path/to/repository/src/commands/profile.js validate --source profile.json
 node /path/to/repository/src/commands/profile.js render --source profile.json --output .
 ```
 
-Then pass the directory to `mhw install --overlay=PATH`. Install checks the compiled files before writing
+Then name the directory in the environment: `WORKSTATION_OVERLAY=PATH mhw install`. Install checks the compiled files before writing
 any target and refuses a stale or uncompiled profile (ADR-0018); nothing in mhw writes the overlay.
 Paths are placeholders; on Windows, use WSL or Git Bash.
-Pass the generated directory with `--overlay=PATH` (on Windows too since #497; ~~`-Overlay PATH`~~ was install.ps1's) for preview, apply and check.
+Set the same `WORKSTATION_OVERLAY` for preview, apply and check.
 The repository's `overlay/` is the reference owner's profile, not a universal default for every adopter.
 Hand-authored overlays remain supported; the compiler refuses to overwrite their unmarked files.
 Both installers verify structured profiles before writing. ~~If you edit `profile.json`, regenerate
@@ -67,12 +67,13 @@ Return to the repository root after preparing an external profile. After reviewi
 macOS/Linux:
 
 ```sh
-./mhw install --overlay=none
-./mhw status --overlay=none
-./mhw check --overlay=none
+export WORKSTATION_OVERLAY=none
+./mhw install
+./mhw status
+./mhw check
 ```
 
-`./mhw install --overlay=none` in your own terminal also installs the admin layer: it asks for your
+`./mhw install` in your own terminal also installs the admin layer: it asks for your
 administrator password once, after RETURN. `--no-admin` leaves it out.
 
 ~~Windows (PowerShell or any shell; `install.ps1` until #497): `node bin\mhw.js install --overlay=none`,

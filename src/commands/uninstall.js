@@ -68,7 +68,8 @@ export function uninstall(o, env, io, t = {}) {
   }
   heading('Removing your settings', env, io);
   const [code, lines] = run(NODE, installArgs(['--uninstall'], env), env);
-  show(lines, verbose, io);
+  // KEPT names what stays and why: the credential launcher, while a server still starts through it (ADR-0017).
+  show(lines, verbose, io, ['KEPT']);
   if (code !== 0) failed.push('Your settings (exit ' + code + '; `' + cmd + ' uninstall --verbose` shows why)');
   // Its settings removed, an install that had stopped part-way has nothing left to roll back or finish: its
   // journal says so, and `mhw status` stops naming it (#551; lens advisory on PR #644).

@@ -170,12 +170,12 @@ export function update(wanted, o, env, io, t = {}) {
       return 2;
     }
   }
-  // A release that can receive --overlay has an mhw entry that reads it: workstation.py until #495, the
+  // A release that reads WORKSTATION_OVERLAY has an mhw entry that passes it on: workstation.py until #495, the
   // Node install command since.
   const newEntry = git('cat-file', '-e', target + ':global/workstation.py')[0] === 0
     || git('cat-file', '-e', target + ':src/commands/install.js')[0] === 0;
-  if (!newEntry && env[OVERLAY_ENV] !== undefined) {
-    io.err('REFUSE  ' + target + ' predates ./mhw (then ./workstation) and cannot receive --overlay; nothing checked out\n');
+  if (!newEntry && env[OVERLAY_ENV]) {
+    io.err('REFUSE  ' + target + ' predates ./mhw (then ./workstation) and does not read WORKSTATION_OVERLAY; nothing checked out\n');
     return 2;
   }
   let [, before] = git('rev-parse', '--abbrev-ref', 'HEAD');

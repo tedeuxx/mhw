@@ -1,5 +1,5 @@
-// Taking out what an earlier release installed: how one file is read, judged reachable, copied and removed. The two
-// cleanups share it, src/render/retired-harnesses.js (Codex and Kiro) and src/render/retired-session.js (the container
+// Taking out what an earlier release installed: how one file is read, judged reachable, copied and removed. The three
+// cleanups share it: src/render/retired-harnesses.js (Codex and Kiro), retired-analytics.js and retired-session.js (the container
 // sessions). A file is always copied first, 0600, into a directory of its own under <data dir>/retired-harnesses/, so no
 // earlier copy is ever replaced; copies, writes and removals are recorded in the write journal. node: modules only.
 import fs from 'node:fs';
@@ -100,7 +100,7 @@ export function applyChange(c, bak, env, stops) {
 
 /**
  * The directory this run keeps its copies in, made when the first file needs it, so a run that changes nothing
- * leaves none and the two cleanups of one run share one.
+ * leaves none and the cleanups of one run share one.
  * @param {string} dataDir @returns {() => string}
  */
 export function copyDir(dataDir) {

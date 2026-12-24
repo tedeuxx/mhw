@@ -3,7 +3,7 @@
 // whole (ADR-0037). An instruction check: it reports and changes nothing, and no hook runs it.
 // git is the first on PATH, run by absolute path. node: modules only.
 import path from 'node:path';
-import { KEY_FILE, exists, isFile, resolvePath, parents, homeOf, baseName, splitlines } from './common.js';
+import { exists, isFile, resolvePath, parents, homeOf, baseName, splitlines } from './common.js';
 import { onPath } from '../onpath.js';
 import { runAbsolute } from '../run.js';
 import { pyStrip } from '../py.js';
@@ -14,7 +14,7 @@ import { pyStrip } from '../py.js';
 // Measured on Claude Code 2.1.296 (2026-10-11): a root AGENTS.md is loaded natively only when none of
 // these exists, in the root or in any ancestor directory; any one of them replaces it entirely.
 export const SHADOWS = ['CLAUDE.md', '.claude/CLAUDE.md', 'CLAUDE.local.md'];
-const CARRIERS = [KEY_FILE, 'AGENTS.md', 'CLAUDE.md', '.claude'];
+const CARRIERS = ['AGENTS.md', 'CLAUDE.md', '.claude'];
 
 /**
  * The main checkout's root when top is a LINKED git worktree (its git dir differs from the common dir),
@@ -67,26 +67,18 @@ export function rootBriefFindings(top, env) {
 }
 
 /**
- * The workspace: --project=DIR, or the git root of the current directory.
- * @param {string | null} project
+ * The workspace: the git root of the current directory.
  * @param {Env} env
  * @param {string} cwd
  * @returns {Workspace}
  */
-export function workspace(project, env, cwd) {
-  let top;
-  // An empty --project= is unset, as `if project:` read it: the git root of the current directory.
-  if (project) {
-    top = resolvePath(path.resolve(cwd, project));
-  } else {
-    const git = onPath('git', env);
-    if (!git) return { name: '', root: null, carriers: [] };
-    const r = runAbsolute(git, ['rev-parse', '--show-toplevel'], { env, cwd, stdio: ['inherit', 'pipe', 'pipe'] });
-    const code = r.error ? 2 : r.code;
-    const out = splitlines(r.stdout + r.stderr);
-    if (code !== 0 || !out.length) return { name: '', root: null, carriers: [] };
-    top = out[0];
-  }
+export function workspace(env, cwd) {
+  const git = onPath('git', env);
+  if (!git) return { name: '', root: null, carriers: [] };
+  const r = runAbsolute(git, ['rev-parse', '--show-toplevel'], { env, cwd, stdio: ['inherit', 'pipe', 'pipe'] });
+  const out = splitlines(r.stdout + r.stderr);
+  if (r.error || r.code !== 0 || !out.length) return { name: '', root: null, carriers: [] };
+  const top = out[0];
   const carriers = CARRIERS.filter((c) => exists(path.join(top, c)));
   return { name: baseName(top), root: top, carriers, brief: rootBriefFindings(top, env) };
 }

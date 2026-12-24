@@ -37,30 +37,6 @@
   },
   {
     "case": [
-      "project-not-utf8"
-    ],
-    "stream": [
-      "stderr"
-    ],
-    "base": "^<traceback>\\n$",
-    "head": "^$",
-    "replace": "<a project AGENTS.md that is not UTF-8: reported, not a traceback>",
-    "why": "merge_authority.check_project read the project's AGENTS.md with read_text(encoding='utf-8') and caught only OSError, so a brief that is not UTF-8 raised UnicodeDecodeError (a ValueError) out of mhw check: a Python traceback on stderr and exit 1, with no PROJECT line. The Node check catches the decode error and reports it as a finding on stdout (next entry). The exit code is 1 on both sides and is compared."
-  },
-  {
-    "case": [
-      "project-not-utf8"
-    ],
-    "stream": [
-      "stdout"
-    ],
-    "base": "(?<=nothing was applied\\n)$",
-    "head": "PROJECT merge authority: FAIL the AGENTS\\.md at <TMP>/work/p is not readable UTF-8; the project brief must declare its merge-authority block\\n$",
-    "replace": "<the PROJECT line for an AGENTS.md that is not UTF-8>",
-    "why": "The other half of the entry above: where workstation.py stopped with a traceback, the Node check prints one PROJECT FAIL line naming the brief as not readable UTF-8, after the prerequisites section, in the place every other project finding is printed. It is a finding (exit 1), not a fail-closed exit 2, because the installed contract was read and only the project's own file is at fault, as a missing AGENTS.md already was."
-  },
-  {
-    "case": [
       "*"
     ],
     "stream": [
@@ -283,27 +259,14 @@
   },
   {
     "case": [
-      "project-fail-closed"
+      "*"
     ],
     "stream": [
-      "step1 check --prerequisites --overlay=none <P:p>"
+      "*"
     ],
-    "base": "\"code\": 2",
-    "head": "\"code\": 0",
-    "replace": "\"code\": <2 with three copies that disagree, 0 with one>",
-    "why": "#756: the step changes the version of one installed copy of the merge-authority contract. The original read Claude Code's, Codex's and Kiro's copies and failed closed when they disagreed. mhw installs and reads Claude Code's copy alone now, so there is no second copy to disagree with, and the one copy is valid at any integer version. The next steps still fail closed on that copy when it is broken, unreadable or absent."
-  },
-  {
-    "case": [
-      "project-fail-closed"
-    ],
-    "stream": [
-      "step1 check --prerequisites --overlay=none <P:p> stdout"
-    ],
-    "base": "PROJECT merge authority: CANNOT VALIDATE \\(fail closed\\): the installed copies of the contract disagree[^\\n]*",
-    "head": "PROJECT merge authority: OK \\(contract v0\\)[^\\n]*",
-    "replace": "<one installed copy of the contract>",
-    "why": "#756: the step changes the version of one installed copy of the merge-authority contract. The original read Claude Code's, Codex's and Kiro's copies and failed closed when they disagreed. mhw installs and reads Claude Code's copy alone now, so there is no second copy to disagree with, and the one copy is valid at any integer version. The next steps still fail closed on that copy when it is broken, unreadable or absent."
+    "head": "(?!)",
+    "replace": "",
+    "why": "#756: mhw no longer supports Codex and Kiro, so check compares no file of theirs and prints no FLOOR line for them, and a project's merge authority is read against Claude Code's copy of the contract alone. The case project-fail-closed breaks that copy where it broke Kiro's. Both sides are compared without the material of those two (test/helpers/s756.js); test/install/retired-harnesses.test.js pins the STALE line that replaced it."
   },
   {
     "case": [
@@ -314,6 +277,31 @@
     ],
     "head": "(?!)",
     "replace": "",
-    "why": "#756: mhw no longer supports Codex and Kiro, so check compares no file of theirs and prints no FLOOR line for them, and a project's merge authority is read against Claude Code's copy of the contract alone. The case project-fail-closed breaks that copy where it broke Kiro's. Both sides are compared without the material of those two (test/helpers/s756.js); test/install/retired-harnesses.test.js pins the STALE line that replaced it."
+    "why": "#759, #749 and #701: every install writes the credential launcher (mcp-launch.mjs) and the deniedMcpServers entry for claude-in-chrome, whether or not a definition or an active set exists, and check reports each when it is missing. Both sides are compared without that material (test/helpers/s759.js), so every other line and file is still held to the recording; test/render/mcp.test.js and test/mcp/active.test.js pin it."
+  },
+  {
+    "case": [
+      "prereq-github",
+      "prereq-github-origin"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "repo view ([\\w./-]+) --json mergeCommitAllowed,rebaseMergeAllowed,squashMergeAllowed",
+    "head": "api repos/([\\w./-]+) -X GET",
+    "replace": "<one read of the merge settings of $1>",
+    "why": "#680: a Claude Code cloud session refuses gh repo view, which needs GraphQL; the same three settings are read with gh api."
+  },
+  {
+    "case": [
+      "prereq-github"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "\\{\"mergeCommitAllowed\":true,\"squashMergeAllowed\":true,\"rebaseMergeAllowed\":false\\}",
+    "head": "\\{\"allow_merge_commit\":true,\"allow_squash_merge\":true,\"allow_rebase_merge\":false\\}",
+    "replace": "<the stand-in's answer>",
+    "why": "#680: the stand-in for gh answers in the REST field names; it is still unchanged after the check, which never edits."
   }
 ]

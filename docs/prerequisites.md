@@ -7,8 +7,7 @@ check-only scope (owner decision, 2026-10-05). The declaration is
 [#494](https://github.com/tedeuxx/mhw/issues/494)), run as the last section of `./mhw check`.
 
 ```sh
-./mhw check                  # installed targets, then prerequisites
-./mhw check --prerequisites  # the prerequisites section only
+./mhw check   # installed targets, then prerequisites
 ```
 
 ## What the declaration holds
@@ -97,8 +96,8 @@ ignored and named in a `PREREQ` line.
 ## Evidence level
 
 *Written and tested.* ~~The suite `global/prerequisites_test.py`~~ Since #494 the suite
-`test/check/prerequisites.test.js` runs `mhw check
---prerequisites` with fake tool shims on a `PATH` holding nothing else, a throwaway `HOME`, a stub `gh`
+`test/check/prerequisites.test.js` runs the
+prerequisites section with fake tool shims on a `PATH` holding nothing else, a throwaway `HOME`, a stub `gh`
 that never contacts GitHub, and a loopback HTTP server standing in for SonarCloud and HCP Terraform:
 present, missing (required, optional, lane-activated), version drift, unauthenticated, settings drift,
 valid and rejected tokens, unreachable service, an offline `gh`, a shim that installs unless the probe

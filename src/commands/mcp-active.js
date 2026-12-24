@@ -2,7 +2,7 @@
 // S14 of #470). The servers of the local MCP definition are the set, and every other MCP server Claude Code
 // would start is turned off through its own switch.
 //
-//   mhw mcp render --active --mode=install|check|dry-run|uninstall [--stamp=S] [--source=FILE]
+//   node src/render/mcp.js --active --mode=install|check|dry-run|uninstall [--stamp=S] [--source=FILE]
 //
 // src/render/mcp.js checks the arguments and calls run() here; mhw install-user runs it on every mhw
 // install, check and uninstall:
@@ -12,13 +12,13 @@
 //                for a server a plugin provides, read from the plugins' own files
 //   Claude app   report only: its configuration has no switch for one server
 //
-// Nothing happens until the definition declares "active_set": with no definition, or one without that key,
-// nothing is turned off, and what an earlier install turned off is turned back on. Exempt, never touched and
-// never reported (decision 2): the server an agent app writes for its own REPL (EXEMPT). The app
-// browser and computer-use servers were exempt too, until ADR-0058 (Issue #626) withdrew that exemption:
-// chrome-devtools is the one browser tool, so under a declared set claude-in-chrome is denied in Claude
-// Code whether or not a file names it, and computer-use is turned off wherever it is configured
-// (BROWSER_WITHDRAWN). Only names and counts are printed, never a command, a URL or any other value.
+// claude-in-chrome is denied in Claude Code by every install on macOS and Linux, whether or not a file names it,
+// with a declared set or none, and with a definition that is refused:
+// chrome-devtools is the one browser tool (ADR-0058, #701). Nothing else happens until the definition declares
+// "active_set": with no definition, or one without that key, no other server is turned off, and what an earlier
+// install turned off is turned back on. Exempt, never touched and never reported: the server an agent app writes
+// for its own REPL (decision 2), and computer-use, which drives the desktop and stays on (EXEMPT). Only names
+// and counts are printed, never a command, a URL or any other value.
 // Each change keeps the previous file as <config>.pmhwc-mcp-active-backup (0600); what was changed is
 // recorded in the manifest (mcp-managed.json, "active"), so uninstall restores exactly that.
 //
@@ -33,6 +33,7 @@ import path from 'node:path';
 import { dumps, cmpStr } from '../lib/py.js';
 import { PyOSError } from '../lib/py-os.js';
 import { RETIRED_NAMES } from '../lib/retired.js';
+import { readSettings, refusedShape } from '../render/settings-merge.js';
 import {
   Refuse, SURFACES, MANIFEST_KEYS, ACTIVE_BACKUP, BROWSER_TOOL, isD, get, pyEq, home, surfaceTarget,
   defaultSource, manifestPath, loadManifestDoc, writeManifest, provenance, atomicWrite, looksLikeCredentialValue,
@@ -44,11 +45,10 @@ import {
 
 export const TAG = '(MCP active set)';
 // Decision 2 of Issue #219: an agent app's own server, node_repl (named in the Issue). Matched by name, so a server of the
-// owner's under that name is exempt too. claude-in-chrome left this list with ADR-0058 (Issue #626),
-// which withdrew the exemption of the app browser servers: see BROWSER_WITHDRAWN in src/render/mcp.js.
-export const EXEMPT = ['node_repl'];
-// Claude Code's built-in Chrome server: in no file, so the active set denies it by name, always, under a
-// declared set (documented: the settings reference says a deniedMcpServers entry for claude-in-chrome blocks
+// owner's under that name is exempt too. computer-use joined it with #701: no switch-off applies to it.
+export const EXEMPT = ['node_repl', 'computer-use'];
+// Claude Code's built-in Chrome server: in no file, so every install denies it by name (documented: the
+// settings reference says a deniedMcpServers entry for claude-in-chrome blocks
 // the server). Not probed in a signed-in session.
 export const CLAUDE_BUILTIN_BROWSER = 'claude-in-chrome';
 const CONNECTOR = 'claude.ai '; // the documented serverName of a claude.ai connector is "claude.ai <Name>"
@@ -58,10 +58,13 @@ const sorted = (xs) => [...xs].sort(cmpStr);
 /** x in list, by Python ==. @param {unknown} x @param {unknown[]} list */
 const pyIn = (x, list) => list.some((v) => pyEq(v, x));
 
-/** The declared set, or none: an undeclared set turns nothing off. */
+/** The declared set, or none: an undeclared set turns off only the withdrawn browser tool. */
 export class ActiveSet {
-  /** @param {Map<string, any>} facts what the renderer computed (activeFacts) */
-  constructor(facts) {
+  unread = false; // a definition that was refused: what an earlier run turned off stays off
+
+  /** @param {Map<string, any>} facts what the renderer computed (activeFacts) @param {boolean} [none] an uninstall: nothing is turned off */
+  constructor(facts, none = false) {
+    this.none = none;
     this.declared = /** @type {boolean} */ (facts.get('declared'));
     this.servers = new Set(/** @type {string[]} */ (facts.get('servers')));
     /** @type {string[]} */
@@ -70,25 +73,12 @@ export class ActiveSet {
     this.off = facts.get('off');
     /** @type {Map<string, Set<string>>} */
     this.policy = new Map(entries(facts.get('policy')).map(([s, names]) => [s, new Set(names)]));
-    // name -> the surfaces a set member is configured on: its own, and a policy server's (ADR-0038
-    // amendment, Issue #219: the local copy extends a policy server to the surfaces the policy does not name).
+    // name -> the surfaces a set member belongs on: its own, and a policy server's.
     /** @type {Map<string, Set<string>>} */
     this.where = new Map(entries(facts.get('where')).map(([n, v]) => [n, new Set(v)]));
-    // Set members whose local copy differs from the policy's on a surface both name: name -> those surfaces.
-    /** @type {Map<string, string[]>} */
-    this.conflicts = facts.get('conflicts');
-    // Set members whose local copy differs from the policy's and is rendered only where the policy is not:
-    // name -> the surfaces where the local copy runs another command, args or env. Reported, not refused.
-    /** @type {Map<string, string[]>} */
-    this.divergent = facts.get('divergent');
-    // name -> the Claude Code entries a kept server is rendered as. A deny that matches one would block it too.
+    // name -> the Claude Code entries a kept server runs as. A deny that matches one would block it too.
     /** @type {Map<string, Dict[]>} */
     this.kept = facts.get('kept');
-  }
-
-  /** The surfaces the policy servers file renders this server on. @param {string} name */
-  policyWhere(name) {
-    return SURFACES.filter((s) => (this.policy.get(s) || new Set()).has(name));
   }
 
   /** The set members configured on this surface. @param {string} surface */
@@ -407,8 +397,9 @@ function keptServers(aset, userServers) {
 /**
  * -> [[entry, label]], the labels with no documented match, the labels that would block a kept server.
  * @param {ActiveSet} aset @param {Dict} userServers @param {Array<[string, Dict]>} plugins @param {Ctx} ctx
+ * @param {Dict[]} [prior] what mhw turned off before
  */
-export function wantedDenies(aset, userServers, plugins, ctx) {
+export function wantedDenies(aset, userServers, plugins, ctx, prior = []) {
   /** @type {Array<[Map<string, any>, string]>} */
   const want = [];
   /** @type {string[]} */
@@ -424,17 +415,18 @@ export function wantedDenies(aset, userServers, plugins, ctx) {
       want.push([entry, label]);
     }
   };
-  if (!aset.declared) return { want, stuck, collide };
+  if (aset.none) return { want, stuck, collide };
+  if (aset.unread) for (const p of prior) add(get(p, 'entry'), get(p, 'label'));
   const kept = keptServers(aset, userServers);
   for (const n of sorted(keysOf(userServers))) if (aset.outside('claude-code', n)) add(dict([['serverName', n]]), n);
-  for (const [label, server] of plugins) {
+  for (const [label, server] of aset.declared ? plugins : []) {
     const entry = pluginEntry(server);
     if (entry === null) stuck.push(label);
     else if (kept.some(([n, s]) => denyMatches(entry, n, s, ctx.env))) collide.push(label); // the deny would block the kept server too
     else add(entry, label);
   }
   for (const c of aset.off) add(dict([['serverName', CONNECTOR + c]]), CONNECTOR + c);
-  add(dict([['serverName', CLAUDE_BUILTIN_BROWSER]]), CLAUDE_BUILTIN_BROWSER); // ADR-0058: withdrawn, built in, so always denied
+  add(dict([['serverName', CLAUDE_BUILTIN_BROWSER]]), CLAUDE_BUILTIN_BROWSER); // ADR-0058: withdrawn, on every install
   return { want, stuck, collide };
 }
 
@@ -444,6 +436,9 @@ function blockedMembers(aset, userServers, denied, ctx) {
   return sorted(new Set(keptServers(aset, userServers).filter(([n, s]) => members.has(n) && denied.some((e) => denyMatches(e, n, s, ctx.env))).map(([n]) => n)));
 }
 
+/** The indentation a settings file already has, else 2. @param {string} file */
+const indentOf = (file) => (exists(file) ? /^\{\n( {1,8})"/.exec(fs.readFileSync(file, 'utf8'))?.[1].length : 0) || 2;
+
 /**
  * -> the new settings, the entries to add, the records to remove, the new record.
  * @param {Map<string, any>} data @param {Array<[Map<string, any>, string]>} want @param {Dict[]} prior
@@ -451,17 +446,24 @@ function blockedMembers(aset, userServers, denied, ctx) {
 export function planClaude(data, want, prior) {
   const denied = get(data, 'deniedMcpServers', []);
   if (!Array.isArray(denied)) throw new Refuse(3, 'its deniedMcpServers is not a list; left untouched');
+  // The settings step refuses such a file and says it is left untouched: this step does not write it either.
+  const perms = get(data, 'permissions') ?? dict();
+  if (!isD(perms) || ['allow', 'ask', 'deny'].some((k) => !Array.isArray(get(perms, k) ?? []))) throw new Refuse(3, 'its permissions section has an unexpected shape; left untouched');
+  if (!isD(get(data, 'hooks') ?? dict())) throw new Refuse(3, 'its hooks section has an unexpected shape; left untouched');
   const ours = prior.map((p) => get(p, 'entry'));
   const wanted = want.map(([e]) => e);
   const keep = denied.filter((e) => pyIn(e, wanted) || !pyIn(e, ours));
   const add = want.filter(([e]) => !pyIn(e, denied));
   const gone = prior.filter((p) => !pyIn(get(p, 'entry'), wanted) && pyIn(get(p, 'entry'), denied));
-  const record = want.filter(([e]) => pyIn(e, ours) || !pyIn(e, denied)).map(([e, label]) => dict([['entry', e], ['label', label]]));
+  // The key itself is mhw's when it was absent before the first entry: then it leaves with the last one.
+  const created = has(data, 'deniedMcpServers') ? prior.some((p) => truthy(get(p, 'created'))) : true;
+  const record = want.filter(([e]) => pyIn(e, ours) || !pyIn(e, denied))
+    .map(([e, label]) => dict([['entry', e], ['label', label], ...(created ? /** @type {Array<[string, any]>} */ ([['created', true]]) : [])]));
   const next = dict(entries(data));
   const list = [...keep, ...add.map(([e]) => e)];
-  // The key stays once present, empty or not: an owner's own [] is kept as written, and a list mhw emptied
-  // stays as [], which blocks nothing (the meaning is restored, not the absence of the key).
-  if (list.length || has(data, 'deniedMcpServers')) next.set('deniedMcpServers', list);
+  // An owner's own [] is kept as written.
+  if (list.length || (has(data, 'deniedMcpServers') && !created)) next.set('deniedMcpServers', list);
+  else next.delete('deniedMcpServers');
   return { next, add, gone, record };
 }
 
@@ -508,7 +510,7 @@ class Run {
     if (this.writing) {
       parts = [...(off.length ? ['turned off ' + names(off)] : []), ...(back.length ? ['turned back on ' + names(back)] : [])];
     } else {
-      parts = [...(off.length ? ['on outside the set: ' + names(off) + '; install turns them off'] : []),
+      parts = [...(off.length ? [(this.aset.declared ? 'on outside the set: ' : 'on: ') + names(off) + '; install turns them off'] : []),
         ...(back.length ? ['turned off by mhw and no longer outside the set: ' + names(back) + '; install turns them back on'] : [])];
     }
     const text = parts.join('; ');
@@ -528,25 +530,9 @@ class Run {
   /** @param {string} surface @param {string} cfg @param {string[]} missing @param {string[]} [blocked] */
   absent(surface, cfg, missing, blocked = []) {
     if (this.mode === 'uninstall' || !this.aset.declared) return;
-    const parts = [...(missing.length ? ['set member(s) not configured: ' + names(missing) + '; render them with mhw mcp render'] : []),
+    const parts = [...(missing.length ? ['set member(s) not configured: ' + names(missing) + '; add them yourself, with claude mcp add or as connectors in your claude.ai account'] : []),
       ...(blocked.length ? ['set member(s) blocked by a deniedMcpServers entry mhw did not write: ' + names(blocked)] : [])];
     if (parts.length) this.say('ABSENT', surface, parts.join('; '), cfg);
-  }
-
-  /** Report a set member whose local copy differs from the policy server's on this surface. @param {string} surface @param {string} cfg */
-  conflict(surface, cfg) {
-    if (this.mode === 'uninstall' || !this.aset.declared) return;
-    const here = sorted([...this.aset.conflicts].filter(([, where]) => where.includes(surface)).map(([n]) => n));
-    if (here.length) {
-      this.say('REPORT', surface, "set member(s) whose local copy differs from the policy server's here, so the policy's copy runs "
-        + 'and mhw mcp render refuses the local copy: ' + names(here), cfg);
-    }
-    const apart = sorted([...this.aset.divergent].filter(([, where]) => where.includes(surface)).map(([n]) => n));
-    if (apart.length) {
-      const on = sorted(new Set(apart.flatMap((n) => this.aset.policyWhere(n))));
-      this.say('REPORT', surface, "set member(s) whose local copy here runs another command, args or env than the policy server's copy on "
-        + on.join(', ') + ' (rendered, not refused; ADR-0038): ' + names(apart), cfg);
-    }
   }
 
   /**
@@ -573,7 +559,8 @@ class Run {
 
   /** @param {string} surface @param {string} cfg @param {number} count */
   ok(surface, cfg, count) {
-    if (this.aset.declared || count) this.say('OK', surface, 'nothing on outside the set (' + count + ' turned off by mhw)', cfg);
+    if (this.aset.declared) this.say('OK', surface, 'nothing on outside the set (' + count + ' turned off by mhw)', cfg);
+    else if (count) this.say('OK', surface, count + ' turned off by mhw', cfg);
   }
 
   /** @param {Dict[]} prior */
@@ -592,7 +579,15 @@ class Run {
       return prior;
     }
     try {
-      data = readJsonObject(path.resolve(this.ctx.cwd, cfg))[1];
+      const file = path.resolve(this.ctx.cwd, cfg);
+      data = readJsonObject(file)[1];
+      // What the settings step cannot merge (nesting past 256 levels), it refuses and leaves: so does this one.
+      // The same for a shape it refuses, one event's list in "hooks" that is no list for example.
+      if (exists(file)) {
+        const read = readSettings(file);
+        if (read.kind !== 'object') throw new Refuse(3, 'not readable by the settings merge; left untouched');
+        if (refusedShape(read.value)) throw new Refuse(3, 'its hooks or permissions section has an unexpected shape; left untouched');
+      }
     } catch (e) {
       if (!(e instanceof Refuse)) throw e;
       this.refuse('claude-code', cfg, e.message, e.code);
@@ -600,7 +595,7 @@ class Run {
     }
     let userServers = get(user, 'mcpServers', dict());
     userServers = isD(userServers) ? userServers : dict();
-    const { want, stuck, collide } = wantedDenies(this.aset, userServers, pluginServers(h, this.ctx), this.ctx);
+    const { want, stuck, collide } = wantedDenies(this.aset, userServers, pluginServers(h, this.ctx), this.ctx, prior);
     let plan;
     try {
       plan = planClaude(data, want, prior);
@@ -631,7 +626,6 @@ class Run {
     }
     const blocked = blockedMembers(this.aset, userServers, next.get('deniedMcpServers') ?? [], this.ctx);
     this.absent('claude-code', userCfg, this.aset.members('claude-code').filter((n) => !has(userServers, n)), blocked);
-    this.conflict('claude-code', userCfg);
     if (this.aset.on.length && this.mode !== 'uninstall') {
       this.ctx.out('NOTE    claude-code: ' + this.aset.on.length + ' claude.ai connector(s) declared on; connectors are account-level, so '
         + 'whether they are connected cannot be read here (' + cfg + ') ' + TAG + '\n');
@@ -640,7 +634,7 @@ class Run {
       this.ok('claude-code', cfg, record.length);
       return record;
     }
-    this.change('claude-code', cfg, dumps(next, { indent: 2, sortKeys: false }) + '\n', add.map(([, label]) => label), gone.map((p) => get(p, 'label')));
+    this.change('claude-code', cfg, dumps(next, { indent: indentOf(cfg), sortKeys: false }) + '\n', add.map(([, label]) => label), gone.map((p) => get(p, 'label')));
     return this.writing ? record : prior;
   }
 
@@ -661,7 +655,6 @@ class Run {
     const outside = sorted(keysOf(servers).filter((n) => this.aset.outside('claude-desktop', n)));
     if (outside.length) this.say('REPORT', 'claude-desktop', 'on outside the set, no native switch for one server (remove it by hand): ' + names(outside), cfg);
     this.absent('claude-desktop', cfg, this.aset.members('claude-desktop').filter((n) => !has(servers, n)));
-    this.conflict('claude-desktop', cfg);
   }
 }
 
@@ -679,7 +672,7 @@ function facts(source, ctx) {
     }
     doc = loadSource(source, ctx);
   }
-  return activeFacts(doc, ctx);
+  return activeFacts(doc);
 }
 
 /** os.path.lexists. @param {string} p */
@@ -694,16 +687,16 @@ function lexists(p) {
 
 /** The set the run works on: none on uninstall or with no definition. @param {string} mode @param {string | null} source @param {Ctx} ctx */
 export function loadSet(mode, source, ctx) {
-  if (mode === 'uninstall') return new ActiveSet(facts(null, ctx));
+  if (mode === 'uninstall') return new ActiveSet(facts(null, ctx), true);
   const p = source || defaultSource(ctx);
   if (!lexists(path.resolve(ctx.cwd, p))) {
-    ctx.out('SKIP    MCP active set: no local MCP definition at ' + p + ', so nothing is turned off ' + TAG + '\n');
+    ctx.out('SKIP    MCP active set: no local MCP definition at ' + p + ', so no server but ' + CLAUDE_BUILTIN_BROWSER + ' is turned off ' + TAG + '\n');
     return new ActiveSet(facts(null, ctx));
   }
   const f = facts(p, ctx);
   const left = /** @type {string[]} */ (f.get('withdrawn'));
   if (left.length && mode !== 'connect') ctx.out(withdrawnLine(left, ' ' + TAG));
-  if (!f.get('declared')) ctx.out('SKIP    MCP active set: not declared in ' + p + ' (no "active_set"), so nothing is turned off ' + TAG + '\n');
+  if (!f.get('declared')) ctx.out('SKIP    MCP active set: not declared in ' + p + ' (no "active_set"), so no server but ' + CLAUDE_BUILTIN_BROWSER + ' is turned off ' + TAG + '\n');
   return new ActiveSet(f);
 }
 
@@ -727,7 +720,18 @@ export function activeRun(mode, stamp, source, ctx) {
   const mdoc = loadManifestDoc(ctx);
   const prior = get(mdoc, 'active', dict());
   if (!validRecord(prior)) throw new Refuse(3, 'the managed-server manifest ' + manifestPath(ctx) + ' has an unexpected shape');
-  const aset = loadSet(mode, source, ctx);
+  let aset;
+  let refused = 0;
+  try {
+    aset = loadSet(mode, source, ctx);
+  } catch (e) {
+    if (!(e instanceof Refuse)) throw e;
+    // The browser denial does not depend on the definition (ADR-0058): it is refused, said, and the denial still goes on.
+    ctx.err(e.message + '\n');
+    refused = e.code;
+    aset = new ActiveSet(facts(null, ctx));
+    aset.unread = true;
+  }
   const run = new Run(mode, aset, stamp || provenance(ctx), ctx);
   /** @type {Map<string, any>} */
   let record = dict([
@@ -750,6 +754,6 @@ export function activeRun(mode, stamp, source, ctx) {
       }
     }
   }
-  return run.status;
+  return Math.max(run.status, refused);
 }
 

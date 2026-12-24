@@ -1,42 +1,27 @@
-// Render one MCP server definition into Claude Code's and the Claude desktop app's config (ADR-0017): the Node form of the
-// deleted global/mcp/mcp_render.py (#484, S13 of #470). Same arguments, same output lines, same exit codes,
-// same files written; test/golden/S13 holds the transcripts recorded from the Python original, and
-// test/golden/S13/expected-differences.json names every intended difference.
+// The MCP servers mhw renders into Claude Code: one, chrome-devtools (ADR-0017, amendment of 2026-12-24, #759). Every
+// other server is a connector in the owner's claude.ai account, or one he adds himself. This file is no public
+// command: `mhw mcp render` left the CLI. `mhw install`, `check` and `uninstall` run it (src/commands/install-user.js):
 //
-//   mhw mcp render                 render into every installed surface (backup kept beside each file)
-//   mhw mcp render --dry-run       print what would change where; write nothing
-//   mhw mcp render --check         exit 1 if a surface is missing a server, holds a stale one, drifted, or
-//                                  carries a provenance stamp other than the source's (ADR-0029)
-//   mhw mcp render --scan          read-only, owner-run: list the MCP config KEYS that look like
-//                                  credentials, in every surface and backup file. Never prints a value
-//   mhw mcp render --adopt         take over a same-named server that was configured by hand
-//                                  (a backup is kept)
-//   --source=FILE                  the definition (default: <data dir>/local-overlay/mcp-servers.json)
-//   --surfaces=a,b                 restrict to these surfaces: claude-code, claude-desktop
-//   mhw mcp render --policy --mode=install|check|dry-run|uninstall [--stamp=S]
-//                                  the policy servers (ADR-0038), global/mcp/policy-servers.json, rendered
-//                                  by mhw install-user on every mhw install
-//   mhw mcp render --active --mode=install|check|dry-run|uninstall|connect [--stamp=S] [--source=FILE]
-//                  [--timeout=SECONDS, connect only]
-//                                  the MCP active set (Issue #219, ADR-0041), src/commands/mcp-active.js, and
-//                                  its connection check, src/commands/mcp-connect.js (Node since #485, S14),
-//                                  which `mhw mcp check` runs (#595)
+//   node src/render/mcp.js --policy --mode=install|check|dry-run|uninstall [--stamp=S]
+//       the policy servers (ADR-0038), global/mcp/policy-servers.json; then the servers an earlier release rendered
+//       from the local definition, which leave with a copy of the file; then the credential launcher, always
+//       installed (`mhw mcp launch`, src/commands/mcp-launch.js), which a declaration outside mhw starts
+//   node src/render/mcp.js --active --mode=install|check|dry-run|uninstall|connect [--stamp=S] [--source=FILE]
+//                          [--timeout=SECONDS, connect only]
+//       the MCP active set (Issue #219, ADR-0041), src/commands/mcp-active.js, and its connection check,
+//       src/commands/mcp-connect.js, which `mhw mcp check` runs (#595)
+//   node src/render/mcp.js --scan [--surfaces=a,b]
+//       read-only, owner-run: list the MCP config KEYS that look like credentials, in every surface and backup
+//       file. Never prints a value
 //
-// `node src/render/mcp.js` takes the same arguments (global/install.sh runs it that way).
-//
-// The definition lives only in the untracked local overlay, outside every repository: server names,
-// commands, args and non-secret environment values. A credential is never in it. A server that needs one
-// names it under "secrets" with its source (macOS Keychain service, or an environment variable), and is
-// rendered as the Node launcher (`mhw mcp launch`, src/commands/mcp-launch.js, #483): the renderer installs
-// a copy of it beside its other managed files and renders `<node> <that copy> --secret ... -- <command>`,
-// and the launcher reads the value when the server starts. So the renderer never reads a secret, and no
-// rendered file can hold one it was given.
+// The local definition (<data dir>/local-overlay/mcp-servers.json, untracked) now only names the active set. A
+// credential is never in it: a server that needs one names it under "secrets" with its source.
 //
 // Python semantics are reproduced where they change bytes or decisions: strict UTF-8 and universal newlines
 // on read, CPython's json (src/lib/py.js: key order, ints, floats, NaN, messages), str.splitlines(), sorted()
 // by code point, == on dicts. node: modules only.
 //
-// Exit codes: 0 ok · 1 drift or missing (--check) · 2 usage, invalid definition or a missing dependency ·
+// Exit codes: 0 ok · 1 drift or missing (check) · 2 usage, invalid definition or a missing dependency ·
 // 3 something unmanaged, conflicting or unreadable is in the way (left untouched).
 import fs from 'node:fs';
 import os from 'node:os';
@@ -58,10 +43,11 @@ import { journaled } from '../lib/journal.js';
 export { PROJECT, MARKER_ID };
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const RENDERER_REL = 'src/render/mcp.js';
-// ADR-0058 (Issue #626): chrome-devtools is the one browser tool. The other browser tools found on this
-// workstation are withdrawn: an active set may not name them, and the active set turns them off.
+// ADR-0058 (Issues #626, #701): chrome-devtools is the one browser tool. Claude in Chrome is withdrawn: an active
+// set may not name it, and every install turns it off, declared set or not. computer-use drives the desktop, not
+// a browser, so it is not on this list.
 export const BROWSER_TOOL = 'chrome-devtools';
-export const BROWSER_WITHDRAWN = ['claude-in-chrome', 'computer-use'];
+export const BROWSER_WITHDRAWN = ['claude-in-chrome'];
 export const SURFACES = /** @type {const} */ (['claude-code', 'claude-desktop']);
 // The launcher (#483, S12 of #470): src/commands/mcp-launch.js, which replaced global/mcp/mcp-launch.sh.
 export const LAUNCHER_SRC = path.join(ROOT, 'src', 'commands', 'mcp-launch.js');
@@ -87,6 +73,8 @@ const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}\n?$/;
 const ENV_RE = /^[A-Za-z_]\w*\n?$/;
 const SERVICE_PATTERN = '^[A-Za-z0-9][A-Za-z0-9._@:+-]{0,127}$';
 const SERVICE_RE = /^[A-Za-z0-9][A-Za-z0-9._@:+-]{0,127}\n?$/;
+// One declaration for every target (#749): the variable first, the Keychain second.
+const CHAIN_RE = /^env:[A-Za-z_]\w*,keychain:[A-Za-z0-9][A-Za-z0-9._@:+-]{0,127}$/;
 // Python's re semantics, built with the cleaning core's tables (src/lib/clean.js, S15): \s is Python's
 // whitespace set (it holds \x1c-\x1f and \x85, and not U+FEFF, unlike JavaScript's), \b is Python's word
 // boundary, and every letter under re.I is the set of code points CPython's (?i) accepts for it (i also
@@ -425,60 +413,8 @@ export function surfaceTarget(surface, ctx) {
   throw new Error('unknown surface ' + surface);
 }
 
-/**
- * The node that runs the launcher, as an absolute path: the node running mhw (bin/mhw.js passes its own
- * path in MHW_NODE), else the first node on PATH; null when there is none. An absolute MHW_NODE that is
- * not an executable file is refused (exit 2), never replaced by another node (install.sh's lookup, #481).
- * node on PATH, when it is the same file as MHW_NODE, is the stable name and is the one rendered (PR #516 A1).
- * @param {Ctx} ctx
- */
-export function nodeBinary(ctx) {
-  const node = ctx.env.MHW_NODE || '';
-  if (path.isAbsolute(node)) {
-    let ok = false;
-    try {
-      ok = fs.statSync(node).isFile();
-      if (ok && ctx.platform !== 'win32') fs.accessSync(node, fs.constants.X_OK);
-    } catch {
-      ok = false;
-    }
-    if (ok) {
-      const found = pyWhich('node', ctx);
-      if (found && path.isAbsolute(found) && real(found, ctx) === real(node, ctx)) return found;
-      return node;
-    }
-    throw new Refuse(2, 'REFUSE  the MCP launcher: MHW_NODE (' + node + ') is not an executable file; nothing written');
-  }
-  return pyWhich('node', ctx);
-}
 /** os.path.realpath. @param {string} p @param {Ctx} ctx */
 const real = (p, ctx) => realpathLoose(p, { cwd: ctx.cwd, platform: ctx.platform, env: ctx.env });
-
-/**
- * [node, the installed launcher copy] when a server of the definition has secrets, else null. A definition
- * with secrets and no node is refused (exit 2) before anything is written; with required=false (the active
- * set, which only compares entries) the bare word node stands in, whatever the lookup says (PR #516 O1).
- * @param {Dict} doc @param {Ctx} ctx @param {boolean} [required]
- * @returns {[string, string] | null}
- */
-export function launcherFor(doc, ctx, required = true) {
-  if (!entries(get(doc, 'servers')).some(([, s]) => truthy(get(s, 'secrets')))) return null;
-  if (!required) {
-    let node = null;
-    try {
-      node = nodeBinary(ctx);
-    } catch (e) {
-      if (!(e instanceof Refuse)) throw e;
-    }
-    return [node || 'node', launcherDest(ctx)];
-  }
-  const node = nodeBinary(ctx);
-  if (node === null) {
-    throw new Refuse(2, 'a server with secrets is started by the Node launcher (mhw mcp launch, #483), and no node '
-      + 'was found (MHW_NODE, or node on PATH); install Node 26 or later');
-  }
-  return [node, launcherDest(ctx)];
-}
 
 /** current_version of .bumpversion.toml. */
 function version() {
@@ -619,6 +555,7 @@ export function validate(doc, platform, covered = new Map()) {
     for (const [k, src] of entries(secrets)) {
       if (!ENV_RE.test(k)) errs.push(where + ': secret name ' + r(k) + ' is not a valid variable name');
       if (has(env, k)) errs.push(where + ': ' + r(k) + ' is both in env and in secrets');
+      if (CHAIN_RE.test(src)) continue;
       if (src.startsWith('keychain:')) {
         if (!SERVICE_RE.test(src.slice('keychain:'.length))) {
           errs.push(where + ': secret ' + r(k) + ': the Keychain service must match ' + SERVICE_PATTERN);
@@ -626,9 +563,9 @@ export function validate(doc, platform, covered = new Map()) {
           errs.push(where + ': secret ' + r(k) + ': keychain: is macOS only; use env:<VAR> on this OS');
         }
       } else if (src.startsWith('env:')) {
-        if (!ENV_RE.test(src.slice('env:'.length))) errs.push(where + ': secret ' + r(k) + ': ' + r(src) + ' is not a valid variable name');
+        if (!ENV_RE.test(src.slice('env:'.length))) errs.push(where + ': secret ' + r(k) + ': its env: source is not a valid variable name (not shown)');
       } else {
-        errs.push(where + ': secret ' + r(k) + ': the source must be "keychain:<service>" or "env:<VAR>"');
+        errs.push(where + ': secret ' + r(k) + ': the source must be "keychain:<service>", "env:<VAR>" or "env:<VAR>,keychain:<service>"');
       }
     }
     if (truthy(secrets) && platform === 'win32') errs.push(where + ': secrets are not supported on Windows (the launcher is not rendered there)');
@@ -780,32 +717,14 @@ export function committable(p, ctx) {
 
 // --------------------------------------------------------------------------------------- rendering
 
-/**
- * The command, args and env this server runs with.
- * @param {Dict} server @param {[string, string] | null} launcher
- */
-function effective(server, launcher) {
-  const secrets = get(server, 'secrets', dict());
-  let command = get(server, 'command');
-  let args = [...get(server, 'args', [])];
-  if (truthy(secrets)) {
-    const [node, script] = /** @type {[string, string]} */ (launcher);
-    const wrapped = [script];
-    for (const name of sorted(keysOf(secrets))) wrapped.push('--secret', name + '=' + get(secrets, name));
-    args = [...wrapped, '--', command, ...args];
-    command = node;
-  }
-  return { command, args, env: dict(entries(get(server, 'env', dict()))) };
-}
-
-/** One surface's entry for one server. @param {string} surface @param {Dict} server @param {[string, string] | null} launcher */
-export function entry(surface, server, launcher) {
-  const { command, args, env } = effective(server, launcher);
+/** One surface's entry for one server. @param {string} surface @param {Dict} server */
+export function entry(surface, server) {
   const e = dict();
   if (surface === 'claude-code') e.set('type', 'stdio');
-  e.set('command', command);
-  e.set('args', args);
-  if (env.size) e.set('env', env);
+  e.set('command', get(server, 'command'));
+  e.set('args', [...get(server, 'args', [])]);
+  const env = get(server, 'env', dict());
+  if (truthy(env)) e.set('env', dict(entries(env)));
   return e;
 }
 
@@ -814,7 +733,7 @@ const serverSurfaces = (s) => get(s, 'surfaces', [...SURFACES]).filter((/** @typ
 
 /**
  * ADR-0058: under a declared active set, the browser tools other than chrome-devtools are left out of the
- * local definition, so they are neither rendered nor kept on; the rest renders. Without an active set the
+ * local definition, so they are not kept on. Without an active set the
  * definition is returned as it is. -> [the definition to use, the names left out].
  * @param {Map<string, any>} doc @returns {[Map<string, any>, string[]]}
  */
@@ -830,12 +749,12 @@ export function withoutWithdrawn(doc) {
 
 /** The REPORT line for the names withoutWithdrawn left out. @param {string[]} left @param {string} tail */
 export const withdrawnLine = (left, tail) => 'REPORT  ' + left.join(', ') + ': browser tool(s) ADR-0058 withdrew (' + BROWSER_TOOL
-  + ' is the one browser tool), named in a definition that declares an active set: not rendered, and turned off where '
-  + 'configured; the other servers are rendered' + tail + '\n';
+  + ' is the one browser tool), named in a definition that declares an active set: left out of the set, and turned off '
+  + 'where configured' + tail + '\n';
 
-/** name -> entry for the servers this surface carries. @param {Dict} doc @param {string} surface @param {[string, string] | null} launcher */
-export function desired(doc, surface, launcher) {
-  return dict(entries(get(doc, 'servers')).filter(([, s]) => pyIn(surface, serverSurfaces(s))).map(([n, s]) => [n, entry(surface, s, launcher)]));
+/** name -> entry for the servers this surface carries. @param {Dict} doc @param {string} surface */
+export function desired(doc, surface) {
+  return dict(entries(get(doc, 'servers')).filter(([, s]) => pyIn(surface, serverSurfaces(s))).map(([n, s]) => [n, entry(surface, s)]));
 }
 
 /** name -> the surfaces a policy server (ADR-0038) is rendered on. @param {Dict} policyDoc @returns {Map<string, Set<string>>} */
@@ -844,66 +763,11 @@ export function policySurfaces(policyDoc) {
 }
 
 /**
- * The local definition's entries for one surface, without a policy server on a surface the policy names.
- * @param {Dict} doc @param {string} surface @param {[string, string] | null} launcher @param {Map<string, Set<string>>} covered
+ * The document with want in its mcpServers and what mhw wrote before and wants no more taken out.
+ * @param {Map<string, any>} data @param {Map<string, any>} want @param {string[]} managedBefore
  */
-export function localDesired(doc, surface, launcher, covered) {
-  return dict([...desired(doc, surface, launcher)].filter(([n]) => !(covered.get(n) || new Set()).has(surface)));
-}
-
-/**
- * name -> the surfaces (sorted) where the local copy of a policy server differs from the policy's own entry.
- * @param {Dict} doc @param {Dict} policyDoc @param {[string, string] | null} launcher
- * @returns {Map<string, string[]>}
- */
-export function policyConflicts(doc, policyDoc, launcher) {
-  const out = new Map();
-  const policy = get(policyDoc, 'servers');
-  for (const [n, s] of entries(get(doc, 'servers'))) {
-    if (!has(policy, n)) continue;
-    const mine = new Set(serverSurfaces(s));
-    const theirs = new Set(get(get(policy, n), 'surfaces'));
-    for (const surface of sorted([...mine].filter((x) => theirs.has(x)))) {
-      if (!pyEq(entry(surface, s, launcher), entry(surface, get(policy, n), null))) {
-        if (!out.has(n)) out.set(n, []);
-        out.get(n).push(surface);
-      }
-    }
-  }
-  return out;
-}
-
-/**
- * The copies mhw wrote earlier of these servers on one surface, as they are now: kept unchanged for a
- * refused server. An empty map when the file cannot be read or parsed (the surface's own run refuses that).
- * @param {string} file @param {Set<string>} names @param {string[]} managedBefore
- * @returns {Map<string, any>}
- */
-function heldCopies(file, names, managedBefore) {
-  if (!names.size) return dict();
-  let doc;
-  try {
-    doc = readJson(file);
-  } catch {
-    return dict();
-  }
-  const current = isD(doc) ? get(doc, 'mcpServers', dict()) : null;
-  if (!isD(current)) return dict();
-  return dict(sorted(names).filter((n) => managedBefore.includes(n) && has(current, n)).map((n) => [n, get(current, n)]));
-}
-
-/**
- * The new JSON document. @param {Map<string, any>} data @param {Map<string, any>} want @param {string[]} managedBefore @param {boolean} adopt
- */
-export function jsonPlan(data, want, managedBefore, adopt) {
-  const current = get(data, 'mcpServers', dict());
-  if (!isD(current)) throw new Refuse(3, 'its mcpServers is not an object; left untouched');
-  const hand = [...want.keys()].filter((n) => has(current, n) && !managedBefore.includes(n) && !pyEq(get(current, n), want.get(n)));
-  if (hand.length && !adopt) {
-    throw new Refuse(3, 'server(s) ' + hand.join(', ') + ' already exist and are not managed by this project. Re-run with --adopt '
-      + 'to replace them (a backup is kept), or rename them in the definition');
-  }
-  const servers = dict(entries(current));
+export function jsonPlan(data, want, managedBefore) {
+  const servers = dict(entries(get(data, 'mcpServers', dict())));
   for (const n of managedBefore) if (!want.has(n)) servers.delete(n);
   for (const [n, e] of want) servers.set(n, e);
   const next = dict(entries(data));
@@ -944,18 +808,6 @@ export function atomicWrite(file, text, backup, suffix = BACKUP, ctx = undefined
   }
 }
 
-/** "add a, b; update c; remove d", or "no server change". @param {Dict} before @param {Dict} after */
-function changeSummary(before, after) {
-  const added = keysOf(after).filter((n) => !has(before, n));
-  const removed = keysOf(before).filter((n) => !has(after, n));
-  const changed = keysOf(after).filter((n) => has(before, n) && !pyEq(get(before, n), get(after, n)));
-  const parts = [];
-  for (const [label, names] of /** @type {[string, string[]][]} */ ([['add', added], ['update', changed], ['remove', removed]])) {
-    if (names.length) parts.push(label + ' ' + names.join(', '));
-  }
-  return parts.join('; ') || 'no server change';
-}
-
 /** @param {string} p @param {string} root @param {Ctx} ctx */
 function inside(p, root, ctx) {
   const a = real(p, ctx);
@@ -993,170 +845,199 @@ function realHomeDir(ctx) {
 /** "%-7s %s%s". @param {string} word @param {string} p @param {string} [extra] */
 const line = (word, p, extra = '') => word.padEnd(7) + ' ' + p + (extra ? ' (' + extra + ')' : '');
 
-class Run {
-  /** @param {string} mode @param {boolean} adopt @param {string} stamp @param {Ctx} ctx */
-  constructor(mode, adopt, stamp, ctx) {
-    this.mode = mode;
-    this.adopt = adopt;
-    this.status = 0;
-    this.stamp = stamp;
-    this.ctx = ctx;
-  }
-
-  /** @param {number} code */
-  raise(code) {
-    this.status = Math.max(this.status, code);
-  }
-
-  /** @param {string} word @param {string} p @param {string} [extra] */
-  say(word, p, extra = '') {
-    this.ctx.out(line(word, p, extra) + '\n');
-  }
-
-  /** @param {string} p @param {string} msg @param {number} code */
-  refuse(p, msg, code) {
-    this.ctx.err('REFUSE  ' + p + ': ' + msg + '\n');
-    this.raise(code);
-  }
-
-  /** Matching content under another provenance stamp (ADR-0029): STAMP in --check; rewritten otherwise. @param {string} p @param {string} installed */
-  restamp(p, installed) {
-    if (this.mode === 'check') {
-      this.ctx.out('STAMP   ' + p + ': content matches, but it carries (' + installed + ') and the source is (' + this.stamp + ')\n');
-      this.raise(1);
-      return false;
-    }
-    return true;
-  }
-
-  /** @param {string} p @param {string} newText @param {boolean} existed @param {string} summary @param {string} show */
-  apply(p, newText, existed, summary, show) {
-    if (this.mode === 'check') {
-      this.say(existed ? 'DRIFT' : 'MISSING', p, summary);
-      this.raise(1);
-    } else if (this.mode === 'dry-run') {
-      this.ctx.out('WOULD WRITE ' + p + ' (' + summary + "). Only this project's entries are shown, never a current value:\n");
-      this.ctx.out('----- begin ' + p + '\n' + show + '----- end ' + p + '\n');
-    } else {
-      atomicWrite(p, newText, true, BACKUP, this.ctx);
-      this.say('WROTE', p, summary + (existed ? '; previous version kept as .pmhwc-backup' : ''));
-    }
-  }
-
-  /** The installed launcher copy; false when an unmanaged file is in its place. */
-  launcher() {
-    const dest = launcherDest(this.ctx);
-    const src = readText(LAUNCHER_SRC);
-    const nl = src.indexOf('\n');
-    const text = src.slice(0, nl) + '\n// ' + MARKER_ID + '; source: ' + LAUNCHER_SRC_REL + '; ' + this.stamp
-      + '; do not edit, re-run the renderer\n' + src.slice(nl + 1);
-    if (exists(dest)) {
-      const current = readLoose(dest);
-      if (!splitKeep(current).slice(0, 5).join('').includes(MARKER_ID)) {
-        this.refuse(dest, 'exists and is NOT managed by this project; move it aside. No surface was '
-          + 'rendered, because every secret-bearing entry would execute that file', 3);
-        return false;
-      }
-      const ownerOnly = (fs.statSync(dest).mode & 0o7777) === 0o700;
-      if (current === text && ownerOnly) {
-        this.say('OK', dest, this.stamp);
-        return true;
-      }
-      if (unstamp(current) === unstamp(text) && ownerOnly && !this.restamp(dest, stampOf(current))) return true;
-    }
-    if (this.mode === 'check') {
-      this.say(exists(dest) ? 'DRIFT' : 'MISSING', dest);
-      this.raise(1);
-    } else if (this.mode === 'dry-run') {
-      this.ctx.out('WOULD WRITE ' + dest + ' (the credential launcher, ' + pyLen(text) + ' bytes)\n');
-    } else {
-      atomicWrite(dest, text, false, BACKUP, this.ctx);
-      fs.chmodSync(dest, 0o700); // owner-only: only the owner's own harness processes run it
-      this.say('WROTE', dest);
-    }
-    return true;
-  }
-
-  /**
-   * The shell launcher an earlier release installed (#483), once nothing can still run it. Only a file
-   * carrying this project's marker; removed only when this run refused nothing and no surface config still
-   * names its path (PR #516 lens B2).
-   * @param {string[]} configs
-   */
-  retireLegacy(configs) {
-    const old = legacyLauncher(this.ctx);
-    let head;
+/**
+ * The servers left in a harness config that start through the launcher's installed copy, "name in file": what an
+ * uninstall may not break. Any text of an entry naming the copy counts, whatever way it is started, and a config
+ * that names it but cannot be read counts whole. @param {Ctx} ctx @returns {string[]}
+ */
+function launcherUsers(ctx) {
+  /** @type {string[]} */
+  const users = [];
+  for (const surface of SURFACES) {
+    const cfg = surfaceTarget(surface, ctx)?.[0];
+    if (!cfg || !exists(cfg)) continue;
+    let text = '';
     try {
-      head = readLoose(old).split(/(?<=\n)/).slice(0, 5).join('');
+      text = readLoose(cfg);
+      const doc = readJson(cfg);
+      const projects = get(doc, 'projects', dict());
+      for (const holder of [doc, ...(isD(projects) ? entries(projects).map(([, v]) => v) : [])]) {
+        const servers = isD(holder) ? get(holder, 'mcpServers', dict()) : dict();
+        if (isD(servers)) for (const [n, e] of entries(servers)) if (isD(e) && dumps(e).includes(LAUNCHER_NAME)) users.push(n + ' in ' + cfg);
+      }
     } catch {
-      return;
-    }
-    if (!head.includes(MARKER_ID)) return;
-    if (this.mode === 'check') {
-      this.say('STALE', old, 'the retired shell launcher; install removes it');
-      this.raise(1);
-      return;
-    }
-    const named = [];
-    for (const p of configs) {
-      try {
-        if (readLoose(p).includes(old)) named.push(p);
-      } catch {
-        // unreadable or absent: names nothing
-      }
-    }
-    let why = '';
-    if (this.status) why = 'this run refused something, and what it left as it was may still start it';
-    else if (named.length && this.mode !== 'dry-run') why = 'still named by ' + named.join(', ');
-    if (why) this.say('KEPT', old, 'the retired shell launcher; ' + why);
-    else if (this.mode === 'dry-run') this.ctx.out('WOULD REMOVE ' + old + ' (the retired shell launcher)\n');
-    else {
-      journaled('remove', old, () => fs.unlinkSync(old));
-      this.say('REMOVED', old, 'the retired shell launcher');
+      if (!text || text.includes(LAUNCHER_NAME)) users.push(cfg + ', which cannot be read');
     }
   }
+  return users;
+}
 
-  /**
-   * @param {string} surface @param {string} p @param {Map<string, any>} want @param {Record<string, string[]>} managed
-   * @returns {string[] | null}
-   */
-  jsonSurface(surface, p, want, managed) {
-    const existed = exists(p);
-    let data = dict();
-    if (existed) {
-      try {
-        data = /** @type {any} */ (readJson(p));
-      } catch (e) {
-        this.refuse(p, 'not readable JSON (' + msgOf(e) + '); left untouched', 3);
-        return null;
-      }
-      if (!isD(data)) {
-        this.refuse(p, 'not a JSON object; left untouched', 3);
-        return null;
-      }
+/**
+ * The credential launcher's installed copy (#749: always installed, so a declaration outside mhw, a project's
+ * .mcp.json, can name one path on every target), and the retired shell launcher (#483) once no config names it.
+ * @param {string} mode @param {string} stamp @param {Ctx} ctx @returns {number}
+ */
+export function launcherStep(mode, stamp, ctx) {
+  const dest = launcherDest(ctx);
+  const say = (/** @type {string} */ word, /** @type {string} */ p, /** @type {string} */ extra = '') => ctx.out(line(word, p, extra) + '\n');
+  /** Does the file carry this project's marker near its top? null when there is none. @param {string} p */
+  const managed = (p) => (exists(p) ? splitKeep(readLoose(p)).slice(0, 5).join('').includes(MARKER_ID) : null);
+  const src = readText(LAUNCHER_SRC);
+  const nl = src.indexOf('\n');
+  const text = src.slice(0, nl) + '\n// ' + MARKER_ID + '; source: ' + LAUNCHER_SRC_REL + '; ' + stamp
+    + '; do not edit, re-run the renderer\n' + src.slice(nl + 1);
+  let status = 0;
+  const here = managed(dest);
+  if (here === false) {
+    ctx.err('REFUSE  ' + dest + ': exists and is NOT managed by this project; move it aside\n');
+    status = 3;
+  } else if (mode === 'uninstall') {
+    const users = here ? launcherUsers(ctx) : [];
+    if (users.length) {
+      say('KEPT', dest, 'the credential launcher; still started by ' + users.join(', ') + '. Remove those servers, then uninstall again');
+    } else if (here) {
+      journaled('remove', dest, () => fs.unlinkSync(dest));
+      say('REMOVED', dest, 'the credential launcher; a server declared through it no longer starts');
     }
-    const before = managed[surface] || [];
-    let next;
-    try {
-      next = jsonPlan(/** @type {Map<string, any>} */ (data), want, before, this.adopt);
-    } catch (e) {
-      if (!(e instanceof Refuse)) throw e;
-      this.refuse(p, e.message, e.code);
-      return null;
+  } else {
+    const current = here ? readLoose(dest) : '';
+    const ownerOnly = here && (fs.statSync(dest).mode & 0o7777) === 0o700;
+    if (current === text && ownerOnly) say('OK', dest, stamp);
+    else if (mode === 'check') {
+      if (ownerOnly && unstamp(current) === unstamp(text)) {
+        ctx.out('STAMP   ' + dest + ': content matches, but it carries (' + stampOf(current) + ') and the source is (' + stamp + ')\n');
+      } else say(here ? 'DRIFT' : 'MISSING', dest, 'the mcp credential launcher');
+      status = 1;
+    } else if (mode === 'dry-run') ctx.out('WOULD WRITE ' + dest + ' (the credential launcher)\n');
+    else {
+      atomicWrite(dest, text, false, BACKUP, ctx);
+      fs.chmodSync(dest, 0o700); // owner-only: only the owner's own harness processes run it
+      say('WROTE', dest);
     }
-    if (pyEq(next, data) && (existed || !want.size)) {
-      this.say('OK', p, want.size + ' managed server(s)');
-      return [...want.keys()];
-    }
-    const cur = get(data, 'mcpServers');
-    const current = isD(cur) ? cur : dict();
-    const oldOurs = dict([...before, ...want.keys()].filter((n) => has(current, n)).map((n) => [n, get(current, n)]));
-    let summary = changeSummary(oldOurs, want);
-    if (existed && this.mode === 'dry-run') summary += '; the file is re-serialized (2-space JSON), so whitespace may change';
-    this.apply(p, dumps(next, { indent: 2, sortKeys: false }) + '\n', existed, summary,
-      dumps(dict([['mcpServers', want]]), { indent: 2, sortKeys: false }) + '\n');
-    return this.mode === 'install' ? [...want.keys()] : null;
   }
+  return Math.max(status, retireLegacy(mode, ctx, say));
+}
+
+/**
+ * The shell launcher an earlier release installed (#483): only a file carrying this project's marker, and
+ * only when no surface config still names its path.
+ * @param {string} mode @param {Ctx} ctx @param {(word: string, p: string, extra?: string) => void} say @returns {number}
+ */
+function retireLegacy(mode, ctx, say) {
+  const old = legacyLauncher(ctx);
+  if (!exists(old) || !splitKeep(readLoose(old)).slice(0, 5).join('').includes(MARKER_ID)) return 0;
+  const named = SURFACES.map((x) => surfaceTarget(x, ctx)?.[0]).filter((p) => p && exists(p) && readLoose(p).includes(old));
+  if (named.length) {
+    say('KEPT', old, 'the retired shell launcher; still named by ' + named.join(', '));
+    return 0;
+  }
+  if (mode === 'check') {
+    say('STALE', old, 'the retired shell launcher; install removes it');
+    return 1;
+  }
+  if (mode === 'dry-run') ctx.out('WOULD REMOVE ' + old + ' (the retired shell launcher)\n');
+  else {
+    journaled('remove', old, () => fs.unlinkSync(old));
+    say('REMOVED', old, 'the retired shell launcher');
+  }
+  return 0;
+}
+
+/**
+ * Is this configured entry still what the render of an earlier release wrote for the definition's server? One with
+ * secrets ran through the Node launcher, on any node, or through the shell launcher before it.
+ * @param {string} surface @param {Dict} server @param {unknown} current @param {Ctx} ctx
+ */
+export function asRendered(surface, server, current, ctx) {
+  const plainEntry = entry(surface, server);
+  const secrets = get(server, 'secrets', dict());
+  if (!truthy(secrets)) return pyEq(current, plainEntry);
+  const flags = sorted(keysOf(secrets)).flatMap((n) => ['--secret', n + '=' + get(secrets, n)]);
+  const tail = [...flags, '--', plainEntry.get('command'), ...plainEntry.get('args')];
+  return [[get(current, 'command'), [launcherDest(ctx), ...tail]], [legacyLauncher(ctx), tail]]
+    .some(([command, args]) => pyEq(current, dict([...plainEntry, ['command', command], ['args', args]])));
+}
+
+/**
+ * The servers of the local definition, for the comparison above, or an empty dict when it cannot be read: then
+ * nothing says what mhw wrote, and what is configured stays. @param {Ctx} ctx @returns {Dict}
+ */
+function definedServers(ctx) {
+  try {
+    const doc = readJson(defaultSource(ctx));
+    return validate(doc, 'darwin').length ? dict() : get(doc, 'servers');
+  } catch {
+    return dict();
+  }
+}
+
+/**
+ * #759: chrome-devtools is the one server mhw renders. The servers an earlier release rendered from the local
+ * definition, by the manifest's record, leave each config, with a copy of the file. A server the manifest does not
+ * record is the user's and is not touched; nor is a recorded one that is not what the definition renders, or one no
+ * definition is left to compare with: it stays, is named, and is the user's from then on.
+ * Rewriting a real config stays the owner's act (ownerActRefusal): in an agent session it is skipped, and said.
+ * @param {string} mode @param {Ctx} ctx @returns {number}
+ */
+export function retireLocal(mode, ctx) {
+  const mdoc = loadManifestDoc(ctx);
+  const surfaces = dict(entries(get(mdoc, 'surfaces', dict())));
+  const stamps = dict(entries(get(mdoc, 'stamps', dict())));
+  const covered = policySurfaces(loadPolicy());
+  const writes = mode === 'install' || mode === 'uninstall';
+  let status = 0;
+  for (const surface of SURFACES) {
+    const target = surfaceTarget(surface, ctx);
+    if (!surfaces.has(surface) || target === null) continue;
+    const cfg = target[0];
+    // A name the policy renders on this surface is the policy's here, even one an earlier render recorded.
+    const recorded = surfaces.get(surface).filter((/** @type {string} */ n) => !(covered.get(n) || new Set()).has(surface));
+    let data = dict();
+    if (recorded.length && exists(cfg)) {
+      try {
+        data = /** @type {Map<string, any>} */ (readJson(cfg));
+      } catch (e) {
+        ctx.err('REFUSE  ' + cfg + ': not readable JSON (' + clsOf(e) + '); left untouched\n');
+        status = 3;
+        continue;
+      }
+    }
+    const current = get(data, 'mcpServers', dict());
+    const defined = definedServers(ctx);
+    const present = recorded.filter((/** @type {string} */ n) => isD(current) && has(current, n));
+    const unknown = present.filter((/** @type {string} */ n) => !has(defined, n));
+    const gone = present.filter((/** @type {string} */ n) => has(defined, n) && asRendered(surface, get(defined, n), get(current, n), ctx));
+    const changed = present.filter((/** @type {string} */ n) => !unknown.includes(n) && !gone.includes(n));
+    if (changed.length) ctx.out('KEPT    ' + cfg + ': ' + changed.join(', ') + ' changed since an earlier release rendered it, so it is yours\n');
+    if (unknown.length) {
+      ctx.out('KEPT    ' + cfg + ': ' + unknown.join(', ') + ' rendered by an earlier release, but the local definition does not say what it was, '
+        + 'so mhw cannot tell whether you changed it and it is yours; to remove it: claude mcp remove <name> (Claude Code)\n');
+    }
+    if (gone.length) {
+      const what = gone.join(', ') + ', rendered by an earlier release (mhw renders ' + BROWSER_TOOL + ' only)';
+      if (mode === 'check') {
+        ctx.out('DRIFT   ' + cfg + ': install would remove ' + what + '\n');
+        status = Math.max(status, 1);
+      } else if (mode === 'dry-run') ctx.out('WOULD CHANGE ' + cfg + ': remove ' + what + '; backup ' + path.basename(cfg) + BACKUP + '\n');
+      else {
+        const why = ownerActRefusal(home(ctx), [cfg, manifestPath(ctx)], ctx.env, realHomeDir(ctx), ctx);
+        if (why) {
+          ctx.out('SKIP    ' + cfg + ': ' + what + ' stay: ' + why + '\n');
+          continue;
+        }
+        atomicWrite(cfg, dumps(jsonPlan(data, dict(), gone), { indent: 2, sortKeys: false }) + '\n', true, BACKUP, ctx);
+        ctx.out('CHANGED ' + cfg + ': removed ' + what + '; previous file kept as ' + cfg + BACKUP + '\n');
+      }
+    }
+    surfaces.delete(surface);
+    stamps.delete(surface);
+  }
+  if (writes && !pyEq(surfaces, get(mdoc, 'surfaces', dict()))) {
+    mdoc.set('surfaces', surfaces);
+    mdoc.set('stamps', stamps);
+    saveManifest(mdoc, ctx, 'the servers an earlier release rendered');
+  }
+  return status;
 }
 
 /** @param {Ctx} ctx */
@@ -1207,106 +1088,13 @@ function lists(d) {
   return out;
 }
 
-/**
- * The provenance stamp recorded per JSON surface (ADR-0029), in this project's manifest: those files are
- * the apps' own JSON, with no comment syntax and no field this project has measured each app to ignore.
- * @param {Ctx} ctx @returns {Map<string, any>}
- */
-function loadStamps(ctx) {
-  try {
-    const m = readJson(manifestPath(ctx));
-    const s = isD(m) ? get(m, 'stamps', dict()) : null;
-    return isD(s) ? dict(entries(s)) : dict();
-  } catch {
-    return dict();
+/** Write the manifest, or remove it once it records nothing. @param {Map<string, any>} mdoc @param {Ctx} ctx @param {string} what */
+function saveManifest(mdoc, ctx, what) {
+  if (MANIFEST_KEYS.some((k) => truthy(get(mdoc, k)))) writeManifest(mdoc, ctx);
+  else if (exists(manifestPath(ctx))) {
+    journaled('remove', manifestPath(ctx), () => fs.unlinkSync(manifestPath(ctx)));
+    ctx.out('REMOVED ' + manifestPath(ctx) + ' (it recorded only ' + what + ')\n');
   }
-}
-
-/** @param {string} mode @param {string} source @param {string[]} surfaces @param {boolean} adopt @param {Ctx} ctx */
-export function render(mode, source, surfaces, adopt, ctx) {
-  if (mode === 'install') {
-    const targets = [launcherDest(ctx), manifestPath(ctx)];
-    for (const x of surfaces) {
-      const t = surfaceTarget(x, ctx);
-      if (t) targets.push(t[0]);
-    }
-    const why = ownerActRefusal(home(ctx), targets, ctx.env, realHomeDir(ctx), ctx);
-    if (why) throw new Refuse(2, why);
-  }
-  if (committable(source, ctx)) {
-    throw new Refuse(2, source + ' is inside a git work tree and not ignored, so it could be committed. The definition '
-      + 'lives only in the untracked local overlay');
-  }
-  const [doc, withdrawn] = withoutWithdrawn(/** @type {Map<string, any>} */ (loadSource(source, ctx)));
-  const policyDoc = loadPolicy();
-  const covered = policySurfaces(policyDoc);
-  const stamp = provenance(ctx);
-  ctx.out('SOURCE  ' + stamp + '\n');
-  if (withdrawn.length) ctx.out(withdrawnLine(withdrawn, ''));
-  const managed = lists(get(loadManifestDoc(ctx), 'surfaces', dict()));
-  const stamps = loadStamps(ctx);
-  const run = new Run(mode, adopt, stamp, ctx);
-  const launcher = launcherFor(doc, ctx);
-  // ADR-0038 amendment (Issue #219): a policy server in the local definition is extended to the surfaces the
-  // policy does not name. A local copy that differs from the policy's where both apply is refused alone.
-  const conflicts = policyConflicts(doc, policyDoc, launcher);
-  for (const n of sorted(conflicts.keys())) {
-    const where = /** @type {string[]} */ (conflicts.get(n)).join(', ');
-    ctx.err('REFUSE  ' + n + ": a policy server (global/mcp/policy-servers.json, ADR-0038) whose local copy differs "
-      + "from the policy's on " + where + ", where the policy's copy runs. Nothing is written for it on any surface "
-      + '(a copy mhw wrote earlier is kept as it is); the other servers are rendered. Make the local copy '
-      + "match the policy's, or leave " + where + ' out of its "surfaces"\n');
-    run.raise(3);
-  }
-  const secretful = entries(get(doc, 'servers')).some(([, s]) => truthy(get(s, 'secrets')));
-  if (secretful && !run.launcher()) return run.status;
-  const newManifest = { ...managed };
-  const newStamps = dict(entries(stamps));
-  for (const surface of surfaces) {
-    const target = surfaceTarget(surface, ctx);
-    if (target === null) {
-      ctx.out('SKIP    ' + surface + ': no published app for this OS\n');
-      continue;
-    }
-    const [p, installedDir] = target;
-    if (!isDir(installedDir) && !exists(p)) {
-      ctx.out('SKIP    ' + surface + ': not installed (' + installedDir + ' absent)\n');
-      continue;
-    }
-    // A name the policy renders on this surface is the policy's here, even one an earlier render recorded.
-    const before = (managed[surface] || []).filter((n) => !(covered.get(n) || new Set()).has(surface));
-    const local = localDesired(doc, surface, launcher, covered);
-    const want = dict([...local].filter(([n]) => !conflicts.has(n)));
-    for (const [n, e] of heldCopies(p, new Set(conflicts.keys()), before)) want.set(n, e);
-    const policyHere = sorted([...desired(doc, surface, launcher).keys()].filter((n) => !local.has(n)));
-    if (policyHere.length) {
-      ctx.out('POLICY  ' + surface + ': ' + policyHere.join(', ') + ' rendered here by the policy servers (mhw mcp render --policy, ADR-0038), not by '
-        + 'the local definition\n');
-    }
-    const names = run.jsonSurface(surface, p, want, { ...managed, [surface]: before });
-    if (names !== null) {
-      newManifest[surface] = names;
-      if (!names.length) newStamps.delete(surface);
-      else if (stamps.get(surface) !== stamp) {
-        if (mode === 'install') newStamps.set(surface, stamp);
-        else if (mode === 'check') run.restamp(p + ' (its entries, recorded in ' + manifestPath(ctx) + ')', stamps.has(surface) ? stamps.get(surface) : 'none');
-        else ctx.out('WOULD RECORD ' + p + "'s stamp (" + stamp + ') in ' + manifestPath(ctx) + '\n');
-      }
-    }
-    if ([...want.keys()].some((n) => entries(get(get(get(doc, 'servers'), n), 'secrets', dict())).some(([, v]) => v.startsWith('env:')))) {
-      ctx.out('NOTE    ' + surface + ': an env: secret depends on this app passing that variable to the launcher\n');
-    }
-  }
-  if (mode === 'install' && (!pyEq(dict(Object.entries(newManifest)), dict(Object.entries(managed))) || !pyEq(newStamps, stamps))) {
-    const mdoc = loadManifestDoc(ctx);
-    mdoc.set('surfaces', dict(Object.entries(newManifest)));
-    mdoc.set('stamps', newStamps);
-    writeManifest(mdoc, ctx);
-  }
-  if (launcher !== null) {
-    run.retireLegacy(SURFACES.map((x) => surfaceTarget(x, ctx)).filter((t) => t !== null).map((t) => /** @type {[string, string]} */ (t)[0]));
-  }
-  return run.status;
 }
 
 // ---------------------------------------------------------------------------------- policy servers
@@ -1381,7 +1169,7 @@ export function renderPolicy(mode, stamp, ctx, file = POLICY_SRC) {
   const pstamps = dict(entries(get(mdoc, 'policy_stamps', dict())));
   let status = 0;
   for (const surface of SURFACES) {
-    const want = mode === 'uninstall' ? dict() : desired(doc, surface, null);
+    const want = mode === 'uninstall' ? dict() : desired(doc, surface);
     const before = pol.get(surface) || [];
     if (!want.size && !before.length) continue;
     const target = surfaceTarget(surface, ctx);
@@ -1426,7 +1214,7 @@ export function renderPolicy(mode, stamp, ctx, file = POLICY_SRC) {
     const changes = names.filter((n) => !pyEq(get(current, n, null), want.has(n) ? want.get(n) : null))
       .map((n) => [n, get(current, n, null), want.has(n) ? want.get(n) : null]);
     const jsonData = /** @type {Map<string, any>} */ (data);
-    const render = () => dumps(jsonPlan(jsonData, want, before, true), { indent: 2, sortKeys: false }) + '\n'; // hand-configured names were refused above
+    const render = () => dumps(jsonPlan(jsonData, want, before), { indent: 2, sortKeys: false }) + '\n'; // hand-configured names were refused above
     const what = changes.map(([n, o, w]) => n + ' ' + describe(o) + ' -> ' + describe(w)).join('; ');
     if (!changes.length) {
       if (want.size && pstamps.get(surface) !== st) {
@@ -1468,11 +1256,7 @@ export function renderPolicy(mode, stamp, ctx, file = POLICY_SRC) {
     && (!pyEq(pol, get(mdoc, 'policy', dict())) || !pyEq(pstamps, get(mdoc, 'policy_stamps', dict())))) {
     mdoc.set('policy', pol);
     mdoc.set('policy_stamps', pstamps);
-    if (MANIFEST_KEYS.some((k) => truthy(get(mdoc, k)))) writeManifest(mdoc, ctx);
-    else if (exists(manifestPath(ctx))) {
-      journaled('remove', manifestPath(ctx), () => fs.unlinkSync(manifestPath(ctx)));
-      ctx.out('REMOVED ' + manifestPath(ctx) + ' (it recorded only the policy MCP servers)\n');
-    }
+    saveManifest(mdoc, ctx, 'the policy MCP servers');
   }
   return status;
 }
@@ -1567,17 +1351,16 @@ export function scan(surfaces, ctx) {
 // ----------------------------------------------------------------------------------- the active set
 
 /**
- * The facts the active set (src/commands/mcp-active.js) reads: the definition and the policy servers read
- * and checked here, and the entries each harness renders. rawDoc null: no definition, or uninstall. Under an active set, the withdrawn browser tools are left out (ADR-0058).
- * @param {Map<string, any> | null} rawDoc @param {Ctx} ctx
+ * The facts the active set (src/commands/mcp-active.js) reads, from the definition and the policy servers.
+ * rawDoc null: no definition, or uninstall. Under an active set, the withdrawn browser tools are left out (ADR-0058).
+ * @param {Map<string, any> | null} rawDoc
  */
-export function activeFacts(rawDoc, ctx) {
+export function activeFacts(rawDoc) {
   const [doc, withdrawn] = rawDoc === null ? [null, []] : withoutWithdrawn(/** @type {Map<string, any>} */ (rawDoc));
   const declared = doc !== null && has(doc, 'active_set');
   const policyDoc = loadPolicy();
   const policy = get(policyDoc, 'servers');
   const covered = policySurfaces(policyDoc);
-  const launcher = declared ? launcherFor(/** @type {Map<string, any>} */ (doc), ctx, false) : null;
   const connectors = declared ? get(get(doc, 'active_set'), 'connectors', dict()) : dict();
   /** @type {Map<string, any>} */
   const facts = dict();
@@ -1589,30 +1372,18 @@ export function activeFacts(rawDoc, ctx) {
   facts.set('off', sorted(entries(connectors).filter(([, v]) => v === 'off').map(([n]) => n)));
   facts.set('policy', dict(SURFACES.map((s) => [s, entries(policy).filter(([, v]) => pyIn(s, get(v, 'surfaces'))).map(([n]) => n)])));
   const where = dict();
-  const conflicts = declared ? policyConflicts(/** @type {Map<string, any>} */ (doc), policyDoc, launcher) : new Map();
-  const divergent = dict();
   const kept = dict();
   if (declared) {
     for (const [n, s] of entries(get(doc, 'servers'))) {
       where.set(n, sorted(new Set([...serverSurfaces(s), ...(covered.get(n) || [])])));
-      if (!has(policy, n) || conflicts.has(n)) continue;
-      for (const surface of sorted(new Set(serverSurfaces(s)))) {
-        if ((covered.get(n) || new Set()).has(surface)) continue;
-        if (!pyEq(entry(surface, s, launcher), entry(surface, get(policy, n), null))) {
-          if (!divergent.has(n)) divergent.set(n, []);
-          divergent.get(n).push(surface);
-        }
-      }
     }
-    for (const [n, e] of localDesired(/** @type {Map<string, any>} */ (doc), 'claude-code', launcher, covered)) kept.set(n, [e]);
+    for (const [n, e] of desired(/** @type {Map<string, any>} */ (doc), 'claude-code')) if (!has(policy, n)) kept.set(n, [e]);
   }
-  for (const [n, e] of desired(policyDoc, 'claude-code', null)) {
+  for (const [n, e] of desired(policyDoc, 'claude-code')) {
     if (!kept.has(n)) kept.set(n, []);
     kept.get(n).push(e);
   }
   facts.set('where', where);
-  facts.set('conflicts', dict(conflicts));
-  facts.set('divergent', divergent);
   facts.set('kept', kept);
   return facts;
 }
@@ -1640,7 +1411,7 @@ async function activeMain(argv, ctx) {
     else if (a.startsWith('--stamp=') && a.length > 8) stamp = a.slice(8);
     else if (a.startsWith('--source=') && a.length > 9) source = a.slice(9);
     else {
-      ctx.err('usage: mhw mcp render --active --mode=install|check|dry-run|uninstall|connect [--stamp=S] '
+      ctx.err('usage: node src/render/mcp.js --active --mode=install|check|dry-run|uninstall|connect [--stamp=S] '
         + '[--source=FILE] [--timeout=SECONDS, connect only]\n');
       return 2;
     }
@@ -1673,12 +1444,15 @@ function policyMain(argv, ctx) {
     if (['--mode=install', '--mode=check', '--mode=dry-run', '--mode=uninstall'].includes(a)) mode = a.slice(7);
     else if (a.startsWith('--stamp=') && a.length > 8) stamp = a.slice(8);
     else {
-      ctx.err('usage: mhw mcp render --policy --mode=install|check|dry-run|uninstall [--stamp=S]\n');
+      ctx.err('usage: node src/render/mcp.js --policy --mode=install|check|dry-run|uninstall [--stamp=S]\n');
       return 2;
     }
   }
   try {
-    return renderPolicy(mode, stamp, ctx);
+    const st = stamp || provenance(ctx);
+    // The policy first: it takes over a copy of its own server the local render recorded, then that record goes.
+    return Math.max(...[() => renderPolicy(mode, st, ctx), () => (ctx.platform === 'win32' ? 0 : retireLocal(mode, ctx)),
+      () => (ctx.platform === 'win32' ? 0 : launcherStep(mode, st, ctx))].map((step) => step()));
   } catch (e) {
     if (!(e instanceof Refuse)) throw e;
     ctx.err(e.message + '\n');
@@ -1687,12 +1461,12 @@ function policyMain(argv, ctx) {
 }
 
 export const USAGE = [
-  'usage: mhw mcp render [--dry-run | --check | --scan] [--adopt] [--source=FILE] [--surfaces=a,b]',
-  '       mhw mcp render --policy --mode=install|check|dry-run|uninstall [--stamp=S]',
-  '       mhw mcp render --active --mode=install|check|dry-run|uninstall|connect [--stamp=S] [--source=FILE]',
-  '                      [--timeout=SECONDS, connect only]',
-  'Renders the MCP definition (ADR-0017) into Claude Code and the Claude desktop app.',
-  'Exit codes: 0 ok, 1 drift or missing (--check), 2 usage or invalid definition, 3 something in the way.',
+  'usage: node src/render/mcp.js --policy --mode=install|check|dry-run|uninstall [--stamp=S]',
+  '       node src/render/mcp.js --active --mode=install|check|dry-run|uninstall|connect [--stamp=S] [--source=FILE]',
+  '                              [--timeout=SECONDS, connect only]',
+  '       node src/render/mcp.js --scan [--surfaces=a,b]',
+  'The steps mhw install, check and uninstall run (ADR-0017); mhw renders chrome-devtools only.',
+  'Exit codes: 0 ok, 1 drift or missing, 2 usage or invalid definition, 3 something in the way.',
 ].join('\n');
 
 /**
@@ -1716,16 +1490,11 @@ export function main(argv, io = {}) {
   }
   if (argv.includes('--policy')) return policyMain(argv, ctx);
   if (argv.includes('--active')) return activeMain(argv, ctx);
-  let mode = 'install';
-  let adopt = false;
-  /** @type {string | null} */
-  let source = null;
+  let scanning = false;
   /** @type {string[]} */
   let surfaces = [...SURFACES];
   for (const a of argv) {
-    if (a === '--dry-run' || a === '--check' || a === '--scan') mode = a.slice(2);
-    else if (a === '--adopt') adopt = true;
-    else if (a.startsWith('--source=')) source = a.slice(9);
+    if (a === '--scan') scanning = true;
     else if (a.startsWith('--surfaces=')) {
       surfaces = a.slice(11).split(',').filter(Boolean);
       const bad = surfaces.filter((x) => !/** @type {readonly string[]} */ (SURFACES).includes(x));
@@ -1741,15 +1510,16 @@ export function main(argv, io = {}) {
       return 2;
     }
   }
+  if (!scanning) {
+    ctx.err(USAGE + '\n');
+    return 2;
+  }
   try {
-    if (mode === 'scan') {
-      if (AGENT_ENV.some((v) => ctx.env[v])) {
-        throw new Refuse(2, '--scan is owner-run only (ADR-0017): it reads the real configs that may hold '
-          + 'credentials, and this process runs inside an agent session');
-      }
-      return scan(surfaces, ctx);
+    if (AGENT_ENV.some((v) => ctx.env[v])) {
+      throw new Refuse(2, '--scan is owner-run only (ADR-0017): it reads the real configs that may hold '
+        + 'credentials, and this process runs inside an agent session');
     }
-    return render(mode, source || defaultSource(ctx), surfaces, adopt, ctx);
+    return scan(surfaces, ctx);
   } catch (e) {
     if (!(e instanceof Refuse)) throw e;
     ctx.err(e.message + '\n');

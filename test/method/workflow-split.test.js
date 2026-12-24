@@ -47,7 +47,7 @@ const RULES = [
   ['workflow', 'The loop-mode contract', ['4. **A mechanism that needs the mode is reviewed before it is written.**', '7. **Inside an iteration there is no approval for each item.**', 'A missing or unknown value is refused by name.']],
   ['workflow', 'A criterion not met', ['**never a new Issue and never an escalation to the owner**']],
   ['workflow', 'One slice, start to finish', ['5. **A merge that fails is reverted**']],
-  ['workflow', 'Session-start and end-of-turn checks', ['1. **The open pull requests.**', '2. **The workstation version key**', '3. **The rites.**', '4. **Finished worktrees.**', '5. **Tools.**', '6. **A verdict not acted on.**',
+  ['workflow', 'Session-start and end-of-turn checks', ['1. **The open pull requests.**', '3. **The rites.**', '4. **Finished worktrees.**', '5. **Tools.**', '6. **A verdict not acted on.**',
     '7. **The link to a pull request.**', '8. **A closed Issue without its artifact.**', '9. **What you did with your own hands.**', '10. **Sprint admission candidates.**']],
   ['github-milestones', 'The active sprint', ['**The active sprint is the open milestone with the lowest number that holds an eligible Issue**', 'A date never selects it.', '**Never type a title into a query.**']],
   ['github-milestones', 'Create, read and close', ['**List before you create.**', '**Write the description to a scratchpad file and pass its path.**', '**If the new milestone is not printed, it does not exist.**', '**An Issue is filed with no milestone**']],

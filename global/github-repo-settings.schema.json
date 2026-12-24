@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "GitHub repository settings and delivery rulesets (Issue #591, ADR-0045)",
-  "description": "The shape of global/github-repo-settings.json. Each ruleset is a GitHub ruleset API body (POST repos/OWNER/REPO/rulesets). Only the keywords the project-policy evaluator implements are used, so test/review-status/rulesets.test.js applies this schema with it.",
+  "description": "The shape of global/github-repo-settings.json. Each ruleset is a GitHub ruleset API body (POST repos/OWNER/REPO/rulesets). Only the keywords test/helpers/json-schema.js implements are used, so test/review-status/rulesets.test.js applies this schema with it.",
   "type": "object",
   "required": [
     "description",

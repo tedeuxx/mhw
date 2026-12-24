@@ -4,18 +4,16 @@
 // subcommand now. src/cli.js sends here every POSIX command that no other module answers.
 //
 // Every argument is read before any command runs, in workstation.py's order: a word the command does not
-// take is refused (exit 2), then --overlay is validated (exit 2 unless 'none' or an existing directory),
-// then the command runs. The validated overlay reaches the installers through WORKSTATION_OVERLAY, never
-// their argv; MHW_CMD (the command an instruction names: mhw in an npm install, ./mhw in a checkout) and
+// take is refused (exit 2), then WORKSTATION_OVERLAY is validated (exit 2 unless 'none' or an existing directory),
+// then the command runs. The installers read the validated value from WORKSTATION_OVERLAY; MHW_CMD (the command an instruction names: mhw in an npm install, ./mhw in a checkout) and
 // MHW_NODE (the node running this file) go with it. node: modules only.
-import fs from 'node:fs';
-import path from 'node:path';
 import { STDIO } from '../lib/lifecycle.js';
 import { install } from './install.js';
 import { update } from './update.js';
 import { uninstall } from './uninstall.js';
 import { ROOT } from '../lib/package.js';
-import { wordsOf, validOverlay, OVERLAY_ENV } from './status.js';
+import { wordsOf, overlayOf } from './status.js';
+import { removedOption, METHOD_OPTION, METHOD_LINE } from '../lib/removed-options.js';
 import { USAGE, DOC, PUBLIC_COMMANDS } from './usage.js';
 import { JOURNAL_ENV } from '../lib/journal.js';
 
@@ -25,33 +23,8 @@ import { JOURNAL_ENV } from '../lib/journal.js';
 const UX = new Set(['install', 'update', 'uninstall']);
 
 /**
- * @typedef {{ command: string, overlay: string | null, verbose: boolean, admin: boolean, wanted: string | undefined,
- *   method: boolean, yes: boolean, noAdmin: boolean, project: string | null }} Parsed
+ * @typedef {{ command: string, verbose: boolean, admin: boolean, wanted: string | undefined, yes: boolean, noAdmin: boolean, method: boolean }} Parsed
  */
-
-/** @param {string} p */
-function isDir(p) {
-  try {
-    return fs.statSync(p).isDirectory();
-  } catch {
-    return false;
-  }
-}
-
-/**
- * The project target of mhw install (#576): '' when none is named, else an existing directory made absolute
- * against cwd, before anything runs. It renders the user layer's method step, so --admin (the admin layer
- * only) would drop it and is refused with it.
- * @param {Parsed} p @param {string} cwd
- * @returns {{ project: string } | { err: string }}
- */
-export function projectOf(p, cwd) {
-  if (p.project === null) return { project: '' };
-  const project = p.project ? path.resolve(cwd, p.project) : '';
-  if (!project || !isDir(project)) return { err: 'mhw: --project takes an existing directory' };
-  if (p.admin) return { err: 'mhw: --project renders your settings, and --admin installs the admin layer only' };
-  return { project };
-}
 
 /**
  * The arguments after the command, or the refusal of the first one it does not take.
@@ -60,15 +33,15 @@ export function projectOf(p, cwd) {
  */
 export function parse(command, rest) {
   /** @type {Parsed} */
-  const p = { command, overlay: null, verbose: false, admin: false, wanted: undefined, method: false, yes: false, noAdmin: false, project: null };
+  const p = { command, verbose: false, admin: false, wanted: undefined, yes: false, noAdmin: false, method: false };
   for (const arg of rest) {
-    if (arg.startsWith('--overlay=')) p.overlay = arg.slice('--overlay='.length);
-    else if ((arg === '-v' || arg === '--verbose') && UX.has(command)) p.verbose = true;
+    const removed = removedOption(command, arg);
+    if (removed !== null) return { err: removed };
+    if ((arg === '-v' || arg === '--verbose') && UX.has(command)) p.verbose = true;
     else if (arg === '--admin' && command === 'install') p.admin = true;
     else if ((arg === '-y' || arg === '--yes') && UX.has(command)) p.yes = true;
     else if (arg === '--no-admin' && command === 'install') p.noAdmin = true;
-    else if (arg === '--method' && command === 'install') p.method = true;
-    else if (arg.startsWith('--project=') && command === 'install') p.project = arg.slice('--project='.length);
+    else if (arg === METHOD_OPTION && command === 'install') p.method = true;
     else if (command === 'update' && p.wanted === undefined && !arg.startsWith('-')) p.wanted = arg;
     else return { err: 'mhw: unknown argument for ' + command + ': ' + arg };
   }
@@ -98,26 +71,19 @@ export function main(argv, env, o = {}) {
   const child = { ...env, MHW_CMD: wordsOf(ROOT).cmd, MHW_NODE: process.execPath };
   // Only install opens a write journal (#550); an inherited MHW_JOURNAL never reaches update or uninstall.
   delete child[JOURNAL_ENV];
-  if (p.overlay !== null) {
-    const valid = validOverlay(p.overlay, env, cwd);
-    if (valid === null) {
-      io.err("mhw: --overlay takes 'none' or an existing directory\n");
-      return 2;
-    }
-    child[OVERLAY_ENV] = valid;
+  const overlay = overlayOf(env, cwd);
+  if ('err' in overlay) {
+    io.err(overlay.err + '\n');
+    return 2;
   }
+  Object.assign(child, overlay.env);
   if (p.command === 'install') {
     if (p.admin && p.noAdmin) {
       io.err('mhw: --admin and --no-admin exclude each other\n');
       return 2;
     }
-    const target = projectOf(p, cwd);
-    if ('err' in target) {
-      io.err(target.err + '\n');
-      return 2;
-    }
-    const { project } = target;
-    return install({ adminOnly: p.admin, method: p.method, verbose: p.verbose, yes: p.yes, noAdmin: p.noAdmin, project }, child, io);
+    if (p.method) io.out(METHOD_LINE);
+    return install({ adminOnly: p.admin, verbose: p.verbose, yes: p.yes, noAdmin: p.noAdmin }, child, io);
   }
   if (p.command === 'update') return update(p.wanted, { verbose: p.verbose, yes: p.yes }, child, io);
   if (p.command === 'uninstall') return uninstall({ verbose: p.verbose, yes: p.yes }, child, io);

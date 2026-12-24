@@ -608,6 +608,11 @@ The owner made `chrome-devtools` the one browser tool on 2026-12-05 ([#626](http
   `codex mcp list --json` (0.163.0) reading both blocks. Not installed on the reference machine and not
   loaded in any agent harness: that needs `mhw install`, a fresh session and the canary of ADR-0058.
 
+*Pointer, 2026-12-24 ([#759](https://github.com/tedeuxx/mhw/issues/759)):* the server attaches to the owner's Chrome
+everywhere except on Linux with no display, a cloud session, where it runs its own headless Chrome with no
+login; it is rendered on Claude Code only
+([ADR-0017, 2026-12-24 amendment](0017-single-source-mcp-with-secret-indirection.md)).
+
 ## Links
 
 - [Issue #174](https://github.com/tedeuxx/mhw/issues/174); tadeumendonca-io#725 (the plugin disabled).

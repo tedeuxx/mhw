@@ -155,6 +155,51 @@ Strike-and-append, not rewritten:
 - [ADR-0038](0038-chrome-devtools-mcp-at-user-scope-bounded-by-origin.md): its sentence naming
   `mhw chrome-debugging` is struck and amended to the module `mhw install-user` runs in process.
 
+## Amendment 2026-12-24: each option left after the wizard is removed ([#751](https://github.com/tedeuxx/mhw/issues/751))
+
+**Status of this amendment: accepted 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).** The six commands do not change. The options below leave the public interface, so the change is
+`semver:major`.
+
+| Removed | Instead |
+| --- | --- |
+| `install --method` (accepted, no effect) | every install brings the working method ([ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md)); the plan says so before it asks |
+| `install --project=DIR`, `check --project=DIR` | nothing: mhw writes and checks nothing in a project |
+| `status --project=DIR` | run `mhw status` in the project |
+| `check --prerequisites` | `mhw check`, which always checks them |
+| `--overlay=DIR\|none` on every command | `WORKSTATION_OVERLAY`, which was already read |
+
+- **Each but `install --method` is refused by name with its replacement**, exit 2, and nothing runs. `status
+  --mcp-connect`, removed in v11, is refused the same way.
+- **`install --method` is accepted, does nothing and prints one line that says so.** It is not in the help. The setup
+  script mhw documented up to 11.4.0, and the one `mhw status` proposes from 11.2.0 on, run `install --yes --method` under
+  `set -eu` and take any later release. A refusal there would stop every cloud session from opening on the day v12 is
+  released. *Rejected:* refusing it like the others, for that reason; accepting it in silence, which tells nobody to
+  change the script.
+- **What an 11.x release can still send to v12.** `mhw update` runs the new version's `install` with `--verbose` and
+  `--yes` alone, and passes the overlay in the environment (read in 11.0.0 to 11.4.0).
+
+  | Removed | An 11.x command | The documented setup script |
+  | --- | --- | --- |
+  | `install --method` | no | **yes** |
+  | `install --project`, `check --project`, `check --prerequisites`, `status --mcp-connect`, `--overlay` | no | no |
+  | `status --project` | no command; the 11.x global brief tells a session to run it, until v12's install writes the new brief | no |
+- `--overlay=` stays on `install-user` and `install-admin`, the internals.
+- *Cost:* **a cloud environment whose setup script passes `--project` or `--overlay`, which mhw never documented for it,
+  fails at that line** until the script changes. The release notes carry the new line.
+
+*Evidence level:* written and tested; not installed.
+
+## Amendment 2026-12-24: `mhw mcp render` leaves the public surface ([#750](https://github.com/tedeuxx/mhw/issues/750), [#759](https://github.com/tedeuxx/mhw/issues/759), accepted)
+
+- **Status of this amendment:** accepted, on the owner's [authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547).
+
+`mhw mcp` alone runs the MCP step of `mhw install`: it says what will change, waits for RETURN and writes it, with no flag; without a terminal it only informs. `mcp check` stays the connection test. `mcp launch`, what a server's declaration runs, still works and leaves the help: it is internal. ~~`mcp render`~~
+is refused by name with the route: `mhw install` renders the one server, `mhw check` reports drift. The reasons
+are in [ADR-0017, 2026-12-24 amendment](0017-single-source-mcp-with-secret-indirection.md). Removing a public command is a
+major release. Not built from #750: `mcp check` covering drift (`mhw check` reports it).
+
+*Written and tested*; not installed.
+
 ## Links
 
 - [#596](https://github.com/tedeuxx/mhw/issues/596) and the owner's two rulings on it of 2026-12-08.

@@ -1,12 +1,12 @@
-// A JSON Schema (draft 2020-12) validator for the keywords method/scripts/worklog-contract/event.schema.json
-// uses, and no others (#594). The worklog left the CLI with `mhw worklog`, and its hand validator with it;
+// A JSON Schema (draft 2020-12) validator for the keywords method/scripts/worklog-contract/event.schema.json and
+// global/github-repo-settings.schema.json use, and no others (#594, #700). The worklog left the CLI with `mhw worklog`, and its hand validator with it;
 // the contract stays the JSON Schema, so the test that holds the worklog skill reads the schema itself.
 // A keyword the schema uses that this file does not know stops the validation (an unknown keyword is an
 // error, never ignored), so a schema change cannot pass by being skipped. `format` is an annotation in
 // 2020-12 and is not asserted. Lengths count code points, as the specification says. node: modules only.
 
 const KNOWN = new Set(['$schema', '$id', 'title', 'description', '$comment', '$defs', '$ref', 'type', 'enum', 'const',
-  'pattern', 'minLength', 'maxLength', 'minimum', 'minItems', 'items', 'required', 'properties',
+  'pattern', 'minLength', 'maxLength', 'minimum', 'minItems', 'maxItems', 'uniqueItems', 'contains', 'items', 'required', 'properties',
   'additionalProperties', 'anyOf', 'allOf', 'not', 'if', 'then', 'else', 'format']);
 
 /** @param {unknown} v */
@@ -72,6 +72,9 @@ export function validate(root, value) {
     if (t === 'array') {
       const a = /** @type {unknown[]} */ (v);
       if (s.minItems !== undefined && a.length < s.minItems) errs.push(at + ': fewer than ' + s.minItems + ' items');
+      if (s.maxItems !== undefined && a.length > s.maxItems) errs.push(at + ': more than ' + s.maxItems + ' items');
+      if (s.uniqueItems && a.some((x, i) => a.slice(0, i).some((y) => equal(x, y)))) errs.push(at + ': items are not unique');
+      if (s.contains !== undefined && !a.some((x) => check(s.contains, x, at).length === 0)) errs.push(at + ': no item matches contains');
       if (s.items !== undefined) a.forEach((x, i) => errs.push(...check(s.items, x, at + '[' + i + ']')));
     }
     if (t === 'object') {

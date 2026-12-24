@@ -13,7 +13,6 @@ import { runAbsolute } from '../run.js';
 
 export const NAME = 'personal-multi-harness-workstation-configuration';
 export const MARKER = 'managed-by: ' + NAME;
-export const KEY_FILE = '.workstation-version';
 
 export { homeOf, pathlibJoin, systemName, splitlines, readTextPy, isDict };
 

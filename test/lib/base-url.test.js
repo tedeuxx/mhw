@@ -1,4 +1,4 @@
-// Issue #27: `mhw status --project=<dir>` and the outbound scan (`mhw scan` until #600, now
+// Issue #27: `mhw status` and the outbound scan (`mhw scan` until #600, now
 // .github/scripts/outbound-scan.js) name a workspace's env.ANTHROPIC_BASE_URL as file:line and a category,
 // never the value, and neither exit code moves because of it. Throwaway workspaces and HOMEs only.
 import '../helpers/isolate.js';
@@ -89,17 +89,17 @@ for (const rel of ['.claude/settings.json', '.claude/settings.local.json']) {
     assert.ok(!clear.out.includes(CATEGORY), clear.out);
   });
 
-  test('mhw status --project names ' + rel + ' in both views, exit 0, never the value; removing it clears it', { skip: !POSIX && 'POSIX only: the throwaway trees of this suite are POSIX; Windows is not tested by CI' }, () => {
+  test('mhw status names ' + rel + ' in both views, exit 0, never the value; removing it clears it', { skip: !POSIX && 'POSIX only: the throwaway trees of this suite are POSIX; Windows is not tested by CI' }, () => {
     const { w, home } = workspace({ [rel]: SETTINGS });
     for (const view of [[], ['--summary']]) {
-      const r = mhw(['status', '--project=' + w, ...view], w, home);
+      const r = mhw(['status', ...view], w, home);
       assert.equal(r.code, 0, r.out);
       assert.ok(r.out.includes(rel + ':5: ' + CATEGORY + ', ' + VALUE.length + ' chars'), view.join(' ') + '\n' + r.out);
       assert.ok(!r.out.includes(VALUE) && !r.out.includes('redirect-canary'), 'the value leaked');
     }
     fs.writeFileSync(path.join(w, rel), WITHOUT);
     for (const view of [[], ['--summary']]) {
-      const r = mhw(['status', '--project=' + w, ...view], w, home);
+      const r = mhw(['status', ...view], w, home);
       assert.equal(r.code, 0, r.out);
       assert.ok(!r.out.includes(CATEGORY), r.out);
     }

@@ -122,8 +122,8 @@ describe('scrum-master reads the tracker and writes only its own record (#437, #
   });
   test('the shell skill says how a listed shell is used, and what holds the list', () => {
     const live = liveText(src('skills/shell/SKILL.md'));
-    for (const needle of ['## A shell limited to a list', '**Claude Code does not enforce the list**', 'Put `--limit 200` on every list',
-      'Never `--jq`, `-q`, `--template` or `-t`', 'no option that starts with `--o`', '`git ls-remote` can run a program', 'The only programs you may run are the ones written below.',
+    for (const needle of ['## A shell limited to a list', '**Claude Code does not enforce the list**', '**Read GitHub with the commands of this skill**',
+      'never `--jq`, `-q`, `--template` or `-t`', '--limit 200', '**A write is `gh api` in both**', 'no option that starts with `--o`', '`git ls-remote` can run a program', 'The only programs you may run are the ones written in this skill.',
       'Never edit or delete a comment.', '**A read you need that is not on the list is not improvised.**']) {
       assert.ok(live.includes(needle), needle);
     }
@@ -148,7 +148,7 @@ describe('scrum-master reads the tracker and writes only its own record (#437, #
     }
     for (const c of commands) assert.equal(c.includes('per_page=100'), c.includes('on this page'), 'a paged read says how many it returned');
     const live = flatten(part);
-    for (const needle of ['**Run only the commands below, as written.**', 'never compose, extend or shorten a `--jq` program.', '**The permission rule does not hold you to them.**',
+    for (const needle of ['Run only the commands below, as written.**', 'never compose, extend or shorten a `--jq` program.', '**The permission rule does not hold you to them.**',
       'also lets other writes on the same endpoints run: editing or closing an Issue, changing a pull request, merging one. Only this instruction stops you.',
       '**The endpoint comes first, then the method.**', '**`-X GET` is never left out**', 'Never `--paginate`', 'only where your brief says what you may post']) assert.ok(live.includes(needle), needle);
   });
@@ -668,11 +668,10 @@ describe('render', () => {
     fs.mkdirSync(path.dirname(mine[1]), { recursive: true });
     for (const f of old) fs.writeFileSync(f, '---\n# ' + marker('method/commands/' + path.basename(f), OTHER) + '\ndescription: "d"\n---\nold\n');
     for (const f of mine) fs.writeFileSync(f, 'mine\n');
-    // Without --opt-in: the old files alone show the method is installed, so an update keeps it current.
-    const before = home.run(['--mode=check'], { optIn: false });
+    const before = home.run(['--mode=check']);
     assert.equal(before.code, 1, before.out);
     assert.equal(count(before.out, /^STALE /gm), old.length);
-    const r = home.run(['--mode=install'], { optIn: false });
+    const r = home.run(['--mode=install']);
     assert.equal(r.code, 0, r.out);
     assert.equal(count(r.out, /^REMOVED /gm), old.length);
     // The skill is in place before the command file goes, so no moment has neither.
@@ -742,20 +741,19 @@ describe('render', () => {
     assert.equal(count(r.out, /^WOULD WRITE /gm), allTargets().length);
   });
 
-  test('off by default, then kept current', () => {
+  test('on by default: install brings it, and check and dry-run on a machine without it name every file', () => {
     const home = methodHome();
-    for (const mode of ['install', 'check', 'dry-run']) {
-      const r = home.run(['--mode=' + mode], { optIn: false });
-      assert.equal(r.code, 0, r.out);
-      assert.ok(r.out.includes('METHOD  not installed'));
+    for (const mode of ['check', 'dry-run']) {
+      const r = home.run(['--mode=' + mode]);
+      assert.equal(r.code, mode === 'check' ? 1 : 0, r.out);
+      assert.match(r.out, /^METHOD {2}not installed: \d+ agents, \d+ skills .* go into Claude Code/m);
+      assert.equal(count(r.out, mode === 'check' ? /^MISSING /gm : /^WOULD WRITE /gm), allTargets().length, r.out);
     }
     assert.deepEqual(home.files(), []);
     assert.equal(home.run(['--mode=install']).code, 0);
-    const f = home.p('.claude/agents/software-engineer.md');
-    fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(STAMP, OTHER));
-    const r = home.run(['--mode=check'], { optIn: false }); // once present, it is checked without the flag
-    assert.equal(r.code, 1, r.out);
-    assert.match(r.out, /^STAMP {3}.*software-engineer\.md/m);
+    assert.match(home.run(['--mode=check']).out, /^METHOD {2}installed: /m);
+    // The flag that opted in is gone: it is refused, not ignored.
+    assert.equal(home.run(['--mode=check', '--opt-in']).code, 2);
   });
 
   test('the home argument wins over HOME', () => {
@@ -768,15 +766,21 @@ describe('render', () => {
     assert.deepEqual(home.files(), []);
   });
 
-  test('an unmanaged file is refused and kept', () => {
+  test('the user\'s own file is kept, named, and not a failure; one in mhw\'s own directory is refused', () => {
     const home = methodHome();
     const mine = home.p('.claude/agents/software-engineer.md');
     fs.mkdirSync(path.dirname(mine), { recursive: true });
     fs.writeFileSync(mine, "owner's own agent\n");
     const r = home.run(['--mode=install']);
-    assert.equal(r.code, 3, r.out);
-    assert.match(r.out, /REFUSE {2}.*software-engineer\.md/);
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /^KEPT {4}.*software-engineer\.md: your own agent stays/m);
     assert.equal(fs.readFileSync(mine, 'utf8'), "owner's own agent\n");
+    const script = home.p(SCRIPTS_DIR + '/hold-2.mjs');
+    fs.writeFileSync(script, 'not the one mhw wrote\n');
+    const s = home.run(['--mode=install']);
+    assert.equal(s.code, 3, s.out);
+    assert.ok(s.out.includes('REFUSE  ' + script + ': exists and is NOT managed'), s.out);
+    assert.equal(fs.readFileSync(script, 'utf8'), 'not the one mhw wrote\n');
   });
 
   test('STALE and uninstall touch only method files', () => {
@@ -796,7 +800,7 @@ describe('render', () => {
     assert.ok(!r.out.includes('breaking-glass'));
     assert.equal(home.run(['--mode=install']).code, 0);
     assert.ok(!fs.existsSync(stale));
-    r = home.run(['--mode=uninstall'], { stamp: null, optIn: false });
+    r = home.run(['--mode=uninstall'], { stamp: null });
     assert.equal(r.code, 0, r.out);
     for (const rel of allTargets()) assert.ok(!fs.existsSync(home.p(rel)), rel);
     assert.ok(fs.existsSync(other) && fs.existsSync(owner));
@@ -986,11 +990,13 @@ describe('through the installer', { skip: !POSIX && 'POSIX only: the throwaway t
     const root = tempDir('installer');
     const home = path.join(root, 'home');
     fs.mkdirSync(home);
+    for (const gone of ['--method', '--project=' + root]) {
+      const refused = installer(home, [gone]);
+      assert.equal(refused.code, 2, refused.out);
+      assert.match(refused.out, /unknown argument/);
+      assert.deepEqual(filesUnder(home), []);
+    }
     let r = installer(home, []);
-    assert.equal(r.code, 0, r.out);
-    assert.ok(r.stdout.includes('METHOD  not installed'), r.out); // off by default until the plugin cutover
-    assert.ok(!fs.existsSync(path.join(home, '.claude', 'agents', 'software-engineer.md')));
-    r = installer(home, ['--method']);
     assert.equal(r.code, 0, r.out);
     const source = /** @type {RegExpExecArray} */ (/^SOURCE {2}(.*)$/m.exec(r.stdout))[1];
     assert.ok(markerLine(path.join(home, '.claude', 'agents', 'quality-assurance.md')).includes('; ' + source + ';'));
@@ -1006,13 +1012,13 @@ describe('through the installer', { skip: !POSIX && 'POSIX only: the throwaway t
   });
 
   test('the installer no longer edits the plugin settings', () => {
-    // #206: install.sh --method renders the method and leaves an enabled tadeumendonca-skills plugin, and the
+    // #206: install renders the method and leaves an enabled tadeumendonca-skills plugin, and the
     // file holding it, exactly as they were.
     const root = tempDir('installer');
     const home = path.join(root, 'home');
     fs.mkdirSync(path.join(home, '.claude'), { recursive: true });
     fs.writeFileSync(path.join(home, '.claude', 'settings.json'), JSON.stringify({ enabledPlugins: { 'tadeumendonca-skills@tadeumendonca': true } }) + '\n');
-    const r = installer(home, ['--method']);
+    const r = installer(home, []);
     assert.equal(r.code, 0, r.out);
     assert.ok(r.stdout.includes('METHOD  installed: '));
     assert.ok(!r.stdout.includes('tadeumendonca-skills@tadeumendonca'));
@@ -1026,7 +1032,7 @@ describe('through the installer', { skip: !POSIX && 'POSIX only: the throwaway t
     const home = path.join(root, 'home');
     fs.mkdirSync(home);
     const env = { PATH: process.env.PATH || '', HOME: home, MHW_NODE: path.join(root, 'no-node'), WORKSTATION_MANAGED_ROOT: path.join(root, 'admin'), TMPDIR: root };
-    const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', '--method', '--overlay=none', '--managed-root=' + path.join(root, 'admin')], { env, encoding: 'utf8' });
+    const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), 'install-user', '--overlay=none', '--managed-root=' + path.join(root, 'admin')], { env, encoding: 'utf8' });
     assert.ok(p.stdout.includes('REFUSE  the working method (method/): MHW_NODE (' + env.MHW_NODE + ') is not an executable file; nothing written'), p.stdout + p.stderr);
     assert.ok(!fs.existsSync(path.join(home, '.claude', 'agents')));
   });

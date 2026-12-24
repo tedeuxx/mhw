@@ -192,6 +192,22 @@ The paste wrapper is removed (ADR-0047, 2026-11-24 amendment), so the 2026-11-20
 already left with #589). `src/render/shell-rc.js`, which now only removes the wrapper's old start-up block, and
 its test `test/render/shell-rc.test.js` join the capability in their place. No document list changed.
 
+## Amendment 2026-12-24: the declared baseline and its gate are removed ([#700](https://github.com/tedeuxx/mhw/issues/700))
+
+**Status of this amendment: accepted 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).**
+
+`docs/documentation-baseline.json` and the `docs-baseline` gate with its workflow are removed. The owner does not want configuration structures of mhw's own in each project
+(requirements document, revision 5, decisions 23 and 24).
+
+- **The rule stays:** a change updates the documents it makes false, in the same pull request. It is a line of the
+  method's Definition of Done, read at the review gate.
+- **The rulesets already do not require the check** ([ADR-0045](0045-delivery-route-on-github-rulesets-and-a-skill.md),
+  2026-12-24). A `docs-baseline:` line in a pull request's text means nothing any more and refuses nothing.
+- The `baseline_override` section leaves with the project contract
+  ([ADR-0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md)).
+- *Cost:* a forgotten document is found by a reviewer, or not at all. The gate read paths, never whether a document was
+  true.
+
 ## Links
 
 - Issue [#523](https://github.com/tedeuxx/mhw/issues/523); the owner's decision on the override.

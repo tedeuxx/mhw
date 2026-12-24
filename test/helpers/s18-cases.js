@@ -167,15 +167,6 @@ const INVALID = [
 /** @type {Array<{ name: string, posix?: boolean, steps: object[] }>} */
 export const CASES = [
   {
-    name: 'off-by-default-then-kept-current',
-    steps: [
-      { run: 'install', optIn: false }, { run: 'check', optIn: false }, { run: 'dry-run', optIn: false },
-      { run: 'install' },
-      { edit: '{HOME}/.claude/agents/builder.md', from: STAMP, to: OTHER },
-      { run: 'check', optIn: false },
-    ],
-  },
-  {
     name: 'dry-run-install-check',
     steps: [{ run: 'dry-run' }, { run: 'install' }, { run: 'check' }, { run: 'dry-run' }, { run: 'install' }],
   },
@@ -211,8 +202,8 @@ export const CASES = [
     ],
   },
   {
-    name: 'stale-without-a-method-install-and-without-opt-in',
-    steps: [...STALE.slice(3), { run: 'check', optIn: false }, { run: 'install', optIn: false }, { run: 'check', optIn: false }],
+    name: 'stale-files-and-no-method-yet',
+    steps: [...STALE.slice(3), { run: 'check' }, { run: 'install' }, { run: 'check' }],
   },
   {
     name: 'retired-aliases-are-removed-and-an-unstamped-copy-kept',
@@ -227,7 +218,6 @@ export const CASES = [
     steps: [
       { run: 'install' }, ...STALE, ...NOT_OURS,
       { run: 'uninstall', args: ['--mode=uninstall'] }, { run: 'uninstall', args: ['--mode=uninstall'] },
-      { run: 'check', optIn: false },
     ],
   },
   {
@@ -282,16 +272,15 @@ export const CASES = [
       { run: 'x', args: ['--mode=bad'] },
       { run: 'x', args: ['--mode=install', '--frob'] },
       { run: 'x', args: ['--frob', '--mode=bad'] },
-      { run: 'x', args: ['--mode=install', '--opt-in', '--source={SRC}'] },
-      { run: 'x', args: ['--mode=install', '--opt-in', '--source={SRC}', '--stamp=v1'] },
-      { run: 'x', args: ['--mode=install', '--opt-in', '--source={SRC}', '--stamp=release: v1; commit: a b'] },
-      { run: 'x', args: ['--mode=install', '--opt-in', '--source={SRC}', '--stamp=release: v1; commit: a '] },
-      { run: 'x', args: ['--mode=install', '--opt-in', '--source={SRC}', '--stamp=release: v"1; commit: a'] },
-      { run: 'x', args: ['--mode=install', '--opt-in', '--source={SRC}', '--stamp='] },
       { run: 'x', args: ['--mode=install', '--source={SRC}'] },
-      { run: 'x', args: ['--mode=check', '--mode=install', '--opt-in', '--source={BASE}/nowhere/', '--stamp=' + STAMP] },
+      { run: 'x', args: ['--mode=install', '--source={SRC}', '--stamp=v1'] },
+      { run: 'x', args: ['--mode=install', '--source={SRC}', '--stamp=release: v1; commit: a b'] },
+      { run: 'x', args: ['--mode=install', '--source={SRC}', '--stamp=release: v1; commit: a '] },
+      { run: 'x', args: ['--mode=install', '--source={SRC}', '--stamp=release: v"1; commit: a'] },
+      { run: 'x', args: ['--mode=install', '--source={SRC}', '--stamp='] },
+      { run: 'x', args: ['--mode=check', '--mode=install', '--source={BASE}/nowhere/', '--stamp=' + STAMP] },
       { run: 'x', args: ['--mode=uninstall', '--stamp=bad'] },
-      { run: 'x', args: ['--mode=install', '--opt-in', '--source={SRC}', '--stamp=release: v1; commit: abc', '--stamp=' + STAMP] },
+      { run: 'x', args: ['--mode=install', '--source={SRC}', '--stamp=release: v1; commit: abc', '--stamp=' + STAMP] },
     ],
   },
   {
@@ -299,9 +288,9 @@ export const CASES = [
     // str(Path) of a relative path prints with backslashes on Windows, outside the normaliser's <BASE>.
     posix: true,
     steps: [
-      { run: 'x', args: ['--mode=install', '--opt-in', '--stamp=' + STAMP, '--source=./src//method/', '--home=./other/../home2'] },
-      { run: 'x', args: ['--mode=install', '--opt-in', '--stamp=' + STAMP, '--source=./missing/./dir/'] },
-      { run: 'x', args: ['--mode=check', '--opt-in', '--stamp=' + STAMP, '--source=src/method', '--home=home2'] },
+      { run: 'x', args: ['--mode=install', '--stamp=' + STAMP, '--source=./src//method/', '--home=./other/../home2'] },
+      { run: 'x', args: ['--mode=install', '--stamp=' + STAMP, '--source=./missing/./dir/'] },
+      { run: 'x', args: ['--mode=check', '--stamp=' + STAMP, '--source=src/method', '--home=home2'] },
     ],
   },
   {
@@ -313,7 +302,6 @@ export const CASES = [
       { run: 'check', env: { XDG_DATA_HOME: '{BASE}/xdg' } },
       { run: 'uninstall', args: ['--mode=uninstall'], env: { XDG_DATA_HOME: '{BASE}/xdg' } },
       { run: 'install', env: { HOME: '' }, home: '{BASE}/fourth' },
-      { run: 'install', env: { MHW_CMD: 'mhw' }, optIn: false, home: '{BASE}/fifth' },
     ],
   },
   {

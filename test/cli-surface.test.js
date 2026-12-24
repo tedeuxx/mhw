@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { REMOVED_OPTIONS, METHOD_LINE } from '../src/lib/removed-options.js';
 import { throwawayHome } from './helpers/home.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -23,12 +24,13 @@ const INSIDE_INSTALL = ['profile', 'chrome-debugging'];
 const GONE = ['verify', 'install-windows', ...INSIDE_INSTALL, 'scan', 'hook', 'delivery', 'delivery-gate', 'policy', 'docs-baseline', 'worklog',
   'milestone', 'rite-cadence', 'launch-line', 'funnel-review', 'onboard', 'add-term', 'paste-wrapper', 'postinstall', 'recover', 'cloud'];
 
-/** bin/mhw.js in a throwaway HOME. @param {string[]} args */
-function mhw(args) {
+/** bin/mhw.js in a throwaway HOME. @param {string[]} args @param {Record<string, string>} [more] environment */
+function mhw(args, more = {}) {
   const h = throwawayHome('cli-surface');
   try {
-    const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), ...args], { env: h.env, cwd: h.dir, encoding: 'utf8' });
-    return { code: p.status, out: p.stdout.replace(/\r\n/g, '\n'), err: p.stderr.replace(/\r\n/g, '\n') };
+    const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), ...args], { env: { ...h.env, ...more }, cwd: h.dir, encoding: 'utf8' });
+    // status prints its NODE line before anything else, a refusal included (src/cli.js).
+    return { code: p.status, out: p.stdout.replace(/\r\n/g, '\n').replace(args[0] === 'status' ? /^NODE .*\n/ : /^$/, ''), err: p.stderr.replace(/\r\n/g, '\n') };
   } finally {
     h.cleanup();
   }
@@ -46,12 +48,12 @@ test('the help names the six public commands and no other', () => {
   const named = [...new Set([...text.matchAll(/^ {4}\.\/mhw ([a-z-]+)/gm)].map((m) => m[1]))];
   assert.deepEqual(named.sort(), [...SIX].sort());
   for (const w of [...INTERNALS, ...GONE]) assert.doesNotMatch(text, new RegExp('mhw ' + w + '\\b'), w + ' is not in the help');
-  // The rewrite (#596): --overlay and status --project shown, the --method text current, check --verify, and
-  // mcp check told from mcp render --check, with its Windows limit stated.
-  assert.match(text, /^ {4}Every command but mcp takes --overlay=DIR\|none/m);
-  assert.match(text, /^ {4}\.\/mhw status --project=DIR /m);
+  // The overlay is an environment value (#751), every install brings the method, check --verify, and mcp check told
+  // with its Windows limit stated. No removed option is offered.
+  assert.match(text, /^ {4}WORKSTATION_OVERLAY=DIR\|none in the environment/m);
+  assert.match(text.replace(/\s+/g, ' '), /mhw install \[--yes\] \[--verbose\] .{0,220}the working method \(its agents and skills\) included/);
+  for (const o of new Set(['--method', ...Object.values(REMOVED_OPTIONS).flatMap((x) => Object.keys(x))])) assert.ok(!new RegExp(o + '(?![a-z-])').test(text), o + ' is not in the help');
   assert.match(text, /^ {4}\.\/mhw check --verify /m);
-  assert.match(text, /^ {4}\.\/mhw install --method +also install the working method/m);
   assert.doesNotMatch(text, /plugin cutover/);
   assert.match(text, /on a Windows node\n +\(Git Bash\) it prints SKIP/);
   // The whole text (no argument) names the internals as internals.
@@ -108,13 +110,59 @@ test('words in no table get the unknown-subcommand line, and nothing runs', () =
   }
 });
 
-test('the help\'s --overlay sentence is true: every command but mcp takes it, and each mcp subcommand refuses it', () => {
-  // Each public command but mcp reads --overlay=none and then refuses a bad argument (exit 2, nothing run), so
-  // the refusal names that argument and never --overlay.
+// The owner's decision on #751, option by option: what each removed one must name as its replacement. Written here, not
+// read from src/lib/removed-options.js.
+/** @type {Array<[string, string[], string]>} */
+const REPLACED = [
+  ['install', ['--project=/x', '--project'], 'run `mhw install`'],
+  ['status', ['--project=/x', '--project', '--project='], 'run `mhw status` from that project\'s directory'],
+  ['status', ['--mcp-connect', '--mcp-connect=5'], '`mhw mcp check [--timeout=SECONDS]`'],
+  ['check', ['--project=/x', '--project'], 'run `mhw check` for this workstation'],
+  ['check', ['--prerequisites'], '`mhw check` always checks them'],
+  ...SIX.filter((w) => w !== 'mcp').map((w) => /** @type {[string, string[], string]} */ ([w, ['--overlay=none', '--overlay=/nonexistent', '--overlay'], 'WORKSTATION_OVERLAY=none mhw ' + w])),
+];
+
+test('each option that left the public commands is refused by name with its replacement, and nothing runs (#751)', () => {
+  const told = new Set();
+  for (const [command, forms, replacement] of REPLACED) {
+    for (const form of forms) {
+      const name = form.split('=')[0];
+      told.add(command + ' ' + name);
+      for (const args of [[command, form], [command, '--yes', form].filter((a) => a !== '--yes' || ['install', 'update', 'uninstall'].includes(command))]) {
+        const r = mhw(args);
+        assert.equal(r.code, 2, args.join(' ') + ': ' + r.err);
+        assert.equal(r.out, '', args.join(' ') + ' printed nothing on stdout');
+        assert.ok(r.err.startsWith('mhw: ' + command + ' ' + name + ' was removed: '), r.err);
+        assert.ok(r.err.includes(replacement), args.join(' ') + ': ' + r.err);
+        assert.equal(r.err.trimEnd().split('\n').length, 1, r.err);
+      }
+    }
+  }
+  const listed = Object.entries(REMOVED_OPTIONS).flatMap(([c, o]) => Object.keys(o).map((n) => c + ' ' + n));
+  assert.deepEqual(listed.sort(), [...told].sort(), 'every removed option is told here, and no other');
+  // Controls: a word that only starts like a removed option, and one removed from another command, are unknown.
+  for (const args of [['install', '--methods'], ['update', '--method'], ['check', '--verify-all']]) {
+    assert.equal(mhw(args).err, 'mhw: unknown argument for ' + args[0] + ': ' + args[1] + '\n');
+  }
+});
+
+// The setup script mhw documented up to 11.4.0 runs `install --yes --method` under `set -e` and takes any later release.
+test('install --method does nothing but say so, in one line, and the install goes on (#751)', () => {
+  assert.match(METHOD_LINE, /^mhw: --method does nothing now: .*the working method.*\n$/);
+  for (const o of [undefined, { WORKSTATION_OVERLAY: 'none' }]) {
+    // No --yes and no terminal: install prints its plan and changes nothing.
+    const without = mhw(['install', '--no-admin'], o);
+    const r = mhw(['install', '--no-admin', '--method'], o);
+    assert.match(without.out, /mhw will change this workstation/);
+    assert.deepEqual([r.code, r.out, r.err], [without.code, METHOD_LINE + without.out, without.err]);
+  }
+  assert.deepEqual(mhw(['install', '--method', '--bogus']), { code: 2, out: '', err: 'mhw: unknown argument for install: --bogus\n' }, 'a refusal prints no other line');
+});
+
+test('a bad WORKSTATION_OVERLAY is refused by name by every command but mcp, and mcp takes no --overlay', () => {
   for (const w of SIX.filter((x) => x !== 'mcp')) {
-    const r = mhw([w, '--overlay=none', '--bogus']);
-    assert.equal(r.code, 2, w);
-    assert.doesNotMatch(r.err, /--overlay/, w + ' took --overlay');
+    const r = mhw([w], { WORKSTATION_OVERLAY: '/no/such/overlay/dir' });
+    assert.deepEqual([r.code, r.err, r.out], [2, "mhw: WORKSTATION_OVERLAY takes 'none' or an existing directory\n", ''], w);
   }
   // mcp check is refused at parse: no server starts, no network.
   const c = mhw(['mcp', 'check', '--overlay=none']);
@@ -122,12 +170,15 @@ test('the help\'s --overlay sentence is true: every command but mcp takes it, an
   assert.match(c.err, /^mhw: unknown argument for mcp check: --overlay=none\n/);
   const l = mhw(['mcp', 'launch', '--overlay=none']);
   assert.equal(l.code, 2);
-  assert.match(l.err, /unexpected argument '--overlay=none'/);
-  // mcp render refuses it while reading its arguments, before any drift check or write.
-  const d = mhw(['mcp', 'render', '--check', '--overlay=none']);
-  assert.equal(d.code, 2);
-  assert.equal(d.err, 'unknown argument: --overlay=none\n');
-  assert.equal(d.out, '');
+  assert.match(l.err, /^mcp-launch: unexpected argument \(not shown; /);
+  // mcp render left the public surface (#759): refused by name, with the route, whatever follows it.
+  for (const args of [[], ['--check'], ['--overlay=none']]) {
+    const d = mhw(['mcp', 'render', ...args]);
+    assert.equal(d.code, 2);
+    assert.equal(d.err, cli.MCP_RENDER_GONE + '\n');
+    assert.equal(d.out, '');
+  }
+  assert.doesNotMatch(usage.DOC + cli.MCP_USAGE, /mcp render/);
 });
 
 test('profile and chrome-debugging are refused by name, run nothing, and install-user runs both in process (#596)', () => {

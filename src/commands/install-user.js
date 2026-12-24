@@ -47,7 +47,7 @@ export const OUTBOUND_START_NOTICE = 'Outbound check (ADR-0035 decision 7): inte
 export const PATTERN_FILES = Object.freeze(['src/hooks/pattern-check.js', 'src/lib/clean.js', 'src/lib/clean-unicode.js']);
 
 export const USAGE = `Render the global brief for Claude Code, install the user-level deny floor and the fixed-pattern check at
-the prompt (ADR-0010, ADR-0016), render the inner-loop allow list (allow-list.conf; ADR-0031: wide only
+the prompt (ADR-0010, ADR-0016), render the working method (method/: agents and skills), render the inner-loop allow list (allow-list.conf; ADR-0031: wide only
 while the admin deny floor is complete), and set the session-start default model and effort from
 overlay/model-defaults.json (ADR-0007, ADR-0035). Codex and Kiro are not supported: nothing is written for
 them, and what an earlier release installed for them is removed (a 0600 copy is kept).
@@ -60,7 +60,7 @@ The owner runs it through mhw install, update and uninstall; this is their inter
   mhw install-user --check          exit non-zero if any target is missing, drifted, unmanaged, or carries a
                                     provenance stamp (release and commit) other than the source's
   mhw install-user --overlay=DIR    owner overlay directory (default: <repo>/overlay); --overlay=none for none.
-                                    WORKSTATION_OVERLAY=DIR|none in the environment sets the same default;
+                                    WORKSTATION_OVERLAY=DIR|none in the environment sets the same default (empty: none);
                                     an --overlay argument wins over it
   mhw install-user --hooks=managed  the hooks run from the admin layer (mhw install-admin, ADR-0025): remove
                                     this project's hook entries from the user settings instead of writing them
@@ -75,10 +75,6 @@ The owner runs it through mhw install, update and uninstall; this is their inter
                                     (#590; an absolute path). Every mode only removes that block, from this file
                                     and from \${ZDOTDIR:-~}/.zshrc, ~/.bashrc, ~/.bash_profile and ~/.bash_login,
                                     keeping a backup; nothing is ever added. --shell-rc=none names no extra file.
-  --method                          opt-in (Issue #61): render the working method (method/) too
-  --project=DIR                     also render DIR/.mhw/method/{agents,skills} into DIR's own Claude Code
-                                    files, before any user-level copy is removed (#576);
-                                    it opts in to the working method, as --method does
 
 Exit codes: 0 ok · 1 drift, stamp or missing (--check) · 2 usage, invalid floor entry or missing dependency ·
 3 something UNMANAGED or unreadable is in the way.
@@ -273,7 +269,7 @@ export const jsonBody = (s) => s.replaceAll('\\', '\\\\').replaceAll('"', '\\"')
 
 /**
  * @typedef {{
- *   env: Env, io: Io, home: string, mode: string, hooksMode: string, hooksSource: string, methodOptin: boolean, project: string, overlay: string,
+ *   env: Env, io: Io, home: string, mode: string, hooksMode: string, hooksSource: string, overlay: string,
  *   managedRoot: string, shellRc: string, scriptDir: string, repoRoot: string, dataDir: string, stamp: string,
  *   work: string, status: number, paths: Record<string, string>, brief: Buffer, briefSha: string, briefFrom: string,
  *   floorClaude: string, floorWords: string,
@@ -332,13 +328,11 @@ export function pathsOf(home, env) {
 /**
  * The command line, as install.sh read it. A usage error is [2, message]; --help is [0, USAGE].
  * @param {string[]} argv @param {Env} env @param {string} repoRoot
- * @returns {{ mode: string, hooksMode: string, hooksSource: string, methodOptin: boolean, project: string, overlay: string, managedRoot: string, shellRc: string } | [number, string]}
+ * @returns {{ mode: string, hooksMode: string, hooksSource: string, overlay: string, managedRoot: string, shellRc: string } | [number, string]}
  */
 export function parseArgs(argv, env, repoRoot) {
   let mode = 'install';
   let hooksMode = ''; // '' until a --hooks= names it; hooksModeOf then derives it (#714)
-  let methodOptin = false;
-  let project = '';
   let overlay = repoRoot + '/overlay';
   if (env.WORKSTATION_OVERLAY !== undefined) overlay = env.WORKSTATION_OVERLAY === 'none' ? '' : env.WORKSTATION_OVERLAY;
   let managedRoot = '';
@@ -350,8 +344,6 @@ export function parseArgs(argv, env, repoRoot) {
     else if (arg === '--uninstall') mode = 'uninstall';
     else if (arg === '--hooks=user') hooksMode = 'user';
     else if (arg === '--hooks=managed') hooksMode = 'managed';
-    else if (arg === '--method') methodOptin = true;
-    else if (arg.startsWith('--project=') && arg.length > '--project='.length) project = arg.slice('--project='.length); // the renderer makes it absolute against this cwd
     else if (arg === '--overlay=none') overlay = '';
     else if (arg.startsWith('--overlay=')) overlay = arg.slice('--overlay='.length);
     else if (arg === '--shell-rc=none') shellRc = 'none';
@@ -360,15 +352,8 @@ export function parseArgs(argv, env, repoRoot) {
     else return [2, 'unknown argument: ' + arg];
   }
   if (shellRc !== '' && shellRc !== 'none' && !shellRc.startsWith('/')) return [2, '--shell-rc needs an absolute path, got: ' + shellRc];
-  // Naming a project to render is the opt-in (#576): without it the renderer would print "not installed" and
-  // render neither level, so the project copy a moved agent needs would silently not be written.
-  // Uninstall removes only files of ours, the project's included, but a project's carriers are tracked files
-  // the consumer owns: --project with --uninstall is refused, so no `mhw` uninstall touches a project's carriers;
-  // the renderer run by hand with --mode=uninstall --project=DIR still removes them (#576, lens A2).
-  if (project && mode === 'uninstall') return [2, '--project does not combine with --uninstall: a project\'s carriers are its own'];
-  if (project) methodOptin = true;
   const hooks = hooksModeOf(hooksMode, managedRoot, env);
-  return { mode, hooksMode: hooks.mode, hooksSource: hooks.source, methodOptin, project, overlay, managedRoot, shellRc };
+  return { mode, hooksMode: hooks.mode, hooksSource: hooks.source, overlay, managedRoot, shellRc };
 }
 
 /**
@@ -390,7 +375,7 @@ export function hooksModeOf(flag, root, env) {
 }
 
 /** current_version of .bumpversion.toml (every matching line, as sed -n ...p prints them), or ''. @param {string} root */
-function readVersion(root) {
+export function readVersion(root) {
   const raw = readBytes(path.join(root, '.bumpversion.toml'));
   if (raw === null) return '';
   return raw.toString('utf8').split('\n')
@@ -722,15 +707,14 @@ function removeJson(dir) {
 // ------------------------------------------------------------------------------------------- the steps
 
 /**
- * What earlier releases installed for Codex and Kiro, and for local container sessions (src/render/retired-harnesses.js,
- * which runs retired-session.js): install and uninstall clear it, --check
+ * What earlier releases installed for Codex and Kiro, for local container sessions and for the site-analytics server
+ * (src/render/retired-harnesses.js, which runs retired-session.js and retired-analytics.js): install and uninstall clear it, --check
  * says in one line whether something is left. It runs first, so the owner's values are back before any other step.
  * @param {Ctx} ctx
  */
 export function retiredStep(ctx) {
   const node = stepNode(ctx, 'the Codex, Kiro and container session cleanup', 'the Codex, Kiro and container session cleanup: node (26 or later) is required');
-  if (node) raise(ctx, runNode(ctx, node, [ctx.scriptDir + '/../src/render/retired-harnesses.js', '--mode=' + ctx.mode,
-    ...(ctx.project ? ['--project=' + ctx.project] : [])]));
+  if (node) raise(ctx, runNode(ctx, node, [ctx.scriptDir + '/../src/render/retired-harnesses.js', '--mode=' + ctx.mode]));
 }
 
 /**
@@ -844,6 +828,7 @@ export function uninstallUser(ctx) {
   if (isDir(ctx.dataDir + '/retired-harnesses')) {
     say(ctx, 'NOTE    ' + ctx.dataDir + '/retired-harnesses kept: 0600 copies of the files mhw removed (Codex, Kiro, container sessions); delete it when you no longer need it');
   }
+  for (const d of ['/method/scripts', '/method']) rmdir(ctx.dataDir + d);
   if (rmdir(ctx.dataDir)) say(ctx, 'REMOVED ' + ctx.dataDir + ' (empty)');
   if (!exists(p.settings)) {
     say(ctx, 'ABSENT  ' + p.settings);
@@ -888,12 +873,7 @@ function stepNode(ctx, what, skip) {
 export function methodStep(ctx) {
   const node = stepNode(ctx, 'the working method (method/)', 'the working method (method/): node (26 or later) is required to render it');
   if (!node) return;
-  const args = [ctx.scriptDir + '/../src/render/method.js', '--mode=' + ctx.mode, '--stamp=' + ctx.stamp];
-  if (ctx.methodOptin) args.push('--opt-in');
-  // The project target (#576): the renderer writes the project carriers before any user-level removal, so a
-  // moved agent stays dispatchable by name. Project carriers are never skipped: they serve every machine.
-  if (ctx.project) args.push('--project=' + ctx.project);
-  raise(ctx, runNode(ctx, node, args));
+  raise(ctx, runNode(ctx, node, [ctx.scriptDir + '/../src/render/method.js', '--mode=' + ctx.mode, '--stamp=' + ctx.stamp]));
 }
 
 /**
@@ -909,8 +889,8 @@ export function modelsStep(ctx) {
 }
 
 /**
- * The policy MCP servers (ADR-0038, Issue #174) and the MCP active set (Issue #219, ADR-0041):
- * src/render/mcp.js --policy, then --active (#484, #485).
+ * The one MCP server mhw renders (ADR-0038, #759), with the credential launcher and the removal of what earlier
+ * releases rendered, then the MCP active set (Issue #219, ADR-0041): src/render/mcp.js --policy, then --active.
  * @param {Ctx} ctx
  */
 export function mcpStep(ctx) {
@@ -1187,8 +1167,8 @@ export function run(ctx) {
     chromeStep(ctx);
     startupStep(ctx); // before uninstallUser, which removes the data directory once it is empty
     termListsStep(ctx); // before uninstallUser, for the same reason (#589)
+    methodStep(ctx); // before uninstallUser, for the same reason
     uninstallUser(ctx);
-    methodStep(ctx);
     say(ctx, 'NOTE    the admin layer is not touched here; ' + ctx.cmd + ' uninstall prints its sudo line');
     return ctx.status;
   }
