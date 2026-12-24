@@ -1581,7 +1581,8 @@ fixed, without how to exploit it.
 
 ## Amendment 2026-12-23: the gate's brief holds its mandate only, and reviews run in parallel (#757)
 
-**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** It carries out decisions 50, 52,
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-24
+([ratification](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8037483309)).** It carries out decisions 50, 52,
 57 and 58 of the requirements document.
 
 **The brief.** `quality-assurance` states what it decides, what it never does and which skills it loads. How it reviews is in

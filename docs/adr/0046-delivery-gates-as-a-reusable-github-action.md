@@ -121,6 +121,46 @@ them; the released `@v11` reference is not measured. No project calls the Action
 
 **Evidence level.** *Written and tested* (`test/action/gates.test.js`, `test/project-policy/`).
 
+## Amendment 2026-12-23: the release version check and tag ([#757](https://github.com/tedeuxx/mhw/issues/757), proposed)
+
+**Proposed, for the owner's ratification.** He decided that every project carries the version inside the pull request
+([ADR-0002](0002-automatic-semver-cut-policy.md), 2026-12-23). Nothing let another project run the check.
+
+- **Gate `version`** runs mhw's own check on the merge of a pull request with its trunk. The new input `part` is the
+  label's part: reading the label needs a token, so the caller does it. A wrong version is exit 1. A shallow checkout, a
+  commit that is not a merge, an unreadable configuration, or a `tag_name` that does not give
+  exactly `v` and the next version is exit 2. The pull request writes that configuration, so a message shows its control
+  characters as escapes.
+- **Gate `version-tag`** applies the same rule after the merge and makes the annotated tag in the checkout. Output `tag`
+  names it.
+- **The Action still holds no token.** The caller's release job sends the tag and publishes the release with its own.
+- **A file may not leave the list in `.bumpversion.toml` while its entry still finds a version in it**, and `search` may not
+  move to another place either. Without that, a pull request could drop `package.json`, and nothing would compare its version
+  again. A deleted file, or one that no longer has a version there, may leave. A longer `search` that holds the old one is
+  allowed. One legitimate case needs two pull requests: the entry finds a bare number, and the file keeps another `x.y.z`
+  number. The first makes `search` longer, and the second takes the entry off.
+- **An entry whose `search` does not hold `{current_version}` is not checked**, as a changelog's `## Unreleased`. It may stay,
+  change or leave.
+- The check's messages no longer name a document, a workflow or a branch of mhw. mhw's two workflows print those pointers.
+
+### Considered options
+
+1. **Two gates with no token (chosen).** Trade-off: each project writes its own push and release steps.
+2. **The Action takes a token and publishes too.** Fewer lines per project. Not chosen: it ends the property that the
+   Action reads no token, and that is the owner's to decide.
+3. **Each project copies the script.** Rejected: the copies age.
+
+### Consequences
+
+- Good: one version rule, at a pinned commit, in every project.
+- Bad: `version-tag` writes to the checkout, where every other gate only reads.
+- Bad: no command writes the version commit in another project; an agent edits the files, and the check refuses a mistake.
+- Bad: an entry that finds a bare number passes when that number is anywhere in the file, and a longer `search` may settle
+  on the wrong field. The review sees both in the diff.
+- Bad: `.bumpversion.toml` must have the form the script accepts, and the version's tag must exist before the first check.
+
+**Evidence level.** *Written and tested* in throwaway repositories. Not measured on a GitHub runner; no project calls it.
+
 ## Links
 
 - [Issue #592](https://github.com/tedeuxx/mhw/issues/592); the PRD's sections 3 and 5

@@ -64,4 +64,9 @@ jobs:
         if: github.base_ref == 'main'
         env:
           PART: ${{ steps.label.outputs.part }}
-        run: node src/commands/release-bump.js check "$PART"
+        run: |
+          node src/commands/release-bump.js check "$PART" || {
+            code=$?
+            echo "::error::See workspace/README.md, Releasing the candidate, step 0"
+            exit "$code"
+          }

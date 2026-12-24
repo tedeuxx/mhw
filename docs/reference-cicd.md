@@ -28,12 +28,13 @@ installed, loaded or enforced in any repository.
 Each gate is one step of the delivery gates Action, `gate: <gate>`, named by its pin
 (`uses: tedeuxx/mhw/actions/delivery-gates@<mhw-commit-sha>`). Every gate re-validates the contract first
 with the validator's own check, in the same process: the gate starts no other program, so nothing on PATH
-and no environment variable can stand in for the validator. A validator that throws, or answers anything
-but its own exit 0, 1 or 2 with its lines (an exit 0 with its `OK` line), is exit 2. The Action sets up
-Node 26 with `actions/setup-node` (pinned) before each gate. The `container` gate runs inside the project's
-image, which must therefore be one `actions/setup-node` can run in: a glibc-based Linux image with `tar`
-and gzip (an image without them is not measured). Exit 0 passes, 1 blocks with one `BLOCK` line per
-reason, 2 means it cannot decide, and the Action's step fails on 2 as it does on 1.
+and no environment variable can stand in for the validator. `version` and `version-tag` do not: they read
+no contract. A validator that throws, or answers anything but its own exit 0, 1 or 2 with its lines (an
+exit 0 with its `OK` line), is exit 2. The Action sets up Node 26 with `actions/setup-node` (pinned)
+before each gate. The `container` gate runs inside the project's image, which must therefore be one
+`actions/setup-node` can run in: a glibc-based Linux image with `tar` and gzip (an image without them is
+not measured). Exit 0 passes, 1 blocks with one `BLOCK` line per reason, 2 means it cannot decide, and
+the Action's step fails on 2 as it does on 1.
 
 | Gate | When | Evidence it reads | It blocks when | What it does not cover |
 | --- | --- | --- | --- | --- |
@@ -42,6 +43,8 @@ reason, 2 means it cannot decide, and the Action's step fails on 2 as it does on
 | `container` | before STG and before PROD | the evidence the project's test command writes in the digest-pinned container | the image is not pinned by digest or differs from the evidence's; the step is not in a container (`/.dockerenv`; checked by default); the checkout, the evidence and the requested revision are not the same full SHA; any test layer, journey, risk scenario or one of the contract's security controls lacks a `pass`; coverage is missing, of another metric, not a finite percentage from 0 to 100, or below the threshold; a finding breaks the severity rules | whether the project's command told the truth (below) |
 | `installed-stg` | after the STG deployment, before PROD | the evidence the project's STG test command writes on the runner | STG does not report the revision under test, or it cannot be read; any reported test layer, every journey and every risk scenario lacks a `pass`; no security validation is reported, or one is not in the contract; a finding breaks the severity rules | which security controls apply to an installed environment: only the reported ones are read |
 | `classify` | after `installed-stg` | the rule indices the change matches (`risk-rules`) | no rule is given (an unclassified change blocks); an index is not a rule of the contract | whether the indices are the right ones: `when` is free text a person applies |
+| `version` | on every pull request into the trunk | the merge commit, its first parent, the tags, and the `part` the caller read from the label | the merge does not carry the trunk's version plus the part in every listed file, or takes a file off the list while its entry still finds a version in it, or the trunk's version has no release tag as the highest one | which label is right |
+| `version-tag` | after the merge, on the merge commit | the same | the same rule; a tag at another commit is exit 2 | sending the tag and publishing the release: the caller's job, with its own token |
 | `environment` | for an owner-approval deployment | the environment's protection, read with `gh api` | the environment does not exist (a job that names a missing one creates it unprotected), or it has no required reviewer | that the reviewer is the owner |
 
 ### Severity rules, in the evidence
