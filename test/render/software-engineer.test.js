@@ -76,8 +76,8 @@ test('it names when to load each other skill, and stops without one it needs', (
 
 /** Each rule that left the brief: the skill and the section that hold it, and its words there. @type {[string, string, string][]} */
 const MOVED = [
-  ['workflow', 'Review does not open work', 'a dispatched agent other than `software-engineer` does not run `gh issue create`.**'],
-  ['workflow', 'Review does not open work', 'the story carries `ready`: check it with `gh issue view <n> --json labels`. With no `ready`, or no story, there is no task;'],
+  ['workflow', 'Review does not open work', '**A dispatched agent files no Issue.** **The one exception: `software-engineer` splits a story into tasks**'],
+  ['workflow', 'Review does not open work', 'only under a story that carries `ready`.'],
   ['workflow', 'Review does not open work', "the task's body names the story"],
   ['workflow', 'Review does not open work', 'the task divides the story and never extends it. Work outside what the story promised is a finding in the report.'],
   ['workflow', 'Review does not open work', 'It opens nothing else: no adjacent debt, no defect seen in passing, no follow-up.'],
