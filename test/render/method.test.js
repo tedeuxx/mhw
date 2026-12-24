@@ -270,7 +270,7 @@ const FORMER_POINTERS = [
   // Two funnel-review sites left with that skill for project level (#577).
   // Added by #176, not repointed: before it this site named only the user-level brief.
   ['skills/new-issue/SKILL.md', 'This is the interview half of the HITL escalation format', "the method's `workflow` skill, *How to ask the owner*", 'How to ask the owner'],
-  ['skills/sprint-planning/SKILL.md', 'It is not an independent source', "the `workflow` skill's *How to ask the owner*", 'How to ask the owner'],
+  ['skills/sprint-planning/SKILL.md', '**One question about the whole composition, never a walk through the items.**', "the `workflow` skill's *How to ask the owner*", 'How to ask the owner'],
   ['agents/product-lead.md', 'two branches whose verdicts each attest a head', '*The loop-mode contract* of the `workflow` skill', 'The loop-mode contract'],
   ['skills/workflow/SKILL.md', 'Two artifacts carry it and neither is this file.', '*The loop-mode contract* in the `workflow` skill', 'The loop-mode contract'],
   ['skills/workflow/SKILL.md', 'These rows route INTAKE. The REVIEW chain is routed too', 'It lives in the `workflow` skill, *Review is routed by type*', 'Review is routed by type'],

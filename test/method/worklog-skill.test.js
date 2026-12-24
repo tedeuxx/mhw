@@ -164,13 +164,18 @@ test('the sum block reads the posted envelopes and ignores prose and other comme
     { body: MARKER + '\n```json\n{ not json }\n```\n' },
   ];
   const bin = path.join(home, 'bin');
-  put(path.join(bin, 'gh'), '#!/bin/sh\ncat "' + path.join(home, 'comments.json') + '"\n');
+  put(path.join(bin, 'gh'), '#!/bin/sh\nprintf "%s\\n" "$*" >> "' + path.join(home, 'gh.log') + '"\n[ -z "$GH_EXIT" ] || exit "$GH_EXIT"\ncat "' + path.join(home, 'comments.json') + '"\n');
   fs.chmodSync(path.join(bin, 'gh'), 0o755);
-  put(path.join(home, 'comments.json'), JSON.stringify({ comments }));
+  put(path.join(home, 'comments.json'), comments.map((c) => JSON.stringify(c)).join('\n') + '\n');
   const script = block('# worklog-sum').split('<n>').join('7').split('<owner/repo>').join('acme/site');
   const p = spawnSync(/** @type {string} */ (SH), ['-c', script], { encoding: 'utf8', env: { PATH: bin + ':' + (process.env.PATH || ''), HOME: home } });
   assert.equal(p.status, 0, p.stderr);
   assert.deepEqual(JSON.parse(p.stdout), { records: 3, native: 2, tokens_input: 100, tokens_output: 10, credits: 0.5 });
+  assert.match(fs.readFileSync(path.join(home, 'gh.log'), 'utf8'), /^api repos\/acme\/site\/issues\/7\/comments\?per_page=100 --paginate /);
+  // A failed read exits non-zero and never reads as an Issue that cost nothing.
+  const failed = spawnSync(/** @type {string} */ (SH), ['-c', script], { encoding: 'utf8', env: { PATH: bin + ':' + (process.env.PATH || ''), HOME: home, GH_EXIT: '1' } });
+  assert.notEqual(failed.status, 0);
+  assert.equal(failed.stdout, '');
 });
 
 test('the validator refuses what the contract refuses (negative controls)', () => {

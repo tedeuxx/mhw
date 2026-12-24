@@ -26,8 +26,7 @@ Show the first-run tour below to the user, then stop.
 - It posts nothing: no Issue, comment, label or pull request.
 - It never merges, publishes or releases anything, and it never installs anything or adds a hook.
 
-This is an instruction: no permission rule or tool list holds it, so whether a session obeys it is not
-measured.
+This is an instruction: no permission rule or tool list holds it.
 
 ## Where the tour comes from
 

@@ -252,7 +252,7 @@ test("the owner's own merge after a verdict discharges a hold, in every surface 
       'If he merges with no such verdict at the merged head (none, `REQUEST-CHANGES` or a malformed one), the merge discharges nothing', '**`merged_by` does not attribute**',
       '`delivery-ci` succeeded on the merged head, whoever merged', '`<!-- post-merge-record: quality-assurance -->`'],
     // Condensed to fit the carriers test's 30,000-byte bound with CRLF (Windows checkout); github carries the detail.
-    'AGENTS.md': ['or he merges it himself while the newest verdict is `APPROVE-PENDING-HUMAN` (#737; the fallback is in `github`).',
+    'AGENTS.md': ['or he merges it himself while the newest verdict is `APPROVE-PENDING-HUMAN` (the fallback is in `github`).',
       'and `delivery-ci` green on the merged head);'],
     'method/skills/workflow/SKILL.md': ['**Never unless the newest verdict at that head is `APPROVE-PENDING-HUMAN`** (#737)'],
     'method/skills/definition-of-done/SKILL.md': ['| **`delivery-ci` on the merged head** | **required after every merge, whoever merged**'],

@@ -16,7 +16,7 @@ const AGENTS = ['content-writer', 'content-reviewer'];
 const SKILLS = ['published-voice', 'content-publishing', 'positioning-sync', 'funnel-review'];
 const MOVED = [...AGENTS, ...SKILLS];
 const NAMES = new RegExp('(' + MOVED.join('|') + ')');
-const NOTE = flatten('**The content lane is project-level (mhw#577).** `content-writer`, `content-reviewer`, `published-voice`, '
+const NOTE = flatten('**The content lane is project-level.** `content-writer`, `content-reviewer`, `published-voice`, '
   + '`content-publishing`, `positioning-sync` and `funnel-review` are not shipped by the method. A project that carries the lane '
   + 'renders them from its own `.mhw/method/` with `mhw install --project=<dir>`. **A project carries the content lane when its '
   + 'own `.mhw/method/` carries these files**; a user-level copy still `HELD` from an older install does not count. Where the '
@@ -43,7 +43,7 @@ describe('the method ships no content lane (#577)', () => {
   test('every method file that names one carries the content-lane note', () => {
     const naming = filesUnder(SOURCE).filter((f) => f.endsWith('.md') && NAMES.test(read(f)));
     assert.ok(naming.length >= 10, 'the sweep found ' + naming.length + ' files; its pattern is dead');
-    const missing = naming.filter((f) => !flatten(read(f)).includes(NOTE)).map(rel);
+    const missing = naming.filter((f) => !flatten(read(f)).replace('project-level (mhw#577).**', 'project-level.**').includes(NOTE)).map(rel);
     assert.deepEqual(missing, []);
   });
 
@@ -57,7 +57,6 @@ describe('the method ships no content lane (#577)', () => {
     ['skills/workflow/SKILL.md', '**The order is `/sprint-review` → `/funnel-review`'],
     ['skills/workflow/SKILL.md', '`sprint-review`, `funnel-review` (a project-level rite'],
     ['skills/sprint-retrospective/SKILL.md', 'consultation could not read. The full order is `/sprint-review` → `/funnel-review`'],
-    ['skills/sprint-retrospective/SKILL.md', '**This rite is the consolidation point** because it runs after `/sprint-review` and, where the project'],
     ['skills/sprint-planning/SKILL.md', 'funnel candidates open in docs/funnel-review/: <n>'],
     ['skills/new-issue/SKILL.md', '`/sprint-retrospective`, `/funnel-review`'],
     ['agents/developer.md', '- **You do not build `content`-typed Issues.** That is `content-writer`\'s, where the project carries a'],

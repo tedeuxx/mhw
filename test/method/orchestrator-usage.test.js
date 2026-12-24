@@ -86,7 +86,7 @@ test('the description carries the trigger', () => {
 
 test('the worklog skill points at the section', () => {
   const who = flatten(WORKLOG.slice(WORKLOG.indexOf('**Who records it'), WORKLOG.indexOf('**What the numbers are')));
-  assert.ok(who.includes('**An orchestrating session records one event on each Issue it dispatched work for** (mhw#556)'));
+  assert.ok(who.includes('**An orchestrating session records one event on each Issue it dispatched work for**'));
   assert.ok(who.includes('the `workflow` skill\'s *' + HEADING + '*'));
 });
 

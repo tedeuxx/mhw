@@ -25,7 +25,7 @@ const SECTION = (() => {
 test('the section states what works, what does not, what is not built and what is never adjusted', () => {
   for (const clause of ['**Every project works the same way unless it has a real case.**', '**A skill that mhw does not have is the normal case and needs none of this.**',
     "Write a project skill **under another name**, and add one line to the project's `AGENTS.md`", "An agent that preloads mhw's skill still carries it",
-    'Checked on one Claude Code version: the text reaches the agent. Whether the agent follows it was not measured.',
+    'The text reaches the agent. Nothing checks that the agent follows it.',
     'Claude Code does not read `AGENTS.md` where the project has a `CLAUDE.md`, a `.claude/CLAUDE.md` or a `CLAUDE.local.md`',
     'Start from a copy of `~/.claude/agents/<name>.md`, without its `managed-by` line. Never `quality-assurance` or `harness-engineer`', 'It replaces the whole mhw agent in that project.',
     "**What does not work: a project skill with the same name as an mhw skill.** Claude Code loads mhw's copy and ignores the project's, with no warning.",

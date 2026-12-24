@@ -52,8 +52,10 @@ A change is done only when every one holds. This is the only list; name a criter
     clause long. `copy-review` says when the review is owed and how to check it.
 11. **Reach** — what must exist outside the diff for the change to do anything for its reader is named, and
     whether it exists is stated. A change can be correct and reach nobody: a feature that shows only when an
-    article declares a field does nothing until an article declares it. Something that does not exist yet
-    does not block the merge.
+    article declares a field does nothing until an article declares it. Something that does not exist yet does not block the merge.
+12. **Native first** — on a `loop` Issue, the build uses the native mechanism that the Issue's `native:` line
+    names, or the pull request says why not. Where the line says that none covers the need, the custom part
+    stays as small as the need.
 
 **The Definition of Ready, this Definition of Done and the Issue's own acceptance criteria are the only
 basis the gate merges on**. An impression, a preference or a criterion written nowhere is not a ground to

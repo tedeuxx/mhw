@@ -17,11 +17,10 @@ Context: $ARGUMENTS
 - **`quality-assurance`** follows *For both* and *The gate's review*. Which class and hold apply, which
   verdict that gives and who merges are in `github`, *Merge authority*.
 
-The overlap is deliberate. The author checks in order to arrive finished; the gate checks again without
-the author's bias. **The author's pass is a claim, never evidence for the gate**, and where the two
+**The author's pass is a claim, never evidence for the gate**, and where the two
 disagree the gate wins. The author's pass blocks nothing and must not become a required check.
 
-The criteria are in `definition-of-done`. This skill says how to establish whether each one holds.
+The criteria are in `definition-of-done`. This skill says how to establish each one.
 
 ## For both
 
@@ -48,8 +47,7 @@ The criteria are in `definition-of-done`. This skill says how to establish wheth
 - **Observability**: name the artifact that proves the behaviour: an assertion against the served output, a
   log line, a metric, a check that would fail if the behaviour regressed. **`n/a` is a finding, not a
   shrug**: say what has no observable and why, so that a reader can disagree.
-- **Documents**: before you call an update missing, read the parent story (`gh issue view <parent> --json
-  body`): a sibling task may carry it. Where the repository declares `docs/documentation-baseline.json`, read
+- **Documents**: before you call an update missing, read the parent story (`gh api repos/<owner>/<repo>/issues/<parent> --jq .body`): a sibling task may carry it. Where the repository declares `docs/documentation-baseline.json`, read
   the `docs-baseline` check at the head first:
   - it proves that every capability the diff touches changed one of its documents by more than whitespace, or
     that the body carries a column-0 `docs-baseline: none — <reason>` or `docs-baseline: in #N` line, and
@@ -62,6 +60,8 @@ The criteria are in `definition-of-done`. This skill says how to establish wheth
 
   Where no manifest exists, judge the criterion without it and name its absence.
 - **Production**: the production question, below, with real output. Scans catch only part of it.
+- **Native first**: compare what was built with the Issue's `native:` line. No check proves it. An Issue that is not
+  `loop` has no such line, and the criterion is `n/a`.
 - **Published content**: when the review is owed, how its artifact is checked and how its findings read are in
   `copy-review`.
 - **Reach**: answer in one sentence: *what must exist outside this diff for the change to do anything for a
@@ -72,13 +72,11 @@ The criteria are in `definition-of-done`. This skill says how to establish wheth
   - *X does not exist yet*: **this does not block.** The gate hands it to the owner as a question in the
     verdict, not as a sentence in a report.
 
-  That a declared path exists is not reach: it can resolve while the change reaches nobody. No check and no
-  iteration-close sweep sees this case.
+  That a declared path exists is not reach, and no check sees this case.
 
 ### The production question
 
-*Can this cause a problem in production?* is asked on every change. It is **not enumerable in advance**:
-if it were, it would be a requirement. Name each axis and what you found on it:
+*Can this cause a problem in production?* is asked on every change. It has no complete list. Name each axis and what you found on it:
 
 - **dependencies**: a new package, a version change, a lockfile move;
 - **permissions and IAM**: anything that widens what CI or an agent may do;
@@ -88,9 +86,7 @@ if it were, it would be a requirement. Name each axis and what you found on it:
 - **the deploy path**: whether this merge publishes, and whether the artifact changes;
 - **the edge function**: a mistake there serves every visitor, and the rollback is a deploy.
 
-**`n/a` is valid only when you name the axes you looked at and found untouched.** "No security impact" is
-a reassurance. "`package.json` and the lockfile are not in the diff; no file under `iac/` or `.github/`; a
-secret scan over the diff returns nothing" is a check.
+**`n/a` is valid only when you name the axes you looked at and found untouched.** "No security impact" is a reassurance; "no lockfile, `iac/` or `.github/` file in the diff" is a check.
 
 **Check what the artifact does, not what the diff looks like.** Where a build inlines or prerenders
 repository content, a comment can be served. Prove the served output is unchanged; do not infer it.
@@ -128,19 +124,17 @@ Coverage counts lines executed, so it cannot see a test that proves nothing.
 ### What the change made false
 
 **Search the repository for every identifier, command, count and claim the change made false, in the words
-of the old claim, not the words you edited.** A stale claim survives in the files the diff did not touch,
-so a search for your own new words comes back clean and proves nothing.
+of the old claim, not the words you edited.** A stale claim survives in the files the diff did not touch.
 
 - **Give every hit an outcome**, a fix or a stated reason that it is not drift, **before you run any
-  suite.** If you fixed exactly the hits that would have gone red, the rest are waiting in fields no check
-  reads.
+  suite.** 
 - **Where a record has a field that a check reads, read its other fields too**: the description of the file you
   changed, its header, the README and any count or table in it, and the skills, briefs and records that
   describe the behaviour.
 - **A search finds what was restated, never what was left out.** Ask separately where the repository tells
   someone how to do this, and whether that place now knows.
 - **Run the checks between corrections**, not once at the end: a correction can introduce its own defect.
-- **Do it in this change.** The sentence becomes false when this change merges, not when a later one does.
+- **Do it in this change**, not in a later one.
 - **In a decision record, strike the old sentence and give the reason**; never rewrite it silently. A
   skill, an agent or a brief states only the rule in force.
 
@@ -161,15 +155,13 @@ another word; a different case or prefix.
 
 - `git status` before committing: a change that is not yours means another agent left work there. Verify
   the branch started from the right commit. While a gate is reviewing, work in a separate `git worktree`.
-- Follow the repository's own conventions: a body goes through a file, a merge is a real merge commit,
-  `git -C` and `npm --prefix` instead of `cd`, one command per call. If your change makes a convention impossible to
-  follow, the change is wrong.
+- Follow the repository's own conventions and `shell`. If your change makes a convention impossible to follow, the
+  change is wrong.
 - Run lint, typecheck, build, the suites you touched and the ones you did not, and the functional
   regression: E2E wherever there is a UI, an API suite only where an API exists. Paste what they printed.
-- **Do not propose a script or a hook to enforce what "finished" means**: that is judgement, and a check on
-  a command's text cannot read it. A hook is only for an existential risk, such as a breach of
-  third-party confidentiality; an act that cannot be undone belongs to the deny floor. A shell script that supports
-  the workflow of executing tasks is an antipattern; the checks, the counts and the tests are not that.
+- **Do not propose a script or a hook to enforce what "finished" means**: that is judgement. A hook is only for an
+  existential risk, such as a breach of third-party confidentiality; an act that cannot be undone belongs to the deny
+  floor. Checks, counts and tests are welcome; a shell script that drives the workflow is not.
 
 **The pass in one line:** would a stranger reading only the Issue agree this is finished; can every new
 assertion fail; is every sentence it leaves behind still true; can it break production? A caveat on any of
@@ -179,10 +171,15 @@ the four goes in the pull request body.
 
 ### What you read
 
-**Review the diff the forge reports for the pull request**: `gh pr diff <n>`. Never a local
-`git diff <ref>..HEAD` where you chose `<ref>`: a wrong ref reviews a subset, and the verdict reads the
-same. A file count or list you cite is the one the pull request returned. `gh pr view <n> --json files`
-gives it too, but stops at 100 files.
+**Review the diff the forge reports for the pull request**:
+
+```
+gh api repos/<owner>/<repo>/pulls/<n> -H 'Accept: application/vnd.github.diff'
+gh api 'repos/<owner>/<repo>/pulls/<n>/files?per_page=100' --paginate --jq '.[].filename'
+```
+
+Never a local `git diff <ref>..HEAD` where you chose `<ref>`: a wrong ref reviews a subset, and the verdict reads the
+same. A file count or list you cite is the one the second command returned.
 
 ### Two lenses, one pass
 
@@ -190,7 +187,7 @@ gives it too, but stops at 100 files.
   Issue is too open to enumerate, **that is the finding**; do not review around it.
 - **Production:** can this cause a problem in production? Its axis is judgement, not a checklist.
 
-The production criterion is where the production lens lands; every other criterion is delivery.
+The production lens lands on the Production criterion; every other criterion is delivery.
 
 **Label every finding `[delivery]` or `[production]`**, or both. When the severity depends on which object
 you graded, such as the exposure or the record of it, name the object and say why.
@@ -202,7 +199,7 @@ hole in a matcher. Re-derive claims against the artifacts: running a payload doe
 been worth having, say what it would have checked.
 
 **Report on yourself, in the verdict**: a check you skipped, a rule you could not follow, access you did not expect
-to have. Nobody else can.
+to have. 
 
 ### The production checks, with real output
 
@@ -219,8 +216,7 @@ to have. Nobody else can.
 
 **Calibrate to the surface the repository really has.** Read its root brief and its architecture first. A
 public static site has its dependency tree and pipeline actions, its CI roles, its secrets, and what the
-CDN serves; it has no server, session or database to threaten. Naming a threat the architecture rules
-out is noise; missing the one it has is the failure.
+CDN serves; it has no server, session or database to threaten. 
 
 **An exposure the change did not introduce is advisory.** Name it, price it, and leave it to the owner
 whether it becomes work.
@@ -248,21 +244,18 @@ today, is **advisory**: it goes in the verdict and never produces `REQUEST-CHANG
 a blocker. Report everything you see all the same. A missing or wrong selection or process record is not a
 finding on the diff.
 
-- **A blocking finding is a task you are closing**: criterion, evidence, falsifier, cause.
+- **A blocking finding** states its criterion, evidence, falsifier and cause.
 - **An advisory finding is a note**: one line, no rationale, no patch.
-- **Return the cause, not only the failure.** Close what you can close, say plainly what you could not, and
-  do not leave the work larger than you found it.
+- **Return the cause, not only the failure.** Say plainly what you could not close.
 
 **A blocking finding that names a class of defect lists the whole class**, with a falsifier in three parts:
 
 1. **a selector**, a published command whose output is the class's sites;
-2. **its calibration**: it returns the site you found, and not a control outside the class. This shows
-   that it can match, not that it matches everything;
+2. **its calibration**: it returns the site you found, and not a control outside the class. 
 3. **a prescribed table-driven test** whose rows are those sites.
 
 When no selector exists, say so in those words, and state the property that makes a site a member; the
-author enumerates against it, and the next round checks that enumeration. The test is still prescribed.
-Label examples as illustration: repairing the examples does not discharge the class.
+author enumerates against it, and the next round checks that enumeration. The test is still prescribed. Repairing your examples does not discharge the class.
 
 **Prescribe the exact fix; never apply it**: the package and version, the narrowed statement, the SHA, the
 line to delete, precise enough to apply mechanically. A fix that is really a design decision (a new auth
@@ -283,13 +276,12 @@ diagnose it. For a red static-analysis gate, start at *Diagnosing a red gate* in
    the cause probable and name what would confirm it.
 6. **Say what it was not.**
 
-Look first at stale build artifacts, a suite pointed at the wrong target, a reused dev server, CI against
-local configuration (CI is usually the more correct one), a path filter that matched nothing, and ordering
-or concurrency.
+Look first at stale build artifacts, a suite pointed at the wrong target, a reused dev server, CI against local
+configuration, a path filter that matched nothing, and ordering or concurrency.
 
 **"Flaky" is a symptom, not a diagnosis**: an intermittent test has a hidden input, and retrying hides it.
 **"Not determined" is an acceptable answer**, with the strongest hypothesis, its confidence and the
-evidence that would settle it. A confident wrong diagnosis is worse. The cause goes in the verdict with
+evidence that would settle it.  The cause goes in the verdict with
 the regression test the fix must bring; you do not fix it.
 
 ### The verdict
@@ -314,8 +306,7 @@ authorization: <URL of the owner's own comment> — <the criterion or hold it di
 ```
 
 The arrows are notes to you: never post them. The literal is exactly one of the four, and no other word is
-a verdict. The head is there because a verdict is about the commit it read; one that names an older head is a
-verdict on work nobody reviewed.
+a verdict. A verdict is about the commit it read, so one that names an older head reviews nothing at this one.
 
 - **`ADVISORY` labels a finding and is never a verdict.** A review whose findings are all advisory is still
   `APPROVE-AND-MERGE`.
@@ -357,7 +348,6 @@ secret: name the file and the rule. Quoting the line that leaks is itself the le
   never a hold. On a held pull request it takes the route in `workflow`, *Impediments and escalations*; on any other it
   goes with the verdict.
 - **The lenses' stop rule is not yours.** `harness-engineer` and `product-lead` close when nothing false
-  remains. Your delivery ruler is a set that is met or not, and your production question has no last item,
-  so you never declare that nothing is left to find.
+  remains. Your production question has no last item, so you never declare that nothing is left to find.
 - **`the lens is CLOSED` decides nothing for you.** It is not an approval, a clearance or a claim that the
   diff is safe: on a harness change it means only that the lens's marker is present.

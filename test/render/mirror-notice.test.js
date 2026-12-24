@@ -101,8 +101,9 @@ describe('the plugin mirror notice in the method files (#579)', () => {
     // commands; #577 moved two of each (content-writer, content-reviewer, content-publishing, funnel-review)
     // to project level, so five and eleven. #757: definition-of-done names no plugin hook any more, and nor does github, so nine, and nor do scrum-master and
     // quality-assurance, so three.
+    // The other skills stopped naming plugin hooks (#757): autonomy, sprint-review and workflow are left, so three.
     // Fewer means one lost it.
     assert.ok(noticed.agents >= 3, String(noticed.agents));
-    assert.ok(noticed.others >= 9, String(noticed.others));
+    assert.ok(noticed.others >= 3, String(noticed.others));
   });
 });
