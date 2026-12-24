@@ -74,7 +74,7 @@ test('each mandate says what the agent does and never does', () => {
 
 /** What each brief keeps because a skill cannot: it must hold before any skill loads. @type {Record<string, string[]>} */
 const LIMITS = {
-  'product-lead': ['**A published claim that you show to be false goes back for rework on the same pull request. Everything else you say is advice.**',
+  'product-lead': ['Everything else you say is advice.',
     "On the method's own text you judge what it claims and how clearly it reads, never how the machinery works", "A new public claim or an endorsement is the owner's to decide: that is an `ESCALATE`.",
     '**You post only your own copy verdict, your own requests and that event.**', '**Nothing from a private directory goes into anything you return or post.**',
     '**In the browser you only look.** Never log in, send a form or type a credential.', '**Say what you could not see**'],
@@ -139,7 +139,7 @@ const MOVED = [
   ['copy-review', 'How the lens judges', 'Check every proper noun against the written rule.'],
   ['copy-review', 'How the lens judges', '**Does it claim too little?**'],
   ['copy-review', 'How the lens judges', '**`APPROVE`**: publish it as it is. **`ADJUST`**: publish it after the findings. **`ESCALATE`**: it makes a new public claim, or an endorsement, that only the owner can decide.'],
-  ['copy-review', 'How a lens verdict reads', 'It is rework on the same pull request, and nothing for the owner to decide.'],
+  ['copy-review', 'How a lens verdict reads', "One finding is enough, however small. The gate's verdict is `REQUEST-CHANGES` until it is repaired."],
   ['sprint-review', 'What it is', '**It is not a gate and gives no verdict.**'],
   ['sprint-review', 'What it is', 'none is ever passed on as a false published claim.'],
   ['sprint-review', 'The main session: before the dispatch', "**Run the project's own route generator**"],
@@ -199,4 +199,17 @@ test('planning ranks by the same rule as selection, and keeps no second one', ()
   assert.ok(plan.includes('**It ranks as `work-selection`, *How you order*, says**: `loop` before `product`, and inside a type by worth'));
   assert.ok(plan.includes('**Do not reorder it yourself.**'));
   assert.doesNotMatch(plan, /Invent no other rule|None orders within a class|ranks by the ratified rules alone/);
+});
+
+test('a false claim is described in the same words everywhere, and they agree with hold 4', () => {
+  const words = '**A published claim shown to be false goes back to its author for repair, as rework on the same pull request. While a `BLOCKING` truth finding stands at the head being merged, hold 4 of `github` applies. A new copy verdict at the repaired head clears it.**';
+  const files = ['method/agents/product-lead.md', 'method/skills/copy-review/SKILL.md', 'method/skills/definition-of-done/SKILL.md'];
+  for (const f of files) assert.equal(flatten(read(path.join(SOURCE, '..', f))).split(words).length - 1, 1, f);
+  for (const dir of ['agents', 'skills']) for (const e of fs.readdirSync(path.join(SOURCE, dir), { recursive: true })) {
+    const f = path.join(SOURCE, dir, String(e));
+    if (f.endsWith('.md')) assert.doesNotMatch(flatten(read(f)), /nothing for the owner to decide|false goes back for rework/, f);
+  }
+  const github = flatten(skill('github'));
+  assert.ok(github.includes('4. **An explicit `ESCALATE` from a lens**, or a `BLOCKING` truth finding from `product-lead`.'));
+  assert.ok(github.includes('"lens-escalate": "an explicit lens `ESCALATE`, or a `BLOCKING` truth finding from `product-lead`"'));
 });

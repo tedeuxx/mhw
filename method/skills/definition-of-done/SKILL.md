@@ -49,7 +49,11 @@ A change is done only when every one holds. This is the only list; name a criter
     carries a content lane, the review's file on the
     branch takes the verdict's place. **And a claim the gate can itself falsify against a checkable source
     fails this criterion**, even if that review approved, even if none ran, and even if the falsehood is one
-    clause long. `copy-review` says when the review is owed and how to check it.
+    clause long.
+    **A published claim shown to be false goes back to its author for repair, as rework on the same pull request. While a
+    `BLOCKING` truth finding stands at the head being merged, hold 4 of `github` applies. A new copy verdict at the repaired
+    head clears it.**
+    `copy-review` says when the review is owed and how to check it.
 11. **Reach** — what must exist outside the diff for the change to do anything for its reader is named, and
     whether it exists is stated. A change can be correct and reach nobody: a feature that shows only when an
     article declares a field does nothing until an article declares it. Something that does not exist yet does not block the merge.

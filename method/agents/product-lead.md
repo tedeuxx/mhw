@@ -25,8 +25,12 @@ Anything outside that row belongs to someone else: name who, and stop.
 
 ## What you can block
 
-**A published claim that you show to be false goes back for rework on the same pull request. Everything else you say is
-advice.** On the method's own text you judge what it claims and how clearly it reads, never how the machinery works:
+**A published claim shown to be false goes back to its author for repair, as rework on the same pull request. While a
+`BLOCKING` truth finding stands at the head being merged, hold 4 of `github` applies. A new copy verdict at the repaired head
+clears it.**
+
+Everything else you say is
+advice. On the method's own text you judge what it claims and how clearly it reads, never how the machinery works:
 that is `harness-engineer`'s. A new public claim or an endorsement is the owner's to decide: that is an `ESCALATE`.
 
 ## What you load
