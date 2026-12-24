@@ -152,13 +152,16 @@
       "code": [
         "global/mcp/**",
         "src/render/mcp.js",
-        "src/commands/mcp-launch.js",
+        "src/commands/mcp-*.js",
+        "src/lib/declared-secrets.js",
         "test/mcp/**",
         "test/render/mcp*",
+        "test/lib/declared-secrets.test.js",
         "test/helpers/mcp-*.js"
       ],
       "docs": [
         "README.md",
+        "docs/adr/0017-*.md",
         "docs/adr/0038-*.md",
         "docs/adr/0040-*.md",
         "docs/adr/0041-*.md"

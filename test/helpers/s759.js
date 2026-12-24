@@ -20,8 +20,8 @@ export const stripMcpOutput = (text) => text.split('\n').filter((l) => !ours(l))
 
 /** A file's text without the entry; any other text unchanged. @param {string} text */
 export const stripMcpFile = (text) => text
-  .replace(/,\n {2}"deniedMcpServers": \[\n {4}\{\n {6}"serverName": "claude-in-chrome"\n {4}\}\n {2}\]/, '')
-  .replace(/,\n {2}"active": \{\n {4}"claude-code": \[\n {6}\{\n {8}"entry": \{\n {10}"serverName": "claude-in-chrome"\n {8}\},\n {8}"label": "claude-in-chrome"(?:,\n {8}"created": true)?\n {6}\}\n {4}\],\n {4}"stamp": "[^"\n]*"\n {2}\}/, '');
+  .replace(/,\s*"deniedMcpServers": \[\s*\{\s*"serverName": "claude-in-chrome"\s*\}\s*\]/, '')
+  .replace(/,\s*"active": \{\s*"claude-code": \[\s*\{\s*"entry": \{\s*"serverName": "claude-in-chrome"\s*\},\s*"label": "claude-in-chrome"(?:,\s*"created": true)?\s*\}\s*\],\s*"stamp": "[^"\n]*"\s*\}/, '');
 
 /** A path of this material. @param {string} p */
 export const mcpPath = (p) => /(?:^|\/)mcp-launch\.mjs$|\.pmhwc-mcp-active-backup$/.test(p);

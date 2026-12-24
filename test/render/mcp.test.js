@@ -105,9 +105,11 @@ group('the definition', () => {
   const EXAMPLE = path.join(ROOT, 'global', 'mcp', 'mcp-servers.example.json');
   const SCHEMA = path.join(ROOT, 'global', 'mcp', 'mcp-servers.schema.json');
 
-  test('the example is valid on macOS and refuses keychain: elsewhere', () => {
+  test('the example is valid on macOS and Linux; keychain: alone is refused off macOS (#749)', () => {
     const doc = jload(EXAMPLE);
     assert.deepEqual(M.validate(doc, 'darwin'), []);
+    assert.deepEqual(M.validate(doc, 'linux'), []);
+    doc.servers['example-weather'].secrets.EXAMPLE_WEATHER_API_KEY = 'keychain:example.weather';
     assert.ok(M.validate(doc, 'linux').some((e) => e.includes('keychain: is macOS only')));
     assert.ok(M.validate(doc, 'win32').some((e) => e.includes('secrets are not supported on Windows')));
   });
@@ -376,6 +378,9 @@ group('what an earlier release rendered leaves', { skip: !POSIX && 'not applied 
     assert.equal(c.code, 1, c.all);
     assert.ok(c.stdout.includes('DRIFT   ' + cfg + ': install would remove fake-plain, fake-secret, rendered by an earlier release'), c.stdout);
     assert.match(policy(h, 'dry-run').stdout, /WOULD CHANGE .*: remove fake-plain, fake-secret/);
+    // The recorded servers alone make the check differ, with everything else of the step in place.
+    const env = cleanEnv(h);
+    assert.equal(M.retireLocal('check', { env, platform: process.platform, cwd: BASE, out: () => {}, err: () => {} }), 1);
     assert.equal(read(cfg), seed);
     const p = policy(h, 'install');
     assert.equal(p.code, 0, p.all);
