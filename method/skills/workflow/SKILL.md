@@ -54,8 +54,8 @@ Four companion skills carry adjacent ground and are **not** folded in here: `/en
 (the judgment), `/definition-of-done` (what "done" means — the criteria, the CI/CD gates and
 their tables), `/quality-gate` (what proves each criterion), `/copy-review` (the review of what a reader sees) and
 `/github`, `/github-actions` and `/terraform` (the former `/devops`, split by capability at #97: the branching
-topology, the permission zones and the deny floor that makes the irreversible boundary mechanical; the
-pipelines; the infrastructure state). The single-
+topology; the pipelines; the infrastructure state), with `/permission-rules` (the permission zones and the deny floor that
+makes the irreversible boundary mechanical). The single-
 vs. two-environment branching topology lives in `/github` — this skill keeps only how the state
 machine, labels and inner loop work once a mode is chosen, not the mode itself.
 
@@ -2712,8 +2712,8 @@ enumerate, which is most of them.
 
 See also: `/engineering-standards` (the judgment applied inside all of this — the two tiers, the
 twelve principles, delivery versus hygiene, the human residual), `/definition-of-done` (the Definition
-of Done — the criteria, and the CI/CD gate tables per loop model), `/quality-gate` (what proves each criterion), `/copy-review` (the review of what a reader sees, before the gate), `/github` (branching, the path to the trunk, the release flow, the
-permission zones), `/github-actions` (OIDC, the deploy and version workflows), `/terraform` (infrastructure state
+of Done — the criteria, and the CI/CD gate tables per loop model), `/quality-gate` (what proves each criterion), `/copy-review` (the review of what a reader sees, before the gate), `/github` (branching, the path to the trunk, who merges), `/versioning` (the
+release flow), `/permission-rules` (the permission zones), `/github-actions` (OIDC, the deploy and version workflows), `/terraform` (infrastructure state
 and the pipeline-only floor), `/definition-of-ready` (the
 SDLC-generic bar this loop's intake chain reaches), and `/documentation-standard` (the ADR practice
 that records decisions about all of it).

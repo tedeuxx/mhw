@@ -1,6 +1,6 @@
 ---
 name: "autonomy"
-description: "Hand the wheel to the loop or take it back, or read where the sprint stands — `on` drains the ready pool the loop mode selects, end to end, without asking on in-pattern work, `off` finishes in-flight slices, starts nothing new and posts a closing summary, `status` prints the active iteration's items by state and points delivered against committed (in `scrum`; in `kanban` it says there is no committed figure), every figure with the command that produced it, and writes nothing. Use when the owner says to work the backlog or keep going, when several ready issues are queued, when in-pattern work keeps stalling for permission, when he wants the wheel back, or when he asks for the sprint status. Not for capturing a new request (see new-issue), and not for what is left against the session's objective (see what-else)."
+description: "Hand the wheel to the loop, take it back, or read where the sprint stands: `on` drains the ready pool the loop mode selects without asking on in-pattern work, `off` finishes what is in flight and posts a closing summary, `status` reads the active iteration's items and points. Use when the owner says to work the backlog or keep going, when in-pattern work keeps stalling for permission, when he wants the wheel back, or asks for the sprint status. Not for capturing a new request (see new-issue), nor for what is left (see what-else)."
 user-invocable: true
 purpose: "put both directions of the autonomy decision, and a read-only status of the active sprint, behind one canonical command whose first token names the mode, so the mode cannot be entered by accident and an unresolved token fails loudly instead of guessing"
 example: "/autonomy on"
@@ -1003,7 +1003,7 @@ label and commits nothing.
   is not closed at its merge into `rc/next`: closing keywords run only on the default branch, and #434,
   which would make `mhw delivery merge` close it, is still open.~~ Closing keywords run only on the
   default branch, so after a slice merges into `rc/next` the executor closes its Issues by the
-  `github` skill's *After the merge* step (#434). That step is an instruction: a slice
+  `post-merge` skill's *Close the Issues* step (#434). That step is an instruction: a slice
   whose Issue was not closed there reads `in build` while its branch remains, or `not started` once
   the branch is deleted, ~~until the release candidate lands or~~ until someone closes the Issue by
   hand. The release candidate's merge does not close it: its body carries no closing keyword, and

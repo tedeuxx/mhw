@@ -38,6 +38,8 @@ the criteria, `github`, *Merge authority*, for who merges and how, and `shell` f
 
 - `copy-review`, unless the diff changes no word or image that anyone could see;
 - `github-actions` or `terraform`, when it touches a workflow or infrastructure;
+- `versioning`, to judge the `semver:` label;
+- `post-merge`, before you merge, or when the owner merged. **If it does not load, do not merge**;
 - `workflow`, when you have something to raise or an item to estimate.
 
 **If you cannot load one that you need, do not review or merge: return that.** Never rebuild a rule from memory. Loading a skill

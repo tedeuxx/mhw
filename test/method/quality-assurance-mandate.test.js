@@ -65,7 +65,8 @@ test('it starts with one skill, and names when to load each other one it needs',
   const flat = flatten(loads);
   assert.ok(flat.includes('**Before you review or merge, load `definition-of-done` for the criteria, `github`, *Merge authority*, for who merges and how, and `shell` for your commands**'));
   for (const line of ['- `copy-review`, unless the diff changes no word or image that anyone could see;',
-    '- `github-actions` or `terraform`, when it touches a workflow or infrastructure;', '- `workflow`, when you have something to raise or an item to estimate.']) {
+    '- `github-actions` or `terraform`, when it touches a workflow or infrastructure;', '- `versioning`, to judge the `semver:` label;',
+    '- `post-merge`, before you merge, or when the owner merged. **If it does not load, do not merge**;', '- `workflow`, when you have something to raise or an item to estimate.']) {
     assert.ok(loads.includes('\n' + line + '\n'), line);
   }
   for (const [, name] of loads.matchAll(/`([a-z-]+)`/g)) assert.ok(fs.existsSync(path.join(ROOT, 'method', 'skills', name, 'SKILL.md')), name);
@@ -88,7 +89,7 @@ const MOVED = [
   [GATE, 'What makes a finding blocking', 'Taste has no route to a blocker.'],
   [GATE, 'Who uses which part', "**The author's pass is a claim, never evidence for the gate**"],
   [HOME, 'What each hold covers', 'A comment on the Issue satisfies nothing.'],
-  [HOME, 'Before the merge: every condition, and what holds it', "**On a release candidate, also do what the repository's own delivery route asks before the merge**, such as an evaluation to run and post on the pull request."],
+  [HOME, 'Before the merge: every condition', "**On a release candidate, also do what the repository's own delivery route asks before the merge**, such as an evaluation to run and post on the pull request."],
   [COPY, "The gate's part", 'more than two rounds under one part of the file, which it prints as `OVER THE CAP`, is a finding.'],
   [COPY, "The gate's part", '**a criterion about code does not apply to prose**: say which, and why;'],
   [COPY, "The gate's part", '**nothing in the diff may read like a paraphrase of private material**'],

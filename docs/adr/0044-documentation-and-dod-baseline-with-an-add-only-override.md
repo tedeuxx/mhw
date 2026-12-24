@@ -92,7 +92,7 @@ Option 1.
   `src/commands/delivery.js`, so a pull request with no run (a deleted or renamed workflow) is
   refused rather than merged; before, only a red run held the merge. *(Since 2026-12-24 the rulesets that
   replaced that command do not require it: [ADR-0045](0045-delivery-route-on-github-rulesets-and-a-skill.md),
-  amendment of that date, proposed.)*
+  amendment of that date.)*
 - **The gate's criterion 7** reads the check first: a red or missing check fails the criterion, and a
   green one does not pass it on its own. It also says that an additional criterion of a project's
   override never relaxes a mhw criterion, whatever its words.

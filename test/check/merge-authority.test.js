@@ -105,8 +105,6 @@ const MOVED = [
   'A reference in the middle of a line is missed.',
   'write the line although the forge closes nothing',
   'A negated keyword still links.',
-  'A finding is not a re-verdict',
-  'The post-merge record.',
 ];
 
 describe('the contract has one home (#757)', () => {
@@ -271,9 +269,8 @@ describe('one clearance literal (#134)', () => {
     assert.ok(lines[2].startsWith('head: '), lines[2]);
     assert.ok(lines[3].startsWith('owner-check: none'), lines[3]);
     const flat = ma.flatten(text);
-    for (const needle of ['Every gate verdict carries it, on the line directly under head:, whatever the literal',
-      'a value other than none is also posted, verbatim, on each Issue the pull request references', 'Post it before the merge',
-      'a verdict without the line is malformed: the review/quality-assurance status refuses it']) assert.ok(flat.includes(needle), needle.slice(0, 40));
+    for (const needle of ['every gate verdict carries an owner-check: line directly under its head: line', 'a value other than none is also posted, verbatim, on each Issue the pull request references',
+      'A verdict without the line is malformed', 'Post it before the merge, whatever the literal, on each Issue that', 'One act, not a list.']) assert.ok(flat.includes(needle), needle.slice(0, 40));
     assert.ok(read('workspace/README.md').includes('APPROVE-AND-MERGE\n   head: <the full 40-character head SHA>\n   owner-check: none\n'));
   });
 
@@ -355,10 +352,9 @@ describe('the owner-evidence rule (#133)', () => {
 
   test('the home says how the rule is applied, and the verdict shape carries its line', () => {
     const text = read(HOME).split(/\s+/).join(' ');
-    for (const needle of ['**This is not a hold.**', '`authorization:` line', 'is never that evidence**',
-      'never overrides a brief or a floor rule', '**Before the merge, without the URL the criterion is `UNVERIFIED`, and the verdict is `APPROVE-PENDING-HUMAN`**',
-      'It is not `REQUEST-CHANGES`', 'is a finding to name, and the rule it contradicts still binds',
-      "is never the owner's comment", '**A refusal by the workstation deny floor is never `APPROVE-EXECUTOR-BLOCKED`.**']) assert.ok(text.includes(needle), needle);
+    for (const needle of ["The contract's `owner-evidence` is the rule.", 'Write one `authorization:` line for each authorization.', '**Open the comment**, and check that it authorizes what the verdict relies on, for this head and this target.',
+      '***"The owner approved this"* is a claim about a comment, not the comment**', '**A criterion with no URL is `UNVERIFIED`, never `REQUEST-CHANGES`**', 'is a finding to name, and the rule it contradicts still binds',
+      "is never the owner's comment", 'Never for a refusal by the workstation deny floor']) assert.ok(text.includes(needle), needle);
     const skill = read('method/skills/quality-gate/SKILL.md');
     let template = skill.slice(skill.indexOf('<!-- gatekeeper-verdict: quality-assurance -->'));
     template = template.slice(0, template.indexOf('```'));
@@ -388,10 +384,10 @@ describe('the held-merge executor (#133 round 2)', () => {
     const home = ma.flatten(ma.liveProse(read(HOME)));
     assert.deepEqual(home.match(OTHER_EXECUTOR) || [], []);
     const text = ma.flatten(read(HOME));
-    for (const needle of ["The owner's comment is his go; the act is the gate's.",
-      'with his authorization comment cited by URL, quality-assurance executes a held merge on any branch, the release candidate into the trunk included',
-      'Nobody asks him for a go comment, and the gate posts no re-verdict for that merge.',
-      'The decision is made and only the act is outstanding']) assert.ok(text.includes(needle), needle);
+    for (const needle of ["The owner's comment is his go; the act is the gate's, on any branch, the trunk included.",
+      'Once his comment authorizes the merge, re-verdict at the same head, cite its URL on an authorization: line, post APPROVE-AND-MERGE, and merge.',
+      'A moved head needs a fresh verdict. An authorization covers the head or the pull request it names, and no more.',
+      'no go comment and no re-verdict', 'Nobody asks him for a comment as well.', 'Only the act is outstanding']) assert.ok(text.includes(needle), needle);
   });
 });
 
@@ -447,8 +443,9 @@ describe("the owner's own merge discharges a hold (#737, contract v5)", () => {
     assert.ok(text.includes('The promotion is held the same way, then `quality-assurance` merges it.'));
   });
 
-  test('the home carries the post-merge record template with its fields and no verdict literal', () => {
-    const text = read(HOME);
+  test('post-merge carries the post-merge record template with its fields and no verdict literal', () => {
+    const text = read('method/skills/post-merge/SKILL.md');
+    assert.ok(!read(HOME).includes('\nmerge_commit_sha: '), 'one template');
     assert.equal(text.split('\n<!-- post-merge-record: quality-assurance -->\n').length, 2, 'one template');
     let record = text.slice(text.indexOf('\n<!-- post-merge-record: quality-assurance -->\n') + 1);
     record = record.slice(0, record.indexOf('```'));
@@ -462,7 +459,8 @@ describe("the owner's own merge discharges a hold (#737, contract v5)", () => {
     for (const v of [...CONTRACT.verdicts, ...CONTRACT['retired-verdicts']]) assert.ok(!record.includes(v), v);
     assert.ok(!record.includes('gatekeeper-verdict'));
     const flat = ma.flatten(text);
-    for (const needle of ['A finding is not a re-verdict', 'mergedby does not attribute. Agents act']) assert.ok(flat.includes(needle), needle);
+    assert.ok(flat.includes('A finding is not a re-verdict'));
+    assert.ok(ma.flatten(read(HOME)).includes('mergedby does not attribute, because agents act through'));
     // The notes of the verdict shape, which is in the quality-gate skill.
     const shape = ma.flatten(read('method/skills/quality-gate/SKILL.md'));
     for (const needle of ['on APPROVE-PENDING-HUMAN too: if the owner merges the held PR himself, the Issue close reads this line',

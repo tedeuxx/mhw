@@ -279,7 +279,9 @@ candidate may rest on it (the first 2026-12-20 amendment above).
 
 ## Amendment 2026-12-24: `docs-baseline` is no longer required, and a run re-reads before it posts (#743)
 
-**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).**
+**Status of this amendment: ~~proposed (agent-written, awaiting the owner's ratification)~~ accepted 2026-12-24
+([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).**
+It is step 2 of the owner's decisions of 2026-12-24 on #757.
 
 **`docs-baseline` leaves both rulesets.** [#700](https://github.com/tedeuxx/mhw/issues/700) removes that gate
 later, and a ruleset that requires a check nobody posts blocks every merge. The rulesets are not applied yet,

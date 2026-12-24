@@ -1,6 +1,6 @@
 ---
 name: "definition-of-done"
-description: "Apply this loop's Definition of Done: the one numbered list of criteria a change must meet to be approved, and the CI gates and thresholds that are part of it (lint and typecheck zero, coverage ≥85%, contract and E2E, scans, SAST and the static-analysis gate, required on every merge with no bypass). Use when checking a change against the criteria, adding a criterion, calibrating gates, or setting up the static-analysis gate or diagnosing it when red. Not for how a criterion is proved or how the verdict is written (see quality-gate), who merges (see github), workflow wiring (see github-actions), or a work item's readiness (see definition-of-ready)."
+description: "Apply this loop's Definition of Done: the one numbered list of criteria a change must meet to be approved, and the CI gates and thresholds that are part of it (lint and typecheck zero, coverage ≥85%, contract and E2E, scans, SAST and the static-analysis gate, required on every merge with no bypass). Use when checking a change against the criteria, adding a criterion, calibrating gates, or setting up the static-analysis gate or diagnosing it when red. Not for how a criterion is proved or how the verdict is written (see quality-gate), or who merges (see github)."
 user-invocable: false
 purpose: "hold in one place what must be true for a change to be approved, so a merge decision rests on written criteria agreed before the work and not on impression"
 ---
@@ -121,7 +121,7 @@ return.**
 | Lint + typecheck | — | required |
 | **Full regression** | runs (local pre-push + staging post-deploy); not a merge-blocker *into* staging | **required, blocking check on the promotion PR** |
 | Human review + branch protection | — | required |
-| Version | — | required: one `semver:` label, and the version it gives; not in a project that has not moved to that standard (`github`) |
+| Version | — | required: one `semver:` label, and the version it gives; not in a project that has not moved to that standard (`versioning`) |
 | **Manual approval** | — | **required — promotion always asks** |
 
 #### `trunk-single-env`
@@ -133,10 +133,10 @@ return.**
 | Lint + typecheck | **required** |
 | **Full regression** | **required, blocking** |
 | Human review + branch protection | required |
-| Version | **required**: one `semver:` label, and the version it gives; the merge is then tagged and released; not in a project that has not moved to that standard (`github`) |
+| Version | **required**: one `semver:` label, and the version it gives; the merge is then tagged and released; not in a project that has not moved to that standard (`versioning`) |
 | **The gatekeeper approves** | **required, every pull request**: `quality-assurance`, with both lenses in one pass |
 | **Merge asks a HUMAN** | **only for a hold**, not for the boundary class as such: `github`, *Merge authority* |
-| **`delivery-ci` on the merged head** | **required after every merge, whoever merged**: a merge can land before the tests finish, so the after-merge proof in `github` reads its conclusion on the merged head; `merged_by` does not attribute the merge |
+| **`delivery-ci` on the merged head** | **required after every merge, whoever merged**: a merge can land before the tests finish, so the after-merge proof in `post-merge` reads its conclusion on the merged head; `merged_by` does not attribute the merge |
 
 Under `trunk-single-env` there is no later tier, so **nothing is deferred**: a gate skipped on this pull
 request never runs. With a declared integration branch there is one later hop, the release candidate: a job

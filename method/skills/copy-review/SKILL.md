@@ -1,6 +1,6 @@
 ---
 name: "copy-review"
-description: "Get the words and images a change publishes reviewed before the gate, and prove on the pull request that it happened. Holds what makes a diff owe a copy review, the artifact that records it and its exact format, how it is carried to a new head, what the gate does when it is owed, missing or carries findings, and how `BLOCKING`, `ADVISORY` and `ESCALATE` read. Use before dispatching `quality-assurance` on a pull request, when dispatched as the copy lens on a diff, or when judging the published-content criterion. Not for how the lens judges whether a sentence is true (see the `product-lead` brief), for the other criteria (see definition-of-done), or for who merges and the holds (see github)."
+description: "Get the words and images a change publishes reviewed before the gate, and prove it on the pull request: what makes a diff owe a copy review, the artifact and its exact format, how it is carried to a new head, and how `BLOCKING`, `ADVISORY` and `ESCALATE` read. Use before dispatching `quality-assurance` on a pull request, when dispatched as the copy lens, or when judging the published-content criterion. Not for whether a sentence is true (see the `product-lead` brief)."
 user-invocable: false
 purpose: "make sure nothing a reader sees is merged without a review of what it claims, and that the review is on the pull request in the reviewer's own words, where anyone can check it against the head it covers"
 ---

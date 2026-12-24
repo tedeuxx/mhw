@@ -360,5 +360,15 @@
       "  '    ./mhw install --method              also install the working method (method/: agents, skills, commands);',"
     ],
     "why": "#757: the method has no commands/ directory; each of the owner's commands is a skill, so the help line names agents and skills. Applied only while the base still prints the old line."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.claude/CLAUDE\\.md$",
+    "whenBaseLacksLine": [
+      "global/AGENTS.md",
+      "In a project's `AGENTS.md`, the section `## Adjustments to mhw skills` wins, in that project, over each mhw skill it"
+    ],
+    "why": "#757: the global brief gains the rule that lets a project adjust an mhw skill in its AGENTS.md, so its installed copy differs in text. Compared by kind and mode only until the base's brief holds that line."
   }
 ]
