@@ -20,6 +20,9 @@
 // The tier inputs are --managed-root (the admin layer's root; install.sh passes "/" on a real machine),
 // --floor-claude and --floor-words (the validated deny floor). With any of them missing, empty, or naming
 // a file that is missing or holds no entry, the list stays NARROW, and one RISK line says so.
+// --scripts-dir=DIR (step only) is where the method's scripts are installed. A `script` entry renders the exact
+// path in it, in double quotes, as the github skill writes the command; without it, no rule.
+//
 // Every other required value missing refuses the run (exit 2) before anything is read or written.
 //
 // One source (allow-list.conf, plus <overlay>/allow-list.conf when present) is rendered at USER level into Claude Code's
@@ -44,7 +47,7 @@ import { adminSupported, NO_ADMIN_HERE } from '../lib/environment.js';
 /** @typedef {import('../lib/jq-json.js').JqValue} JqValue */
 /** @typedef {Map<string, JqValue>} JqObject */
 /** @typedef {'narrow' | 'wide'} Tier */
-/** @typedef {'cmd' | 'runner' | 'route' | 'deny'} Kind */
+/** @typedef {'cmd' | 'runner' | 'route' | 'script' | 'deny'} Kind */
 /** @typedef {import('./gh-api.js').Rules} GhRules */
 /** @typedef {Record<Tier, Record<Kind, string[]>>} Parsed */
 /**
@@ -54,7 +57,10 @@ import { adminSupported, NO_ADMIN_HERE } from '../lib/environment.js';
 
 export const ALLOW_OWN_KEY = 'personal-multi-harness-workstation-configuration-owned-allow';
 const PROG = 'allow-list.js';
-const KINDS = new Set(['cmd', 'runner', 'route', 'deny']);
+const KINDS = new Set(['cmd', 'runner', 'route', 'script', 'deny']);
+// The one installed method script an entry may name (#757, the owner's decision): the gate runs it before
+// every merge. A closed set of one, like NODE_RUNNER.
+export const INSTALLED_SCRIPT = 'hold-2.mjs';
 // The one node script a runner may name (Issue #727): the github skill's release risk computation.
 export const NODE_RUNNER = 'node .github/scripts/release-risk.js';
 
@@ -142,6 +148,7 @@ export function why(f, floor) {
 /** The tier, the kind and at least one word. @param {string[]} f */
 function shapeWhy(f) {
   if (f[0] !== 'narrow' && f[0] !== 'wide') return 'tier must be narrow or wide';
+  // The words of the recorded transcripts; a script entry has its own reason below.
   if (!KINDS.has(f[1])) return 'kind must be cmd, runner, route or deny';
   return f.length < 3 ? 'no words' : '';
 }
@@ -159,6 +166,10 @@ function kindWhy(f, w) {
     // holds that the repository list has no route.
     if (f[0] !== 'wide') return 'a route runs installed code, so it belongs to the wide tier only';
     return w === 'mhw milestone read' ? '' : 'a route names a reviewed read-only mhw subcommand, and the only one is "mhw milestone read"';
+  }
+  if (f[1] === 'script') {
+    if (f[0] !== 'wide') return 'a script runs installed code, so it belongs to the wide tier only';
+    return w === INSTALLED_SCRIPT ? '' : 'a script entry names only "' + INSTALLED_SCRIPT + '", with no path and no option';
   }
   if (f[1] === 'runner') return runnerWhy(f);
   return f.slice(2).every((x) => all(x, WORD_CHAR)) ? '' : 'word outside the allowed set (no path, no wildcard)';
@@ -248,7 +259,8 @@ export function records(text) {
  */
 export function parseList(conf, floor) {
   /** @type {Parsed} */
-  const parsed = { narrow: { cmd: [], runner: [], route: [], deny: [] }, wide: { cmd: [], runner: [], route: [], deny: [] } };
+  const parsed = { narrow: { cmd: [], runner: [], route: [], script: [], deny: [] },
+    wide: { cmd: [], runner: [], route: [], script: [], deny: [] } };
   const errors = [];
   let n = 0;
   for (let line of records(conf)) {
@@ -457,6 +469,25 @@ export function protect(ctx) {
   return rules.map((r) => 'Edit(' + r + ')');
 }
 
+/**
+ * The installed scripts a tier allows, each by its one exact path. The rule carries the double quotes of the command
+ * in the github skill: Claude Code compares the text, so a rule without them does not match it (measured, 2.1.357).
+ * A directory that is not a plain absolute path is not expressible as an exact rule, so it gives none.
+ * @param {Ctx} ctx @param {Parsed} parsed @param {Tier} tier
+ */
+export function scriptRules(ctx, parsed, tier) {
+  const names = [...new Set(words(parsed, tier, ['script']))];
+  const dir = ctx.opts['--scripts-dir'] || '';
+  const plain = /^(?:\/[A-Za-z0-9 ._@+-]+)+$/.test(dir) && path.posix.normalize(dir) === dir;
+  const files = plain ? names.map((n) => dir + '/' + n) : [];
+  return {
+    allow: files.map((f) => 'Bash(node "' + f + '":*)'),
+    // An agent must not edit what runs without a prompt.
+    deny: files.map((f) => 'Edit(/' + f + ')'),
+    missing: plain ? [] : names,
+  };
+}
+
 /** @param {JqValue | undefined} v */
 function asList(v) {
   if (Array.isArray(v)) return v;
@@ -591,6 +622,15 @@ function ownModeNote(ctx, cur) {
   }
 }
 
+/** Says which script got no rule, because no exact one can name it. @param {Ctx} ctx @param {Parsed} parsed @param {Tier} tier */
+function missingScriptNote(ctx, parsed, tier) {
+  const missing = scriptRules(ctx, parsed, tier).missing;
+  if (missing.length) {
+    ctx.out('NOTE    ' + ctx.opts['--settings'] + ': no allow rule for ' + missing.join(', ')
+      + ': its installed directory is not known, or not a plain absolute path, so an exact rule cannot name it\n');
+  }
+}
+
 /** @param {Ctx} ctx @param {Parsed} parsed @param {Tier} tier */
 function claudeStep(ctx, parsed, tier) {
   const settings = ctx.opts['--settings'];
@@ -602,10 +642,11 @@ function claudeStep(ctx, parsed, tier) {
     if (!cur) return;
   } else cur = new Map();
   const gh = ghRules(ctx);
+  missingScriptNote(ctx, parsed, tier);
   const render = (/** @type {Tier} */ t) => claudeRender(cur,
-    [...words(parsed, t, ['cmd', 'runner', 'route']).map((x) => 'Bash(' + x + ':*)'), ...gh.claudeAllow],
+    [...words(parsed, t, ['cmd', 'runner', 'route']).map((x) => 'Bash(' + x + ':*)'), ...scriptRules(ctx, parsed, t).allow, ...gh.claudeAllow],
     t === 'wide' ? 'acceptEdits' : null,
-    [...protect(ctx), ...words(parsed, t, ['deny']).map((x) => 'Bash(' + x + ':*)'), ...gh.claudeDeny]);
+    [...protect(ctx), ...scriptRules(ctx, parsed, t).deny, ...words(parsed, t, ['deny']).map((x) => 'Bash(' + x + ':*)'), ...gh.claudeDeny]);
   let want;
   try {
     want = render(tier);
@@ -926,7 +967,8 @@ function withoutOurs(p, key, ours) {
 // ---- The command line --------------------------------------------------------------------------------
 
 const OPTIONS = new Set(['--phase', '--mode', '--stamp', '--source', '--overlay', '--retired', '--floor-words',
-  '--floor-claude', '--managed-root', '--settings', '--home', '--codex-home', '--repo-root', '--cmd', '--gh-api']);
+  '--floor-claude', '--managed-root', '--settings', '--home', '--codex-home', '--repo-root', '--cmd', '--gh-api',
+  '--scripts-dir']);
 const REQUIRED = {
   parse: ['--source', '--floor-words'],
   step: ['--mode', '--stamp', '--source', '--retired', '--floor-words', '--settings', '--home', '--repo-root'],
@@ -935,7 +977,7 @@ const REQUIRED = {
 const USAGE = 'usage: ' + PROG + ' --phase=parse --source=FILE [--overlay=DIR] --floor-words=FILE\n'
   + '       ' + PROG + ' --phase=step --mode=install|check|dry-run --stamp=STAMP --source=FILE [--overlay=DIR]\n'
   + '           --retired=FILE --floor-words=FILE [--floor-claude=FILE] [--managed-root=DIR] --settings=FILE\n'
-  + '           --home=DIR [--codex-home=DIR] --repo-root=DIR [--cmd=TEXT] [--gh-api=FILE]\n'
+  + '           --home=DIR [--codex-home=DIR] --repo-root=DIR [--cmd=TEXT] [--gh-api=FILE] [--scripts-dir=DIR]\n'
   + '       ' + PROG + ' --phase=uninstall --settings=FILE --home=DIR\n';
 
 /** @param {string[]} argv */
