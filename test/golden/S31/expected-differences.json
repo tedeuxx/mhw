@@ -184,6 +184,12 @@
       "path": "^package/(?:global/(?:deny-floor\\.conf|permissions\\.json)|overlay/deny-floor\\.conf)$",
       "gone": true,
       "why": "#759 (decision 62): the fake package holds its deny list in global/permissions.json, as mhw does, instead of the two deny-floor.conf files. Those three paths are left out of the packed list; every other packed file is compared."
+    },
+    {
+      "case": ["pack"],
+      "stream": ["tarballs"],
+      "path": "^package/variant\\.json$",
+      "why": "#759 (decision 62): the old release of the fake package also writes the deny list into the user settings, as mhw's earlier releases did, so that an upgrade shows it leaving. Its variant.json says so, and its hash changes; the file, its mode and every other packed file are compared."
     }
   ],
   "residuals": [
