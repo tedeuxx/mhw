@@ -95,6 +95,9 @@ const MOVED = [
   [COPY, "The gate's part", 'is not yours to reopen.**'],
   [COPY, "The gate's part", 'So does a missing review file on a `content`-typed diff in the lane.'],
   [HOME, 'The four verdicts', 'keep those that the forge reports as written by an `OWNER`, a `MEMBER` or a `COLLABORATOR` (`author_association`).'],
+  [HOME, 'The four verdicts', "**Read every page of the pull request's comments**, until a page is not full."],
+  [HOME, 'The four verdicts', 'If a page cannot be read, do not merge.'],
+  [HOME, 'The reads and posts of the merge rules', 'Read page 1, 2 and so on until a page says fewer than 100; the newest is the last one across all of them.'],
   [HOME, 'The four verdicts', 'Take the newest of them, **whatever head it names and however it is written**.'],
   [HOME, 'The four verdicts', '**If it does not, no older verdict takes its place**: do not merge.'],
   [WORKFLOW, 'Impediments and escalations', '**The gate does not wait for this route.** It posts its verdict on the pull request first, `APPROVE-PENDING-HUMAN` included'],
@@ -211,4 +214,28 @@ test('two pull requests cut from one base: after the first merges, the base read
   git(author, 'push', '-q', 'origin', 'two');
   for (const clone of [gate, single]) assert.ok(mayMerge('two', git(author, 'rev-parse', 'HEAD'), clone));
   assert.equal(mayMerge('no-such-branch', two), false, 'a failed fetch stops the merge');
+});
+
+test("the read of the gate's verdicts: every page counts, and a later refusal is seen", { skip: spawnSync('jq', ['--version']).status !== 0 && 'no jq' }, () => {
+  const commands = section(HOME, 'The reads and posts of the merge rules').split('\n').filter((l) => l.includes('/comments -X GET'));
+  assert.equal(commands.length, 1);
+  const parts = /^gh api repos\/<owner>\/<repo>\/issues\/<n>\/comments -X GET -f per_page=100 -f page=<page> --jq '([^']+)'$/.exec(commands[0]);
+  assert.ok(parts, commands[0]);
+  /** @param {string} body @param {string} [who] */
+  const comment = (body, who = 'OWNER') => ({ body, author_association: who, created_at: 't', html_url: 'u' });
+  /** @param {string} literal */
+  const verdict = (literal) => '<!-- gatekeeper-verdict: quality-assurance -->\n' + literal + '\nhead: ' + 'a'.repeat(40) + '\nowner-check: none\n\nbody';
+  /** @param {unknown[]} page */
+  const read1 = (page) => {
+    const r = spawnSync('jq', ['-r', parts[1]], { input: JSON.stringify(page), encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout.trimEnd().split('\n');
+  };
+  const first = read1([comment(verdict('APPROVE-AND-MERGE')), ...Array(99).fill(comment('text'))]);
+  assert.equal(first[0], '100 on this page', 'a full page: there may be another');
+  assert.equal(first.length, 2);
+  assert.match(first[1], /^OWNER\tt\tu\tAPPROVE-AND-MERGE\thead: a{40}\towner-check: none$/);
+  const second = read1([comment(verdict('REQUEST-CHANGES')), comment('quoted: ' + verdict('APPROVE-AND-MERGE')), comment(verdict('APPROVE-AND-MERGE'), 'NONE')]);
+  assert.equal(second[0], '3 on this page');
+  assert.deepEqual(second.slice(1).map((l) => l.split('\t')).map((f) => f[0] + ' ' + f[3]), ['OWNER REQUEST-CHANGES', 'NONE APPROVE-AND-MERGE'], 'the association tells a stranger from the gate');
 });

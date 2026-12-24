@@ -571,7 +571,9 @@ The literal is exactly one of these. `quality-gate`, *The verdict*, holds the li
 **The gate merges only when the newest trusted `quality-assurance` verdict on the pull request approves the current head.**
 Find it in this order:
 
-1. Of the comments whose first line opens the gate's envelope, keep those that the forge reports as written by an `OWNER`, a
+1. **Read every page of the pull request's comments**, until a page is not full. One page can hold only the oldest comments,
+   and the newest verdict on it can be an old approval. If a page cannot be read, do not merge. The command is in the tool
+   section, *The reads and posts of the merge rules*. Of the comments whose first line opens the gate's envelope, keep those that the forge reports as written by an `OWNER`, a
    `MEMBER` or a `COLLABORATOR` (`author_association`). Anyone can comment on a public pull request, so no other counts.
 2. Take the newest of them, **whatever head it names and however it is written**.
 3. It must be well formed, name the current head and say `APPROVE-AND-MERGE`. **If it does not, no older verdict takes
@@ -927,6 +929,15 @@ gh pr view <n> --repo <owner/repo> --json body,closingIssuesReferences \
 
 **What the forge would close**, to compare with the `closes:` line:
 `gh pr view <ref> --repo <owner>/<repo> --json closingIssuesReferences --jq '[.closingIssuesReferences[].number]'`.
+
+**The gate's verdicts on a pull request**, oldest first. Without a page, GitHub returns only the oldest 30 comments:
+
+```
+gh api repos/<owner>/<repo>/issues/<n>/comments -X GET -f per_page=100 -f page=<page> --jq '"\(length) on this page", (.[] | select((.body // "") | startswith("<!-- gatekeeper-verdict")) | [.author_association, .created_at, .html_url] + ((.body | split("\n"))[1:4]) | @tsv)'
+```
+
+Read page 1, 2 and so on until a page says fewer than 100; the newest is the last one across all of them. Then read that
+comment whole.
 
 **A post on an Issue**, for an `owner-check:` line or an install-time act:
 `gh issue comment <n> --body-file <file>`.
