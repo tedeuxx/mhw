@@ -659,3 +659,40 @@ installed on the reference machine.
 [ADR-0055](0055-windows-through-wsl-or-git-bash.md) removes the native Windows installer (`install.ps1`,
 then `mhw install-windows`). Windows runs the same `mhw install-user` as macOS and Linux, under WSL or Git
 Bash. Under Git Bash the Claude Code, Codex and Kiro user floors are merged by that installer and checked by `mhw check` in CI (throwaway HOME, no harness running; the windows job's log counts 177/177 rules for Claude Code and for Kiro, and prints no count for Codex); enforcement on Windows is still not measured. The sentences struck above describe the native path until #606.
+
+## Amendment 2026-12-24: one short list, in the admin layer, and `auto` as the starting mode ([#759](https://github.com/tedeuxx/mhw/issues/759))
+
+Status: accepted with the merge of the pull request that adds it, under the owner's [standing authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547) of 2026-12-24, as it carries out decision 62 of revision 6. It merges only after the rulesets of
+[ADR-0045](0045-delivery-route-on-github-rulesets-and-a-skill.md) are applied and seen refusing a direct push.
+
+**Context.** The list had grown to 252 rules in two copies, most of them spellings of the same act. Claude Code now has
+wildcards inside a rule, a native switch against bypass mode, and auto mode, which judges each act.
+
+**Options.** (a) Keep the prefix list: nothing changes, and each new spelling needs a new rule. (b) Remove it and trust auto
+mode: the classifier is a model, approves reads by itself, lets a clear request through, and does not exist in the other modes.
+(c) Keep only what is irreversible or reaches a third party, in wider patterns, and name what replaces each rule that leaves.
+
+**Decision: (c).**
+
+- `global/permissions.json` is the only source: 80 deny patterns, 6 more against a direct push to `main`, the connector acts
+  ([ADR-0073](0073-connector-acts-are-ruled-by-effect.md)) and the prose for auto mode. `global/deny-floor.conf` and the
+  overlay's `deny-floor.conf` are gone. An overlay file that still exists is named by install and not read; the owner's own rules go
+  in `permissions.deny` of his settings, where install keeps them.
+- The admin layer carries the list. The user settings carry a copy only while the admin layer is missing or incomplete, with two
+  more patterns for the bypass flags.
+- The admin layer sets `permissions.disableBypassPermissionsMode` to `disable` and `permissions.defaultMode` to `auto`. The
+  second is where a session starts, not a lock.
+- The 6 trunk patterns are temporary. They leave when every repository whose `main` deploys has its ruleset, seen refusing a push.
+- Install and uninstall remove only the rules an earlier release recorded as its own. Rules from before v4.0.0 were never
+  recorded, so they stay until the owner removes them.
+
+**Consequences.** Good: one file to read; force flags, `git -C` and options before a subcommand are matched in any position; `.env`,
+`.pem` and `credentials*` are refused outside the working directory too. Bad: 52 old rules have no pattern any more (Codex, `--no-verify`,
+tags, `master`, squash, terraform acts that change nothing, archive and rename); a ruleset, the native switch, the prose or an
+instruction holds each, and the prose and the instructions are best effort; Codex is no longer supported. Bad: outside auto mode the prose does nothing. Bad: a wider pattern also matches
+quoted text, such as a commit message.
+
+**Evidence.** Written and tested in throwaway homes. *Measured* once on 2.1.358, through `--settings`, with harmless stand-ins: the
+pattern shapes, and a session starting in `auto`. *Documented*: that a managed file can set the mode and outranks the user's. *Read
+from the bundles, not run*: 2.1.80 does not know `auto`, 2.1.112 does. Not measured: the managed file itself, and any act of the
+prose. Not installed.

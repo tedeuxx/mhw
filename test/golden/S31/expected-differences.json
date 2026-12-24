@@ -145,6 +145,45 @@
       "base": "DRIFT codex floor",
       "replace": "DRIFT claude floor",
       "why": "#756: mhw no longer supports Codex and Kiro, so the canary checks nothing it would render for them; it checks instead that nothing of mhw is there. The fake package's synthetic DRIFT line names the harness that is still installed."
+    },
+    {
+      "case": ["*"],
+      "stream": ["stdout"],
+      "base": "^(?:PASS|FAIL)  Claude Code user settings\\.json carries every floor rule \\(7\\)\\n(?:      [^\\n]*\\n)?(?:PASS|FAIL)  Claude Code: the rules mhw records as its floor are exactly the floor\\n(?:      [^\\n]*\\n)?",
+      "head": "^(?:PASS|FAIL)  Claude Code: the user settings record no floor rule of mhw\\n(?:      [^\\n]*\\n)?(?:PASS|FAIL)  Claude Code: the user settings deny only what the owner wrote and what mhw records beside its allow list\\n(?:      [^\\n]*\\n)?",
+      "replace": "",
+      "why": "#759 (decision 62): with the admin layer installed the user settings carry no copy of the deny list, so the canary checks the opposite of what the original did: that no rule of mhw is recorded or left there, over an earlier release too. The two old lines and the two new ones are left out; every other line is compared. prod-canary.test.js drives both new checks red."
+    },
+    {
+      "case": ["*"],
+      "stream": ["stdout"],
+      "base": "(?<=^==> [^\\n]*)Claude Code user settings\\.json carries every floor rule \\(7\\); Claude Code: the rules mhw records as its floor are exactly the floor; ",
+      "head": "(?<=^==> [^\\n]*)Claude Code: the user settings record no floor rule of mhw; Claude Code: the user settings deny only what the owner wrote and what mhw records beside its allow list; ",
+      "replace": "",
+      "why": "#759 (decision 62): the summary line names the failed checks, so the names of the two replaced checks leave it on both sides."
+    },
+    {
+      "case": ["run-refusals"],
+      "stream": ["stdout"],
+      "base": "^ERROR (?:unreadable deny-floor entry in global/deny-floor\\.conf: cmd(?: rm \\$\\(boom\\))?|no deny-floor entry under <D>/empty)$",
+      "head": "^ERROR (?:a deny rule in global/permissions\\.json under <D>/bad is not text|no deny rule in global/permissions\\.json under <D>/(?:bad2|empty))$",
+      "replace": "ERROR <the deny list of the source cannot be used>",
+      "why": "#759 (decision 62): the source is JSON, global/permissions.json, with no grammar of its own, so the refusals name a rule that is not text or a list with no rule. The exit code 2 is still compared, and each message is written out in this pattern."
+    },
+    {
+      "case": ["run-refusals"],
+      "stream": ["stdout"],
+      "base": "global/deny-floor\\.conf(?= resolves outside)",
+      "head": "global/permissions\\.json(?= resolves outside)",
+      "replace": "<the deny list>",
+      "why": "#759 (decision 62): the file that holds the deny list has another name; the refusal of a link out of the source is compared."
+    },
+    {
+      "case": ["pack"],
+      "stream": ["tarballs"],
+      "path": "^package/(?:global/(?:deny-floor\\.conf|permissions\\.json)|overlay/deny-floor\\.conf)$",
+      "gone": true,
+      "why": "#759 (decision 62): the fake package holds its deny list in global/permissions.json, as mhw does, instead of the two deny-floor.conf files. Those three paths are left out of the packed list; every other packed file is compared."
     }
   ],
   "residuals": [

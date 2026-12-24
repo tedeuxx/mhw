@@ -2,7 +2,7 @@
   {
     "run": "--hooks=managed",
     "code": 0,
-    "stdout": "SOURCE  release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/CLAUDE.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.codex/AGENTS.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.kiro/steering/workstation-global-brief.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.codex/rules/workstation-deny-floor.rules (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.local/share/personal-multi-harness-workstation-configuration/clipboard.conf (release: <RELEASE>; commit: <COMMIT>\nMERGED  <T>/home/.claude/settings.json\nMERGED  <T>/home/.kiro/settings/permissions.yaml (new file; 185 deny-floor patterns)\nCHANGED <T>/home/.claude.json: chrome-devtools absent -> /bin/sh -c 'exec npx --ignore-scripts -y chrome-devtools-mcp@1.8.0 --autoConnect --channel stable --no-usage-statistics --no-performance-crux' (policy MCP servers, ADR-0038)\nSKIP    MCP active set: no local MCP definition at <T>/home/.local/share/personal-multi-harness-workstation-configuration/local-overlay/mcp-servers.json, so nothing is turned off (MCP active set)\nSKIP    <CHROME_LOCAL_STATE>: no Chrome Local State (Chrome not installed or never started) (Chrome remote debugging)\nRISK    admin deny floor incomplete (Claude Code: narrow, Codex: narrow tier): an allow list without the admin barrier is limited to reading; ./mhw install (it asks for your administrator password once) widens it\nOK      <T>/home/.claude/settings.json: no allow entry the policy retired\nMERGED  <T>/home/.claude/settings.json (allow list: narrow tier, 10 allow rules; permission mode default (none set))\nWROTE   <T>/home/.codex/rules/workstation-allow-list.rules (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.codex/workstation.config.toml (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.kiro/agents/workstation.json (release: <RELEASE>; commit: <COMMIT>\nALLOW   Claude Code: narrow tier · Codex: narrow tier, profile workstation · Kiro: narrow tier, agent workstation (Kiro CLI 2.x reads no deny floor; the floor is in permissions.yaml, IDE and CLI V3, ADR-0036)\nMETHOD  not installed (opt-in: ./mhw install --method; off by default until the plugin cutover, #63 #64)\nFLOOR   Claude Code: user layer 185/185 rules; admin layer 0/185 rules\nFLOOR   Codex: user rules file present; admin requirements 0/161 prefix rules\nFLOOR   Kiro: user permissions.yaml 185/185 floor patterns (read by Kiro IDE and Kiro CLI V3, documented; Kiro CLI 2.x does not read it; not enforced-measured; ADR-0036)\nFLOOR   Kiro: admin managed-settings.json absent (read by Kiro IDE 1.2.56 and the Kiro CLI V3 engine as the administration scope, read from their bundles; Kiro CLI 2.x does not read it; not enforced-measured; ADR-0036)\nFLOOR   carried by: the user layer only; a session flag can drop it (--setting-sources project, measured); install the admin copy with ./mhw install\nRESTART REQUIRED: open fresh Claude Code, Codex and Kiro sessions before further work; Codex hook trust remains an owner action in /hooks.\n",
+    "stdout": "SOURCE  release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/CLAUDE.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.local/share/personal-multi-harness-workstation-configuration/clipboard.conf (release: <RELEASE>; commit: <COMMIT>\nMERGED  <T>/home/.claude/settings.json\nCHANGED <T>/home/.claude.json: chrome-devtools absent -> /bin/sh -c 'exec npx --ignore-scripts -y chrome-devtools-mcp@1.8.0 --autoConnect --channel stable --no-usage-statistics --no-performance-crux' (policy MCP servers, ADR-0038)\nWROTE   <T>/home/.local/share/personal-multi-harness-workstation-configuration/mcp-launch.mjs\nSKIP    MCP active set: no local MCP definition at <T>/home/.local/share/personal-multi-harness-workstation-configuration/local-overlay/mcp-servers.json, so no server but claude-in-chrome is turned off (MCP active set)\nCHANGED claude-code: turned off claude-in-chrome (1); previous file kept as <T>/home/.claude/settings.json.pmhwc-mcp-active-backup (<T>/home/.claude/settings.json) (MCP active set)\nSKIP    <CHROME_LOCAL_STATE>: no Chrome Local State (Chrome not installed or never started) (Chrome remote debugging)\nRISK    admin deny floor incomplete (Claude Code: narrow tier): an allow list without the admin barrier is limited to reading; ./mhw install (it asks for your administrator password once) widens it\nOK      <T>/home/.claude/settings.json: no allow entry the policy retired\nMERGED  <T>/home/.claude/settings.json (allow list: narrow tier, 10 allow rules; permission mode default (none set))\nALLOW   Claude Code: narrow tier\nMETHOD  not installed (opt-in: ./mhw install --method; off by default until the plugin cutover, #63 #64)\nFLOOR   Claude Code: user layer 174/174 rules; admin layer 0/174 rules\nFLOOR   carried by: the user layer only; a session flag can drop it (--setting-sources project, measured); install the admin copy with ./mhw install\nRESTART REQUIRED: open fresh Claude Code sessions before further work.\n",
     "stderr": "",
     "tree": [
       {
@@ -21,97 +21,19 @@
         "path": ".claude/settings.json",
         "kind": "file",
         "mode": "644",
-        "data": "sha256:8b5a3e1cc3e72c64b65419d7d936d0e0297e14905143a7ccb51813402a885a84"
+        "data": "sha256:49826a19f8d8d7bd798c57731720b2a54717fa41f79a113c910c4790f1a996aa"
+      },
+      {
+        "path": ".claude/settings.json.pmhwc-mcp-active-backup",
+        "kind": "file",
+        "mode": "600",
+        "data": "sha256:15e11199577169caa8ca4a6deca995f5ace57366f3d08734bb1fb05de43dc64b"
       },
       {
         "path": ".claude.json",
         "kind": "file",
         "mode": "600",
         "data": "{\n  \"mcpServers\": {\n    \"chrome-devtools\": {\n      \"type\": \"stdio\",\n      \"command\": \"/bin/sh\",\n      \"args\": [\n        \"-c\",\n        \"exec npx --ignore-scripts -y chrome-devtools-mcp@1.8.0 --autoConnect --channel stable --no-usage-statistics --no-performance-crux\"\n      ]\n    }\n  }\n}\n"
-      },
-      {
-        "path": ".codex",
-        "kind": "dir",
-        "mode": "755",
-        "data": ""
-      },
-      {
-        "path": ".codex/AGENTS.md",
-        "kind": "file",
-        "mode": "644",
-        "data": "sha256:65aa208fd43b6b35b4d0ca6b336631b624d036722119a7926bbc7da06e7901e4"
-      },
-      {
-        "path": ".codex/rules",
-        "kind": "dir",
-        "mode": "755",
-        "data": ""
-      },
-      {
-        "path": ".codex/rules/workstation-allow-list.rules",
-        "kind": "file",
-        "mode": "644",
-        "data": "# managed-by: personal-multi-harness-workstation-configuration; source: global/allow-list.conf; release: <RELEASE>; commit: <COMMIT>; do not edit, re-run the installer\n# The workstation allow list, narrow tier (ADR-0031). A forbidden rule (the deny floor) beats an allow\n# rule whatever file holds it (measured, codex execpolicy check). Test runners have no rule here:\n# they run inside the workspace-write sandbox of the \"workstation\" profile without one.\nprefix_rule(pattern=[\"git\", \"status\"], decision=\"allow\")\nprefix_rule(pattern=[\"git\", \"rev-parse\"], decision=\"allow\")\nprefix_rule(pattern=[\"git\", \"describe\"], decision=\"allow\")\nprefix_rule(pattern=[\"git\", \"worktree\", \"list\"], decision=\"allow\")\nprefix_rule(pattern=[\"gh\", \"issue\", \"view\"], decision=\"allow\")\nprefix_rule(pattern=[\"gh\", \"issue\", \"list\"], decision=\"allow\")\nprefix_rule(pattern=[\"gh\", \"pr\", \"view\"], decision=\"allow\")\nprefix_rule(pattern=[\"gh\", \"pr\", \"list\"], decision=\"allow\")\nprefix_rule(pattern=[\"gh\", \"pr\", \"diff\"], decision=\"allow\")\nprefix_rule(pattern=[\"gh\", \"pr\", \"checks\"], decision=\"allow\")\n"
-      },
-      {
-        "path": ".codex/rules/workstation-deny-floor.rules",
-        "kind": "file",
-        "mode": "644",
-        "data": "sha256:adb9ff71ee3ad8f3b4dbb86176115a2ebed013954d87fdfd1fe5a551329dc919"
-      },
-      {
-        "path": ".codex/workstation.config.toml",
-        "kind": "file",
-        "mode": "644",
-        "data": "# managed-by: personal-multi-harness-workstation-configuration; source: global/allow-list.conf; release: <RELEASE>; commit: <COMMIT>; do not edit, re-run the installer\n# The workstation permission profile, narrow tier (ADR-0031). Use it with: codex --profile workstation\napproval_policy = \"on-request\"\nsandbox_mode = \"read-only\"\n"
-      },
-      {
-        "path": ".kiro",
-        "kind": "dir",
-        "mode": "755",
-        "data": ""
-      },
-      {
-        "path": ".kiro/agents",
-        "kind": "dir",
-        "mode": "755",
-        "data": ""
-      },
-      {
-        "path": ".kiro/agents/workstation.json",
-        "kind": "file",
-        "mode": "644",
-        "data": "{\n  \"name\": \"workstation\",\n  \"description\": \"managed-by: personal-multi-harness-workstation-configuration; source: global/allow-list.conf; release: <RELEASE>; commit: <COMMIT>; do not edit, re-run the installer\",\n  \"tools\": [\n    \"*\"\n  ],\n  \"allowedTools\": [\n    \"fs_read\"\n  ],\n  \"toolsSettings\": {\n    \"execute_bash\": {\n      \"allowedCommands\": [\n        \"^git status( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^git rev-parse( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^git describe( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^git worktree list( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^gh issue view( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^gh issue list( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^gh pr view( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^gh pr list( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^gh pr diff( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^gh pr checks( [^;&|<>$`(){}\\\\n\\\\r]*)?$\"\n      ],\n      \"autoAllowReadonly\": false\n    }\n  },\n  \"permissions\": {\n    \"rules\": [\n      {\n        \"capability\": \"shell\",\n        \"match\": [\n          \"git status *\",\n          \"git status\",\n          \"git rev-parse *\",\n          \"git rev-parse\",\n          \"git describe *\",\n          \"git describe\",\n          \"git worktree list *\",\n          \"git worktree list\",\n          \"gh issue view *\",\n          \"gh issue view\",\n          \"gh issue list *\",\n          \"gh issue list\",\n          \"gh pr view *\",\n          \"gh pr view\",\n          \"gh pr list *\",\n          \"gh pr list\",\n          \"gh pr diff *\",\n          \"gh pr diff\",\n          \"gh pr checks *\",\n          \"gh pr checks\"\n        ],\n        \"exclude\": [\n          \"*;*\",\n          \"*&*\",\n          \"*|*\",\n          \"*<*\",\n          \"*>*\",\n          \"*$*\",\n          \"*`*\",\n          \"*(*\",\n          \"*)*\",\n          \"*{*\",\n          \"*}*\",\n          \"*\\n*\",\n          \"*\\r*\"\n        ],\n        \"effect\": \"allow\"\n      },\n      {\n        \"capability\": \"fs_read\",\n        \"effect\": \"allow\"\n      }\n    ]\n  }\n}\n"
-      },
-      {
-        "path": ".kiro/hooks",
-        "kind": "dir",
-        "mode": "755",
-        "data": ""
-      },
-      {
-        "path": ".kiro/settings",
-        "kind": "dir",
-        "mode": "700",
-        "data": ""
-      },
-      {
-        "path": ".kiro/settings/permissions.yaml",
-        "kind": "file",
-        "mode": "600",
-        "data": "sha256:26e76c8c5dd394d7eca8933f1bcd8b822a369b719d730a826912f39c195f1f06"
-      },
-      {
-        "path": ".kiro/steering",
-        "kind": "dir",
-        "mode": "755",
-        "data": ""
-      },
-      {
-        "path": ".kiro/steering/workstation-global-brief.md",
-        "kind": "file",
-        "mode": "644",
-        "data": "sha256:2ed94369b8ae1104fb1e6e1c4a30e3ff5b7f35f9071b287bfa03080ae3c39c7e"
       },
       {
         "path": ".local",
@@ -138,10 +60,10 @@
         "data": "sha256:c21671ca8041060a9f5d450b019b01b0065200dcf764dc4eb81c3336b2ba0273"
       },
       {
-        "path": ".local/share/personal-multi-harness-workstation-configuration/kiro-permissions-owned.json",
+        "path": ".local/share/personal-multi-harness-workstation-configuration/mcp-launch.mjs",
         "kind": "file",
-        "mode": "600",
-        "data": "sha256:1499ac6d4ae10aa86cc8a3f78821d1d880c4150b406e63776e3ba1a623d01c2f"
+        "mode": "700",
+        "data": "sha256:58523b622d84cbdc6112e69d0bb363db01baa5598d2b838e095d67fa3d705e64"
       },
       {
         "path": ".local/share/personal-multi-harness-workstation-configuration/mcp-managed.json",
@@ -154,7 +76,7 @@
   {
     "run": "--check --hooks=managed",
     "code": 0,
-    "stdout": "SOURCE  release: <RELEASE>; commit: <COMMIT>\nHOOKS   managed (--hooks=managed)\nOK      <T>/home/.claude/CLAUDE.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.codex/AGENTS.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.kiro/steering/workstation-global-brief.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.codex/rules/workstation-deny-floor.rules (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.local/share/personal-multi-harness-workstation-configuration/clipboard.conf (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/settings.json (hook entries and all 185 deny-floor rules present; release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.kiro/settings/permissions.yaml (all 185 deny-floor patterns present; release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude.json: 1 policy MCP server(s) (ADR-0038)\nSKIP    MCP active set: no local MCP definition at <T>/home/.local/share/personal-multi-harness-workstation-configuration/local-overlay/mcp-servers.json, so nothing is turned off (MCP active set)\nSKIP    <CHROME_LOCAL_STATE>: no Chrome Local State (Chrome not installed or never started) (Chrome remote debugging)\nRISK    admin deny floor incomplete (Claude Code: narrow, Codex: narrow tier): an allow list without the admin barrier is limited to reading; ./mhw install (it asks for your administrator password once) widens it\nOK      <T>/home/.claude/settings.json: no allow entry the policy retired\nOK      <T>/home/.claude/settings.json (allow list: narrow tier, 10 allow rules; permission mode default (none set))\nOK      <T>/home/.codex/rules/workstation-allow-list.rules (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.codex/workstation.config.toml (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.kiro/agents/workstation.json (release: <RELEASE>; commit: <COMMIT>\nALLOW   Claude Code: narrow tier · Codex: narrow tier, profile workstation · Kiro: narrow tier, agent workstation (Kiro CLI 2.x reads no deny floor; the floor is in permissions.yaml, IDE and CLI V3, ADR-0036)\nMETHOD  not installed (opt-in: ./mhw install --method; off by default until the plugin cutover, #63 #64)\nFLOOR   Claude Code: user layer 185/185 rules; admin layer 0/185 rules\nFLOOR   Codex: user rules file present; admin requirements 0/161 prefix rules\nFLOOR   Kiro: user permissions.yaml 185/185 floor patterns (read by Kiro IDE and Kiro CLI V3, documented; Kiro CLI 2.x does not read it; not enforced-measured; ADR-0036)\nFLOOR   Kiro: admin managed-settings.json absent (read by Kiro IDE 1.2.56 and the Kiro CLI V3 engine as the administration scope, read from their bundles; Kiro CLI 2.x does not read it; not enforced-measured; ADR-0036)\nFLOOR   carried by: the user layer only; a session flag can drop it (--setting-sources project, measured); install the admin copy with ./mhw install\n",
+    "stdout": "SOURCE  release: <RELEASE>; commit: <COMMIT>\nHOOKS   managed (--hooks=managed)\nOK      <T>/home/.claude/CLAUDE.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.local/share/personal-multi-harness-workstation-configuration/clipboard.conf (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/settings.json (hook entries and all 175 deny-floor rules present; release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude.json: 1 policy MCP server(s) (ADR-0038)\nOK      <T>/home/.local/share/personal-multi-harness-workstation-configuration/mcp-launch.mjs (release: <RELEASE>; commit: <COMMIT>\nSKIP    MCP active set: no local MCP definition at <T>/home/.local/share/personal-multi-harness-workstation-configuration/local-overlay/mcp-servers.json, so no server but claude-in-chrome is turned off (MCP active set)\nOK      claude-code: 1 turned off by mhw (<T>/home/.claude/settings.json) (MCP active set)\nSKIP    <CHROME_LOCAL_STATE>: no Chrome Local State (Chrome not installed or never started) (Chrome remote debugging)\nRISK    admin deny floor incomplete (Claude Code: narrow tier): an allow list without the admin barrier is limited to reading; ./mhw install (it asks for your administrator password once) widens it\nOK      <T>/home/.claude/settings.json: no allow entry the policy retired\nOK      <T>/home/.claude/settings.json (allow list: narrow tier, 10 allow rules; permission mode default (none set))\nALLOW   Claude Code: narrow tier\nMETHOD  not installed (opt-in: ./mhw install --method; off by default until the plugin cutover, #63 #64)\nFLOOR   Claude Code: user layer 174/174 rules; admin layer 0/174 rules\nFLOOR   carried by: the user layer only; a session flag can drop it (--setting-sources project, measured); install the admin copy with ./mhw install\n",
     "stderr": "",
     "tree": [
       {
@@ -173,97 +95,19 @@
         "path": ".claude/settings.json",
         "kind": "file",
         "mode": "644",
-        "data": "sha256:8b5a3e1cc3e72c64b65419d7d936d0e0297e14905143a7ccb51813402a885a84"
+        "data": "sha256:49826a19f8d8d7bd798c57731720b2a54717fa41f79a113c910c4790f1a996aa"
+      },
+      {
+        "path": ".claude/settings.json.pmhwc-mcp-active-backup",
+        "kind": "file",
+        "mode": "600",
+        "data": "sha256:15e11199577169caa8ca4a6deca995f5ace57366f3d08734bb1fb05de43dc64b"
       },
       {
         "path": ".claude.json",
         "kind": "file",
         "mode": "600",
         "data": "{\n  \"mcpServers\": {\n    \"chrome-devtools\": {\n      \"type\": \"stdio\",\n      \"command\": \"/bin/sh\",\n      \"args\": [\n        \"-c\",\n        \"exec npx --ignore-scripts -y chrome-devtools-mcp@1.8.0 --autoConnect --channel stable --no-usage-statistics --no-performance-crux\"\n      ]\n    }\n  }\n}\n"
-      },
-      {
-        "path": ".codex",
-        "kind": "dir",
-        "mode": "755",
-        "data": ""
-      },
-      {
-        "path": ".codex/AGENTS.md",
-        "kind": "file",
-        "mode": "644",
-        "data": "sha256:65aa208fd43b6b35b4d0ca6b336631b624d036722119a7926bbc7da06e7901e4"
-      },
-      {
-        "path": ".codex/rules",
-        "kind": "dir",
-        "mode": "755",
-        "data": ""
-      },
-      {
-        "path": ".codex/rules/workstation-allow-list.rules",
-        "kind": "file",
-        "mode": "644",
-        "data": "# managed-by: personal-multi-harness-workstation-configuration; source: global/allow-list.conf; release: <RELEASE>; commit: <COMMIT>; do not edit, re-run the installer\n# The workstation allow list, narrow tier (ADR-0031). A forbidden rule (the deny floor) beats an allow\n# rule whatever file holds it (measured, codex execpolicy check). Test runners have no rule here:\n# they run inside the workspace-write sandbox of the \"workstation\" profile without one.\nprefix_rule(pattern=[\"git\", \"status\"], decision=\"allow\")\nprefix_rule(pattern=[\"git\", \"rev-parse\"], decision=\"allow\")\nprefix_rule(pattern=[\"git\", \"describe\"], decision=\"allow\")\nprefix_rule(pattern=[\"git\", \"worktree\", \"list\"], decision=\"allow\")\nprefix_rule(pattern=[\"gh\", \"issue\", \"view\"], decision=\"allow\")\nprefix_rule(pattern=[\"gh\", \"issue\", \"list\"], decision=\"allow\")\nprefix_rule(pattern=[\"gh\", \"pr\", \"view\"], decision=\"allow\")\nprefix_rule(pattern=[\"gh\", \"pr\", \"list\"], decision=\"allow\")\nprefix_rule(pattern=[\"gh\", \"pr\", \"diff\"], decision=\"allow\")\nprefix_rule(pattern=[\"gh\", \"pr\", \"checks\"], decision=\"allow\")\n"
-      },
-      {
-        "path": ".codex/rules/workstation-deny-floor.rules",
-        "kind": "file",
-        "mode": "644",
-        "data": "sha256:adb9ff71ee3ad8f3b4dbb86176115a2ebed013954d87fdfd1fe5a551329dc919"
-      },
-      {
-        "path": ".codex/workstation.config.toml",
-        "kind": "file",
-        "mode": "644",
-        "data": "# managed-by: personal-multi-harness-workstation-configuration; source: global/allow-list.conf; release: <RELEASE>; commit: <COMMIT>; do not edit, re-run the installer\n# The workstation permission profile, narrow tier (ADR-0031). Use it with: codex --profile workstation\napproval_policy = \"on-request\"\nsandbox_mode = \"read-only\"\n"
-      },
-      {
-        "path": ".kiro",
-        "kind": "dir",
-        "mode": "755",
-        "data": ""
-      },
-      {
-        "path": ".kiro/agents",
-        "kind": "dir",
-        "mode": "755",
-        "data": ""
-      },
-      {
-        "path": ".kiro/agents/workstation.json",
-        "kind": "file",
-        "mode": "644",
-        "data": "{\n  \"name\": \"workstation\",\n  \"description\": \"managed-by: personal-multi-harness-workstation-configuration; source: global/allow-list.conf; release: <RELEASE>; commit: <COMMIT>; do not edit, re-run the installer\",\n  \"tools\": [\n    \"*\"\n  ],\n  \"allowedTools\": [\n    \"fs_read\"\n  ],\n  \"toolsSettings\": {\n    \"execute_bash\": {\n      \"allowedCommands\": [\n        \"^git status( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^git rev-parse( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^git describe( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^git worktree list( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^gh issue view( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^gh issue list( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^gh pr view( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^gh pr list( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^gh pr diff( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^gh pr checks( [^;&|<>$`(){}\\\\n\\\\r]*)?$\"\n      ],\n      \"autoAllowReadonly\": false\n    }\n  },\n  \"permissions\": {\n    \"rules\": [\n      {\n        \"capability\": \"shell\",\n        \"match\": [\n          \"git status *\",\n          \"git status\",\n          \"git rev-parse *\",\n          \"git rev-parse\",\n          \"git describe *\",\n          \"git describe\",\n          \"git worktree list *\",\n          \"git worktree list\",\n          \"gh issue view *\",\n          \"gh issue view\",\n          \"gh issue list *\",\n          \"gh issue list\",\n          \"gh pr view *\",\n          \"gh pr view\",\n          \"gh pr list *\",\n          \"gh pr list\",\n          \"gh pr diff *\",\n          \"gh pr diff\",\n          \"gh pr checks *\",\n          \"gh pr checks\"\n        ],\n        \"exclude\": [\n          \"*;*\",\n          \"*&*\",\n          \"*|*\",\n          \"*<*\",\n          \"*>*\",\n          \"*$*\",\n          \"*`*\",\n          \"*(*\",\n          \"*)*\",\n          \"*{*\",\n          \"*}*\",\n          \"*\\n*\",\n          \"*\\r*\"\n        ],\n        \"effect\": \"allow\"\n      },\n      {\n        \"capability\": \"fs_read\",\n        \"effect\": \"allow\"\n      }\n    ]\n  }\n}\n"
-      },
-      {
-        "path": ".kiro/hooks",
-        "kind": "dir",
-        "mode": "755",
-        "data": ""
-      },
-      {
-        "path": ".kiro/settings",
-        "kind": "dir",
-        "mode": "700",
-        "data": ""
-      },
-      {
-        "path": ".kiro/settings/permissions.yaml",
-        "kind": "file",
-        "mode": "600",
-        "data": "sha256:26e76c8c5dd394d7eca8933f1bcd8b822a369b719d730a826912f39c195f1f06"
-      },
-      {
-        "path": ".kiro/steering",
-        "kind": "dir",
-        "mode": "755",
-        "data": ""
-      },
-      {
-        "path": ".kiro/steering/workstation-global-brief.md",
-        "kind": "file",
-        "mode": "644",
-        "data": "sha256:2ed94369b8ae1104fb1e6e1c4a30e3ff5b7f35f9071b287bfa03080ae3c39c7e"
       },
       {
         "path": ".local",
@@ -290,10 +134,10 @@
         "data": "sha256:c21671ca8041060a9f5d450b019b01b0065200dcf764dc4eb81c3336b2ba0273"
       },
       {
-        "path": ".local/share/personal-multi-harness-workstation-configuration/kiro-permissions-owned.json",
+        "path": ".local/share/personal-multi-harness-workstation-configuration/mcp-launch.mjs",
         "kind": "file",
-        "mode": "600",
-        "data": "sha256:1499ac6d4ae10aa86cc8a3f78821d1d880c4150b406e63776e3ba1a623d01c2f"
+        "mode": "700",
+        "data": "sha256:58523b622d84cbdc6112e69d0bb363db01baa5598d2b838e095d67fa3d705e64"
       },
       {
         "path": ".local/share/personal-multi-harness-workstation-configuration/mcp-managed.json",
@@ -306,7 +150,7 @@
   {
     "run": "--check",
     "code": 1,
-    "stdout": "SOURCE  release: <RELEASE>; commit: <COMMIT>\nHOOKS   user (derived: no installed admin layer (<T>/admin/etc/claude-code/managed-settings.d/50-personal-multi-harness-workstation-configuration.json))\nOK      <T>/home/.claude/CLAUDE.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.codex/AGENTS.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.kiro/steering/workstation-global-brief.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.codex/rules/workstation-deny-floor.rules (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.local/share/personal-multi-harness-workstation-configuration/clipboard.conf (release: <RELEASE>; commit: <COMMIT>\nMISSING <T>/home/.codex/hooks.json\nDRIFT   <T>/home/.claude/settings.json (0 deny-floor rule(s) missing; or a hook entry is missing or stale; release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.kiro/settings/permissions.yaml (all 185 deny-floor patterns present; release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude.json: 1 policy MCP server(s) (ADR-0038)\nSKIP    MCP active set: no local MCP definition at <T>/home/.local/share/personal-multi-harness-workstation-configuration/local-overlay/mcp-servers.json, so nothing is turned off (MCP active set)\nSKIP    <CHROME_LOCAL_STATE>: no Chrome Local State (Chrome not installed or never started) (Chrome remote debugging)\nRISK    admin deny floor incomplete (Claude Code: narrow, Codex: narrow tier): an allow list without the admin barrier is limited to reading; ./mhw install (it asks for your administrator password once) widens it\nOK      <T>/home/.claude/settings.json: no allow entry the policy retired\nOK      <T>/home/.claude/settings.json (allow list: narrow tier, 10 allow rules; permission mode default (none set))\nOK      <T>/home/.codex/rules/workstation-allow-list.rules (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.codex/workstation.config.toml (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.kiro/agents/workstation.json (release: <RELEASE>; commit: <COMMIT>\nALLOW   Claude Code: narrow tier · Codex: narrow tier, profile workstation · Kiro: narrow tier, agent workstation (Kiro CLI 2.x reads no deny floor; the floor is in permissions.yaml, IDE and CLI V3, ADR-0036)\nMETHOD  not installed (opt-in: ./mhw install --method; off by default until the plugin cutover, #63 #64)\nFLOOR   Claude Code: user layer 185/185 rules; admin layer 0/185 rules\nFLOOR   Codex: user rules file present; admin requirements 0/161 prefix rules\nFLOOR   Kiro: user permissions.yaml 185/185 floor patterns (read by Kiro IDE and Kiro CLI V3, documented; Kiro CLI 2.x does not read it; not enforced-measured; ADR-0036)\nFLOOR   Kiro: admin managed-settings.json absent (read by Kiro IDE 1.2.56 and the Kiro CLI V3 engine as the administration scope, read from their bundles; Kiro CLI 2.x does not read it; not enforced-measured; ADR-0036)\nFLOOR   carried by: the user layer only; a session flag can drop it (--setting-sources project, measured); install the admin copy with ./mhw install\n",
+    "stdout": "SOURCE  release: <RELEASE>; commit: <COMMIT>\nHOOKS   user (derived: no installed admin layer (<T>/admin/etc/claude-code/managed-settings.d/50-personal-multi-harness-workstation-configuration.json))\nOK      <T>/home/.claude/CLAUDE.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.local/share/personal-multi-harness-workstation-configuration/clipboard.conf (release: <RELEASE>; commit: <COMMIT>\nDRIFT   <T>/home/.claude/settings.json (0 deny-floor rule(s) missing; or a hook entry is missing or stale; release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude.json: 1 policy MCP server(s) (ADR-0038)\nOK      <T>/home/.local/share/personal-multi-harness-workstation-configuration/mcp-launch.mjs (release: <RELEASE>; commit: <COMMIT>\nSKIP    MCP active set: no local MCP definition at <T>/home/.local/share/personal-multi-harness-workstation-configuration/local-overlay/mcp-servers.json, so no server but claude-in-chrome is turned off (MCP active set)\nOK      claude-code: 1 turned off by mhw (<T>/home/.claude/settings.json) (MCP active set)\nSKIP    <CHROME_LOCAL_STATE>: no Chrome Local State (Chrome not installed or never started) (Chrome remote debugging)\nRISK    admin deny floor incomplete (Claude Code: narrow tier): an allow list without the admin barrier is limited to reading; ./mhw install (it asks for your administrator password once) widens it\nOK      <T>/home/.claude/settings.json: no allow entry the policy retired\nOK      <T>/home/.claude/settings.json (allow list: narrow tier, 10 allow rules; permission mode default (none set))\nALLOW   Claude Code: narrow tier\nMETHOD  not installed (opt-in: ./mhw install --method; off by default until the plugin cutover, #63 #64)\nFLOOR   Claude Code: user layer 174/174 rules; admin layer 0/174 rules\nFLOOR   carried by: the user layer only; a session flag can drop it (--setting-sources project, measured); install the admin copy with ./mhw install\n",
     "stderr": "",
     "tree": [
       {
@@ -325,97 +169,19 @@
         "path": ".claude/settings.json",
         "kind": "file",
         "mode": "644",
-        "data": "sha256:8b5a3e1cc3e72c64b65419d7d936d0e0297e14905143a7ccb51813402a885a84"
+        "data": "sha256:49826a19f8d8d7bd798c57731720b2a54717fa41f79a113c910c4790f1a996aa"
+      },
+      {
+        "path": ".claude/settings.json.pmhwc-mcp-active-backup",
+        "kind": "file",
+        "mode": "600",
+        "data": "sha256:15e11199577169caa8ca4a6deca995f5ace57366f3d08734bb1fb05de43dc64b"
       },
       {
         "path": ".claude.json",
         "kind": "file",
         "mode": "600",
         "data": "{\n  \"mcpServers\": {\n    \"chrome-devtools\": {\n      \"type\": \"stdio\",\n      \"command\": \"/bin/sh\",\n      \"args\": [\n        \"-c\",\n        \"exec npx --ignore-scripts -y chrome-devtools-mcp@1.8.0 --autoConnect --channel stable --no-usage-statistics --no-performance-crux\"\n      ]\n    }\n  }\n}\n"
-      },
-      {
-        "path": ".codex",
-        "kind": "dir",
-        "mode": "755",
-        "data": ""
-      },
-      {
-        "path": ".codex/AGENTS.md",
-        "kind": "file",
-        "mode": "644",
-        "data": "sha256:65aa208fd43b6b35b4d0ca6b336631b624d036722119a7926bbc7da06e7901e4"
-      },
-      {
-        "path": ".codex/rules",
-        "kind": "dir",
-        "mode": "755",
-        "data": ""
-      },
-      {
-        "path": ".codex/rules/workstation-allow-list.rules",
-        "kind": "file",
-        "mode": "644",
-        "data": "# managed-by: personal-multi-harness-workstation-configuration; source: global/allow-list.conf; release: <RELEASE>; commit: <COMMIT>; do not edit, re-run the installer\n# The workstation allow list, narrow tier (ADR-0031). A forbidden rule (the deny floor) beats an allow\n# rule whatever file holds it (measured, codex execpolicy check). Test runners have no rule here:\n# they run inside the workspace-write sandbox of the \"workstation\" profile without one.\nprefix_rule(pattern=[\"git\", \"status\"], decision=\"allow\")\nprefix_rule(pattern=[\"git\", \"rev-parse\"], decision=\"allow\")\nprefix_rule(pattern=[\"git\", \"describe\"], decision=\"allow\")\nprefix_rule(pattern=[\"git\", \"worktree\", \"list\"], decision=\"allow\")\nprefix_rule(pattern=[\"gh\", \"issue\", \"view\"], decision=\"allow\")\nprefix_rule(pattern=[\"gh\", \"issue\", \"list\"], decision=\"allow\")\nprefix_rule(pattern=[\"gh\", \"pr\", \"view\"], decision=\"allow\")\nprefix_rule(pattern=[\"gh\", \"pr\", \"list\"], decision=\"allow\")\nprefix_rule(pattern=[\"gh\", \"pr\", \"diff\"], decision=\"allow\")\nprefix_rule(pattern=[\"gh\", \"pr\", \"checks\"], decision=\"allow\")\n"
-      },
-      {
-        "path": ".codex/rules/workstation-deny-floor.rules",
-        "kind": "file",
-        "mode": "644",
-        "data": "sha256:adb9ff71ee3ad8f3b4dbb86176115a2ebed013954d87fdfd1fe5a551329dc919"
-      },
-      {
-        "path": ".codex/workstation.config.toml",
-        "kind": "file",
-        "mode": "644",
-        "data": "# managed-by: personal-multi-harness-workstation-configuration; source: global/allow-list.conf; release: <RELEASE>; commit: <COMMIT>; do not edit, re-run the installer\n# The workstation permission profile, narrow tier (ADR-0031). Use it with: codex --profile workstation\napproval_policy = \"on-request\"\nsandbox_mode = \"read-only\"\n"
-      },
-      {
-        "path": ".kiro",
-        "kind": "dir",
-        "mode": "755",
-        "data": ""
-      },
-      {
-        "path": ".kiro/agents",
-        "kind": "dir",
-        "mode": "755",
-        "data": ""
-      },
-      {
-        "path": ".kiro/agents/workstation.json",
-        "kind": "file",
-        "mode": "644",
-        "data": "{\n  \"name\": \"workstation\",\n  \"description\": \"managed-by: personal-multi-harness-workstation-configuration; source: global/allow-list.conf; release: <RELEASE>; commit: <COMMIT>; do not edit, re-run the installer\",\n  \"tools\": [\n    \"*\"\n  ],\n  \"allowedTools\": [\n    \"fs_read\"\n  ],\n  \"toolsSettings\": {\n    \"execute_bash\": {\n      \"allowedCommands\": [\n        \"^git status( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^git rev-parse( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^git describe( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^git worktree list( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^gh issue view( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^gh issue list( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^gh pr view( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^gh pr list( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^gh pr diff( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^gh pr checks( [^;&|<>$`(){}\\\\n\\\\r]*)?$\"\n      ],\n      \"autoAllowReadonly\": false\n    }\n  },\n  \"permissions\": {\n    \"rules\": [\n      {\n        \"capability\": \"shell\",\n        \"match\": [\n          \"git status *\",\n          \"git status\",\n          \"git rev-parse *\",\n          \"git rev-parse\",\n          \"git describe *\",\n          \"git describe\",\n          \"git worktree list *\",\n          \"git worktree list\",\n          \"gh issue view *\",\n          \"gh issue view\",\n          \"gh issue list *\",\n          \"gh issue list\",\n          \"gh pr view *\",\n          \"gh pr view\",\n          \"gh pr list *\",\n          \"gh pr list\",\n          \"gh pr diff *\",\n          \"gh pr diff\",\n          \"gh pr checks *\",\n          \"gh pr checks\"\n        ],\n        \"exclude\": [\n          \"*;*\",\n          \"*&*\",\n          \"*|*\",\n          \"*<*\",\n          \"*>*\",\n          \"*$*\",\n          \"*`*\",\n          \"*(*\",\n          \"*)*\",\n          \"*{*\",\n          \"*}*\",\n          \"*\\n*\",\n          \"*\\r*\"\n        ],\n        \"effect\": \"allow\"\n      },\n      {\n        \"capability\": \"fs_read\",\n        \"effect\": \"allow\"\n      }\n    ]\n  }\n}\n"
-      },
-      {
-        "path": ".kiro/hooks",
-        "kind": "dir",
-        "mode": "755",
-        "data": ""
-      },
-      {
-        "path": ".kiro/settings",
-        "kind": "dir",
-        "mode": "700",
-        "data": ""
-      },
-      {
-        "path": ".kiro/settings/permissions.yaml",
-        "kind": "file",
-        "mode": "600",
-        "data": "sha256:26e76c8c5dd394d7eca8933f1bcd8b822a369b719d730a826912f39c195f1f06"
-      },
-      {
-        "path": ".kiro/steering",
-        "kind": "dir",
-        "mode": "755",
-        "data": ""
-      },
-      {
-        "path": ".kiro/steering/workstation-global-brief.md",
-        "kind": "file",
-        "mode": "644",
-        "data": "sha256:2ed94369b8ae1104fb1e6e1c4a30e3ff5b7f35f9071b287bfa03080ae3c39c7e"
       },
       {
         "path": ".local",
@@ -442,10 +208,10 @@
         "data": "sha256:c21671ca8041060a9f5d450b019b01b0065200dcf764dc4eb81c3336b2ba0273"
       },
       {
-        "path": ".local/share/personal-multi-harness-workstation-configuration/kiro-permissions-owned.json",
+        "path": ".local/share/personal-multi-harness-workstation-configuration/mcp-launch.mjs",
         "kind": "file",
-        "mode": "600",
-        "data": "sha256:1499ac6d4ae10aa86cc8a3f78821d1d880c4150b406e63776e3ba1a623d01c2f"
+        "mode": "700",
+        "data": "sha256:58523b622d84cbdc6112e69d0bb363db01baa5598d2b838e095d67fa3d705e64"
       },
       {
         "path": ".local/share/personal-multi-harness-workstation-configuration/mcp-managed.json",
@@ -458,7 +224,7 @@
   {
     "run": "install",
     "code": 0,
-    "stdout": "SOURCE  release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/CLAUDE.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.codex/AGENTS.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.kiro/steering/workstation-global-brief.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.codex/rules/workstation-deny-floor.rules (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.local/share/personal-multi-harness-workstation-configuration/clipboard.conf (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.codex/hooks.json (release: <RELEASE>; commit: <COMMIT>\nMERGED  <T>/home/.claude/settings.json (previous version kept as <T>/home/.claude/settings.json.pmhwc-backup)\nOK      <T>/home/.kiro/settings/permissions.yaml (all 185 deny-floor patterns present; release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude.json: 1 policy MCP server(s) (ADR-0038)\nSKIP    MCP active set: no local MCP definition at <T>/home/.local/share/personal-multi-harness-workstation-configuration/local-overlay/mcp-servers.json, so nothing is turned off (MCP active set)\nSKIP    <CHROME_LOCAL_STATE>: no Chrome Local State (Chrome not installed or never started) (Chrome remote debugging)\nRISK    admin deny floor incomplete (Claude Code: narrow, Codex: narrow tier): an allow list without the admin barrier is limited to reading; ./mhw install (it asks for your administrator password once) widens it\nOK      <T>/home/.claude/settings.json: no allow entry the policy retired\nOK      <T>/home/.claude/settings.json (allow list: narrow tier, 10 allow rules; permission mode default (none set))\nOK      <T>/home/.codex/rules/workstation-allow-list.rules (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.codex/workstation.config.toml (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.kiro/agents/workstation.json (release: <RELEASE>; commit: <COMMIT>\nALLOW   Claude Code: narrow tier · Codex: narrow tier, profile workstation · Kiro: narrow tier, agent workstation (Kiro CLI 2.x reads no deny floor; the floor is in permissions.yaml, IDE and CLI V3, ADR-0036)\nMETHOD  not installed (opt-in: ./mhw install --method; off by default until the plugin cutover, #63 #64)\nFLOOR   Claude Code: user layer 185/185 rules; admin layer 0/185 rules\nFLOOR   Codex: user rules file present; admin requirements 0/161 prefix rules\nFLOOR   Kiro: user permissions.yaml 185/185 floor patterns (read by Kiro IDE and Kiro CLI V3, documented; Kiro CLI 2.x does not read it; not enforced-measured; ADR-0036)\nFLOOR   Kiro: admin managed-settings.json absent (read by Kiro IDE 1.2.56 and the Kiro CLI V3 engine as the administration scope, read from their bundles; Kiro CLI 2.x does not read it; not enforced-measured; ADR-0036)\nFLOOR   carried by: the user layer only; a session flag can drop it (--setting-sources project, measured); install the admin copy with ./mhw install\nRESTART REQUIRED: open fresh Claude Code, Codex and Kiro sessions before further work; Codex hook trust remains an owner action in /hooks.\n",
+    "stdout": "SOURCE  release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/CLAUDE.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.local/share/personal-multi-harness-workstation-configuration/clipboard.conf (release: <RELEASE>; commit: <COMMIT>\nMERGED  <T>/home/.claude/settings.json (previous version kept as <T>/home/.claude/settings.json.pmhwc-backup)\nOK      <T>/home/.claude.json: 1 policy MCP server(s) (ADR-0038)\nOK      <T>/home/.local/share/personal-multi-harness-workstation-configuration/mcp-launch.mjs (release: <RELEASE>; commit: <COMMIT>\nSKIP    MCP active set: no local MCP definition at <T>/home/.local/share/personal-multi-harness-workstation-configuration/local-overlay/mcp-servers.json, so no server but claude-in-chrome is turned off (MCP active set)\nOK      claude-code: 1 turned off by mhw (<T>/home/.claude/settings.json) (MCP active set)\nSKIP    <CHROME_LOCAL_STATE>: no Chrome Local State (Chrome not installed or never started) (Chrome remote debugging)\nRISK    admin deny floor incomplete (Claude Code: narrow tier): an allow list without the admin barrier is limited to reading; ./mhw install (it asks for your administrator password once) widens it\nOK      <T>/home/.claude/settings.json: no allow entry the policy retired\nOK      <T>/home/.claude/settings.json (allow list: narrow tier, 10 allow rules; permission mode default (none set))\nALLOW   Claude Code: narrow tier\nMETHOD  not installed (opt-in: ./mhw install --method; off by default until the plugin cutover, #63 #64)\nFLOOR   Claude Code: user layer 174/174 rules; admin layer 0/174 rules\nFLOOR   carried by: the user layer only; a session flag can drop it (--setting-sources project, measured); install the admin copy with ./mhw install\nRESTART REQUIRED: open fresh Claude Code sessions before further work.\n",
     "stderr": "",
     "tree": [
       {
@@ -477,109 +243,25 @@
         "path": ".claude/settings.json",
         "kind": "file",
         "mode": "644",
-        "data": "sha256:ea9cddc1d516ff7d5a3d3f348a52cb58fbac3c93a6f620c5e115c7053f97bd7e"
+        "data": "sha256:e5da3f09187d1a54d27da26c3d21ae5550ddc51203c8c6198b7d6f512cf4eed1"
       },
       {
         "path": ".claude/settings.json.pmhwc-backup",
         "kind": "file",
         "mode": "600",
-        "data": "sha256:8b5a3e1cc3e72c64b65419d7d936d0e0297e14905143a7ccb51813402a885a84"
+        "data": "sha256:49826a19f8d8d7bd798c57731720b2a54717fa41f79a113c910c4790f1a996aa"
+      },
+      {
+        "path": ".claude/settings.json.pmhwc-mcp-active-backup",
+        "kind": "file",
+        "mode": "600",
+        "data": "sha256:15e11199577169caa8ca4a6deca995f5ace57366f3d08734bb1fb05de43dc64b"
       },
       {
         "path": ".claude.json",
         "kind": "file",
         "mode": "600",
         "data": "{\n  \"mcpServers\": {\n    \"chrome-devtools\": {\n      \"type\": \"stdio\",\n      \"command\": \"/bin/sh\",\n      \"args\": [\n        \"-c\",\n        \"exec npx --ignore-scripts -y chrome-devtools-mcp@1.8.0 --autoConnect --channel stable --no-usage-statistics --no-performance-crux\"\n      ]\n    }\n  }\n}\n"
-      },
-      {
-        "path": ".codex",
-        "kind": "dir",
-        "mode": "755",
-        "data": ""
-      },
-      {
-        "path": ".codex/AGENTS.md",
-        "kind": "file",
-        "mode": "644",
-        "data": "sha256:65aa208fd43b6b35b4d0ca6b336631b624d036722119a7926bbc7da06e7901e4"
-      },
-      {
-        "path": ".codex/hooks.json",
-        "kind": "file",
-        "mode": "644",
-        "data": "{\n  \"description\": \"managed-by: personal-multi-harness-workstation-configuration; source: global/install.sh (paste filter, ADR-0011); release: <RELEASE>; commit: <COMMIT>; do not edit, re-run the installer\",\n  \"hooks\": {\n    \"UserPromptSubmit\": [\n      {\n        \"hooks\": [\n          {\"type\": \"command\", \"command\": \"/bin/sh -c '/usr/bin/env -u NODE_OPTIONS -u NODE_ICU_DATA -u NODE_PATH -u NODE_COMPILE_CACHE \\\"<NODE>\\\" \\\"<T>/home/.local/share/personal-multi-harness-workstation-configuration/pattern-check/src/hooks/pattern-check.js\\\" prompt --harness codex --config \\\"<T>/home/.local/share/personal-multi-harness-workstation-configuration/clipboard.conf\\\" || { printf \\\"%s\\\\n\\\" \\\"{\\\\\\\"systemMessage\\\\\\\": \\\\\\\"Paste filter (ADR-0033): internal error (HookStartError); this prompt was NOT checked.\\\\\\\"}\\\"; exit 0; }'\", \"timeout\": 30}\n        ]\n      }\n    ]\n  }\n}\n"
-      },
-      {
-        "path": ".codex/rules",
-        "kind": "dir",
-        "mode": "755",
-        "data": ""
-      },
-      {
-        "path": ".codex/rules/workstation-allow-list.rules",
-        "kind": "file",
-        "mode": "644",
-        "data": "# managed-by: personal-multi-harness-workstation-configuration; source: global/allow-list.conf; release: <RELEASE>; commit: <COMMIT>; do not edit, re-run the installer\n# The workstation allow list, narrow tier (ADR-0031). A forbidden rule (the deny floor) beats an allow\n# rule whatever file holds it (measured, codex execpolicy check). Test runners have no rule here:\n# they run inside the workspace-write sandbox of the \"workstation\" profile without one.\nprefix_rule(pattern=[\"git\", \"status\"], decision=\"allow\")\nprefix_rule(pattern=[\"git\", \"rev-parse\"], decision=\"allow\")\nprefix_rule(pattern=[\"git\", \"describe\"], decision=\"allow\")\nprefix_rule(pattern=[\"git\", \"worktree\", \"list\"], decision=\"allow\")\nprefix_rule(pattern=[\"gh\", \"issue\", \"view\"], decision=\"allow\")\nprefix_rule(pattern=[\"gh\", \"issue\", \"list\"], decision=\"allow\")\nprefix_rule(pattern=[\"gh\", \"pr\", \"view\"], decision=\"allow\")\nprefix_rule(pattern=[\"gh\", \"pr\", \"list\"], decision=\"allow\")\nprefix_rule(pattern=[\"gh\", \"pr\", \"diff\"], decision=\"allow\")\nprefix_rule(pattern=[\"gh\", \"pr\", \"checks\"], decision=\"allow\")\n"
-      },
-      {
-        "path": ".codex/rules/workstation-deny-floor.rules",
-        "kind": "file",
-        "mode": "644",
-        "data": "sha256:adb9ff71ee3ad8f3b4dbb86176115a2ebed013954d87fdfd1fe5a551329dc919"
-      },
-      {
-        "path": ".codex/workstation.config.toml",
-        "kind": "file",
-        "mode": "644",
-        "data": "# managed-by: personal-multi-harness-workstation-configuration; source: global/allow-list.conf; release: <RELEASE>; commit: <COMMIT>; do not edit, re-run the installer\n# The workstation permission profile, narrow tier (ADR-0031). Use it with: codex --profile workstation\napproval_policy = \"on-request\"\nsandbox_mode = \"read-only\"\n"
-      },
-      {
-        "path": ".kiro",
-        "kind": "dir",
-        "mode": "755",
-        "data": ""
-      },
-      {
-        "path": ".kiro/agents",
-        "kind": "dir",
-        "mode": "755",
-        "data": ""
-      },
-      {
-        "path": ".kiro/agents/workstation.json",
-        "kind": "file",
-        "mode": "644",
-        "data": "{\n  \"name\": \"workstation\",\n  \"description\": \"managed-by: personal-multi-harness-workstation-configuration; source: global/allow-list.conf; release: <RELEASE>; commit: <COMMIT>; do not edit, re-run the installer\",\n  \"tools\": [\n    \"*\"\n  ],\n  \"allowedTools\": [\n    \"fs_read\"\n  ],\n  \"toolsSettings\": {\n    \"execute_bash\": {\n      \"allowedCommands\": [\n        \"^git status( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^git rev-parse( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^git describe( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^git worktree list( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^gh issue view( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^gh issue list( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^gh pr view( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^gh pr list( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^gh pr diff( [^;&|<>$`(){}\\\\n\\\\r]*)?$\",\n        \"^gh pr checks( [^;&|<>$`(){}\\\\n\\\\r]*)?$\"\n      ],\n      \"autoAllowReadonly\": false\n    }\n  },\n  \"permissions\": {\n    \"rules\": [\n      {\n        \"capability\": \"shell\",\n        \"match\": [\n          \"git status *\",\n          \"git status\",\n          \"git rev-parse *\",\n          \"git rev-parse\",\n          \"git describe *\",\n          \"git describe\",\n          \"git worktree list *\",\n          \"git worktree list\",\n          \"gh issue view *\",\n          \"gh issue view\",\n          \"gh issue list *\",\n          \"gh issue list\",\n          \"gh pr view *\",\n          \"gh pr view\",\n          \"gh pr list *\",\n          \"gh pr list\",\n          \"gh pr diff *\",\n          \"gh pr diff\",\n          \"gh pr checks *\",\n          \"gh pr checks\"\n        ],\n        \"exclude\": [\n          \"*;*\",\n          \"*&*\",\n          \"*|*\",\n          \"*<*\",\n          \"*>*\",\n          \"*$*\",\n          \"*`*\",\n          \"*(*\",\n          \"*)*\",\n          \"*{*\",\n          \"*}*\",\n          \"*\\n*\",\n          \"*\\r*\"\n        ],\n        \"effect\": \"allow\"\n      },\n      {\n        \"capability\": \"fs_read\",\n        \"effect\": \"allow\"\n      }\n    ]\n  }\n}\n"
-      },
-      {
-        "path": ".kiro/hooks",
-        "kind": "dir",
-        "mode": "755",
-        "data": ""
-      },
-      {
-        "path": ".kiro/settings",
-        "kind": "dir",
-        "mode": "700",
-        "data": ""
-      },
-      {
-        "path": ".kiro/settings/permissions.yaml",
-        "kind": "file",
-        "mode": "600",
-        "data": "sha256:26e76c8c5dd394d7eca8933f1bcd8b822a369b719d730a826912f39c195f1f06"
-      },
-      {
-        "path": ".kiro/steering",
-        "kind": "dir",
-        "mode": "755",
-        "data": ""
-      },
-      {
-        "path": ".kiro/steering/workstation-global-brief.md",
-        "kind": "file",
-        "mode": "644",
-        "data": "sha256:2ed94369b8ae1104fb1e6e1c4a30e3ff5b7f35f9071b287bfa03080ae3c39c7e"
       },
       {
         "path": ".local",
@@ -606,10 +288,10 @@
         "data": "sha256:c21671ca8041060a9f5d450b019b01b0065200dcf764dc4eb81c3336b2ba0273"
       },
       {
-        "path": ".local/share/personal-multi-harness-workstation-configuration/kiro-permissions-owned.json",
+        "path": ".local/share/personal-multi-harness-workstation-configuration/mcp-launch.mjs",
         "kind": "file",
-        "mode": "600",
-        "data": "sha256:1499ac6d4ae10aa86cc8a3f78821d1d880c4150b406e63776e3ba1a623d01c2f"
+        "mode": "700",
+        "data": "sha256:58523b622d84cbdc6112e69d0bb363db01baa5598d2b838e095d67fa3d705e64"
       },
       {
         "path": ".local/share/personal-multi-harness-workstation-configuration/mcp-managed.json",
@@ -622,7 +304,7 @@
   {
     "run": "--hooks=managed --method",
     "code": 0,
-    "stdout": "SOURCE  release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/CLAUDE.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.local/share/personal-multi-harness-workstation-configuration/clipboard.conf (release: <RELEASE>; commit: <COMMIT>\nMERGED  <T>/home/.claude/settings.json (previous version kept as <T>/home/.claude/settings.json.pmhwc-backup)\nOK      <T>/home/.claude.json: 1 policy MCP server(s) (ADR-0038)\nSKIP    MCP active set: no local MCP definition at <T>/home/.local/share/personal-multi-harness-workstation-configuration/local-overlay/mcp-servers.json, so nothing is turned off (MCP active set)\nSKIP    <CHROME_LOCAL_STATE>: no Chrome Local State (Chrome not installed or never started) (Chrome remote debugging)\nRISK    admin deny floor incomplete (Claude Code: narrow tier): an allow list without the admin barrier is limited to reading; ./mhw install (it asks for your administrator password once) widens it\nOK      <T>/home/.claude/settings.json: no allow entry the policy retired\nOK      <T>/home/.claude/settings.json (allow list: narrow tier, 10 allow rules; permission mode default (none set))\nALLOW   Claude Code: narrow tier\nWROTE   <T>/home/.local/share/personal-multi-harness-workstation-configuration/method/scripts/funnel-review-contract/README.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/agents-configuration/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/autonomy/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/backlog-grooming/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/blueprint/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/ci/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/code-review/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/content-publishing/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/definition-of-done/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/definition-of-ready/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/documentation-standard/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/engineering-standards/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/funnel-review/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/handoff/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/merge-authority/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/need-me/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/new-issue/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/new-prd/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/orchestration/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/planning-poker/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/prd-to-issues/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/provisioning/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/published-voice/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/quality-gates/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/scm/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/shell/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/sprint-planning/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/sprint-retrospective/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/sprint-review/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/what-else/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/agents/agents-lead.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/agents/content-reviewer.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/agents/content-writer.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/agents/developer.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/agents/product-lead.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/agents/quality-assurance.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/agents/scrum-master.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/agents/tech-lead.md (release: <RELEASE>; commit: <COMMIT>\nMETHOD  installed: 8 agents, 29 skills (9 typed by the user as /<name>) from method/ into Claude Code; the documents its rites name in <T>/home/.local/share/personal-multi-harness-workstation-configuration/method/scripts (no scripts: the rites run mhw commands)\nFLOOR   Claude Code: user layer 185/185 rules; admin layer 0/185 rules\nFLOOR   carried by: the user layer only; a session flag can drop it (--setting-sources project, measured); install the admin copy with ./mhw install\nRESTART REQUIRED: open fresh Claude Code sessions before further work.\n",
+    "stdout": "SOURCE  release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/CLAUDE.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.local/share/personal-multi-harness-workstation-configuration/clipboard.conf (release: <RELEASE>; commit: <COMMIT>\nMERGED  <T>/home/.claude/settings.json (previous version kept as <T>/home/.claude/settings.json.pmhwc-backup)\nOK      <T>/home/.claude.json: 1 policy MCP server(s) (ADR-0038)\nOK      <T>/home/.local/share/personal-multi-harness-workstation-configuration/mcp-launch.mjs (release: <RELEASE>; commit: <COMMIT>\nSKIP    MCP active set: no local MCP definition at <T>/home/.local/share/personal-multi-harness-workstation-configuration/local-overlay/mcp-servers.json, so no server but claude-in-chrome is turned off (MCP active set)\nOK      claude-code: 1 turned off by mhw (<T>/home/.claude/settings.json) (MCP active set)\nSKIP    <CHROME_LOCAL_STATE>: no Chrome Local State (Chrome not installed or never started) (Chrome remote debugging)\nRISK    admin deny floor incomplete (Claude Code: narrow tier): an allow list without the admin barrier is limited to reading; ./mhw install (it asks for your administrator password once) widens it\nOK      <T>/home/.claude/settings.json: no allow entry the policy retired\nOK      <T>/home/.claude/settings.json (allow list: narrow tier, 10 allow rules; permission mode default (none set))\nALLOW   Claude Code: narrow tier\nWROTE   <T>/home/.local/share/personal-multi-harness-workstation-configuration/method/scripts/funnel-review-contract/README.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/agents-configuration/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/autonomy/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/backlog-grooming/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/blueprint/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/ci/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/code-review/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/content-publishing/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/definition-of-done/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/definition-of-ready/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/documentation-standard/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/engineering-standards/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/funnel-review/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/handoff/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/merge-authority/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/need-me/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/new-issue/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/new-prd/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/orchestration/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/planning-poker/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/prd-to-issues/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/provisioning/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/published-voice/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/quality-gates/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/scm/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/shell/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/sprint-planning/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/sprint-retrospective/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/sprint-review/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/skills/what-else/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/agents/agents-lead.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/agents/content-reviewer.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/agents/content-writer.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/agents/developer.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/agents/product-lead.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/agents/quality-assurance.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/agents/scrum-master.md (release: <RELEASE>; commit: <COMMIT>\nWROTE   <T>/home/.claude/agents/tech-lead.md (release: <RELEASE>; commit: <COMMIT>\nMETHOD  installed: 8 agents, 29 skills (9 typed by the user as /<name>) from method/ into Claude Code; the documents its rites name in <T>/home/.local/share/personal-multi-harness-workstation-configuration/method/scripts (no scripts: the rites run mhw commands)\nFLOOR   Claude Code: user layer 174/174 rules; admin layer 0/174 rules\nFLOOR   carried by: the user layer only; a session flag can drop it (--setting-sources project, measured); install the admin copy with ./mhw install\nRESTART REQUIRED: open fresh Claude Code sessions before further work.\n",
     "stderr": "",
     "tree": [
       {
@@ -695,13 +377,19 @@
         "path": ".claude/settings.json",
         "kind": "file",
         "mode": "644",
-        "data": "sha256:08174fe3f113b86d42adadcc7590e7fcd1519941f83e43ddd257be404b95db52"
+        "data": "sha256:188bf78f8f795c07755af310ab9bccb76982bb5dfd9869fe190c607d6eadcbfb"
       },
       {
         "path": ".claude/settings.json.pmhwc-backup",
         "kind": "file",
         "mode": "600",
-        "data": "sha256:ea9cddc1d516ff7d5a3d3f348a52cb58fbac3c93a6f620c5e115c7053f97bd7e"
+        "data": "sha256:e5da3f09187d1a54d27da26c3d21ae5550ddc51203c8c6198b7d6f512cf4eed1"
+      },
+      {
+        "path": ".claude/settings.json.pmhwc-mcp-active-backup",
+        "kind": "file",
+        "mode": "600",
+        "data": "sha256:15e11199577169caa8ca4a6deca995f5ace57366f3d08734bb1fb05de43dc64b"
       },
       {
         "path": ".claude/skills",
@@ -1086,6 +774,12 @@
         "kind": "file",
         "mode": "644",
         "data": "sha256:c21671ca8041060a9f5d450b019b01b0065200dcf764dc4eb81c3336b2ba0273"
+      },
+      {
+        "path": ".local/share/personal-multi-harness-workstation-configuration/mcp-launch.mjs",
+        "kind": "file",
+        "mode": "700",
+        "data": "sha256:58523b622d84cbdc6112e69d0bb363db01baa5598d2b838e095d67fa3d705e64"
       },
       {
         "path": ".local/share/personal-multi-harness-workstation-configuration/mcp-managed.json",
@@ -1122,7 +816,7 @@
   {
     "run": "--check --hooks=managed --method",
     "code": 0,
-    "stdout": "SOURCE  release: <RELEASE>; commit: <COMMIT>\nHOOKS   managed (--hooks=managed)\nOK      <T>/home/.claude/CLAUDE.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.local/share/personal-multi-harness-workstation-configuration/clipboard.conf (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/settings.json (hook entries and all 185 deny-floor rules present; release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude.json: 1 policy MCP server(s) (ADR-0038)\nSKIP    MCP active set: no local MCP definition at <T>/home/.local/share/personal-multi-harness-workstation-configuration/local-overlay/mcp-servers.json, so nothing is turned off (MCP active set)\nSKIP    <CHROME_LOCAL_STATE>: no Chrome Local State (Chrome not installed or never started) (Chrome remote debugging)\nRISK    admin deny floor incomplete (Claude Code: narrow tier): an allow list without the admin barrier is limited to reading; ./mhw install (it asks for your administrator password once) widens it\nOK      <T>/home/.claude/settings.json: no allow entry the policy retired\nOK      <T>/home/.claude/settings.json (allow list: narrow tier, 10 allow rules; permission mode default (none set))\nALLOW   Claude Code: narrow tier\nOK      <T>/home/.local/share/personal-multi-harness-workstation-configuration/method/scripts/funnel-review-contract/README.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/agents-configuration/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/autonomy/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/backlog-grooming/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/blueprint/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/ci/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/code-review/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/content-publishing/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/definition-of-done/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/definition-of-ready/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/documentation-standard/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/engineering-standards/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/funnel-review/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/handoff/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/merge-authority/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/need-me/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/new-issue/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/new-prd/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/orchestration/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/planning-poker/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/prd-to-issues/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/provisioning/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/published-voice/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/quality-gates/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/scm/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/shell/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/sprint-planning/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/sprint-retrospective/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/sprint-review/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/what-else/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/agents/agents-lead.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/agents/content-reviewer.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/agents/content-writer.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/agents/developer.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/agents/product-lead.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/agents/quality-assurance.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/agents/scrum-master.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/agents/tech-lead.md (release: <RELEASE>; commit: <COMMIT>\nMETHOD  installed: 8 agents, 29 skills (9 typed by the user as /<name>) from method/ into Claude Code; the documents its rites name in <T>/home/.local/share/personal-multi-harness-workstation-configuration/method/scripts (no scripts: the rites run mhw commands)\nFLOOR   Claude Code: user layer 185/185 rules; admin layer 0/185 rules\nFLOOR   carried by: the user layer only; a session flag can drop it (--setting-sources project, measured); install the admin copy with ./mhw install\n",
+    "stdout": "SOURCE  release: <RELEASE>; commit: <COMMIT>\nHOOKS   managed (--hooks=managed)\nOK      <T>/home/.claude/CLAUDE.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.local/share/personal-multi-harness-workstation-configuration/clipboard.conf (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/settings.json (hook entries and all 175 deny-floor rules present; release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude.json: 1 policy MCP server(s) (ADR-0038)\nOK      <T>/home/.local/share/personal-multi-harness-workstation-configuration/mcp-launch.mjs (release: <RELEASE>; commit: <COMMIT>\nSKIP    MCP active set: no local MCP definition at <T>/home/.local/share/personal-multi-harness-workstation-configuration/local-overlay/mcp-servers.json, so no server but claude-in-chrome is turned off (MCP active set)\nOK      claude-code: 1 turned off by mhw (<T>/home/.claude/settings.json) (MCP active set)\nSKIP    <CHROME_LOCAL_STATE>: no Chrome Local State (Chrome not installed or never started) (Chrome remote debugging)\nRISK    admin deny floor incomplete (Claude Code: narrow tier): an allow list without the admin barrier is limited to reading; ./mhw install (it asks for your administrator password once) widens it\nOK      <T>/home/.claude/settings.json: no allow entry the policy retired\nOK      <T>/home/.claude/settings.json (allow list: narrow tier, 10 allow rules; permission mode default (none set))\nALLOW   Claude Code: narrow tier\nOK      <T>/home/.local/share/personal-multi-harness-workstation-configuration/method/scripts/funnel-review-contract/README.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/agents-configuration/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/autonomy/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/backlog-grooming/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/blueprint/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/ci/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/code-review/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/content-publishing/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/definition-of-done/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/definition-of-ready/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/documentation-standard/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/engineering-standards/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/funnel-review/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/handoff/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/merge-authority/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/need-me/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/new-issue/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/new-prd/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/orchestration/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/planning-poker/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/prd-to-issues/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/provisioning/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/published-voice/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/quality-gates/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/scm/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/shell/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/sprint-planning/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/sprint-retrospective/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/sprint-review/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/skills/what-else/SKILL.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/agents/agents-lead.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/agents/content-reviewer.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/agents/content-writer.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/agents/developer.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/agents/product-lead.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/agents/quality-assurance.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/agents/scrum-master.md (release: <RELEASE>; commit: <COMMIT>\nOK      <T>/home/.claude/agents/tech-lead.md (release: <RELEASE>; commit: <COMMIT>\nMETHOD  installed: 8 agents, 29 skills (9 typed by the user as /<name>) from method/ into Claude Code; the documents its rites name in <T>/home/.local/share/personal-multi-harness-workstation-configuration/method/scripts (no scripts: the rites run mhw commands)\nFLOOR   Claude Code: user layer 174/174 rules; admin layer 0/174 rules\nFLOOR   carried by: the user layer only; a session flag can drop it (--setting-sources project, measured); install the admin copy with ./mhw install\n",
     "stderr": "",
     "tree": [
       {
@@ -1195,13 +889,19 @@
         "path": ".claude/settings.json",
         "kind": "file",
         "mode": "644",
-        "data": "sha256:08174fe3f113b86d42adadcc7590e7fcd1519941f83e43ddd257be404b95db52"
+        "data": "sha256:188bf78f8f795c07755af310ab9bccb76982bb5dfd9869fe190c607d6eadcbfb"
       },
       {
         "path": ".claude/settings.json.pmhwc-backup",
         "kind": "file",
         "mode": "600",
-        "data": "sha256:ea9cddc1d516ff7d5a3d3f348a52cb58fbac3c93a6f620c5e115c7053f97bd7e"
+        "data": "sha256:e5da3f09187d1a54d27da26c3d21ae5550ddc51203c8c6198b7d6f512cf4eed1"
+      },
+      {
+        "path": ".claude/settings.json.pmhwc-mcp-active-backup",
+        "kind": "file",
+        "mode": "600",
+        "data": "sha256:15e11199577169caa8ca4a6deca995f5ace57366f3d08734bb1fb05de43dc64b"
       },
       {
         "path": ".claude/skills",
@@ -1588,6 +1288,12 @@
         "data": "sha256:c21671ca8041060a9f5d450b019b01b0065200dcf764dc4eb81c3336b2ba0273"
       },
       {
+        "path": ".local/share/personal-multi-harness-workstation-configuration/mcp-launch.mjs",
+        "kind": "file",
+        "mode": "700",
+        "data": "sha256:58523b622d84cbdc6112e69d0bb363db01baa5598d2b838e095d67fa3d705e64"
+      },
+      {
         "path": ".local/share/personal-multi-harness-workstation-configuration/mcp-managed.json",
         "kind": "file",
         "mode": "600",
@@ -1622,7 +1328,7 @@
   {
     "run": "--uninstall",
     "code": 0,
-    "stdout": "UNMERGED <T>/home/.claude/settings.json (the allow rules and permission mode this installer added)\nCHANGED <T>/home/.claude.json: chrome-devtools /bin/sh -c 'exec npx --ignore-scripts -y chrome-devtools-mcp@1.8.0 --autoConnect --channel stable --no-usage-statistics --no-performance-crux' -> absent (policy MCP servers, ADR-0038; previous file kept as <T>/home/.claude.json.pmhwc-mcp-policy-backup)\nREMOVED <T>/home/.local/share/personal-multi-harness-workstation-configuration/mcp-managed.json (it recorded only the policy MCP servers)\nSKIP    <CHROME_LOCAL_STATE>: no Chrome Local State (Chrome not installed or never started) (Chrome remote debugging)\nREMOVED <T>/home/.claude/CLAUDE.md\nREMOVED <T>/home/.local/share/personal-multi-harness-workstation-configuration/clipboard.conf\nUNMERGED <T>/home/.claude/settings.json (our hook entries, the deny-floor rules this installer added, and our two keys removed; previous version kept as <T>/home/.claude/settings.json.pmhwc-backup)\nREMOVED <T>/home/.claude/agents/agents-lead.md\nREMOVED <T>/home/.claude/agents/content-reviewer.md\nREMOVED <T>/home/.claude/agents/content-writer.md\nREMOVED <T>/home/.claude/agents/developer.md\nREMOVED <T>/home/.claude/agents/product-lead.md\nREMOVED <T>/home/.claude/agents/quality-assurance.md\nREMOVED <T>/home/.claude/agents/scrum-master.md\nREMOVED <T>/home/.claude/agents/tech-lead.md\nREMOVED <T>/home/.claude/skills/agents-configuration/SKILL.md\nREMOVED <T>/home/.claude/skills/autonomy/SKILL.md\nREMOVED <T>/home/.claude/skills/backlog-grooming/SKILL.md\nREMOVED <T>/home/.claude/skills/blueprint/SKILL.md\nREMOVED <T>/home/.claude/skills/ci/SKILL.md\nREMOVED <T>/home/.claude/skills/code-review/SKILL.md\nREMOVED <T>/home/.claude/skills/content-publishing/SKILL.md\nREMOVED <T>/home/.claude/skills/definition-of-done/SKILL.md\nREMOVED <T>/home/.claude/skills/definition-of-ready/SKILL.md\nREMOVED <T>/home/.claude/skills/documentation-standard/SKILL.md\nREMOVED <T>/home/.claude/skills/engineering-standards/SKILL.md\nREMOVED <T>/home/.claude/skills/funnel-review/SKILL.md\nREMOVED <T>/home/.claude/skills/handoff/SKILL.md\nREMOVED <T>/home/.claude/skills/merge-authority/SKILL.md\nREMOVED <T>/home/.claude/skills/need-me/SKILL.md\nREMOVED <T>/home/.claude/skills/new-issue/SKILL.md\nREMOVED <T>/home/.claude/skills/new-prd/SKILL.md\nREMOVED <T>/home/.claude/skills/orchestration/SKILL.md\nREMOVED <T>/home/.claude/skills/planning-poker/SKILL.md\nREMOVED <T>/home/.claude/skills/prd-to-issues/SKILL.md\nREMOVED <T>/home/.claude/skills/provisioning/SKILL.md\nREMOVED <T>/home/.claude/skills/published-voice/SKILL.md\nREMOVED <T>/home/.claude/skills/quality-gates/SKILL.md\nREMOVED <T>/home/.claude/skills/scm/SKILL.md\nREMOVED <T>/home/.claude/skills/shell/SKILL.md\nREMOVED <T>/home/.claude/skills/sprint-planning/SKILL.md\nREMOVED <T>/home/.claude/skills/sprint-retrospective/SKILL.md\nREMOVED <T>/home/.claude/skills/sprint-review/SKILL.md\nREMOVED <T>/home/.claude/skills/what-else/SKILL.md\nREMOVED <T>/home/.local/share/personal-multi-harness-workstation-configuration/method/scripts/funnel-review-contract/README.md\nNOTE    the admin layer is not touched here; ./mhw uninstall prints its sudo line\n",
+    "stdout": "UNMERGED <T>/home/.claude/settings.json (the allow rules and permission mode this installer added)\nCHANGED <T>/home/.claude.json: chrome-devtools /bin/sh -c 'exec npx --ignore-scripts -y chrome-devtools-mcp@1.8.0 --autoConnect --channel stable --no-usage-statistics --no-performance-crux' -> absent (policy MCP servers, ADR-0038; previous file kept as <T>/home/.claude.json.pmhwc-mcp-policy-backup)\nREMOVED <T>/home/.local/share/personal-multi-harness-workstation-configuration/mcp-launch.mjs (the credential launcher; a server declared through it no longer starts)\nCHANGED claude-code: turned back on claude-in-chrome (1); previous file kept as <T>/home/.claude/settings.json.pmhwc-mcp-active-backup (<T>/home/.claude/settings.json) (MCP active set)\nREMOVED <T>/home/.local/share/personal-multi-harness-workstation-configuration/mcp-managed.json (it recorded only what the MCP active set turned off)\nSKIP    <CHROME_LOCAL_STATE>: no Chrome Local State (Chrome not installed or never started) (Chrome remote debugging)\nREMOVED <T>/home/.claude/CLAUDE.md\nREMOVED <T>/home/.local/share/personal-multi-harness-workstation-configuration/clipboard.conf\nUNMERGED <T>/home/.claude/settings.json (our hook entries, the deny-floor rules this installer added, and our two keys removed; previous version kept as <T>/home/.claude/settings.json.pmhwc-backup)\nREMOVED <T>/home/.claude/agents/agents-lead.md\nREMOVED <T>/home/.claude/agents/content-reviewer.md\nREMOVED <T>/home/.claude/agents/content-writer.md\nREMOVED <T>/home/.claude/agents/developer.md\nREMOVED <T>/home/.claude/agents/product-lead.md\nREMOVED <T>/home/.claude/agents/quality-assurance.md\nREMOVED <T>/home/.claude/agents/scrum-master.md\nREMOVED <T>/home/.claude/agents/tech-lead.md\nREMOVED <T>/home/.claude/skills/agents-configuration/SKILL.md\nREMOVED <T>/home/.claude/skills/autonomy/SKILL.md\nREMOVED <T>/home/.claude/skills/backlog-grooming/SKILL.md\nREMOVED <T>/home/.claude/skills/blueprint/SKILL.md\nREMOVED <T>/home/.claude/skills/ci/SKILL.md\nREMOVED <T>/home/.claude/skills/code-review/SKILL.md\nREMOVED <T>/home/.claude/skills/content-publishing/SKILL.md\nREMOVED <T>/home/.claude/skills/definition-of-done/SKILL.md\nREMOVED <T>/home/.claude/skills/definition-of-ready/SKILL.md\nREMOVED <T>/home/.claude/skills/documentation-standard/SKILL.md\nREMOVED <T>/home/.claude/skills/engineering-standards/SKILL.md\nREMOVED <T>/home/.claude/skills/funnel-review/SKILL.md\nREMOVED <T>/home/.claude/skills/handoff/SKILL.md\nREMOVED <T>/home/.claude/skills/merge-authority/SKILL.md\nREMOVED <T>/home/.claude/skills/need-me/SKILL.md\nREMOVED <T>/home/.claude/skills/new-issue/SKILL.md\nREMOVED <T>/home/.claude/skills/new-prd/SKILL.md\nREMOVED <T>/home/.claude/skills/orchestration/SKILL.md\nREMOVED <T>/home/.claude/skills/planning-poker/SKILL.md\nREMOVED <T>/home/.claude/skills/prd-to-issues/SKILL.md\nREMOVED <T>/home/.claude/skills/provisioning/SKILL.md\nREMOVED <T>/home/.claude/skills/published-voice/SKILL.md\nREMOVED <T>/home/.claude/skills/quality-gates/SKILL.md\nREMOVED <T>/home/.claude/skills/scm/SKILL.md\nREMOVED <T>/home/.claude/skills/shell/SKILL.md\nREMOVED <T>/home/.claude/skills/sprint-planning/SKILL.md\nREMOVED <T>/home/.claude/skills/sprint-retrospective/SKILL.md\nREMOVED <T>/home/.claude/skills/sprint-review/SKILL.md\nREMOVED <T>/home/.claude/skills/what-else/SKILL.md\nREMOVED <T>/home/.local/share/personal-multi-harness-workstation-configuration/method/scripts/funnel-review-contract/README.md\nNOTE    the admin layer is not touched here; ./mhw uninstall prints its sudo line\n",
     "stderr": "",
     "tree": [
       {
@@ -1641,7 +1347,13 @@
         "path": ".claude/settings.json.pmhwc-backup",
         "kind": "file",
         "mode": "600",
-        "data": "sha256:15289758e929bbeb3ba8a5a97ca7fa92573df965ddfee05fa6ce9812dad4e2a3"
+        "data": "sha256:f469c33c5e3da73d03b27d0445dd191ed846ef741bd4d91e7ab86c83126c1955"
+      },
+      {
+        "path": ".claude/settings.json.pmhwc-mcp-active-backup",
+        "kind": "file",
+        "mode": "600",
+        "data": "sha256:f469c33c5e3da73d03b27d0445dd191ed846ef741bd4d91e7ab86c83126c1955"
       },
       {
         "path": ".claude.json",

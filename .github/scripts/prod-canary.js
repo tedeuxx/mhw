@@ -347,7 +347,8 @@ function expected(source) {
   const p = resolveLoose(path.join(root, FLOOR_FILE));
   if (!p.startsWith(root + path.sep)) die(FLOOR_FILE + ' resolves outside the source tree');
   const groups = isFile(p) ? get(readJson(p), 'deny', {}) : {};
-  const rules = isDict(groups) ? Object.values(groups).flatMap((g) => strings(g)) : [];
+  const rules = /** @type {string[]} */ (isDict(groups) ? Object.values(groups).flat() : []);
+  if (rules.some((r) => typeof r !== 'string')) die('a deny rule in ' + FLOOR_FILE + ' under ' + source + ' is not text');
   if (!rules.length) die('no deny rule in ' + FLOOR_FILE + ' under ' + source);
   return { claude: new Set(rules) };
 }

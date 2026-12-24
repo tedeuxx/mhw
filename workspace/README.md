@@ -228,8 +228,8 @@ published tag, in a clean digest-pinned container on Linux (every PR) and in a t
 release candidate), and runs
 the canary in `.github/scripts/prod-canary.js` (Node since #501): the installed package carries no
 `.py`, `.sh` or `.ps1` file but the ones a later slice of #470 still retires (the job's `CANARY_LEGACY`,
-each of which must still be carried); the deny floor in the three user carriers and the admin
-layer (in a throwaway root) equals `global/deny-floor.conf` plus the overlay's; the installed prompt
+each of which must still be carried); the deny list in the admin layer (in
+a throwaway root) equals `global/permissions.json`, and the user settings hold no copy of it; the installed prompt
 hook blocks a synthetic credential and passes a clean prompt with the paste-wrapper marker unset;
 `mhw status` exits 0 and `mhw check` exits 0 but for the required agent harness CLIs and `gh`, which a
 throwaway workstation cannot hold; uninstall restores the owner's files.

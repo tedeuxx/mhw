@@ -65,8 +65,7 @@ function runScenario(sc) {
         A_WRAP_NODE: '/opt/s20/bin/node', A_WRAP_MHW: '/opt/s20/mhw/bin/mhw.js',
         A_SCRIPT_DIR: path.join(ROOT, 'global'),
         A_MODE: r.mode || 'install', A_HOOKS: r.hooks || 'user', A_PASTE_OK: r.paste === false ? '0' : '1', A_PATTERN_OFF: '1', A_PASTE_LEGACY: '1', A_STAMP: r.stamp || STAMP,
-        A_MANAGED_ROOT: d.A, A_FLOOR: path.join(INPUTS, 'deny-floor.conf'),
-        A_FLOOR_CLAUDE: path.join(INPUTS, sc.floor === 'dup' ? 'floor-dup.claude' : 'floor.claude'),
+        A_MANAGED_ROOT: d.A, A_FLOOR_CLAUDE: path.join(INPUTS, sc.floor === 'dup' ? 'floor-dup.claude' : 'floor.claude'),
         A_NODE: process.execPath, A_PHASE: r.phase },
     });
     runs.push({ run: r.label || (r.phase + (r.mode && r.phase === 'merge' ? ' ' + r.mode : '')), code: p.status, stdout: norm(p.stdout), stderr: norm(p.stderr), tree: tree(d.H, norm) });

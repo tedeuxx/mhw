@@ -334,5 +334,11 @@
     "stream": "stdout",
     "pattern": null,
     "why": "#759, #749 and #701: every install writes the credential launcher (mcp-launch.mjs) and the deniedMcpServers entry for claude-in-chrome, whether or not a definition or an active set exists, and check reports each when it is missing. Both sides are compared without that material (test/helpers/s759.js), so every other line and file is still held to the recording; test/render/mcp.test.js and test/mcp/active.test.js pin it."
+  },
+  {
+    "name": "one source for the deny list",
+    "stream": "tree",
+    "pattern": null,
+    "why": "#759 (decision 62): global/permissions.json replaced global/deny-floor.conf and the overlay's own floor file, which is no longer read. The frozen input now holds the same recorded rules in the new form, but the 11 Edit denies of credential files, which the source no longer admits (a Read deny also refuses Edit and Write), plus one synthetic rule for denyWithoutAdminLayer. The transcripts of the declared scenarios that render the settings were recorded again from the Node command. Checked before recording, with the parent revision and this one run side by side and no file hashed: every differing line is one of those rules, a count of them, a hunk header, or an Edit fence S19 names. The scenario invalid-floor-entry is gone with the file it wrote; test/install/install-user.test.js (11) and install-user-golden-declared.test.js hold what replaced it."
   }
 ]

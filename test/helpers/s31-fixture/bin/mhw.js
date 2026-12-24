@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // S31 fixture (#501): a FAKE mhw, the package the prod canary's golden cases install and check. It renders
-// the deny floor of its own global/ and overlay/ deny-floor.conf into a throwaway HOME and admin root in the
-// shapes the canary reads, answers `status`, `check`, `uninstall --yes` and the prompt hook (since #600 a
+// the deny list of its own global/permissions.json into a throwaway admin root (and, with userFloor, into the user
+// settings too, as an earlier release did) in the shapes the canary reads, answers `status`, `check`, `uninstall --yes` and the prompt hook (since #600 a
 // script install writes, as the fixed-pattern check's, that runs this file with `prompt`), and can be told by
 // variant.json to break each of them (one key per property; a test may override the package's variant.json
 // with <work>.variant.json beside the canary's work directory, so one package serves every row). It is not mhw and claims nothing about mhw: it exists so both the
@@ -26,21 +26,9 @@ const OWNER_DENY = 'Bash(owner-canary-tool --only-mine:*)';
 const BACKUP = '.pmhwc-backup';
 const KEY_PATTERN = /AKIA[0-9A-Z]{16}/g;
 
-/** @returns {Array<[string, string[]]>} */
+/** @returns {string[]} every deny rule of this package's global/permissions.json */
 function floor() {
-  /** @type {Array<[string, string[]]>} */
-  const out = [];
-  for (const rel of ['global/deny-floor.conf', 'overlay/deny-floor.conf']) {
-    const f = path.join(PKG, rel);
-    if (!fs.existsSync(f)) continue;
-    for (const raw of fs.readFileSync(f, 'utf8').split('\n')) {
-      const line = raw.trim();
-      if (!line || line.startsWith('#')) continue;
-      const w = line.split(/\s+/);
-      out.push([w[0], w.slice(1)]);
-    }
-  }
-  return out;
+  return Object.values(JSON.parse(fs.readFileSync(path.join(PKG, 'global', 'permissions.json'), 'utf8')).deny).flat();
 }
 
 /** @param {string} p */
@@ -68,23 +56,19 @@ function hookCommand(harness) {
 }
 
 function install() {
-  const entries = floor();
-  if (VARIANT.broken) entries.pop();
-  const claude = [];
-  for (const [kind, words] of entries) {
-    const w = words.join(' ');
-    if (kind === 'cmd') claude.push('Bash(' + w + ':*)');
-    else if (kind === 'glob') claude.push('Bash(' + w + ')');
-    else claude.push('Read(' + w + ')', 'Edit(' + w + ')');
-  }
-  // Claude Code user settings: the owner's document, plus the floor and the record of what is mhw's.
+  const claude = floor();
+  if (VARIANT.broken) claude.pop();
+  // Claude Code user settings: the owner's document; userFloor adds the floor and the record of what is mhw's, which
+  // the next install takes out by that record (keepsOldFloor leaves the rules behind).
   const settings = path.join(HOME, '.claude', 'settings.json');
   const sText = original(settings);
   const doc = sText ? JSON.parse(sText) : {};
   doc.permissions = doc.permissions || {};
+  const before = fs.existsSync(settings) ? JSON.parse(fs.readFileSync(settings, 'utf8')) : {};
+  const stale = VARIANT.keepsOldFloor ? before[NAME + '-owned-deny'] || [] : [];
   const kept = (doc.permissions.deny || []).filter((/** @type {string} */ r) => !(VARIANT.dropOwnerDeny && r === OWNER_DENY));
-  doc.permissions.deny = [...kept, ...claude];
-  doc[NAME + '-owned-deny'] = claude;
+  doc.permissions.deny = [...kept, ...(VARIANT.userFloor ? claude : stale), ...(VARIANT.strayUserRule ? ['Bash(stray:*)'] : [])];
+  if (VARIANT.userFloor) doc[NAME + '-owned-deny'] = claude;
   mkdirFor(settings);
   fs.writeFileSync(settings, JSON.stringify(doc, null, 2) + '\n');
   // What an install must not do any more (Codex and Kiro are not supported): one file of each kind, on request.

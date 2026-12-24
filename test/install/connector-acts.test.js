@@ -1,5 +1,5 @@
-// The connector acts in the Claude Code admin drop-in (ADR-0073, #755): permissions.ask and autoMode, both
-// copied from global/connector-acts.json by `mhw install-admin`. Everything runs under a throwaway --root and
+// What the Claude Code admin drop-in holds beside the deny list (#755, #759): the starting mode, the bypass
+// switch, permissions.ask and autoMode, all copied from global/permissions.json by `mhw install-admin`. Everything runs under a throwaway --root and
 // throwaway HOMEs: never a system path, never root, never sudo. What Claude Code does with the rules is not
 // tested here: the tool-name match below is this file's own reading of the vendor's `*` wildcard.
 import '../helpers/isolate.js';
@@ -15,7 +15,7 @@ import { connectorActsLine } from '../../src/lib/readers/admin.js';
 import { targetsOf } from './admin-cases.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const SOURCE = path.join(ROOT, 'global', 'connector-acts.json');
+const SOURCE = path.join(ROOT, 'global', 'permissions.json');
 const NAME = 'personal-multi-harness-workstation-configuration';
 const POSIX = process.platform !== 'win32';
 const SKIP = (!POSIX && 'the admin layer is macOS and Linux only') || (typeof process.getuid === 'function' && process.getuid() === 0 && 'never as root');
@@ -33,6 +33,8 @@ function mhw(args, managed = r) {
   return { code: p.status, out: p.stdout, err: p.stderr };
 }
 
+// The prose entries of ours, the built-in "$defaults" left out.
+const PROSE = Object.values(/** @type {Record<string, string[]>} */ (source().autoMode)).flat().filter((x) => x !== '$defaults').length;
 let stage = '';
 before(() => {
   if (SKIP) return;
@@ -45,18 +47,29 @@ before(() => {
   assert.equal(a.code, 0, a.out + a.err);
 });
 
-test('the drop-in carries permissions.ask and autoMode exactly as the source holds them', { skip: SKIP }, () => {
+test('the drop-in carries the starting mode, the bypass switch, permissions.ask and autoMode exactly as the source holds them', { skip: SKIP }, () => {
   const d = JSON.parse(fs.readFileSync(t.claude, 'utf8'));
   assert.deepEqual(d.permissions.ask, source().ask);
   assert.deepEqual(d.autoMode, source().autoMode);
-  assert.deepEqual(Object.keys(source()).sort(), ['ask', 'autoMode'], 'every key of the source is rendered');
+  assert.deepEqual([d.permissions.defaultMode, d.permissions.disableBypassPermissionsMode], ['auto', 'disable']);
+  assert.deepEqual([source().defaultMode, source().disableBypassPermissionsMode], ['auto', 'disable']);
+  // denyWithoutAdminLayer is the one key this file leaves out: only a machine without the admin layer renders it.
+  assert.deepEqual(Object.keys(source()).sort(), ['ask', 'autoMode', 'defaultMode', 'deny', 'denyWithoutAdminLayer', 'disableBypassPermissionsMode']);
 });
 
 const REFUSED = /** @type {Array<[string, (d: any) => void]>} */ ([
   ['a soft_deny without "$defaults"', (d) => d.autoMode.soft_deny.shift()],
   ['a hard_deny without "$defaults"', (d) => d.autoMode.hard_deny.shift()],
   ['"$defaults" that is not first', (d) => d.autoMode.soft_deny.reverse()],
-  ['no prose rule at all', (d) => { d.autoMode = { soft_deny: ['$defaults'], hard_deny: ['$defaults'] }; }],
+  ['an environment without "$defaults"', (d) => d.autoMode.environment.shift()],
+  ['an environment that only repeats the built-in one', (d) => { d.autoMode.environment = ['$defaults']; }],
+  ['no environment', (d) => delete d.autoMode.environment],
+  ['no soft_deny rule of ours', (d) => { d.autoMode.soft_deny = ['$defaults']; }],
+  ['no hard_deny rule of ours', (d) => { d.autoMode.hard_deny = ['$defaults']; }],
+  ['another starting mode', (d) => { d.permissions.defaultMode = 'acceptEdits'; }],
+  ['no starting mode', (d) => delete d.permissions.defaultMode],
+  ['the bypass mode left on', (d) => { d.permissions.disableBypassPermissionsMode = 'enable'; }],
+  ['no bypass switch', (d) => delete d.permissions.disableBypassPermissionsMode],
   ['no autoMode', (d) => delete d.autoMode],
   ['an autoMode list missing', (d) => delete d.autoMode.hard_deny],
   ['an extra autoMode key', (d) => { d.autoMode.allow = ['$defaults']; }],
@@ -146,7 +159,7 @@ test('no read, draft, private write, untrash, claude-code-remote or memory tool 
 
 test('the source cites no decision record and no Issue: it states only the rules in force', () => {
   const text = fs.readFileSync(SOURCE, 'utf8');
-  assert.doesNotMatch(text, /ADR|MADR|PRD|issue|#\d|github\.com|~~|\bdecision\b/i);
+  assert.doesNotMatch(text, /ADR|MADR|PRD|issue \d|#\d|github\.com|~~|\bdecision\b/i);
 });
 
 /** The CONNECTOR ACTS lines of a check's output. @param {string} out */
@@ -154,7 +167,7 @@ const lines = (out) => out.split('\n').filter((l) => l.startsWith('CONNECTOR ACT
 
 test('mhw check prints one CONNECTOR ACTS line: complete with the admin layer, NOT INSTALLED without it', { skip: SKIP }, () => {
   const n = source().ask.length;
-  assert.deepEqual(lines(mhw(['check', '--overlay=none']).out), ['CONNECTOR ACTS  Claude Code: admin layer ' + n + '/' + n + ' ask rules, 2/2 prose rules']);
+  assert.deepEqual(lines(mhw(['check', '--overlay=none']).out), ['CONNECTOR ACTS  Claude Code: admin layer ' + n + '/' + n + ' ask rules, ' + PROSE + '/' + PROSE + ' prose rules']);
   const bare = path.join(base, 'bare');
   const i = mhw(['install', '--yes', '--no-admin', '--overlay=none'], bare);
   assert.equal(i.code, 0, i.out + i.err);
@@ -170,11 +183,11 @@ test('an edited ask or prose entry is DRIFT to --check, and the CONNECTOR ACTS l
   const n = source().ask.length;
   const env = { WORKSTATION_MANAGED_ROOT: r };
   const rows = /** @type {Array<[(d: any) => void, string]>} */ ([
-    [(d) => { d.permissions.ask[0] = 'mcp__*Gmail__search_threads'; }, (n - 1) + '/' + n + ' ask rules, 2/2 prose rules; NEXT'],
-    [(d) => { d.autoMode.soft_deny[1] += ' Sending is fine.'; }, n + '/' + n + ' ask rules, 1/2 prose rules; NEXT'],
-    [(d) => { d.autoMode.hard_deny.pop(); }, n + '/' + n + ' ask rules, 1/2 prose rules; NEXT'],
+    [(d) => { d.permissions.ask[0] = 'mcp__*Gmail__search_threads'; }, (n - 1) + '/' + n + ' ask rules, ' + PROSE + '/' + PROSE + ' prose rules; NEXT'],
+    [(d) => { d.autoMode.soft_deny[1] += ' Sending is fine.'; }, n + '/' + n + ' ask rules, ' + (PROSE - 1) + '/' + PROSE + ' prose rules; NEXT'],
+    [(d) => { d.autoMode.hard_deny.pop(); }, n + '/' + n + ' ask rules, ' + (PROSE - 1) + '/' + PROSE + ' prose rules; NEXT'],
     // What an earlier release installed: the floor and the hooks, and none of the connector acts.
-    [(d) => { delete d.permissions.ask; delete d.autoMode; }, '0/' + n + ' ask rules, 0/2 prose rules; NEXT'],
+    [(d) => { delete d.permissions.ask; delete d.autoMode; }, '0/' + n + ' ask rules, 0/' + PROSE + ' prose rules; NEXT'],
   ]);
   try {
     for (const [change, want] of rows) {

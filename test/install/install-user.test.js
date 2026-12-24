@@ -118,11 +118,13 @@ const hasRule = (f, r) => (json(f).permissions?.deny ?? []).filter((/** @type {s
  */
 const hookCmd = (conf) => patternCmd('prompt', NODE, path.dirname(conf) + '/pattern-check/src/hooks/pattern-check.js', conf);
 
-// Expected rules, derived from the floor sources independently of the installer: a cmd line is one rule,
-// a glob line one (Claude Code only), a file line two (Read and Edit).
-const floorLines = POSIX ? [path.join(ROOT, 'global', 'deny-floor.conf'), path.join(REPO_OVERLAY, 'deny-floor.conf')]
-  .flatMap((f) => (read(f) ?? '').split('\n')).map((l) => l.trim().split(/\s+/)) : [];
-const FLOOR_RULES = floorLines.reduce((n, f) => n + (f[0] === 'cmd' || f[0] === 'glob' ? 1 : f[0] === 'file' ? 2 : 0), 0);
+// What the source holds: the whole deny list, and the two rules only a machine without the admin layer gets.
+const SOURCE = JSON.parse(fs.readFileSync(path.join(ROOT, 'global', 'permissions.json'), 'utf8'));
+/** @type {string[]} */
+const FLOOR = Object.values(SOURCE.deny).flat();
+/** @type {string[]} */
+const USER_RULES = [...FLOOR, ...SOURCE.denyWithoutAdminLayer];
+const FLOOR_RULES = FLOOR.length;
 const SYNTHETIC_KEY = 'AKI' + 'AQQQQRRRRSSSSTTTT';
 
 /** Run a hook command as a harness would: through sh -c, the payload on stdin. @param {string} home @param {string} cmd @param {string} prompt @param {Record<string, string>} [extra] */
@@ -143,7 +145,7 @@ test('1. dry-run writes nothing', { skip }, () => {
   assert.match(r.stdout, /^WOULD MERGE/m);
   assert.match(r.stdout, /^\+.*pattern-check\.js\\?" prompt --harness claude/m);
   assert.doesNotMatch(r.stdout, /hook prompt --harness/);
-  assert.match(r.stdout, /^\+ *"Bash\(git push --force:\*\)"/m);
+  assert.match(r.stdout, /^\+ *"Bash\(git push \*--force\*\)"/m);
 });
 
 test('2. fresh install', { skip }, () => {
@@ -274,51 +276,41 @@ test('2a. an earlier release\'s restart guard and breaking glass are removed cle
 test('2b. the deny floor, rendered for Claude Code', { skip }, () => {
   const s = H + '/.claude/settings.json';
   const doc = json(s);
-  const ownAllow = doc[NAME + '-owned-allow']?.deny ?? [];
   assert.ok(FLOOR_RULES > 0);
-  assert.equal(doc.permissions.deny.filter((/** @type {string} */ r) => !ownAllow.includes(r)).length, FLOOR_RULES);
-  for (const r of ['Bash(rm -rf:*)', 'Bash(git push --force:*)', 'Bash(gh auth token:*)', 'Read(~/.ssh/id_*)', 'Edit(~/.aws/credentials)']) assert.equal(hasRule(s, r), 1, r);
-  // 2b'. one named rule per class the owner added on 2026-10-10 (ADR-0035).
-  for (const r of ['Bash(terraform plan:*)', 'Bash(terraform env:*)', 'Bash(tofu env:*)', 'Bash(terraform state:*)', 'Bash(terraform init:*)',
-    'Bash(terraform force-unlock:*)', 'Bash(tofu output:*)', 'Bash(tofu apply:*)', 'Bash(terraform -chdir=*)', 'Bash(tofu -chdir=*)',
-    'Bash(aws ssm get-parameter --with-decryption:*)', 'Bash(aws ssm get-parameters-by-path --with-decryption:*)', 'Bash(git commit --no-verify:*)',
-    'Bash(git commit -n:*)', 'Bash(git push --no-verify:*)', 'Bash(aws sso login:*)', 'Read(**/.env)', 'Edit(**/.env)', 'Read(**/.env.*)',
-    'Read(**/*.pem)', 'Edit(**/*.pem)', 'Read(**/credentials*)', 'Edit(**/credentials*)']) assert.equal(hasRule(s, r), 1, r);
+  assert.deepEqual(doc.permissions.deny, USER_RULES, 'without the admin layer, the whole list and its two additions');
+  assert.ok(!('defaultMode' in doc.permissions), 'the starting mode is the admin layer\'s');
   // The subcommands the owner left open stay open.
-  for (const c of ['terraform fmt -recursive', 'terraform validate', 'terraform version', 'tofu fmt', 'tofu validate', 'tofu version']) {
-    assert.equal(ccDeny(s, c, false), '', c);
+  for (const c of ['terraform fmt -recursive', 'terraform validate', 'terraform plan', 'terraform version']) {
+    assert.equal(ccDeny(s, c), '', c);
   }
 });
 
 /**
  * Claude Code's matcher, as install.test.sh modelled it (read from the 2.1.319 bundle): a rule ending in
  * ":*" is a word prefix; any other rule holding "*" is anchored at both ends with "*" read as ".*"; a rule
- * with no "*" is exact. The first rule that denies the command, or ''. full=false is the older, narrower
- * model of section 2b (prefix and trailing-star glob only).
- * @param {string} f @param {string} c @param {boolean} [full]
+ * with no "*" is exact. The first rule that denies the command, or ''.
+ * @param {string} f @param {string} c
  */
-function ccDeny(f, c, full = true) {
+function ccDeny(f, c) {
   for (const r of json(f).permissions?.deny ?? []) {
     if (!r.startsWith('Bash(')) continue;
     const b = r.slice(5, -1);
     if (b.endsWith(':*')) {
       const p = b.slice(0, -2);
       if (c === p || c.startsWith(p + ' ')) return r;
-    } else if (!full && b.endsWith('*')) {
-      if (c.startsWith(b.slice(0, -1))) return r;
-    } else if (full && b.includes('*')) {
+    } else if (b.includes('*')) {
       const re = new RegExp('^' + b.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replaceAll('*', '.*') + '$');
       if (re.test(c)) return r;
-    } else if (full && c === b) return r;
+    } else if (c === b) return r;
   }
   return '';
 }
 
-test('2b\'\'. Issue #466: the trunk push through git -C <checkout> for the overlay\'s two checkouts', { skip }, () => {
+test('2b\'\'. Issue #466: the trunk push through git -C <checkout> is refused, whatever the checkout', { skip }, () => {
   const s = H + '/.claude/settings.json';
   const miss = [];
   const over = [];
-  for (const p of ['/Users/tadeumen/git-reps/tadeumendonca-io', '/Users/tadeumen/git-reps/tadeumendonca-skills']) {
+  for (const p of ['/somewhere/checkout', 'relative/dir']) {
     for (const d of [p, p + '/']) {
       for (const f of ['origin main', 'origin main:main', 'origin main:refs/heads/main', 'origin main --force', 'origin HEAD:main', 'origin HEAD:refs/heads/main',
         'origin refs/heads/main', 'origin +main', 'origin :main', 'origin --delete main', '-u origin main', '-u origin HEAD:main', '--set-upstream origin main',
@@ -512,12 +504,12 @@ test('4. drift detection, then repair', { skip }, () => {
   assert.match(r.stdout, /^STALE .*settings\.json: the removed HITL picker guard/m);
   assert.equal(inst(H).code, 0);
   assert.equal(ours(s), 0);
-  editS((d) => { d.permissions.deny = d.permissions.deny.filter((/** @type {string} */ x) => x !== 'Bash(rm -rf:*)'); });
+  editS((d) => { d.permissions.deny = d.permissions.deny.filter((/** @type {string} */ x) => x !== 'Bash(rm -rf*)'); });
   r = inst(H, ['--check']);
   assert.equal(r.code, 1);
   assert.ok(r.out.includes('1 deny-floor rule(s) missing'));
   assert.equal(inst(H).code, 0);
-  assert.equal(hasRule(s, 'Bash(rm -rf:*)'), 1);
+  assert.equal(hasRule(s, 'Bash(rm -rf*)'), 1);
   fs.appendFileSync(data(H) + '/clipboard.conf', 'block_categories=email\n');
   assert.equal(inst(H, ['--check']).code, 1);
   inst(H);
@@ -571,9 +563,7 @@ test('6. merge into an existing settings file keeps everything else', { skip }, 
   d.permissions.allow = d.permissions.allow.slice(0, 1);
   assert.deepEqual(d, orig, 'pre-existing content changed');
   const full = json(s);
-  const ownAllow = full[NAME + '-owned-allow']?.deny ?? [];
-  assert.equal(full.permissions.deny.filter((/** @type {string} */ x) => !ownAllow.includes(x)).length, FLOOR_RULES + 1);
-  assert.equal(hasRule(s, 'Bash(rm -rf:*)'), 1);
+  assert.deepEqual(full.permissions.deny, ['Bash(my-own-rule:*)', 'Bash(rm -rf:*)', ...USER_RULES], 'his rules stay, first and as he wrote them');
   assert.equal(hasRule(s, 'Bash(my-own-rule:*)'), 1);
   assert.deepEqual(json(s + '.pmhwc-backup'), orig);
   assert.equal(mode(s), '600');
@@ -679,23 +669,59 @@ test('10. a permissions section of the wrong shape is refused and left untouched
   assert.equal(read(h + '/.claude/settings.json'), '{ "permissions": { "deny": "Bash(rm -rf:*)" } }\n');
 });
 
-test('11. an overlay adds floor entries; an invalid entry stops the run before anything is written', { skip }, () => {
+test('11. an overlay deny-floor.conf is no longer read: install says so, and it neither adds a rule nor stops the run', { skip }, () => {
   const ov = dir('overlay-floor');
-  fs.writeFileSync(ov + '/deny-floor.conf', '# owner extra\ncmd terraform destroy\n');
+  fs.writeFileSync(ov + '/deny-floor.conf', '# owner extra\ncmd make deploy\npath ~/.ssh\n');
   const h = dir('home-overlay');
-  assert.equal(inst(h, ['--overlay=' + ov]).code, 0);
-  assert.equal(hasRule(h + '/.claude/settings.json', 'Bash(terraform destroy:*)'), 1);
-  let i = 0;
-  for (const e of ['cmd rm "-rf"', 'cmd git push --force*', 'path ~/.ssh', 'file ~/a ~/b', 'cmd', 'glob terraform*', 'glob terraform -chdir=*x',
-    'glob terraform -c*hdir=*', 'glob terraform -chdir=**', 'glob terraform *', 'glob terraform plan:*']) {
-    i++;
-    fs.writeFileSync(ov + '/deny-floor.conf', e + '\n');
-    const hb = dir('home-badfloor-' + i);
-    const r = inst(hb, ['--overlay=' + ov]);
-    assert.equal(r.code, 2, e);
-    assert.deepEqual(files(hb), [], e);
-    assert.match(r.stderr, /^invalid deny-floor entry \(/, e);
-  }
+  const r = inst(h, ['--overlay=' + ov]);
+  assert.equal(r.code, 0, r.out);
+  assert.ok(r.stdout.includes('NOTE    ' + ov + '/deny-floor.conf is no longer read; put your own rules in permissions.deny of ' + h + '/.claude/settings.json'), r.stdout);
+  assert.deepEqual(json(h + '/.claude/settings.json').permissions.deny, USER_RULES);
+  assert.doesNotMatch(inst(h, ['--uninstall', '--overlay=' + ov]).stdout, /no longer read/);
+});
+
+test('11b. #759: an upgrade takes out the rules mhw recorded as its own, and keeps the owner\'s and any it never recorded', { skip }, () => {
+  // Settings as an earlier release left them: its rules beside his, and the record naming only its own.
+  const was = ['Bash(sudo:*)', 'Edit(~/.aws/credentials)', 'Bash(git push origin main:*)', 'Read(~/.netrc)'];
+  const his = ['Bash(my-own-rule:*)', 'Bash(terraform plan:*)'];
+  const before = (/** @type {string} */ h) => {
+    fs.mkdirSync(h + '/.claude', { recursive: true });
+    fs.writeFileSync(h + '/.claude/settings.json', JSON.stringify({ permissions: { allow: ['Bash(git diff:*)'], defaultMode: 'acceptEdits', deny: [...his, ...was, 'Edit(**/.git/config)', 'Bash(gh api *..*)'] },
+      [NAME]: MARKER + '; release: v11.0.0; commit: abc; do not edit', [NAME + '-owned-deny']: was,
+      [NAME + '-owned-allow']: { allow: ['Bash(git diff:*)'], deny: ['Edit(**/.git/config)', 'Bash(gh api *..*)'], defaultMode: 'acceptEdits' } }, null, 2) + '\n');
+    return h + '/.claude/settings.json';
+  };
+  // Without the admin layer: his rules, then the whole list, each rule once: "Read(~/.netrc)" was in the old list
+  // and "Bash(gh api *..*)" beside the old allow list; both are in this one.
+  const h = dir('home-upgrade');
+  let s = before(h);
+  assert.equal(inst(h, ['--check']).code, 1, 'an old layer is drift');
+  assert.equal(inst(h).code, 0);
+  let perms = json(s).permissions;
+  assert.deepEqual([...perms.deny].sort(), [...his, ...USER_RULES].sort());
+  assert.ok(!perms.allow.includes('Bash(git diff:*)') && !('defaultMode' in perms), 'the allow and the mode mhw recorded leave too');
+  assert.equal(inst(h, ['--check']).code, 0);
+  assert.equal(inst(h, ['--uninstall']).code, 0);
+  assert.deepEqual(json(s).permissions.deny, his, 'uninstall leaves only his');
+  // Behind a complete admin layer: only his are left.
+  const hm = dir('home-upgrade-managed');
+  const root = dir('root-upgrade');
+  const drop = (process.platform === 'darwin' ? root + '/Library/Application Support/ClaudeCode' : root + '/etc/claude-code') + '/managed-settings.d/50-' + NAME + '.json';
+  fs.mkdirSync(path.dirname(drop), { recursive: true });
+  fs.writeFileSync(drop, JSON.stringify({ permissions: { deny: FLOOR } }));
+  s = before(hm);
+  assert.equal(inst(hm, ['--managed-root=' + root]).code, 0);
+  perms = json(s).permissions;
+  assert.deepEqual(perms.deny.filter((/** @type {string} */ x) => !x.startsWith('Edit(//')), his);
+  assert.equal(inst(hm, ['--check', '--managed-root=' + root]).code, 0);
+  // A layer with no record of its rules (before v4.0.0): nothing says they are mhw's, so they stay.
+  const ho = dir('home-unrecorded');
+  s = before(ho);
+  const d = json(s);
+  delete d[NAME + '-owned-deny'];
+  fs.writeFileSync(s, JSON.stringify(d, null, 2) + '\n');
+  assert.equal(inst(ho).code, 0);
+  for (const x of was) assert.equal(hasRule(s, x), 1, x);
 });
 
 test('12. XDG_DATA_HOME is honoured: the paste filter and its data go there, and the entries point there', { skip }, () => {
@@ -813,7 +839,7 @@ test('14. --hooks=managed: the user layer drops every hook entry of ours', { ski
   assert.equal(pours(s), 0);
   assert.ok(!/** @type {string} */ (read(s)).includes(NAME + '/restart_guard.py'));
   assert.equal(json(s).hooks.PreToolUse.flatMap((/** @type {any} */ g) => g.hooks).filter((/** @type {any} */ y) => y.command === '/foreign/guard.sh').length, 1);
-  assert.ok(json(s).permissions.deny.includes('Bash(sudo:*)'));
+  assert.ok(json(s).permissions.deny.includes('Bash(sudo *)'));
   assert.ok(exists(h + '/.claude/CLAUDE.md') && exists(data(h) + '/clipboard.conf'));
   assert.equal(inst(h, ['--check', '--hooks=managed']).code, 0);
   assert.equal(inst(h, ['--check']).code, 1);
@@ -978,15 +1004,21 @@ test('16. --check reports which layer carries the deny floor; the report never c
   assert.equal(inst(hf, ['--managed-root=' + mr]).code, 0);
   r = inst(hf, ['--check', '--managed-root=' + mr]);
   assert.equal(r.code, 0, r.out);
-  assert.ok(r.out.includes('admin layer ' + FLOOR_RULES + '/' + FLOOR_RULES + ' rules'));
+  assert.ok(r.out.includes('user layer 0/' + FLOOR_RULES + ' rules; admin layer ' + FLOOR_RULES + '/' + FLOOR_RULES + ' rules'), r.out);
   assert.match(r.out, /^FLOOR {3}carried by: the admin layer/m);
+  assert.match(r.out, /^OK {6}.*settings\.json \(hook entries present; the admin layer carries the deny list; /m);
   const drop = process.platform === 'darwin' ? mr + '/Library/Application Support/ClaudeCode/managed-settings.d/50-' + NAME + '.json'
     : mr + '/etc/claude-code/managed-settings.d/50-' + NAME + '.json';
   const dd = json(drop);
-  dd.permissions.deny = dd.permissions.deny.filter((/** @type {string} */ x) => x !== 'Bash(sudo:*)');
+  dd.permissions.deny = dd.permissions.deny.filter((/** @type {string} */ x) => x !== 'Bash(sudo *)');
   fs.writeFileSync(drop, JSON.stringify(dd, null, 2));
   r = inst(hf, ['--check', '--managed-root=' + mr]);
   assert.ok(r.out.includes('admin layer ' + (FLOOR_RULES - 1) + '/' + FLOOR_RULES + ' rules'));
+  assert.match(r.out, /^FLOOR {3}carried by: NO complete layer; run /m);
+  assert.equal(r.code, 1, 'the user layer owes the list again');
+  assert.equal(inst(hf, ['--managed-root=' + mr]).code, 0);
+  assert.deepEqual(json(hf + '/.claude/settings.json').permissions.deny, USER_RULES);
+  r = inst(hf, ['--check', '--managed-root=' + mr]);
   assert.match(r.out, /^FLOOR {3}carried by: the user layer; the admin copy is INCOMPLETE/m);
 });
 

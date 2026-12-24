@@ -222,3 +222,12 @@ Measured where a harness offers an instrument; modelled otherwise, and said whic
   [#475](https://github.com/tedeuxx/mhw/issues/475), [#537](https://github.com/tedeuxx/mhw/issues/537)
 - [ADR-0016](0016-user-level-deny-floor-rendered-per-harness.md),
   [ADR-0031](0031-pre-authorisation-allow-list-behind-the-admin-floor.md)
+
+## Amendment 2026-12-24: the denies move to the deny list ([#759](https://github.com/tedeuxx/mhw/issues/759))
+
+Status: accepted with the merge of the pull request that adds it, under the owner's [standing authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547) of 2026-12-24, as it carries out decision 62 of revision 6.
+
+This rule set now renders only the allows of the repositories the overlay names. ~~The method-first POST, PUT and PATCH
+denies~~ leave: no allow matches a call that names the method before the endpoint, so auto mode judges it, and the other modes ask. The DELETE,
+review, `hostname` and `..` denies stay, as five patterns in `global/permissions.json`: the allows would let those calls through unjudged.
+Written and tested against a model of the matcher; not installed.

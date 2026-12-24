@@ -36,20 +36,6 @@ function admin(args, env = envFor()) {
   return { code: p.status, out: p.stdout, err: p.stderr };
 }
 
-/** How many Claude Code rules the floor's entries make. */
-function floorCount() {
-  let all = 0;
-  for (const f of [path.join(ROOT, 'global', 'deny-floor.conf'), path.join(ROOT, 'overlay', 'deny-floor.conf')]) {
-    if (!fs.existsSync(f)) continue;
-    for (const line of fs.readFileSync(f, 'utf8').split('\n')) {
-      const k = line.trim().split(/\s+/)[0];
-      if (k === 'cmd' || k === 'glob') all++;
-      if (k === 'file') all += 2;
-    }
-  }
-  return all;
-}
-
 /** @type {{ code: number | null, out: string, err: string }} */
 let render = { code: -1, out: '', err: '' };
 let stage = '';
@@ -131,14 +117,12 @@ test('the admin hook command is the user layer\'s start-fallback form, on the no
   assert.equal(renderedNode(path.join(base, 'no-such-settings.json')), '');
 });
 
-test('the drop-in carries every deny-floor rule', { skip: SKIP }, () => {
+test('the drop-in carries the deny list exactly as the source holds it, in its order', { skip: SKIP }, () => {
+  const source = JSON.parse(fs.readFileSync(path.join(ROOT, 'global', 'permissions.json'), 'utf8'));
   const deny = JSON.parse(fs.readFileSync(t.claude, 'utf8')).permissions.deny;
-  assert.equal(deny.length, floorCount());
-  for (const rule of ['Bash(sudo:*)', 'Bash(gh workflow run:*)', 'Read(~/.ssh/id_*)', 'Bash(terraform plan:*)', 'Bash(terraform -chdir=*)',
-    'Bash(git commit --no-verify:*)', 'Bash(aws ssm get-parameter --with-decryption:*)', 'Bash(aws sso login:*)', 'Read(**/.env)', 'Edit(**/credentials*)']) {
-    assert.ok(deny.includes(rule), rule);
-  }
-  if (fs.existsSync(path.join(ROOT, 'overlay', 'deny-floor.conf'))) assert.ok(deny.includes('Bash(git push origin main:*)'), 'the overlay\'s floor entries reach the drop-in');
+  assert.ok(deny.length > 0);
+  assert.deepEqual(deny, Object.values(source.deny).flat());
+  assert.ok(source.denyWithoutAdminLayer.every((/** @type {string} */ x) => !deny.includes(x)), 'the bypass switch replaces those two here');
 });
 
 test('the Node hook\'s files and the conf are installed, none executable, root-owned shape (0644, dirs 0755)', { skip: SKIP }, () => {

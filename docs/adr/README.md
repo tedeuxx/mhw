@@ -132,7 +132,9 @@ Each is raised one at a time, when a slice reaches it.
    ([#756](https://github.com/tedeuxx/mhw/issues/756)): retiring both harnesses is his (2026-12-22); how install
    cleans up, what it leaves and names, and which older records it amends are the agents', for his ratification.
    Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)). The same
-   authorization covers ADR-0073 with its ADR-0025 amendment, ADR-0075, and the 2026-12-22 amendment of ADR-0035.
+   authorization covers ADR-0073 with its ADR-0025 amendment, ADR-0075, the 2026-12-22 amendment of ADR-0035, and the
+   2026-12-24 amendments of ADR-0016, ADR-0031, ADR-0048, ADR-0070 and ADR-0073 (decision 62,
+   [#759](https://github.com/tedeuxx/mhw/issues/759)).
 19. **Ratify the 2026-12-22 amendments of [ADR-0055](0055-windows-through-wsl-or-git-bash.md),
    [ADR-0046](0046-delivery-gates-as-a-reusable-github-action.md),
    [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md) and

@@ -126,8 +126,8 @@ the floor. `mhw install --method` carries it to the workstation. The `tadeumendo
 `method/` that nobody installs.
 
 "Last barrier" is the firewall's purpose. The global brief is a user-level instruction, and user level is low precedence in
-Claude Code. The first mechanical control is the user-level deny floor rendered to Claude Code. It is a prefix floor, not a
-wall.
+Claude Code. The first mechanical control is the deny list in Claude Code's admin layer (`global/permissions.json`). It matches command
+text, so it is not a wall.
 
 ## The model: corporate workstation governance, applied to one person
 

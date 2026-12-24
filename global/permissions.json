@@ -103,8 +103,8 @@
       "Bash(git push *:main*)",
       "Bash(git push *refs/heads/main*)",
       "Bash(git push *--all*)",
-      "Bash(git -C * push * main)",
-      "Bash(git -C * push *:main)"
+      "Bash(git -C * push *main)",
+      "Bash(git -C * push *--all)"
     ]
   },
   "denyWithoutAdminLayer": [
