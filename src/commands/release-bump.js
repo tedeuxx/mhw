@@ -54,7 +54,7 @@ export class WrongVersion extends Refusal {}
  * @param {string} text
  */
 export const oneLine = (text) => text
-  .replace(/[\p{Cc}\u2028\u2029]/gu, (c) => String.raw`\u` + c.charCodeAt(0).toString(16).padStart(4, '0'))
+  .replace(/[\p{Cc}\u2028\u2029]/gu, (c) => String.raw`\u` + Number(c.codePointAt(0)).toString(16).padStart(4, '0'))
   .replaceAll('##[', '## [');
 
 /**
@@ -173,7 +173,7 @@ const anyVersion = (f, ctx) => new RegExp(format(f.search, { ...ctx, current_ver
 function versionText(f, before, ctx) {
   const search = format(f.search, ctx, f.filename + ' search');
   if (before.includes(search)) return search;
-  const others = before.match(anyVersion(f, ctx)) || [];
+  const others = [...before.matchAll(anyVersion(f, ctx))].map((m) => m[0]);
   if (others.length !== 1) {
     throw new Refusal('did not find ' + JSON.stringify(search) + ' in ' + f.filename + ', nor one other version there (found '
       + others.length + '); write ' + JSON.stringify(format(f.replace, ctx, f.filename + ' replace'))
