@@ -345,9 +345,9 @@ function onPath(name) {
 }
 
 // The clone's configuration may name programs for git to run, and this command may run without a prompt, so none of
-// those programs runs. These are off in every call: hooks, the file monitor, the reader of alternate refs and the
-// ext:: transport. fetchHead fixes the upload-pack program, and fetchEnv covers what a real transport needs.
-const NO_PROGRAMS = ['core.hooksPath=/dev/null', 'core.fsmonitor=false', 'core.alternateRefsCommand=true', 'protocol.ext.allow=never'];
+// those programs runs. These are off in every call: hooks, the file monitor and the reader of alternate refs.
+// fetchHead fixes the upload-pack program, and fetchEnv covers the transports.
+const NO_PROGRAMS = ['core.hooksPath=/dev/null', 'core.fsmonitor=false', 'core.alternateRefsCommand=true'];
 const PROTOCOLS = ['https', 'ssh', 'file'];
 // Where the user's own configuration is, as `git config --show-scope` names it; the clone's is local or worktree.
 const USER_SCOPES = new Set(['system', 'global', 'command']);

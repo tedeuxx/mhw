@@ -661,8 +661,9 @@ describe('the installed copy', { skip: !POSIX && 'the stand-in gh is a shell scr
       + program('own-url-helper') + '"\n[core]\n\taskPass = ' + program('own-askpass', answers) + '\n');
     assert.deepEqual(fill(made(own)), ['own-askpass', 'own-helper', 'own-url-helper']);
     // Entries the environment already carries stay, and its askpass program wins.
-    const session = { ...own, GIT_ASKPASS: program('session-askpass', answers), GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'credential.helper',
-      GIT_CONFIG_VALUE_0: '!' + program('session-helper') };
+    const session = { ...own, GIT_ASKPASS: program('session-askpass', answers), GIT_CONFIG_COUNT: '2', GIT_CONFIG_KEY_0: 'user.name', GIT_CONFIG_VALUE_0: 't',
+      GIT_CONFIG_KEY_1: 'credential.helper', GIT_CONFIG_VALUE_1: '!' + program('session-helper') };
+    assert.equal(made(session).GIT_CONFIG_KEY_0, 'user.name');
     assert.deepEqual(fill(made(session)), ['own-helper', 'own-url-helper', 'session-askpass', 'session-helper']);
   });
 });
