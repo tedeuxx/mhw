@@ -122,8 +122,8 @@ describe('scrum-master reads the tracker and writes only its own record (#437, #
   });
   test('the shell skill says how a listed shell is used, and what holds the list', () => {
     const live = liveText(src('skills/shell/SKILL.md'));
-    for (const needle of ['## A shell limited to a list', '**Claude Code does not enforce the list**', 'Put `--limit 200` on every list',
-      'Never `--jq`, `-q`, `--template` or `-t`', 'no option that starts with `--o`', '`git ls-remote` can run a program', 'The only programs you may run are the ones written below.',
+    for (const needle of ['## A shell limited to a list', '**Claude Code does not enforce the list**', '**Read GitHub with the `gh api` commands of this skill**', 'run neither',
+      '**Write no output program of your own.**', 'no option that starts with `--o`', '`git ls-remote` can run a program', 'The only programs you may run are the ones written in this skill.',
       'Never edit or delete a comment.', '**A read you need that is not on the list is not improvised.**']) {
       assert.ok(live.includes(needle), needle);
     }
@@ -148,7 +148,7 @@ describe('scrum-master reads the tracker and writes only its own record (#437, #
     }
     for (const c of commands) assert.equal(c.includes('per_page=100'), c.includes('on this page'), 'a paged read says how many it returned');
     const live = flatten(part);
-    for (const needle of ['**Run only the commands below, as written.**', 'never compose, extend or shorten a `--jq` program.', '**The permission rule does not hold you to them.**',
+    for (const needle of ['Run only the commands below, as written.**', 'never compose, extend or shorten a `--jq` program.', '**The permission rule does not hold you to them.**',
       'also lets other writes on the same endpoints run: editing or closing an Issue, changing a pull request, merging one. Only this instruction stops you.',
       '**The endpoint comes first, then the method.**', '**`-X GET` is never left out**', 'Never `--paginate`', 'only where your brief says what you may post']) assert.ok(live.includes(needle), needle);
   });

@@ -60,10 +60,11 @@ const pyIn = (x, list) => list.some((v) => pyEq(v, x));
 
 /** The declared set, or none: an undeclared set turns off only the withdrawn browser tool. */
 export class ActiveSet {
+  unread = false; // a definition that was refused: what an earlier run turned off stays off
+
   /** @param {Map<string, any>} facts what the renderer computed (activeFacts) @param {boolean} [none] an uninstall: nothing is turned off */
   constructor(facts, none = false) {
     this.none = none;
-    this.unread = false; // a definition that was refused: what an earlier run turned off stays off
     this.declared = /** @type {boolean} */ (facts.get('declared'));
     this.servers = new Set(/** @type {string[]} */ (facts.get('servers')));
     /** @type {string[]} */

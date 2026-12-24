@@ -100,6 +100,8 @@ test('a read, and any other endpoint, stays as it was', { skip }, () => {
 test('the call is read as gh reads it', () => {
   const cwd = path.resolve('/w');
   assert.equal(createsByApi([PULLS, '-X']), true, 'an option with no value');
+  for (const tail of ['?a=b', '#x', '/?a=b', '//', '?a=/issues', '#?', '?\n/x']) assert.equal(createsByApi([PULLS + tail, '-f', 'a=b']), true, JSON.stringify(tail));
+  assert.equal(createsByApi(['repos/o/r/issues?x=/pulls', '-f', 'a=b']), false, 'what follows ? is no part of the path');
   assert.equal(createsByApi(['repos/o/r/pulls%', '-f', 'a=b']), false, 'not percent-encoded');
   assert.equal(createsByApi([PULLS, '-q', '-f', '-t', '-F']), false, 'the value of another option is no field');
   assert.deepEqual(apiFiles([PULLS, '-F', 'body=@-', '--input', '-', '-f', 'body=@literal', '-F', 'n=1', '-F', 'body=@a'], cwd), [path.resolve(cwd, 'a')]);

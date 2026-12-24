@@ -68,7 +68,7 @@ function editOf(file, member, stops, recorded, rendered) {
   const st = lstat(file);
   if (!st) return null;
   const read = readStrict(file);
-  if (read === null || !read.text.includes(FILE)) return null;
+  if (!read?.text.includes(FILE)) return null;
   const left = (/** @type {string} */ why) => ({ file, why: why + '; it names ' + FILE + ', so if a server there starts mhw\'s own, take that one out by hand' });
   if (!st.isFile() || linked(file, stops)) return left('reached through a symbolic link, so it is not touched');
   try {
@@ -189,8 +189,8 @@ export function retireAnalytics(mode, env, say, { home, dataDir, copies }) {
       applyChange(e, path.join(dir, copyName(home, e.file)), env, stops);
       done++;
       if (e.names.length) say('RETIRED ' + e.file + ': the MCP server ' + e.names.join(', ') + ' (' + FILE + ') is out; the rest is as it was');
-    } catch (x) {
-      failed.push({ file: e.file, why: x instanceof Changed ? x.message : 'could not be changed (' + (/** @type {NodeJS.ErrnoException} */ (x).code || 'error') + ')' });
+    } catch (error_) {
+      failed.push({ file: e.file, why: error_ instanceof Changed ? error_.message : 'could not be changed (' + (/** @type {NodeJS.ErrnoException} */ (error_).code || 'error') + ')' });
     }
   };
   edits.forEach(one);

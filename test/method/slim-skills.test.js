@@ -40,7 +40,7 @@ test('no paragraph is written in two slimmed skills', () => {
 const ALLOWED = [
   'autonomy: gh pr merge', 'github: gh pr merge', 'global/prerequisites.json: gh repo edit', 'global/github-repo-settings.json: gh repo edit',
   'permission-rules: gh -R o/r pr view', 'permission-rules: gh pr view', 'repository-settings: gh pr merge', 'repository-settings: gh pr merge', 'repository-settings: gh pr merge',
-  'repository-settings: gh repo edit', 'shell: gh -R <owner>/<repo> issue view', 'shell: gh issue view', 'shell: gh issue view', 'shell: gh pr list',
+  'repository-settings: gh repo edit',
 ].sort();
 
 test('the method writes the REST form: a cloud session refuses gh issue and gh pr, whose reads need GraphQL', () => {

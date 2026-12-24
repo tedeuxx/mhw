@@ -33,8 +33,8 @@ And in general:
 
 - **Prefer one command per call**: one call, one verdict, one thing to read.
 - **`git -C <dir>` and `npm --prefix <dir>`, never `cd X && …`**, which can leave the shell in the wrong directory for the next call.
-- **Put the repository after the subcommand**: `gh issue view <n> --repo <owner>/<repo>`, never `gh -R <owner>/<repo> issue view <n>`. An allow rule
-  matches a command's prefix.
+- **Read Issues and pull requests with `gh api`**: a cloud session refuses `gh issue` and `gh pr`. Where another `gh` command takes a repository, put
+  it after the subcommand: `gh run list --repo <owner>/<repo>`, never `gh -R <owner>/<repo> run list`. An allow rule matches a command's prefix.
 - **`gh api`: the endpoint first, then the method.** A write spelled the other way is refused.
 
 ## A body goes from a file
@@ -67,22 +67,21 @@ still queued has no result yet, whatever ran before it. The status read already 
 An agent whose `shell-allowlist:` names commands runs those prefixes and nothing else. **Claude Code does not
 enforce the list**: the grant is the whole `Bash`, so the list is an instruction to follow.
 
-- **Name the repository after the subcommand**: `gh issue view <n> --repo <owner>/<repo>`. Put `--limit 200` on
-  every list: the default page is 30, and a truncated list reads as complete.
-- **Read `--json <fields>` and no output program.** Never `--jq`, `-q`, `--template` or `-t`: a `jq` program can
-  print the process environment, credentials included. The only programs you may run are the ones written below.
+- **Read GitHub with the `gh api` commands of this skill**: the ones below, and the two of *The checks on a commit*.
+  A list may still name `gh issue` and `gh pr`; a cloud session refuses them, so run neither.
+- **Write no output program of your own.** A `jq` program can print the process environment, credentials included. The
+  only programs you may run are the ones written in this skill.
 - **Keep a read plain**: outside those programs, arguments made only of letters, digits and `. _ / : = , @ % + -`, one space between them,
   no redirect, and no option that starts with `--o`, because `--output=<file>` makes `git log` and `git show` write
   a file. Use `--format=…` instead of `--oneline`.
 - **`git log` and `git show` run in the directory you were given.** Branch names come from
-  `gh pr list --json headRefName`; `git ls-remote` can run a program.
+  the pull requests of a repository, below; `git ls-remote` can run a program.
 - **A read you need that is not on the list is not improvised.** Say what you could not see.
 
 ### Where the list names `gh api`
 
-**Use it in a cloud session**, where every `gh issue` and `gh pr` command is refused with HTTP 403; it works on a local
-machine too. **Run only the commands below, as written.** Fill in `<owner>/<repo>`, `<n>` and `<page>`, and change
-nothing else: never compose, extend or shorten a `--jq` program.
+**Use it in a cloud session and on a local machine alike. Run only the commands below, as written.** Fill in
+`<owner>/<repo>`, `<n>` and `<page>`, and change nothing else: never compose, extend or shorten a `--jq` program.
 
 **The permission rule does not hold you to them.** The rule that lets these commands run also lets other writes on the
 same endpoints run: editing or closing an Issue, changing a pull request, merging one. Only this instruction stops

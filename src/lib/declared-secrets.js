@@ -40,6 +40,19 @@ function readObject(file) {
 /** @param {string} word */
 const base = (word) => word.split(/[\\/]/).pop() || '';
 
+// A stretch of blanks, of operators, or one word: quoted parts, escaped characters and plain ones, joined.
+const PARTS = [/\s+/y, /[;&|<>()\n]+/y, /(?:'[^']*'|"(?:[^"\\`]|\\.)*"|\\.|[^\s;&|<>()'"\\`])+/sy];
+
+/** The part that starts at this index, and whether it is a word; or null. @param {string} text @param {number} at @returns {[string, boolean] | null} */
+function partAt(text, at) {
+  for (const [i, re] of PARTS.entries()) {
+    re.lastIndex = at;
+    const m = re.exec(text);
+    if (m) return [m[0], i === 2];
+  }
+  return null;
+}
+
 /**
  * The words of a one-line shell command, with an unquoted operator as null; or null when a word holds what only a
  * shell can work out (a substitution, a variable outside the launcher's own path, a glob, a comment).
@@ -48,15 +61,14 @@ const base = (word) => word.split(/[\\/]/).pop() || '';
 function shellWords(text) {
   /** @type {Array<string | null>} */
   const words = [];
-  const part = /\s+|[;&|<>()\n]+|((?:'[^']*'|"(?:[^"\\`]|\\.)*"|\\.|[^\s;&|<>()'"\\`])+)/gsy;
   let at = 0;
-  for (let m = part.exec(text); m; m = part.exec(text)) {
-    at = part.lastIndex;
-    if (m[1] === undefined) {
-      if (m[0].trim() || m[0].includes('\n')) words.push(null);
+  for (let m = partAt(text, at); m; m = partAt(text, at)) {
+    const [raw, word] = m;
+    at += raw.length;
+    if (!word) {
+      if (raw.trim() || raw.includes('\n')) words.push(null);
       continue;
     }
-    const raw = m[1];
     const plain = raw.replaceAll(/'([^']*)'|"((?:[^"\\]|\\.)*)"|\\(.)/gs, (_all, single, double, one) => single ?? double?.replaceAll(/\\(["\\$`])/g, '$1') ?? one);
     const live = raw.replaceAll(/'[^']*'/g, '');
     if (/[$*?[{]|^[#~]/.test(live) && base(plain) !== COPY) words.push('$');

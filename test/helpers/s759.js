@@ -7,15 +7,15 @@
 //   - the entry in settings.json and in the manifest;
 //   - every output line about the launcher, or about that one entry where no active set is declared, the words of
 //     the undeclared set's line, the refusal beside the settings step's own, and which of the two steps says the manifest left.
-const MARK = / \(MCP active set\)$/;
+const MARK = ' (MCP active set)';
 
 /** An output line about this material. @param {string} line */
 const ours = (line) => /\/mcp-launch\.mjs\b/.test(line) || /\/mcp-managed\.json \(it recorded only /.test(line)
   || /^ *claude-code: on: claude-in-chrome \(1\)/.test(line)
   // Status shows the active set's refusal of a settings file under an undeclared set too; the settings step's own stays.
   || /^ {19}claude-code: not readable JSON \([A-Za-z]+\); left untouched$/.test(line)
-  || (MARK.test(line) && /\bclaude-code: (?:turned (?:off|back on) claude-in-chrome \(1\)|(?:would change: )?on: claude-in-chrome \(1\)|turned off by mhw and no longer outside the set: claude-in-chrome \(1\)|1 turned off by mhw)/.test(line))
-  || (MARK.test(line) && /^REFUSE {2}claude-code: (?:its (?:permissions|hooks|hooks or permissions) section has an unexpected shape|not readable by the settings merge); left untouched/.test(line));
+  || (line.endsWith(MARK) && /\bclaude-code: (?:turned (?:off|back on) claude-in-chrome \(1\)|(?:would change: )?on: claude-in-chrome \(1\)|turned off by mhw and no longer outside the set: claude-in-chrome \(1\)|1 turned off by mhw)/.test(line))
+  || (line.endsWith(MARK) && /^REFUSE {2}claude-code: (?:its (?:permissions|hooks|hooks or permissions) section has an unexpected shape|not readable by the settings merge); left untouched/.test(line));
 
 // The one server's launch picks a headless browser on a machine with no display (decision 39). The goldens hold the
 // attach-only launch, so the new text reads as the old one here; test/render/mcp.test.js holds the new one.

@@ -658,7 +658,7 @@ export function markerLine(file) {
 /** @param {string} file */
 export function ours(file) {
   const line = markerLine(file);
-  return line !== null && line.includes(SOURCE_TAG);
+  return line?.includes(SOURCE_TAG) ?? false;
 }
 
 /** @param {string} text */
@@ -1056,7 +1056,8 @@ export function run(argv, opts = {}) {
     if (kept.has(real(file))) continue;
     const bak = editedCopy(file, written, platform);
     const gone = LEFT_THE_METHOD.has(renderedName(file, platform));
-    const copied = bak === null ? '' : (gone ? '; ' + THEIR_PLACE + '. Install will keep a copy in ' : '; mhw has no record that it wrote this text, so install will keep a copy in ') + bak;
+    const why = gone ? '; ' + THEIR_PLACE + '. Install will keep a copy in ' : '; mhw has no record that it wrote this text, so install will keep a copy in ';
+    const copied = bak === null ? '' : why + bak;
     if (mode === 'check') {
       say('STALE   ' + file + ': rendered by an earlier method; install removes it' + copied);
       st.status = Math.max(st.status, 1);

@@ -16,9 +16,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NAME, MARKER, inHome, managedRoot, isFile, readText, runLines, resolvePath, homeOf,
+import { NAME, MARKER, inHome, managedRoot, isFile, runLines, resolvePath, homeOf,
   readJson, get } from '../lib/readers/common.js';
-import { adminDropin, adminState, adminInstalled, adminPresent, adminStamp, adminReport, issues, leadingWord } from '../lib/readers/admin.js';
+import { adminState, adminInstalled, adminPresent, adminStamp, adminReport, issues, leadingWord } from '../lib/readers/admin.js';
 import { readHooks, hooksText, hookNodeText, termListsState } from '../lib/readers/hooks.js';
 import { readSettings, enabledPlugins, methodState, permissionsText, unreadSources, PLUGIN_OFF, METHOD_PLUGIN } from '../lib/readers/settings.js';
 import { workspace } from '../lib/readers/workspace.js';
@@ -780,4 +780,6 @@ export function main(argv, env, o = {}) {
 }
 
 // Re-exported for the tests, which build facts by hand.
-export { issues, adminDropin, managedRoot, readText };
+export { issues, managedRoot };
+export { adminDropin } from '../lib/readers/admin.js';
+export { readText } from '../lib/readers/common.js';

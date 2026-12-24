@@ -85,6 +85,9 @@ describe('an install over 11.4.0', { skip: SKIP }, () => {
   test('an empty WORKSTATION_OVERLAY means no profile, as it did in 11.4.0, in every command', () => {
     const m = machine('empty');
     const empty = { WORKSTATION_OVERLAY: '' };
+    // A copy: test/helpers/isolate.js refuses a variable that names a place in the account's home, where a runner keeps the checkout.
+    const profile = path.join(tempDir('empty-profile'), 'overlay');
+    fs.cpSync(path.join(ROOT, 'overlay'), profile, { recursive: true });
     /** What of the profile in overlay/ the home has: its brief, its model pins, its rules for its owner's repositories. */
     const has = () => {
       const settings = read(m.p('.claude/settings.json'));
@@ -97,15 +100,15 @@ describe('an install over 11.4.0', { skip: SKIP }, () => {
     assert.equal(r.code, 0, r.out);
     assert.deepEqual(has(), [false, false, false]);
     assert.ok(r.out.includes('  - Profile: none.'), r.out);
-    assert.deepEqual([m.mhw(['check'], empty).code, m.mhw(['check'], { WORKSTATION_OVERLAY: 'none' }).code, m.mhw(['check'], { WORKSTATION_OVERLAY: path.join(ROOT, 'overlay') }).code], [0, 0, 1]);
+    assert.deepEqual([m.mhw(['check'], empty).code, m.mhw(['check'], { WORKSTATION_OVERLAY: 'none' }).code, m.mhw(['check'], { WORKSTATION_OVERLAY: profile }).code], [0, 0, 1]);
     // The installer alone reads it the same way.
     const direct = m.mhw(['install-user', '--check', '--managed-root=' + m.admin], empty);
     assert.ok(!/^(DRIFT|MISSING) /m.test(direct.out), direct.out);
     assert.equal(m.mhw(['status', '--summary'], empty).code, 0);
     // The three are really the profile's: with it named, the same home has them all, and the plan says which profile.
-    const own = m.mhw(['install', '--yes', '--no-admin'], { WORKSTATION_OVERLAY: path.join(ROOT, 'overlay') });
+    const own = m.mhw(['install', '--yes', '--no-admin'], { WORKSTATION_OVERLAY: profile });
     assert.deepEqual(has(), [true, true, true], own.out);
-    assert.ok(own.out.includes('  - Profile: ' + path.join(ROOT, 'overlay') + ' ('), own.out);
+    assert.ok(own.out.includes('  - Profile: ' + profile + ' ('), own.out);
     assert.equal(m.mhw(['uninstall', '--yes'], empty).code, 0);
   });
 

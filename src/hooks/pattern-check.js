@@ -613,15 +613,17 @@ export function apiCall(args) {
  */
 export function createsByApi(args) {
   const { options, endpoint } = apiCall(args);
-  let where = endpoint.replace(/[?#][^]*$/, '');
+  const cut = endpoint.search(/[?#]/);
+  let where = cut < 0 ? endpoint : endpoint.slice(0, cut);
   try {
     where = decodeURIComponent(where);
   } catch {
     // not percent-encoded: read as it is
   }
-  while (where.endsWith('/')) where = where.slice(0, -1);
-  if (!where.toLowerCase().endsWith('/pulls')) return false;
-  const method = options.filter(([n]) => n === 'method').pop();
+  let end = where.length;
+  while (where[end - 1] === '/') end--;
+  if (!where.slice(0, end).toLowerCase().endsWith('/pulls')) return false;
+  const method = options.findLast(([n]) => n === 'method');
   if (method) return !['GET', 'HEAD'].includes(method[1].toUpperCase());
   return options.some(([n]) => n === 'field' || n === 'raw-field' || n === 'input');
 }

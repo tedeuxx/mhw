@@ -113,6 +113,7 @@ test('a form that names the launcher and cannot be read is said, never counted a
     { command: 'sh', args: ['-c', 'node ' + L + " --secret 'K=env:V -- srv"] },
     { command: 'sh', args: ['-c', 'node "$L" --secret K=env:V -- srv'], env: { L } },
     { command: 'node ' + L + ' --secret K=' + VALUE + ' -- srv' },
+    { command: 'sh', args: ['-c', 'node ' + L + ' \n --secret K=env:V -- srv'] },
     { command: 'node', args: L + ' --secret K=' + VALUE },
     { command: 'node', args: [L, 'K=' + VALUE] },
     { command: 'node', args: [L, '--secret', 'K=env:V'] },
