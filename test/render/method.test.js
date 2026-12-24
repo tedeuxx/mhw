@@ -56,6 +56,8 @@ describe('the source shape', () => {
       'definition-of-done', 'github', 'github-actions', 'terraform', 'planning-poker', 'quality-gate', 'copy-review',
       // #757: the parts of github that are one activity each.
       'post-merge', 'versioning', 'permission-rules', 'repository-settings',
+      // #757: how something reaches the owner, out of workflow.
+      'escalation',
       // #594: the worklog, which replaced mhw worklog.
       'worklog',
       // #599: onboarding, which replaced mhw onboard.
@@ -259,6 +261,7 @@ describe('capability skills', () => {
 // Issue #176 (owner, 2026-10-13: "Mover pro mhw"): the review routing, the loop-mode contract and the ask
 // rules live in the method's `workflow` skill, not in a project's root brief.
 const ORCHESTRATION = src('skills/workflow/SKILL.md');
+const ESCALATION = src('skills/escalation/SKILL.md');
 const ROOT_BRIEF_BLOCKS = /loop-mode-contract|hitl-escalation-format|review-chain-routing/;
 const CONSUMER_WORDS = /tadeumendonca|tedeuxx|apps\/fed|\.brand\b|-io\b/gi;
 // The prose forms the pointers took before #176, when they sent a reader to a project's root brief.
@@ -266,20 +269,20 @@ const ROOT_BRIEF_PROSE = /root brief's \(`AGENTS\.md`\)|each repository's root b
 // The pointer sites #176 wrote that are still in the method; one was added (new-issue.md).
 const FORMER_POINTERS = [
   ['skills/autonomy/SKILL.md', 'it lives in `docs/loop-mode.md`, and it is READ before the pool predicate', "the `workflow` skill's *The loop-mode contract* section", 'The loop-mode contract'],
-  ['skills/autonomy/SKILL.md', 'surfaces what is missing', "the `workflow` skill's *How to ask the owner* section", 'How to ask the owner'],
+  ['skills/autonomy/SKILL.md', 'surfaces what is missing', "the `escalation` skill's *How to ask the owner* section", 'How to ask the owner'],
   // Two funnel-review sites left with that skill for project level (#577).
   // Added by #176, not repointed: before it this site named only the user-level brief.
-  ['skills/new-issue/SKILL.md', 'This is the interview half of the HITL escalation format', "the method's `workflow` skill, *How to ask the owner*", 'How to ask the owner'],
-  ['skills/sprint-planning/SKILL.md', 'It is not an independent source', "the `workflow` skill's *How to ask the owner*", 'How to ask the owner'],
+  ['skills/new-issue/SKILL.md', 'This is the interview half of the HITL escalation format', "the method's `escalation` skill, *How to ask the owner*", 'How to ask the owner'],
+  ['skills/sprint-planning/SKILL.md', 'It is not an independent source', "the `escalation` skill's *How to ask the owner*", 'How to ask the owner'],
   ['agents/product-lead.md', 'two branches whose verdicts each attest a head', '*The loop-mode contract* of the `workflow` skill', 'The loop-mode contract'],
   ['skills/workflow/SKILL.md', 'Two artifacts carry it and neither is this file.', '*The loop-mode contract* in the `workflow` skill', 'The loop-mode contract'],
   ['skills/workflow/SKILL.md', 'These rows route INTAKE. The REVIEW chain is routed too', 'It lives in the `workflow` skill, *Review is routed by type*', 'Review is routed by type'],
   ['skills/workflow/SKILL.md', 'MERGES DO NOT', '*The loop-mode contract* of the `workflow` skill', 'The loop-mode contract'],
 ];
 
-/** One `## heading` section of the workflow skill; whitespace-flattened unless flat is false. @param {string} heading */
-function orchestrationSection(heading, flat = true) {
-  const text = read(ORCHESTRATION);
+/** One `## heading` section of a skill; whitespace-flattened unless flat is false. @param {string} heading */
+function orchestrationSection(heading, flat = true, file = ORCHESTRATION) {
+  const text = read(file);
   const start = text.indexOf('\n## ' + heading + '\n');
   assert.ok(start >= 0, heading);
   const end = text.indexOf('\n## ', start + 1);
@@ -330,7 +333,7 @@ describe('orchestration owns the blocks', () => {
     const contract = liveText(ORCHESTRATION);
     for (const clause of ['merges the current trunk into it with a real merge commit', 'keeping the intent of both sides',
       'regenerates generated files from their sources', 're-runs the tests and CI checks on the merged head; then the review gate rechecks that head',
-      'is not merged: it is a trade, raised under the escalation standard', 'Shared files do not bar parallel development']) {
+      'is not merged: it is a trade, raised as `escalation` says.', 'Shared files do not bar parallel development']) {
       assert.ok(contract.includes(clause), clause);
     }
     // The restatements carry the new rule, not only the absence of the old one.
@@ -375,11 +378,11 @@ describe('orchestration owns the blocks', () => {
     assert.deepEqual(hits, [], '`/autonomy on` still drains one slice at a time');
   });
   test('How to ask carries the five rules', () => {
-    assert.deepEqual([...orchestrationSection('How to ask the owner', false).matchAll(/^(\d)\. \*\*/gm)].map((m) => m[1]), ['1', '2', '3', '4', '5']);
-    const section = orchestrationSection('How to ask the owner');
+    assert.deepEqual([...orchestrationSection('How to ask the owner', false, ESCALATION).matchAll(/^(\d)\. \*\*/gm)].map((m) => m[1]), ['1', '2', '3', '4', '5']);
+    const section = orchestrationSection('How to ask the owner', true, ESCALATION);
     for (const clause of ['One owner ask per activation or message.', 'Never move the remainder into a prose or numbered list',
       'the context lives in the options', 'four is a ceiling', 'is an order and a link, not a question',
-      'An interview takes no options; an escalation always does.', 'Do not rebuild it.']) {
+      'An interview takes no options; an escalation of a decision always does.', 'Do not build an automatic control on the form of a question.']) {
       assert.ok(section.includes(clause), clause);
     }
   });
@@ -389,12 +392,12 @@ describe('orchestration owns the blocks', () => {
     const text = read(ORCHESTRATION);
     const part = text.slice(text.indexOf('\n## Orchestration: the review route'), text.indexOf('\n## Using this skill'));
     assert.ok(part.length > 1000, 'the Orchestration part of workflow');
-    assert.deepEqual(part.split('\n').filter((l) => new RegExp(CONSUMER_WORDS.source, 'i').test(l)), []);
+    assert.deepEqual((part + read(ESCALATION)).split('\n').filter((l) => new RegExp(CONSUMER_WORDS.source, 'i').test(l)), []);
   });
   test('every former pointer names the skill', () => {
     // Per pointer, not per file; struck spans are removed first, so a struck pointer does not count.
     for (const [rel, anchor, pointer, heading] of FORMER_POINTERS) {
-      assert.ok(read(ORCHESTRATION).includes('\n## ' + heading + '\n'), heading);
+      assert.ok(read(pointer.includes('`escalation`') ? ESCALATION : ORCHESTRATION).includes('\n## ' + heading + '\n'), heading);
       const paragraphs = unstruckParagraphs(src(rel)).filter((p) => p.includes(anchor));
       assert.equal(paragraphs.length, 1, rel + ': anchor ' + anchor);
       assert.ok(paragraphs[0].includes(pointer), rel + ': the pointer at ' + anchor + ' no longer names the skill');
@@ -404,8 +407,8 @@ describe('orchestration owns the blocks', () => {
     assert.deepEqual(hitsIn(ROOT_BRIEF_PROSE, unstruckParagraphs), [], 'a method file still points at a root brief for an orchestration rule');
   });
   test('the description carries the trigger', () => {
-    assert.ok(String(fieldsOf(ORCHESTRATION).get('description')).includes('Use before dispatching a review, before any pool query or rite, and before any question, '
-      + 'decision or action you put to the owner.'));
+    assert.ok(String(fieldsOf(ORCHESTRATION).get('description')).includes('Use before dispatching a review and before any pool query or rite.'));
+    assert.ok(String(fieldsOf(ESCALATION).get('description')).includes('Use before any question, decision or action you put to the owner'));
   });
   test('the tool-less profile and the lens preload it', () => {
     for (const name of ['scrum-master', 'harness-engineer']) assert.ok(AGENTS[name].skills.includes('workflow'), name);
@@ -420,7 +423,7 @@ const OWNER_READ = "The owner reads a piece in the application's preview mode be
   + 'case, say so to the owner and stop: nothing goes live, and the change waits. This governs his read '
   + 'of a publication only, not an Artifact he asked for elsewhere, such as a closing-rite report.';
 // content-publishing carried the third copy until it left for project level with the content lane (#577).
-const OWNER_READ_SURFACES = ['agents/product-lead.md', 'skills/workflow/SKILL.md'];
+const OWNER_READ_SURFACES = ['agents/product-lead.md', 'skills/escalation/SKILL.md'];
 // An instruction that routes the owner's read to an Artifact (method_render_test.py's ARTIFACT_READ, with
 // its case-insensitive spans spelled out, since JavaScript has no inline flag). "Artifact" is case-sensitive.
 const ARTIFACT_READ = /\b(?:[Vv][Aa][Ll][Ii][Dd][Aa][Tt]|[Rr][Ee][Aa][Dd]|[Rr][Ee][Vv][Ii][Ee][Ww]|[Aa][Pp][Pp][Rr][Oo][Vv]|[Cc][Hh][Ee][Cc][Kk])\w*\b[^.]{0,120}?\b[Aa][Ss] [Aa][Nn]? ?(?:[Rr][Ee][Nn][Dd][Ee][Rr][Ee][Dd] |[Cc][Ll][Aa][Uu][Dd][Ee] )?Artifact\b|\bArtifact\b[^.]{0,40}\b[Ff][Oo][Rr] (?:[Hh][Ii][Mm]|[Tt][Hh][Ee] [Oo][Ww][Nn][Ee][Rr]) [Tt][Oo] (?:[Rr][Ee][Aa][Dd]|[Vv][Aa][Ll][Ii][Dd][Aa][Tt][Ee]|[Rr][Ee][Vv][Ii][Ee][Ww])\b/g;
@@ -448,14 +451,14 @@ describe('the owner reads in the preview mode', () => {
   test('published needs the social pair', () => {
     // Issue #238 (owner, 2026-10-30): a content piece is not published until both social posts exist. The
     // definition (content-publishing steps 9 and 10) left for project level with the content lane (#577).
-    const section = orchestrationSection('How to ask the owner');
+    const section = orchestrationSection('What he reads before a content merge', true, ESCALATION);
     assert.ok(section.includes('**Do not report a new `content` piece as published, done or reached until both of its social post URLs exist;'));
-    assert.ok(section.includes('The definition is `content-publishing` step 10, where the project carries a content lane'));
+    assert.ok(section.includes("The lane's publishing skill holds the definition."));
   });
   test('the descriptions carry the owner read', () => {
-    for (const file of [ORCHESTRATION]) {
+    for (const file of [ESCALATION]) {
       const d = String(fieldsOf(file).get('description'));
-      assert.ok(d.includes('what the owner reads before a content merge'), file);
+      assert.ok(d.includes('what he reads before a content merge'), file);
       assert.ok(d.includes('never a Claude Artifact'), file);
     }
   });

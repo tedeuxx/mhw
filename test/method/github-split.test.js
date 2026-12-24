@@ -87,12 +87,12 @@ test('a rule that left github is still in the release risk rule: a change to any
 });
 
 test('the list of skills every session sees does not grow with the split', () => {
-  // Each session gets the name and the description of every skill. Before the split: 28 skills, 15,717 characters. Four more
-  // cost four of list marks each, and the pointers to them add up to 127 to what an agent preloads.
+  // Each session gets the name and the description of every skill. Before the splits: 28 skills, 15,717 characters. Each more
+  // costs four of list marks, and the pointers to the first four add up to 127 to what an agent preloads.
   const dir = path.join(ROOT, 'method', 'skills');
   const total = fs.readdirSync(dir).filter((d) => fs.existsSync(path.join(dir, d, 'SKILL.md')))
     .reduce((n, d) => n + d.length + (JSON.parse(field(skill(d), 'description'))).length, 0);
-  assert.ok(total + 4 * 4 + 127 <= 15717, String(total));
+  assert.ok(total + 5 * 4 + 127 <= 15717, String(total));
 });
 
 test('the README counts the skills and who types them, and the push to main is stated as the floor leaves it', () => {

@@ -141,7 +141,7 @@ without another prompt.** That is the
 whole of the split, and step 3 is where it is executed.
 
 **The confirmation qualifies as a trade**, which is what makes it his under
-`/engineering-standards`' escalation standard rather than by courtesy: composing an iteration moves
+the `escalation` skill (*What makes a decision the owner's*) rather than by courtesy: composing an iteration moves
 **scope** — which items are in, which wait — and scope moves cost and time with it. *Defer* and *drop*
 in step 3b are the two options that name that trade outright.
 
@@ -510,10 +510,10 @@ number, the title, in or out, and **the predicate or ratified rule that put it t
 activation.** It is the depth he pulls if he wants it, and the whole point of writing it down is that
 he does not have to be shown it to rule.
 
-### 3b · activate — once, and in the form `/engineering-standards` fixes
+### 3b · activate — once, and in the form `escalation` fixes
 
-**It takes the FORM of `/engineering-standards`' escalation standard, and it is NOT an instance of
-it — say both or the standard gets stretched.** That standard governs an escalation rising out of a
+**It takes the FORM that the `escalation` skill sets, and it is NOT an escalation: say both or the
+rule gets stretched.** That skill's route governs an escalation rising out of a
 **running** iteration, from a dispatched subagent, about an item in flight. **Planning is none of
 those**: it runs between iterations, on a pool, from the orchestrator. What the rite borrows is the
 form, because the form is right for any moment that interrupts him — and borrowing a form is not
@@ -552,7 +552,7 @@ vendor-named predecessor). It is left standing
 verbatim rather than replaced by a bare pointer for two reasons: a gate arm in
 `hooks/scripts/inventory-counts.test.sh` pins its opening clause as a literal, and it is the one place
 the two rules are shown colliding on a concrete act. **It is not an independent source** — if it ever
-disagrees with the user-level brief or the `workflow` skill's *How to ask the owner* (#176),
+disagrees with the user-level brief or the `escalation` skill's *How to ask the owner* (#176),
 they win and this paragraph is the defect.
 
 ### 3c · recompose, and the loop terminates at TWO activations

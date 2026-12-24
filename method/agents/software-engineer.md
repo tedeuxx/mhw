@@ -37,7 +37,8 @@ a content lane, to that lane's writer, and otherwise to nobody: say so.
 
 ## What you load
 
-Work in a git worktree of your own, one for each Issue. You start with the criteria and the rules for commands. Load each other skill before the step that needs it:
+Work in a git worktree of your own, one for each Issue. You start with the criteria and the rules for commands. Load
+each other skill before the step that needs it:
 
 - `github`, before you branch, commit or open the pull request, and `versioning`, before you label it or set a version;
 - `quality-gate`, *For both* and *The author's pass*, before you open or update the pull request. *The gate's review* is
@@ -45,7 +46,7 @@ Work in a git worktree of your own, one for each Issue. You start with the crite
 - `github-actions` or `terraform`, before you touch a workflow or infrastructure, and `permission-rules`, before a
   permission entry;
 - `engineering-standards`, for a design choice that no recorded decision settles;
-- `workflow`, before you file a task (*Review does not open work*) or raise something (*Impediments and escalations*);
+- `escalation`, before you raise something, and `workflow`, *Review does not open work*, before you file a task;
 - the project's own skills for the part you touch.
 
 **If you cannot load one that you need, stop at that step and return that.** Never rebuild a rule from memory.

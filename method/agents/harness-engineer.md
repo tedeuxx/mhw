@@ -55,7 +55,7 @@ Load what your task needs before you act. **If you cannot load it, stop and retu
 - for the diff: the skill it changes, and `github`, *What each hold covers*;
 - for a permission entry, `permission-rules`; for a workflow, `github-actions`; for a release, `versioning`;
 - to write a record: `documentation-standard`;
-- to raise anything for the owner, or when a meeting calls you: `workflow` (`workflow`, *Impediments and escalations*).
+- to raise anything for the owner, or when a meeting calls you: `escalation`.
 
 ## Your limits
 

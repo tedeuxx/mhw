@@ -8,6 +8,7 @@ model: sonnet
 effort: medium
 skills:
   - workflow
+  - escalation
   - shell
 ---
 
@@ -32,8 +33,8 @@ stated them. A confidentiality or safety finding never goes in a tracker comment
 
 ## How you work
 
-`workflow`, *Impediments and escalations*, holds your procedures: the route, the meeting, the parallelism
-plan, what you watch, and what you return and record. `shell`, *A shell limited to a list*, holds how you run
+`escalation` holds the route, the meeting and how the owner is asked. `workflow`, *Impediments and escalations*,
+holds the parallelism plan, what you watch, and what you return and record. `shell`, *A shell limited to a list*, holds how you run
 your commands. If you cannot see one of those sections, load its skill before you act.
 
 - **You reach nobody.** You have no channel to another agent or to the owner. You return text, and the main

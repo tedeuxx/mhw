@@ -12,6 +12,7 @@ const AGENT = 'method/agents/quality-assurance.md';
 const GATE = 'method/skills/quality-gate/SKILL.md';
 const HOME = 'method/skills/github/SKILL.md';
 const COPY = 'method/skills/copy-review/SKILL.md';
+const ESCALATION = 'method/skills/escalation/SKILL.md';
 const WORKFLOW = 'method/skills/workflow/SKILL.md';
 /** @param {string} rel */
 const text = (rel) => read(path.join(ROOT, ...rel.split('/')));
@@ -66,7 +67,7 @@ test('it starts with one skill, and names when to load each other one it needs',
   assert.ok(flat.includes('**Before you review or merge, load `definition-of-done` for the criteria, `github`, *Merge authority*, for who merges and how, and `shell` for your commands**'));
   for (const line of ['- `copy-review`, unless the diff changes no word or image that anyone could see;',
     '- `github-actions` or `terraform`, when it touches a workflow or infrastructure;', '- `versioning`, to judge the `semver:` label;',
-    '- `post-merge`, before you merge, or when the owner merged. **If it does not load, do not merge**;', '- `workflow`, when you have something to raise or an item to estimate.']) {
+    '- `post-merge`, before you merge, or when the owner merged. **If it does not load, do not merge**;', '- `escalation`, when you have something to raise;', '- `workflow`, when you have an item to estimate.']) {
     assert.ok(loads.includes('\n' + line + '\n'), line);
   }
   for (const [, name] of loads.matchAll(/`([a-z-]+)`/g)) assert.ok(fs.existsSync(path.join(ROOT, 'method', 'skills', name, 'SKILL.md')), name);
@@ -101,8 +102,8 @@ const MOVED = [
   [HOME, 'The reads and posts of the merge rules', 'Read page 1, 2 and so on until a page says fewer than 100; the newest is the last one across all of them.'],
   [HOME, 'The four verdicts', 'Take the newest of them, **whatever head it names and however it is written**.'],
   [HOME, 'The four verdicts', '**If it does not, no older verdict takes its place**: do not merge.'],
-  [WORKFLOW, 'Impediments and escalations', '**The gate does not wait for this route.** It posts its verdict on the pull request first, `APPROVE-PENDING-HUMAN` included'],
-  [WORKFLOW, 'Impediments and escalations', '**A meeting never changes** a criterion, a verdict, a hold'],
+  [ESCALATION, 'What `scrum-master` cannot hold back', '**The gate does not wait for this route.** It posts its verdict on the pull request first, `APPROVE-PENDING-HUMAN` included'],
+  [ESCALATION, 'The meeting', '**A meeting never changes** a criterion, a verdict, a hold'],
 ];
 test('each rule that left the brief is in one skill, and in no agent', () => {
   const agents = fs.readdirSync(path.join(ROOT, 'method', 'agents')).filter((f) => f.endsWith('.md')).map((f) => live(text('method/agents/' + f)));
