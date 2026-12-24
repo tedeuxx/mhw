@@ -3,10 +3,11 @@
 // retired-harnesses.js runs it after its own cleanup, in the same modes and into the same directory of copies.
 //
 // - A launcher file goes when it carries mhw's marker and, where the write journal says what mhw wrote there, holds
-//   exactly that. One the owner edited is left and named; one without the marker is the owner's.
+//   exactly that. One the owner edited and one without the marker are left and named.
 // - The record has no marker. It goes when it holds the two keys mhw writes and nothing else; any other content stays.
 // - A stage under <data dir>/session/firewall is a killed container session's copy of the system-wide protections, or
-//   that of a session still running, which mhw cannot tell apart. Install leaves it and names it; uninstall removes it.
+//   that of a session still running, which mhw cannot tell apart. Install leaves it, and pre-push.js, which such a
+//   session has mounted, and names both; uninstall removes them.
 //
 // Every file is copied first, 0600 (src/lib/retire-files.js). A symbolic link is never followed. The image and the login
 // volumes are the container runtime's, not files here: install names them once. node: modules only.
@@ -47,25 +48,27 @@ const stagesIn = (dataDir) => names(dataDir + '/session/firewall').filter((n) =>
 
 /**
  * What goes and what stays. @param {string} mode @param {Env} env @param {string} dataDir
- * @returns {{ own: Gone[], left: Left[], foreign: Left[] }}
+ * @returns {{ own: Gone[], left: Left[] }}
  */
 function plan(mode, env, dataDir) {
   /** @type {Gone[]} */
   const own = [];
   /** @type {Left[]} */
   const left = [];
-  /** @type {Left[]} */
-  const foreign = [];
   const dir = dataDir + '/session';
   if (lstat(dir)?.isSymbolicLink()) left.push({ file: dir, why: LINK });
   else {
+    const stages = stagesIn(dataDir).map((d) => ({ d, link: lstat(d)?.isSymbolicLink() === true, files: below(d) }));
+    const linkedStages = lstat(dir + '/firewall')?.isSymbolicLink() === true;
+    const maybeRunning = linkedStages || stages.some((s) => s.link || s.files.length);
     const written = names(dir).length ? writtenDigests(env) : new Map();
     for (const file of SESSION_FILES.map((n) => dir + '/' + n)) {
       const st = lstat(file);
       if (!st) continue;
       const read = st.isFile() ? readStrict(file) : null;
       if (st.isSymbolicLink()) left.push({ file, why: LINK });
-      else if (!read || !isManaged(read.text)) foreign.push({ file, why: 'not written by mhw' });
+      else if (!read || !isManaged(read.text)) left.push({ file, why: 'not written by mhw' });
+      else if (mode !== 'uninstall' && maybeRunning && file.endsWith('/pre-push.js')) left.push({ file, why: 'a container session that is still running may use it; install removes it once the copy under session/firewall is gone' });
       else {
         const base = read.sha;
         const known = written.get(path.resolve(file));
@@ -73,8 +76,12 @@ function plan(mode, env, dataDir) {
         else own.push({ file, text: null, base, unsure: !known });
       }
     }
-    for (const stage of stagesIn(dataDir)) {
-      const files = below(stage);
+    if (linkedStages) left.push({ file: dir + '/firewall', why: LINK });
+    for (const { d: stage, link, files } of stages) {
+      if (link) {
+        left.push({ file: stage, why: LINK });
+        continue;
+      }
       if (mode !== 'uninstall') {
         if (files.length) left.push({ file: stage, why: 'mhw\'s copy of its protections for a container session; delete it once no container session is running' });
         continue;
@@ -94,14 +101,17 @@ function plan(mode, env, dataDir) {
       else left.push({ file: record, why: 'not the content mhw writes there; nothing reads it now, delete it when you no longer need it' });
     }
   }
-  return { own, left, foreign };
+  return { own, left };
 }
+
+/** A directory and those below it, the deepest first; a link is not one. @param {string} d @returns {string[]} */
+const dirs = (d) => (lstat(d)?.isDirectory() ? [...names(d).flatMap((n) => dirs(d + '/' + n)), d] : []);
 
 /** Remove the session directories that are empty now; one that holds anything stays. @param {string} dataDir */
 function sweep(dataDir) {
   const dir = dataDir + '/session';
   if (!lstat(dir)?.isDirectory()) return;
-  for (const d of [...stagesIn(dataDir), dir + '/firewall', dir]) {
+  for (const d of [...stagesIn(dataDir).flatMap(dirs), dir + '/firewall', dir]) {
     try {
       fs.rmdirSync(d);
     } catch {
@@ -116,7 +126,7 @@ function sweep(dataDir) {
  * @returns {number} 0 nothing to do or done, 1 install would clean something (check), 3 a file could not be removed
  */
 export function retireSession(mode, env, say, { home, dataDir, copies }) {
-  const { own, left, foreign } = plan(mode, env, dataDir);
+  const { own, left } = plan(mode, env, dataDir);
   if (mode === 'check') {
     const cmd = (env.MHW_CMD || './mhw') + ' install';
     const kept = left.length ? left.length + ' item(s) left for you: ' + left.map((l) => l.file + ' (' + l.why + ')').join(', ') : '';
@@ -156,6 +166,6 @@ export function retireSession(mode, env, say, { home, dataDir, copies }) {
     say('RETIRED a copy of each, as it was, is kept in ' + dir + ' (0600; delete it when you no longer need it)');
     say('RETIRED ' + IN_RUNTIME);
   }
-  for (const l of [...left, ...failed, ...(done.length ? foreign : [])]) say('LEFT    ' + l.file + ': ' + l.why);
+  for (const l of [...left, ...failed]) say('LEFT    ' + l.file + ': ' + l.why);
   return failed.length ? 3 : 0;
 }

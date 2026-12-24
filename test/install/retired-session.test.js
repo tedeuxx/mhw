@@ -139,14 +139,43 @@ test('what mhw cannot call its own stays as it is, and is named: an edited file,
   for (const [f, text] of Object.entries(mine)) assert.equal(read(f), text, f);
   assert.ok(fs.lstatSync(at('runtime.js')).isSymbolicLink());
   for (const [f, why] of [[at('launcher.js'), 'changed since mhw wrote it'], [at('Containerfile'), 'not written by mhw'], [at('runtime.js'), 'reached through a symbolic link'],
-    [record, 'not the content mhw writes there'], [path.join(session, 'firewall', 'mhw-session-9'), 'mhw\'s copy of its protections']]) {
+    [record, 'not the content mhw writes there'], [at('pre-push.js'), 'a container session that is still running may use it'], [path.join(session, 'firewall', 'mhw-session-9'), 'mhw\'s copy of its protections']]) {
     assert.ok(left(r.out, f, why), f + '\n' + r.out);
   }
-  for (const n of ['package.json', 'record.js', 'pre-push.js']) assert.ok(!fs.existsSync(at(n)), 'control: ' + n);
+  for (const n of ['package.json', 'record.js']) assert.ok(!fs.existsSync(at(n)), 'control: ' + n);
   // A note, not a failure: nothing here is for install to fix.
   const c = mhw('check');
   assert.equal(c.code, 0, c.out);
-  assert.match(lines(c.out, /container sessions/i).join('\n'), /^NOTE {4}Local container sessions, removed: 4 item\(s\) left for you: [^\n]*$/);
+  const note = lines(c.out, /container sessions/i);
+  assert.equal(note.length, 1, c.out);
+  assert.match(note[0], /^NOTE {4}Local container sessions, removed: 6 item\(s\) left for you: /);
+  assert.ok(note[0].includes(at('Containerfile') + ' (not written by mhw)'), note[0]);
+  // Nothing left to remove: install still names each. With the stage gone, the last file of mhw goes too.
+  const again = mhw('install', '--yes', '--no-admin', '--method');
+  assert.equal(again.code, 0, again.out);
+  assert.doesNotMatch(again.out, /RETIRED/);
+  assert.ok(left(again.out, at('Containerfile'), 'not written by mhw') && left(again.out, at('launcher.js'), 'changed since'), again.out);
+  fs.unlinkSync(stage);
+  assert.equal(mhw('check').code, 1);
+  assert.equal(mhw('install', '--yes', '--no-admin').code, 0);
+  assert.ok(!fs.existsSync(at('pre-push.js')) && !fs.existsSync(path.join(session, 'firewall')));
+});
+
+test('a linked stage directory is named and not followed, on install and on uninstall', { skip }, () => {
+  for (const link of [path.join(session, 'firewall'), path.join(session, 'firewall', 'mhw-session-9')]) {
+    fresh();
+    const there = path.join(station, 'stage');
+    put(path.join(there, 'mhw-session-9', 'a.json'), 'mine\n');
+    fs.mkdirSync(path.dirname(link), { recursive: true });
+    fs.symlinkSync(there, link);
+    for (const args of [['install', '--yes', '--no-admin'], ['uninstall', '--yes']]) {
+      const r = mhw(...args);
+      assert.equal(r.code, 0, r.out);
+      assert.ok(left(r.out, link, 'reached through a symbolic link'), r.out);
+      assert.equal(read(path.join(there, 'mhw-session-9', 'a.json')), 'mine\n');
+      assert.equal(fs.existsSync(path.join(session, 'pre-push.js')), args[0] === 'install');
+    }
+  }
 });
 
 test('a session directory or a local overlay that is a link: nothing behind it is touched', { skip }, () => {
@@ -169,7 +198,7 @@ test('a session directory or a local overlay that is a link: nothing behind it i
 test('with no journal to say what mhw wrote, the files go and the report says an edit could not be told', { skip }, () => {
   fresh();
   remove(journalDir(env));
-  fs.mkdirSync(path.join(session, 'firewall', 'mhw-session-8'), { recursive: true }); // a stage already emptied
+  fs.mkdirSync(path.join(session, 'firewall', 'mhw-session-8', 'claude'), { recursive: true }); // a stage that holds only an empty directory
   const edited = read(FILES[1]) + '// mine\n';
   fs.writeFileSync(FILES[1], edited);
   const r = mhw('install', '--yes', '--no-admin');

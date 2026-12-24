@@ -45,9 +45,10 @@ under `<data dir>/retired-harnesses/<n>/`, and the removal is in the write journ
 - **The recorded answer**, `<data dir>/local-overlay/session.local.json`, goes when it holds exactly the two values
   mhw writes.
 - **What stays, and is named:** an edited launcher file, one without mhw's mark, anything reached through a symbolic
-  link, and a record with other content. `mhw check` mentions them as a note, not as a failure.
+  link, and a record with other content. Install names them each time, and `mhw check` as a note, not as a failure.
 - **A killed session's copy of the system-wide protections**, in `<data dir>/session/firewall/`, stays on install,
-  because mhw cannot tell it from the copy a running session still uses. Uninstall removes it, with a copy.
+  because mhw cannot tell it from the copy a running session still uses. `pre-push.js`, which that session has
+  mounted, stays with it and goes on the next install after the copy is deleted. Uninstall removes both, with a copy.
 - **The image and the login volumes** belong to the container runtime. mhw does not touch them. Install prints the
   commands that remove them, because the volumes keep a signed-in session.
 
