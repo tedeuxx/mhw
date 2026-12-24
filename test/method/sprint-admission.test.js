@@ -55,7 +55,7 @@ const BLOCK = () => RAW().split('<owner>/<repo>').join('acme/site').split('<owne
 const STUB = `#!/bin/sh
 printf '%s\\n' "$*" >> "$GH_LOG"
 if [ -n "$GH_EXIT" ]; then printf '%s' "$GH_FAIL_TEXT"; exit "$GH_EXIT"; fi
-p=\${*##* page=}
+a="$*"; p=\${a##* page=}
 case "$1 $2" in
   "api repos/acme/site/issues") jq --argjson p "$p" '.[$p - 1] // []' "$GH_ISSUES" ;;
   "api repos/acme/site/issues/"*/comments) n=\${2%/comments}; n=\${n##*/}
