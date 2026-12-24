@@ -115,7 +115,7 @@ describe('scrum-master reads the tracker and writes only its own record (#437, #
     for (const t of ['Write', 'Edit']) assert.ok(!a.tools.includes(t), t);
     assert.deepEqual(a.shell, [...READ_SHELL, 'gh api']);
     assert.deepEqual(a.skills, ['escalation']);
-    assert.ok(a.tools.includes('Skill') && a.body.includes('**Before your first command, load'));
+    assert.ok(a.tools.includes('Skill') && /\*\*Before your first command, load\s`shell`\*\*/.test(fs.readFileSync(BRIEF, 'utf8')));
     // #699: product-lead holds the reads to select the next item (ADR-0052, extended 2026-12-19), and gh api, which alone works in a cloud session; no other agent declares a list.
     assert.deepEqual(AGENTS['product-lead'].shell, [...READ_SHELL, 'gh api']);
     for (const [name, other] of Object.entries(AGENTS)) if (!['scrum-master', 'product-lead'].includes(name)) assert.deepEqual(other.shell, [], name);
