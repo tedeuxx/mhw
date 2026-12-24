@@ -60,6 +60,13 @@ test('what is hard to undo stays in github', () => {
   for (const name of PARTS) assert.doesNotMatch(skill(name), /```(merge-authority-contract|release-risk-rule)|gh pr merge N|pulls\/N\/merge/, name);
 });
 
+test('a release is announced only when all five of its proofs hold', () => {
+  const live = flatten(skill('post-merge'));
+  for (const words of ['Do not announce a release until all of these hold:', '1. the pull request is `MERGED` with a merge commit;',
+    '2. the newest run of the release workflow for that change succeeded', '3. the latest release is published, neither draft nor prerelease, and its numeric SemVer tag is newer',
+    '4. that tag contains the merge commit', '5. `delivery-ci` succeeded on the merged head, whoever merged.']) assert.ok(live.includes(words), words);
+});
+
 test('no agent preloads a part, each one that needs it is told to load it, and can', () => {
   const NEEDS = { 'quality-assurance': ['post-merge'], developer: ['versioning', 'permission-rules'],
     'harness-engineer': ['versioning', 'permission-rules'], 'tech-lead': ['versioning'] };
@@ -78,9 +85,10 @@ test('a rule that left github is still in the release risk rule: a change to any
 });
 
 test('the list of skills every session sees does not grow with the split', () => {
-  // Each session gets the name and the description of every skill. Before the split: 28 skills, 15,717 characters; four more cost four of list marks each.
+  // Each session gets the name and the description of every skill. Before the split: 28 skills, 15,717 characters. Four more
+  // cost four of list marks each, and the pointers to them add up to 127 to what an agent preloads.
   const dir = path.join(ROOT, 'method', 'skills');
   const total = fs.readdirSync(dir).filter((d) => fs.existsSync(path.join(dir, d, 'SKILL.md')))
     .reduce((n, d) => n + d.length + (JSON.parse(field(skill(d), 'description'))).length, 0);
-  assert.ok(total + 4 * 4 <= 15717, String(total));
+  assert.ok(total + 4 * 4 + 127 <= 15717, String(total));
 });
