@@ -51,10 +51,10 @@ test('the brief says what it cannot hold back, and sends the reader to sections 
   assert.ok(body.includes('Carry the finding, its severity and what it blocks as the agent stated them. A confidentiality or safety finding never goes in a tracker comment.'));
   assert.ok(body.includes('`escalation` holds the route, the meeting and how the owner is asked. Load `sprint-coordination` when you are dispatched to look at the sprint: it holds the parallelism plan, what you watch, and what you return and record.'));
   // It answers a request in any dispatch, so it starts with the route.
-  assert.ok(text(AGENT).split('\n---\n')[0].includes('\n  - escalation\n'));
-  assert.ok(body.includes('`shell`, *A shell limited to a list*, holds how you run your commands.'));
+  assert.match(text(AGENT).split('\n---\n')[0], /\nskills:\n  - escalation$/);
+  assert.ok(body.includes('**Before your first command, load `shell`**: *A shell limited to a list* holds how you run your commands. If it does not load, run none and say so.'));
   assert.ok(text('method/skills/shell/SKILL.md').includes('\n## A shell limited to a list\n'));
-  assert.ok(body.includes('If you cannot see one of those sections, load its skill before you act.'));
+  assert.ok(body.includes('If you cannot see a section that you need, load its skill before you act.'));
 });
 
 test('the tools are the least its mandate needs: reads, and one comment for its own record', () => {

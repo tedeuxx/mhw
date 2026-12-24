@@ -109,12 +109,13 @@ describe('the source shape', () => {
 const READ_SHELL = ['gh issue list', 'gh issue view', 'gh pr list', 'gh pr view', 'gh pr checks', 'gh pr diff', 'git log', 'git show'];
 describe('scrum-master reads the tracker and writes only its own record (#437, #757)', () => {
   const BRIEF = src('agents/scrum-master.md');
-  test('it is granted reads and gh api, never Write or Edit, and preloads shell', () => {
+  test('it is granted reads and gh api, never Write or Edit, and loads shell before its first command', () => {
     const a = AGENTS['scrum-master'];
     assert.ok(a.tools.includes('Bash'));
     for (const t of ['Write', 'Edit']) assert.ok(!a.tools.includes(t), t);
     assert.deepEqual(a.shell, [...READ_SHELL, 'gh api']);
-    assert.ok(a.skills.includes('shell'));
+    assert.deepEqual(a.skills, ['escalation']);
+    assert.ok(a.tools.includes('Skill') && /\*\*Before your first command, load\s`shell`\*\*/.test(fs.readFileSync(BRIEF, 'utf8')));
     // #699: product-lead holds the reads to select the next item (ADR-0052, extended 2026-12-19), and gh api, which alone works in a cloud session; no other agent declares a list.
     assert.deepEqual(AGENTS['product-lead'].shell, [...READ_SHELL, 'gh api']);
     for (const [name, other] of Object.entries(AGENTS)) if (!['scrum-master', 'product-lead'].includes(name)) assert.deepEqual(other.shell, [], name);

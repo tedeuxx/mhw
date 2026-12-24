@@ -61,7 +61,7 @@ const RULES = {
     'Do not dispatch the lens, post its verdict or quote one handed to you',
     '10 · copy-artifact: <URL of the canonical pre-gate copy-verdict comment, or "not owed (<why>)">',
     '**A published claim that you can show to be false fails the criterion**, whatever the lens said, even if none ran and on every type of diff, `content` included.', 'only advises, however right you are'],
-  'How a lens verdict reads': ['**One `BLOCKING` finding holds the merge**, however small', 'whose findings are all `ADVISORY` does not hold the merge.',
+  'How a lens verdict reads': ['One finding is enough, however small.', 'whose findings are all `ADVISORY` does not hold the merge.',
     '**`ESCALATE` holds the merge whatever the severities of its findings.**', 'hold 4 of `github`, *Merge authority*',
     'A finding with no class sends the verdict back to be classified: nobody classifies it for the lens.', 'and do not change it.'],
   'What holds this': ['Instructions only.', '**The gate cannot tell who posted**, because every agent uses one account'],

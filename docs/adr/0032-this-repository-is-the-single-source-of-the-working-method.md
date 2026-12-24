@@ -1912,12 +1912,14 @@ do not run here.
 
 - *Agents':* **Inside a type, the order is by worth**, with a reason and a price marked as judgement. The Issue number only breaks a tie.
   Before, the brief called worth a judgement and then ranked by number.
-- *Agents':* **A published claim shown to be false is rework on the same pull request.** Only an `ESCALATE` reaches the owner. Before,
-  the brief said both.
+- **A published claim shown to be false is rework on the same pull request, and hold 4 applies while the finding stands at the head
+  being merged.** A new copy verdict at the repaired head clears it. The merge contract does not change; before, the brief said both.
 - *Agents':* **`product-lead` keeps its list of commands as it is.** It reads a diff through `gh api`, which is on the list, and the
   main session runs the project's route generator for it. No permission is widened.
   `shell` writes out the two reads its tasks need: the diff, page by page, and the sprints that hold an eligible Issue.
 - **Each agent that works on an Issue records its own event before it returns** (requirements document, revision 6, decision 55).
+- **`scrum-master` loads `shell` before its first command instead of starting with it**, and runs none when it does not load. That
+  brings its start under 20,000 tokens. `quality-assurance` stays above: every review needs what it starts with.
 - **Calls that need GraphQL are written in their REST form** in the texts that this change touches.
 - **Install moves a renamed agent as it moves a renamed skill.** The old file is removed. A copy that mhw has no record of writing is
   kept beside it, under a name that Claude Code does not load. While an agent of the user holds the new name, the old copy stays and
@@ -1928,7 +1930,7 @@ do not run here.
 | What the agent starts with, in characters of the request | Before | After |
 |---|---:|---:|
 | `software-engineer`, formerly `developer` | 407,560 | 37,104 |
-| `product-lead` | 407,129 | 36,357 |
+| `product-lead` | 407,129 | 36,524 |
 | `tech-lead` | 433,941 | 36,678 |
 | `harness-engineer` | 446,300 | 36,866 |
 
