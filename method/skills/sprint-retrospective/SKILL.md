@@ -153,8 +153,8 @@ The files go through a pull request like any other change.
 
 ### Step 4a — record the run in the milestone
 
-Once every file is committed and pushed, write this rite's line in the milestone of the iteration that is closing: `github-milestones`,
-*Rites ran*, with `sprint-retrospective` as the rite, today's UTC date, and the link of the directory at its commit
+Once every file is committed and pushed, write this rite's line in the milestone of the iteration that is closing:
+`github-milestones`, *Rites ran*, with `sprint-retrospective` as the rite, today's UTC date, and the link of the directory at its commit
 (`https://github.com/<owner>/<repo>/tree/<commit>/docs/retrospective/<iteration>`). **If the update fails, say so to the owner**: until the
 line is there, the rite reads as not run.
 
