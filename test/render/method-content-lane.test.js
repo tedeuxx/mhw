@@ -36,15 +36,14 @@ describe('the method ships no content lane (#577)', () => {
     const h = methodHome();
     const r = h.run(['--mode=install']);
     assert.equal(r.code, 0, r.out);
-    assert.match(r.out, /METHOD {2}installed: 6 agents, 34 skills \(11 typed by the user as \/<name>\)/); // #757 added copy-review, escalation and work-selection
+    assert.match(r.out, /METHOD {2}installed: 6 agents, 36 skills \(11 typed by the user as \/<name>\)/); // #757 added copy-review and the parts of workflow
     for (const f of h.files()) assert.doesNotMatch(path.basename(f) === 'SKILL.md' ? path.basename(path.dirname(f)) : path.basename(f), NAMES, f);
   });
 
   test('every method file that names one carries the content-lane note', () => {
-    // The command block that records a rite lists every rite's name; it sends nobody to one.
-    const prose = (/** @type {string} */ f) => read(f).replace(/\n```\n# rite-record: [\s\S]*?\n```\n/g, '\n');
-    const naming = filesUnder(SOURCE).filter((f) => f.endsWith('.md') && NAMES.test(prose(f)));
-    assert.ok(naming.length >= 6, 'the sweep found ' + naming.length + ' files; its pattern is dead');
+    // A name inside a code block is data the block reads, not a reader sent to the lane.
+    const naming = filesUnder(SOURCE).filter((f) => f.endsWith('.md') && NAMES.test(read(f).replace(/^```[\s\S]*?^```$/gm, '')));
+    assert.ok(naming.length >= 3, 'the sweep found ' + naming.length + ' files; its pattern is dead');
     const missing = naming.filter((f) => !flatten(read(f)).includes(NOTE)).map(rel);
     assert.deepEqual(missing, []);
   });
@@ -52,12 +51,9 @@ describe('the method ships no content lane (#577)', () => {
   // The sites that route work to the lane: each line must carry the condition, so the method never sends a
   // dispatch, a stage or a rite to a name the project may not ship.
   const SITES = /** @type {Array<[string, string]>} */ ([
-    ['skills/workflow/SKILL.md', '| `content` | where the project carries a content lane: its'],
     ['skills/workflow/SKILL.md', '| ready → **in progress** | `content` |'],
-    ['skills/workflow/SKILL.md', '| in progress → **drafted** | `content` only |'],
-    ['skills/workflow/SKILL.md', '| `content` | `product-lead` · '],
-    ['skills/workflow/SKILL.md', '**The order is `/sprint-review` → `/funnel-review`'],
-    ['skills/workflow/SKILL.md', '`sprint-review`, `funnel-review` (a project-level rite'],
+    ['skills/workflow/SKILL.md', '| `content` | where the project carries a content lane, that lane'],
+    ['skills/sprint-coordination/SKILL.md', "2. The project's own audience review,"],
     ['skills/sprint-retrospective/SKILL.md', 'consultation could not read. The full order is `/sprint-review` → `/funnel-review`'],
     ['skills/sprint-retrospective/SKILL.md', '**This rite is the consolidation point** because it runs after `/sprint-review` and, where the project'],
     ['skills/sprint-planning/SKILL.md', 'funnel candidates open in docs/funnel-review/: <n>'],

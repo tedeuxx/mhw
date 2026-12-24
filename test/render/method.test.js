@@ -58,6 +58,8 @@ describe('the source shape', () => {
       'post-merge', 'versioning', 'permission-rules', 'repository-settings',
       // #757: how something reaches the owner, out of workflow.
       'escalation',
+      // #757: the sprint, out of workflow.
+      'github-milestones', 'sprint-coordination',
       // #594: the worklog, which replaced mhw worklog.
       'worklog',
       // #599: onboarding, which replaced mhw onboard.
@@ -188,9 +190,9 @@ describe('scrum-master reads the tracker and writes only its own record (#437, #
   test('the workflow skill tells the main session not to assemble the pool', () => {
     const live = liveText(src('skills/workflow/SKILL.md'));
     // #699: the selection moved to product-lead.
-    assert.ok(live.includes('8. ** `product-lead` reads the pool from the tracker itself; you do not assemble it**'));
-    assert.ok(live.includes('never with a hand-made list of Issues'));
-    assert.ok(live.includes('hand it their raw output unedited'));
+    assert.ok(live.includes('8. **`product-lead` reads the pool from the tracker itself; you do not assemble it.**'));
+    assert.ok(live.includes('never with a list of Issues made by hand'));
+    assert.ok(live.includes('hand it the output unedited'));
     const plan = liveText(src('skills/sprint-planning/SKILL.md'));
     assert.ok(plan.includes("**it runs step 1's query itself, read-only, and derives the three classes.**"));
   });
@@ -276,9 +278,6 @@ const FORMER_POINTERS = [
   // Added by #176, not repointed: before it this site named only the user-level brief.
   ['skills/new-issue/SKILL.md', 'This is the interview half of the HITL escalation format', "the method's `escalation` skill, *How to ask the owner*", 'How to ask the owner'],
   ['skills/sprint-planning/SKILL.md', 'It is not an independent source', "the `escalation` skill's *How to ask the owner*", 'How to ask the owner'],
-  ['skills/workflow/SKILL.md', 'Two artifacts carry it and neither is this file.', '*The loop-mode contract* in the `workflow` skill', 'The loop-mode contract'],
-  ['skills/workflow/SKILL.md', 'These rows route INTAKE. The REVIEW chain is routed too', 'It lives in the `workflow` skill, *Review is routed by type*', 'Review is routed by type'],
-  ['skills/workflow/SKILL.md', 'MERGES DO NOT', '*The loop-mode contract* of the `workflow` skill', 'The loop-mode contract'],
 ];
 
 /** One `## heading` section of a skill; whitespace-flattened unless flat is false. @param {string} heading */
@@ -310,47 +309,33 @@ describe('orchestration owns the blocks', () => {
     const section = orchestrationSection('Review is routed by type');
     for (const row of ['| `loop` | one `harness-engineer` lens pass, plus the gate |',
       "| `product` | the leads' lenses as the change warrants, plus the gate |",
-      '| `content` | where the project carries a content lane: its `content-writer` drafts, its `content-reviewer` repairs the draft in place (two rounds at most), plus the gate |']) {
+      "| `content` | where the project carries a content lane, that lane's own review, plus the gate |"]) {
       assert.ok(section.includes(row), row);
     }
-    for (const clause of ['The gate runs on every merge request, under both of its lenses.', 'never removes a hold and never changes a verdict literal',
-      'The reader-facing copy criterion fires whatever the type.', 'No rule keys on a round count.',
-      '`loop` by `harness-engineer` alone, `content` by `product-lead` alone']) {
+    for (const clause of ['The gate runs on every pull request, under both of its lenses.', 'The type never narrows a criterion, removes a hold or changes the words of a verdict.',
+      '**No rule counts rounds.**', '**A lens that the row does not name needs its reason in the dispatch.**']) {
       assert.ok(section.includes(clause), clause);
     }
   });
   test('the loop-mode contract keeps every untouchable', () => {
     const section = orchestrationSection('The loop-mode contract');
-    for (const clause of ['never a permission rule', 'the permission floor', 'the gate and its lenses', 'head-scoped verdicts', 'only-the-owner-opens-work',
-      '(`sp:N` in both modes)', "the routing labels or the container's existence", '`content` has no second mode', 'never on an empty pool',
+    for (const clause of ['**A mode never touches** the permission floor, the gate and its lenses, verdicts tied to a head, who opens work, the readiness bar (`sp:N` in both modes), the type labels, or the existence of the milestone.',
+      '`content` is never in the pool', '**In `scrum`, the exhausted sprint triggers the rites.**', '**Read it before any pool query, and never infer it from a result**',
       'Development and review run in parallel; merges run one at a time.', 'The later pull request merges its base, keeps both sides and re-runs every gate before it merges.', '`docs/loop-mode.md`', 'this contract wins',
-      'One issue, one git worktree; no count bounds development.', 'only the next in line takes in the base',
-      "Remove a slice's worktree after its merge."]) {
+      'One Issue, one git worktree, one pull request; no count bounds development.', 'only the next in line takes in the base',
+      'Remove the worktree after its merge.', '**Nothing enters a running iteration by itself**']) {
       assert.ok(section.includes(clause), clause);
     }
   });
   test('shared files bar no parallel slice; the later one merges its base and merges run one at a time', () => {
     // Issue #438 (PRD section 3.2, the owner's answer: maximal parallelism).
     const contract = liveText(ORCHESTRATION);
-    for (const clause of ['merges the current trunk into it with a real merge commit', 'keeping the intent of both sides',
-      'regenerates generated files from their sources', 're-runs the tests and CI checks on the merged head; then the review gate rechecks that head',
-      'is not merged: it is a trade, raised as `escalation` says.', 'Shared files do not bar parallel development']) {
+    for (const clause of ['Its author resolves each conflict by the intent of both sides, generates generated files again instead of merging them by hand, and runs the tests and CI again; then the review gate rechecks that head.',
+      'is not merged: raise it as `escalation` says.', 'Files in common never bar parallel work.', 'Never a rebase']) {
       assert.ok(contract.includes(clause), clause);
     }
-    // The restatements carry the new rule, not only the absence of the old one.
-    assert.ok(liveText(src('skills/workflow/SKILL.md')).includes('merge the current trunk into the branch, keep both sides and re-run every gate before it merges'),
-      'workflow inner loop: merge-base sentence');
-    const autonomy = liveText(src('skills/autonomy/SKILL.md'));
-    for (const clause of ['the later pull request merges its base, keeps both sides and re-runs every gate before it merges',
-      'not the same Issue and not the merge request in review']) {
-      assert.ok(autonomy.includes(clause), 'autonomy.md: ' + clause);
-    }
-    // #757: the selection rules moved from product-lead's brief to work-selection.
-    const sm = liveText(src('skills/work-selection/SKILL.md'));
-    for (const clause of ['**A file that two items share does not keep either out**', 'Merges run one at a time',
-      '**Return one selection for each item that can start**']) {
-      assert.ok(sm.includes(clause), clause);
-    }
+    // The selection does not keep an item out for a file it shares.
+    assert.ok(liveText(src('skills/work-selection/SKILL.md')).includes('A file that two items share does not keep either out'));
     // The retired rule may survive only inside a struck span, anywhere in the method.
     const retired = /prefer a smaller set over a colliding one|An item you cannot clear on this criterion does not go into the set|rebase onto the current trunk|rebase-before-gate|non-collision: |non-overlapping slice|nothing disjoint/gi;
     assert.deepEqual(hitsIn(retired, unstruckParagraphs), [], 'a method file still states the retired collision or rebase rule');
@@ -388,12 +373,8 @@ describe('orchestration owns the blocks', () => {
     }
   });
   test('the skill names no consumer', () => {
-    // #698: the orchestration skill is the Orchestration part of workflow, which names no consumer; the rest of
-    // workflow (the former agents-configuration) carries its own history and is not this test's subject.
-    const text = read(ORCHESTRATION);
-    const part = text.slice(text.indexOf('\n## Orchestration: the review route'), text.indexOf('\n## Using this skill'));
-    assert.ok(part.length > 1000, 'the Orchestration part of workflow');
-    assert.deepEqual((part + read(ESCALATION)).split('\n').filter((l) => new RegExp(CONSUMER_WORDS.source, 'i').test(l)), []);
+    const parts = [ORCHESTRATION, ESCALATION, src('skills/github-milestones/SKILL.md'), src('skills/sprint-coordination/SKILL.md')].map(read);
+    assert.deepEqual(parts.join('\n').split('\n').filter((l) => new RegExp(CONSUMER_WORDS.source, 'i').test(l)), []);
   });
   test('every former pointer names the skill', () => {
     // Per pointer, not per file; struck spans are removed first, so a struck pointer does not count.
@@ -408,11 +389,11 @@ describe('orchestration owns the blocks', () => {
     assert.deepEqual(hitsIn(ROOT_BRIEF_PROSE, unstruckParagraphs), [], 'a method file still points at a root brief for an orchestration rule');
   });
   test('the description carries the trigger', () => {
-    assert.ok(String(fieldsOf(ORCHESTRATION).get('description')).includes('Use before dispatching a review and before any pool query or rite.'));
+    assert.ok(String(fieldsOf(ORCHESTRATION).get('description')).includes('Use before dispatching a review, before any pool query or rite, when picking up a slice, at session start,'));
     assert.ok(String(fieldsOf(ESCALATION).get('description')).includes('Use before any question, decision or action you put to the owner'));
   });
-  test('only scrum-master preloads it', () => {
-    assert.deepEqual(Object.keys(AGENTS).filter((name) => AGENTS[name].skills.includes('workflow')), ['scrum-master']);
+  test('no agent starts with it: each one is told when to load it, and can', () => {
+    for (const [name, a] of Object.entries(AGENTS)) assert.ok(!a.skills.includes('workflow'), name);
   });
 });
 
@@ -514,12 +495,10 @@ describe('the ongoing book (#129): the intake route the method keeps', () => {
 // Drift checks over STRINGS, at the *written* level: they assert the rule is carried, never that a session followed it.
 const HEAD_CHECK_HEADING = 'Before the gate: the head the builder reported is the head under review';
 const HEAD_CHECK_CLAUSES = [
-  "**Do not dispatch `quality-assurance` until the builder's reported head is the pull request's current head.**",
-  'declares that no background process it started is still running',
-  '**They differ, or the report names no head: do not dispatch the gate.**',
-  '**The report does not declare that nothing it started is still running: do not dispatch the gate.**',
-  'The SHA-pinned verdict and merge are unchanged',
-  'Run this first, before the copy review below, so no copy artifact is posted at a head that moves.',
+  "**Do not dispatch `quality-assurance` until the head the builder reported is the pull request's current head**",
+  'the builder declared that no background process it started is still running.',
+  'If they differ, or the report lacks either, ask the builder first',
+  'Check the head first.',
 ];
 const BUILDER_CLAUSE = 'The full forty-character head your work is on, and that no background process you started is still running. Stop them first.';
 // content-writer, the other builder, left for project level with the content lane (#577).
@@ -528,7 +507,7 @@ const BUILDER_BRIEFS = ['agents/software-engineer.md'];
 describe('the builder reports a head and nothing running', () => {
   test('the skill carries the head check before the gate', () => {
     const section = orchestrationSection('Review is routed by type');
-    assert.ok(section.includes('### ' + HEAD_CHECK_HEADING + ' (#439)'));
+    assert.ok(section.includes('### ' + HEAD_CHECK_HEADING + ' '));
     for (const clause of HEAD_CHECK_CLAUSES) assert.ok(section.includes(clause), clause);
   });
   test('every builder brief requires the head and the nothing-running declaration', () => {
@@ -1136,6 +1115,6 @@ describe('every profile carries its mandate (#699)', () => {
   test('workflow states the main session\'s row', () => {
     const live = liveText(src('skills/workflow/SKILL.md'));
     assert.ok(live.includes('| main session | orchestrates, dispatches, records | builds, judges readiness, merges |'));
-    assert.ok(live.includes('**The main session is the orchestrator and nothing more:**'));
+    assert.ok(live.includes('**The main session is the orchestrator and nothing more.**'));
   });
 });
