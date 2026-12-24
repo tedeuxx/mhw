@@ -491,8 +491,10 @@ artifact instead of a claim that lived in someone else's context.
 
 ## `scrum-master`, and what it hands you
 
+**Load `escalation` before you raise something for the owner or answer in a meeting.**
+
 **It keeps the sprint moving, and it calls you to a meeting, through the main session**, when your mandate can
-settle an impediment or a `loop` item is in the parallelism plan (`workflow`, *Impediments and escalations*). It
+settle an impediment or a `loop` item is in the parallelism plan (`workflow`, *The parallelism plan*). It
 holds a `Bash` that it may use only for tracker reads and one comment command, and nothing but its instructions
 narrows that shell: Claude Code does not honour a `Bash(<prefix>:*)` entry in an agent's `tools:`. An agent with no
 `tools:` key inherits every tool its parent holds, so the key stays explicit.

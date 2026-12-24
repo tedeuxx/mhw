@@ -1,8 +1,8 @@
 ---
 name: "workflow"
-description: "Run a slice through this loop and route it: the intake chain, the state machine, the iteration axis, the inner loop, the rework loop (a criterion not met goes back to developer on the same pull request), the review a merge request gets for its type, what a loop mode may never change, how to ask the owner (every owner act with its full URL), and what the owner reads before a content merge (preview mode, never a Claude Artifact). Use when picking up a slice or proposing a change to the loop itself. Use before dispatching a review, before any pool query or rite, and before any question, decision or action you put to the owner. Use when work you dispatched on an Issue ends, to record its usage on that Issue. Not the portable judgment (see engineering-standards), what done means and the CI gates (see definition-of-done), who merges and the release risk rule (see github), or readiness (see definition-of-ready)."
+description: "Run a slice through this loop and route it: the intake chain, the state machine, the iteration axis, the rework loop, the review a pull request gets for its type, and what a loop mode may never change. Use when picking up a slice or proposing a change to the loop itself. Use before dispatching a review and before any pool query or rite. Use when work you dispatched on an Issue ends, to record its usage on that Issue. Not for reaching the owner (see escalation), portable judgment (see engineering-standards), what done means (see definition-of-done), who merges (see github), or readiness (see definition-of-ready)."
 user-invocable: false
-purpose: "carry the intentional design of this loop and the main session's routing and asking rules in one skill - why it is shaped this way, not only what its steps are - so every agent acting inside it can decide correctly in the cases the state table does not enumerate"
+purpose: "carry the intentional design of this loop and the main session's routing rules in one skill - why it is shaped this way, not only what its steps are - so every agent acting inside it can decide correctly in the cases the state table does not enumerate"
 ---
 
 > **Read this first: hooks named below are the plugin mirror's, not controls you have (#61).** The
@@ -59,7 +59,7 @@ makes the irreversible boundary mechanical). The single-
 vs. two-environment branching topology lives in `/github` — this skill keeps only how the state
 machine, labels and inner loop work once a mode is chosen, not the mode itself.
 
-## The merge route as this loop runs it — the basis, the rework loop, the owner's acts (#698)
+## The merge route as this loop runs it — the basis, the rework loop, the mandates (#698)
 
 **This skill absorbed `agents-configuration` and `orchestration` at #698** (PRD revision 5, decision 18:
 one skill named `workflow` holds the autonomy rules of the loop, and `/autonomy` invokes it). The two
@@ -84,15 +84,7 @@ branch and reports the new head; `quality-assurance` re-verdicts at that head, a
 until every criterion is met. Only a finding outside what the Issue promised is named to the owner, in
 the verdict, for him to decide whether it becomes work (*Review does not open work*, below).
 
-**3. Every request for an owner act carries its full URL (decision 31).** When the loop hands the owner
-an act only he can do (a merge he holds, a ratification, an install, a credential), the message names
-the act and the **full URL** of its object: the pull request, the Issue, the comment or the release.
-**Never a bare `#N`**, and never a number with only a label: he acts from the link, wherever he reads
-it. For example, `Go on the release candidate: https://github.com/<owner>/<repo>/pull/<n>`. This is the
-same rule the workstation's user-level brief states under *Escalating to the owner*; where the two
-ever differ, follow the stricter.
-
-**4. Each profile acts only inside its mandate (decision 8, #699).** Every agent brief opens its body
+**3. Each profile acts only inside its mandate (decision 8, #699).** Every agent brief opens its body
 with a *Your mandate* row — what it does and what it never does — and the main session has one too:
 
 | Profile | Does | Never does |
@@ -110,10 +102,9 @@ with a *Your mandate* row — what it does and what it never does — and the ma
 `quality-assurance`'s act. A session that builds, judges or merges in place is acting outside its row,
 and says so.
 
-**What holds these four: nothing mechanical.** No harness checks a reply's text before it reaches the
-owner, nothing reads whether a rework landed on the same pull request, and nothing stops a session
+**What holds these three: nothing mechanical.** Nothing reads whether a rework landed on the same pull request, and nothing stops a session
 acting outside its row. A method test asserts the
-rules are *written* here and in the global brief, never that a session follows them.
+rules are *written* here, never that a session follows them.
 
 ## What Agent Harness Engineering is
 
@@ -834,8 +825,7 @@ made it available: the installed build accepts `permissionDecision: "ask"` on `P
 
 **That finding is untouched by #383 and is the most portable thing in this section.** What was decided
 in 2026-09-04 is narrower and must not be read back onto it: *this particular act* was priced below the
-bar. **Available is not the same as worth building** — the same sentence the escalation standard
-already carries — and the next obligation that genuinely needs a human's answer should reach for `ask`
+bar. **Available is not the same as worth building** — a rule for any control — and the next obligation that genuinely needs a human's answer should reach for `ask`
 on this evidence. **Note that no hook runs in this method at all (#61)**, so reaching for `ask` means
 adding a hook deliberately, against the hook budget of the workstation's requirements document.
 
@@ -1504,183 +1494,6 @@ carried over), not a gate.
   `--label` or a `--milestone` on its own, and nothing can derive an eligible pool unless a session runs
   the query. This section is a rule the loop follows, not a control.
 
-## The escalation standard, as this loop applies it (#393)
-
-**The standard itself is `/engineering-standards`'** — *The escalation standard*, stated there once
-because it is true of any loop that runs unattended and escalates to a human. **This section is what is
-local: who composes the options here, and what this harness does and does not have.**
-
-**The five clauses, so a persona acting mid-dispatch does not have to leave this file. ALL FIVE, or it
-is not an escalation:** (1) a loop is running — a filed Issue is being worked; (2) a **dispatched
-subagent** hits something on *that Issue*; (3) it rises **subagent → main session → `scrum-master` → main session → the owner** (*Impediments and escalations*);
-(4) the trigger is a **trade** of time (work *plus* wait hours), cost (tokens) or scope (what the Issue
-promises) for that item — **anything moving scope is a candidate, not an automatic escalation**; (5) the
-form is a tweet at most, **at most four direct options**, his technical register, terse first, depth
-pulled — because a bare question is offloading the analysis. ~~**and it always carries the
-options**~~ **— struck 2026-09-03: it carries options when it is a DECISION, and none when it is an
-ACTION. See the partition immediately below, which the unqualified sentence caused.**
-
-### DECISION or ACTION — ask this before the form, and this loop enforces one half of it
-
-**His correction, verbatim, after a pending merge was raised as a four-option picker:**
-
-> *«se voce quer que eu faza merge isso nao é preciso mostrar em formato assim. precisa ser algo
-> direto como uma ordem e o link.»* · *«que nao é uma pendencia de decisao»* · *«é uma pendencia de
-> acao»* · *«enforce isso»* · *«na config do harness customizada»*
-
-- **DECISION** — he supplies **judgement**. The loop reduced a trade and cannot pick. → the picker,
-  at most four options. **`AskUserQuestion`, never a numbered list typed into prose** — his ask:
-  *«use esse padrao multipla escolha para todas pendencias hitl»*, which is about decisions.
-- **ACTION** — he supplies **execution**. The decision is taken; his hand on the object is all that
-  remains. → **one line: the act and the link.** `Merge #397: <url>`. No options, no recommendation,
-  no framing.
-
-**The test: is there a second option the loop would actually defend?** If not, it is an instruction.
-**The tell in a bad one is that every option is the same act at a different time** — *now · later ·
-tomorrow · something else* is one instruction and three deferrals.
-
-**Why an ACTION pendency reaches him at all, since clause 4 says an act with no trade is the loop's.**
-Not because a trade exists — because **the loop cannot perform the act**. Merge and trunk push are
-not the orchestrator's to perform (the plugin's rules 7 and 7b refused them; in this method that is an
-instruction; the workstation deny floor denies only force-push prefixes and the `gh pr merge --squash`/`-s`
-prefixes, not a plain push or merge); a
-credential or an external surface is his alone. **Escalation by incapacity, never by judgement**, which is exactly why it
-carries no options.
-
-**A guard was built to enforce this half and DELETED in the same slice, on the owner's ruling. Read
-why, because the reason is a rule about controls and not a detail about one hook.**
-
-`hooks/scripts/action-pendency-guard.sh` refused a picker whose option labels carried an execution
-verb beside a link to the object. Three successive narrowings — labels only, then anchored to the
-leading position, then exactly one verb-initial label — and **each round of review found a new class
-of genuine decision it refused.** The last round found it denying **all four of this gate's own
-holds**, and `Merge it / Request changes`, which is the exact class its verb set excluded `approve` to
-protect, defeated by a synonym.
-
-**The diagnosis: it classified by LABEL SPELLING, not by CHOICE SHAPE.** Verb set → anchor →
-exactly-one was a search over spellings, not a convergence, so a fourth reviewer would have found a
-fourth class.
-
-**And the argument that ended it is about the DIRECTION of its error, which is the part worth
-carrying:**
-
-> The failure it prevented cost the owner one sentence. **The failure it caused was invisible to him
-> by construction** — a `PreToolUse` layer denies before he sees anything, so a suppressed decision
-> reaches him as prose that reads like a decision already taken. **That is this hook's own target
-> defect, produced by the hook, where nobody can see it.**
-
-**The general rule: a preventive control whose false positives are unobservable by the person it
-protects is worse than no control**, however good its true positives. Before building one, ask which
-direction its errors run and whether anyone can see them.
-
-**So this half is an INTENTION, like the rest of the escalation standard.** That is the honest state
-and it is not a regression — nothing was lost that was ever held.
-
-**One measurement survives the deletion and is worth keeping, because it is about the LAYER and not
-about the hook that used it.** `AskUserQuestion` **is** routed to `PreToolUse` — measured against the
-installed host bundle (`claude --version` → `2.1.260`) rather than read from docs: the tool-execution
-loop calls the `PreToolUse` generator for every tool, its only exemption set is
-`np = new Set([END_CONVERSATION_TOOL_NAME])` — **one member** — and the decision resolver honours a
-hook `deny` **before** it consults `requiresUserInteraction`.
-
-**Bound it exactly:** one build, one machine, **control flow read rather than a live picker watched**,
-and **undocumented by the vendor**, so a future build can change it silently.
-
-**Two consequences that outlive the deleted hook:**
-
-- **A structured picker is interceptable, so prevention IS available on the escalation surface** — it
-  was the design of that particular control that failed, not the possibility of one. Whoever tries
-  again starts from a measured layer rather than from a guess.
-- **A hook on this matcher can only ever DENY.** An `allow` on a tool that requires user interaction
-  returns `null` and the dialog renders anyway — so this layer can suppress a question and can never
-  skip one, which is precisely the asymmetry that made the deleted guard's errors invisible.
-
-**The precondition is first for a reason: «se nao tem loop nao é hitl».** Outside work on a filed
-Issue — a design conversation, an interview, an ad-hoc request typed at the terminal — **there is no
-HITL pendency, whatever the subject.** A reader who meets the form without the precondition stamps
-every question to the owner as an escalation, which is exactly what happened while this was being
-written.
-
-**The anchor is a FILED ITEM BEING WORKED, and it was ~~a running iteration~~ until 2026-09-09
-(#406).** Owner ruling, one line: *«Trocar por issue em andamento»*. He was offered the additive form
-that keeps both anchors and chose the substitution, so **the word *sprint* leaves the sentence** —
-recorded rather than absorbed, because the original phrasing was ratified verbatim and this is the
-loop editing his own words on his instruction. **The quoted Portuguese below is UNTOUCHED and must
-stay so**: *«relacionados a issues em andamento em um sprint»* is what he said on the day he said it,
-and re-basing a rule never licenses re-writing the quotation it came from.
-
-**What the substitution buys is mode-independence.** A container that bounds a batch in one
-configuration and merely labels a period in another makes the precondition vary with an axis it was
-never about — and where no open item carries a container at all, the precondition never holds, so the
-entire form contract is dark while every surface still reads as though it were in force. An Issue
-being worked exists under every configuration this loop can be set to. **What it costs is that
-*which* container the item sits in stops being part of the test**; if that ever needs to be a
-condition, it is a separate rule and not this one.
-
-His words, so the rule is not a paraphrase: *«eu apenas queria padronizar a escalacao do loop»*,
-*«pendencias hitl sao apenas derivadas o protocolo de escalnomaneto padrao de subagents ate a sessao
-principal»*, *«relacionados a issues em andamento em um sprint»*, *«se nao tem loop nao é hitl»*,
-*«tradeoffs de tempo, custo e escopo relacionado ao issue»*, *«custo entenda-se por tokens»*, *«tempo
-entenda-se como horas de trabalho e espera»*, *«coisa que mexem em escopo viram potencial decisao
-necessaria escalonamento hitl»*, *«voce deveria levar sempre opcoes de decisao»*.
-
-### Who composes the options
-
-The leads, in a meeting that `scrum-master` holds and the main session dispatches: *Impediments and escalations*,
-*The meeting*.
-
-### What is instrumented here, and what does not exist
-
-**The instrument is the agent harness's own usage reporting, and nothing reads it.** The plugin's
-`dispatch-metrics-stop.sh`, which recorded tokens and duration per dispatch, does not run in this method (#61); Claude Code
-reports tokens natively (the workstation's enforcement matrix).
-**No threshold exists anywhere and none is authored** — the calibration comes from metrics and worklog
-over real iterations, which is his decision and not a build's.
-
-**Three things were missing and are named rather than assumed away:**
-
-1. ~~**A WORKLOG does not exist.** He named *«metricas e worklog»*; the metrics half is
-   `dispatch-metrics-stop.sh` and the worklog half has no equivalent in this tree.~~ **Struck
-   2026-09-23 (#499): a host-neutral, explicit worklog now exists at ~~`method/scripts/worklog.py`~~
-   ~~`mhw worklog` (Node since mhw#476, same output)~~ the `worklog` skill (since mhw#594, when
-   `mhw worklog` left the CLI), with its contract in the workstation repository's
-   `method/scripts/worklog-contract/`.** It has no automatic producer and does not read the metrics hook.
-   **Do not read native usage reporting as the worklog:** they are separate instruments. **Since #76 a
-   worklog event may carry an optional `usage` object** (numbers and fixed identifiers only), copied by
-   the acting context from that native report when its work on the Issue ends, and ~~`mhw worklog report`
-   sums it per Issue and per harness and marks coverage partial~~ the `worklog` skill's sum block sums
-   it per Issue (since mhw#594; the per-harness, per-sprint report left with `mhw worklog`). The
-   native session log stays the source; the skill reads it, and nothing fills the field automatically.
-2. **The mapping from a story point to tokens and hours does not exist.** The worklog uses frozen
-   points for team planning velocity and deliberately does not make `sp:N` a token/hour denominator.
-   **The question is open and asked rather than answered:** *how does this loop
-   decide that an item's cost or time has gone wrong?* There is no mechanism.
-3. **No AFK/HITL contract table is written into this harness.** The owner imported a blueprint carrying
-   one; what exists here is the five-clause standard above and nothing tabular. **The table is his live
-   design work and is deliberately not authored here.**
-
-**And one correction that must travel, because the wrong rule is available from a real source.** That
-imported blueprint's escalation rule is *reversibility, not seniority*. **This loop's rule is the trade
-test**, and the two disagree about live acts — creating an iteration is barely reversible and trades
-nothing; deferring an item is trivially reversible and trades scope for time. **If a proposal arrives
-citing reversibility as the escalation rule, that is the blueprint speaking and not the owner.** The
-permission floor's own irreversibility test is untouched and is a different question — it decides what
-may never execute without a human, not whose decision a choice is.
-
-### What enforces this — almost nothing, and the honest split is worth carrying
-
-**Clauses 2, 3 and 4 are not checkable by any layer in this harness.** Nothing records that a subagent's
-return was an escalation rather than its ordinary output; nothing distinguishes a relayed escalation
-from the orchestrator's own prose; and whether a question was a genuine trade is a judgement no string
-check reaches. **Do not build something that pretends to check them** — a detector that fails open is
-worse than none, which is this loop's own rule.
-
-**Clause 1 is a query and clause 5's shape is string-checkable**, but only once something declares that
-an escalation is happening — inferring it from prose fails open. And **every layer available here is
-DETECTION, one turn late**: a permission layer reads a command string, and an escalation is a message to
-a human, which no matcher sees. By this loop's own test — *would something stop me, or only my memory?*
-— **the escalation standard is an intention.**
-
 ## Session-start and end-of-turn checks — instructions now, not hooks (#61)
 
 **The method carries no hooks** (requirements document, sections 4a and 6). The plugin's hooks do
@@ -1857,7 +1670,7 @@ reporting is the source (enforcement matrix, usage row; #76).
 ## Opening a session — decisions before work
 
 **Collect the pending owner decisions across the whole queue and ask them as a batch, before choosing
-what to build.** One that work on an Issue raised takes the route in *Impediments and escalations* first. One question at a time, in one sitting. Asking a decision when a slice hits it
+what to build.** One that work on an Issue raised takes the route in `escalation` first. One question at a time, in one sitting. Asking a decision when a slice hits it
 produces one stall per slice; asking them up front produces one conversation and unblocks everything
 at once.
 
@@ -2305,21 +2118,20 @@ tree is protected by **one issue, one worktree** — a slice never shares a chec
 one-at-a-time merge** — one pull request merges at a time, with the current trunk merged in, both sides kept
 and every gate re-run on the merged head. Both are instructions; nothing enforces either.
 
-## Orchestration: the review route, the loop-mode contract, how to ask
+## Orchestration: the review route and the loop-mode contract
 
 *(The `orchestration` skill until #698; its sections follow at this level.)*
 
-This skill is the **only canonical home** of three rules. Each project's root brief used to carry
+This skill is the **only canonical home** of these two rules. Each project's root brief used to carry
 them, and the method's files pointed at those blocks. The owner moved them into the method (#176:
 *"Mover pro mhw"*). A project can now delete its copy without leaving a method file pointing at
 nothing.
 
 **Who reads this, and how.** The main session that talks to the owner (the orchestrator) is the
-actor that selects a review chain, reads a loop mode and asks the owner. A skill body does not reach a
+actor that selects a review chain and reads a loop mode. A skill body does not reach a
 main session on its own: on every agent harness this method installs to, the main session sees the
 skill's name and description and loads the body when it chooses to. **So load this skill before you
-route a review, before the first pool query of a drain or rite, and before you put anything to the
-owner.** The profiles that need it at dispatch preload it. A project's root brief may name this skill
+route a review and before the first pool query of a drain or rite.** The profiles that need it at dispatch preload it. A project's root brief may name this skill
 in one line. It must not restate these rules: one rule in two wordings is how the operative copy ends
 up in the surface nobody reads.
 
@@ -2442,8 +2254,8 @@ record and this contract disagree, this contract wins and the disagreement is a 
    regenerates generated files from their sources rather than hand-merging them, and re-runs the tests and CI
    checks on the merged head; then the review gate rechecks that head. The re-run is what catches a semantic coupling
    that no textual conflict shows. Never a rebase: it needs a force-push and rewrites the commits a reviewer read. **A
-   conflict whose two intents cannot both survive is not merged: it is a trade, raised under the escalation
-   standard** (*How to ask the owner* below).
+   conflict whose two intents cannot both survive is not merged: it is a trade, raised as `escalation`
+   says.**
 7. **The sequence inside an iteration is the machine's.** ~~`scrum-master`~~ `product-lead` (#699) proposes, the orchestrator
    opens a worktree per slice and dispatches, and there is no per-item approval. Remove a slice's
    worktree after its merge.
@@ -2463,84 +2275,14 @@ are byte-identical.
 
 ## Impediments and escalations
 
-**`scrum-master` assesses everything that work on a filed Issue raises for the owner, before it reaches him.** No
-other agent escalates to him, and neither does the main session on its own account. A question written in a
-verdict or a report is a request like any other. These are not escalations and do not take this route: a rite's
-own confirmation, an intake interview, a permission prompt, an answer to something he asked, and the report of an
-intervention that the user brief requires.
+**No agent puts to the owner what work on a filed Issue raises, and neither does the main session on its own account:
+`scrum-master` assesses it first. Load `escalation` before you raise something, answer a request, call or join a
+meeting, or put any question, decision or action to the owner.** It holds the route, the meeting, the close of the
+session and the form of the ask.
 
-### The route
-
-An agent has no channel to another agent, so the main session carries each message, word for word.
-
-1. **The agent to the main session: a request.** The agent stops only the part that waits. It first records the
-   request as a comment on the Issue or pull request, unless it is a confidentiality or safety finding, and then
-   returns the same text: what it needs; the full URL of the Issue or pull request; its class (a decision, an act
-   only the owner may perform, a lens `ESCALATE`, or a confidentiality or safety finding); for a finding, its severity
-   and what it blocks; what it already tried; and the choices it sees. If the comment is refused, it says
-   `request not recorded`.
-2. **The main session to `scrum-master`: the request, at once.** With it go the answers of any meeting already
-   held on it. The main session does not answer the request, filter it or soften it.
-3. **`scrum-master` to the main session: one of three answers.**
-   - **`resolved`**: a written rule, or a decision that belongs to an agent, settles it. It cites the rule or
-     the decision and says who acts. This is also how it declines a question that is not the owner's, and then it
-     says `declined`.
-   - **`meeting`**: the agents concerned can settle it. It calls the meeting (below).
-   - **`to the owner`**: the message ready to send, in the form *How to ask the owner* sets, with the full URL. It
-     carries the finding, its severity and what it blocks as the agent stated them. `scrum-master` changes none of
-     the three; advice of its own is marked as its own.
-4. **The main session to the owner: that message**, one ask at a time. It changes the language and the form where
-   his rules require it, never the substance.
-5. **The owner's answer comes back the same way.** The main session records it on the Issue or pull request,
-   quoting his words, and hands it to the agent that asked.
-
-### What `scrum-master` cannot hold back
-
-**An act that only the owner may perform, a lens `ESCALATE`, and a confidentiality or safety finding.** Every act a
-gate verdict leaves to the owner is the first kind, and so are a ratification, an install and a credential.
-
-- **The answer is `to the owner`, in the same dispatch**: no meeting first, no refusal, no waiting.
-- **The class the requesting agent gave stands** unless `scrum-master` raises it to one of these. When it is
-  unclear whether a request is one of these, it is.
-- **If the answer holds one back or is incomplete, or `scrum-master` cannot run, the main session sends the request
-  to the owner itself**, in the same turn, and says that it was not assessed.
-- **The gate does not wait for this route.** It posts its verdict on the pull request first,
-  `APPROVE-PENDING-HUMAN` included, and the escalation only adds a message.
-- **A confidentiality or safety finding never goes in a tracker comment or into a meeting**: not the request, not the
-  record. For a confidentiality finding, every message names only its category, its place, its severity and what it
-  blocks, and never quotes it.
-- **A safety finding** is a defect or an act that could cause harm beyond the work itself: an exposed credential, a
-  weakness someone could exploit, a protection already in use that no longer works, or an act that destroys data or
-  cannot be undone.
-- **This covers only the request and `scrum-master`'s record, never a verdict.** The gate states every safety
-  finding in its verdict, in the form that `quality-gate`, *What a verdict never quotes*, sets.
-
-### At the session's close
-
-**The main session's closing message lists every request that was declined**, each with its full URL and the rule or
-the decision cited, **what each meeting settled**, each with a link to its record, and every request still waiting. The
-owner can then reopen one that was declined or settled wrongly.
-
-### The meeting
-
-`scrum-master` holds it, and the main session dispatches it.
-
-1. **The call** carries one question, the Issue's URL, the agents concerned, and what each is asked.
-2. **The main session dispatches each agent separately**, in parallel, with the call as written, and returns every
-   answer to `scrum-master` word for word.
-3. **The decision belongs to the agent whose mandate holds it.** `scrum-master` never takes it for that agent.
-   When they agree, the answer is `resolved`, with what was agreed and who acts.
-4. **When they disagree, there is one more round**, each agent reading the others' answers. If they still
-   disagree, it goes `to the owner`, and the disagreement is the options, when the choice trades time, cost or scope,
-   or when two of them share the mandate that holds the decision, as the two leads do at intake. Otherwise the one
-   agent whose mandate holds it has the last word.
-
-**Where the owner's options need composing, the meeting composes them**: `product-lead` holds what the scope is
-worth, `tech-lead` what it costs to build. It returns the options for that one escalation and nothing else.
-
-**A meeting never changes** a criterion, a verdict, a hold, the `ready` label, the order of work or what the sprint
-contains. A criterion not met is rework on the same pull request, not an impediment. Work outside what the Issue
-promised is the owner's to accept.
+**An act that only the owner may perform, a lens `ESCALATE`, and a confidentiality or safety finding always reach him**,
+whatever else happens, and whether or not that skill loads. A confidentiality or safety finding never goes in a tracker
+comment.
 
 ### The parallelism plan
 
@@ -2610,57 +2352,6 @@ An act on a confidentiality or safety finding has no record there. It posts with
 *A shell limited to a list*, and never edits or deletes a comment. If the post is refused, it says
 `record not posted` in what it returns.
 
-## How to ask the owner
-
-**What work on a filed Issue raises reaches this section only through *Impediments and escalations*.**
-
-**Rule 1 governs every ask directed to the owner: decisions and actions, inside or outside work in
-flight.** A design conversation or an ad-hoc request is not thereby an escalation. Rules 2 to 5 govern
-form only where their act applies. An interview stays distinct: it elicits without options.
-
-1. **One owner ask per activation or message.** Two asks are a list, and he rebuilds context twice.
-   Ask or order the first. Keep every remaining ask until after he answers, then carry the next to its
-   own activation. Never move the remainder into a prose or numbered list: where a surface shows only
-   the first, the rest never reached him.
-2. **The interruption is a tweet; the context lives in the options**, each stating its consequence in
-   its own visible text. Reasoning goes in something he can open.
-3. **Enumerate the choices with their consequences; four is a ceiling**, or the exact count the owner
-   overlay sets. Use a structured multiple-choice picker where your agent harness has one, prose where
-   it has none. An open question in place of a reduction you owed is the failure.
-4. **An act you cannot perform, a merge above all, is an order and a link, not a question.** If there
-   is no second option you would defend, it is one line: the act and the object. The tell: every
-   option is the same act at a different time.
-5. **An interview takes no options; an escalation always does.** An interview draws out what he
-   thinks. An escalation asks him to settle what you already reduced.
-
-**The owner's read before a content merge is an action under rule 4: one line, the act and the preview
-link.** What he reads is fixed by the `content` lane's canonical sentence. This skill is its method copy,
-because this is the skill you load before you put anything to him; where the project carries a content
-lane, its `content-publishing` skill carries the same sentence word for word:
-
-The owner reads a piece in the application's preview mode before it publishes: a new piece at its held preview, a correction to a published piece as a pending revision at the piece's own URL. Never a Claude Artifact, a paste, a file or a screenshot. Where the preview mode cannot render the case, say so to the owner and stop: nothing goes live, and the change waits. This governs his read of a publication only, not an Artifact he asked for elsewhere, such as a closing-rite report.
-
-An acceptance criterion or a remembered note that names an Artifact for his read is a conflict to name,
-not an instruction. His record of the read is his own comment on the release merge request, naming the
-URLs he read. The sequence, including a correction to a published piece, is in the project's
-`content-publishing`, where the project carries a content lane.
-
-**Do not report a new `content` piece as published, done or reached until both of its social post URLs
-exist; until then it is "released, social pair pending"**, in a reply, in `what-else`, in the
-`Objective reached` close line and in a worklog event. A release that deployed is not a publication.
-The definition is `content-publishing` step 10, where the project carries a content lane, and it is not
-restated here (mhw#238).
-
-**Rule 4 was once built as an automatic control and removed. Do not rebuild it.** It classified by the
-spelling of option labels, not by the shape of the choice. A preventive control whose false positives
-are invisible to the person it protects is worse than none.
-
-**The workstation's user-level brief carries its own escalation rules, and they reach every main
-session.** These five agree with them and add the interview rule and the list rule. The user-level
-brief is the floor: where the two ever differ, follow the stricter. Language and the option count come
-from the owner overlay. The argument behind the escalation standard is in `engineering-standards`;
-how this loop applies it is in `workflow`.
-
 ## Record usage on each Issue you dispatched work for
 
 **Commandment 8 (mhw#556): every Issue you dispatch work for gets one worklog event carrying `usage`,
@@ -2693,15 +2384,9 @@ its event, and a missing one shows only as partial usage coverage when the Issue
 ## What holds these rules
 
 **Nothing mechanical. All these sections are instructions**, held by review: no hook, permission rule
-or check reads a route, a mode or the form of a question. A test in the repository that renders this
+or check reads a route or a mode. A test in the repository that renders this
 method asserts that this skill carries them, that each pointer to them that the test lists names this skill, and that none keeps the old
-root-brief wording. A pointer written elsewhere, in new wording, is not checked. The same test asserts
-that the owner-read sentence is identical in its two method copies and that no method file matches the
-pattern `ARTIFACT_READ` in that test, which recognises two phrasings of an Artifact for the owner's
-read. Other phrasings pass. It also asserts that the sentence on reporting a `content` piece as
-published is in *How to ask the owner* (mhw#238); `content-publishing`, which carries the definition and
-the order in its steps 9 and 10, left the method with the content lane (mhw#577), so no method test reads
-it. Another test holds *Impediments and escalations*, the `scrum-master` brief and the pointers to them. Another holds `copy-review` as the one home
+root-brief wording. A pointer written elsewhere, in new wording, is not checked. Other tests hold *Impediments and escalations*, the `scrum-master` brief, `escalation` and the pointers to them. Another holds `copy-review` as the one home
 of the copy review and checks the pointers to it. The first test also pins the clauses of *the head the builder reported* and the matching clause in each builder brief (mhw#439). A second test pins the clauses of *Record usage on each Issue you dispatched work for* and the pointers to it in `worklog` and `autonomy` (mhw#556). It asserts the rules are *written*, never that a session followed them.
 
 ## Using this skill
@@ -2712,7 +2397,7 @@ enumerate, which is most of them.
 
 See also: `/engineering-standards` (the judgment applied inside all of this — the two tiers, the
 twelve principles, delivery versus hygiene, the human residual), `/definition-of-done` (the Definition
-of Done — the criteria, and the CI/CD gate tables per loop model), `/quality-gate` (what proves each criterion), `/copy-review` (the review of what a reader sees, before the gate), `/github` (branching, the path to the trunk, who merges), `/versioning` (the
+of Done — the criteria, and the CI/CD gate tables per loop model), `/quality-gate` (what proves each criterion), `/copy-review` (the review of what a reader sees, before the gate), `/escalation` (how something reaches the owner), `/github` (branching, the path to the trunk, who merges), `/versioning` (the
 release flow), `/permission-rules` (the permission zones), `/github-actions` (OIDC, the deploy and version workflows), `/terraform` (infrastructure state
 and the pipeline-only floor), `/definition-of-ready` (the
 SDLC-generic bar this loop's intake chain reaches), and `/documentation-standard` (the ADR practice

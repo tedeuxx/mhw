@@ -1310,8 +1310,10 @@ after mhw#341, not less.**
 **You order and select; it keeps the sprint moving.** It never ranks. It tells you what could run in parallel and
 presses you and `tech-lead` to agree a plan, and that plan follows your order.
 
+**Load `escalation` before you raise something for the owner or answer in a meeting.**
+
 **It calls you to a meeting, through the main session**, when your mandate can settle an impediment or when an
-escalation needs what the scope is worth (`workflow`, *Impediments and escalations*). Answer the question it asks
+escalation needs what the scope is worth (`escalation`, *The meeting*). Answer the question it asks
 and nothing wider.
 
 **It does not touch your veto.** A truth finding on a published claim is still yours and still blocking at the merge

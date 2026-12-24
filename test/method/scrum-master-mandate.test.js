@@ -1,4 +1,4 @@
-// scrum-master's mandate (#757, PRD decisions 54 to 56): the brief holds the limits, workflow holds how it is
+// scrum-master's mandate (#757, PRD decisions 54 to 56): the brief holds the limits, escalation and workflow hold how it is
 // done, and every escalation to the owner passes through it without its being able to hold back what is always his.
 // Drift checks over STRINGS: they assert that the rules are written, once and where a reader is sent, never that
 // a session follows them, and a contradiction in other words is not caught.
@@ -10,23 +10,24 @@ import { ROOT, read, flatten } from '../helpers/method-home.js';
 
 const AGENT = 'method/agents/scrum-master.md';
 const WORKFLOW = 'method/skills/workflow/SKILL.md';
+const ESCALATION = 'method/skills/escalation/SKILL.md';
 /** @param {string} rel */
 const text = (rel) => read(path.join(ROOT, ...rel.split('/')));
 /** @param {string} rel */
 const live = (rel) => flatten(text(rel).split('\n\n').map((p) => flatten(p).replace(/~~.*?~~/g, '')).join(' '));
 
-/** The raw section, up to the next one: its record template carries a `## ` line of its own. */
+/** What stays in workflow, up to the next section: its record template carries a `## ` line of its own. */
 const SECTION = (() => {
   const parts = text(WORKFLOW).split('\n## Impediments and escalations\n');
   assert.equal(parts.length, 2, 'one section');
-  const end = parts[1].indexOf('\n## How to ask the owner\n');
+  const end = parts[1].indexOf('\n## Record usage on each Issue');
   assert.ok(end > 0);
   return parts[1].slice(0, end);
 })();
-/** @param {string} heading */
+/** A part of either home: `### ` in workflow, `## ` in escalation. @param {string} heading */
 function sub(heading) {
-  const parts = SECTION.split('\n### ').filter((p) => p.startsWith(heading + '\n'));
-  assert.equal(parts.length, 1, 'one subsection named ' + heading);
+  const parts = [...SECTION.split('\n### '), ...text(ESCALATION).split('\n## ')].filter((p) => p.startsWith(heading + '\n'));
+  assert.equal(parts.length, 1, 'one part named ' + heading);
   return flatten(parts[0]);
 }
 
@@ -53,7 +54,9 @@ test('the brief says what it cannot hold back, and sends the reader to sections 
   assert.ok(body.includes('**An act only the owner may perform, a lens `ESCALATE`, and a confidentiality or safety finding always go to him.**'));
   assert.ok(body.includes('no meeting first, no refusal, no waiting. When you cannot tell whether a request is one of these, it is.'));
   assert.ok(body.includes('Carry the finding, its severity and what it blocks as the agent stated them. A confidentiality or safety finding never goes in a tracker comment.'));
-  assert.ok(body.includes('`workflow`, *Impediments and escalations*, holds your procedures'));
+  assert.ok(body.includes('`escalation` holds the route, the meeting and how the owner is asked. `workflow`, *Impediments and escalations*, holds the parallelism plan, what you watch, and what you return and record.'));
+  // It answers a request in every dispatch, so it starts with both.
+  for (const s of ['workflow', 'escalation']) assert.ok(text(AGENT).split('\n---\n')[0].includes('\n  - ' + s + '\n'), s);
   assert.ok(body.includes('`shell`, *A shell limited to a list*, holds how you run your commands.'));
   assert.ok(text('method/skills/shell/SKILL.md').includes('\n## A shell limited to a list\n'));
   assert.ok(body.includes('If you cannot see one of those sections, load its skill before you act.'));
@@ -71,10 +74,10 @@ test('the tools are the least its mandate needs: reads, and one comment for its 
   assert.match(front, /^effort: medium$/m);
 });
 
-test('the brief stays under its ceiling, and the brief and the section state only the rule in force', () => {
+test('the brief stays under its ceiling, and the brief, the section and the skill state only the rule in force', () => {
   // About four characters a token: 1,000 tokens.
   assert.ok(text(AGENT).length < 4000, String(text(AGENT).length));
-  for (const body of [text(AGENT), SECTION]) for (const re of [/~~/, /#\d/, /\bADR-\d/, /\b20\d\d-\d\d-\d\d\b/, /[Ss]truck/, /\bdecision \d/]) assert.doesNotMatch(body, re);
+  for (const body of [text(AGENT), SECTION, text(ESCALATION)]) for (const re of [/~~/, /#\d/, /\bADR-\d/, /\b20\d\d-\d\d-\d\d\b/, /[Ss]truck/, /\bdecision \d/]) assert.doesNotMatch(body, re);
 });
 
 /** Each rule, by the words that carry it. @type {Record<string, string[]>} */
@@ -102,8 +105,8 @@ const RULES = {
   'What it writes on the tracker': ['**Whoever acted writes the record, so `scrum-master` writes only its own acts**', 'it never writes a state change, evidence or a verdict for them, and nobody posts its record for it.',
     'never edits or deletes a comment.', 'An act on a confidentiality or safety finding has no record there.', 'it says `record not posted` in what it returns.'],
 };
-test('every rule is in its part of the workflow section', () => {
-  assert.ok(flatten(SECTION).includes('**`scrum-master` assesses everything that work on a filed Issue raises for the owner, before it reaches him.** No other agent escalates to him, and neither does the main session on its own account.'));
+test('every rule is in its part, in one of the two skills', () => {
+  assert.ok(flatten(text(ESCALATION)).includes('**`scrum-master` assesses everything that work on a filed Issue raises for the owner, before it reaches him.** No other agent escalates to him, and neither does the main session on its own account.'));
   for (const [heading, clauses] of Object.entries(RULES)) for (const clause of clauses) assert.ok(sub(heading).includes(clause), heading + ': ' + clause);
   // The template's own `### ` lines would split a subsection, so it is read whole.
   const template = /```\n(## Process <N>[\s\S]*?)\n```/.exec(SECTION)?.[1] ?? '';
@@ -116,26 +119,25 @@ test('every rule is in its part of the workflow section', () => {
 test('merges stay one at a time, and How to ask the owner keeps the form', () => {
   const contract = flatten(text(WORKFLOW).split('\n## ').filter((p) => p.startsWith('The loop-mode contract\n'))[0]);
   assert.ok(contract.includes('merges run one at a time.'));
-  const ask = flatten(text(WORKFLOW).split('\n## ').filter((p) => p.startsWith('How to ask the owner\n'))[0]);
-  assert.ok(ask.includes('**What work on a filed Issue raises reaches this section only through *Impediments and escalations*.**'));
+  const ask = sub('How to ask the owner');
+  assert.ok(ask.includes('**What work on a filed Issue raises reaches this section only through *The route*.**'));
 });
 
 /** Every place that says how something reaches the owner, or that sends an agent to the section. @type {[string, string][]} */
 const POINTERS = [
-  [WORKFLOW, 'it rises **subagent → main session → `scrum-master` → main session → the owner** (*Impediments and escalations*)'],
-  [WORKFLOW, 'takes the route in *Impediments and escalations* first.'],
-  ['method/skills/autonomy/SKILL.md', "Write the question **on the issue** at once, in the form the owner answers in one line, with the trade-off named, unless it is a confidentiality or safety finding, which never goes in a tracker comment. Then send it through the `workflow` skill's *Impediments and escalations*."],
-  ['method/skills/autonomy/SKILL.md', "listed as the `workflow` skill says (*Impediments and escalations*, *At the session's close*)"],
-  ['method/skills/autonomy/SKILL.md', 'escalates immediately, through `scrum-master` (the `workflow` skill, *Impediments and escalations*)'],
-  ['method/skills/need-me/SKILL.md', 'goes through it before you put it to him, where the `workflow` skill is installed (*Impediments and escalations*)'],
-  ['method/skills/quality-gate/SKILL.md', 'which reach him by `workflow`, *Impediments and escalations*'],
-  ['method/skills/quality-gate/SKILL.md', 'On a held pull request it takes the route in `workflow`, *Impediments and escalations*'],
+  [WORKFLOW, 'takes the route in `escalation` first.'],
+  ['method/skills/autonomy/SKILL.md', "Write the question **on the issue** at once, in the form the owner answers in one line, with the trade-off named, unless it is a confidentiality or safety finding, which never goes in a tracker comment. Then send it through the `escalation` skill's *The route*."],
+  ['method/skills/autonomy/SKILL.md', "listed as the `escalation` skill says (*At the session's close*)"],
+  ['method/skills/autonomy/SKILL.md', 'escalates immediately, through `scrum-master` (the `escalation` skill, *The route*)'],
+  ['method/skills/need-me/SKILL.md', 'goes through it before you put it to him, where the `escalation` skill is installed (*The route*)'],
+  ['method/skills/quality-gate/SKILL.md', 'which reach him by `escalation`, *The route*'],
+  ['method/skills/quality-gate/SKILL.md', 'On a held pull request it takes the route in `escalation`'],
   ['method/skills/autonomy/SKILL.md', '**Requests declined, settled in a meeting, or still waiting**'],
-  ['method/agents/quality-assurance.md', 'you send the decision through `workflow`, *Impediments and escalations*.'],
+  ['method/agents/quality-assurance.md', 'you send the decision through `escalation`, *The route*.'],
   ['method/agents/developer.md', 'You never put a question to the owner yourself.'],
-  ['method/agents/tech-lead.md', '(`workflow`, *Impediments and escalations*)'],
-  ['method/agents/product-lead.md', '(`workflow`, *Impediments and escalations*)'],
-  ['method/agents/harness-engineer.md', '(`workflow`, *Impediments and escalations*)'],
+  ['method/agents/tech-lead.md', '(`workflow`, *The parallelism plan*)'],
+  ['method/agents/product-lead.md', '(`escalation`, *The meeting*)'],
+  ['method/agents/harness-engineer.md', '(`workflow`, *The parallelism plan*)'],
 ];
 test('whoever raises something is sent to the route', () => {
   for (const [rel, words] of POINTERS) assert.ok(live(rel).includes(words), rel + ': ' + words);

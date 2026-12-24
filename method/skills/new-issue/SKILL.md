@@ -129,7 +129,7 @@ a form, and offering options to pick from decides the answer for him.
 
 **This is the interview half of the HITL escalation format, and the canonical statement of that rule is
 the workstation's user-level brief, *Escalating to the owner*, with the owner's limits in his overlay,
-and the method's `workflow` skill, *How to ask the owner*, whose rule 5 is this one (#176)
+and the method's `escalation` skill, *How to ask the owner*, whose rule 5 is this one (#176)
 — not this paragraph** (#409). It is cited here
 rather than restated independently, because the rule governs the orchestrator and a brief is the only
 surface measured to reach it; three surfaces each stating a rule with no canonical home is drift this
@@ -374,7 +374,7 @@ the owner still has to choose. No answer, no picker, a subagent context or a hea
 nothing, and the Issue keeps no milestone. ADR-0056 states the same rule.
 
 **The picker: one question, exactly three options, the first recommended.** It follows the owner's
-escalation rules (the `workflow` skill, *How to ask the owner*): it is rendered in the owner
+escalation rules (the `escalation` skill, *How to ask the owner*): it is rendered in the owner
 overlay's language, the stem is at most 280 characters, and each option states its consequence. The
 canonical labels, and this owner's Brazilian Portuguese rendering:
 

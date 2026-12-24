@@ -290,9 +290,11 @@ decides; your job is to make that decision cheap, not to have made it.
 
 ## `scrum-master`, and the meetings it calls
 
+**Load `escalation` before you raise something for the owner or answer in a meeting.**
+
 **It calls you to a meeting, through the main session, for three things**: an impediment your mandate can settle,
 the options of an escalation that trades scope against cost, and the parallelism plan you agree with
-`product-lead` (`workflow`, *Impediments and escalations*). Answer the question it asks and nothing wider.
+`product-lead` (`workflow`, *The parallelism plan*). Answer the question it asks and nothing wider.
 
 **It never decides for you.** It cannot ratify, block or reorder what you decide, and it does not estimate. Which
 slice comes first is `product-lead`'s record; which piece of a slice comes first is your architecture direction.

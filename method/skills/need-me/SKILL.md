@@ -17,7 +17,7 @@ precedence, and where two differ it follows the stricter:
 - the user brief's section **Escalating to the owner**, which every agent harness on this workstation
   loads;
 - the **owner overlay** below it: language, escalation limits and path decisions;
-- the `workflow` skill's **How to ask the owner**, where it is installed.
+- the `escalation` skill's **How to ask the owner**, where it is installed. Load it.
 
 Read those sections now, and the user brief's **Talking with the owner**; do not work from this
 summary of them. In short, and only as a pointer: one ask per message; one or two scenario lines in
@@ -55,7 +55,7 @@ Read the minimum, scoped to this session; never the whole backlog.
 Then filter: drop what is yours to decide (above), and drop what is already answered on the tracker.
 An answer given only in this conversation counts as an answer, and you record it (below) before you
 go on. A decision that work on an Issue raised and `scrum-master` has not assessed goes through it before you
-put it to him, where the `workflow` skill is installed (*Impediments and escalations*); an act that only he may
+put it to him, where the `escalation` skill is installed (*The route*); an act that only he may
 perform, a lens `ESCALATE`, and a confidentiality or safety finding are put to him either way.
 
 ## When nothing is pending
