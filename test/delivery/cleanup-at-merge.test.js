@@ -30,15 +30,15 @@ function assertCleanupStep(skill) {
   assert.ok(slice, 'the slice section exists');
   const step = sectionOf(skill, 'Remove the worktree and the local branch');
   assert.ok(step && slice.includes(step), 'the cleanup step is part of the slice section');
-  assert.ok(slice.startsWith('`gh pr view N --repo OWNER/REPO --json state,mergeCommit,headRefName,headRefOid,baseRefName`'));
+  assert.ok(slice.startsWith("`gh api repos/OWNER/REPO/pulls/N -X GET --jq '[.merged, .merge_commit_sha, .head.ref, .head.sha, .base.ref] | @tsv'` shows `true`"));
   // Which worktree: the PR's headRefName in this repository's list; never the main checkout.
-  assert.ok(step.includes('The worktree is the entry of `git worktree list --porcelain`, in this repository, whose `branch refs/heads/...` line names the pull request\'s `headRefName`; never the main checkout, and nothing when no entry names it.'));
+  assert.ok(step.includes('The worktree is the entry of `git worktree list --porcelain`, in this repository, whose `branch refs/heads/...` line names the pull request\'s `head.ref`; never the main checkout, and nothing when no entry names it.'));
   assert.ok(!step.includes('this session created'), 'not keyed on the session');
   // Why the fetch runs, and the conjunction.
   assert.ok(step.includes('Run `git fetch origin` first, so that `origin/BASE`, the branch the slice merged into, holds the merge.'));
   assert.ok(step.includes('Remove it only when all four hold:'));
   // Refusal: a moved head.
-  assert.ok(step.includes('**the merged head is the local head**: `git -C WORKTREE rev-parse HEAD` equals the pull request\'s `headRefOid`'));
+  assert.ok(step.includes('**the merged head is the local head**: `git -C WORKTREE rev-parse HEAD` equals the pull request\'s `head.sha`'));
   // Refusal: an uncommitted or a non-regenerable ignored file.
   assert.ok(step.includes('**nothing would be lost**: `git -C WORKTREE status --porcelain --ignored --untracked-files=normal` prints no line but `!!` entries, and every `!!` entry is regenerable (`node_modules/`, `__pycache__/`, `.DS_Store`), matched on the entry\'s last path segment, so `app/node_modules/` is regenerable.'));
   assert.ok(step.includes('Any other `!!` path keeps the worktree; report the paths'));

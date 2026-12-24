@@ -63,17 +63,17 @@ finding the record carries no `closes:` line, so no Issue closes.
 
 ## A slice
 
-`gh pr view N --repo OWNER/REPO --json state,mergeCommit,headRefName,headRefOid,baseRefName` shows `MERGED` and a merge
+`gh api repos/OWNER/REPO/pulls/N -X GET --jq '[.merged, .merge_commit_sha, .head.ref, .head.sha, .base.ref] | @tsv'` shows `true` and a merge
 commit, and the proof above holds. Where the project has an integration branch, a slice creates no tag and no release.
 Report the merged pull request, then do both parts below.
 
 ### Remove the worktree and the local branch
 
 The worktree is the entry of `git worktree list --porcelain`, in this repository, whose `branch refs/heads/...` line names
-the pull request's `headRefName`; never the main checkout, and nothing when no entry names it. Run `git fetch origin`
+the pull request's `head.ref`; never the main checkout, and nothing when no entry names it. Run `git fetch origin`
 first, so that `origin/BASE`, the branch the slice merged into, holds the merge. Remove it only when all four hold:
 
-1. **the merged head is the local head**: `git -C WORKTREE rev-parse HEAD` equals the pull request's `headRefOid`;
+1. **the merged head is the local head**: `git -C WORKTREE rev-parse HEAD` equals the pull request's `head.sha`;
 2. **nothing would be lost**: `git -C WORKTREE status --porcelain --ignored --untracked-files=normal` prints no line but
    `!!` entries, and every `!!` entry is regenerable (`node_modules/`, `__pycache__/`, `.DS_Store`),
    matched on the entry's last path segment, so `app/node_modules/` is regenerable.
@@ -97,17 +97,18 @@ no `git push --delete`, no branch deletion on the forge.
 merge into the default branch, so this merge closes nothing by itself.
 
 1. **The Issues are exactly the `closes:` line of the `APPROVE-AND-MERGE` verdict at the merged head**, the verdict whose
-   `head:` line equals the `headRefOid` the merge was pinned to. **When the owner merged a held slice himself**, read it
+   `head:` line equals the `head.sha` the merge was pinned to. **When the owner merged a held slice himself**, read it
    from the newest `APPROVE-PENDING-HUMAN` verdict at the merged head instead, or from the post-merge record. With no
    `closes:` line, close nothing and report that. Never widen the set from the PR body: a `Refs #N` there may name an
    Issue the pull request does not deliver.
 2. **You may cross-check it** with the selector in `github`, *The reads and posts of the merge rules*. An Issue the
-   selector returns and `closes:` does not name stays open: comment on it with `gh issue comment` that this pull request
+   selector returns and `closes:` does not name stays open: comment on it that this pull request
    referenced it but it is not declared delivered on the gate's `closes:` line.
-3. **The merge commit is the one this merge made**: `mergeCommit.oid` from the read above.
-4. **For each Issue on the `closes:` line that is still open**, close it as completed with a one-line comment citing that
-   commit:
-   `gh issue close ISSUE --repo OWNER/REPO --reason completed --comment "Delivered into INTEGRATION_BRANCH by #N, merge commit MERGE_SHA."`
+3. **The merge commit is the one this merge made**: `merge_commit_sha` from the read above.
+4. **For each Issue on the `closes:` line that is still open**, post a one-line comment citing that
+   commit, then close it as completed:
+   `gh api repos/OWNER/REPO/issues/ISSUE/comments -X POST -f body="Delivered into INTEGRATION_BRANCH by #N, merge commit MERGE_SHA."`
+   `gh api repos/OWNER/REPO/issues/ISSUE -X PATCH -f state=closed -f state_reason=completed`
 
 **Never run this on a merge into the trunk, and do not count on that merge to close a slice's Issue.** A release
 candidate's body carries no closing keyword, and commits use `Refs #N` by convention. A stray closing keyword in a commit

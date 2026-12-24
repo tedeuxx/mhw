@@ -148,7 +148,7 @@ function assertCloseStep(skill, qa) {
   assert.ok(!/candidate.s merge closes nothing|is the only close\./.test(close), 'no claim that the RC merge closes nothing');
   assert.ok(!/closing keywords run themselves/.test(close));
   // The Issue set is the verdict's closes: line at the merged head, never the body.
-  assert.ok(close.includes('**The Issues are exactly the `closes:` line of the `APPROVE-AND-MERGE` verdict at the merged head**, the verdict whose `head:` line equals the `headRefOid` the merge was pinned to.'));
+  assert.ok(close.includes('**The Issues are exactly the `closes:` line of the `APPROVE-AND-MERGE` verdict at the merged head**, the verdict whose `head:` line equals the `head.sha` the merge was pinned to.'));
   assert.ok(close.includes('With no `closes:` line, close nothing and report that.'));
   assert.ok(close.includes('Never widen the set from the PR body'));
   assert.ok(close.includes('An Issue the selector returns and `closes:` does not name stays open'));
@@ -156,9 +156,9 @@ function assertCloseStep(skill, qa) {
   assert.ok(!close.includes('scan('), 'no selector of its own in the skill');
   assert.ok(!/delivers only in part/.test(close), 'no partial-delivery exception');
   // Only open Issues, as completed, citing the merge commit this merge made.
-  assert.ok(close.includes('`mergeCommit.oid` from the read above'));
+  assert.ok(close.includes('`merge_commit_sha` from the read above'));
   assert.ok(close.includes('**For each Issue on the `closes:` line that is still open**'));
-  assert.match(close, /`gh issue close ISSUE --repo OWNER\/REPO --reason completed --comment "[^"`]*merge commit MERGE_SHA[^"`]*"`/);
+  assert.match(close, /`gh api repos\/OWNER\/REPO\/issues\/ISSUE\/comments -X POST -f body="[^"`]*merge commit MERGE_SHA[^"`]*"` `gh api repos\/OWNER\/REPO\/issues\/ISSUE -X PATCH -f state=closed -f state_reason=completed`/);
   assert.ok(close.includes('"Delivered into INTEGRATION_BRANCH by #N'));
   // The gate writes the line on such a slice, with only the Issues it verified delivered.
   const shape = qa.replace(/\r\n?/g, '\n').split(/\s+/).join(' ');

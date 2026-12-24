@@ -345,8 +345,7 @@ name the Issue yourself, or say in the verdict that there is none.
 - **When the forge would close an Issue whose delivery was not verified, do not add it to the line.** Edit the body so that
   the keyword reads `Refs #N`, then run that read again and see that the Issue is gone.
 - **A negated keyword still links.** *"This does not close #N"* closes #N: search the body for the keywords.
-- **The forge's set reads only the body.** A stray closing keyword in a commit message still closes its Issue when the release
-  candidate merges.
+- A stray closing keyword in a commit message still closes its Issue when the release candidate merges.
 
 #### The evidence rule for owner-dependent criteria
 
@@ -377,10 +376,11 @@ change them with it: `.github/scripts/release-risk.js`, `.github/scripts/review-
 
 ## Tool section — GitHub
 
-### Pull requests and labels with `gh`
+### Pull requests and labels
 
-- Open a slice with `gh pr create --base rc/next --body-file <file>`, and label it with
-  `gh pr edit <n> --add-label semver:minor`. On a pull request into `main`, the `semver-label` workflow fails without
+- Open a slice with
+  `gh api repos/<owner>/<repo>/pulls -X POST -f base=rc/next -f head=<branch> -f title=<title> -F body=@<file> --jq .number`,
+  and label it with `gh api repos/<owner>/<repo>/issues/<n>/labels -X POST -f 'labels[]=semver:minor'`. On a pull request into `main`, the `semver-label` workflow fails without
   exactly one, or when the version is not `main`'s plus that label.
 - Audit secrets with `gh secret list -R <repo>` and `--env <name>`; writing one is denied.
 
@@ -389,16 +389,15 @@ change them with it: `.github/scripts/release-risk.js`, `.github/scripts/review-
 **Which Issues a pull request references:**
 
 ```
-gh pr view <n> --repo <owner/repo> --json body,closingIssuesReferences \
-  --jq '([.body|scan("(?im)^[`*_]*(?:refs?|close[sd]?|fix(?:e[sd])?|resolve[sd]?) #([0-9]+)")[]|tonumber]
-        + [.closingIssuesReferences[].number])|unique
+gh api repos/<owner>/<repo>/pulls/<n> -X GET \
+  --jq '[(.body // "")|scan("(?im)^[`*_]*(?:refs?|close[sd]?|fix(?:e[sd])?|resolve[sd]?) #([0-9]+)")[]|tonumber]|unique
         |if length==0 then "EMPTY: read the body, name the Issue yourself or state none" else . end'
 ```
 
-**What the forge would close**, to compare with the `closes:` line:
-`gh pr view <ref> --repo <owner>/<repo> --json closingIssuesReferences --jq '[.closingIssuesReferences[].number]'`.
+**What the forge would close**, to compare with the `closes:` line: each Issue after a closing keyword anywhere in
+that body. One linked by hand is not in this read.
 
-**The gate's verdicts on a pull request**, oldest first. Without a page, GitHub returns only the oldest 30 comments:
+**The gate's verdicts on a pull request**, oldest first:
 
 ```
 gh api repos/<owner>/<repo>/issues/<n>/comments -X GET -f per_page=100 -f page=<page> --jq '"\(length) on this page", (.[] | select((.body // "") | startswith("<!-- gatekeeper-verdict")) | [.author_association, .created_at, .html_url] + ((.body | split("\n"))[1:4]) | @tsv)'
@@ -408,7 +407,7 @@ Read page 1, 2 and so on until a page says fewer than 100; the newest is the las
 comment whole.
 
 **A post on an Issue**, for an `owner-check:` line or an install-time act:
-`gh issue comment <n> --body-file <file>`.
+`shell`, *A body goes from a file*.
 
 **A release candidate's labels**, for the risk rule:
 `gh api repos/<owner>/<repo>/issues/<n>/labels --jq '.[].name'`. A failed read is high risk.
@@ -439,17 +438,18 @@ repository carries it, `node .github/scripts/review-status.js --pr N --dry-run` 
 #### Before the merge: every condition
 
 1. **The pull request is open, and its head is the one that was reviewed.** Read
-   `gh pr view N --repo OWNER/REPO --json headRefOid,headRefName,baseRefName,state,mergeStateStatus,isCrossRepository`.
-   If it is already `MERGED`, go to *After the merge*.
+   `gh api repos/OWNER/REPO/pulls/N -X GET --jq '[.head.sha, .head.ref, .base.ref, .state, .merged, .mergeable_state, .head.repo.full_name] | @tsv'`.
+   If it is already merged, go to *After the merge*.
 2. **Every status in the table is success on this head**, in its newest run. A newer failed or running run blocks, and a
    status that is not there yet is pending, never a pass. Two exceptions:
    - **Where no review status can be posted**, because the repository has no `review-status` workflow on its default
      branch, check directly what each `review/` row says, or by the dry run. Merge only when each one holds.
    - **`review/harness-engineer` does not apply to a release candidate.**
-3. **No other check on the head is failed or pending**: `gh pr checks N --repo OWNER/REPO`. Stop on any line that is not a
-   pass, except a skipped job that `delivery-ci` accepts for this pull request's base branch. No ruleset holds this.
-4. **`mergeStateStatus` is `CLEAN` or `HAS_HOOKS`.** On anything else, stop and say which. **A release candidate that is
-   `BEHIND` `main`** is synced by a slice: a branch cut from `origin/rc/next` with `origin/main` merged into it, labelled
+3. **No other check on the head is failed or pending**: both reads of
+   `shell`, *The checks on a commit*. Stop on any line that is not a success,
+   except a skipped job that `delivery-ci` accepts for this pull request's base branch. No ruleset holds this.
+4. **`mergeable_state` is `clean` or `has_hooks`.** On `unknown`, read again; on anything else, stop and say which. **A release candidate that is
+   `behind` `main`** is synced by a slice: a branch cut from `origin/rc/next` with `origin/main` merged into it, labelled
    `semver:patch`, merged like any slice. Where the candidate carries its version, that slice carries the bump, so there is
    one such slice for each release. The repository's delivery route gives the commands. Never use *Update branch* or `--admin` for it.
 5. **On a high-risk release candidate, the owner's go**: his comment, cited on the `authorization:` line. No status reads

@@ -49,6 +49,16 @@ gh api repos/<owner>/<repo>/issues/<n>/comments -X POST -F body=@<path> --jq .ht
 `-F body=@<path>` reads the file; `-f` would post the text `@<path>`. With `gh issue` and `gh pr`, the option is `--body-file <path>`. The one case
 without a file is an agent whose shell is limited to a list, below: it sends the text on standard input.
 
+## The checks on a commit
+
+Two reads, because a check is either a run or a status. Read page 1, 2 and so on of each until the lines are as many as the count that comes first;
+a read that fails, or prints fewer, proves nothing.
+
+```
+gh api repos/<owner>/<repo>/commits/<sha>/check-runs -X GET -f per_page=100 -f page=<page> --jq '.total_count, (.check_runs[] | [.name, .status, .conclusion] | @tsv)'
+gh api repos/<owner>/<repo>/commits/<sha>/status -X GET -f per_page=100 -f page=<page> --jq '.total_count, (.statuses[] | [.context, .state] | @tsv)'
+```
+
 ## A shell limited to a list
 
 An agent whose `shell-allowlist:` names commands runs those prefixes and nothing else. **Claude Code does not

@@ -996,7 +996,8 @@ test('17. the session-start model defaults, through the installer with the repos
   fs.mkdirSync(hm + '/.claude');
   fs.writeFileSync(hm + '/.claude/settings.json', '{"theme": "dark"}\n');
   const ov = ['--overlay=' + REPO_OVERLAY];
-  assert.equal(inst(hm, ov).code, 0);
+  const first = inst(hm, ov);
+  assert.equal(first.code, 0, first.out);
   let s = json(hm + '/.claude/settings.json');
   assert.equal(s.model, policy['claude-code'].model);
   assert.equal(s.effortLevel, policy['claude-code'].effort);

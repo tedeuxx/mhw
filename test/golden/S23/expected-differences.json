@@ -278,5 +278,30 @@
     "head": "(?!)",
     "replace": "",
     "why": "#759, #749 and #701: every install writes the credential launcher (mcp-launch.mjs) and the deniedMcpServers entry for claude-in-chrome, whether or not a definition or an active set exists, and check reports each when it is missing. Both sides are compared without that material (test/helpers/s759.js), so every other line and file is still held to the recording; test/render/mcp.test.js and test/mcp/active.test.js pin it."
+  },
+  {
+    "case": [
+      "prereq-github",
+      "prereq-github-origin"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "repo view ([\\w./-]+) --json mergeCommitAllowed,rebaseMergeAllowed,squashMergeAllowed",
+    "head": "api repos/([\\w./-]+) -X GET",
+    "replace": "<one read of the merge settings of $1>",
+    "why": "#680: a Claude Code cloud session refuses gh repo view, which needs GraphQL; the same three settings are read with gh api."
+  },
+  {
+    "case": [
+      "prereq-github"
+    ],
+    "stream": [
+      "*"
+    ],
+    "base": "\\{\"mergeCommitAllowed\":true,\"squashMergeAllowed\":true,\"rebaseMergeAllowed\":false\\}",
+    "head": "\\{\"allow_merge_commit\":true,\"allow_squash_merge\":true,\"allow_rebase_merge\":false\\}",
+    "replace": "<the stand-in's answer>",
+    "why": "#680: the stand-in for gh answers in the REST field names; it is still unchanged after the check, which never edits."
   }
 ]
