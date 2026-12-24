@@ -19,7 +19,7 @@ const ours = (line) => /\/mcp-launch\.mjs\b/.test(line) || /\/mcp-managed\.json 
 
 // The one server's launch picks a headless browser on a machine with no display (decision 39). The goldens hold the
 // attach-only launch, so the new text reads as the old one here; test/render/mcp.test.js holds the new one.
-const LAUNCH = 'case $(uname),$DISPLAY$WAYLAND_DISPLAY in Linux,) set -- --headless --isolated;; *) set -- --autoConnect;; esac; exec npx --ignore-scripts -y chrome-devtools-mcp@1.8.0 $@ ';
+const LAUNCH = 'case $(uname),$DISPLAY$WAYLAND_DISPLAY in Linux,) set -- --headless --isolated ;; *) set -- --autoConnect ;; esac; exec npx --ignore-scripts -y chrome-devtools-mcp@1.8.0 $@ ';
 const ATTACH = 'exec npx --ignore-scripts -y chrome-devtools-mcp@1.8.0 --autoConnect ';
 /** @param {string} text */
 export const attachOnly = (text) => text.replaceAll(LAUNCH, () => ATTACH);

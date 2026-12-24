@@ -14,5 +14,13 @@
     "head": "^chrome-debugging: TypeError: [^\\n]*\\n$",
     "replace": "<TypeError>\n",
     "why": "A chrome-devtools entry whose args are a number, a boolean or null made the original raise a TypeError it did not catch, so CPython printed a traceback naming the script's own lines. The Node command prints one line naming the same error class instead. Both exit 1, print nothing on stdout and write nothing; those are still compared."
+  },
+  {
+    "case": ["gate-tracked-policy-server-attaches"],
+    "stream": "tree",
+    "base": "exec npx --ignore-scripts -y chrome-devtools-mcp@1\\.8\\.0 --autoConnect --channel",
+    "head": "case \\$\\(uname\\),\\$DISPLAY\\$WAYLAND_DISPLAY in Linux,\\) set -- --headless --isolated ;; \\*\\) set -- --autoConnect ;; esac; exec npx --ignore-scripts -y chrome-devtools-mcp@1\\.8\\.0 \\$@ --channel",
+    "replace": "<LAUNCH> --channel",
+    "why": "The case writes the tracked policy server into the user configuration, and since #759 that server chooses its form when it starts. The rest of the file, the Local State and the CHANGED line, which says that install still sees the attach form in it, are compared."
   }
 ]
