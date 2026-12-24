@@ -1916,14 +1916,14 @@ do not run here.
 
 | What the agent starts with, in characters of the request | Before | After |
 |---|---:|---:|
-| `software-engineer`, formerly `developer` | 407,560 | 52,168 |
+| `software-engineer`, formerly `developer` | 407,560 | 36,199 |
 | `product-lead` | 407,129 | 35,495 |
 | `tech-lead` | 433,941 | 35,810 |
 | `harness-engineer` | 446,300 | 36,016 |
 
 **Measured** on Claude Code 2.1.358, on Linux, as an unprivileged user in throwaway homes, with a dummy key and a local mock. The
 method before these changes was installed, then this one with the shorter skills. The old file went, and each agent loaded by name the
-skills that its brief names and that were tried, 18 in all, with no prompt, in the `default` mode. The figures leave out the user's
+skills that its brief names and that were tried, 19 in all, with no prompt, in the `default` mode. The figures leave out the user's
 brief and the project's `AGENTS.md`, which add their own size. No real model ran, so nothing shows that a model loads a skill when
 told to.
 
