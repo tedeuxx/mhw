@@ -89,7 +89,7 @@ const MOVED = [
   [GATE, 'What makes a finding blocking', 'Taste has no route to a blocker.'],
   [GATE, 'Who uses which part', "**The author's pass is a claim, never evidence for the gate**"],
   [HOME, 'What each hold covers', 'A comment on the Issue satisfies nothing.'],
-  [HOME, 'Before the merge: every condition, and what holds it', "**On a release candidate, also do what the repository's own delivery route asks before the merge**, such as an evaluation to run and post on the pull request."],
+  [HOME, 'Before the merge: every condition', "**On a release candidate, also do what the repository's own delivery route asks before the merge**, such as an evaluation to run and post on the pull request."],
   [COPY, "The gate's part", 'more than two rounds under one part of the file, which it prints as `OVER THE CAP`, is a finding.'],
   [COPY, "The gate's part", '**a criterion about code does not apply to prose**: say which, and why;'],
   [COPY, "The gate's part", '**nothing in the diff may read like a paraphrase of private material**'],

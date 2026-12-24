@@ -180,6 +180,9 @@ Each is raised one at a time, when a slice reaches it.
 32. **Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md), *the
    parts of `github` that are one activity are skills of their own*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). The
    way is yours. The agents' part: the four parts and their names.
+33. **Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
+   *`github` states each rule once, with no history*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). No rule about who
+   merges changes. The agents' part: what was cut, and stopping at about 8,300 tokens instead of 5,000.
 
 ## Index
 

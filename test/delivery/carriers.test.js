@@ -175,8 +175,7 @@ test('post-merge closes a slice\'s Issues after its merge into rc/next, citing t
   const qa = github + '\n' + read('method/skills/quality-gate/SKILL.md');
   assertCloseStep(skill, qa);
   assertCloseStep(skill.replace(/\n/g, '\r\n'), qa.replace(/\n/g, '\r\n'));
-  assert.ok(sectionOf(github, 'What holds this, at its real level')
-    .includes('the Issue close after a slice merges into the integration branch'), 'stated as an instruction');
+  assert.ok(skill.includes('Every step is an instruction: nothing mechanical runs it.'), 'stated as an instruction');
   const route = flat('workspace/README.md');
   assert.ok(route.includes('After a slice merges into `rc/next`, the executor closes the Issues on the gate verdict\'s `closes:` line, citing the merge commit, by the `post-merge` skill (#434).'));
   assert.ok(route.includes('the release candidate\'s body carries none, and commits keep a non-closing `Refs #N` by convention, so that step is the close a slice relies on (a stray closing keyword in a commit message still closes its Issue when the release candidate merges).'));

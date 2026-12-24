@@ -12,13 +12,14 @@ const skill = (name) => read(path.join(ROOT, 'method', 'skills', name, 'SKILL.md
 /** @param {string} name */
 const agent = (name) => read(path.join(ROOT, 'method', 'agents', name + '.md'));
 const GITHUB = skill('github');
+const HISTORY = [/~~[^`…]/, /#\d/, /\bADR-\d/, /\b20\d\d-\d\d-\d\d\b/, /\bformer(ly)?\b/i, /\blegacy\b/i, /\bmeasured (on|20)/i, /Claude Code \d/];
 /** @param {string} t @param {string} key */
 const field = (t, key) => new RegExp('^' + key + ': (.*)$', 'm').exec(t.split('\n---\n')[0])?.[1] ?? '';
 
 test('each part states only the rule in force, under the size target', () => {
   for (const name of PARTS) {
     const t = skill(name);
-    for (const re of [/~~[^`…]/, /#\d/, /\bADR-\d/, /\b20\d\d-\d\d-\d\d\b/, /\bformer(ly)?\b/i, /\blegacy\b/i, /\bmeasured (on|20)/i, /Claude Code \d/]) assert.doesNotMatch(t, re, name);
+    for (const re of HISTORY) assert.doesNotMatch(t, re, name);
     // The target is 5,000 estimated tokens; bytes divided by three over-estimates English prose.
     assert.ok(Buffer.byteLength(t) / 3 < 5000, name + ': ' + Buffer.byteLength(t));
   }
@@ -55,7 +56,7 @@ test('github says, where each part is needed, to load it, and keeps no copy', ()
 test('what is hard to undo stays in github', () => {
   for (const heading of ['Merge authority — the canonical contract', 'The contract', 'What each hold covers', 'The four verdicts',
     'Who executes a held merge', "The owner's own merge discharges a hold too", 'The evidence rule for owner-dependent criteria',
-    'Before the merge: every condition, and what holds it', 'One merge at a time', 'The merge']) {
+    'Before the merge: every condition', 'One merge at a time', 'The merge']) {
     assert.match(GITHUB, new RegExp('^#{2,6} ' + heading, 'm'), heading);
   }
   for (const name of PARTS) assert.doesNotMatch(skill(name), /```(merge-authority-contract|release-risk-rule)|gh pr merge N|pulls\/N\/merge/, name);
@@ -105,4 +106,16 @@ test('the README counts the skills and who types them, and the push to main is s
   assert.ok(skill('permission-rules').includes('**A plain push to `main` is not denied by the floor.**'));
   assert.ok(skill('permission-rules').includes('caught only where `git push origin main`'));
   assert.ok(flatten(GITHUB).includes('No direct push to the trunk, which the floor does not stop,'));
+});
+
+test('github states only the rule in force, says each once, and does not grow back', () => {
+  for (const re of [...HISTORY, /\bstruck\b/i, /\bdecision \d/, /permission-guard|wip-guard/]) assert.doesNotMatch(GITHUB, re);
+  // About 8,300 tokens at four characters each. The target is 5,000: what is left above it is rules, not prose.
+  assert.ok(GITHUB.length <= 33500, String(GITHUB.length));
+  const contract = JSON.parse(/** @type {RegExpExecArray} */ (/^```merge-authority-contract\n([\s\S]*?)\n```$/m.exec(GITHUB))[1]);
+  const prose = flatten(GITHUB.replace(/^```[\s\S]*?^```$/gm, ''));
+  for (const key of ['owner-check', 'owner-merge', 'owner-evidence']) {
+    // The block carries the rule; a sentence of it copied into the prose is a second home.
+    for (const part of contract[key].split(/[.;:] /).filter((/** @type {string} */ p) => p.length > 60)) assert.ok(!prose.includes(part), key + ': ' + part);
+  }
 });

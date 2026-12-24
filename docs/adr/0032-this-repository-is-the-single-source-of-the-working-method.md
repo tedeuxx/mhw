@@ -1733,3 +1733,41 @@ loaded each of the four skills by name, with no prompt, in the `default` mode; t
 - Bad: `github` is still about 15,600 tokens, over the 5,000 target.
 
 *Evidence level:* written and tested; not installed.
+
+## Amendment 2026-12-24: `github` states each rule once, with no history (#757)
+
+**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** Splitting the large skills is his
+way; this shortens what stayed in `github` after the split above.
+
+**Context.** `github` was still about 15,600 tokens. Much of it was history, reasons, and prose that said again what the
+contract block already says.
+
+**Decision.**
+
+- **The contract block and the risk rule block do not change.** Programs read them.
+- **A rule that a block states is not repeated in prose.** The prose says only how to apply it.
+- **The conditions of the merge and the table of statuses become one list.** The table says what each status proves. The list
+  keeps the steps that no status covers.
+- **History, dates, quotes and citations leave the skill.** They are in this library and in git.
+- **No verdict, marker format or hold changes, and neither does who merges.**
+- **A test holds it**: no history in the file, no sentence of the block copied into the prose, and a limit of 33,500
+  characters.
+
+**Result.** About 8,300 tokens, from 15,600. The target is 5,000. The blocks and the commands alone are about 1,650.
+What is left above the target is rules: the holds, the verdicts, the owner's evidence, and the order of the merge.
+
+**Considered and not chosen.**
+
+- **Moving the holds or the verdicts to a skill of their own.** It would reach the target, but the gate would then need two
+  loads to know whether it may merge, and a missed one removes a merge rule.
+- **Shortening the text inside the contract block.** Projects are checked against it, and its words are its meaning.
+- **Leaving the prose as it was.** Three agents carry it on every dispatch.
+
+**Consequences.**
+
+- Good: three agents start with about 29,000 characters less than after the split, and the gate reads half as much before it
+  merges.
+- Bad: the reasons behind the rules are no longer beside them. They are in this library.
+- Bad: a rule that is only in the block is read as JSON.
+
+*Evidence level:* written and tested; not installed.
