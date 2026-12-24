@@ -115,7 +115,18 @@ test('github states only the rule in force, says each once, and does not grow ba
   const contract = JSON.parse(/** @type {RegExpExecArray} */ (/^```merge-authority-contract\n([\s\S]*?)\n```$/m.exec(GITHUB))[1]);
   const prose = flatten(GITHUB.replace(/^```[\s\S]*?^```$/gm, ''));
   for (const key of ['owner-check', 'owner-merge', 'owner-evidence']) {
-    // The block carries the rule; a sentence of it copied into the prose is a second home.
-    for (const part of contract[key].split(/[.;:] /).filter((/** @type {string} */ p) => p.length > 60)) assert.ok(!prose.includes(part), key + ': ' + part);
+    // The block carries the rule: twelve words of it in a row in the prose are a second home.
+    const words = contract[key].split(' ');
+    for (let i = 0; i + 12 <= words.length; i++) assert.ok(!prose.includes(words.slice(i, i + 12).join(' ')), key + ': ' + words.slice(i, i + 12).join(' '));
   }
+});
+
+test('the steps before a merge that no status covers are all in github', () => {
+  const at = GITHUB.indexOf('#### Before the merge: every condition');
+  const steps = flatten(GITHUB.slice(at, GITHUB.indexOf('#### One merge at a time')));
+  for (const words of ['1. **The pull request is open, and its head is the one that was reviewed.**', '2. **Every status in the table is success on this head**, in its newest run. A newer failed or running run blocks',
+    'a status that is not there yet is pending, never a pass', '3. **No other check on the head is failed or pending**', '4. **`mergeStateStatus` is `CLEAN` or `HAS_HOOKS`.** On anything else, stop',
+    'Never use *Update branch* or `--admin` for it.', "5. **On a high-risk release candidate, the owner's go**", "6. **On a release candidate, also do what the repository's own delivery route asks"]) assert.ok(steps.includes(words), words);
+  assert.ok(flatten(GITHUB).includes('**Merge commits only: never squash, never rebase.**'));
+  assert.ok(flatten(GITHUB).includes('Never `--squash`, `--rebase`, `--auto` or `--admin`'));
 });

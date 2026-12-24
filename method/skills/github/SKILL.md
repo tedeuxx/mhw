@@ -272,8 +272,9 @@ Find it in this order:
 
 Another instance of the gate may have posted it. An instance dispatched only to merge **reads that verdict on the pull
 request, whole, before it merges**, and never takes it from its dispatch: every criterion has its line, and each hold is
-answered. If something is missing, or it disagrees, it does not merge: it reviews and posts its own verdict. When it cannot read the head or
-the verdict, it does not merge: it fixes the cause and runs again, or says so and hands the pull request to the owner.
+answered. If something is missing, or it disagrees, it does not merge: it reviews and posts its own verdict. When it
+cannot read the head or the verdict, it does not merge: it fixes the cause and runs again, or says so and hands the pull
+request to the owner.
 
 **A merge that the harness refuses to dispatch**, before it reaches the forge:
 
