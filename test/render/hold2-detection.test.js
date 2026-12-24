@@ -638,11 +638,12 @@ describe('the installed copy', { skip: !POSIX && 'the stand-in gh is a shell scr
         env: { ...env, GIT_TERMINAL_PROMPT: '0' } });
       return seen();
     };
-    /** @param {Record<string, string | undefined>} env */
-    const made = (env) => {
+    /** @param {Record<string, string | undefined>} env @param {string} [scope] the name git gives the user's file */
+    const made = (env, scope = 'global') => {
       const out = hold.fetchEnv((words) => {
         const r = spawnSync('git', words, { cwd: f.dir, env, encoding: 'utf8' });
-        return { code: r.status ?? 2, stdout: r.stdout, stderr: r.stderr };
+        const stdout = words.includes('--show-scope') ? r.stdout.replaceAll(/(^|\0)global\0/g, (_, start) => start + scope + '\0') : r.stdout;
+        return { code: r.status ?? 2, stdout, stderr: r.stderr };
       }, env);
       assert.ok(out);
       return out;
@@ -650,16 +651,23 @@ describe('the installed copy', { skip: !POSIX && 'the stand-in gh is a shell scr
     git(f.dir, 'config', 'credential.helper', '!' + program('clone-helper'));
     git(f.dir, 'config', 'credential.https://host.invalid.helper', '!' + program('clone-url-helper'));
     git(f.dir, 'config', 'core.askPass', program('clone-askpass', answers));
+    // A file the clone's configuration includes, and its worktree configuration, are the clone's too.
+    const included = path.join(tempDir('hold2-included'), 'config');
+    fs.writeFileSync(included, '[credential]\n\thelper = "!' + program('included-helper') + '"\n');
+    git(f.dir, 'config', 'include.path', included);
+    git(f.dir, 'config', 'extensions.worktreeConfig', 'true');
+    git(f.dir, 'config', '--worktree', 'credential.helper', '!' + program('worktree-helper'));
     /** @type {Record<string, string | undefined>} */
     const own = { ...ENV, GIT_CONFIG_GLOBAL: config };
     delete own.GIT_ASKPASS;
     delete own.SSH_ASKPASS;
     fs.writeFileSync(config, '');
-    assert.deepEqual(fill(own), ['clone-askpass', 'clone-helper', 'clone-url-helper'], 'the control');
+    assert.deepEqual(fill(own), ['clone-askpass', 'clone-helper', 'clone-url-helper', 'included-helper', 'worktree-helper'], 'the control');
     assert.deepEqual(fill(made(own)), []);
     fs.writeFileSync(config, '[credential]\n\thelper = "!' + program('own-helper') + '"\n[credential "https://host.invalid"]\n\thelper = "!'
       + program('own-url-helper') + '"\n[core]\n\taskPass = ' + program('own-askpass', answers) + '\n');
-    assert.deepEqual(fill(made(own)), ['own-askpass', 'own-helper', 'own-url-helper']);
+    // A vendor's build may report the user's side under another scope name.
+    for (const scope of ['global', 'unknown']) assert.deepEqual(fill(made(own, scope)), ['own-askpass', 'own-helper', 'own-url-helper'], scope);
     // Entries the environment already carries stay, and its askpass program wins.
     const session = { ...own, GIT_ASKPASS: program('session-askpass', answers), GIT_CONFIG_COUNT: '2', GIT_CONFIG_KEY_0: 'user.name', GIT_CONFIG_VALUE_0: 't',
       GIT_CONFIG_KEY_1: 'credential.helper', GIT_CONFIG_VALUE_1: '!' + program('session-helper') };
