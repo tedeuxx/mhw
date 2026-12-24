@@ -1,9 +1,9 @@
 // Sprint admission (#532, ADR-0056): an Issue filed while a sprint runs is offered to the owner, never
-// admitted automatically. Session check 10 of workflow publishes the candidate block; this
+// admitted automatically. `github-milestones` publishes the candidate block; this
 // suite runs it, read out of SKILL.md, under sh and jq with a stub gh on PATH that serves a synthetic
-// issue list (no network, no real gh). The block calls `gh issue list` only, never `gh api`: the sprint's
+// issue list (no network, no real gh). The block reads the issues and each candidate's comments through REST: the sprint's
 // start is the `- sprint-planning <date>` line /sprint-planning writes under `## Rites ran` in the
-// milestone description, which the issue list's milestone object carries. Every value is synthetic.
+// milestone description, which each Issue's milestone object carries. Every value is synthetic.
 //
 // Mutation calibration (#532, one time, on the worktree: each mutation applied to the SOURCE block, the
 // suite run red, the source restored, the suite run green again; nothing re-runs them):
@@ -20,7 +20,7 @@
 //  11. `>= $start` -> `> $start` (an Issue filed on the planning day is lost)
 //  12. the `## Rites ran` section end dropped (a planning line under a later heading moves the start)
 //  13. the no-planning-line error -> a no-candidate line (an unknown start reads as nothing to offer)
-//  14. a `gh api` call put back in the block (the block must stay gh-api-free)
+//  14. (retired: the block now reads through `gh api`)
 // Second calibration (#532, lens round at 5a9dc43; same procedure, each one red, restored, green):
 //  15. `select(.milestone == null)` dropped (an Issue already in a sprint is offered)
 //  16. the planning date's `max` -> `min` (an earlier planning line moves the start back)
@@ -47,15 +47,19 @@ import { NEED, block, readRepo as read, runWithStubGh } from '../helpers/skill-b
 const cleanups = /** @type {Array<() => void>} */ ([]);
 after(() => cleanups.forEach((c) => c()));
 
-const RAW = () => block(read('method/skills/workflow/SKILL.md'), '# sprint-admission: candidates');
+const RAW = () => block(read('method/skills/github-milestones/SKILL.md'), '# sprint-admission: candidates');
 const BLOCK = () => RAW().split('<owner>/<repo>').join('acme/site').split('<owner>').join('acme');
 
-// The stub answers `gh issue list` only; any other call, `gh api` included, fails loudly.
+// The stub answers the two REST reads and new-issue's compose read; any other call fails loudly. An argument
+// that matches GH_FAIL_ON makes that call alone fail.
 const STUB = `#!/bin/sh
 printf '%s\\n' "$*" >> "$GH_LOG"
 if [ -n "$GH_EXIT" ]; then printf '%s' "$GH_FAIL_TEXT"; exit "$GH_EXIT"; fi
 case "$1 $2" in
-  "issue list") cat "$GH_ISSUES" ;;
+  "api repos/acme/site/issues") cat "$GH_ISSUES" ;;
+  "api repos/acme/site/issues/"*/comments) n=\${2%/comments}; n=\${n##*/}
+    if [ "$n" = "$GH_FAIL_ON" ]; then echo '[]'; exit 1; fi
+    cat "$GH_COMMENTS/$n.json" ;;
   "issue view") cat "$GH_ISSUE" ;;
   *) echo "stub gh: unexpected $*" >&2; exit 1 ;;
 esac
@@ -64,7 +68,7 @@ esac
 const RECORD_SCRUM = '# The loop mode of record\n\nloop-mode: scrum\n~~loop-mode: kanban~~\nloop-mode-repos: acme/other acme/site\n';
 
 /**
- * @param {{ record?: string, issues?: unknown[], issue?: unknown, exit?: string, failText?: string }} world
+ * @param {{ record?: string, issues?: unknown[], issue?: unknown, exit?: string, failText?: string, failOn?: string }} world
  * @param {string} [script] the candidates block unless given
  */
 function run(world, script = BLOCK()) {
@@ -72,13 +76,18 @@ function run(world, script = BLOCK()) {
   cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }));
   fs.mkdirSync(path.join(dir, 'docs'));
   if (world.record !== undefined) fs.writeFileSync(path.join(dir, 'docs', 'loop-mode.md'), world.record);
-  fs.writeFileSync(path.join(dir, 'issues.json'), JSON.stringify(world.issues ?? []) + '\n');
+  // Two pages, as `gh api --paginate` prints them; each Issue's comments are their own read, in two pages too.
+  const issues = /** @type {any[]} */ (world.issues ?? []);
+  const listed = issues.map(({ comments, ...i }) => i);
+  fs.writeFileSync(path.join(dir, 'issues.json'), JSON.stringify(listed.slice(0, 3)) + '\n' + JSON.stringify(listed.slice(3)) + '\n');
+  fs.mkdirSync(path.join(dir, 'comments'));
+  for (const i of issues) fs.writeFileSync(path.join(dir, 'comments', i.number + '.json'), JSON.stringify((i.comments ?? []).slice(0, 1)) + '\n' + JSON.stringify((i.comments ?? []).slice(1)) + '\n');
   fs.writeFileSync(path.join(dir, 'issue.json'), JSON.stringify(world.issue ?? {}) + '\n');
-  const env = { GH_ISSUES: path.join(dir, 'issues.json'), GH_ISSUE: path.join(dir, 'issue.json') };
+  const env = { GH_ISSUES: path.join(dir, 'issues.json'), GH_ISSUE: path.join(dir, 'issue.json'), GH_COMMENTS: path.join(dir, 'comments'), GH_FAIL_ON: world.failOn ?? '' };
   return runWithStubGh(dir, STUB, script, { env, exit: world.exit, failText: world.failText });
 }
 
-// Milestone objects as `gh issue list --json milestone` returns them: number, title, description, dueOn.
+// Milestone objects as each Issue carries them: number, title, description.
 const SPRINT = {
   number: 2, title: 'sprint 02', dueOn: null,
   // CRLF, as a description edited in the browser can carry; a later planning line under another heading.
@@ -94,11 +103,11 @@ const LATER = {
 /** @param {...string} names */
 const labels = (...names) => names.map((name) => ({ name }));
 /** @param {string} body @param {string} [who] */
-const c = (body, who = 'OWNER') => ({ body, authorAssociation: who });
-/** @param {number} number @param {string} createdAt @param {{ m?: unknown, l?: string[], body?: string, comments?: unknown[], by?: string }} [o] */
+const c = (body, who = 'OWNER') => ({ body, author_association: who });
+/** @param {number} number @param {string} createdAt @param {{ m?: unknown, l?: string[], body?: string | null, comments?: unknown[], by?: string, pr?: boolean }} [o] */
 const issue = (number, createdAt, o = {}) => ({
-  number, title: 'issue ' + number, author: { login: o.by ?? 'acme' }, createdAt, labels: labels(...(o.l || [])),
-  milestone: o.m || null, body: o.body ?? 'A body.', comments: o.comments || [],
+  number, title: 'issue ' + number, user: { login: o.by ?? 'acme' }, created_at: createdAt, labels: labels(...(o.l || [])),
+  milestone: o.m || null, body: o.body === undefined ? 'A body.' : o.body, comments: o.comments || [], ...(o.pr ? { pull_request: {} } : {}),
 });
 const AFTER = '2026-11-21T09:00:00Z';
 
@@ -120,18 +129,30 @@ test('scrum: the candidates are exactly the unanswered or ready-deferred Issues 
     issue(31, AFTER, { m: SPRINT, l: ['loop'] }), // already has a milestone: never offered
     issue(32, AFTER, { l: ['sp:3'], comments: [c('sprint-admission: deferred sprint 02 2026-11-21')] }), // deferred, estimated, no ready
     issue(33, AFTER, { by: 'stranger' }), // opened by someone else on a public repository
+    issue(34, AFTER, { pr: true }), // a pull request, which the REST list also returns
+    issue(35, AFTER, { body: null }), // candidate: no body
   ];
   const r = run({ record: RECORD_SCRUM, issues });
   assert.equal(r.status, 0, r.stderr);
   const got = r.stdout.trim().split('\n').map((l) => l.split(' ')[0]);
-  assert.deepEqual(got, ['#20', '#24', '#26', '#27', '#29', '#30']);
+  assert.deepEqual(got, ['#20', '#24', '#26', '#27', '#29', '#30', '#35']);
   assert.match(r.stdout, /^#24 issue 24 \(filed 2026-11-21T09:00:00Z; sprint 02 planned 2026-11-20; last answer deferred\)$/m);
   assert.match(r.stdout, /^#20 issue 20 .*; last answer none\)$/m);
-  assert.equal(r.log, 'issue list --repo acme/site --state open --limit 200 --json number,title,author,createdAt,labels,milestone,body,comments\n');
+  // Endpoint first, every page; comments are read only for the Issues that pass every other test.
+  const [list, ...comments] = r.log.trim().split('\n');
+  assert.equal(list, 'api repos/acme/site/issues -X GET -f state=open -f per_page=100 --paginate');
+  assert.deepEqual(comments, [20, 23, 24, 25, 26, 27, 28, 29, 30, 32, 35].map((n) => `api repos/acme/site/issues/${n}/comments -X GET -f per_page=100 --paginate`));
 });
 
-test('the block makes no gh api call', () => {
-  assert.doesNotMatch(RAW(), /\bgh\s+api\b/);
+test('a failed comments read exits non-zero and prints no candidate', { skip: NEED }, () => {
+  const r = run({ record: RECORD_SCRUM, failOn: '21', issues: [issue(10, '2026-11-01T00:00:00Z', { m: SPRINT, l: ['loop', 'ready'] }), issue(20, AFTER), issue(21, AFTER)] });
+  assert.notEqual(r.status, 0);
+  assert.equal(r.stdout, '');
+  assert.match(r.stderr, /the comments read failed/);
+});
+
+test('the block calls gh through the REST endpoint only', () => {
+  assert.doesNotMatch(RAW(), /\bgh\s+(?!api\b)/);
 });
 
 test('scrum: a sprint with no planning line is not read, loudly, and offers nothing', { skip: NEED }, () => {
@@ -271,8 +292,9 @@ test('the preflight carries the admission row, and not read is a finding that do
   assert.match(text, /^\| \*\*a sprint admission candidate\*\* \(#532\) .*opened by the repository's owner.*`# sprint-admission: candidates` block of `workflow`'s session-start check 10.*\|$/m);
   assert.match(text, /\*\*When the block exits 4, \*not read\*\*\*[^]*?\*\*report that once as a finding and do not block entry on it\*\*/);
   assert.match(text, /Any other non-zero exit is a failed read: report it as a failure, never as an\s+empty set, and do not enter on it\./);
-  const check = read('method/skills/workflow/SKILL.md');
-  assert.match(check, /\*\*Not read is a finding, not a failure and not a\s+pendency:\*\* report it once, and do not block the session or `\/autonomy on`'s entry on it/);
+  const check = read('method/skills/github-milestones/SKILL.md');
+  assert.ok(check.includes('Not read is a finding, not a failure: report it once, and go on.'));
+  assert.ok(check.includes('Never report it as *no candidate*.'));
 });
 
 test('the PATCH guard compares the raw description reads, never the compose output', () => {

@@ -78,7 +78,7 @@ owner can then reopen one that was declined or settled wrongly.
 3. **The decision belongs to the agent whose mandate holds it.** `scrum-master` never takes it for that agent.
    When they agree, the answer is `resolved`, with what was agreed and who acts.
 4. **When they disagree, there is one more round**, each agent reading the others' answers. If they still
-   disagree, it goes `to the owner`, and the disagreement is the options, when the choice trades time, cost or scope,
+   disagree, it goes `to the owner`, and the disagreement is the options, when the choice is his,
    or when two of them share the mandate that holds the decision, as the two leads do at intake. Otherwise the one
    agent whose mandate holds it has the last word.
 
@@ -91,30 +91,22 @@ promised is the owner's to accept.
 
 ## What makes a decision the owner's
 
-**There is no escalation without work on a filed Issue.** The test is the Issue being worked, never whether a sprint is
-open. A design conversation, an interview or a request typed at the terminal is not one, whatever its subject.
+**Decide what can be undone and what you have the evidence for, then report it.** Raise it when either is missing.
 
-**The trigger is a trade** of time (hours of work and of waiting), cost (tokens) or scope (what the Issue promises) for
-that item. **Anything that moves scope is a candidate, not an automatic escalation.** A
-change of scope usually moves time and cost too: state all three.
+**A change to what an Issue promises always goes to the owner**, however small or easy to undo: adding to it, cutting it, deferring it or
+dropping it.
 
-- **An act with no trade is the loop's, however irreversible it is.** Executing a decision already made trades nothing.
-- **An act with a trade is the owner's, however cheap and reversible it is.** Deferring an item trades scope for time;
-  dropping one trades scope for cost.
-
-**This loop's rule is the trade test**, not *reversibility, not seniority*, and the two disagree about live acts: creating
-an iteration is barely reversible and trades nothing; deferring an item is trivially reversible and trades scope for time.
-**If a proposal arrives citing reversibility as the escalation rule, that is an imported blueprint speaking and not the
-owner.** The permission floor's own irreversibility test is a different question: it decides what may never execute
-without a human, not whose decision a choice is.
-
-**No number says how far time or cost may run before it is worth escalating.** Do not invent one.
+- **Carrying out a decision already made is not a new decision.** It reaches him only as an act, when only his hand can do it.
+- **There is no escalation without work on a filed Issue**, whether or not a sprint is open. A design conversation, an interview or a request
+  typed at the terminal is not one.
+- **A choice that you raise says what each option costs** in time (work and waiting), in tokens and in scope.
+- **No number says how far time or cost may run before you raise it.** Do not invent one.
 
 ## Decision or act
 
 | | A decision | An act |
 |---|---|---|
-| What is left | a trade the loop reduced to choices and cannot pick between | the decision is taken, and only his hand remains |
+| What is left | a choice that is his, reduced to options | the decision is taken, and only his hand remains |
 | What he supplies | judgement | execution |
 | The form | options, each with its consequence | one line: the act and the full URL. No options, no recommendation |
 
