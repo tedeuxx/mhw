@@ -21,7 +21,8 @@ gone too:
 - `prod-validation` failed a deployment when PROD did not report the new revision, or when a critical journey or risk
   scenario did not pass.
 
-No project is known to have run them; the other two repositories were not read. Nothing in mhw makes either check now.
+Neither of the owner's other two repositories names `project-policy.json` or the delivery gates Action on its default
+branch (code search, 2026-12-24). A copy somewhere else was not looked for. Nothing in mhw makes either check now.
 
 **Evidence level.** *Written.* mhw has no workflow with the jobs below, and no rollback has run or been measured here.
 

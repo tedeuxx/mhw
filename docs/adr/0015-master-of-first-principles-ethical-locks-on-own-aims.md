@@ -298,8 +298,9 @@ declares them.
 - **Removed with it, which that amendment does not name:** the `container`, `installed-stg`, `classify`,
   `recovery-plan` and `prod-validation` gates of the delivery gates Action. Each one began by validating the contract
   and took from it what it checked: the image, the journeys, the risk scenarios, the thresholds, the risk rules and
-  the recovery mode. Without the contract none of them can run. No project is known to have run them; the
-  other two repositories were not read.
+  the recovery mode. Without the contract none of them can run. Neither of the owner's other two repositories names
+  `project-policy.json` or the delivery gates Action on its default branch (code search, 2026-12-24). A copy
+  somewhere else was not looked for.
 - **The lock does not change.** What STG and PROD need before a revision reaches them is what the 2026-10-17 amendment
   says. A project holds it with its own workflow, required checks and protected environments. The `environment` gate
   stays: it checks that an environment has a required reviewer.
@@ -310,7 +311,8 @@ new interface that no project asked for, to test and to version. (3) Keep the co
 per-project structure the owner refused.
 
 Bad: **the lock stays a rule, and no mhw gate checks it; each project's own pipeline must.** mhw no longer checks, in any repository, that evidence is complete and bound to the exact revision.
-No project is known to have run them; the other two repositories were not read.
+Neither of the owner's other two repositories names `project-policy.json` or the delivery gates Action on its default
+branch (code search, 2026-12-24). A copy somewhere else was not looked for.
 A project that adopts the lock writes these checks itself.
 
 **Evidence level.** The refusal of a removed gate is written and tested. The rest is a removal.

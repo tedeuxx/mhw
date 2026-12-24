@@ -18,7 +18,9 @@ wants one of these checks now writes it:
 | `classify` | the change had a risk class; an unclassified one blocked |
 | `recovery-plan`, `prod-validation` | recovery was ready before PROD, and PROD worked after it ([recovery](recovery-reference.md)) |
 
-No project is known to have run them; the other two repositories were not read. A step that still names one fails, and says so.
+Neither of the owner's other two repositories names `project-policy.json` or the delivery gates Action on its default
+branch (code search, 2026-12-24). A copy somewhere else was not looked for. A step that still names one fails, and
+says so.
 
 ## What the Action still checks
 
