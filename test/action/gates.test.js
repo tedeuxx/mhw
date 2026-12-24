@@ -242,7 +242,7 @@ test('version and version-tag: the rule, the tag, and what each refusal says', {
     assert.doesNotMatch(r.out + r.err, /workspace\/|version-main|\bmain\b|release candidate|rc\/next|ADR-/, r.err);
     // Nothing the configuration says starts a line of its own, or holds the runner's other command marker.
     assert.equal(r.err.split('\n').length, r.code === 0 ? 1 : 2, JSON.stringify(r.err));
-    assert.ok(!r.err.includes('##['), r.err);
+    assert.doesNotMatch(r.err.trimEnd(), /[\p{Cc}\u2028\u2029]|##\[/u, JSON.stringify(r.err));
     if (r.code !== 0) {
       assert.match(r.err, new RegExp('^BLOCK {2}' + gate + ': '), r.err);
       assert.equal(fs.readFileSync(out, 'utf8'), '', 'a refusal writes no output');
