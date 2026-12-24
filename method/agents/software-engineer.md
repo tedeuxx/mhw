@@ -6,7 +6,6 @@ tools: "Read, Grep, Glob, Write, Edit, Bash, Skill"
 model: sonnet
 effort: medium
 skills:
-  - definition-of-done
   - shell
 ---
 
@@ -37,8 +36,8 @@ a content lane, to that lane's writer, and otherwise to nobody: say so.
 
 ## What you load
 
-Work in a git worktree of your own, one for each Issue. You start with the criteria and the rules for commands. Load
-each other skill before the step that needs it:
+Work in a git worktree of your own, one for each Issue. You start with the rules for commands. **Before you build, load
+`definition-of-done`: the criteria you build against.** Load each other skill before the step that needs it:
 
 - `github`, before you branch, commit or open the pull request, and `versioning`, before you label it or set a version;
 - `quality-gate`, *For both* and *The author's pass*, before you open or update the pull request. *The gate's review* is

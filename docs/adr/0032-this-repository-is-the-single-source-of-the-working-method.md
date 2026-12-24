@@ -1888,8 +1888,8 @@ do not run here.
 
 - **A brief holds what the agent does, never does and may block, which skill each task needs, and the limits that must hold before a
   skill loads.** Each one is under 4,000 characters, with no history.
-- **`developer` is now `software-engineer`.** It starts with `definition-of-done` and `shell`. The three leads start with `shell`
-  alone. Each agent loads the skill of its task by name, and stops when one does not load.
+- **`developer` is now `software-engineer`.** It and the three leads start with `shell` alone. Each agent
+  loads the skill of its task by name, and stops when one does not load. The builder loads `definition-of-done` before it builds.
 - **`software-engineer` builds `loop` Issues, and `harness-engineer` reviews them.** The brief of `harness-engineer` no longer lets it
   build.
 - **Each procedure has one home:**
@@ -1930,6 +1930,7 @@ told to.
 **Considered and not chosen.**
 
 - **An alias under the old name.** Both names would be offered for the same work, and the old one would have to be removed later.
+- **`definition-of-done` preloaded in the builder.** It would start above 20,000 tokens here, with the two briefs counted.
 - **`copy-review` or `definition-of-ready` preloaded in a lead.** Each lead does several tasks, and one dispatch needs one of them.
 - **`git diff` on the command list of `product-lead`.** It widens a permission to save one call, and the REST read gives the same diff.
 - **One skill for ordering the work and composing a sprint.** `sprint-planning` is a rite that the main session runs with the owner.
@@ -1939,6 +1940,8 @@ told to.
 - Good: a dispatch of one of these agents starts with about 90,000 tokens less. Part of it comes from the shorter `shell`.
 - Good: a change to how the work is ordered, how copy is judged or how the sweep runs is made in one place.
 - Bad: an agent that does not load a skill does not have its rules. Nothing enforces the load, and nothing reports a miss.
+- Bad: `quality-assurance` and `scrum-master` still start above 20,000 tokens in this repository, by about 1,000 to 2,000, once the
+  user brief and its `AGENTS.md` are counted.
 - Bad: the order by worth cannot be checked by a command, as an order by number could.
 - Bad: a session that started before the install keeps the old agents until it ends, and a dispatch of `developer` in a later
   session finds no agent. A project file that names `developer` has to be changed by hand.

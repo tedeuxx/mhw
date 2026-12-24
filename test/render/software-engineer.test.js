@@ -31,7 +31,7 @@ test('it starts with 20,000 tokens or less', () => {
   // adds, which was about 9,300 characters when it was measured. Four characters a token.
   const body = (/** @type {string} */ t) => t.slice(t.indexOf('\n---\n') + 5).length;
   const preloads = [...FRONT.matchAll(/^ {2}- (.+)$/gm)].map((m) => m[1]);
-  assert.deepEqual(preloads, ['definition-of-done', 'shell']);
+  assert.deepEqual(preloads, ['shell']);
   const dir = path.join(SOURCE, 'skills');
   const listing = fs.readdirSync(dir).filter((d) => fs.existsSync(path.join(dir, d, 'SKILL.md')))
     .reduce((n, d) => n + d.length + 4 + String(fieldsOf(path.join(dir, d, 'SKILL.md')).get('description')).length, 0);
@@ -60,7 +60,7 @@ test('the brief states what it builds, and each limit', () => {
 test('it names when to load each other skill, and stops without one it needs', () => {
   const loads = part(BRIEF, 'What you load');
   const flat = flatten(loads);
-  for (const line of ['Work in a git worktree of your own, one for each Issue.', 'Load each other skill before the step that needs it:',
+  for (const line of ['Work in a git worktree of your own, one for each Issue.', '**Before you build, load `definition-of-done`: the criteria you build against.** Load each other skill before the step that needs it:',
     '- `github`, before you branch, commit or open the pull request, and `versioning`, before you label it or set a version;',
     "- `quality-gate`, *For both* and *The author's pass*, before you open or update the pull request. *The gate's review* is not yours;",
     '- `github-actions` or `terraform`, before you touch a workflow or infrastructure, and `permission-rules`, before a permission entry;',
