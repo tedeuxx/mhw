@@ -430,6 +430,9 @@ function blockedMembers(aset, userServers, denied, ctx) {
   return sorted(new Set(keptServers(aset, userServers).filter(([n, s]) => members.has(n) && denied.some((e) => denyMatches(e, n, s, ctx.env))).map(([n]) => n)));
 }
 
+/** The indentation a settings file already has, else 2. @param {string} file */
+const indentOf = (file) => (exists(file) ? /^\{\n( {1,8})"/.exec(fs.readFileSync(file, 'utf8'))?.[1].length : 0) || 2;
+
 /**
  * -> the new settings, the entries to add, the records to remove, the new record.
  * @param {Map<string, any>} data @param {Array<[Map<string, any>, string]>} want @param {Dict[]} prior
@@ -437,6 +440,10 @@ function blockedMembers(aset, userServers, denied, ctx) {
 export function planClaude(data, want, prior) {
   const denied = get(data, 'deniedMcpServers', []);
   if (!Array.isArray(denied)) throw new Refuse(3, 'its deniedMcpServers is not a list; left untouched');
+  // The settings step refuses such a file and says it is left untouched: this step does not write it either.
+  const perms = get(data, 'permissions') ?? dict();
+  if (!isD(perms) || ['allow', 'ask', 'deny'].some((k) => !Array.isArray(get(perms, k) ?? []))) throw new Refuse(3, 'its permissions section has an unexpected shape; left untouched');
+  if (!isD(get(data, 'hooks') ?? dict())) throw new Refuse(3, 'its hooks section has an unexpected shape; left untouched');
   const ours = prior.map((p) => get(p, 'entry'));
   const wanted = want.map(([e]) => e);
   const keep = denied.filter((e) => pyIn(e, wanted) || !pyIn(e, ours));
@@ -613,7 +620,7 @@ class Run {
       this.ok('claude-code', cfg, record.length);
       return record;
     }
-    this.change('claude-code', cfg, dumps(next, { indent: 2, sortKeys: false }) + '\n', add.map(([, label]) => label), gone.map((p) => get(p, 'label')));
+    this.change('claude-code', cfg, dumps(next, { indent: indentOf(cfg), sortKeys: false }) + '\n', add.map(([, label]) => label), gone.map((p) => get(p, 'label')));
     return this.writing ? record : prior;
   }
 

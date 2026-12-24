@@ -249,6 +249,21 @@ group('the active set, through the CLI', { skip: POSIX_ONLY }, () => {
     assert.equal(active(h, 'check').code, 0);
   });
 
+  test('a settings file keeps its indentation; one the settings step refuses for its shape is not written', () => {
+    const h = mkHome('home-active-shape');
+    const file = path.join(h, '.claude', 'settings.json');
+    fs.writeFileSync(file, '{\n    "model": "synthetic"\n}\n');
+    assert.equal(active(h, 'install').code, 0);
+    assert.match(fs.readFileSync(file, 'utf8'), /^\{\n {4}"model": "synthetic",\n {4}"deniedMcpServers": \[/);
+    for (const bad of ['{ "permissions": { "deny": "x" } }\n', '{ "permissions": [] }\n', '{ "hooks": 3 }\n']) {
+      fs.writeFileSync(file, bad);
+      const p = active(h, 'install');
+      assert.equal(p.code, 3, p.all);
+      assert.match(p.stderr, /REFUSE {2}claude-code: its (permissions|hooks) section has an unexpected shape; left untouched/);
+      assert.equal(fs.readFileSync(file, 'utf8'), bad);
+    }
+  });
+
   test('computer-use stays on, declared set or not, and a deny an earlier install wrote for it is taken back (#701)', () => {
     for (const [name, doc] of /** @type {Array<[string, any]>} */ ([['none', null], ['undeclared', { version: 1, servers: {} }], ['declared', { version: 1, active_set: {}, servers: { 'set-a': { command: '/bin/echo' } } }]])) {
       const h = mkHome('home-active-computer-' + name);

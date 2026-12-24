@@ -565,6 +565,8 @@ test('6. merge into an existing settings file keeps everything else', { skip }, 
   delete d.hooks.SessionStart;
   for (const k of [NAME, NAME + '-owned-deny', NAME + '-owned-allow']) delete d[k];
   delete d.permissions.defaultMode;
+  assert.deepEqual(d.deniedMcpServers, [{ serverName: 'claude-in-chrome' }]);
+  delete d.deniedMcpServers;
   d.permissions.deny = d.permissions.deny.slice(0, 2);
   d.permissions.allow = d.permissions.allow.slice(0, 1);
   assert.deepEqual(d, orig, 'pre-existing content changed');
@@ -1152,8 +1154,8 @@ test('21. every backup of a harness config the installer writes is owner-only (0
   fs.writeFileSync(hb + '/.zshrc', 'export MINE=1\n' + blockOf(hb), { mode: 0o644 });
   assert.equal(inst(hb, ['--overlay=' + REPO_OVERLAY]).code, 0);
   const backups = files(hb).filter((f) => /\.pmhwc-.*backup$/.test(f));
-  // settings.json before the merge, before the model pin and before the allow removal, and the start-up file.
-  assert.equal(backups.length, 4, backups.join(' '));
+  // settings.json before the merge, the claude-in-chrome entry, the model pin and the allow removal, and the start-up file.
+  assert.equal(backups.length, 5, backups.join(' '));
   assert.deepEqual(backups.filter((b) => mode(b) !== '600'), []);
 });
 
