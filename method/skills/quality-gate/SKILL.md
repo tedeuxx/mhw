@@ -93,6 +93,9 @@ repository content, a comment can be served. Prove the served output is unchange
 
 ## The author's pass
 
+**Run the check that can see the defect, not the quickest one.** A suite that does not typecheck, a lint that does not build and a run that
+skips E2E are green about something you did not change.
+
 ### Complete, at both levels
 
 - **An unmet requirement is unfinished work**, not a note for the pull request body. Finish it, or cut the
