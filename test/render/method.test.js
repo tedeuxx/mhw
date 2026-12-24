@@ -277,7 +277,7 @@ const FORMER_POINTERS = [
   // Two funnel-review sites left with that skill for project level (#577).
   // Added by #176, not repointed: before it this site named only the user-level brief.
   ['skills/new-issue/SKILL.md', 'This is the interview half of the HITL escalation format', "the method's `escalation` skill, *How to ask the owner*", 'How to ask the owner'],
-  ['skills/sprint-planning/SKILL.md', 'It is not an independent source', "the `escalation` skill's *How to ask the owner*", 'How to ask the owner'],
+  ['skills/sprint-planning/SKILL.md', '**One question about the whole composition, never a walk through the items.**', "the `escalation` skill's *How to ask the owner*", 'How to ask the owner'],
 ];
 
 /** One `## heading` section of a skill; whitespace-flattened unless flat is false. @param {string} heading */

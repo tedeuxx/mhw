@@ -8,8 +8,7 @@ example: "/prd-to-issues weekly-digest"
 
 Cut the requirements document named by `$ARGUMENTS` into tracked Issues in the current repository.
 
-*Concept adapted from Matt Pocock's MIT-licensed to-tickets skill, rewritten for GitHub Issues and this
-method; no text is copied.*
+*Concept adapted from Matt Pocock's MIT-licensed to-tickets skill; no text is copied.*
 
 ## When to use
 
@@ -19,7 +18,7 @@ method; no text is copied.*
 
 ## Steps
 
-1. **Read the document** and the open Issues of the repository (`gh issue list --state open --limit 200`),
+1. **Read the document** and the open Issues of the repository (`gh api 'repos/<owner>/<repo>/issues?state=open&per_page=100' --paginate`),
    so no slice duplicates or overlaps work already tracked.
 2. **Propose the slices** (next section) as a numbered list: title, one-line outcome, blockers.
 3. **Ask the owner about granularity and blocking order**, each with a recommended answer, one question
@@ -50,8 +49,8 @@ Do not apply the `ready` label: who applies it is the repository's intake rule, 
 
 ## Opening the Issues
 
-- Write each body to a file in the session scratch directory and open it with
-  `gh issue create --title "<title>" --body-file <path>`. Never an inline `--body` for multi-line text.
+- Write each body to a file in the session scratchpad and open the Issue with
+  `gh api repos/<owner>/<repo>/issues -X POST -f title="<title>" -F body=@<path> --jq .html_url`.
 - Each body carries: the outcome, the acceptance criteria, `Blocked by #N` lines, and a link to the
   requirements document section.
 - Add milestones or labels only where the repository's own rules say this command may.

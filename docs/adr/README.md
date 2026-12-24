@@ -191,6 +191,10 @@ Each is raised one at a time, when a slice reaches it.
    *every agent holds its mandate only, and the builder is `software-engineer`*** ([#757](https://github.com/tedeuxx/mhw/issues/757),
    [#735](https://github.com/tedeuxx/mhw/issues/735)). The name, the slimming and its targets are yours. The agents' part: where
    each rule went, the order of work by worth, and that a false published claim is rework and not a question for you.
+36. **Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md), *the
+   other skills and both briefs state only the rule in force*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). The rules it
+   applies are yours. The agents' part: what was cut, the wording of the four new rules, and that `quality-gate` stays above 5,000
+   tokens. `autonomy` is not in it.
 
 ## Index
 

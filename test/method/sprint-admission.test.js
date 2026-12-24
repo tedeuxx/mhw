@@ -60,7 +60,7 @@ case "$1 $2" in
   "api repos/acme/site/issues/"*/comments) n=\${2%/comments}; n=\${n##*/}
     if [ "$n" = "$GH_FAIL_ON" ]; then echo '[]'; exit 1; fi
     cat "$GH_COMMENTS/$n.json" ;;
-  "issue view") cat "$GH_ISSUE" ;;
+  "api repos/acme/site/issues/40"|"api repos/acme/site/issues/41") cat "$GH_ISSUE" ;;
   *) echo "stub gh: unexpected $*" >&2; exit 1 ;;
 esac
 `;
@@ -235,7 +235,7 @@ test('compose: the Admitted line lands at the tail of the ranked body, before ##
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout, ['Ranked body:', '1. #10', '2. #11', 'Admitted 2026-11-22 (sprint admission, #532): #40', '',
     '## Rites ran', '- sprint-planning 2026-11-20 https://github.com/acme/site/blob/b/p.md', '', '## Notes', 'kept'].join('\n') + '\n');
-  assert.equal(r.log, 'issue view 40 --repo acme/site --json milestone\n');
+  assert.equal(r.log, 'api repos/acme/site/issues/40\n');
 });
 
 test('compose: a rerun keeps one line, a description with no rite record gets it at the end', { skip: NEED }, () => {
@@ -275,8 +275,9 @@ test('compose: a failed read, no milestone or a bad date prints nothing and exit
   }
 });
 
-test('the compose block makes no gh api call', () => {
-  assert.doesNotMatch(block(read('method/skills/new-issue/SKILL.md'), '# sprint-admission: compose'), /\bgh\s+api\b/);
+test('the compose block makes one gh call, a REST read of the Issue', () => {
+  const calls = block(read('method/skills/new-issue/SKILL.md'), '# sprint-admission: compose').match(/\bgh\s[^|]*/g);
+  assert.deepEqual(calls, ['gh api repos/<owner>/<repo>/issues/<n> ']);
 });
 
 test('new-issue names "the owner is present" as a condition, and the extremes in list order', () => {

@@ -10,12 +10,12 @@ purpose: "keep every infrastructure state mutation on one reviewed route, the pi
 > the end, *Tool section — Terraform Cloud*. To move to another state backend or provisioning tool,
 > replace that section only; the rules above it stay as they are.
 
-Provision infrastructure for any `<project>` repo. Pick the loop model first (`/workflow`);
+Provision infrastructure for any `<project>` repo. Pick the model first (`github`);
 the number of environments, and therefore of state workspaces, follows from it.
 
 Context: $ARGUMENTS
 
-**Split out of the former `devops` skill at #97**, together with `github`, `github-actions` and `definition-of-done`.
+
 
 ## The pipeline-only floor — both loop models
 
@@ -29,8 +29,8 @@ validate, an inspection plan.
 - **A reviewed plan on the pull request is the preview.** It is why an `iac/` change is one of the four
   holds on which the gate never merges without the owner (`/github`, *Merge authority*): the merge applies, and a
   revert does not recover a destroyed resource.
-- **On this workstation the floor is native**: the deny floor (`global/deny-floor.conf`, ADR-0016)
-  denies the apply and destroy command prefixes in Claude Code. A global option placed before
+- **On this workstation the floor is native**: the deny floor denies the apply and destroy command prefixes in Claude
+  Code. A global option placed before
   the subcommand is not caught by a prefix, so the rule is also an instruction.
 
 ## Remote state — the state backend

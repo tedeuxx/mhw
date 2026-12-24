@@ -1293,6 +1293,60 @@ in the second amendment of this date, below.)*
 - Bad: a project agent that preloads one of these by its old name stops the install until it uses the new one,
   unless the project carries its own skill of that name.
 
+## Amendment 2026-12-24: the other skills and both briefs state only the rule in force (#757)
+
+**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** The rules it applies are his: only the
+rule in force, each procedure once, 5,000 tokens where reachable, whoever acted keeps the record, native first, and memory as an
+inbox. What each text became is the agents' part.
+
+**Context.** The skills left after `github` carried struck text, dates, quotes and arguments for rules that were already decided.
+A session paid for all of it on each load, and a reader had to work out which sentence was in force. `global/AGENTS.md` and this
+repository's `AGENTS.md` had the same problem.
+
+**Decision.**
+
+- **Each text says what to do now.** Its history is in this library and in git.
+- **Four rules are new in the texts.**
+  - *Native first.* `new-issue` writes one `native:` line, with its source and its evidence level (documented, measured or
+    assumed). `definition-of-ready` asks for it on a `loop` Issue. `definition-of-done` gains a twelfth criterion: the build
+    uses that mechanism, or the pull request says why not.
+  - *Whoever did the work records it.* A dispatched agent writes its own worklog event and leaves `usage` out. Only the session
+    that dispatched it can read the total, and it records that.
+  - *Claude's memory is an inbox.* The user brief says it, and `sprint-retrospective` has a step that reads the memory and
+    proposes what to promote.
+  - *An Issue is not carried with others in one pull request by permission of `new-issue`.* The text that offered it is gone.
+- **Three procedures changed because GraphQL is refused in a cloud session.** `backlog-grooming` reads every page and compares
+  the count with `open_issues_count`, instead of stopping at 200. `need-me` checks that the label exists before it calls the
+  queue empty. `sprint-retrospective` and `worklog` fail when a read stops half way, instead of printing a lower number.
+- **The user brief names the evidence of the deployment lock** instead of citing the record that holds it. No protection was
+  dropped or weakened.
+- **A test holds it**: no history, a size limit, no paragraph in two skills, the REST form, and each of the new rules.
+
+**Result.** The files of `method/skills/` go from about 856,000 characters to 625,000. All but `autonomy`, `quality-gate`,
+`github` and the skills of the parallel changes are under 20,000.
+
+**Considered and not chosen.**
+
+- **Removing struck text only.** It takes out less than a tenth. The arguments and quotes around it were the larger part.
+- **Moving the history to a file beside each skill.** The same text would have two homes, and a dispatched agent cannot open the
+  second one.
+- **Splitting the diagnosis of a check out of `quality-gate`.** It would bring the skill under the target, at about 22,700
+  characters today. The gate needs it in the middle of a review, and one more load is one more to miss.
+- **Keeping the citations as links in the briefs.** An installed brief is read outside this repository, where the link says
+  nothing. The rule has to stand alone.
+- **Letting the main session write every worklog event.** It writes from what an agent returned, not from what it did.
+
+**Consequences.**
+
+- Good: an agent that closes a description or builds starts with 40,000 to 90,000 characters less.
+- Bad: `autonomy` is not in this change. It is still about 74,000 characters, it still carries history, and it still allows one
+  pull request for a group of `loop` Issues, which `new-issue` no longer offers.
+- Bad: the user brief grows by about 1,600 characters, for the memory section and the evidence of the lock.
+- Bad: the reasons behind the rules are no longer beside them.
+- Bad: nothing checks that an agent records its own work, or that a `native:` line is true.
+
+*Evidence level:* written and tested; not installed.
+
 ## Links
 
 - [Requirements document, section 6](../mhw-product-requirements-document-project.md#6-working-method-user-layer)
