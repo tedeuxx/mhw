@@ -62,8 +62,6 @@ The criteria are in `definition-of-done`. This skill says how to establish each 
 - **Production**: the production question, below, with real output. Scans catch only part of it.
 - **Native first**: compare what was built with the Issue's `native:` line. No check proves it. An Issue that is not
   `loop` has no such line, and the criterion is `n/a`.
-- **Loosened rules**: a `LOOSENED` line in the output of the harness text check is a finding. Read each one, and
-  justify it in your verdict or send the change back.
 - **Published content**: when the review is owed, how its artifact is checked and how its findings read are in
   `copy-review`.
 - **Reach**: answer in one sentence: *what must exist outside this diff for the change to do anything for a
@@ -75,6 +73,9 @@ The criteria are in `definition-of-done`. This skill says how to establish each 
     verdict, not as a sentence in a report.
 
   That a declared path exists is not reach, and no check sees this case.
+
+**A `LOOSENED` line in the output of the harness text check is a finding**, whatever the check's colour. Justify each one in
+your verdict, or hold the merge.
 
 ### The production question
 

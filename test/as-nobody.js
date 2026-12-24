@@ -24,17 +24,22 @@ try {
   must('git', ['clone', '-q', '--no-hardlinks', ROOT, copy]);
   const main = spawnSync('git', ['-C', ROOT, 'rev-parse', '-q', '--verify', 'origin/rc/next'], { encoding: 'utf8' }).stdout.trim();
   if (main) must('git', ['-C', copy, 'update-ref', 'refs/remotes/origin/rc/next', must('git', ['-C', ROOT, 'merge-base', 'HEAD', main]).trim()]);
-  const list = (/** @type {string[]} */ ...args) => must('git', ['-C', ROOT, 'ls-files', '-z', ...args]).split('\0').filter(Boolean);
-  for (const f of list('--modified', '--others', '--exclude-standard')) {
+  const list = (/** @type {string[]} */ ...args) => must('git', ['-C', ROOT, ...args]).split('\0').filter(Boolean);
+  // Staged or not, and in the middle of a merge too: whatever differs from the last commit, then what is new.
+  for (const f of [...list('diff', '--name-only', '--no-renames', '-z', 'HEAD'), ...list('ls-files', '-z', '--others', '--exclude-standard')]) {
     fs.rmSync(path.join(copy, f), { force: true });
     if (fs.lstatSync(path.join(ROOT, f), { throwIfNoEntry: false })) fs.cpSync(path.join(ROOT, f), path.join(copy, f), { recursive: true });
   }
-  for (const f of list('--deleted')) fs.rmSync(path.join(copy, f), { force: true });
   fs.mkdirSync(path.join(base, 'tmp'));
+  // A node of nobody's own, as on a workstation: two tests read who can write it. npm stays the one beside the real node.
+  const real = fs.realpathSync(process.execPath);
+  const node = path.join(base, 'bin', 'node');
+  fs.mkdirSync(path.dirname(node));
+  fs.copyFileSync(real, node);
+  fs.chmodSync(node, 0o755);
   must('chown', ['-R', 'nobody', base]);
-  const node = fs.realpathSync(process.execPath);
   const files = process.argv.slice(2);
-  code = spawnSync('setpriv', ['--reuid=nobody', '--regid=' + must('id', ['-g', 'nobody']).trim(), '--clear-groups', 'env', '-i', 'PATH=' + path.dirname(node) + ':/usr/bin:/bin', 'LANG=C.UTF-8',
+  code = spawnSync('setpriv', ['--reuid=nobody', '--regid=' + must('id', ['-g', 'nobody']).trim(), '--clear-groups', 'env', '-i', 'PATH=' + [path.dirname(node), path.dirname(real), '/usr/bin', '/bin'].join(':'), 'LANG=C.UTF-8',
     'TMPDIR=' + path.join(base, 'tmp'), node, '--import', './test/helpers/isolate.js', '--test', ...(files.length ? files : ['test/**/*.test.js'])], { cwd: copy, stdio: 'inherit' }).status ?? 1;
 } finally {
   fs.rmSync(base, { recursive: true, force: true });
