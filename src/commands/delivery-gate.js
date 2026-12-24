@@ -434,8 +434,7 @@ const isNumber = (v) => typeof v === 'number' || typeof v === 'bigint';
 
 /**
  * Containerised evidence for the exact revision, before STG and before PROD. The in-container check is
- * on unless the caller turns it off; only the suites do, to exercise the other branches on a host. The
- * reference workflow never passes --no-container-check.
+ * on unless the caller turns it off. A project that passes --no-container-check has no container evidence.
  * @param {string} project @param {string} evidence @param {string} revision @param {string} checkoutHead
  * @param {string} image @param {boolean} [requireContainer] @param {Opts} [opts]
  */

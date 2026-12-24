@@ -7,6 +7,7 @@
 // ADR-0048 states ("What the rules hold, and what they do not") and ADR-0070 adds for the issues and pulls
 // endpoints, and a change that closes or widens one turns this test red until the record and the table
 // move together.
+import '../helpers/isolate.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

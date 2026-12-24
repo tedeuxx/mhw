@@ -1,5 +1,6 @@
 // native-validation (#758, ADR-0075), .github/scripts/native-validation.js. The decisions run against a stand-in
 // for npm and for Claude Code; the real ones run in the native-validation job of tests.yml, on every pull request.
+import '../helpers/isolate.js';
 import { test, describe, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

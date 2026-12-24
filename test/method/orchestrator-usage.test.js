@@ -21,6 +21,7 @@
 //  14. orchestration SKILL.md: the no-usage-source sentence cut       -> same test red
 //  15. worklog SKILL.md: the abrupt-end sentence cut                  -> same test red
 //  16. worklog SKILL.md: the scratchpad sentence cut                  -> same test red
+import '../helpers/isolate.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

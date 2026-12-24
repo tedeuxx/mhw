@@ -1,6 +1,7 @@
 // The ADR index (#430): docs/adr/README.md's table is generated from the records by
 // docs/adr/generate-index.js. The first test is the staleness check: it fails while the committed table
 // differs from the generated one. The rest pin what the generator reads and when it refuses.
+import './helpers/isolate.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

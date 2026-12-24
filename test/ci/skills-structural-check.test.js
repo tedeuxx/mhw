@@ -8,6 +8,7 @@
 //                kind), renders (a renderer corrupted per carrier, a dropped file, a lost stamp, a second
 //                home for the merge-authority contract, a contract that does not parse).
 //   wiring:      tests.yml runs it in its own job and delivery-ci needs that job.
+import '../helpers/isolate.js';
 import { test, after, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

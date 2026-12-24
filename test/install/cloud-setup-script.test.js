@@ -7,6 +7,7 @@
 // setup script has no terminal) with --method (the same skills as a local session), and Node.js 26 checked
 // and linked onto PATH before the install runs. It reads the runbook, CRLF-normalised, and runs no network
 // and no install; the script itself was run once in a throwaway Ubuntu container (#711).
+import '../helpers/isolate.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
