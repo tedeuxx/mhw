@@ -104,6 +104,21 @@
       ]
     },
     {
+      "id": "harness-text-and-evals",
+      "code": [
+        ".github/scripts/skills-eval.js",
+        ".github/workflows/skills-eval.yml",
+        "test/ci/skills-eval.test.js",
+        "test/evals/**",
+        "test/helpers/harness-text.js",
+        "test/method/harness-text.*"
+      ],
+      "docs": [
+        "README.md",
+        "docs/adr/0062-*.md"
+      ]
+    },
+    {
       "id": "outbound-scan",
       "code": [
         ".github/scripts/outbound-scan.js",

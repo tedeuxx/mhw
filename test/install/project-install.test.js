@@ -3,6 +3,7 @@
 // install, not only when the renderer is run by hand. End to end against a throwaway HOME, admin root and
 // project (WORKSTATION_MANAGED_ROOT, so no sudo runs); no real configuration is read or written.
 // POSIX only: the user-layer installer is macOS and Linux.
+import '../helpers/isolate.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

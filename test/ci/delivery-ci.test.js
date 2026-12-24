@@ -2,6 +2,7 @@
 // read from its `run:` block and run under bash with jq, as the runner does: it must be red when a job it
 // waits for failed, was cancelled, or was skipped where it should have run. The rest of the file pins what the
 // script relies on: it always runs, it needs every other job, and only the macOS jobs can be skipped, by base branch.
+import '../helpers/isolate.js';
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

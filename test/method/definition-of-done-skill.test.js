@@ -41,9 +41,10 @@ const CRITERIA = [
   ['Published content', ['returned a verdict, its text is on the pull request, and its `BLOCKING` findings are resolved',
     '`ADVISORY` findings are reported and are not gates', 'a claim the gate can itself falsify against a checkable source fails this criterion']],
   ['Reach', ['what must exist outside the diff for the change to do anything for its reader is named', 'does not block the merge']],
+  ['Native first', ['on a `loop` Issue', "the native mechanism that the Issue's `native:` line names, or the pull request says why not", 'stays as small as the need']],
 ];
 
-test('definition-of-done holds the eleven criteria in one numbered list', () => {
+test('definition-of-done holds the twelve criteria in one numbered list', () => {
   assert.deepEqual(LIST.map((c) => [c.number, c.name]), CRITERIA.map(([name], i) => [i + 1, name]));
   for (const [i, [name, words]] of CRITERIA.entries()) {
     for (const w of words) assert.ok(LIST[i].rule.includes(w), name + ': ' + w);

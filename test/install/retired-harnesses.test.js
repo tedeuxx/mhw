@@ -174,7 +174,7 @@ test('install removes everything mhw wrote for Codex and Kiro in both layers, sa
     assert.equal((fs.statSync(copy).mode & 0o777).toString(8), '600');
   }
   // mhw's own records name neither harness any more.
-  for (const f of Object.keys(snapshot(data)).filter((x) => x.endsWith('.json') && !x.includes('retired-harnesses') && !x.includes('/session/') && !x.includes('/method/'))) {
+  for (const f of Object.keys(snapshot(data)).filter((x) => x.endsWith('.json') && !x.includes('retired-harnesses') && !x.includes('/method/'))) {
     assert.doesNotMatch(read(f), /codex|kiro/i, f);
   }
   // Settled: nothing more to say or do.
@@ -345,7 +345,7 @@ test('killed part-way through the cleanup, the run is rolled back byte for byte 
   assert.ok(Object.keys(was).some((f) => !(path.join(home, path.relative(path.join(base, 'pristine', 'home'), f)) in half)), 'control: something was removed');
   let text = '';
   const io = { out: (/** @type {string} */ s) => { text += s; }, err: (/** @type {string} */ s) => { text += s; } };
-  const code = install({ noAdmin: true }, env, /** @type {any} */ (io), { asking: true, key: () => 0x6e, ask: () => true, run: () => { throw new Error('the install went on after the roll-back'); } });
+  const code = install({ noAdmin: true }, env, /** @type {any} */ (io), { asking: true, ask: () => true, run: () => { throw new Error('the install went on after the roll-back'); } });
   assert.equal(code, 0, text);
   assert.match(text, /Rolled back: /);
   const back = snapshot(...HARNESS_DIRS());
@@ -871,7 +871,7 @@ const LINKS = {
   'a skill, under its own name': { at: '.claude/skills/shell', to: '../../.agents/skills/shell', file: '.agents/skills/shell/SKILL.md', seen: '.claude/skills/shell/SKILL.md', updated: true, stays: true },
   'a skill, under another name': { at: '.claude/skills/my-scm', to: '../../.agents/skills/scm', file: '.agents/skills/scm/SKILL.md', seen: '.claude/skills/my-scm/SKILL.md', updated: false, stays: true },
   'the whole skills directory': { at: '.claude/skills', to: '../.agents/skills', file: '.agents/skills/shell/SKILL.md', seen: '.claude/skills/shell/SKILL.md', updated: true, stays: false },
-  'the whole agents directory': { at: '.claude/agents', to: '../.kiro/agents', file: '.kiro/agents/developer.json', seen: '.claude/agents/developer.md', updated: true, stays: false },
+  'the whole agents directory': { at: '.claude/agents', to: '../.kiro/agents', file: '.kiro/agents/developer.json', seen: '.claude/agents/software-engineer.md', updated: true, stays: false },
 };
 for (const [name, link] of Object.entries(LINKS)) {
   test('Claude Code reaches files through a link (' + name + '): the cleanup only names them, and the method step treats them as its own', { skip }, () => {
@@ -895,9 +895,21 @@ for (const [name, link] of Object.entries(LINKS)) {
     const gone = H(agents ? '.claude/agents/old-one.md' : '.claude/skills/old-one/SKILL.md');
     if (!link.stays) {
       put(gone, read(H(link.seen)));
+      // An agent's former name goes on mhw's own marker, and one of the owner's with that name stays.
+      const former = H('.claude/agents/developer.md');
+      if (agents) put(former, read(H(link.seen)));
       const again = mhw('install', '--yes', '--no-admin');
       assert.equal(again.code, 0, again.out);
       assert.ok(!fs.existsSync(gone), again.out);
+      if (agents) {
+        assert.ok(!fs.existsSync(former), again.out);
+        put(former, '---\nname: developer\n---\nmine\n');
+        const third = mhw('install', '--yes', '--no-admin');
+        assert.equal(third.code, 0, third.out);
+        assert.match(read(former), /^mine$/m);
+        assert.ok(fs.existsSync(H(link.file)), 'the Kiro agent beside it stays');
+        fs.rmSync(former);
+      }
     }
 
     // Read again for skills: install wrote the ones this release adds or renames through the link too.

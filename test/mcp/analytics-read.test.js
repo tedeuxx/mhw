@@ -1,6 +1,7 @@
 // The analytics read server (#443, ADR-0064). Every credential here is synthetic: an RSA key generated
 // for the test run and a made-up service-account email. No test reaches the network: fetch is a stub that
 // records each request, and the stdio test starts the server with no credential, so it never calls out.
+import '../helpers/isolate.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';

@@ -3,6 +3,7 @@
 // subset this repository implements), the schema refuses each weakening, and every required context names
 // a check that something here actually posts. Applying the rulesets is the owner's act; nothing here
 // calls GitHub.
+import '../helpers/isolate.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

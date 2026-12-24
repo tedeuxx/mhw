@@ -4,6 +4,7 @@
 // code reads a term list or a salt. The sweep runs over the tracked JavaScript of the npm package and the CI
 // scripts (bin/, src/, .github/scripts/), and it is calibrated: its patterns are first shown to match the
 // readers the base revision carried, so a dead pattern cannot pass silently.
+import '../helpers/isolate.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

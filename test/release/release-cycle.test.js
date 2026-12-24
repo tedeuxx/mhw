@@ -72,6 +72,7 @@ function world() {
   const at = (/** @type {string} */ f) => fs.readFileSync(path.join(ROOT, f), 'utf8').replaceAll('\r\n', '\n');
   save('.bumpversion.toml', at('.bumpversion.toml').replace(/^current_version = ".*"$/m, 'current_version = "1.4.2"'));
   save('package.json', at('package.json').replace(/^ {2}"version": ".*"/m, '  "version": "1.4.2"'));
+  save('npm-shrinkwrap.json', at('npm-shrinkwrap.json').replace(/("name": "mhw",\n +"version": )".*"/g, '$1"1.4.2"'));
   git('tag', '-a', 'v1.4.2', '-m', 'v1.4.2');
   git('branch', 'rc/next');
   git('push', '-q', 'origin', 'main', 'rc/next', 'v1.4.2');
@@ -133,7 +134,7 @@ test('two releases in a row: each candidate contains main, is bumped once and is
     }
     const p = w.slice(part, 'release/' + i);
     assert.equal(p.stdout, 'v' + want + '\n', p.stderr);
-    assert.deepEqual(w.git('diff', '--name-only', 'origin/rc/next', 'HEAD').split('\n'), ['.bumpversion.toml', 'package.json'],
+    assert.deepEqual(w.git('diff', '--name-only', 'origin/rc/next', 'HEAD').split('\n'), ['.bumpversion.toml', 'npm-shrinkwrap.json', 'package.json'],
       'the merge of main adds no change of its own');
     w.merge('release/' + i, 'rc/next');
     assert.equal(w.git('rev-list', '--count', 'rc/next..origin/main'), '0', 'the candidate is up to date with main');
@@ -177,7 +178,7 @@ test('before the merge: a missing, a double and a stale bump are red, and prepar
   assert.equal(w.check('minor').status, 0);
 
   w.git('switch', '-q', 'rc/next');
-  for (const f of ['.bumpversion.toml', 'package.json']) w.save(f, fs.readFileSync(path.join(w.repo, f), 'utf8').replace('1.5.0', '1.6.0'));
+  for (const f of ['.bumpversion.toml', 'package.json', 'npm-shrinkwrap.json']) w.save(f, fs.readFileSync(path.join(w.repo, f), 'utf8').replaceAll('1.5.0', '1.6.0'));
   assert.match(w.check('minor').stderr, /must carry 1\.5\.0, not 1\.6\.0/, 'a double bump');
   w.git('switch', '-q', 'rc/next');
   w.save('.bumpversion.toml', fs.readFileSync(path.join(w.repo, '.bumpversion.toml'), 'utf8').replace('1.6.0', '1.5.0'));
@@ -246,10 +247,11 @@ test('the version step runs only into main, reads the label just checked, and wr
 });
 
 test('a partial bump, either way round, is red, and prepare completes it', { skip }, () => {
-  for (const [wrong, right] of [['package.json', '.bumpversion.toml'], ['.bumpversion.toml', 'package.json']]) {
+  const all = ['.bumpversion.toml', 'npm-shrinkwrap.json', 'package.json'];
+  for (const wrong of all) {
     const w = world();
     w.git('switch', '-q', 'rc/next');
-    w.save(right, fs.readFileSync(path.join(w.repo, right), 'utf8').replace('1.4.2', '1.4.3'));
+    for (const right of all.filter((f) => f !== wrong)) w.save(right, fs.readFileSync(path.join(w.repo, right), 'utf8').replaceAll('1.4.2', '1.4.3'));
     w.git('push', '-q', 'origin', 'rc/next');
     assert.equal(w.check('patch').status, 2, wrong);
     const p = w.slice('patch', 'release/fix');

@@ -1,6 +1,6 @@
 ---
 name: "backlog-grooming"
-description: "Refine the whole open backlog of the current repository before a sprint: read every open Issue in partitioned read-only dispatches, give each exactly one verdict (keep, rewrite, merge, close with a named criterion, type, propose ready, owner action, cross-repository twin), find duplicates and overlaps across the summaries, write a dated record, and put the whole proposal to the owner as ONE activation before any write. After his confirmation it applies the rulings and hands off to sprint-planning; it never creates a milestone. Use when the owner asks to groom, refine or consolidate the backlog before planning one sprint that drains it."
+description: "Refine the whole open backlog of the current repository before a sprint: read every open Issue in read-only dispatches, give each one verdict (keep, rewrite, merge, close, type, propose ready, owner action, cross-repository twin), find duplicates, write a dated record, and put the whole proposal to the owner as ONE activation before any write. It then applies his rulings and hands off to sprint-planning; it never creates a milestone. Use when the owner asks to groom, refine or consolidate the backlog."
 user-invocable: true
 purpose: "give backlog refinement one bounded pass with one confirmation, so consolidation and closing are reviewed together, no acceptance criterion is lost in a merge, and sprint planning starts from a backlog that says what it means"
 example: "/backlog-grooming"
@@ -8,16 +8,14 @@ example: "/backlog-grooming"
 
 Refine the whole open backlog of the current repository, then hand off to `/sprint-planning`.
 
-**The name is the owner's; the Scrum Guide calls this activity *Product Backlog refinement*.** It is
-the ongoing act of breaking down and further defining backlog items, and this command is one bounded
-pass of it before a sprint. The owner asked for it as a typed command, so it is one, and the name stays
-`/backlog-grooming`.
+The Scrum Guide calls this activity *Product Backlog refinement*: breaking down and further defining backlog items. This
+command is one bounded pass of it before a sprint.
 
 ## When to use
 
 - The owner asks to groom, refine or consolidate the backlog, or to plan one sprint that drains it.
-- Before `/sprint-planning`, when the open backlog has drifted: duplicates, untyped Issues, stale
-  premises, items only he can do.
+- Before `/sprint-planning`, when the open backlog has drifted: duplicates, untyped Issues, stale premises, items only
+  the owner can do.
 
 Not for filing new work (`/new-issue`) and not for composing the sprint (`/sprint-planning`). Not for
 `content`: a `content` piece is selected one at a time and never drained, so it never enters the sprint.
@@ -43,16 +41,19 @@ current repository's. `loop-mode-repos` names the repositories `/sprint-planning
 record it for the handoff. Never infer the mode from what a query returns (the `workflow` skill,
 *The loop-mode contract*).
 
-### 2 · Enumerate every open Issue, and fail loudly at the limit
+### 2 · Enumerate every open Issue, and prove the list complete
 
 ```
-gh issue list --repo <owner>/<repo> --state open --limit 200 \
-  --json number,title,labels,milestone,updatedAt --jq 'length'
+gh api 'repos/<owner>/<repo>/issues?state=open&per_page=100&page=<page>' --jq '"\(length) on this page", (.[]|select(.pull_request|not)|[.number,([.labels[].name]|join(",")),(.milestone.title//"-"),.updated_at,.title]|@tsv)'
+gh api repos/<owner>/<repo> --jq .open_issues_count
+gh api 'repos/<owner>/<repo>/pulls?state=open&per_page=100&page=<page>' --jq '"\(length) on this page", .[].number'
 ```
 
-**If the count equals 200, stop and say so**: the list may be truncated, and grooming a subset while
-reading it as complete is the failure this step exists to prevent. Otherwise list them with the same
-query and the fields above. Never type a milestone or a label you have not seen into a query.
+Read page 1, 2 and so on until a page says fewer than 100.
+
+**The number of Issues listed must equal the second read minus the open pull requests of the third. If it does not, stop
+and say so**: grooming a subset while
+reading it as complete is the failure this step exists to prevent. Never type a milestone or a label you have not seen into a query.
 
 ### 3 · Read them in partitioned read-only dispatches
 
@@ -60,8 +61,8 @@ Bodies and comments are long, so do not read them all in the main session. Split
 partitions of a size one dispatch can read whole (about 40k characters of body and comments each).
 Dispatch one read-only reader per partition, isolated: `harness-engineer` for `loop` and untyped Issues,
 `product-lead` for `product` and `content` ones (a `content` Issue still gets its one verdict; it is
-only kept out of the sprint). Each reads `gh issue view <n> --repo <owner>/<repo> --comments` for
-its partition and returns, per Issue, a summary of at most five lines and exactly one proposed verdict
+only kept out of the sprint). Each reads `gh api repos/<owner>/<repo>/issues/<n>` and
+`gh api 'repos/<owner>/<repo>/issues/<n>/comments?per_page=100&page=<page>'`, page by page until one holds fewer than 100, for its partition and returns, per Issue, a summary of at most five lines and exactly one proposed verdict
 (below), with its evidence.
 
 **A reader writes nothing.** It returns its summaries; it posts no comment and applies no label.
@@ -75,7 +76,7 @@ Each Issue gets **exactly one** verdict:
 | **keep** | unchanged |
 | **rewrite** | a corrected body; the old body is kept verbatim in the record |
 | **merge into #M** | the source is folded into the target and closed |
-| **close** | with one named closing criterion: superseded, implemented elsewhere, premise no longer holds, or tracking costs more than rediscovering (`workflow`, *Closing an issue is a step, with a criterion*) |
+| **close** | with one named closing criterion: superseded, implemented elsewhere, premise no longer holds, or tracking costs more than rediscovering |
 | **type** | a proposed routing label (`loop`, `product` or `content`) for an Issue that has none |
 | **propose ready** | the description is closed on its lane; it needs `sp:N` before it can be planned |
 | **owner action** | only the owner can do it (a credential, an install, an external surface); it stays outside the sprint |
@@ -85,8 +86,9 @@ Rules the verdicts obey:
 
 - **"Premise no longer holds" needs a measured command and its output.** Without one, the verdict is
   **keep**, with a note to re-verify. A stale-looking item may still be true.
-- **An Issue the owner opened is never closed on a reader's opinion alone.** Every close carries its
-  criterion and its evidence, and nothing closes before his confirmation in step 6.
+- **An Issue the owner opened is never closed on a reader's opinion alone.** Every closing comment names its
+  criterion and its evidence. A delivered Issue is closed by `post-merge`; any other close is proposed to the
+  owner, and nothing closes before his confirmation in step 6.
 - **`content` Issues are never proposed for the sprint.** Untyped Issues get a proposed type; typing
   is applied only after his confirmation.
 
@@ -112,7 +114,7 @@ The record is the depth; the summary is what he reads.
 ### 6 · ONE owner activation, before any write
 
 This is a decision, so it follows the escalation rules in force (the user brief's **Escalating to the
-owner**, the owner overlay, and the `workflow` skill's *How to ask the owner*). One picker, the
+owner**, the owner overlay, and the `escalation` skill's *How to ask the owner*). One picker, the
 counts in the stem (for example *N keep, N merge, N close, N type, N ready, N owner action*), the record
 linked, and three options:
 
@@ -127,24 +129,26 @@ confirmation. Record his ruling **verbatim** in the record's *Ruling* section, w
 
 ### 7 · Apply, only after confirmation
 
-All bodies go through `--body-file` (the `shell` skill).
+Every body goes from a file, with `-F body=@<path>` (the `shell` skill). A comment is
+`gh api repos/<owner>/<repo>/issues/<n>/comments -X POST -F body=@<path>`, and a close is
+`gh api repos/<owner>/<repo>/issues/<n> -X PATCH -f state=closed -f state_reason=<completed, not_planned or duplicate>`.
 
 1. **Merges.** Add a `## Consolidated from #N` section to the target carrying the source's acceptance
    criteria verbatim, after dropping the target's footer as in item 3. **Before closing the source, check every one of its acceptance-criteria lines is
    in the target**: for each line, read the target with
-   `gh issue view <M> --repo <owner>/<repo> --json body --jq .body` into a scratch file, then run
+   `gh api repos/<owner>/<repo>/issues/<M> --jq .body`, `Write` it to a scratch file, then run
    `grep -F -- '<line>' <file>`. The `--` is required: a checkbox line starts with `- [ ]`, and without
    it grep reads the line as an option and exits 2. Any miss, or any exit other than 0, stops that
    merge. Then close the source naming the target.
 2. **Closes**, each with its criterion and its evidence in the closing comment.
-3. **Rewrites** with `gh issue edit <n> --body-file`, the old body already in the record. Drop the
+3. **Rewrites** with `gh api repos/<owner>/<repo>/issues/<n> -X PATCH -F body=@<path>`, the old body already in the record. Drop the
    footer a Claude Code cloud session's `gh` appended to the old body (a line `---` directly followed by
-   `_Generated by [Claude Code](https://claude.ai/code)_`) before writing the new one (mhw#716): `gh`
-   adds one back at the end, and a copied footer would end up in the middle of the body.
+   `_Generated by [Claude Code](https://claude.ai/code)_`) before writing the new one: `gh`
+   can add one back at the end, and a copied footer would end up in the middle of the body.
 4. **Labels**: the confirmed routing types, and `ready` on the `loop` items he confirmed ready (on
    `loop`, `ready` is his decision and the main session applies it).
 5. **Estimates.** Each newly ready `loop` item gets `sp:N`: isolated `harness-engineer` and
-   `quality-assurance` dispatches, the median applied (`workflow`, *Estimation*;
+   `quality-assurance` dispatches, the median applied (`planning-poker`;
    `/planning-poker`). Other lanes use their own estimator sets.
 6. **Comment on each Issue whose act was applied**, last, quoting his ruling and linking the record by
    a commit permalink (`https://github.com/<owner>/<repo>/blob/<commit SHA>/docs/backlog-grooming/<date>.md`,

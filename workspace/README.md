@@ -28,7 +28,7 @@ The owner's rule (2026-10-05, Issue #60): *"os agentes mergeiam no rc/next, só 
   install or a credential is asked as the act and the link, never a bare `#N`.
 - **A criterion not met is rework, not new work** (decision 32,
   [comment](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7870653027)): the gate's verdict is
-  `REQUEST-CHANGES` naming each unmet criterion, and `developer` fixes it on the same branch and the
+  `REQUEST-CHANGES` naming each unmet criterion, and `software-engineer` fixes it on the same branch and the
   same pull request; it is never a new Issue and never an escalation to the owner.
 
 Every merge is a real merge commit, never a squash or a rebase. A blocked or unfinished slice stays
@@ -261,7 +261,7 @@ docker (`CONTAINER_RUNTIME`).
 
    The merge is a real merge commit and changes no file, because `main` holds only what `rc/next` sent it.
    (The first one also brings the version lines the old workflow pushed to `main`.)
-   `prepare` counts from `origin/main`'s version, commits `.bumpversion.toml` and `package.json`, prints
+   `prepare` counts from `origin/main`'s version, commits `.bumpversion.toml`, `package.json` and `npm-shrinkwrap.json`, prints
    the tag the release will get, and makes no tag. Push, and open a PR into `rc/next` labelled
    `semver:patch` (its own label; it does not raise the candidate's). Its body needs the line
    `docs-baseline: none — the release version and main's merge commit; it changes no behaviour`, or the
@@ -275,33 +275,22 @@ docker (`CONTAINER_RUNTIME`).
    So is a candidate that takes a file off the list in `.bumpversion.toml` while its entry still finds a version in
    that file, or moves its `search` to another place.
    **If the label changes after this step, run the step again** with the new part, on a new branch:
-   `prepare` counts from `main`, so it corrects the version and never adds to it. **If the two files
-   disagree** (a bump that reached only one of them), run it again too: it sets both. It refuses only a
+   `prepare` counts from `main`, so it corrects the version and never adds to it. **If those files
+   disagree** (a bump that missed one of them), run it again too: it sets them all. It refuses only a
    file without exactly one version line, and names the line to write by hand.
 1. Open or update the PR `rc/next` → `main` with one semver label. **Classify it:** run
    `node .github/scripts/release-risk.js --label=<its label> --base=origin/main --head=origin/rc/next`
    and paste its output into the verdict; line 1 says `low` or `high`, and what it cannot compute is
-   high. ~~**Before his go, the owner runs the model-graded skills eval locally**~~ **Before the merge,
-   `quality-assurance` runs the model-graded skills eval in a cloud session** (D1 on #531,
-   [ADR-0062](../docs/adr/0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md),
-   ratified on 2026-12-19 with that change, [«Roda no cloud»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870230847)):
-   `claude plugin eval` ~~on his own machine and credential~~ in the session, against this PR's head. It
-   fits there: measured on 2026-12-19, Claude Code 2.1.353 in a cloud VM ran one bare case, one run, an
-   LLM grader, in 4 seconds for USD 0.02. **The target is the owner's to choose, and none resolves yet**: the repository has no plugin manifest and no
-   eval suite (no `evals/` directory), so until one is authored the step has nothing to run. The result
-   is informative: it is not a merge condition, and a missing or failing result does not hold the
-   merge. With no suite, the comment says there is none. **The cloud run is blocked on an owner
-   decision:** without a terminal the run needs `--trust-plugin`, and granting plugin trust is his
-   (ADR-0062's 2026-12-19 amendment, proposed); until he rules, `quality-assurance` does not pass the
-   flag and its comment says the eval did not run for that reason. No API secret goes into CI, and CI makes no model call. **Evidence level: an
-   instruction; nothing enforces it.** No check, status or ruleset runs the eval or reads its result.
-   What CI runs, and what blocks there, is the structural check `skills-structural-check` (#553), which
-   proves structure only, not that a skill triggers or helps, and Claude Code's own validation,
-   `native-validation` (#758, ADR-0075), which proves less still. *ADR-0062's reading, ratified:* run it with `--no-publish` (by default the report is published to claude.ai), and
-   with `--output-dir` and `--report` pointing outside this checkout, because the report carries prompts,
-   answers and grader text and this repository is public (`evals/results/` is gitignored for the default
-   location). Its result goes on this PR as a comment: the command with its options, the CLI version, the
-   head, and the score per case with the threshold result; no prompts, transcripts or grader text.
+   high. ~~**Before his go, the owner runs the model-graded skills eval locally**~~ ~~**Before the merge, `quality-assurance` runs the model-graded skills eval in a cloud
+   session**, and its result only informs.~~ *Struck 2026-12-24
+   ([ADR-0062](../docs/adr/0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md)'s
+   last amendment, #758; the full step is in this file's git history):* CI runs the behaviour evals on every pull request once its tests pass, in the default branch's
+   `skills-eval` workflow, and posts `evals/method`, red when a case is worse than the version in force. **Until the owner makes the environment
+   `skills-eval` and stores the token `CLAUDE_CODE_OAUTH_TOKEN` in it, nothing is evaluated**: `skills-eval` is skipped, and the verdict
+   says that this layer did not run. It is not a required check. `--trust-plugin` is for that job, over this repository's
+   own suite: `quality-assurance` does not pass the flag in a session. What CI runs without a token are the structural check
+   `skills-structural-check` (#553), Claude Code's own validation, `native-validation` (#758, ADR-0075), and the
+   text checks of `test/method/harness-text.test.js`: they prove structure and wording, not that a skill triggers or helps.
 2. ~~On the owner's go,~~ `quality-assurance` merges by the `github` skill (~~`./mhw delivery merge
    --pr NUMBER` from a checkout of `rc/next`~~, struck 2026-11-23, #591): **a low-risk candidate on its
    verdict alone** (#699, decision 6), **a high-risk one on the owner's go**, his own comment on the PR

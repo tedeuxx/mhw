@@ -92,7 +92,7 @@ describe('an install over the previous release', { skip: SKIP }, () => {
     }
     assert.ok(!r.out.includes('LEFT    ' + home.p('.claude')), r.out);
     assert.ok(!r.out.includes('REFUSE'), r.out);
-    assert.doesNotMatch(read(home.p('.claude/agents/developer.md')), /^ {2}- (?:scm|ci|provisioning|code-review)$/m);
+    assert.doesNotMatch(read(home.p('.claude/agents/software-engineer.md')), /^ {2}- (?:scm|ci|provisioning|code-review)$/m);
     // A second run changes nothing more.
     assert.ok(!install('--verbose').out.includes('REMOVED ' + home.p('.claude/skills')));
   });

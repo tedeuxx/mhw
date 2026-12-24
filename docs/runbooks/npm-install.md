@@ -18,20 +18,18 @@ which is a separate step.
   #496 neither installer runs it, and none runs `jq`).~~ No Python since #502 (S32 of #470, ADR-0050).
 - Windows: nothing beyond Node and git (~~Windows PowerShell 5.1 or PowerShell 7~~, which install.ps1 needed until #497).
 
-## Install: one command (v11, not released)
+## Install: one command
 
-**Not in any release yet.** [#584](https://github.com/tedeuxx/mhw/issues/584) is on `rc/next` for v11.
-From v11 on, one command installs mhw and sets up the workstation (macOS and Linux):
+Since v11.0.0, one command installs mhw and sets up the workstation (macOS and Linux;
+[#584](https://github.com/tedeuxx/mhw/issues/584)):
 
 ```sh
 npx -y github:tedeuxx/mhw#vX.Y.Z install   # X.Y.Z: v11.0.0 or later
 ```
 
 Pin the release. The bare form, `npx -y github:tedeuxx/mhw install`, takes the default branch, `main`,
-which holds the newest release: until v11 ships that is v10.1.1, which has no npx route, so the bare form
-runs v10.1.1's `mhw install` from npx's cache and does not put `mhw` on PATH (inferred from v10.1.1's
-code; not measured). **Until v11 ships, use the
-two-step route below.** The first installable tag is the first release that carries `package.json`.
+which holds the newest release.
+The first installable tag is the first release that carries `package.json`.
 Older tags fail with `Could not read package.json` (measured on `v4.0.0`).
 
 npx downloads mhw into its own cache and runs `mhw install` from there. That copy is temporary (npm may
@@ -82,15 +80,16 @@ nothing for it.*
 `mhw install` is the one door, in the style of Homebrew's installer (the npx route runs the same
 conversation, with the confirmation moved before the npm step):
 
-1. it lists what will change: your settings in Claude Code, the Codex and Kiro files an earlier release left, which it
-   removes ([#756](https://github.com/tedeuxx/mhw/issues/756)), and the system-wide protections no session can
+1. it lists what will change: your settings in Claude Code, what an earlier release left for Codex, Kiro
+   and local container sessions, of which it removes what it can tell is its own, with a copy of each, and names what it leaves
+   ([#756](https://github.com/tedeuxx/mhw/issues/756), [#79](https://github.com/tedeuxx/mhw/issues/79)), and the system-wide protections no session can
    switch off (the admin layer);
 2. it waits for RETURN (any other key aborts and changes nothing);
 3. when the system-wide protections change, it says why it needs administrator access and lets `sudo`
    ask for your password, once. You never type a `sudo` line yourself;
 4. it installs the system-wide protections, then your settings, and checks both;
 5. it ends with `Installation successful!` (or `Installation incomplete:` and what to fix) and numbered
-   next steps: open new sessions, `mhw status`, and how to start a session on the host or in a container.
+   next steps: open new sessions, and `mhw status`.
 
 `--verbose` shows every line the installers print. `--no-admin` installs your settings only, with no
 password. Without a terminal (CI, a pipe, an agent's shell) `mhw install` only says what it would do;

@@ -1,6 +1,6 @@
 # ADR-0074: Codex and Kiro are retired, and install cleans what earlier releases wrote
 
-- **Status:** proposed, for the owner's ratification at the release candidate
+- **Status:** ~~proposed, for the owner's ratification at the release candidate~~ accepted with the merge of the pull request that marks it, under the owner's [standing authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547) of 2026-12-24, as it carries out decision 33 of revision 6
 - **Deciders:** the owner, who decided that Claude is the one supported harness (decision 33 of the
   [product requirements document](../mhw-product-requirements-document-project.md), section 0b, 2026-12-22);
   the cleanup's rules were written by developer

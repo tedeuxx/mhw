@@ -805,6 +805,9 @@ case "$*" in
          [ -n "$STUB_ERR" ] && printf '%s\\n' "$STUB_ERR" >&2
          [ -n "$STUB_DEPTH" ] && { head -c "$STUB_DEPTH" /dev/zero | tr '\\0' '['; exit 0; }
          [ -n "$STUB_BYTES" ] && { printf '\\377\\376'; exit 0; }
+         p=\${2##*&page=}
+         [ "$p" = "$STUB_FAIL_PAGE" ] && { echo 'error connecting to api.github.com' >&2; exit 1; }
+         [ -n "$STUB_PAGES" ] && { cat "$STUB_PAGES/$p" 2>/dev/null || echo 0; exit 0; }
          printf '%s' "$STUB_ISSUES"; exit "\${STUB_CODE:-0}" ;;
   api*/labels/*) [ -n "$STUB_LABEL_ERR" ] && printf '%s\\n' "$STUB_LABEL_ERR" >&2
          printf '%s' "$STUB_LABEL"; exit "\${STUB_LABEL_CODE:-0}" ;;
@@ -836,12 +839,12 @@ function stubGh(prefix) {
 describe('the owner-action count: read with gh, read-only; not read (<reason>) and never a false 0', { skip: !POSIX && 'the stand-in gh is a POSIX sh script' }, () => {
   const g = stubGh('owner');
   /** @param {Record<string, string>} stub @param {number} [timeout] */
-  const read = (stub, timeout) => oa.read({ gh: g.gh, timeout, env: { PATH: '/usr/bin:/bin', STUB_LOG: g.log, STUB_ISSUES: '', ...stub } });
-  const LIST = 'api --paginate repos/tedeuxx/mhw/issues?labels=owner-action&state=open&per_page=100 --jq if type=="array" then .[]|select(.pull_request|not)|.number else error("not a list") end';
+  const read = (stub, timeout) => oa.read({ gh: g.gh, timeout, env: { PATH: '/usr/bin:/bin', STUB_LOG: g.log, STUB_ISSUES: '0', ...stub } });
+  const LIST = 'api repos/tedeuxx/mhw/issues?labels=owner-action&state=open&per_page=100&page=1 --jq if type=="array" then length,(.[]|select(.pull_request|not)|.number) else error("not a list") end';
   const ABSENT = { STUB_LABEL: '{"message":"Not Found","status":"404"}', STUB_LABEL_CODE: '1', STUB_LABEL_ERR: 'gh: Not Found (HTTP 404)' };
   const calls = () => (fs.existsSync(g.log) ? fs.readFileSync(g.log, 'utf8').split('\n').filter(Boolean) : []);
   test('a count above zero reads open issues with the label only', () => {
-    const r = read({ STUB_ISSUES: '1\n7\n9\n' });
+    const r = read({ STUB_ISSUES: '4\n1\n7\n9\n' });
     assert.deepEqual(r, [3, '']);
     assert.equal(oa.text(r), '3 open');
     assert.deepEqual(calls(), [LIST]);
@@ -866,7 +869,10 @@ describe('the owner-action count: read with gh, read-only; not read (<reason>) a
       [{ STUB_ISSUES: 'not json' }, 'gh output not understood'],
       [{ STUB_ISSUES: '{"number": 1}' }, 'gh output not understood'],
       [{ STUB_ISSUES: '[1]' }, 'gh output not understood'],
-      [{ STUB_ISSUES: '1\nnull\n' }, 'gh output not understood'],
+      [{ STUB_ISSUES: '2\n1\nnull\n' }, 'gh output not understood'],
+      [{ STUB_ISSUES: '' }, 'gh output not understood'],
+      [{ STUB_ISSUES: '1\n7\n9\n' }, 'gh output not understood'],
+      [{ STUB_ISSUES: '101\n7\n' }, 'gh output not understood'],
       [{ STUB_CODE: '1', STUB_ERR: 'gh: Not Found (HTTP 404)' }, 'gh exited 1'],
       [{ STUB_LABEL_CODE: '1' }, 'gh exited 1'],
       [{ STUB_LABEL: 'owner-actions' }, 'gh output not understood'],
@@ -878,6 +884,43 @@ describe('the owner-action count: read with gh, read-only; not read (<reason>) a
       assert.equal(oa.text(r), 'not read (' + reason + ')');
       assert.ok(!oa.text(r).includes('secret-ish'));
     }
+  });
+  /** Page files for the stand-in gh, each led by its size; `prs` of the entries are pull requests. @param {Array<{ from: number, size: number, prs?: number }>} pages */
+  const pages = (pages) => {
+    const dir = path.join(g.dir, 'pages');
+    fs.mkdirSync(dir, { recursive: true });
+    pages.forEach((p, i) => fs.writeFileSync(path.join(dir, String(i + 1)), [p.size, ...Array.from({ length: p.size - (p.prs ?? 0) }, (_, k) => p.from + k)].join('\n') + '\n'));
+    return dir;
+  };
+  test('every page is read until a short one, whatever share of a page is pull requests', () => {
+    const paged = (/** @type {number[]} */ ns) => ns.map((n) => LIST.replace('&page=1 ', '&page=' + n + ' '));
+    assert.deepEqual(read({ STUB_PAGES: pages([{ from: 1, size: 100 }, { from: 201, size: 5 }]) }), [105, '']);
+    assert.deepEqual(calls(), paged([1, 2]));
+    fs.rmSync(g.log);
+    // A full first page of pull requests only is not the end, and not a zero.
+    assert.deepEqual(read({ STUB_PAGES: pages([{ from: 1, size: 100, prs: 100 }, { from: 201, size: 100, prs: 1 }, { from: 401, size: 1 }]) }), [100, '']);
+    assert.deepEqual(calls(), paged([1, 2, 3]));
+    // An issue that moved to the next page between two reads counts once.
+    assert.deepEqual(read({ STUB_PAGES: pages([{ from: 1, size: 100 }, { from: 100, size: 2 }, { from: 401, size: 1 }]) }), [101, '']);
+  });
+  test('a page that fails gives no count, whatever the pages before it held', () => {
+    const three = pages([{ from: 1, size: 100 }, { from: 201, size: 100 }, { from: 401, size: 1 }]);
+    for (const p of ['1', '2', '3']) assert.equal(oa.text(read({ STUB_PAGES: three, STUB_FAIL_PAGE: p })), 'not read (offline, GitHub unreachable)', 'page ' + p);
+    fs.writeFileSync(path.join(three, '2'), '');
+    assert.equal(oa.text(read({ STUB_PAGES: three })), 'not read (gh output not understood)');
+  });
+  test('a gh that never serves a short page ends as not read', () => {
+    const many = pages(Array.from({ length: oa.MAX_PAGES + 1 }, (_, i) => ({ from: 1 + 100 * i, size: 100 })));
+    assert.equal(oa.text(read({ STUB_PAGES: many })), 'not read (more than 20 pages of issues)');
+    assert.equal(calls().length, oa.MAX_PAGES);
+  });
+  test('no program of mhw lets gh page by itself', () => {
+    const at = path.join(import.meta.dirname, '..', '..');
+    const files = ['src', 'actions', '.github', 'method', 'global', 'bin'].filter((d) => fs.existsSync(path.join(at, d)))
+      .flatMap((d) => fs.readdirSync(path.join(at, d), { withFileTypes: true, recursive: true }))
+      .filter((e) => e.isFile() && /\.(?:m?js|sh|ya?ml|py)$/.test(e.name)).map((e) => path.join(e.parentPath, e.name));
+    assert.ok(files.length > 40, String(files.length));
+    assert.deepEqual(files.filter((f) => /--paginate|--slurp\b/.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(at, f)), []);
   });
   test('the timeout is bounded; an unrunnable gh; an unknown reason', () => {
     assert.equal(oa.text(read({ STUB_SLEEP: '5' }, 0.5)), 'not read (gh timed out after 0.5s)');

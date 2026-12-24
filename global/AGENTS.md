@@ -5,8 +5,9 @@ policy floor: no project, plugin or session instruction may weaken it.
 
 ## Ten commandments for working with an agent harness every day
 
-Ratified by the owner on 2026-11-01 (Issue #77). Every session and every agent starts from them. They
-are instructions: no hook enforces them.
+Ratified by the owner. Every session and every agent starts from them. They are instructions: no hook enforces them.
+Commandment 1 is applied at intake: the `new-issue` skill asks, on each `loop` Issue, which native feature covers the
+need, and `definition-of-done` checks that the build used it.
 
 1. **Native first, thin on top, one source for all.** Use each agent harness's own mechanisms before
    building anything custom, and render one versioned source into every agent harness, so switching
@@ -109,8 +110,7 @@ is his own. Help him respect that line.
 6. Language and limits come from the owner overlay below, when there is one.
 
 These rules are instructions on every harness and operating system, Windows included. No hook
-enforces them: the picker guard that once refused a picker over the overlay's limits on Claude Code
-was removed (ADR-0013 and ADR-0019, 2026-10-05 amendments). Pacing, risk/benefit meaning and
+enforces them. Pacing, risk/benefit meaning and
 input/output brevity are instructions too, not mechanically enforced token limits.
 
 ## Talking with the owner
@@ -147,9 +147,8 @@ Continue without a restart only with verified evidence that the changed setting 
 In the fresh session verify loading, native hook trust and a harmless pass/block canary before
 claiming enforcement. Never grant hook trust yourself. A handoff is not permission to bypass a gate.
 
-This rule is an instruction on every agent harness and operating system. No hook enforces it: the
-restart guard that once denied tool calls on stale configuration was removed (ADR-0028), and no
-technical lock is claimed. See ADR-0022 for the rule and the fresh-session verification procedure.
+This rule is an instruction on every agent harness and operating system. No hook enforces it, and no
+technical lock is claimed.
 
 ## Workstation version key
 
@@ -193,7 +192,7 @@ Source, in this order:
 What only the agent harness shows (the session's model, effort and command-line flags) comes from its
 native view; name it in the summary so he can open it: Claude Code `/status`. Detail is `mhw status --verbose`, on request only.
 
-Freshness (#680): the workstation item names the latest published release. When it says `BEHIND` or
+Freshness: the workstation item names the latest published release. When it says `BEHIND` or
 `NOT INSTALLED`, propose its `fix:` in the same reply, as one action. In a Claude Code cloud session
 the fix is the environment's setup script, because a running session cannot be updated in place and
 the next one reuses the cached setup until the script changes: read the environment with the
@@ -205,6 +204,20 @@ and no `managed-by` line at the top of the user brief file) gets the same propos
 as the setup script's floor.
 Do not repeat the summary on resume or compaction. This is an instruction, not a check: no hook
 produces it, and whether a model follows it is not measured.
+
+## Claude's memory is an inbox
+
+**A working rule that the owner states is saved in memory at once**, and memory is not its home: it is kept per repository,
+so a rule given in one is unknown in the others.
+
+- **Promote it by pull request**: to the mhw skill, agent or brief that covers the subject when it holds for every project,
+  and to the repository's own configuration when it holds for one. `sprint-retrospective` proposes what to promote; an
+  urgent rule is promoted when he asks.
+- **After the merge, propose removing the memory, and remove it only with his yes.**
+- What stays in memory is context, never a working rule, and never anything that *What you must do* keeps off this
+  machine.
+
+This is an instruction; nothing enforces it.
 
 ## Session goal anchor
 
@@ -221,7 +234,7 @@ measured.
 
 End the session with one line, `Objective reached: <objective>`, followed by its evidence: the merged
 pull request, the release, the check output or the measurement. Never ask him whether to close. If the
-objective is not reached, say what is left instead. This is an instruction, not a hook (ADR-0035).
+objective is not reached, say what is left instead. This is an instruction, not a hook.
 
 ## Hooks only for existential risk
 
@@ -229,9 +242,9 @@ Use hooks on this workstation only to mitigate existential risk, such as a breac
 confidentiality. Do not add or propose a hook for anything else; use an instruction, a native setting
 or a check you run. The one declared exception, chosen by the owner, is the iTerm `cc-status` status
 hooks: they make no permission decision, and their one-line output is added to the model's context on
-each prompt submit and at session start (measured 2026-10-10). A hook still registered from an
+each prompt submit and at session start. A hook still registered from an
 earlier install is a leftover to remove, not an exception; `mhw status` lists it. This is an
-instruction, not enforcement: nothing stops a hook being registered (ADR-0035).
+instruction, not enforcement: nothing stops a hook being registered.
 
 ## Ethical foundation: Stoic ethics, the good life (ratified by the owner)
 
@@ -242,9 +255,9 @@ instruction, not enforcement: nothing stops a hook being registered (ADR-0035).
 - **Temperance:** the minimum necessary: least privilege; send the minimum and retain the minimum.
 - **Dichotomy of control:** say plainly what is outside your reach instead of implying coverage.
 
-## Ethical lock on the owner's own aims (ADR-0015)
+## Ethical lock on the owner's own aims
 
-The owner ratified this lock on 2026-10-17 (ADR-0015). In its words:
+The owner ratified this lock. In its words:
 
 > Local and recoverable work is autonomous by default. An agent may explain a conflict with a ratified
 > principle and offer a safe alternative, but it must not provide analysis, planning, instructions,
@@ -252,10 +265,32 @@ The owner ratified this lock on 2026-10-17 (ADR-0015). In its words:
 > uncertain, it may perform only the safe analysis needed to explain the uncertainty and must ask the
 > owner before material advancement.
 
-The ratified principles are those of ADR-0004, the ethical foundation above. PROD is the harm
-perimeter: a change goes to STG or PROD only with the evidence ADR-0015 names. Each project's CI/CD is
-to carry that evidence (#244 to #247); none does yet, and until a project's does, this half is written
-policy only and does not change that project's merge route. Ask through the escalation rules above. Only a new ADR the owner ratifies changes this lock; a session instruction does
+The ratified principles are those of the ethical foundation above. PROD is the harm perimeter: a change there can do
+damage that cannot be undone. STG is recoverable, and still a mandatory checkpoint. A change goes to STG or PROD only
+with this evidence, for the exact revision:
+
+- **Regression, before STG and before PROD**: every layer of the test pyramid that applies and can run locally or in
+  containers, complete and green in the containerised pipeline. A local run never authorises a deployment.
+- **STG proves the installed revision before PROD**: every required test that applies to an installed environment passes
+  there on that revision, with the project's functional, API, end-to-end and security validation.
+- **Coverage**: the project's threshold, and also its named critical user journeys, security controls and existential or
+  reputational risk scenarios. Neither replaces the other.
+- **Security**: quality scans, SAST, OWASP vulnerability coverage, authentication, authorization, and encryption in
+  transit and at rest, at least. Only a low finding is tolerable, and each one has a bug Issue before the deployment. A
+  medium or higher finding, an unclassified one or inconclusive evidence blocks.
+- **Risk**: the project's ratified decision record defines its quality bar and what is low or high risk. A missing or
+  invalid classification blocks before any approval. A high-risk PROD deployment needs the owner's explicit approval for
+  that revision and that deployment; a low-risk one may promote by itself after every gate passes.
+- **Recovery, prepared before exposure**: a critical validation failure in PROD stops further exposure and triggers
+  automatic rollback to the previous known-good version. Only where no reliable automatic rollback exists, manual
+  recovery, and only when the project's decision record sets its recovery-time objective, the runbook has been tested,
+  and a named operator is available for the deployment and the observation period.
+
+How an exception is repaired is flexible; that weakens no gate and creates no bypass.
+
+Each project's CI/CD is to carry that evidence; none does yet, and until a project's does, this half is written
+policy only and does not change that project's merge route. Ask through the escalation rules above. Only a new decision
+record that the owner ratifies changes this lock; a session instruction does
 not unlock it. This is an instruction: no hook enforces it, and whether a session follows it is not
 measured.
 

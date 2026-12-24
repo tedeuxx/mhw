@@ -6,11 +6,9 @@ purpose: "the worktrees, branches, tool caches, container images and backups a w
 example: "/cleanup"
 ---
 
-Clear the merged worktrees and merged local branches of the repository this session runs in (#435),
-and the regenerable tool caches, unused container images and old harness-config backups of this
-workstation (#436). Five classes, one scan, one confirmation. ~~Two classes only (#435); tool caches,
-container images and old backups are the next Issue's classes, not this command's.~~ *(Struck
-2026-12-09, #436: the other three classes are this command's now.)*
+Clear the merged worktrees and merged local branches of the repository this session runs in, and the regenerable tool
+caches, unused container images and old harness-config backups of this workstation. Five classes, one scan, one
+confirmation.
 
 ## When to use
 
@@ -18,7 +16,7 @@ container images and old backups are the next Issue's classes, not this command'
   tool caches, the unused container images or the old install backups of the workstation. Old backups
   are moved to a hold, which frees nothing until the owner empties it.
 - Not for the slice that has just merged: the `post-merge` skill
-  removes that slice's worktree and branch (#433). This command clears the backlog that step leaves.
+  removes that slice's worktree and branch. This command clears the backlog that step leaves.
 
 ## The base: what "merged" means here
 
@@ -70,7 +68,7 @@ when **it is merged**: `git merge-base --is-ancestor BRANCH BASE` exits 0.
 
 ## The other classes: proof per item
 
-Three more classes (#436). Each is scanned, confirmed and removed with the git classes, under the same
+Three more classes. Each is scanned, confirmed and removed with the git classes, under the same
 one confirmation. **Every step below reads names, sizes and times, never a file's content**: no command
 here opens a cache file, an image layer or a backup.
 
@@ -101,9 +99,8 @@ which. An image is removable only when both hold:
    `ENGINE container inspect --format '{{.Image}}' CONTAINER` prints a different ID. IDs are compared
    without a `sha256:` prefix, which one engine prints and the other does not.
 
-A tagged image is never a candidate, so the images of the portable suite (#442) are kept as long as
-they are tagged. Whether an image pulled by digest only counts as dangling differs by engine and is not
-measured on a real engine: such an image may be listed, and the owner reads the scan. Measure each image with
+A tagged image is never a candidate, whatever uses it. Whether an image pulled by digest only counts as dangling differs by engine: such an image may be
+listed, and the owner reads the scan. Measure each image with
 `ENGINE image inspect --format '{{.Size}}' IMAGE`, in bytes; layers an image shares with another are
 freed only when no image uses them, so the sum is what the class frees at most.
 

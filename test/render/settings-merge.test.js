@@ -2,6 +2,7 @@
 // cases as node:test, the deny floor's own invariants, and the allow-list floor invariant in both directions.
 // The pure functions run on every OS; the install.sh arms are POSIX only (their throwaway trees are; Windows runs
 // the same installer under WSL or Git Bash since #606), each in a throwaway HOME and admin root, with --overlay=none and --shell-rc=none.
+import '../helpers/isolate.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

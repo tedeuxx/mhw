@@ -56,7 +56,9 @@ test('a file in the temporary directory or the work tree is accepted; /etc, ~ an
   assert.equal(spawnSync(/** @type {string} */ (GIT), ['init', '-q', tree]).status, 0);
   fs.writeFileSync(path.join(tmpd, 'description.txt'), 'ok\n');
   fs.writeFileSync(path.join(tree, 'doc', 'description.txt'), 'ok\n');
-  const env = { ...ENV, TMPDIR: tmpd };
+  // A home outside every accepted root: the suite's own is a temporary directory. Nothing is read there.
+  const home = path.join(path.parse(base).root, 'home', 'someone');
+  const env = { ...ENV, TMPDIR: tmpd, HOME: home, USERPROFILE: home };
   const inTree = path.join(tree, 'doc', 'description.txt');
   check(path.join(tmpd, 'description.txt'), tmpd, env, true);
   check(inTree, tree, env, true);

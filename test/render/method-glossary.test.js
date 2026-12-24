@@ -2,6 +2,7 @@
 // before a question, and the versioned glossary of loop terms that the first-run tour (#432) reads.
 // It asserts the rules are WRITTEN in the global brief, its desktop rendering and the glossary, and that
 // the glossary keeps the shape a generator can parse. It never claims a session follows them.
+import '../helpers/isolate.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -115,7 +116,7 @@ test("another re-asks the same question with new options and keeps the queue (#4
   for (const text of [brief, read("method/glossary.md")]) assert.ok(!/pending the owner.s answer/i.test(text));
 });
 
-test("the glossary strikes the unbuilt-tour claim, a true deny floor and the README evidence levels (#431, copy lens on PR #630; #432)", () => {
+test("the glossary carries no unbuilt-tour claim, a true deny floor and the README evidence levels (#431, copy lens on PR #630; #432)", () => {
   const glossary = read("method/glossary.md");
   const adr = read("docs/adr/0013-hitl-escalation-calibration.md");
   // Whitespace is collapsed first: the claim can wrap across a line break.
@@ -123,8 +124,8 @@ test("the glossary strikes the unbuilt-tour claim, a true deny floor and the REA
     assert.ok(!/\/welcome`?,? (the tour of #432 \(first-run tour\), )?renders/.test(text), "a present-tense tour claim");
     assert.ok(!/\(#432, `\/welcome`\) renders/.test(text), "a present-tense tour claim");
   }
-  // #432 built the tour: the not-built claims stand struck, and the live text names the generator.
-  assert.ok(glossary.includes("it is not built yet\n([#431 (conversation rules)](https://github.com/tedeuxx/mhw/issues/431)).~~"));
+  // #432 built the tour: the record keeps its not-built claim struck, the glossary keeps none, and the live text names the generator.
+  assert.ok(!glossary.includes("not built"));
   assert.ok(adr.includes("~~that tour is not built.~~"));
   for (const text of [glossary, adr]) assert.ok(text.includes("node src/render/welcome.js"));
   const rows = new Map(table(section(glossary, "Loop terms")).map((r) => [r[0], r]));

@@ -118,9 +118,9 @@ The owner ruled on #596 that the CLI keeps six public commands
 outcome, Consequences), read `check --verify --overlay=none`: the job runs that, and asserts the same one
 `prompt hooks` line. Nothing else in this record changes.
 
-## Amendment 2026-12-22: CI does not run on Windows, and runs on macOS on the release candidate only ([#759](https://github.com/tedeuxx/mhw/issues/759), proposed)
+## Amendment 2026-12-22: CI does not run on Windows, and runs on macOS on the release candidate only ([#759](https://github.com/tedeuxx/mhw/issues/759), ~~proposed~~ accepted)
 
-**Proposed, for the owner's ratification.** The direction is his: [PRD](../mhw-product-requirements-document-project.md) decision 45. Nothing above is rewritten; where
+~~**Proposed, for the owner's ratification.**~~ **Accepted with the merge of the pull request that marks it, under the owner's [standing authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547) of 2026-12-24, as it carries out decision 45 of revision 6.** The direction is his: [PRD](../mhw-product-requirements-document-project.md) decision 45. Nothing above is rewritten; where
 this record names the windows CI job as what measures Git Bash, this amendment replaces it once ratified.
 
 - **Linux** runs every suite on every pull request.

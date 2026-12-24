@@ -45,14 +45,6 @@ export const OUTBOUND_START_NOTICE = 'Outbound check (ADR-0035 decision 7): inte
  * script's relative import of the core resolves in both. No hook command names mhw.
  */
 export const PATTERN_FILES = Object.freeze(['src/hooks/pattern-check.js', 'src/lib/clean.js', 'src/lib/clean-unicode.js']);
-/**
- * The session launcher's files (#620, ADR-0067): each source and its name under <data dir>/session. The
- * launcher is an installed file, not an mhw subcommand; the container definition goes beside it.
- */
-export const SESSION_FILES = Object.freeze([
-  ['src/session/launcher.js', 'launcher.js'], ['src/session/record.js', 'record.js'], ['src/session/runtime.js', 'runtime.js'],
-  ['src/session/pre-push.js', 'pre-push.js'], ['global/container/Containerfile', 'Containerfile'],
-]);
 
 export const USAGE = `Render the global brief for Claude Code, install the user-level deny floor and the fixed-pattern check at
 the prompt (ADR-0010, ADR-0016), render the inner-loop allow list (allow-list.conf; ADR-0031: wide only
@@ -333,8 +325,6 @@ export function pathsOf(home, env) {
     // The fixed-pattern check (#588): its script and core under the data directory.
     patternDir: dataDir + '/pattern-check',
     patternScript: dataDir + '/pattern-check/src/hooks/pattern-check.js',
-    // The session launcher (#620): its scripts and the container definition.
-    sessionDir: dataDir + '/session',
     claudeBrief: home + '/.claude/CLAUDE.md',
   };
 }
@@ -583,7 +573,7 @@ function cleanup(ctx) {
 
 /**
  * One managed file's bytes.
- * @param {Ctx} ctx @param {string} kind plain|clipconf|patpkg|patfile:F|sespkg|sesfile:F
+ * @param {Ctx} ctx @param {string} kind plain|clipconf|patpkg|patfile:F
  * @returns {Buffer}
  */
 export function render(ctx, kind) {
@@ -603,18 +593,6 @@ export function render(ctx, kind) {
   if (kind.startsWith('patfile:')) {
     const rel = kind.slice('patfile:'.length);
     return Buffer.concat([Buffer.from('// ' + MARKER_ID + '; source: ' + rel + '; ' + stamp + '; do not edit, re-run the installer\n', 'utf8'),
-      fs.readFileSync(ctx.repoRoot + '/' + rel)]);
-  }
-  if (kind === 'sespkg') {
-    // The module type for the launcher's imports and the marker in a key of ours. The launcher reads the
-    // session-mode record from the local overlay (record.js recordDir), so this file does not change with --overlay.
-    return Buffer.from('{"type": "module", "' + NAME + '": "' + MARKER_ID + '; source: src/session (#620); ' + stamp
-      + '; do not edit, re-run the installer"}\n', 'utf8');
-  }
-  if (kind.startsWith('sesfile:')) {
-    const rel = kind.slice('sesfile:'.length);
-    const lead = rel.endsWith('.js') ? '// ' : '# ';
-    return Buffer.concat([Buffer.from(lead + MARKER_ID + '; source: ' + rel + '; ' + stamp + '; do not edit, re-run the installer\n', 'utf8'),
       fs.readFileSync(ctx.repoRoot + '/' + rel)]);
   }
   throw new Error('unknown kind ' + kind);
@@ -744,12 +722,13 @@ function removeJson(dir) {
 // ------------------------------------------------------------------------------------------- the steps
 
 /**
- * What earlier releases installed for Codex and Kiro (src/render/retired-harnesses.js): install and uninstall clear it, --check
+ * What earlier releases installed for Codex and Kiro, and for local container sessions (src/render/retired-harnesses.js,
+ * which runs retired-session.js): install and uninstall clear it, --check
  * says in one line whether something is left. It runs first, so the owner's values are back before any other step.
  * @param {Ctx} ctx
  */
 export function retiredStep(ctx) {
-  const node = stepNode(ctx, 'the Codex and Kiro cleanup', 'the Codex and Kiro cleanup: node (26 or later) is required');
+  const node = stepNode(ctx, 'the Codex, Kiro and container session cleanup', 'the Codex, Kiro and container session cleanup: node (26 or later) is required');
   if (node) raise(ctx, runNode(ctx, node, [ctx.scriptDir + '/../src/render/retired-harnesses.js', '--mode=' + ctx.mode,
     ...(ctx.project ? ['--project=' + ctx.project] : [])]));
 }
@@ -847,7 +826,7 @@ export function mergeSettings(ctx) {
  */
 export function uninstallUser(ctx) {
   const p = ctx.paths;
-  for (const dest of [p.claudeBrief, p.hookDest, p.hookConfDest, p.clipDest, p.clipConfDest, ...patternDests(p), ...sessionDests(p), p.wrapDest, p.snippetDest, p.restartDest, p.glassDest, p.glasscmdDest,
+  for (const dest of [p.claudeBrief, p.hookDest, p.hookConfDest, p.clipDest, p.clipConfDest, ...patternDests(p), p.wrapDest, p.snippetDest, p.restartDest, p.glassDest, p.glasscmdDest,
     p.clipPlist]) {
     if (isFile(dest) && isManaged(dest)) {
       rmF(dest);
@@ -862,16 +841,8 @@ export function uninstallUser(ctx) {
   for (const d of ['/src/hooks', '/src/lib', '/src', '']) {
     if (rmdir(p.patternDir + d) && d === '') say(ctx, 'REMOVED ' + p.patternDir + ' (empty)');
   }
-  // #621 (ADR-0069): a stage a killed container session left behind holds only copies of the managed layer. The
-  // login volumes (mhw-login-*, #622) are the container runtime's, not files here: they are left.
-  const stages = p.sessionDir + '/firewall';
-  if (isDir(stages) && !isLink(stages)) {
-    fs.rmSync(stages, { recursive: true, force: true });
-    say(ctx, 'REMOVED ' + stages + ' (container session stages; the login volumes mhw-login-* are left)');
-  }
-  if (rmdir(p.sessionDir)) say(ctx, 'REMOVED ' + p.sessionDir + ' (empty)');
   if (isDir(ctx.dataDir + '/retired-harnesses')) {
-    say(ctx, 'NOTE    ' + ctx.dataDir + '/retired-harnesses kept: 0600 copies of the Codex and Kiro files mhw removed; delete it when you no longer need it');
+    say(ctx, 'NOTE    ' + ctx.dataDir + '/retired-harnesses kept: 0600 copies of the files mhw removed (Codex, Kiro, container sessions); delete it when you no longer need it');
   }
   if (rmdir(ctx.dataDir)) say(ctx, 'REMOVED ' + ctx.dataDir + ' (empty)');
   if (!exists(p.settings)) {
@@ -1158,22 +1129,6 @@ function patternFiles(ctx) {
   for (const f of PATTERN_FILES) processTarget(ctx, 'patfile:' + f, p.patternDir + '/' + f);
 }
 
-/** The session launcher's installed files (#620), package.json first. @param {Record<string, string>} p */
-export function sessionDests(p) {
-  return [p.sessionDir + '/package.json', ...SESSION_FILES.map(([, name]) => p.sessionDir + '/' + name)];
-}
-
-/**
- * The session launcher (#620, ADR-0067): its scripts and the container definition under the data directory,
- * each stamped. It is a file the owner runs with node, not an mhw subcommand.
- * @param {Ctx} ctx
- */
-function sessionFiles(ctx) {
-  const p = ctx.paths;
-  processTarget(ctx, 'sespkg', p.sessionDir + '/package.json');
-  for (const [rel, name] of SESSION_FILES) processTarget(ctx, 'sesfile:' + rel, p.sessionDir + '/' + name);
-}
-
 /**
  * The fixed-pattern check's files, then the retired
  * paste wrapper's: its Python copy (#487) and its shell snippet (#590), which goes whatever the node. The
@@ -1252,7 +1207,6 @@ export function run(ctx) {
   processTarget(ctx, 'clipconf', p.clipConfDest);
   termListsStep(ctx);
   pasteFiles(ctx);
-  sessionFiles(ctx);
   startupStep(ctx); // the retired paste wrapper's start-up block leaves every start-up file (#590)
   plist(ctx);
   mergeSettings(ctx);
