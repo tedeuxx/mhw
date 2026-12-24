@@ -1916,9 +1916,16 @@ do not run here.
 
 | What the agent starts with, in characters of the request | Before | After |
 |---|---:|---:|
-@@TABLE@@
+| `software-engineer`, formerly `developer` | 407,560 | 52,168 |
+| `product-lead` | 407,129 | 35,495 |
+| `tech-lead` | 433,941 | 35,810 |
+| `harness-engineer` | 446,300 | 36,016 |
 
-@@MEASURED@@
+**Measured** on Claude Code 2.1.358, on Linux, as an unprivileged user in throwaway homes, with a dummy key and a local mock. The
+method before these changes was installed, then this one with the shorter skills. The old file went, and each agent loaded by name the
+skills that its brief names and that were tried, 18 in all, with no prompt, in the `default` mode. The figures leave out the user's
+brief and the project's `AGENTS.md`, which add their own size. No real model ran, so nothing shows that a model loads a skill when
+told to.
 
 **Considered and not chosen.**
 
@@ -1929,7 +1936,7 @@ do not run here.
 
 **Consequences.**
 
-- Good: a dispatch of a lead starts with about 90,000 tokens less.
+- Good: a dispatch of one of these agents starts with about 90,000 tokens less. Part of it comes from the shorter `shell`.
 - Good: a change to how the work is ordered, how copy is judged or how the sweep runs is made in one place.
 - Bad: an agent that does not load a skill does not have its rules. Nothing enforces the load, and nothing reports a miss.
 - Bad: the order by worth cannot be checked by a command, as an order by number could.
