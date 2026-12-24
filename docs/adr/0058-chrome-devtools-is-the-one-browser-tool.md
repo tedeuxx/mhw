@@ -258,6 +258,8 @@ when the set names it, and that the exemption list is not widened. Issue #701 as
 a declared set that does not name it. So `computer-use` joins the exemption list of ADR-0041, and a deny an
 earlier install wrote for it is taken back. The rest of that item stands.
 
-Item 3 (a native switch in the Claude desktop app and Cowork) is still to be verified.
+Item 3 (a native switch in the Claude desktop app and Cowork) is dropped: the desktop chat and Cowork receive
+nothing from mhw. In a cloud session with no display `chrome-devtools` runs its own headless Chrome
+([ADR-0017, 2026-12-24 amendment](0017-single-source-mcp-with-secret-indirection.md), item 6).
 
 *Written and tested* in throwaway homes; not installed, and the deny is not probed in a signed-in session.

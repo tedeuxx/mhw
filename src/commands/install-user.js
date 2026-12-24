@@ -375,7 +375,7 @@ export function hooksModeOf(flag, root, env) {
 }
 
 /** current_version of .bumpversion.toml (every matching line, as sed -n ...p prints them), or ''. @param {string} root */
-function readVersion(root) {
+export function readVersion(root) {
   const raw = readBytes(path.join(root, '.bumpversion.toml'));
   if (raw === null) return '';
   return raw.toString('utf8').split('\n')

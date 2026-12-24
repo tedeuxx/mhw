@@ -619,7 +619,7 @@ test('usage errors and help; the local render is gone, whatever its old argument
   for (const args of [[], ['--check'], ['--scan'], ['--help'], ['--policy', '--mode=install']]) {
     const p = spawnSync(NODE, [path.join(ROOT, 'bin', 'mhw.js'), 'mcp', 'render', ...args], { env: cleanEnv(h), encoding: 'utf8' });
     assert.equal(p.status, 2);
-    assert.match(p.stderr, /^mhw: mcp render left the CLI \(#759\).*mhw install does it\. Drift: mhw check\./);
+    assert.match(p.stderr, /^mhw: mcp render left the CLI \(#759\).*Run mhw mcp, or mhw install, which includes it\. Drift: mhw check\./);
   }
   assert.deepEqual(fingerprint(h), seed);
 });
@@ -784,11 +784,11 @@ group('the policy servers (ADR-0038)', () => {
     const launch = JSON.stringify([s.command, ...s.args]);
     assert.ok(!launch.includes('allowedUrlPattern'));
     assert.ok(!launch.includes('HARNESS_SWEEP_ORIGIN'));
-    assert.ok(script.split(' ').includes('--autoConnect'));
-    assert.ok(!script.includes('$'));
+    // The environment decides one thing, a display or none, and no value of it reaches the command line.
+    assert.deepEqual([...script.matchAll(/\$[A-Za-z_@(]+/g)].map((m) => m[0]), ['$(uname', '$DISPLAY', '$WAYLAND_DISPLAY', '$@']);
     const argv = script.split(' ');
     assert.equal(argv[argv.indexOf('--channel') + 1], 'stable');
-    for (const gone of ['--isolated', '--viewport', '--browserUrl', '--wsEndpoint', '--userDataDir', '--executablePath', '--headless']) assert.ok(!script.includes(gone), gone);
+    for (const gone of ['--viewport', '--browserUrl', '--wsEndpoint', '--userDataDir', '--executablePath', '--no-sandbox']) assert.ok(!script.includes(gone), gone);
     assert.ok(!JSON.stringify(s).includes('${'));
   });
 
@@ -798,14 +798,29 @@ group('the policy servers (ADR-0038)', () => {
     const log = path.join(d, 'argv.txt');
     fs.writeFileSync(path.join(d, 'npx'), '#!/bin/sh\nfor a in "$@"; do printf "%s\\n" "$a"; done > "' + log + '"\n', { mode: 0o700 });
     const e = plain(policyEntry());
-    const want = ['--ignore-scripts', '-y', 'chrome-devtools-mcp@1.8.0', '--autoConnect', '--channel', 'stable', '--no-usage-statistics', '--no-performance-crux'];
+    const want = (/** @type {string[]} */ ...form) => ['--ignore-scripts', '-y', 'chrome-devtools-mcp@1.8.0', ...form, '--channel', 'stable', '--no-usage-statistics', '--no-performance-crux'];
+    // Attached to the owner's Chrome wherever there is a screen; its own headless one, with a throwaway profile,
+    // only on Linux with no display (#759, decision 39). uname is a stand-in, so both systems run on either.
+    const uname = (/** @type {string} */ os) => fs.writeFileSync(path.join(d, 'uname'), '#!/bin/sh\necho ' + os + '\n', { mode: 0o700 });
+    for (const [os, extra, form] of /** @type {Array<[string, Record<string, string>, string[]]>} */ ([
+      ['Darwin', {}, ['--autoConnect']], ['Darwin', { DISPLAY: ':0' }, ['--autoConnect']],
+      ['Linux', { DISPLAY: ':0' }, ['--autoConnect']], ['Linux', { WAYLAND_DISPLAY: 'wayland-0' }, ['--autoConnect']],
+      ['Linux', { DISPLAY: '--remote-debugging-port=9222 ; touch x' }, ['--autoConnect']],
+      ['Linux', {}, ['--headless', '--isolated']], ['Linux', { DISPLAY: '', WAYLAND_DISPLAY: '' }, ['--headless', '--isolated']],
+    ])) {
+      uname(os);
+      const p = spawnSync(e.command, e.args, { env: { PATH: d + ':/usr/bin:/bin', ...extra }, cwd: d, encoding: 'utf8' });
+      assert.equal(p.status, 0, p.stderr);
+      assert.deepEqual(read(log).split('\n').filter(Boolean), want(...form), os + JSON.stringify(extra));
+    }
+    uname('Darwin');
     for (const value of [null, '', 'https://site.example/*', 'https://a.example/* ; touch x', '--remote-debugging-port=9222']) {
       /** @type {Record<string, string>} */
       const env = { PATH: d + ':/usr/bin:/bin' };
       if (value !== null) env.HARNESS_SWEEP_ORIGIN = value;
       const p = spawnSync(e.command, e.args, { env, cwd: d, encoding: 'utf8' });
       assert.equal(p.status, 0, p.stderr);
-      assert.deepEqual(read(log).split('\n').filter(Boolean), want, String(value));
+      assert.deepEqual(read(log).split('\n').filter(Boolean), want('--autoConnect'), String(value));
     }
     assert.ok(!fs.existsSync(path.join(d, 'x')));
   });

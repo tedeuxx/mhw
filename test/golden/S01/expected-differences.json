@@ -396,8 +396,8 @@
     "case": "help",
     "stream": "stdout",
     "pattern": "The MCP commands: mhw mcp render --help; mhw mcp launch is what an installed\\n    MCP entry runs\\.",
-    "replace": "mhw mcp launch is what a server with secrets starts through (--secret\n    NAME=env:VAR,keychain:SERVICE); mhw renders one MCP server, chrome-devtools, in mhw install.",
-    "why": "A break of the public interface (#759, #750; ADR-0017 and ADR-0057, 2026-12-24 amendments): `mhw mcp render` left the CLI, because mhw renders one server and `mhw install` does it. The closing line names launch, its one declaration for every target (#749) and the one server. Applied on the original's side; the new text is compared."
+    "replace": "mhw renders one MCP server, chrome-devtools.",
+    "why": "A break of the public interface (#759, #750; ADR-0017 and ADR-0057, 2026-12-24 amendments): `mhw mcp render` left the CLI, and `mhw mcp launch` is internal, so the closing line names neither, only the one server mhw renders. Applied on the original's side; the new text is compared."
   },
   {
     "case": "install-user-layer",
@@ -419,5 +419,12 @@
     "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/mcp-launch\\.mjs$|^\\.claude/settings\\.json\\.pmhwc-mcp-active-backup$",
     "whenBaseLacks": "src/lib/declared-secrets.js",
     "why": "#759, #749 and #701: the launcher's copy and the backup of the settings file are written by the head only."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "(?<=\\n)(?=    \\./mhw mcp check \\[--timeout)",
+    "replace": "    ./mhw mcp                           the MCP step of mhw install alone: say what will change, wait for\n                                          RETURN, write it; without a terminal it only informs (#750)\n",
+    "why": "#750 (ADR-0057, 2026-12-24 amendment): `mhw mcp` alone is the MCP step of `mhw install`, so the usage text gains its two lines. Applied on the original's side; every other line is compared unchanged."
   }
 ]

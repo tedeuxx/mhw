@@ -43,6 +43,7 @@ import { fileURLToPath } from 'node:url';
 import { enginesNode, nodeLine } from './lib/version.js';
 import { runAbsolute } from './lib/run.js';
 import { main as installUserMain } from './commands/install-user.js';
+import { mcpInstall } from './commands/mcp.js';
 import { main as mcpLaunchMain } from './commands/mcp-launch.js';
 import { main as mcpCheckMain } from './commands/mcp-check.js';
 import { main as statusMain } from './commands/status.js';
@@ -103,8 +104,8 @@ const PUBLIC = {
   },
   // #494 (S23); `mhw check --verify` is the post-install measurement (#429), `mhw verify` until #596.
   check: (argv, env) => checkMain(argv.slice(1), env),
-  // #483, S12: `mhw mcp launch`, the MCP launcher the renderer installs a copy of; `mhw mcp render`
-  // (#484) left the public surface with #759: mhw install renders the one server;
+  // #750: `mhw mcp` alone is install's MCP step. #483, S12: `mhw mcp launch`, the MCP launcher the renderer
+  // installs a copy of; `mhw mcp render` (#484) left the public surface with #759;
   // #595: `mhw mcp check`, the connection test (`mhw status --mcp-connect` until v11).
   mcp: (argv, env) => mcpMain(argv.slice(1), env),
 };
@@ -154,27 +155,32 @@ export const REFUSED = {
 // the method skill `repository-onboarding`. Each word is an unknown subcommand like any other.
 
 // `mcp check` tests connections (it starts processes); `mhw check` compares the installed configuration (it starts none).
-export const MCP_USAGE = 'usage: mhw mcp check [--timeout=SECONDS]   connection test: start each MCP active-set server and say\n'
-  + '                                          whether it answers (default 30 seconds per server; exit 1 when one fails)\n'
-  + '       mhw mcp launch [--secret NAME=SOURCE]... -- command [args...]\n'
-  + '                                          start one server with its secrets; SOURCE is env:VAR, keychain:SERVICE\n'
-  + '                                          or env:VAR,keychain:SERVICE';
-export const MCP_RENDER_GONE = 'mhw: mcp render left the CLI (#759): mhw renders chrome-devtools only, and mhw install does it. Drift: mhw check.\n'
+export const MCP_USAGE = 'usage: mhw mcp                              say what will change in the MCP servers, wait for RETURN, write it\n'
+  + '                                          (the MCP step of mhw install; without a terminal it only informs)\n'
+  + '       mhw mcp check [--timeout=SECONDS]   connection test: start each MCP active-set server and say\n'
+  + '                                          whether it answers (default 30 seconds per server; exit 1 when one fails)';
+export const MCP_RENDER_GONE = 'mhw: mcp render left the CLI (#759): mhw renders chrome-devtools only. Run mhw mcp, or mhw install, which includes it. Drift: mhw check.\n'
   + 'Other servers are connectors in your claude.ai account, or servers you add with claude mcp add.';
 
 /**
- * `mhw mcp launch ...` (#483) and `mhw mcp check ...` (#595). `mcp render` is refused by name, with the route that
+ * `mhw mcp` alone (#750) runs install's MCP step; `mhw mcp check` (#595) tests connections. `launch` (#483) is
+ * internal, what a declaration starts, and out of the help. `mcp render` is refused by name, with the route that
  * replaced it; anything else is a usage error.
  * @param {string[]} argv
  * @param {Record<string, string | undefined>} env
  */
 function mcpMain(argv, env) {
+  if (!argv.length) return mcpInstall(env);
   if (argv[0] === 'launch') return mcpLaunchMain(argv.slice(1), env);
   if (argv[0] === 'render') {
     console.error(MCP_RENDER_GONE);
     return 2;
   }
   if (argv[0] === 'check') return mcpCheckMain(argv.slice(1), env);
+  if (argv[0] === '-h' || argv[0] === '--help') {
+    console.log(MCP_USAGE);
+    return 0;
+  }
   console.error(MCP_USAGE);
   return 2;
 }

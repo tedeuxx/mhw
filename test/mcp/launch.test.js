@@ -511,8 +511,8 @@ test('the copy the renderer installs (one marker line added, .mjs, anywhere) run
   assert.equal(imported.status, 0, String(imported.stderr));
 });
 
-test('mhw mcp without launch or check is a usage error', async () => {
-  for (const args of [[], ['launchx'], ['checkx'], ['--', 'x']]) {
+test('mhw mcp with any other word is a usage error', async () => {
+  for (const args of [['launchx'], ['checkx'], ['--', 'x']]) {
     const p = spawnSync(NODE, [BIN, 'mcp', ...args], { env: BASE_ENV, encoding: 'utf8' });
     assert.equal(p.status, 2, JSON.stringify(args));
     assert.equal(p.stderr, MCP_USAGE + '\n');

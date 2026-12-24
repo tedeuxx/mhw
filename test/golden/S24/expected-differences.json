@@ -887,7 +887,19 @@
     ],
     "base": "The MCP commands: mhw mcp render --help; mhw mcp launch is what an installed\\n    MCP entry runs\\.",
     "head": "(?!)",
-    "replace": "mhw mcp launch is what a server with secrets starts through (--secret\n    NAME=env:VAR,keychain:SERVICE); mhw renders one MCP server, chrome-devtools, in mhw install.",
-    "why": "A break of the public interface (#759, #750; ADR-0017 and ADR-0057, 2026-12-24 amendments): `mhw mcp render` left the CLI. The closing line names launch, its one declaration for every target (#749) and the one server. Applied on the original's side; the new text is compared."
+    "replace": "mhw renders one MCP server, chrome-devtools.",
+    "why": "A break of the public interface (#759, #750; ADR-0017 and ADR-0057, 2026-12-24 amendments): `mhw mcp render` left the CLI, and `mhw mcp launch` is internal, so the closing line names neither, only the one server mhw renders. Applied on the original's side; the new text is compared."
+  },
+  {
+    "case": [
+      "usage-and-refusals"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "(?<=\\n)(?=    \\./mhw mcp check \\[--timeout)",
+    "head": "(?!)",
+    "replace": "    ./mhw mcp                           the MCP step of mhw install alone: say what will change, wait for\n                                          RETURN, write it; without a terminal it only informs (#750)\n",
+    "why": "#750 (ADR-0057, 2026-12-24 amendment): `mhw mcp` alone is the MCP step of `mhw install`, so the usage text gains its two lines. Applied on the original's side; every other line is compared unchanged."
   }
 ]

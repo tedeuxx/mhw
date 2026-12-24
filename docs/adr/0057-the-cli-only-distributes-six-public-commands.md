@@ -193,10 +193,10 @@ Strike-and-append, not rewritten:
 
 - **Status of this amendment:** accepted, on the owner's [authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547).
 
-`mhw mcp` keeps `check` (the connection test) and `launch` (what a server's declaration runs). ~~`mcp render`~~
+`mhw mcp` alone runs the MCP step of `mhw install`: it says what will change, waits for RETURN and writes it, with no flag; without a terminal it only informs. `mcp check` stays the connection test. `mcp launch`, what a server's declaration runs, still works and leaves the help: it is internal. ~~`mcp render`~~
 is refused by name with the route: `mhw install` renders the one server, `mhw check` reports drift. The reasons
 are in [ADR-0017, 2026-12-24 amendment](0017-single-source-mcp-with-secret-indirection.md). Removing a public command is a
-major release. Not built from #750: a bare `mhw mcp` that renders, and `mcp check` covering drift.
+major release. Not built from #750: `mcp check` covering drift (`mhw check` reports it).
 
 *Written and tested*; not installed.
 

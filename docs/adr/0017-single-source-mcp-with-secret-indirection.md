@@ -393,7 +393,7 @@ reference machine.
 ## Amendment 2026-12-24: mhw renders `chrome-devtools` only, and one secret declaration serves every target ([#759](https://github.com/tedeuxx/mhw/issues/759), [#701](https://github.com/tedeuxx/mhw/issues/701), [#749](https://github.com/tedeuxx/mhw/issues/749), [#750](https://github.com/tedeuxx/mhw/issues/750), accepted)
 
 - **Status of this amendment:** accepted, on the owner's [authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547). It builds PRD decisions 38, 39
-  and 64. Decision 39's headless form for a cloud session is not built here.
+  and 64, decision 39's headless form for a cloud session included (item 6).
 
 **Context.** The local definition was rendered into each surface by `mhw mcp render`, an act of the owner. The
 servers he uses are now connectors of his claude.ai account, which no local file holds, so the render had
@@ -430,6 +430,10 @@ with one source, so a declaration that worked on macOS did not start on a cloud 
    this machine, with the fix. An entry that names the launcher in a form it cannot read is reported as not
    read; a wrapper script that calls the launcher from its own file is not seen. On macOS it asks
    the Keychain whether the item exists and does not read the value.
+6. The one entry chooses its form when it starts. On Linux with neither `DISPLAY` nor `WAYLAND_DISPLAY`, a cloud
+   session, it starts its own headless Chrome with a temporary profile and no login (`--headless --isolated`).
+   Everywhere else it attaches to the owner's running Chrome (`--autoConnect`), as before. The two variables are
+   only tested for being empty; no value of theirs reaches the command line.
 
 **Consequences.**
 
@@ -441,7 +445,9 @@ with one source, so a declaration that worked on macOS did not start on a cloud 
 - The presence check says an item exists, not that its value is well formed or that the launcher may read it.
 
 **Evidence level.** *Written and tested* in throwaway homes on Linux, with a stand-in for the Keychain. The arm
-that uses the real `security` binary runs in CI on macOS only. Not measured: one declaration starting a real
+that uses the real `security` binary runs in CI on macOS only. The headless form was *measured* once, on this
+cloud VM on 2026-12-24: the rendered entry started chrome-devtools-mcp 1.8.0, opened a local page and read it,
+where the attach form failed for want of a running Chrome. The attach form was not opened again here. Not measured: one declaration starting a real
 server on both macOS and a cloud session. Not installed.
 
 ## Links

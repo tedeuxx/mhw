@@ -16,6 +16,8 @@ export const USAGE = [
   '    ./mhw install --admin               the admin layer only',
   '    ./mhw status [--verbose]            what is installed, which layers and protections',
   '    ./mhw status --summary              the session-start runtime summary an agent harness relays (#80)',
+  '    ./mhw mcp                           the MCP step of mhw install alone: say what will change, wait for',
+  '                                          RETURN, write it; without a terminal it only informs (#750)',
   '    ./mhw mcp check [--timeout=SECONDS] connection test: start each MCP active-set server and say whether',
   '                                          it answers (it starts processes; exit 1 when one fails; #219,',
   '                                          #595); on a Windows node',
@@ -34,8 +36,8 @@ export const USAGE = [
   '                                          in an npm install, run it before npm uninstall -g mhw (npm runs',
   '                                          no uninstall script, measured with npm 11.13.0)',
   '    WORKSTATION_OVERLAY=DIR|none in the environment names the profile to install or compare (default: the',
-  '    repository\'s overlay/). mhw mcp launch is what a server with secrets starts through (--secret',
-  '    NAME=env:VAR,keychain:SERVICE); mhw renders one MCP server, chrome-devtools, in mhw install.',
+  '    repository\'s overlay/; none or an empty value: no profile). mhw renders one MCP server,',
+  '    chrome-devtools.',
 ].join('\n');
 
 export const DOC = [
