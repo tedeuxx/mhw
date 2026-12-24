@@ -2,6 +2,7 @@
 // under test/golden/<slice>/, so parity survives the original's deletion as a regression test.
 // MHW_UPDATE_GOLDEN=1 writes them instead of reading them; the parity test refuses to do that against
 // anything but the recorded base revision.
+import './isolate.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

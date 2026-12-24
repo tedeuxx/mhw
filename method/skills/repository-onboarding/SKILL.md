@@ -9,9 +9,7 @@ purpose: "a repository can be brought onto the documentation baseline from insid
 
 **What this does.** It reads one repository (the project) against the documentation baseline the
 `documentation-standard` skill declares (*The documentation baseline*), and reports each gap as one
-line. Asked to scaffold, it first writes the missing files of the default proposal. It was
-`mhw onboard [--project=DIR] [--scaffold]` until mhw#599; this skill carries the procedure that command
-ran, and you run it yourself. It also says how a project adjusts mhw or adds a skill of its own (*How a project
+line. Asked to scaffold, it first writes the missing files of the default proposal. You run the procedure yourself. It also says how a project adjusts mhw or adds a skill of its own (*How a project
 adjusts an mhw skill or agent*, below). The merge route's declaration and settings are in `repository-settings`.
 
 **What decides, and what does not.** **The delivery gates Action is the authority**: its
@@ -158,7 +156,7 @@ write through a link, so the order you make them in is the whole of that protect
 wrong for this project in a concrete situation, and write that situation in the adjustment. When a second project has
 the same case, propose a change to mhw instead.
 
-Checked on one Claude Code version: the text reaches the agent. Whether the agent follows it was not measured.
+The text reaches the agent. Nothing checks that the agent follows it.
 
 **A skill that mhw does not have is the normal case and needs none of this.** Put it in the project's
 `.claude/skills/<name>/SKILL.md`, under a name that no mhw skill uses.

@@ -1,6 +1,6 @@
 ---
 name: "need-me"
-description: "Answer the owner's question \"do you need me for anything?\": gather what is pending on him (this session, the session's Issues and pull requests, open owner-action Issues in the workstation repository), then put each item to him one at a time under the existing escalation rules: a decision as one native picker with exactly three options, an action as one line with the act and the link. Records his answer on the Issue or pull request it belongs to. Use when the owner asks whether you need him. If nothing is pending, says so in one line."
+description: "Answer the owner's question \"do you need me for anything?\": gather what is pending on him (this session, the session's Issues and pull requests, open owner-action Issues in the workstation repository), then put each item to him one at a time: a decision as one native picker, an action as one line with the act and the link. Records his answer on the Issue or pull request it belongs to. Use when the owner asks whether you need him. If nothing is pending, says so in one line."
 user-invocable: true
 purpose: "the owner can pull every pending decision or action from any session on demand, one ask at a time, without the agent manufacturing an ask or restating the escalation rules in a weaker form"
 example: "/need-me"
@@ -17,7 +17,7 @@ precedence, and where two differ it follows the stricter:
 - the user brief's section **Escalating to the owner**, which every agent harness on this workstation
   loads;
 - the **owner overlay** below it: language, escalation limits and path decisions;
-- the `workflow` skill's **How to ask the owner**, where it is installed.
+- the `escalation` skill's **How to ask the owner**, where it is installed. Load it.
 
 Read those sections now, and the user brief's **Talking with the owner**; do not work from this
 summary of them. In short, and only as a pointer: one ask per message; one or two scenario lines in
@@ -35,33 +35,28 @@ Read the minimum, scoped to this session; never the whole backlog.
    an act you cannot perform yourself (a merge into `main`, a release, an install, a credential, a
    native trust prompt, an external surface).
 2. **The session's Issues and pull requests.** Those named in the objective or in this session:
-   `gh issue view <n> --repo <owner/repo> --comments` and `gh pr view <n> --repo <owner/repo>
-   --comments`. A pending item is a question to him that has no answer from him yet, a `blocked` label
+   `gh api repos/<owner>/<repo>/issues/<n>` and
+   `gh api 'repos/<owner>/<repo>/issues/<n>/comments?per_page=100&page=<page>'`, page by page until one holds fewer than 100. They read a pull request's conversation too. A pending item is a question to him that has no answer from him yet, a `blocked` label
    that waits on him, or a pull request whose gate verdict at its current head leaves the act to him.
 3. **The owner-action queue** in the workstation repository, `tedeuxx/mhw` (the repository
    `mhw status` reads it from). Where `mhw` is on PATH, its count is the `owner-action` line of
    `mhw status --summary`, which already says `not read (<reason>)` instead of a false 0. To list the
-   items, run `gh issue list --repo tedeuxx/mhw --state open --label owner-action --limit 1000 --json
-   number,title,url`. **An empty list is not yet an empty queue:** `gh issue list` with a label the
-   repository does not have also prints `[]` and exits 0. So when the list is empty, confirm the label
-   exists with `gh label list --repo tedeuxx/mhw --limit 1000 --json name`. If `owner-action` is not
-   among the names, or either call fails, say the queue was **not read** and why. Never report it as
-   empty. `mhw status` makes the same two checks in the same order, but over REST (`gh api`, #680). **In a
-   Claude Code cloud session the two commands above are refused** (GraphQL, HTTP 403). There, list the
-   items with `gh api 'repos/tedeuxx/mhw/issues?labels=owner-action&state=open&per_page=100' --paginate`,
-   leave out every entry that has a `pull_request` key, and call the queue empty only when the status
-   line reads `0 open`.
+   items, run `gh api 'repos/tedeuxx/mhw/issues?labels=owner-action&state=open&per_page=100&page=<page>'`,
+   page by page until one holds fewer than 100, and leave out every entry that has a `pull_request` key. **An empty list is not yet an empty queue:** a label the
+   repository does not have also gives an empty list and exits 0. So
+   call the queue empty only when the status line reads `0 open`, or, where `mhw` is not on PATH, when
+   `gh api repos/tedeuxx/mhw/labels/owner-action --jq .name` prints the name. If neither holds, or a call fails, say the
+   queue was **not read** and why. Never report it as empty.
 
 Then filter: drop what is yours to decide (above), and drop what is already answered on the tracker.
 An answer given only in this conversation counts as an answer, and you record it (below) before you
 go on. A decision that work on an Issue raised and `scrum-master` has not assessed goes through it before you
-put it to him, where the `workflow` skill is installed (*Impediments and escalations*); an act that only he may
+put it to him, where the `escalation` skill is installed (*The route*); an act that only he may
 perform, a lens `ESCALATE`, and a confidentiality or safety finding are put to him either way.
 
 ## When nothing is pending
 
-Say so in one line, name what you read (for example `Nothing pending: read this session, #12 (paste
-wrapper), PR #34 (deny floor) and the owner-action queue.`), and stop. **Never manufacture an ask** to have something to show: an
+Say so in one line, name what you read (for example `Nothing pending: read this session, #12 (search page), PR #34 (deny floor) and the owner-action queue.`), and stop. **Never manufacture an ask** to have something to show: an
 invented question costs him the context he rebuilds to find that nothing was in question.
 
 ## Ask one at a time
@@ -85,8 +80,8 @@ artifact (the Issue, the pull request, or a comment on it), not in the message.
 ## After he answers
 
 1. **Record it where the decision belongs**: a comment on that Issue or pull request, quoting his
-   words, posted with `--body-file` (`gh issue comment <n> --repo <owner/repo> --body-file <file>` or
-   `gh pr comment ...`). An action needs no record unless his reply carries a decision; check the
+   words, posted from a file: `gh api repos/<owner>/<repo>/issues/<n>/comments -X POST -F body=@<file>`, for an Issue and
+   for a pull request alike. An action needs no record unless his reply carries a decision; check the
    object's state once he says it is done.
 2. If no Issue or pull request owns the item, do not open one; say his answer lives only in this
    conversation.

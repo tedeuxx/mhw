@@ -2,6 +2,7 @@
 // copied from global/connector-acts.json by `mhw install-admin`. Everything runs under a throwaway --root and
 // throwaway HOMEs: never a system path, never root, never sudo. What Claude Code does with the rules is not
 // tested here: the tool-name match below is this file's own reading of the vendor's `*` wildcard.
+import '../helpers/isolate.js';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

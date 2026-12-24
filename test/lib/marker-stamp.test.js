@@ -1,4 +1,5 @@
 // The managed-by marker and the provenance stamp (ADR-0029), against the forms install.sh writes.
+import '../helpers/isolate.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MARKER_ID, isManaged, unstamp, markerLine } from '../../src/lib/marker.js';

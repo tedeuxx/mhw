@@ -1,6 +1,6 @@
 ---
 name: "definition-of-done"
-description: "Apply this loop's Definition of Done: the one numbered list of criteria a change must meet to be approved, and the CI gates and thresholds that are part of it (lint and typecheck zero, coverage ≥85%, contract and E2E, scans, SAST and the static-analysis gate, required on every merge with no bypass). Use when checking a change against the criteria, adding a criterion, calibrating gates, or setting up the static-analysis gate or diagnosing it when red. Not for how a criterion is proved or how the verdict is written (see quality-gate), or who merges (see github)."
+description: "Apply this loop's Definition of Done: the one numbered list of criteria a change must meet to be approved, and the CI gates and thresholds that are part of it (lint, typecheck, coverage, contract and E2E, scans and the static-analysis gate). Use when checking a change against the criteria, adding a criterion, calibrating gates, or setting up the static-analysis gate or diagnosing it when red. Not for how a criterion is proved or how the verdict is written (see quality-gate), or who merges (see github)."
 user-invocable: false
 purpose: "hold in one place what must be true for a change to be approved, so a merge decision rests on written criteria agreed before the work and not on impression"
 ---
@@ -49,18 +49,24 @@ A change is done only when every one holds. This is the only list; name a criter
     carries a content lane, the review's file on the
     branch takes the verdict's place. **And a claim the gate can itself falsify against a checkable source
     fails this criterion**, even if that review approved, even if none ran, and even if the falsehood is one
-    clause long. `copy-review` says when the review is owed and how to check it.
+    clause long.
+    **A published claim shown to be false goes back to its author for repair, as rework on the same pull request. While a
+    `BLOCKING` truth finding stands at the head being merged, hold 4 of `github` applies. A new copy verdict at the repaired
+    head clears it.**
+    `copy-review` says when the review is owed and how to check it.
 11. **Reach** — what must exist outside the diff for the change to do anything for its reader is named, and
     whether it exists is stated. A change can be correct and reach nobody: a feature that shows only when an
-    article declares a field does nothing until an article declares it. Something that does not exist yet
-    does not block the merge.
+    article declares a field does nothing until an article declares it. Something that does not exist yet does not block the merge.
+12. **Native first** — on a `loop` Issue, the build uses the native mechanism that the Issue's `native:` line
+    names, or the pull request says why not. Where the line says that none covers the need, the custom part
+    stays as small as the need.
 
 **The Definition of Ready, this Definition of Done and the Issue's own acceptance criteria are the only
 basis the gate merges on**. An impression, a preference or a criterion written nowhere is not a ground to
 merge or to refuse. Where one of the three is missing, the gate says so; it does not supply it.
 
 **When a criterion is not met, the work is rework of the same Issue on the same pull request**, never a new
-Issue and never an escalation to the owner. The loop step is in `workflow`.
+Issue and never an escalation to the owner. The loop step is in `workflow`, *A criterion not met*.
 
 **A project may only add criteria.** An `additional_criteria` entry of the `baseline_override` in its
 `project-policy.json` adds one; an

@@ -105,7 +105,7 @@ function normalise(text, subs) {
 
 /**
  * Run argv; stdout is kept as base64 when it is not UTF-8 text.
- * @param {string} cmd @param {string[]} argv @param {Record<string, string>} env @param {Buffer} input
+ * @param {string} cmd @param {string[]} argv @param {NodeJS.ProcessEnv} env @param {Buffer} input
  * @returns {Promise<{ code: number | null, signal: string | null, stdout: Buffer, stderr: string }>}
  */
 function exec(cmd, argv, env, input) {
@@ -132,7 +132,8 @@ async function playLaunch(c, side) {
   /** @type {Array<[string, string]>} */
   const subs = [[NODE, '<NODE>'], [FAKE, '<FAKE>'], [dir, '<DIR>'], [STUB, '<STUB>']];
   const args = c.args.map((a) => a.replaceAll('<NODE>', NODE).replaceAll('<FAKE>', FAKE).replaceAll('<DIR>', dir).replaceAll('<KC>', kc));
-  const env = { ...BASE_ENV, ...(c.env || {}) };
+  // A case prints its whole environment: it gets what was recorded, without the prefix that test/helpers/isolate.js adds.
+  const env = { ...BASE_ENV, ...(c.env || {}), npm_config_prefix: undefined };
   const input = c.input === 'bytes' ? BYTES : Buffer.alloc(0);
   let r;
   if (side === 'head') {

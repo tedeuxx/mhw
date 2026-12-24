@@ -3,6 +3,7 @@
 //           normalises), by the digest recorded from CPython; the tables are sorted, disjoint ranges.
 //   The tables are frozen: their recorder (test/helpers/s15-record.py) and the live arm that re-ran it
 //           were deleted by #502 (S32 of #470, one Node runtime).
+import '../helpers/isolate.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';

@@ -1,12 +1,12 @@
 # ADR-0073: Connector acts are ruled by effect
 
-- **Status:** proposed, for the owner's ratification at the release candidate
+- **Status:** ~~proposed, for the owner's ratification at the release candidate~~ accepted with the merge of the pull request that marks it, under the owner's [standing authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547) of 2026-12-24, as it carries out decision 60 of revision 6
 - **Deciders:** the owner, who agreed the division by effect (decision 60 of the
   [product requirements document](../mhw-product-requirements-document-project.md), section 0b); intake by
   harness-engineer, written by developer
 - **Date:** 2026-12-22
 - **Amends:** the contents of the Claude Code drop-in in
-  [ADR-0025](0025-hook-layers-in-the-native-admin-layer.md) (its proposed amendment of the same date)
+  [ADR-0025](0025-hook-layers-in-the-native-admin-layer.md) (its ~~proposed~~ amendment of the same date)
 - **Issue:** [#755](https://github.com/tedeuxx/mhw/issues/755)
 
 ## Context and problem

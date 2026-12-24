@@ -173,6 +173,7 @@ function currentFiles() {
   return {
     '.bumpversion.toml': lf(fs.readFileSync(path.join(ROOT, '.bumpversion.toml'), 'utf8')),
     'package.json': lf(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')),
+    'npm-shrinkwrap.json': lf(fs.readFileSync(path.join(ROOT, 'npm-shrinkwrap.json'), 'utf8')),
   };
 }
 
@@ -190,7 +191,7 @@ test('live: bump-my-version and the Node bump agree, side by side', { skip: (!BM
   }
 });
 
-test('the current files bump: one line in each, the tag one patch up', { skip: !GIT && 'git is not on PATH' }, () => {
+test('the current files bump: every line that carries the version and no other, the tag one patch up', { skip: !GIT && 'git is not on PATH' }, () => {
   const files = currentFiles();
   const cur = /** @type {RegExpExecArray} */ (/^current_version\s*=\s*"(\d+)\.(\d+)\.(\d+)"/m.exec(files['.bumpversion.toml']));
   assert.ok(cur, 'current_version is numeric');
@@ -204,8 +205,23 @@ test('the current files bump: one line in each, the tag one patch up', { skip: !
   const changed = seen.diff.split('\n').filter((l) => /^[-+][^-+]/.test(l));
   assert.deepEqual(changed, [
     '-current_version = "' + cur.slice(1).join('.') + '"', '+current_version = "' + next + '"',
-    '-  "version": "' + cur.slice(1).join('.') + '",', '+  "version": "' + next + '",',
+    ...['  ', '      ', '  '].flatMap((at) => ['-' + at + '"version": "' + cur.slice(1).join('.') + '",', '+' + at + '"version": "' + next + '",']),
   ]);
+});
+
+test('the lockfile follows the package, and a dependency at the same version keeps its own', { skip: !GIT && 'git is not on PATH' }, () => {
+  const files = currentFiles();
+  const lock = JSON.parse(files['npm-shrinkwrap.json']);
+  const { version } = JSON.parse(files['package.json']);
+  assert.deepEqual([lock.version, lock.packages[''].version], [version, version]);
+  lock.packages['node_modules/other'] = { name: 'other', version };
+  const f = fixture({ ...files, 'npm-shrinkwrap.json': JSON.stringify(lock, null, 2) + '\n' });
+  const p = bump(f.repo, f.env, 'major');
+  assert.equal(p.status, 0, p.stderr);
+  const after = JSON.parse(fs.readFileSync(path.join(f.repo, 'npm-shrinkwrap.json'), 'utf8'));
+  const next = p.stdout.trim().slice(1);
+  assert.notEqual(next, version);
+  assert.deepEqual([after.version, after.packages[''].version, after.packages['node_modules/other'].version], [next, next, version]);
 });
 
 test('a scratch clone of this checkout bumps clean (the release path, run before the merge)', { skip: (!GIT && 'git is not on PATH') || (!fs.existsSync(path.join(ROOT, '.git')) && 'not a git checkout') }, () => {
@@ -226,10 +242,10 @@ test('a scratch clone of this checkout bumps clean (the release path, run before
   assert.equal(git(clone, ['status', '--porcelain'], h.env), '');
   assert.equal(git(clone, ['rev-parse', 'HEAD^'], h.env).trim(), before);
   const names = git(clone, ['diff', '--name-only', 'HEAD^', 'HEAD'], h.env).split('\n').filter(Boolean);
-  assert.deepEqual(names, ['.bumpversion.toml', 'package.json']);
+  assert.deepEqual(names, ['.bumpversion.toml', 'npm-shrinkwrap.json', 'package.json']);
   assert.equal(git(clone, ['cat-file', '-t', p.stdout.trim()], h.env).trim(), 'tag');
   // The working tree's line endings survive the rewrite: only the version lines changed.
-  assert.equal(git(clone, ['diff', '--numstat', 'HEAD^', 'HEAD'], h.env).trim().split('\n').map((l) => l.split('\t').slice(0, 2).join(' ')).join(','), '1 1,1 1');
+  assert.equal(git(clone, ['diff', '--numstat', 'HEAD^', 'HEAD'], h.env).trim().split('\n').map((l) => l.split('\t').slice(0, 2).join(' ')).join(','), '1 1,2 2,1 1');
 });
 
 /**

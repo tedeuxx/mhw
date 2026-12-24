@@ -17,7 +17,8 @@
 //   - the title: the first line `# ...`, without its `NNNN — ` or `ADR-NNNN: ` prefix;
 //   - the status: the `- **Status:**` bullet with its indented continuation lines, or the paragraph under a
 //     `## Status` heading. Struck text (`~~...~~`) is removed first, so a struck "proposed" does not count.
-//     The cell is the first lifecycle word left (accepted, proposed, superseded, rejected), and, when that
+//     The cell is the first lifecycle word left (accepted, proposed, superseded, rejected), and the amendment when the
+//     field opens with "accepted; amended <date>: <what changed>.", and, when that
 //     word is not "superseded" but the field still says "superseded", a second part: "superseded", or
 //     "parts superseded" when "part" or "parts" comes earlier in the same clause (a clause ends at ";" or "."). A record
 //     named as ADR-NNNN after "superseded", in the same clause, is added as "by NNNN". A link counts by its
@@ -107,7 +108,7 @@ function lifecycle(file, live) {
   // The first "superseded" is the lifecycle word itself when that comes first, and later in the field
   // otherwise, since the lifecycle word is the earliest of the four.
   const at = live.search(/\bsuperseded\b/i);
-  if (at < 0) return word;
+  if (at < 0) return word + (/^\s*accepted(; amended \d{4}-\d\d-\d\d: [^.;|]+)\./.exec(live)?.[1] ?? '');
   const by = /^superseded\b([^;.]*)/i.exec(live.slice(at));
   const target = by && /\bADR-(\d{4})\b/.exec(by[1]);
   const suffix = target ? ` by ${target[1]}` : '';

@@ -316,11 +316,18 @@
     "case": "install-user-layer",
     "stream": "tree",
     "pattern": "^\\.claude/CLAUDE\\.md$",
-    "whenBaseLacksLine": [
+    "whenBaseHasLine": [
       "global/AGENTS.md",
-      "In a project's `AGENTS.md`, the section `## Adjustments to mhw skills` wins, in that project, over each mhw skill it"
+      "The owner ratified this lock on 2026-10-17 (ADR-0015). In its words:"
     ],
-    "why": "#757: the global brief gains the rule that lets a project adjust an mhw skill in its AGENTS.md, so its installed copy differs in text. Compared by kind and mode only until the base's brief holds that line."
+    "why": "#757: the global brief states only the rule in force, names the evidence of the deployment lock and says that Claude's memory is an inbox, so its installed copy differs in text. No setting changes. Compared by kind and mode only while the base's global/AGENTS.md still holds the dated line."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.claude/CLAUDE\\.md$",
+    "whenBaseHas": "src/commands/docs-baseline.js",
+    "why": "#700 and #751: the global brief no longer tells a session to compare a version key or to pass --project to mhw status, so its installed copy differs in text. No setting changes. Compared by kind and mode only while the base still holds the documentation gate, which left in the same change."
   },
   {
     "case": "help",

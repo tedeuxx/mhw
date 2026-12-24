@@ -4,6 +4,7 @@
 // a PATH that holds only node, /usr/bin and /bin, plus stub codex and kiro-cli programs where a case says so. Root itself cannot
 // be taken in a test; the root branches of src/lib/lifecycle.js are held by their own cases below.
 // POSIX only: the user-layer installer is macOS and Linux.
+import '../helpers/isolate.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

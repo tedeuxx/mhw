@@ -100,9 +100,9 @@ valid contract passes, a broken copy blocks). The caller template in
 reference dry run) are evidence at this branch's ref on GitHub's runners once the pull request runs
 them; the released `@v11` reference is not measured. No project calls the Action.
 
-## Amendment 2026-12-22: the three workflows around the Action are removed; the Action stays ([#759](https://github.com/tedeuxx/mhw/issues/759), proposed)
+## Amendment 2026-12-22: the three workflows around the Action are removed; the Action stays ([#759](https://github.com/tedeuxx/mhw/issues/759), ~~proposed~~ accepted)
 
-**Proposed, for the owner's ratification.** The direction is his: [PRD](../mhw-product-requirements-document-project.md) decision 45.
+~~**Proposed, for the owner's ratification.**~~ **Accepted with the merge of the pull request that marks it, under the owner's [standing authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547) of 2026-12-24, as it carries out decision 45 of revision 6.** The direction is his: [PRD](../mhw-product-requirements-document-project.md) decision 45.
 
 - `reference-delivery-gate.yml`, `reference-delivery-dry-run.yml` and `delivery-gates-action.yml` are removed,
   with what only they used: `global/project-policy/reference/caller-workflow.yml` and the fixture's three

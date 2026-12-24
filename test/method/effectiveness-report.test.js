@@ -61,17 +61,25 @@ const PARITY_PR = {
 
 /** The skill's jq program, read out of its Review cost per PR command. */
 function skillJq() {
-  const start = RETRO.indexOf("gh pr view <n> --repo <owner>/<repo> --json comments,createdAt --jq '");
+  const start = RETRO.indexOf('\n# review-cost: read\n');
   assert.ok(start > 0, 'the sprint-retrospective skill has no Review cost per PR command');
-  const from = RETRO.indexOf("--jq '", start) + "--jq '".length;
+  const from = RETRO.indexOf("jq -s '", start) + "jq -s '".length;
   const end = RETRO.indexOf("'\n```", from);
   return RETRO.slice(from, end);
 }
 
 test('parity: the port\'s figures equal the skill jq\'s on a fixture built from its calibration', { skip: !JQ && !process.env.CI && 'needs jq on PATH (in CI a missing jq fails instead)' }, () => {
   assert.ok(JQ, 'jq is not on PATH: the parity arm cannot run, and in CI that is a failure, not a skip');
-  const r = spawnSync(/** @type {string} */ (JQ), [skillJq()], { input: JSON.stringify(PARITY_PR), encoding: 'utf8' });
+  // What the skill's three commands print, one JSON value a line, in the REST field names.
+  const lines = [{ created_at: PARITY_PR.createdAt },
+    ...PARITY_PR.comments.map((c) => ({ body: c.body, created_at: c.createdAt, author_association: c.authorAssociation })), { read: 'complete' }];
+  const feed = (/** @type {unknown[]} */ ls) => spawnSync(/** @type {string} */ (JQ), ['-s', skillJq()], { input: ls.map((l) => JSON.stringify(l)).join('\n'), encoding: 'utf8' });
+  const r = feed(lines);
   assert.equal(r.status, 0, r.stderr);
+  // A read that stopped before its last line is a failure, never a lower count.
+  const cut = feed(lines.slice(0, -1));
+  assert.notEqual(cut.status, 0);
+  assert.equal(cut.stdout, '');
   const jq = JSON.parse(r.stdout);
   const js = reviewFigures(PARITY_PR, REPO);
   assert.deepEqual({ gate_rounds: js.gate_rounds, lens_rounds: js.lens_rounds, ceiling_h: js.ceiling_h, gaps_h: js.gaps_h },

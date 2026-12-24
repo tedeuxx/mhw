@@ -1,5 +1,6 @@
 // #589, QA advisory A2 on PR #614: moving an earlier install's term list or salt aside never overwrites an
 // existing backup, and a failure says exactly which step failed and where the file now is.
+import '../helpers/isolate.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

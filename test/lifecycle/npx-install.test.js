@@ -3,6 +3,7 @@
 // copy, then npm install -g) and runs the installed mhw's own install with --yes. These cases use a stand-in
 // runner and a stand-in for the last step; test/lifecycle/npm-package.test.js runs the route with the real
 // npm and npx, offline, in throwaway prefixes and HOMEs.
+import '../helpers/isolate.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

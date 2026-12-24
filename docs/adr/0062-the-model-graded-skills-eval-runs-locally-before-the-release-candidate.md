@@ -1,6 +1,6 @@
 # ADR-0062: The model-graded skills eval runs locally before the release candidate, and only informs
 
-- **Status:** ~~proposed~~ accepted (ratified by the owner on 2026-12-19, [«Roda no cloud»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870230847), with one change: `quality-assurance` runs the eval in a Claude Code cloud session before each release candidate and posts the result on its pull request, still informing only; whether it fits in the cloud VM is to measure, in [#699](https://github.com/tedeuxx/mhw/issues/699)). The rule is the owner's decision D1
+- **Status:** ~~proposed~~ accepted; amended 2026-12-24: CI runs it, and a worse skill is red. ([#758](https://github.com/tedeuxx/mhw/issues/758); ratified by the owner on 2026-12-19, [«Roda no cloud»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870230847), with one change: `quality-assurance` runs the eval in a Claude Code cloud session before each release candidate and posts the result on its pull request, still informing only; whether it fits in the cloud VM is to measure, in [#699](https://github.com/tedeuxx/mhw/issues/699)). The rule is the owner's decision D1
   ([#531, 2026-11-20](https://github.com/tedeuxx/mhw/issues/531#issuecomment-7050884946)); ~~this record of it
   waits for his ratification.~~
 - **Deciders:** the owner, answering D1 on #531 with *"Local antes do RC"* ("Local, before the release
@@ -72,7 +72,7 @@ The question D1 put to the owner: where does the model-graded eval run, and does
   finding turns `delivery-ci` red. It prints that it proves structure only. It blocks a merge by a
   required status only once the ruleset requiring `delivery-ci` (`global/github-repo-settings.json`) is
   applied, and that ruleset is written, not applied; until then the merge skill's conditions hold it.
-- **The model-graded eval runs locally, by the owner, before the release candidate merges.** He runs
+- *(Superseded 2026-12-24, #758: see the last amendment. This bullet and the four after it are history.)* **The model-graded eval runs locally, by the owner, before the release candidate merges.** He runs
   `claude plugin eval` on his own machine, with his own credential, against the release candidate's head.
   No API secret goes into CI and no CI job calls a model.
 - **Its result is an informative comment on the `rc/next` → `main` pull request.** It is not a merge
@@ -161,6 +161,41 @@ whether `method/` resolves as a target is unmeasured) and its cost at that size.
 Carried by ~~`method/agents/quality-assurance.md` (*Your mandate*) and~~ `workspace/README.md` (*Releasing
 the candidate*, step 1), to which the `github` skill sends the gate (struck 2026-12-23, #757: the brief holds the
 mandate only). An instruction: nothing runs the eval or reads its result.
+
+## Amendment 2026-12-24: CI runs it on every pull request, and a worse skill blocks (#758)
+
+**~~Proposed, for the owner's ratification~~ Accepted 2026-12-24
+([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).** The outcome is the owner's,
+decision 59 of the [product requirements document](../mhw-product-requirements-document-project.md), section 0b: CI
+runs the behaviour evals and blocks when they get worse than the version in force, on every pull request. It replaces
+option 1 above, the 2026-12-19 step and its open question. The mechanism is the builder's.
+
+- **The suite is `test/evals`**: eight cases, five on `github` (the holds, a relayed approval, no squash) and three on `quality-gate`
+  (an axis nobody verified, a fix the gate may not apply, private material). Six are graded by a pattern on the answer,
+  which makes no model call to grade; two use a judge.
+- **It runs from the default branch, after `tests` passed** on a pull request of this repository into `rc/next` or `main`
+  (`workflow_run`, as `review-status` does). The workflow, the script, the renderer and the cases are those of `main`; the pull request gives the text
+  of its skills and agents only, read from git's objects and never checked out. The result is the commit status `evals/method` on its head.
+- **`skills-eval` stages two plugins**, the pull request's method and its base's, runs the same cases three times on each, and is red
+  when a case lost more than one run's worth of score. That limit is a choice, to revisit after real runs.
+- **With no token nothing is evaluated.** The secret is `CLAUDE_CODE_OAUTH_TOKEN`, made with `claude setup-token`; only the owner can store it. It belongs in
+  the GitHub environment `skills-eval`, limited to the branch `main`, so a workflow edited in another branch cannot ask for it. Until then a first
+  job says that the evals did not run, and `skills-eval` is *skipped*, never green. A fork starts nothing. That first job is red when a repository
+  secret has the same name, or when the environment is open to more than `main`: any branch could then read the token.
+- **A run that failed is not a worse skill.** `claude plugin eval` exits 0 with every run ended on a connection error (measured on 2.1.355,
+  threshold 0), so the script reads each run and reports *not judged*, which is red. A call to a skill that does not load is not a skill
+  that fired: the built-in grader passes it (measured on 2.1.358, against a local stand-in for the API), so the cases read the trace for the load.
+- **The step passes `--trust-plugin`**, because a job has no terminal to answer the trust prompt. That flag makes Claude Code run what a plugin carries, and a skill's
+  front matter can carry a hook. So staging refuses any file of the method that is not a regular Markdown file at a known path, any front matter field that the renderer
+  does not know (`hooks` and `mcpServers` among them), and any shell line that runs when a skill loads. It writes each file again from the parsed fields.
+  The agent under test has the Skill tool only.
+- **Nothing is uploaded**, and the log carries case names, scores and the cost.
+
+**Limits.** No case has run against a model: whether each one tells a good text from a bad one, what a run costs and how long it takes are unknown.
+The one figure measured stays the bare case above, USD 0.02. The ceiling of USD 10 for each version bounds a runaway; it estimates nothing. Whoever can push to `main`, or
+administer the repository, reaches the token. The text under test still steers the model, with no tool but Skill. A change to the workflow, the script, the renderer or a case acts only
+once it is on `main`, so a pull request that adds a front matter field is *not judged* until then. The check is in neither the rulesets nor `delivery-ci`: GitHub counts a skipped check as passed, so making it
+required waits for the token. The skills without a case are not evaluated.
 
 ## Links
 

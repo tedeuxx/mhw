@@ -1,6 +1,7 @@
 // The ADR index (#430): docs/adr/README.md's table is generated from the records by
 // docs/adr/generate-index.js. The first test is the staleness check: it fails while the committed table
 // differs from the generated one. The rest pin what the generator reads and when it refuses.
+import './helpers/isolate.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -96,6 +97,8 @@ test('the status is the first lifecycle word left once struck text is removed', 
   assert.equal(statusOf('f', record('T', 'Accepted requirement, 2026-10-02')), 'accepted');
   assert.equal(statusOf('f', record('T', '~~proposed~~ accepted (2026-11-17)')), 'accepted');
   assert.equal(statusOf('f', record('T', '~~accepted~~ proposed')), 'proposed');
+  assert.equal(statusOf('f', record('T', '~~proposed~~ accepted; amended 2026-12-24: CI runs it. (#758; more)')), 'accepted; amended 2026-12-24: CI runs it');
+  assert.equal(statusOf('f', record('T', 'accepted (amended 2026-12-24, #758: CI runs it)')), 'accepted');
   assert.equal(statusOf('f', record('T', 'proposed, then accepted')), 'proposed');
   // A strike spanning a continuation line.
   assert.equal(statusOf('f', '# T\n\n- **Status:** ~~proposed. The owner asked\n  for it~~ accepted\n'), 'accepted');

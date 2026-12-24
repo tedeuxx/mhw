@@ -2,6 +2,7 @@
 // src/action/gates.js. Its interface is public: another project's release calls it. This file holds the input mapping,
 // each gate run as the Action's step (`--action`), the refusal by name of every gate that was removed, the Action
 // file's security properties, and that no removed command came back. Every run is in a throwaway directory.
+import '../helpers/isolate.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

@@ -1,5 +1,6 @@
 // Throwaway HOMEs for tests: a fresh directory under the OS temporary directory (TMPDIR, which CI points
 // at RUNNER_TEMP), never a real HOME. The environment it returns names only that directory.
+import './isolate.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

@@ -8,6 +8,7 @@
 //     is NOT run in its place (PR #515 lens A1);
 //   - an absolute MHW_NODE that is node: it runs, ahead of the node on PATH;
 //   - a relative MHW_NODE: ignored, the node on PATH runs.
+import '../helpers/isolate.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

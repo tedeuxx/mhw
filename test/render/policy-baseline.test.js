@@ -2,6 +2,7 @@
 // tracked baseline, and every server in it is a public vendor tool rendered into Claude Code. This suite
 // holds that each entry states "surfaces" explicitly, as exactly that one.
 // It reads tracked files only; it renders nothing and touches no HOME. Line endings are normalised.
+import '../helpers/isolate.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

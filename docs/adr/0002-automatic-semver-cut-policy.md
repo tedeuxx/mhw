@@ -307,8 +307,9 @@ the two tools side by side.
 - Bad: a regression in the script is found on the next release candidate merge to `main`, after the
   owner's go, unless the tests catch it first. The scratch-clone test bumps a clone of the checkout in
   the pull request's CI to lower that risk; it does not run the workflow itself.
-- Bad: `npm-shrinkwrap.json` carries the package version too, and neither tool bumps it (parity keeps
-  that). Whether it matters is not settled here.
+- ~~Bad: `npm-shrinkwrap.json` carries the package version too, and neither tool bumps it (parity keeps
+  that). Whether it matters is not settled here.~~ *Since 2026-12-24* `.bumpversion.toml` lists
+  `npm-shrinkwrap.json` too, so the same commit bumps it.
 
 This amendment installs, loads and enforces nothing on the reference machine; it changes a CI job.
 

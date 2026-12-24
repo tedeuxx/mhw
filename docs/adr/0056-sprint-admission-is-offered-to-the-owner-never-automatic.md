@@ -67,7 +67,7 @@ the `# sprint-admission: candidates` block of `agents-configuration`'s session-s
 - **The marker:** `sprint-admission: admitted|declined|deferred <milestone title> <YYYY-MM-DD>`, posted
   by the owner's account. The newest one for that milestone wins.
 - **An admission** re-reads the candidate and its markers just before writing, assigns the milestone,
-  inserts `Admitted <date> (sprint admission, #532): #<n>` at the tail of the ranked body, just before
+  inserts ~~`Admitted <date> (sprint admission, #532): #<n>`~~ `Admitted <date> (sprint admission): #<n>` (2026-12-24, #757) at the tail of the ranked body, just before
   `## Rites ran` (composed with jq from the milestone `gh issue view` returns, so the line never lands
   inside the rite record), and re-reads both to confirm. The milestone PATCH is not a compare-and-swap, and it is the only `gh api`
   call; where a layer refuses it, the assignment and the marker stand and the missing line is reported

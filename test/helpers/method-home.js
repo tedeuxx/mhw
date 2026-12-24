@@ -2,6 +2,7 @@
 // and test/render/method-commands.test.js, the node:test forms of the deleted method_render_test.py and
 // method_commands_test.py. The renderer runs in this process (src/render/method.js run()) with an
 // environment naming only the home, so no real HOME or XDG_DATA_HOME is read or written.
+import './isolate.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

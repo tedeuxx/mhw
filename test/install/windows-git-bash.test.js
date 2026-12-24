@@ -7,6 +7,7 @@
 // read as 'win32' (a preload), in a throwaway HOME and admin root. It is a simulation of the platform word only:
 // the file system, the path module and the shell are still POSIX here. CI has no Windows
 // runner, so nothing here measures the real Git Bash route. Skipped on Windows itself.
+import '../helpers/isolate.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
