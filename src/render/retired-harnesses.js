@@ -22,9 +22,8 @@
 // named and never touched here, and method.js treats it like Claude Code's other files. An edit cannot always be told: with no digest on record the file
 // goes, is named, and the backup holds its content.
 //
-// Every file changed or removed is first copied, 0600, into a new directory of its own under
-// <data dir>/retired-harnesses/, so no earlier backup is ever replaced. Backups, writes and removals are recorded in
-// the write journal. mhw's records go last, so an interrupted run is finished by the next one. node: modules, the
+// Every file changed or removed is first copied, 0600 (src/lib/retire-files.js). The same command then runs the cleanup of
+// the container sessions, src/render/retired-session.js, into the same directory of copies. mhw's records go last, so an interrupted run is finished by the next one. node: modules, the
 // vendored TOML parser and the renderers' own helpers only. The admin files are src/commands/install-admin.js's.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -32,8 +31,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { NAME, MARKER_ID, isManaged } from '../lib/marker.js';
-import { journaled, digest, writtenDigests } from '../lib/journal.js';
-import { privateCopy } from '../lib/private-copy.js';
+import { digest, writtenDigests } from '../lib/journal.js';
+import { Changed, lstat, readStrict, linked, prune, applyChange, copyDir, copyName } from '../lib/retire-files.js';
 import { editMember, JsonEditError } from '../lib/json-edit.js';
 import { loads, dumps, isDict } from '../lib/py.js';
 import { parse as parseYaml, Refuse as YamlRefuse } from '../lib/yaml-subset.js';
@@ -47,6 +46,7 @@ import { HEADER as KIRO_HEADER, permissionsPath, ownedPath, readOwned, matchEntr
 import { tomlInvalid } from './toml-guard.js';
 import { parse as parseToml } from '../vendor/smol-toml/dist/index.js';
 import { projectRefusal, retiredRoots, PROJECT_PREFIX } from './method.js';
+import { retireSession } from './retired-session.js';
 import { tomlLines, eolOf, commentOnly } from '../lib/toml-lines.js';
 import { USER_LEFT, PROJECT_LEFT, LINKED, RETIRED_DIRS } from '../lib/retired.js';
 
@@ -78,15 +78,6 @@ function tomlLoads(text) {
   const why = tomlInvalid(text);
   if (why) throw new Error(why);
   return parseToml(text, { integersAsBigInt: 'asNeeded' });
-}
-
-/** @param {string} p */
-function lstat(p) {
-  try {
-    return fs.lstatSync(p);
-  } catch {
-    return null;
-  }
 }
 
 /** The order sort() gives by default, by code unit, whatever the locale. @param {string} a @param {string} b */
@@ -145,27 +136,6 @@ function ownName(file, text, prefix = 'method/') {
   const source = /^(?:skills\/([^/;]+)\/SKILL|(?:agents|commands)\/([^/;]+))\.md;/.exec(from);
   const at = /\/skills\/([^/]+)\/(?:SKILL\.md|agents\/openai\.yaml)$/.exec(file) || /\/agents\/([^/]+)\.(?:toml|json)$/.exec(file);
   return source !== null && at !== null && (source[1] || source[2]) === at[1];
-}
-
-/** A file's text and digest, or null when it cannot be read as UTF-8. @param {string} file */
-function readStrict(file) {
-  try {
-    const raw = fs.readFileSync(file);
-    return { text: new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(raw), sha: crypto.createHash('sha256').update(raw).digest('hex') };
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Whether the file, or a directory between it and the harness's own, is a symbolic link. The harness's own
- * directory may be one: mhw wrote through it.
- * @param {string} file @param {string[]} stops
- */
-function linked(file, stops) {
-  const stop = stops.find((s) => file.startsWith(s + '/')) || path.dirname(file);
-  for (let p = file; p !== stop && p.length > stop.length; p = path.dirname(p)) if (lstat(p)?.isSymbolicLink()) return true;
-  return false;
 }
 
 /** A brief's managed-by line, with the digest of the body below it. */
@@ -719,66 +689,11 @@ function planRecord(plan, file, text) {
   if (lstat(file)?.isFile()) plan.records.push({ file, text, base: digest(file), what: 'mhw\'s own record' });
 }
 
-/** A backup directory no run has used: <data dir>/retired-harnesses/<n>. @param {string} dataDir */
-function backupDir(dataDir) {
-  const base = path.join(dataDir, 'retired-harnesses');
-  fs.mkdirSync(dataDir, { recursive: true }); // with the mode every other step gives it
-  fs.mkdirSync(base, { recursive: true, mode: 0o700 });
-  for (let n = 1; ; n++) {
-    try {
-      fs.mkdirSync(path.join(base, String(n)), { mode: 0o700 });
-      return path.join(base, String(n));
-    } catch (e) {
-      if (/** @type {NodeJS.ErrnoException} */ (e).code !== 'EEXIST') throw e;
-    }
-  }
-}
-
-/** Remove the directories a removal left empty, up to and not including the harness's own. @param {string} file @param {string[]} stops */
-function prune(file, stops) {
-  const stop = stops.find((s) => file.startsWith(s + '/'));
-  if (!stop) return;
-  for (let d = path.dirname(file); d !== stop && d.startsWith(stop + '/'); d = path.dirname(d)) {
-    try {
-      fs.rmdirSync(d);
-    } catch {
-      return;
-    }
-  }
-}
-
-/**
- * Back one file up, then write or remove it. Refuses a file that changed since the plan.
- * @param {Change} c @param {string} bak @param {Env} env @param {string[]} stops
- */
-function applyChange(c, bak, env, stops) {
-  if (lstat(c.file)?.isFile() !== true || digest(c.file) !== c.base) throw new Refuse(3, 'changed while mhw was running; run install again');
-  fs.mkdirSync(path.dirname(bak), { recursive: true, mode: 0o700 });
-  journaled('backup', bak, () => privateCopy(c.file, bak), { env });
-  if (c.text === null) {
-    journaled('remove', c.file, () => fs.unlinkSync(c.file), { env, backup: bak });
-    prune(c.file, stops);
-    return;
-  }
-  const { text } = c;
-  journaled('write', c.file, () => {
-    const tmp = c.file + '.new.' + process.pid;
-    try {
-      fs.writeFileSync(tmp, text, { mode: 0o600, flag: 'wx' });
-      fs.chmodSync(tmp, fs.statSync(c.file).mode & 0o7777);
-      fs.renameSync(tmp, c.file);
-    } catch (e) {
-      fs.rmSync(tmp, { force: true });
-      throw e;
-    }
-  }, { env, backup: bak });
-}
-
 /**
  * Apply a plan. Returns what was done, the files left, and the backup directory.
- * @param {Plan} plan @param {Env} env
+ * @param {Plan} plan @param {Env} env @param {() => string} copies the run's backup directory
  */
-function applyPlan(plan, env) {
+function applyPlan(plan, env, copies) {
   const w = where(env);
   const stops = [...plan.project.stops, ...plan.stops];
   /** @type {Change[]} */
@@ -789,18 +704,15 @@ function applyPlan(plan, env) {
   /** @param {Change} c */
   const one = (c) => {
     try {
-      dir ||= backupDir(w.p.dataDir);
-      // Under the home, the path below it; anywhere else (a CODEX_HOME), the whole path, a drive letter as a name.
-      const below = path.relative(w.home, c.file);
-      const rel = below.startsWith('..') || path.isAbsolute(below) ? path.join('root', path.resolve(c.file).replace(':', '')) : below;
-      const act = () => applyChange(c, path.join(dir, rel), env, stops);
+      dir ||= copies();
+      const act = () => applyChange(c, path.join(dir, copyName(w.home, c.file)), env, stops);
       if (c.lock) {
         withKiroLock(c.file, env, act);
         if (c.text === null) prune(c.file, stops); // the lock was still in the directory
       } else act();
       done.push(c);
     } catch (e) {
-      const known = e instanceof Refuse || e instanceof YamlRefuse;
+      const known = e instanceof Refuse || e instanceof YamlRefuse || e instanceof Changed;
       failed.push({ file: c.file, why: known ? e.message : 'could not be changed (' + (/** @type {NodeJS.ErrnoException} */ (e).code || 'error') + ')' });
     }
   };
@@ -832,9 +744,10 @@ const leftWords = (left) => left.map((l) => l.file + ' (' + l.why + ')').join(',
 
 /**
  * @param {string} mode @param {Env} env @param {(line: string) => void} say @param {string} [project]
+ * @param {() => string} [copies] the run's backup directory
  * @returns {number} 0 nothing to do or done, 1 install would clean something (check), 3 a file could not be changed
  */
-export function retireHarnesses(mode, env, say, project = '') {
+export function retireHarnesses(mode, env, say, project = '', copies = copyDir(where(env).p.dataDir)) {
   const plan = planRetire(env, project);
   const theirs = plan.project;
   const files = plan.own.length + plan.shared.length + (plan.own.length + plan.shared.length ? 0 : plan.records.length);
@@ -861,7 +774,7 @@ export function retireHarnesses(mode, env, say, project = '') {
     for (const l of [...plan.left, ...theirs.left]) say(LEFT + l.file + ': ' + l.why);
     return 0;
   }
-  const { done, failed, dir } = applyPlan(plan, env);
+  const { done, failed, dir } = applyPlan(plan, env, copies);
   const own = done.filter((c) => plan.own.includes(c));
   const edits = done.filter((c) => plan.shared.includes(c));
   for (const c of own) say('REMOVED ' + c.file);
@@ -897,8 +810,13 @@ const real = (p) => {
 if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.url))) {
   const [first = '', second = '--project=', ...rest] = process.argv.slice(2);
   const mode = first.startsWith('--mode=') && second.startsWith('--project=') && !rest.length ? first.slice('--mode='.length) : '';
-  if (MODES.includes(mode)) process.exitCode = retireHarnesses(mode, process.env, (l) => fs.writeSync(1, l + '\n'), second.slice('--project='.length));
-  else {
+  if (MODES.includes(mode)) {
+    const say = (/** @type {string} */ l) => fs.writeSync(1, l + '\n');
+    const { home, p } = where(process.env);
+    const copies = copyDir(p.dataDir);
+    const harnesses = retireHarnesses(mode, process.env, say, second.slice('--project='.length), copies);
+    process.exitCode = Math.max(harnesses, retireSession(mode, process.env, say, { home, dataDir: p.dataDir, copies }));
+  } else {
     fs.writeSync(2, 'usage: retired-harnesses.js --mode=install|uninstall|check|dry-run [--project=DIR]\n');
     process.exitCode = 2;
   }

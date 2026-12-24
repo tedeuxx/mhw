@@ -42,7 +42,7 @@ export const MHW_JS = path.join(ROOT, 'bin', 'mhw.js');
 export const ADMIN = [MHW_JS, 'install-admin'];
 export const FRESH = 'Open new Claude Code sessions: a session already running keeps its old settings.';
 const PROBLEM = ['REFUSE', 'STALE', 'DRIFT', 'MISSING'];
-// What the Codex and Kiro cleanup did, and what it left for the owner (src/render/retired-harnesses.js).
+// What the cleanups of earlier releases did, and what they left for the owner (src/render/retired-harnesses.js, retired-session.js).
 const RETIREMENT = ['RETIRED', 'LEFT'];
 
 /** The standard output and error of this process, written synchronously so they interleave with children's. */
@@ -236,15 +236,6 @@ export function confirm(env, io) {
 export function askYes(prompt, io) {
   const key = oneKey(prompt, io);
   return key === 0x79 || key === 0x59;
-}
-
-/**
- * The key pressed, as a byte (#620: the session-mode questions of mhw install). The same one-key reading as
- * confirm; at the end of input, x.
- * @param {string} prompt @param {Io} io
- */
-export function askKey(prompt, io) {
-  return oneKey(prompt, io);
 }
 
 /**
