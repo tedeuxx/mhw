@@ -1,6 +1,6 @@
 # ADR-0067: Container session mode, an install-time default, one runtime-neutral definition and per-runtime adapters
 
-- **Status:** ~~proposed~~ accepted, as reserve (ratified by the owner on 2026-12-19, [«Ratifica, em reserva»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870272110)): the container mode is reserve under the PRD's revision 5, decision 1 (Claude Code cloud is the main runtime), and enters no sprint. The owner cancelled it on 2026-12-24; [ADR-0076](0076-local-container-sessions-are-removed-and-install-cleans-them.md) (proposed) takes its place once he ratifies it
+- **Status:** ~~proposed~~ accepted, as reserve (ratified by the owner on 2026-12-19, [«Ratifica, em reserva»](https://github.com/tedeuxx/mhw/issues/692#issuecomment-7870272110)): the container mode is reserve under the PRD's revision 5, decision 1 (Claude Code cloud is the main runtime), and enters no sprint. **Superseded** on 2026-12-24 by [ADR-0076](0076-local-container-sessions-are-removed-and-install-cleans-them.md)
 - **Deciders:** the owner, through the runtime requirements document he agreed on 2026-11-01 and amended on
   2026-11-23 (on [#79](https://github.com/tedeuxx/mhw/issues/79): the install sets the default mode and each
   session can switch; the runtime is the user's choice; a compatibility layer of the shared command subset plus
@@ -192,11 +192,11 @@ covers neither a command's text nor what `gh` sends. The launcher prints this as
   sends), and that check can be skipped from inside; the user-scope MCP servers in `.claude.json` and the other
   non-policy paths of a volume persist across containers; whether a login survives is the owner's check, not measured.
 
-## Amendment, 2026-12-24 (proposed): superseded by ADR-0076
+## Amendment, 2026-12-24: superseded by ADR-0076
 
 The owner cancelled the local container runtime and its console ([his record](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8037906688)).
 [ADR-0076](0076-local-container-sessions-are-removed-and-install-cleans-them.md) removes the launcher, the image, the question at install
-and says what is lost. Once it is ratified, this record is superseded; it stays as history of how the mode worked.
+and says what is lost. This record stays as history of how the mode worked.
 
 ## Links
 

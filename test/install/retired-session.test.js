@@ -113,6 +113,15 @@ test('check, status and a dry run name what is left and change nothing; install 
   const after = mhw('check');
   assert.equal(after.code, 0, after.out);
   assert.doesNotMatch(after.out, /container/i);
+  // The one thing out of place: check fails for it alone, and install plans it alone and keeps the earlier copies.
+  put(record, was[record]);
+  assert.equal(mhw('check').code, 1);
+  const last = mhw('install', '--yes', '--no-admin');
+  assert.equal(last.code, 0, last.out);
+  assert.doesNotMatch(last.out, /Your settings in Claude Code: /);
+  assert.ok(!fs.existsSync(record));
+  assert.equal(read(copyOf(record, '2')), was[record]);
+  assert.equal(read(copyOf(FILES[1])), was[FILES[1]]);
 });
 
 test('what mhw cannot call its own stays as it is, and is named: an edited file, one without the marker, a link, another record, a stage', { skip }, () => {
@@ -160,6 +169,7 @@ test('a session directory or a local overlay that is a link: nothing behind it i
 test('with no journal to say what mhw wrote, the files go and the report says an edit could not be told', { skip }, () => {
   fresh();
   remove(journalDir(env));
+  fs.mkdirSync(path.join(session, 'firewall', 'mhw-session-8'), { recursive: true }); // a stage already emptied
   const edited = read(FILES[1]) + '// mine\n';
   fs.writeFileSync(FILES[1], edited);
   const r = mhw('install', '--yes', '--no-admin');

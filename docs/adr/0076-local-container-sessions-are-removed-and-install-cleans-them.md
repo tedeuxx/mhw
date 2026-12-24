@@ -1,10 +1,10 @@
 # ADR-0076: Local container sessions are removed, and install cleans what earlier releases wrote
 
-- **Status:** proposed, for the owner's ratification at the release candidate
+- **Status:** accepted with the merge of its pull request, under the owner's [standing authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547) of 2026-12-24
 - **Deciders:** the owner, who cancelled the local container runtime and its web console on 2026-12-24
   ([his record](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8037906688)); the cleanup's rules were written by developer
 - **Date:** 2026-12-24
-- **Supersedes, once ratified:** [ADR-0067](0067-container-session-mode-install-time-default-and-runtime-adapters.md)
+- **Supersedes:** [ADR-0067](0067-container-session-mode-install-time-default-and-runtime-adapters.md)
   and [ADR-0069](0069-firewall-layers-in-the-container-read-only-mount-and-a-copy-at-each-start.md)
 - **Issues:** [#79](https://github.com/tedeuxx/mhw/issues/79) and [#624](https://github.com/tedeuxx/mhw/issues/624)
 

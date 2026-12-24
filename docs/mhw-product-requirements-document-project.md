@@ -313,8 +313,7 @@ This absorbs the vendor-facing half of [#734](https://github.com/tedeuxx/mhw/iss
 - **The local container runtime and its web console** ([#79](https://github.com/tedeuxx/mhw/issues/79),
   [#624](https://github.com/tedeuxx/mhw/issues/624)). The owner cancelled both on 2026-12-24
   ([record](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8037906688)). The code is removed, and
-  install cleans what earlier releases wrote ([ADR-0076](adr/0076-local-container-sessions-are-removed-and-install-cleans-them.md),
-  proposed). Local sessions lose their isolation from the rest of the Mac.
+  install cleans what earlier releases wrote ([ADR-0076](adr/0076-local-container-sessions-are-removed-and-install-cleans-them.md)). Local sessions lose their isolation from the rest of the Mac.
 
 ### What this revision changes elsewhere
 

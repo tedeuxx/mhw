@@ -46,7 +46,7 @@ Each is raised one at a time, when a slice reaches it.
 4. ~~**The agent runtime interview** ([#79](https://github.com/tedeuxx/mhw/issues/79)):
    local containers, cloud-ready, a web console. A new idea, not yet a slice; it goes through the
    requirements route first.~~
-   *Cancelled by the owner on 2026-12-24 ([record](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8037906688)); see ask 30.*
+   *Cancelled by the owner on 2026-12-24 ([record](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8037906688)); see ask 34.*
 5. ~~**Ratify ADR-0043** ([#522](https://github.com/tedeuxx/mhw/issues/522)): the batch confirmation
    for backlog grooming and its safeguards. Since 2026-11-20 it is the one record in this index that is
    proposed. The switch to `scrum` it records is already the owner's ruling.~~
@@ -172,12 +172,10 @@ Each is raised one at a time, when a slice reaches it.
    part: a closed kind with one script, the exact quoted path, no rule at all when the path cannot be exact, and a deny on
    editing that file. The script also turns off some programs a clone's configuration can name; ADR-0031 lists those that stay
    open.
-30. **Ratify [ADR-0076](0076-local-container-sessions-are-removed-and-install-cleans-them.md)**, which supersedes
+34. ~~**Ratify [ADR-0076](0076-local-container-sessions-are-removed-and-install-cleans-them.md)**, which supersedes
    [ADR-0067](0067-container-session-mode-install-time-default-and-runtime-adapters.md) and
-   [ADR-0069](0069-firewall-layers-in-the-container-read-only-mount-and-a-copy-at-each-start.md)
-   ([#79](https://github.com/tedeuxx/mhw/issues/79), [#624](https://github.com/tedeuxx/mhw/issues/624)). Cancelling is yours
-   (2026-12-24). The agents' part: what install cleans, what it leaves and names, and that it prints the commands for the
-   image and the login volumes instead of running them.
+   [ADR-0069](0069-firewall-layers-in-the-container-read-only-mount-and-a-copy-at-each-start.md).~~
+   Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
 
 ## Index
 
@@ -250,14 +248,14 @@ Each is raised one at a time, when a slice reaches it.
 | [0064](0064-site-analytics-read-through-a-keychain-launched-read-only-server.md) | Site analytics are read through a read-only MCP server the Keychain launcher starts | accepted |
 | [0065](0065-product-lead-keeps-the-method-core-and-a-consumer-carries-its-market-side.md) | `product-lead` keeps the method-wide core, and a consuming project carries its market side as a rule in its own brief | accepted |
 | [0066](0066-the-content-lane-is-project-level-in-its-one-consumer.md) | The content lane is project-level in its one consumer, and a moved name's user copy stays until its project copy is in place | accepted |
-| [0067](0067-container-session-mode-install-time-default-and-runtime-adapters.md) | Container session mode, an install-time default, one runtime-neutral definition and per-runtime adapters | accepted |
+| [0067](0067-container-session-mode-install-time-default-and-runtime-adapters.md) | Container session mode, an install-time default, one runtime-neutral definition and per-runtime adapters | accepted; superseded by 0076 |
 | [0068](0068-a-local-pass-marker-at-the-head-is-a-review-precondition.md) | A local-pass marker at the head is a review precondition, from a native-architecture container and the host | superseded |
-| [0069](0069-firewall-layers-in-the-container-read-only-mount-and-a-copy-at-each-start.md) | The firewall layers in the container, a read-only host mount and a copy at each start | accepted |
+| [0069](0069-firewall-layers-in-the-container-read-only-mount-and-a-copy-at-each-start.md) | The firewall layers in the container, a read-only host mount and a copy at each start | accepted; superseded by 0076 |
 | [0070](0070-agents-may-make-the-tracker-acts-through-gh-api.md) | Agents may make the tracker acts through `gh api`; merges stay the owner's | accepted |
 | [0071](0071-a-cloud-session-proposes-its-own-setup-script-at-the-latest-release.md) | A cloud session proposes its own setup script at the latest release | accepted |
 | [0072](0072-listed-terms-matched-locally-the-model-judge-retired.md) | Listed third-party terms are matched locally on Claude Code; the model judge is retired | accepted |
 | [0073](0073-connector-acts-are-ruled-by-effect.md) | Connector acts are ruled by effect | proposed |
 | [0074](0074-codex-and-kiro-are-retired-and-their-files-cleaned.md) | Codex and Kiro are retired, and install cleans what earlier releases wrote | proposed |
 | [0075](0075-claude-codes-changelog-and-validator-are-followed-at-their-latest.md) | Claude Code's changelog and validator are followed at their latest version | proposed |
-| [0076](0076-local-container-sessions-are-removed-and-install-cleans-them.md) | Local container sessions are removed, and install cleans what earlier releases wrote | proposed |
+| [0076](0076-local-container-sessions-are-removed-and-install-cleans-them.md) | Local container sessions are removed, and install cleans what earlier releases wrote | accepted |
 <!-- adr-index:end -->

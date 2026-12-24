@@ -102,7 +102,7 @@ on in 0.160.0, documented on CLI, IDE extension and desktop app), Kiro CLI (docu
 ### Sandbox and container support, for [#78](https://github.com/tedeuxx/mhw/issues/78)
 
 mhw's own container session mode was removed on 2026-12-24
-([ADR-0076](adr/0076-local-container-sessions-are-removed-and-install-cleans-them.md), proposed). What follows is about the
+([ADR-0076](adr/0076-local-container-sessions-are-removed-and-install-cleans-them.md)). What follows is about the
 vendors.
 
 - **Claude Code:** native OS-level sandbox (documented) and a vendor reference dev container
