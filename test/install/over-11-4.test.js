@@ -33,7 +33,7 @@ function machine(label, first = () => {}) {
   const at = (/** @type {string} */ bin, /** @type {string[]} */ args, more = {}) => spawnMhw(bin, args, { cwd: home.root, env: { ...env, ...more } });
   const r = at(String(old), ['install', '--yes', '--no-admin']);
   assert.equal(r.code, 0, 'control: 11.4.0 installs\n' + r.out);
-  return { p: home.p, old: (/** @type {string[]} */ args, more = {}) => at(String(old), args, more), mhw: (/** @type {string[]} */ args, more = {}) => at(NOW, args, more) };
+  return { p: home.p, admin: env.WORKSTATION_MANAGED_ROOT, old: (/** @type {string[]} */ args, more = {}) => at(String(old), args, more), mhw: (/** @type {string[]} */ args, more = {}) => at(NOW, args, more) };
 }
 
 describe('an install over 11.4.0', { skip: SKIP }, () => {
@@ -99,7 +99,7 @@ describe('an install over 11.4.0', { skip: SKIP }, () => {
     assert.ok(r.out.includes('  - Profile: none.'), r.out);
     assert.deepEqual([m.mhw(['check'], empty).code, m.mhw(['check'], { WORKSTATION_OVERLAY: 'none' }).code, m.mhw(['check'], { WORKSTATION_OVERLAY: path.join(ROOT, 'overlay') }).code], [0, 0, 1]);
     // The installer alone reads it the same way.
-    const direct = m.mhw(['install-user', '--check'], empty);
+    const direct = m.mhw(['install-user', '--check', '--managed-root=' + m.admin], empty);
     assert.ok(!/^(DRIFT|MISSING) /m.test(direct.out), direct.out);
     assert.equal(m.mhw(['status', '--summary'], empty).code, 0);
     // The three are really the profile's: with it named, the same home has them all, and the plan says which profile.
