@@ -183,10 +183,10 @@ Each is raised one at a time, when a slice reaches it.
 33. **Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
    *`github` states each rule once, with no history*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). No rule about who
    merges changes. The agents' part: what was cut, and stopping at about 8,400 tokens instead of 5,000.
-34. **Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md), *how
-   something reaches the owner has a skill of its own*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). The way is
-   yours. The agents' part: what moved, and that only `scrum-master` starts with it. Still yours to decide: whether a choice
-   is yours because it trades something, or because it cannot be undone.
+34. **Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
+   *`workflow` says who acts next, and three parts of it are skills of their own*** ([#757](https://github.com/tedeuxx/mhw/issues/757)).
+   The split, who builds a `loop` Issue, the end of the shared branch and what makes a decision yours are your answers. The agents'
+   part: the names, what stayed in `workflow`, and that an exhausted sprint triggers the rites.
 35. **Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md), *the
    agent that builds is `software-engineer`*** ([#757](https://github.com/tedeuxx/mhw/issues/757),
    [#735](https://github.com/tedeuxx/mhw/issues/735)). The name and the slimming are yours. The agents' part: the two skills it

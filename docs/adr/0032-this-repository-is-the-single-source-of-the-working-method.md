@@ -1772,48 +1772,53 @@ What is left above the target is rules: the holds, the verdicts, the owner's evi
 
 *Evidence level:* written and tested; not installed.
 
-## Amendment 2026-12-24: how something reaches the owner has a skill of its own (#757)
+## Amendment 2026-12-24: `workflow` says who acts next, and three parts of it are skills of their own (#757)
 
 **Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** Splitting the large skills is
-[his way](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8032982089); this is the first slice of `workflow`.
+[his way](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8032982089), and the three rules marked *his* below are his answers.
 
-**Context.** What may interrupt the owner was written in four places: three sections of `workflow` and one of
-`engineering-standards`. Together they were about 11,000 tokens, most of it history, and several rules were stated three times.
+**Context.** `workflow` was about 51,700 tokens, and five of the six agents started with all of it. About half was history. Several rules
+were stated two or three times, and the rules on reaching the owner were also in `engineering-standards`.
 
-**Decision.** A new skill, `escalation`, holds the route through `scrum-master`, what it cannot hold back, the close of the
-session, the meeting, what makes a decision the owner's, what is an act, how to ask him, and what he reads before a content
-merge.
+**Decision.**
 
-- **The route, the closing list and the meeting move word for word.** No rule about who decides, who waits or what always
-  reaches him changes.
-- **`workflow` keeps the line that names what always reaches the owner**, so it holds even when the skill does not load. It
-  also keeps the parallelism plan, what `scrum-master` watches and its records, until a later slice.
-- **`scrum-master` starts with the skill.** Every other agent and the main session are told when to load it.
-- **`engineering-standards` keeps two rules that are about any control**: one whose false positives nobody can see is worse
-  than none, and one is not in force until its layer is measured.
-- **A change to the skill makes a release candidate high risk**, like a change to `workflow`.
-- **One contradiction moves as it is.** The user-level brief lets an agent decide what is reversible; this skill's test is
-  whether the choice trades time, cost or scope. The owner has been asked which one holds, and this does not choose.
+| Skill | Holds | Tokens, about |
+|---|---|---:|
+| `workflow` | who acts, who closes a description, the states, the labels, the review route, the mode contract, the session checks | 4,000 |
+| `escalation` | how something reaches the owner: the route, what cannot be held back, the meeting, the form of the ask | 2,900 |
+| `github-milestones` | the sprint as a milestone: which one is active, its calls, the rites that ran, the admission candidates | 2,900 |
+| `sprint-coordination` | what `scrum-master` does for a sprint: the parallelism plan, the watch list, the order of the rites, its record | 1,100 |
 
-This replaces, in the amendment of 2026-12-23 that introduced the route, the choice not to give it a skill of its own.
+- **No agent starts with `workflow`.** Each is told when to load it. `scrum-master` starts with `escalation`.
+- **What must hold even if a skill does not load stays in `workflow`**: who may open work or merge, the turn to merge, the check that no
+  project agent replaces the gate, and what always reaches the owner.
+- *His:* **`software-engineer` builds `loop` Issues too.** `harness-engineer` closes the description and reviews, so it no longer
+  reviews its own build. This replaces the row that gave it the build.
+- *His:* **The `loop` items of a sprint no longer share a branch.** Each has its own worktree and pull request.
+- *His:* **An agent decides what can be undone and what it has evidence for, and a change to what an Issue promises always goes to him.** This
+  replaces the test of whether a choice trades time, cost or scope.
+- **In `scrum`, the exhausted sprint triggers the rites.** The contract also said that a rite never keys on an empty pool, which contradicted it.
+- **Reads go through REST.** The admission block read Issues with `gh issue list`, which a cloud session refuses. It now reads the comments of
+  each candidate too, in full.
+- **One write block for the record of the rites**, where each rite had its own copy.
+- **A change to `escalation` makes a release candidate high risk**, like a change to `workflow`. The other two hold no merge rule.
 
-**Result.** `workflow` goes from about 51,800 tokens to 45,800, `engineering-standards` from 9,800 to 5,700, and
-`escalation` is about 3,100.
+This replaces the choice, in the amendment of 2026-12-23 that introduced the route, not to give it a skill of its own.
 
 **Considered and not chosen.**
 
-- **Moving the owner-only line too.** A missed load would then remove the rule that matters most.
-- **Preloading the skill in every agent.** They need it only when something stops their work, and the load would cost each of
-  them about 3,100 tokens at every start.
-- **Settling the contradiction here.** It decides what reaches the owner, so it is his.
+- **One skill for the whole sprint.** The calls are GitHub's and the coordination is not: a project on another tracker replaces only the first.
+- **Preloading `workflow` in each agent.** It is now small enough, but most agents need one section of it, once.
+- **Keeping the reasons in the text.** They are in this library and in git, and every agent paid for them at every start.
 
 **Consequences.**
 
-- Good: each rule about reaching the owner is written once, and an agent that preloads both skills starts with about 10,000
-  tokens less.
-- Bad: an agent that does not load the skill does not have the route's detail. Nothing enforces the load, and nothing reports
-  a miss.
-- Bad: the reasons and the history are no longer beside the rules. They are in this library and in git.
+- Good: an agent that preloaded `workflow` starts with about 51,700 tokens less, and each rule is written once.
+- Bad: an agent that does not load a skill does not have its rules. Nothing enforces the load, and nothing reports a miss.
+- Bad: the main session loads up to four skills where it loaded one.
+- Bad: under an organisation, the admission block still offers nothing.
+
+*Evidence level:* written and tested, with its commands run against a stub; not installed, and not tried with a real model.
 
 ## Amendment 2026-12-24: the agent that builds is `software-engineer`, and its brief holds its mandate only (#757)
 

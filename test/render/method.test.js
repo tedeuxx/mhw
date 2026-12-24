@@ -333,18 +333,8 @@ describe('orchestration owns the blocks', () => {
       'is not merged: raise it as `escalation` says.', 'Files in common never bar parallel work.', 'Never a rebase']) {
       assert.ok(contract.includes(clause), clause);
     }
-    // The restatements carry the new rule, not only the absence of the old one.
-    const autonomy = liveText(src('skills/autonomy/SKILL.md'));
-    for (const clause of ['the later pull request merges its base, keeps both sides and re-runs every gate before it merges',
-      'not the same Issue and not the merge request in review']) {
-      assert.ok(autonomy.includes(clause), 'autonomy.md: ' + clause);
-    }
-    // #699: the selection rules moved from scrum-master to product-lead.
-    const sm = liveText(src('agents/product-lead.md'));
-    for (const clause of ['shared files no longer bar a selection between the drain\'s own slices', 'both go into the set',
-      '**Merges run one at a time**', '`shared-files:` is a note for that merge, not a criterion']) {
-      assert.ok(sm.includes(clause), clause);
-    }
+    // The selection does not keep an item out for a file it shares.
+    assert.ok(liveText(src('skills/work-selection/SKILL.md')).includes('A file that two items share does not keep either out'));
     // The retired rule may survive only inside a struck span, anywhere in the method.
     const retired = /prefer a smaller set over a colliding one|An item you cannot clear on this criterion does not go into the set|rebase onto the current trunk|rebase-before-gate|non-collision: |non-overlapping slice|nothing disjoint/gi;
     assert.deepEqual(hitsIn(retired, unstruckParagraphs), [], 'a method file still states the retired collision or rebase rule');

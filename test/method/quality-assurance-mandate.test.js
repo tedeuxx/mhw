@@ -151,8 +151,8 @@ test('no file still says that review is serial, and each way of saying it is fou
 });
 
 test('no file says that the later branch re-runs its gates before review', () => {
-  for (const rel of ['method/agents/product-lead.md', 'method/skills/autonomy/SKILL.md', WORKFLOW]) {
-    assert.ok(live(text(rel)).includes('keeps both sides and re-runs every gate before it merges'), rel);
+  assert.ok(live(text(WORKFLOW)).includes('keeps both sides and re-runs every gate before it merges'));
+  for (const rel of ['method/agents/product-lead.md', 'method/skills/autonomy/SKILL.md', 'method/skills/work-selection/SKILL.md', WORKFLOW]) {
     assert.doesNotMatch(live(text(rel)), /re-runs every gate before review/, rel);
   }
 });
