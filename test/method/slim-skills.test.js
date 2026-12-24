@@ -111,7 +111,7 @@ test('autonomy keeps every act that stays forbidden, and the warning that a prom
   const part = s[1].split('\n## ')[0];
   const items = [...part.replace(/\n  /g, ' ').matchAll(/^- (.*)[;.]$/gm)].map((m) => m[1]);
   // Each act is on its own line, so a missing one is a missing item and never a shorter sentence.
-  assert.deepEqual(items, ["pushing or merging to `main` outside the reviewer's verdict", '`terraform apply` and `terraform destroy`', 'direct cloud mutation',
+  assert.deepEqual(items, ["pushing or merging to `main` outside the reviewer's verdict", 'merging to any other branch outside it, `rc/next` included', '`terraform apply` and `terraform destroy`', 'direct cloud mutation',
     '`rm -rf`', 'the hard reset, `git reset --hard`', 'force-push', "secret writes, GitHub's and AWS's",
     'repository deletion, archive and rename: `gh repo delete`, `gh repo archive`, `gh repo rename`', '`--dangerously-skip-permissions`',
     'what else the deny floor refuses by prefix: any recursive `rm`, `git clean -f`, `gh pr merge --squash` and `-s`, releases, package publishing and `sudo`; and a `gh api` write method spelled before the endpoint, by the user-level rules']);

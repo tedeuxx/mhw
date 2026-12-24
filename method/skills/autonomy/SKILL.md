@@ -32,7 +32,7 @@ Resolve `$ARGUMENTS` to exactly one row. **The first token is the mode. Nothing 
 
 - **A `[repo]` may follow the mode**, and defaults to the current one. `/autonomy <some-repo>` is an unrecognised mode.
 - **Bare `/autonomy`** does not say whether autonomy is on: nothing records that.
-- **An unrecognised first token is refused by name.** Print the table and stop. Never guess a mode; there is no default.
+- **An unrecognised first token is refused by name.** Print the table and stop. Never guess a mode.
 
 # Mode: `on`
 
@@ -70,7 +70,7 @@ admission is asked only with the owner present, at filing, at session start or i
   not move the `loop` block from ahead of `product`. **Starting work that is not at the top requires `product-lead` to have returned a new order, or
   the session records that the order is unchanged.** Ask it at session start.
 - **`kanban`:** arrival order, `loop` first and then `product`.
-- Never sort by what flows without a human: that is backwards for priority.
+- Never sort by what flows without a human.
 
 **At session open, report how many `ready` Issues carry no milestone**, in every repository of the record: the size of the backlog, not a
 defect. This read serves it and the reports below:
@@ -136,6 +136,7 @@ Follow `/workflow`. Nothing here relaxes it.
 **This command grants nothing.** These stay forbidden under autonomy:
 
 - pushing or merging to `main` outside the reviewer's verdict;
+- merging to any other branch outside it, `rc/next` included;
 - `terraform apply` and `terraform destroy`;
 - direct cloud mutation;
 - `rm -rf`;
@@ -179,7 +180,7 @@ the queue"*.
 
 **Every session report states product slices against hygiene slices.** In a product slice, a reader can do, see or read something different. Everything
 else is hygiene: comments, dead code, tests, process rules. **A session with zero product slices is a finding, not a status.** Say it in those words.
-Take hygiene only when it blocks a product slice, or in one deliberate bounded batch.
+Take hygiene only when it blocks a product slice, or in one bounded batch.
 
 ## Stop when
 
