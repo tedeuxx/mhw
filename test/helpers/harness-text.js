@@ -103,7 +103,7 @@ const FENCE = /^[ >]*(`{3,}|~{3,})\s*(\S*)/;
 const closes = (line, fence) => new RegExp('^[ >]*' + fence[0] + '{' + fence.length + ',}\\s*$').test(line);
 
 /** The HTML elements that could give a sentence another heading or hide it. A placeholder such as <project> is none of them, and one in a code span may take such a name. */
-const ELEMENT = /<\/?(?:a|abbr|b|big|blockquote|body|br|button|caption|center|cite|code|dd|del|details|dfn|dialog|div|dl|dt|em|fieldset|figure|figcaption|font|footer|form|frame|head|header|hgroup|hr|html|i|iframe|img|input|ins|kbd|label|legend|li|link|main|mark|menu|meta|nav|noscript|object|ol|option|p|param|picture|pre|q|s|samp|script|section|select|small|source|span|strike|strong|style|sub|summary|sup|svg|table|tbody|td|template|textarea|tfoot|th|thead|title|tr|tt|u|ul|var|video|wbr)(?:[\s/>]|$)/i;
+const ELEMENT = /<\/?(?:a|abbr|b|big|blockquote|body|br|button|caption|center|cite|code|dd|del|details|dfn|dialog|div|dl|dt|em|fieldset|figure|figcaption|font|footer|form|frame|head|header|hgroup|hr|html|i|iframe|img|input|ins|kbd|legend|li|link|main|mark|menu|meta|nav|noscript|object|ol|option|p|param|picture|pre|q|s|samp|script|section|select|small|source|span|strike|strong|style|sub|summary|sup|svg|table|tbody|td|template|textarea|tfoot|th|thead|title|tr|tt|u|ul|var|video|wbr)(?:[\s/>]|$)/i;
 /** What may stand before a heading or a fence and still leave it one: spaces, quotes, list markers. */
 const LEAD = '(?=[ \\t>*+\\-\\d])[ \\t>]*(?:(?:[-*+]|\\d+[.)])[ \\t]+)*[ \\t>]*';
 /** @type {[string, RegExp][]} */
