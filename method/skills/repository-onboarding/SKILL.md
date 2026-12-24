@@ -165,8 +165,20 @@ Checked on one Claude Code version: the text reaches the agent. Whether the agen
 
 | What the project needs | What to do | What to know |
 |---|---|---|
-| One skill to work differently | Write a project skill **under another name**, and add one line to the project's `AGENTS.md`: `For <subject>, follow <project skill>; here it replaces mhw's <skill>.` | An agent that preloads mhw's skill still carries it, so it has both texts in front of it. Only the line in `AGENTS.md` tells it which one to follow, and Claude Code does not read `AGENTS.md` where the project has a `CLAUDE.md`, a `.claude/CLAUDE.md` or a `CLAUDE.local.md` |
+| A small difference in one skill | Write only the difference in the project's `AGENTS.md`, in the section `## Adjustments to mhw skills` (below) | The agent has mhw's whole skill and the difference. The user-level brief says that the difference wins. Claude Code does not read the section where the project has one of the three files named in the next row |
+| One skill replaced in full | Write a project skill **under another name**, and add one line to the project's `AGENTS.md`: `For <subject>, follow <project skill>; here it replaces mhw's <skill>.` | An agent that preloads mhw's skill still carries it, so it has both texts in front of it. Only the line in `AGENTS.md` tells it which one to follow, and Claude Code does not read `AGENTS.md` where the project has a `CLAUDE.md`, a `.claude/CLAUDE.md` or a `CLAUDE.local.md` |
 | One agent to work differently | Write `.claude/agents/<name>.md` in the project, with the same `name:`. Start from a copy of `~/.claude/agents/<name>.md`, without its `managed-by` line. Never `quality-assurance` or `harness-engineer` (below) | It replaces the whole mhw agent in that project. mhw's later changes to that agent do not arrive, so the project keeps it up to date |
+
+**The section for small differences** has this fixed heading and one entry for each skill, with the skill's exact name. Write
+the difference and the case that needs it, never a copy of the skill:
+
+```
+## Adjustments to mhw skills
+
+### documentation-standard
+
+Diagrams are in PlantUML, not Mermaid, because this project's site renders only PlantUML.
+```
 
 **What does not work: a project skill with the same name as an mhw skill.** Claude Code loads mhw's copy and ignores
 the project's, with no warning. The same happens when mhw later takes a name that a project already uses: rename the

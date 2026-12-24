@@ -167,6 +167,12 @@ vX.Y.Z` as X.Y.Z. Any other value is a mismatch. On a mismatch, print exactly on
 Never block, stop or ask because of it. This is an instruction, not a check: `mhw status`
 is the deterministic comparison.
 
+## A project's adjustments to mhw skills
+
+In a project's `AGENTS.md`, the section `## Adjustments to mhw skills` wins, in that project, over each mhw skill it
+names, for the difference it states. It never changes the merge rules, the holds, the verdicts or the safety rules, and
+it may only add to the Definition of Done.
+
 ## Session-start runtime summary
 
 In your first reply of every new session, tell the agent harness user which runtime configuration is

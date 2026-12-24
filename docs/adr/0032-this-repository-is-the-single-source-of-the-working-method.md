@@ -1632,3 +1632,41 @@ the verdict of another.
 
 *Evidence level:* written and tested as text, and the base read is run in a throwaway repository; not installed, and no gate has
 run with this brief.
+
+## Amendment 2026-12-23: a project adjusts an mhw skill in a section of its `AGENTS.md` (#757)
+
+**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** The way is his:
+[«vai com a seção no AGENTS.md do projeto»](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8013279545). It adds a
+way to the amendment *how a project adjusts an mhw skill*, for a small difference.
+
+- **The project writes only the difference**, in the section `## Adjustments to mhw skills` of its `AGENTS.md`, with one entry
+  for each skill. A project skill under another name stays the way to replace a whole skill.
+- **The rule is stated once, in the user-level brief**: the section wins over the skill it names, for the difference it states.
+- **What the section never changes**: the merge rules, the holds, the verdicts and the safety rules. It may only add to the
+  Definition of Done.
+- mhw has no code that reads the section, writes no file in the project, and changes no skill.
+
+**Measured** on Claude Code 2.1.357, in a throwaway home against a local mock, with the brief of this change. "Loaded" means
+that the text reached the model's context, not that a model followed it.
+
+| Files in the project | Main session | A user-level agent that preloads the adjusted skill |
+|---|---|---|
+| `AGENTS.md` with the section | the brief's rule and the section | the rule, the section and mhw's whole skill |
+| the same, with a `CLAUDE.md`, a `.claude/CLAUDE.md` or a `CLAUDE.local.md` | the rule, not the section | the rule and the skill, not the section |
+
+**The agents' choices, for the owner to confirm or change:** the heading, and the place of the rule.
+
+**Considered and not chosen.** The rule inside the section itself: it reaches exactly the same readers and costs nothing in a
+project with no adjustment. But each project would carry its own copy of the limits, could write them looser, and would
+grant itself the precedence. The `workflow` skill: the main session does not start with it.
+
+**Consequences.**
+
+- Good: a small difference needs no copy of a skill, so mhw's later changes to that skill still arrive.
+- Bad: every session and agent on this workstation reads four more lines, also where no project adjusts anything.
+- Bad: following the section is an instruction. Nothing refuses an entry that loosens a rule, and nothing warns when a
+  `CLAUDE.md` hides the section.
+- Bad: an agent that does not receive the instruction files receives neither the rule nor the section.
+
+*Evidence level:* written and tested as text; the loading is measured on one version; not installed. Codex and Kiro are not
+measured.

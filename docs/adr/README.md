@@ -173,6 +173,9 @@ Each is raised one at a time, when a slice reaches it.
 30. **Ratify the 2026-12-23 amendment of [ADR-0046](0046-delivery-gates-as-a-reusable-github-action.md), *the release version
    check and tag*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). The Action checks the version and makes the tag in the
    checkout, and still holds no token. Yours to decide: whether it should ever take one, to publish the release itself.
+31. **Ratify the 2026-12-23 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md), *a
+   project adjusts an mhw skill in a section of its `AGENTS.md`*** ([#757](https://github.com/tedeuxx/mhw/issues/757)). The way
+   is yours. The agents' part: the heading `## Adjustments to mhw skills`, and the rule in the user-level brief.
 
 ## Index
 
