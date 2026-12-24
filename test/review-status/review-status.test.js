@@ -516,12 +516,14 @@ test('a late run of an old head posts the new verdict of the waiting run it repl
   const late = wrEvent({ sha: OLD, prs: [{ number: 7, head: { ref: 'loop/1', sha: HEAD, repo: same }, base }] });
   // The same run with nothing listed: the commit names the pull request, whose head moved on.
   const unlisted = wrEvent({ sha: OLD, prs: [] });
-  for (const [name, last] of /** @type {Array<[string, unknown]>} */ ([['listed', late], ['by the commit', unlisted]])) {
+  /** @type {Array<[string, unknown, unknown[]]>} the late run, and what the commit lookup answers */
+  const table = [['listed', late, []], ['by the commit', unlisted, [commitPull(HEAD, 'o/r')]]];
+  for (const [name, last, pulls] of table) {
     const pr = livePr();
     /** @type {unknown[]} */
     let waiting = [];
     const queue = (/** @type {unknown} */ event) => { waiting = [event]; };
-    const forge = fakeExec({ pr, pulls: [commitPull(HEAD, 'o/r')], onFetch: () => {
+    const forge = fakeExec({ pr, pulls, onFetch: () => {
       pr.comments = [gate(), gate({ literal: 'REQUEST-CHANGES' })];
       queue(comment);
       queue(last);
