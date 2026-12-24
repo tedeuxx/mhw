@@ -1706,12 +1706,12 @@ loaded each of the four skills by name, with no prompt, in the `default` mode; t
 
 | What an agent starts with, in characters of the request | Before | After |
 |---|---|---|
-| `developer` | 461,435 | 436,539 |
-| `harness-engineer` | 500,372 | 475,277 |
-| `tech-lead` | 489,476 | 464,498 |
-| `product-lead` | 407,154 | 407,154 |
-| `scrum-master` | 257,577 | 257,527 |
-| `quality-assurance` | 52,300 | 52,251 |
+| `developer` | 461,435 | 436,664 |
+| `harness-engineer` | 500,372 | 475,404 |
+| `tech-lead` | 489,476 | 463,045 |
+| `product-lead` | 407,154 | 407,129 |
+| `scrum-master` | 257,577 | 257,502 |
+| `quality-assurance` | 52,300 | 52,295 |
 
 **Considered and not chosen.**
 
