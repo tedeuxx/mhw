@@ -63,8 +63,9 @@ const withProjects = (more) => (/** @type {Where} */ w) => {
   more?.(w);
 };
 
-/** The stand-in gh: it answers per STUB_* variables (by default: no open issue, the label present). */
+/** The stand-in gh: it answers per STUB_* variables (by default: no open issue, the label present). The first line of a page is its size. */
 export const STUB_GH = `#!/bin/sh
+[ -n "\${STUB_ISSUES+x}" ] || STUB_ISSUES=0
 [ -n "\${STUB_LABEL+x}" ] || STUB_LABEL='owner-action'
 case "$*" in
   api*/issues\\?*) [ -n "$STUB_ERR" ] && printf '%s\\n' "$STUB_ERR" >&2
@@ -206,7 +207,7 @@ export const CASES = [
     name: 'owner-actions',
     setup: withProjects(),
     steps: [
-      S(['--summary', NONE], { env: { STUB_ISSUES: '1\n7\n9\n' } }),
+      S(['--summary', NONE], { env: { STUB_ISSUES: '3\n1\n7\n9\n' } }),
       S([NONE]),
       S(['--summary', NONE], { env: { STUB_LABEL: '', STUB_LABEL_CODE: '1', STUB_LABEL_ERR: 'gh: Not Found (HTTP 404)' } }),
       S(['--summary', NONE], { env: { STUB_CODE: '4', STUB_ERR: 'synthetic: please run gh auth login' } }),
