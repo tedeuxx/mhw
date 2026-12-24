@@ -1673,3 +1673,63 @@ grant itself the precedence. The `workflow` skill: the main session does not sta
 
 *Evidence level:* written and tested as text; the loading is measured on one version; not installed. Codex and Kiro are not
 measured.
+
+## Amendment 2026-12-24: the parts of `github` that are one activity are skills of their own (#757)
+
+**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** The way is his:
+[«vai com skills separadas»](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8032982089).
+
+**Context.** A skill that an agent preloads is in its context whole, on every dispatch. The `github` skill was about 21,800
+tokens, and four of its parts each serve one activity that most dispatches never reach.
+
+**Decision.**
+
+- **Four skills, each loaded by name when its activity starts:**
+
+| Skill | What it holds | When it is loaded |
+|---|---|---|
+| `post-merge` | the proof on the merged head, the worktree and the branch, the Issue close, the release proof, the post-merge record | right after any merge |
+| `versioning` | the release standard, the version files, the notes | before a label, a version or a re-run of a release |
+| `permission-rules` | the zones, the two layers, how an entry matches | before a permission entry, or to explain a refusal |
+| `repository-settings` | the declaration in `AGENTS.md`, its check, branch protection, merge methods, the GitHub App | when a repository is set up or checked |
+
+- **What is hard to undo stays in `github`**: who merges, the holds, the verdicts, the owner's own merge, the risk rule, and
+  the conditions and the order of the merge. `github` says which skill to load, at the moment each is needed.
+- **A change to any of the four makes a release candidate high risk**, as it did when the text was in `github`.
+- **No agent preloads one.** All six have the `Skill` tool.
+- **The list of skills does not grow.** Every session gets each skill's name and description, so six long descriptions were
+  shortened to make room for four new ones.
+
+**Measured** on Claude Code 2.1.358, on Linux, in throwaway homes with a dummy key and a local mock: each of the six agents
+loaded each of the four skills by name, with no prompt, in the `default` mode; two of these loads were repeated in
+`acceptEdits`. Auto mode was not measured. No real model ran, so nothing shows that a model loads the skill when told to.
+
+| What an agent starts with, in characters of the request | Before | After |
+|---|---|---|
+| `developer` | 461,435 | 436,539 |
+| `harness-engineer` | 500,372 | 475,277 |
+| `tech-lead` | 489,476 | 464,498 |
+| `product-lead` | 407,154 | 407,154 |
+| `scrum-master` | 257,577 | 257,527 |
+| `quality-assurance` | 52,300 | 52,251 |
+
+**Considered and not chosen.**
+
+- **Support files beside `SKILL.md`.** On Claude Code 2.1.357, in the `default` and `acceptEdits` modes, a dispatched agent
+  could not open a file in a user-level skill's folder: the read needs a prompt, and a dispatched agent has none. A `Read`
+  rule for the installed skills, or the folder in `additionalDirectories`, opens it, and both widen a permission.
+  `allowed-tools` in the preloaded skill does not. The installer would also need a second kind of file.
+- **Only shortening the text.** Every agent would still carry all of it, on every dispatch.
+- **One skill for each heading.** Every session pays for each name and description.
+- **The repository settings inside `repository-onboarding`.** That skill checks documentation, and a merge declaration there
+  would be hard to find.
+
+**Consequences.**
+
+- Good: three agents start with about 25,000 characters less, and no rule was lost.
+- Good: each of the four can be changed or replaced alone.
+- Bad: an agent that does not load the skill does not have the rule. Nothing enforces the load, and nothing reports a miss.
+- Bad: shorter descriptions carry fewer words for a session to choose a skill by.
+- Bad: `github` is still about 15,600 tokens, over the 5,000 target.
+
+*Evidence level:* written and tested; not installed.

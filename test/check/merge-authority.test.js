@@ -105,8 +105,6 @@ const MOVED = [
   'A reference in the middle of a line is missed.',
   'write the line although the forge closes nothing',
   'A negated keyword still links.',
-  'A finding is not a re-verdict',
-  'The post-merge record.',
 ];
 
 describe('the contract has one home (#757)', () => {
@@ -447,8 +445,9 @@ describe("the owner's own merge discharges a hold (#737, contract v5)", () => {
     assert.ok(text.includes('The promotion is held the same way, then `quality-assurance` merges it.'));
   });
 
-  test('the home carries the post-merge record template with its fields and no verdict literal', () => {
-    const text = read(HOME);
+  test('post-merge carries the post-merge record template with its fields and no verdict literal', () => {
+    const text = read('method/skills/post-merge/SKILL.md');
+    assert.ok(!read(HOME).includes('\nmerge_commit_sha: '), 'one template');
     assert.equal(text.split('\n<!-- post-merge-record: quality-assurance -->\n').length, 2, 'one template');
     let record = text.slice(text.indexOf('\n<!-- post-merge-record: quality-assurance -->\n') + 1);
     record = record.slice(0, record.indexOf('```'));
@@ -462,7 +461,8 @@ describe("the owner's own merge discharges a hold (#737, contract v5)", () => {
     for (const v of [...CONTRACT.verdicts, ...CONTRACT['retired-verdicts']]) assert.ok(!record.includes(v), v);
     assert.ok(!record.includes('gatekeeper-verdict'));
     const flat = ma.flatten(text);
-    for (const needle of ['A finding is not a re-verdict', 'mergedby does not attribute. Agents act']) assert.ok(flat.includes(needle), needle);
+    assert.ok(flat.includes('A finding is not a re-verdict'));
+    assert.ok(ma.flatten(read(HOME)).includes('mergedby does not attribute. Agents act'));
     // The notes of the verdict shape, which is in the quality-gate skill.
     const shape = ma.flatten(read('method/skills/quality-gate/SKILL.md'));
     for (const needle of ['on APPROVE-PENDING-HUMAN too: if the owner merges the held PR himself, the Issue close reads this line',

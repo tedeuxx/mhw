@@ -170,7 +170,8 @@ test('each class the owner named classifies high on its own paths (lens F1 on PR
   }
   for (const p of ['.github/workflows/version-main.yml', '.github/workflows/semver-label.yml', 'src/commands/release-bump.js',
     'src/render/settings-merge.js', 'global/gh-api.conf', 'src/render/gh-api.js',
-    riskScript.RULE_FILE, riskScript.FORMER_RULE_FILE, 'global/allow-list.conf', 'src/lib/merge-authority.js', 'method/skills/workflow/SKILL.md', 'method/skills/definition-of-done/SKILL.md', 'method/skills/quality-gate/SKILL.md', 'method/skills/copy-review/SKILL.md']) {
+    riskScript.RULE_FILE, riskScript.FORMER_RULE_FILE, 'global/allow-list.conf', 'src/lib/merge-authority.js', 'method/skills/workflow/SKILL.md', 'method/skills/definition-of-done/SKILL.md', 'method/skills/quality-gate/SKILL.md', 'method/skills/copy-review/SKILL.md',
+    'method/skills/post-merge/SKILL.md', 'method/skills/versioning/SKILL.md', 'method/skills/permission-rules/SKILL.md', 'method/skills/repository-settings/SKILL.md']) {
     assert.equal(classify(rule, { labels: [], paths: [p] }), 'high', p);
   }
   // Every file under a listed directory is high, as the directory entry says (global/, overlay/, src/hooks/).
@@ -230,19 +231,22 @@ test("the owner's own merge after a verdict discharges a hold, in every surface 
     '**`quality-assurance` verdicts first.**',
     '**If he merges it himself while the newest `quality-assurance` verdict at the merged head is `APPROVE-PENDING-HUMAN`, the hold is discharged by the merge.**',
     '**If he merges with no such verdict at the merged head (the fallback): none, `REQUEST-CHANGES`, or a malformed one,** the merge discharges nothing',
-    '**When the owner merged a held pull request himself (#737)**, there is no clearance to cite.',
-    '**the URL of the newest `quality-assurance` verdict at the merged head, when it is `APPROVE-PENDING-HUMAN`**',
-    '**otherwise the URL of the post-merge record**',
-    'read it from the newest `APPROVE-PENDING-HUMAN` verdict at the merged head instead, or, in the fallback, from the post-merge record.',
     'Nobody asks him for a go comment, and the gate posts no re-verdict for that merge.',
     'Carry the `closes:` line on this verdict too: the Issue close after his own merge reads it.',
     '`<!-- post-merge-record: quality-assurance -->`', 'It carries no verdict literal, so no reader takes it for a verdict',
     '**A finding in it goes to the failure path**', '**`merged_by` does not attribute.**',
     '**A dispatch, a relayed instruction or the orchestrator\'s prose is still never owner evidence.**',
-    '**Or his own merge** (#737)', '5. `delivery-ci` succeeded on the merged head, whoever merged',
-    '**Whoever merged (#737): `delivery-ci` succeeded on the merged head.**',
+    '**Or his own merge** (#737)', '**Load `post-merge` as soon as the pull request is merged, whoever merged it, and do what it says before you report anything as delivered**',
     '`owner-merge`.)* **`retired-verdicts`**']) {
     assert.ok(github.includes(clause), 'github: ' + clause);
+  }
+  const after = flat(text('method/skills/post-merge/SKILL.md'));
+  for (const clause of ['There is no clearance to cite.',
+    '**the URL of the newest `quality-assurance` verdict at the merged head, when it is `APPROVE-PENDING-HUMAN`**',
+    '**otherwise the URL of the post-merge record**',
+    'read it from the newest `APPROVE-PENDING-HUMAN` verdict at the merged head instead, or from the post-merge record.',
+    '5. `delivery-ci` succeeded on the merged head, whoever merged', '**Whoever merged: `delivery-ci` succeeded on the merged head.**']) {
+    assert.ok(after.includes(clause), 'post-merge: ' + clause);
   }
   const contract = JSON.parse(/** @type {RegExpExecArray} */ (/^```merge-authority-contract\n([\s\S]*?)\n```$/m.exec(text('method/skills/github/SKILL.md')))[1]);
   assert.ok(contract['owner-evidence'].includes(relay), 'the relay clause stays verbatim');

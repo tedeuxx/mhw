@@ -36,7 +36,7 @@ describe('the method ships no content lane (#577)', () => {
     const h = methodHome();
     const r = h.run(['--mode=install']);
     assert.equal(r.code, 0, r.out);
-    assert.match(r.out, /METHOD {2}installed: 6 agents, 28 skills \(11 typed by the user as \/<name>\)/); // #757 added copy-review
+    assert.match(r.out, /METHOD {2}installed: 6 agents, 32 skills \(11 typed by the user as \/<name>\)/); // #757 added copy-review
     for (const f of h.files()) assert.doesNotMatch(path.basename(f) === 'SKILL.md' ? path.basename(path.dirname(f)) : path.basename(f), NAMES, f);
   });
 

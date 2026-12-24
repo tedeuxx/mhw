@@ -51,8 +51,9 @@ Load any other skill you need with the `Skill` tool.
 **`github`, `github-actions` and `terraform` close the former withheld-and-paid-for gap for your three globs.**
 They were one `devops` skill (#227) until #97 split it by capability, and you carry the three that match
 what you build: `github-actions` for `.github/workflows/**` (OIDC, secrets, the workflow set, the version workflow),
-`terraform` for `iac/**` (remote state, the pipeline-only floor), and `github` for branching, the
-pull-request path and the numeric SemVer release flow. The static-analysis tool you need when a gate is
+`terraform` for `iac/**` (remote state, the pipeline-only floor), and `github` for branching and the
+pull-request path. Load `versioning` before you label a pull request or set a version, and `permission-rules` before you
+write a permission entry. The static-analysis tool you need when a gate is
 red arrives inside `definition-of-done`, which you already preload.
 
 ## Working files and command hygiene
@@ -250,7 +251,7 @@ skill now — not restated here. ~~**One thing specific to you:** `wip-guard.sh`
 the `--repo` flag's spelling, since you're the persona it checks WIP against.~~ **Struck 2026-09-04
 (#383): that hook is deleted, so nothing gates you on WIP at all — a second PR overlapping an open one
 now executes silently, and the bound is ~~the written WIP=1 policy in `workflow`~~ ~~the `wip:` value in `docs/loop-mode.md`~~ one issue per git worktree with no count, held by nothing but instruction.** *(Struck 2026-09-27, #521: WIP=1 was reversed on 2026-09-11 at #385, a week after this sentence was written; ~~the bound now lives in the mode record, and the review gate stays serial at any value~~.)* *(Struck again 2026-10-19, #216, the owner's decision: the count is retired. You build one issue in its own worktree, any number may be in flight at once, you merge the current trunk into your branch when yours is the next pull request to merge, keep both sides and re-run every gate, and pull requests merge one at a time.)* The flag
-still accepts all five spellings (`-R x`, `-Rx`, `-R=x`, `--repo x`, `--repo=x`), which `/github` now
+still accepts all five spellings (`-R x`, `-Rx`, `-R=x`, `--repo x`, `--repo=x`), which `/permission-rules`
 records as a property of `gh` rather than of any hook, and the flag's *position* (after the subcommand)
 still matters for the permission matcher, per `shell`'s own rule.
 

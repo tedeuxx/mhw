@@ -1,6 +1,6 @@
 ---
 name: "repository-onboarding"
-description: "Onboard a repository onto the documentation baseline: validate docs/documentation-baseline.json and the five baseline items read-only and report each gap, or, when asked to scaffold, first write the missing default files (never one that exists, never an ADR record). Use when a repository is new to the method, when the owner asks what documentation a repository is missing, or before its first pull request runs the delivery gates Action's docs-baseline gate. It reports; it opens no Issue and posts nothing. Use it also when a project needs to work differently from one of mhw's skills or agents, or to add a skill of its own: it says what works and what does not."
+description: "Onboard a repository onto the documentation baseline: check its baseline items read-only and report each gap, or, when asked to scaffold, write the missing default files, never over one that exists. Use when a repository is new to the method, when the owner asks what documentation it is missing, or when a project needs to work differently from one of mhw's skills or agents, or to add a skill of its own. Not for its merge declaration and GitHub settings (see repository-settings)."
 user-invocable: false
 purpose: "a repository can be brought onto the documentation baseline from inside any agent harness, with no CLI in the path, and the delivery gates Action stays the one authority that judges it"
 ---
@@ -12,7 +12,7 @@ purpose: "a repository can be brought onto the documentation baseline from insid
 line. Asked to scaffold, it first writes the missing files of the default proposal. It was
 `mhw onboard [--project=DIR] [--scaffold]` until mhw#599; this skill carries the procedure that command
 ran, and you run it yourself. It also says how a project adjusts mhw or adds a skill of its own (*How a project
-adjusts an mhw skill or agent*, below).
+adjusts an mhw skill or agent*, below). The merge route's declaration and settings are in `repository-settings`.
 
 **What decides, and what does not.** **The delivery gates Action is the authority**: its
 `docs-baseline` gate judges the manifest and every pull request against it, and its `contract` gate

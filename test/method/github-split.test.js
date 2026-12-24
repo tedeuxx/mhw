@@ -1,0 +1,86 @@
+// The parts of `github` that are one activity each are skills of their own (#757). Drift checks over STRINGS, except the
+// risk rule, which is run: they assert that the rules are written and reachable, never that a session loads the skill.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { ROOT, read, flatten } from '../helpers/method-home.js';
+
+const PARTS = ['post-merge', 'versioning', 'permission-rules', 'repository-settings'];
+/** @param {string} name */
+const skill = (name) => read(path.join(ROOT, 'method', 'skills', name, 'SKILL.md'));
+/** @param {string} name */
+const agent = (name) => read(path.join(ROOT, 'method', 'agents', name + '.md'));
+const GITHUB = skill('github');
+/** @param {string} t @param {string} key */
+const field = (t, key) => new RegExp('^' + key + ': (.*)$', 'm').exec(t.split('\n---\n')[0])?.[1] ?? '';
+
+test('each part states only the rule in force, under the size target', () => {
+  for (const name of PARTS) {
+    const t = skill(name);
+    for (const re of [/~~[^`…]/, /#\d/, /\bADR-\d/, /\b20\d\d-\d\d-\d\d\b/, /\bformer(ly)?\b/i, /\blegacy\b/i, /\bmeasured (on|20)/i, /Claude Code \d/]) assert.doesNotMatch(t, re, name);
+    // The target is 5,000 estimated tokens; bytes divided by three over-estimates English prose.
+    assert.ok(Buffer.byteLength(t) / 3 < 5000, name + ': ' + Buffer.byteLength(t));
+  }
+});
+
+test('the description says when to load it and when not, and the owner does not type it', () => {
+  for (const name of PARTS) {
+    const d = field(skill(name), 'description');
+    assert.match(d, / Use (when|before|right after) /, name);
+    const not = / Not for (.*)"$/.exec(d);
+    assert.ok(not, name);
+    for (const [, other] of not[1].matchAll(/see ([a-z-]+)/g)) assert.ok(fs.existsSync(path.join(ROOT, 'method', 'skills', other, 'SKILL.md')), name + ': ' + other);
+    assert.equal(field(skill(name), 'user-invocable'), 'false', name);
+  }
+});
+
+test('github says, where each part is needed, to load it, and keeps no copy', () => {
+  const live = flatten(GITHUB);
+  for (const words of ['**Load `versioning` before you choose the label, set or change a version, or re-run or repair a release.**',
+    '**Load `permission-rules` before you add or change an allow, ask or deny entry, or explain a refusal or an unexpected prompt.**',
+    "**Load `repository-settings` before you write, change or check that block, or set a repository's protection, merge methods, required statuses or review app.**",
+    '**Load `post-merge` as soon as the pull request is merged, whoever merged it, and do what it says before you report anything as delivered**',
+    'load that skill to post one.**']) assert.equal(live.split(words).length, 2, words);
+  // Every paragraph of a part is in that part only.
+  const paragraphs = (/** @type {string} */ t) => t.split(/\n\s*\n/).map(flatten).filter((p) => p.length > 80);
+  const seen = new Map([...paragraphs(GITHUB)].map((p) => [p, 'github']));
+  for (const name of PARTS) for (const p of paragraphs(skill(name))) {
+    assert.ok(!seen.has(p), name + ' and ' + seen.get(p) + ': ' + p.slice(0, 80));
+    seen.set(p, name);
+  }
+});
+
+test('what is hard to undo stays in github', () => {
+  for (const heading of ['Merge authority — the canonical contract', 'The contract', 'What each hold covers', 'The four verdicts',
+    'Who executes a held merge', "The owner's own merge discharges a hold too", 'The evidence rule for owner-dependent criteria',
+    'Before the merge: every condition, and what holds it', 'One merge at a time', 'The merge']) {
+    assert.match(GITHUB, new RegExp('^#{2,6} ' + heading, 'm'), heading);
+  }
+  for (const name of PARTS) assert.doesNotMatch(skill(name), /```(merge-authority-contract|release-risk-rule)|gh pr merge N|pulls\/N\/merge/, name);
+});
+
+test('no agent preloads a part, each one that needs it is told to load it, and can', () => {
+  const NEEDS = { 'quality-assurance': ['post-merge'], developer: ['versioning', 'permission-rules'],
+    'harness-engineer': ['versioning', 'permission-rules'], 'tech-lead': ['versioning'] };
+  for (const file of fs.readdirSync(path.join(ROOT, 'method', 'agents'))) {
+    const name = file.replace(/\.md$/, '');
+    const front = agent(name).split('\n---\n')[0];
+    for (const part of PARTS) assert.ok(!front.includes('- ' + part + '\n') && !front.endsWith('- ' + part), name + ' preloads ' + part);
+    for (const part of NEEDS[/** @type {keyof typeof NEEDS} */ (name)] ?? []) assert.ok(agent(name).includes('`' + part + '`') || agent(name).includes('`/' + part + '`'), name + ': ' + part);
+    assert.ok(field(agent(name), 'tools').replace(/"/g, '').split(', ').includes('Skill'), name);
+  }
+});
+
+test('a rule that left github is still in the release risk rule: a change to any part is high risk', () => {
+  const rule = JSON.parse(/** @type {RegExpExecArray} */ (/^```release-risk-rule\n([\s\S]*?)\n```$/m.exec(GITHUB))[1]);
+  for (const name of PARTS) assert.ok(rule['high-risk-paths']['merge route'].includes('method/skills/' + name + '/SKILL.md'), name);
+});
+
+test('the list of skills every session sees does not grow with the split', () => {
+  // Each session gets the name and the description of every skill. Before the split: 28 skills, 15,717 characters; four more cost four of list marks each.
+  const dir = path.join(ROOT, 'method', 'skills');
+  const total = fs.readdirSync(dir).filter((d) => fs.existsSync(path.join(dir, d, 'SKILL.md')))
+    .reduce((n, d) => n + d.length + (JSON.parse(field(skill(d), 'description'))).length, 0);
+  assert.ok(total + 4 * 4 <= 15717, String(total));
+});

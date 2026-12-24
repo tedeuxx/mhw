@@ -44,7 +44,7 @@ before you can state feasibility or sequencing at all, which is why it earns a p
 
 **Superseded at #97, and kept because the reasoning still decides what you carry.** The paragraph
 below argued for preloading the former `devops` skill whole. #97 split it by capability, and you carry
-`github` (the release cadence and SemVer flow you sequence against), `github-actions` (pipeline architecture) and
+`github` (branching and the merge route you sequence against; load `versioning` for the release flow), `github-actions` (pipeline architecture) and
 `terraform` (infra-first ordering); the Sonar mechanics went to `definition-of-done`, which you do not
 need to preload. Read the `devops` references below as that former skill.
 

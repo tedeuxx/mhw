@@ -235,7 +235,7 @@ The source of truth for every layer lives here, versioned; what is installed on 
   refuses that, `gh api repos/O/R/pulls/N/merge -X PUT -f merge_method=merge -f sha=SHA` (ADR-0070,
   2026-12-19). The rulesets are *written and tested*, **not applied** (an `owner-action` Issue), so
   until then the skill's conditions are the whole check, and the high-risk rule is an instruction
-  nothing enforces. Never announce a release complete before the skill's after-merge proof holds (a
+  nothing enforces. Never announce a release complete before the `post-merge` skill's proof holds (a
   successful version workflow, a newer published SemVer release containing the merge, and `delivery-ci`
   green on the merged head); report a blocker instead of calling local commits a delivery.
 

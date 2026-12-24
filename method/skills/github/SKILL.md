@@ -1,6 +1,6 @@
 ---
 name: "github"
-description: "Run source control and the merge route for a `<project>` repo — PRs, merge commits only, rc/next integration, labels, numeric SemVer releases, the merge-authority contract (who merges, the verdicts, the holds), the release candidate's risk rule, and conducting a merge on the forge's rulesets. Use when branching, opening, classifying or merging a PR, writing or reading a gate verdict, releasing, checking repo settings, or deciding if a forge act may run. Not for workflow wiring (see github-actions), the Definition of Done and the CI gates (see definition-of-done), infrastructure (see terraform), or the state machine (see workflow)."
+description: "Branch, open, classify and merge a pull request: the merge-authority contract (who merges, the verdicts, the holds), the release candidate's risk rule, and the merge itself. Use when branching, opening, classifying or merging a PR, or writing or reading a gate verdict. Not for what follows a merge (see post-merge), releases (see versioning), or the merge criteria (see definition-of-done)."
 user-invocable: false
 purpose: "hold the path a change takes into the trunk and who executes each merge, so every change reaches main through a reviewed pull request, lands as a real merge commit, and waits for the owner only when the written risk rule says so"
 ---
@@ -77,91 +77,18 @@ main ←── release/* ←── develop ←── feature/*
 
 ## The path to main — pull request only, merge commit only
 
-- **Work reaches `main` only through a pull request.** No direct push to the trunk, and **no
-  force-push** to it or to any shared branch. Branch and open a pull request instead.
+- **Work reaches `main` only through a pull request.** No direct push to the trunk, which no permission rule stops, and
+  **no force-push** to it or to any shared branch. Branch and open a pull request instead.
 - **Merge commits only — never squash, never rebase.** The owner, 2026-10-05: *"nao podemos trabalhar
   com squash"*. Squashing collapses the per-commit history a reviewer read, and a rebase merge rewrites the commits a reviewer verified.
 - **Who merges which class** is the gatekeeper's call (*Merge authority*, below); a
   permission rule cannot read the class of a diff, because `merge 331` looks the same for a typo fix and
   an infrastructure change. **The classification is the gate**, held by `quality-assurance`.
 
-## Versioning and the release flow — numeric SemVer
+## Versions and releases
 
-**Scheme:** `MAJOR.MINOR.PATCH` only — **no `-dev` or other pre-release suffix** (explicitly rejected).
-`VERSION` starts at `0.1.0`. Tags are `vX.Y.Z`. Same scheme in every repo, never a per-repo variant.
-
-**Every project releases the same way: the version travels in the pull request, and nothing is pushed to the trunk.**
-
-1. **Every pull request into the trunk carries exactly one `semver:major|minor|patch` label**, set by the agent that
-   opens it. It bumps that part and resets the lower ones.
-2. **The version changes in that pull request**, in one commit: the trunk's version plus the label. Where the project has
-   an integration branch, only the release candidate carries it, and the commit is made on the integration branch.
-3. **A required check refuses a version that is not the trunk's plus the label**, a missing label and a second one. The
-   branch must be up to date with the trunk to merge, or two open pull requests carry the same number: the later one
-   takes in the trunk and sets its version again.
-4. **After the merge, a job tags the merge commit and publishes the release, with its own token.** It never pushes to a
-   branch, and running it again changes nothing.
-5. **A project that deploys does it in the same run, after the tag, from the merge commit, and only while that commit is
-   still the trunk's tip.** An older merge, re-run late, is tagged and published but never deployed: it would put old code
-   and old infrastructure over newer ones. The run says so and names the tip, whose own run deploys.
-6. **Whoever merged checks that the tip's run finished its deploy**, and re-runs it when it was cancelled or failed.
-   Nothing else deploys the tip. If the tip has no such run, stop and tell the owner.
-
-**A project whose release workflow still pushes a version commit to its trunk has not moved to this standard.** Keep its
-release workflow, its labels, its credential and its protection bypass exactly as they are, and add no version commit to
-its pull requests. Before any re-run, look at what the first run did: the version commit, the tag or the release may
-already exist, and a second run can bump twice. Change any of this only in the one pull request that moves the whole
-release.
-
-**An automatic dependency update cannot set the version.** An agent adds the label and the version commit to that pull
-request before the review. This is not tested yet: try it on one such pull request before a project depends on it.
-
-**The part.** **major** for a breaking change (something a consumer must change), **minor** for an incremental feature,
-**patch** for a bug fix or a change with no behaviour change (docs, tests, CI). Where a repository records its own cut
-policy, that policy decides the label. A pull request that bundles several changes, such as a release candidate, carries
-the largest part among them.
-
-### The version files and the script
-
-`.bumpversion.toml`, at the repository's root, holds the version and the list of files that carry it. **The delivery gates
-Action applies the rule in every project**: gate `version` is the required check, and gate `version-tag` makes the tag
-after the merge. `/github-actions` has the wiring. mhw itself runs the same script, `src/commands/release-bump.js`,
-from its own checkout.
-```toml
-[tool.bumpversion]
-current_version = "0.1.0"
-parse           = "(?P<major>\\d+)\\.(?P<minor>\\d+)\\.(?P<patch>\\d+)"
-serialize       = ["{major}.{minor}.{patch}"]     # numeric only, no pre-release part
-tag             = true
-tag_name        = "v{new_version}"
-commit          = true
-message         = "bump: {current_version} → {new_version}"
-tag_message     = "bump: {current_version} → {new_version}"
-allow_dirty     = false
-
-[[tool.bumpversion.files]]
-filename = "VERSION"
-search   = "{current_version}"
-replace  = "{new_version}"
-```
-Add a `[[tool.bumpversion.files]]` entry per file that **also** carries the version (`package.json`, an OpenAPI document,
-a plugin manifest), so they change in the same commit. A published API contract's version equals the version of the
-repository that ships it, generated from it at build time, never typed twice. An entry leaves the list only when its
-file is deleted or no longer has a version there.
-
-**The version commit in another project is made by hand**: change the version in `.bumpversion.toml` and in every file it
-lists, in one commit. A refusal of the check names the version to write. Do not copy mhw's script into a project: the copy
-ages.
-
-### Release notes
-
-The forge writes them from the merged pull requests, so **a pull request's title is its line in the notes**: write
-`type: subject`, as in a commit.
-
-### The release's merge commit returns to the integration branch
-
-It exists only on the trunk. Where the project has an integration branch, the pull request that sets the next version
-also merges the trunk into it.
+Every pull request carries exactly one `semver:major|minor|patch` label, and the version travels in the pull request.
+**Load `versioning` before you choose the label, set or change a version, or re-run or repair a release.**
 
 ## Labels and issues
 
@@ -171,87 +98,14 @@ delivering a plan item, open or close its issue. Product ownership stays with th
 `/workflow`), and on pull requests the `semver:*` cut label above. A label nothing queries
 is decoration; retired schemes (`type:`/`priority:`/`phase:`) stay retired.
 
-**Repository descriptions** follow one format: `<apex-domain> — <repo role>: <stack/scope>`. The shared
-prefix tells a reader detached from the other repositories that they are one system.
-
 **Language:** everything published on the forge is in **English** — descriptions, READMEs, `docs/`,
 `AGENTS.md`, commit and pull-request text, Issues.
 
-## The permission floor for forge acts — the tolerance test
+## Before you set or doubt a permission
 
-**Anything tracked and reversible through version control is tolerable.** The danger is irreversibility
-that escapes it: remote refs on protected branches, secrets, cloud state, live traffic. Effect contained
-in the tracked tree → allow freely; effect that escapes it → gate. What changes between models is only
-*which command* crosses the line.
-
-**`trunk-single-env` zones:**
-
-| Zone | Contents |
-|---|---|
-| **Allow** | Edit/Write · git on feature branches (incl. push) · pull request create/view/diff/checks · issue ops · npm/npx · test runners · node/tsx/python3 · infrastructure format/validate/plan · cloud read-only · curl local |
-| **Ask** | the release action |
-| **Deny** | direct push to `main` · infrastructure apply/destroy from a laptop (`/terraform`) · direct cloud mutations · `git reset --hard` · `rm -rf` · **force-push** · **all** secret writes · repository delete/archive/rename · `--dangerously-skip-permissions` |
-
-**`gitflow-multi-env` zones:** as above, plus merge to `develop` in **Allow**, the promotion merge to
-`main` in **Ask**, and anything targeting production in **Deny**. Do not carry these zones into
-`trunk-single-env`: `develop` does not exist there and `main` is the working branch.
-
-**Restorable is the finer test, and an Ask needs a human to exist.** A force-push leaves the old tip in
-the reflog; a cloud secret write usually sits behind version history. Their neighbours do not restore:
-`git reset --hard` (uncommitted work has no other copy), a forge secret write (no history), a repository
-delete (its id is never reissued, so every OIDC trust pinned to it breaks). **Measured on the plugin's
-harness:** an `ask` in an interactive session under **auto mode** executed the act with no prompt, while
-a headless session and a dispatched subagent refused it. So before downgrading an act from Deny to Ask,
-measure what an Ask does in the mode your humans run; where it is not honoured, keep the Deny.
-
-**The floor is the workstation's, and it matches prefixes.** On this workstation it is
-`global/deny-floor.conf`, rendered as native deny rules into Claude Code. No guard hook backs it any more (#61). Two consequences:
-
-- **A plain push to `main` is not denied by any layer here.** The floor denies force-pushes, not a
-  fast-forward push, and branch protection does not stop an administrator credential when it exempts
-  administrators. **Do not push to the trunk; branch and open a pull request.** That is an instruction.
-- **The merge gate is the gatekeeper's own procedure.** No layer reads its verdict before a merge.
-
-### Two layers, and deny wins
-
-1. **The workstation floor** carries the always-forbidden and protects every repo, even one with no
-   local configuration.
-2. **Per project, a committed settings file** holds that repo's inner-loop allow for its stack. It is a
-   versioned repo contract (in Claude Code, `.claude/settings.json`), **never** the untracked
-   local-override file (`settings.local.json`), which is never a place where a protection is relaxed.
-3. **Deny from any layer wins**, so the floor is inescapable and the project layer only adds autonomy.
-4. **A rule keyed on an environment name** (`staging`, `production`) lives in that repo's own settings,
-   never in the shared floor. A single-environment repo carries no production-name (`*prd*`) deny
-   patterns for environments it does not have.
-
-### A settings entry's `:*` is a TOKEN boundary, not a raw prefix
-
-Measured on Claude Code 2.1.261 with a probe settings file: `deny Bash(mkdir <P>/BOUND:*)` denied
-`mkdir <P>/BOUND` and **let `mkdir <P>/BOUNDX` through**. Three consequences:
-
-1. **Sibling flags must each be listed.** `--force` does not cover `--force-with-lease`; `rm -rf`,
-   `rm -fR`, `rm -r -f` are the same act and each needs its own entry.
-2. **An allow entry can carry a prefix past every deny beneath it.** `git -C <dir> <sub>` and a forge
-   CLI's repo flag placed before the subcommand both change the prefix. Put the flag after the
-   subcommand and the per-subcommand entry matches again.
-3. **A settings file cannot express "this flag anywhere in the command."** `git push origin main --force`
-   is caught only because `git push origin main` is itself a deny entry; `git -C <dir> push --force` is
-   caught by nothing. That is a structural limit of the layer, stated as a gap.
-
-**The hook layer, where one exists, answers before the settings layer:** a hook `deny` is final; a hook
-that abstains hands the command on. A hook rule can only be **stricter** than the layer beneath it, so
-it must fire on a subset of what the runtime stops for, never on more.
-
-**The runtime's matcher is element-wise across a composition.** `a && b` with both allowlisted runs
-with no prompt; with one denied the whole call is refused; with one unlisted, the runtime names that
-element. What still stops for a human is `$(...)`/backticks, a `VAR=x cmd` prefix, and a redirect that
-creates a file. `/shell` carries the payload table.
-
-## Why this does not cost cadence
-
-Strong local validation is the keystone: the agent proves "done" locally without ever needing the
-denied boundary, so the deny costs almost no velocity. Cut local validation and you must either loosen
-the boundary or gate everything; both break cadence.
+What can be undone through version control runs freely; what escapes it is gated or refused. **Load `permission-rules`
+before you add or change an allow, ask or deny entry, or explain a refusal or an unexpected prompt.** A refusal is an
+answer: report it, and do not look for another way in.
 
 ## The release candidate's risk rule — which candidate waits for the owner (#698)
 
@@ -326,7 +180,7 @@ That is the runner trade-off the allow list already accepts for a repository scr
     "hooks": ["src/hooks/", "src/commands/install-user.js"],
     "global brief": ["global/AGENTS.md", "overlay/AGENTS.md", "overlay/desktop-instructions.md"],
     "admin installer": ["src/commands/install-admin.js", "src/lib/admin-paths.js"],
-    "merge route": ["method/skills/github/SKILL.md", "method/skills/scm/SKILL.md", ".github/scripts/release-risk.js", "method/skills/workflow/SKILL.md", "method/skills/definition-of-done/SKILL.md", "method/skills/quality-gate/SKILL.md", "method/skills/copy-review/SKILL.md", "method/agents/quality-assurance.md", "src/lib/merge-authority.js", "src/commands/release-bump.js", ".github/workflows/review-status.yml", ".github/workflows/pr-edited.yml", ".github/scripts/review-status.js", "method/scripts/hold-2.mjs", ".github/workflows/semver-label.yml", ".github/workflows/version-main.yml", "workspace/README.md"]
+    "merge route": ["method/skills/github/SKILL.md", "method/skills/scm/SKILL.md", "method/skills/post-merge/SKILL.md", "method/skills/versioning/SKILL.md", "method/skills/permission-rules/SKILL.md", "method/skills/repository-settings/SKILL.md", ".github/scripts/release-risk.js", "method/skills/workflow/SKILL.md", "method/skills/definition-of-done/SKILL.md", "method/skills/quality-gate/SKILL.md", "method/skills/copy-review/SKILL.md", "method/agents/quality-assurance.md", "src/lib/merge-authority.js", "src/commands/release-bump.js", ".github/workflows/review-status.yml", ".github/workflows/pr-edited.yml", ".github/scripts/review-status.js", "method/scripts/hold-2.mjs", ".github/workflows/semver-label.yml", ".github/workflows/version-main.yml", "workspace/README.md"]
   },
   "load-closure-of": ["src/hooks/", "src/render/allow-list.js", "src/render/gh-api.js", "src/render/settings-merge.js", "src/render/floor-report.js"]
 }
@@ -632,7 +486,7 @@ every hold, in both models:
   `APPROVE-PENDING-HUMAN`.
 - **If he merges it himself while the newest `quality-assurance` verdict at the merged head is
   `APPROVE-PENDING-HUMAN`, the hold is discharged by the merge.** Nobody asks him for a go comment,
-  and the gate posts no re-verdict for that merge. The after-merge proof (*After the merge*, below)
+  and the gate posts no re-verdict for that merge. The after-merge proof (the `post-merge` skill)
   cites the merge commit, `merged_at` and that verdict's URL, and closes the Issues on its `closes:`
   line.
 - **If he merges with no such verdict at the merged head (the fallback): none, `REQUEST-CHANGES`, or a
@@ -643,7 +497,7 @@ every hold, in both models:
   request URL, the `merge_commit_sha`, `merged_at`, `merged_by`, the merged head and the conclusion of
   `delivery-ci` on that head, then judges the merged diff against the same written criteria. **A finding
   in it goes to the failure path**: revert the merge, or a forward fix in a new slice. It carries a `closes:`
-  line only when it finds nothing. The template is below.
+  line only when it finds nothing. Its template is in `post-merge`.
 - **`merged_by` does not attribute.** Agents act through the owner's own forge account, so an agent's
   merge and his are identical on every public field (`merged_by`, the timeline actor, the merge commit;
   measured on #731, #732 and #736). The record proves that the merge happened, not who made it. What
@@ -652,27 +506,7 @@ every hold, in both models:
 - **A dispatch, a relayed instruction or the orchestrator's prose is still never owner evidence.** Only
   his own act on the forge counts: his comment, or his merge.
 
-**The post-merge record.** `quality-assurance` posts it once per merge, then judges the merged diff against the
-same written criteria as a verdict would. It never clears and never withdraws a verdict:
-
-```
-<!-- post-merge-record: quality-assurance -->
-pr: <the pull request's full URL>
-merge_commit_sha: <the full 40-character merge commit>
-merged_at: <the merged_at timestamp the forge reports>
-merged_by: <the merged_by login the forge reports — it does NOT attribute the merge>
-newest-verdict: <the URL of the newest gate verdict at the merged head and its literal, or none>
-merged-head: <the full 40-character head that was merged>
-delivery-ci: <the conclusion of delivery-ci on the merged head: success, failure, or still running>
-finding: none   ← or each unmet criterion, with evidence; a finding goes to the failure path
-closes: <every Issue number this PR delivers — only when finding is none; omit the line otherwise>
-
-…then the per-criterion table.
-```
-
-The command that reads its fields is in the tool section, *The reads and posts of the merge rules*. **A finding is not a
-re-verdict**, because the merge happened: name it to the owner. With a finding the record carries no `closes:`
-line, so no Issue closes.
+**The post-merge record's template, and how it is judged, are in `post-merge`: load that skill to post one.**
 
 #### The `owner-check:` line (#134, owner ruling 2026-10-10)
 
@@ -787,59 +621,11 @@ account, the comment's author field cannot tell his comment from an agent's. The
 the comment recording his answer (his words, or the option he picked and where), and on review. A comment
 that is itself a gate verdict, a lens marker or a relay of a dispatch is never the owner's comment.
 
-### What a project declares — and nothing more
+### What a project declares
 
-A project's root brief (`AGENTS.md`) carries **one** block, at column 0 and outside any code fence:
-
-```
-<!-- merge-authority:begin -->
-- contract: merge-authority v1
-- loop-model: trunk-single-env
-- boundary-trigger: a merge touching `iac/`
-- boundary-trigger: publishing an article in the owner's voice
-<!-- merge-authority:end -->
-```
-
-- **`contract`** — required, once: the reference to this contract and the declaration format it uses
-  (`v1` today).
-- **`loop-model`** — required, once: one of the models in the contract.
-- **`integration-branch`** — optional, once, under `trunk-single-env`: the branch slices target. It
-  turns on the contract's release-candidate hold. A trunk brief that describes a release candidate or an
-  `rc/` branch without declaring it is refused, because the hold would then rest on prose the contract
-  does not see.
-- **`boundary-trigger`** — any number: a condition, path or semantic, that makes a diff boundary in this
-  project. It classifies; it may not say who merges, what verdict follows or what the owner must do.
-
-**Any other key is refused**, and a key that names an executor, a verdict, a hold or a class mapping is
-named as that override. A project brief may say more about its merges in prose (how to read its plan,
-what to look at live), but it **references this contract instead of restating it**, and it never claims
-that its own text wins over the method on merge authority.
-
-### What `mhw check --project=<workspace-root>` enforces, at its real evidence level
-
-It reads the project's root `AGENTS.md` and the installed copies of this skill. It exits non-zero when:
-
-- the installed method carries no readable contract, its copies disagree, or none understands the
-  declared format: **fail closed**, with the install instruction, rather than validating against a
-  missing or older contract;
-- the block is absent, appears more than once, lacks `contract` or `loop-model`, names an unknown
-  model, or carries any other key (executor, verdict, hold or class keys are named as overrides);
-- a `boundary-trigger` value uses authority vocabulary (`APPROVE-`, ratify, escalate, hold, merges,
-  go/no-go);
-- a `trunk-single-env` brief describes a release candidate or an `rc/` branch in its live prose without
-  declaring `integration-branch`, or a brief declares one under a model with no such variant;
-- the live prose carries one of the **known** legacy phrases: the gate escalating, holding or not
-  merging the boundary class, or the brief claiming it wins over the method;
-- the live prose names a loop model other than the declared one.
-
-**Live prose** excludes struck spans (`~~…~~`), code fences, blockquotes, HTML comments and quoted
-text, so history and quoted evidence never read as a declaration.
-
-**What it does not enforce, stated so a green is not read as more.** It parses one bounded block and
-diagnoses a short list of known phrases; it does **not** understand natural language. A paraphrase of
-the same override outside the block, worded differently from the known phrases, passes: that is a
-review-level false negative, held by review. It reads only the root `AGENTS.md`, not other instruction
-files or ADRs. It is a check you run, not a hook; nothing runs it on its own.
+A project's root brief declares its loop model, its integration branch and its boundary triggers in one block, and
+nothing in it overrides this contract. **Load `repository-settings` before you write, change or check that block, or set
+a repository's protection, merge methods, required statuses or review app.**
 
 ### Where this contract is stated
 
@@ -860,62 +646,16 @@ strings**: it does not catch a paraphrase worded differently.
 
 Everything below is specific to GitHub and its CLI, `gh`. A tool switch replaces this section only.
 
-### Branch protection and the trunk
-- `main` (and `develop` under `gitflow-multi-env`) is protected: pull request required, 0 approvals, no
-  force-push or deletion. No release under this standard needs a bypass. **Where `enforce_admins` is `false`, branch protection does not
-  stop an agent's push**: agents act
-  through an administrator credential. Read it with
-  `gh api repos/<owner>/<repo>/branches/main/protection --jq '.enforce_admins.enabled'`; the workstation's
-  `gh api` rule set denies the write methods spelled before the endpoint and asks for this read (since
-  mhw#593; it was the floor's write prefixes and the owner's broad deny before).
-- A `gitflow-multi-env` production deploy uses a **GitHub Environment** with a required reviewer.
-- Server-side rulesets are an optional template, not applied by default (Issue #97 proposal).
+### Merge commits only
+Merge with `--merge`, never `--squash` or `--rebase`. The deny floor catches only some spellings of a squash; the
+repository's own setting refuses them all (`repository-settings`).
 
-### Merge commits only — the commands and the repository setting
-- Merge with `gh pr merge <n> --merge`. The deny floor denies the `gh pr merge --squash` and
-  `gh pr merge -s` prefixes only; `gh pr merge 12 --squash` (flag after the number), `--auto --squash`
-  and a script are not caught by a prefix.
-- **The repository setting is what refuses a squash whatever the spelling.** The standard is
-  `global/github-repo-settings.json`: `allow_merge_commit: true`, `allow_squash_merge: false`,
-  `allow_rebase_merge: false` (ADR-0016, 2026-10-05 amendment).
-  - Check: `gh repo view OWNER/REPO --json mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed`
-    (read-only; it read all three on a repository the token could only read, measured 2026-10-18).
-    `./mhw check` runs the same read against the standard and reports drift.
-  - Apply: `gh repo edit OWNER/REPO --enable-merge-commit --enable-squash-merge=false
-    --enable-rebase-merge=false` — **the owner's act**; then run the check again. (The wrapper script
-    that did both was removed, Issue #206.)
-
-### Pull requests, labels and releases with `gh`
+### Pull requests and labels with `gh`
 - Open a slice with `gh pr create --base rc/next --body-file <file>` (the body always via
   `--body-file`, per `/shell`), and give it exactly one `semver:major|minor|patch` label
   (`gh pr edit <n> --add-label semver:minor`). On a PR into `main`, the `semver-label` workflow fails
   without exactly one, or when the version is not `main`'s plus that label.
-- The merge to `main` creates a **GitHub Release** for the tag. Its notes are GitHub's own
-  (`--generate-notes`). `gh release create|edit|delete|upload` are in the deny floor: CI cuts the
-  release, an agent does not. A tag push is not in the floor; not pushing tags by hand is an
-  instruction.
 - Audit secrets with `gh secret list -R <repo>` and `--env <name>`; writing one is denied.
-
-### The repo flag accepts five spellings
-`gh` accepts `-R owner/repo`, `-R=owner/repo`, `-Rowner/repo`, `--repo owner/repo` and
-`--repo=owner/repo` as the same thing, and the same attached-value convention for every option
-(`--base owner`, `--base=owner`, `-Bowner`). **A rule that misses a spelling does not loosen, it turns
-OFF silently**: a guard matching only the spaced form let `gh -R=owner/x pr create` through with no
-decision. An extraction regex must accept the same set as its trigger. Place the flag **after** the
-subcommand (`gh pr view --repo o/r`), never `gh -R o/r pr view`, so the per-subcommand allow entry
-matches.
-
-### The Claude Code GitHub App
-AI-assisted development is a standing preference: every repo runs the Claude Code GitHub App for an
-on-demand `@claude` assistant **and** an automatic PR review — a quality signal alongside, not replacing,
-the quality gate. Both are advisory and never gate a merge.
-- **Setup, once per repo:** install the app with `/install-github-app` (a runbook step, not
-  infrastructure code) and create the repository secret `CLAUDE_CODE_OAUTH_TOKEN` from
-  `claude setup-token`.
-- **The two workflow files** (`claude.yml`, `claude-code-review.yml`) are pipeline wiring; their
-  triggers, permissions and cost are in `/github-actions`.
-- **Trade-off:** single attribution tied to the owner's own auth rather than a service principal, and
-  review cost that scales with push count.
 
 ### The reads and posts of the merge rules
 
@@ -942,9 +682,6 @@ comment whole.
 
 **A post on an Issue**, for an `owner-check:` line or an install-time act:
 `gh issue comment <n> --body-file <file>`.
-
-**The fields of the post-merge record:** `gh api repos/OWNER/REPO/pulls/N --jq '[.html_url, .merge_commit_sha,
-.merged_at, .merged_by.login, .head.sha] | @tsv'`, and `delivery-ci` as *After the merge* reads it.
 
 ### The release risk rule's label read
 
@@ -1093,97 +830,11 @@ Never `--squash`, `--rebase`, `--auto` or `--admin`, and never a `merge_method` 
 refusal from GitHub is the answer: report it, do not look for another way in. The rulesets allow only
 the merge method, so a squash is refused whatever its spelling.
 
-#### After the merge: the proof the removed verify gave
+#### After the merge
 
-**Whoever merged (#737): `delivery-ci` succeeded on the merged head.** A merge can land before the
-`tests` workflow finishes (on #736 the merge was at 15:06:36 and `delivery-ci` finished at 15:20:06),
-so read its conclusion on the pull request's `headRefOid`, after the merge, and do not report the merge
-delivered until it is `success`:
-`gh api 'repos/OWNER/REPO/commits/HEAD_SHA/check-runs?check_name=delivery-ci' --jq '.check_runs|max_by(.started_at)|.status + " " + (.conclusion // "none")'`.
-Still running: wait and read again. Anything else: the failure path (revert or forward fix). This holds
-for a slice and for the release candidate, whether `quality-assurance` or the owner merged, and the
-proof cites the merge commit, not `merged_by`, which does not attribute.
-
-**When the owner merged a held pull request himself (#737)**, there is no clearance to cite. The proof
-cites, besides the above, the merge commit and `merged_at`
-(`gh api repos/OWNER/REPO/pulls/N --jq '[.merge_commit_sha, .merged_at, .head.sha] | @tsv'`), and:
-
-- **the URL of the newest `quality-assurance` verdict at the merged head, when it is
-  `APPROVE-PENDING-HUMAN`**: the hold was discharged by his merge, and that verdict's `closes:` line is
-  the one the Issue close below reads;
-- **otherwise the URL of the post-merge record** `quality-assurance` posts (the fallback): the merge
-  discharged nothing. The Issue close reads the record's `closes:` line, which it carries only when it
-  found nothing; a finding goes to the failure path and closes no Issue.
-
-- **A slice:** `gh pr view N --repo OWNER/REPO --json state,mergeCommit,headRefName,headRefOid` shows
-  `MERGED` and a merge commit, and `delivery-ci` succeeded on that head (above). No tag or release is
-  expected. Report the merged pull request.
-
-  **Then remove the slice's worktree and local branch** (#433). The worktree is the entry of
-  `git worktree list --porcelain`, in this repository, whose `branch refs/heads/...` line names the
-  PR's `headRefName`; never the main checkout, and nothing when no entry names it. Run
-  `git fetch origin` first, so `origin/rc/next` holds the merge the third condition reads. Remove it
-  only when all four hold:
-  1. **the merged head is the local head**: `git -C WORKTREE rev-parse HEAD` equals the PR's
-     `headRefOid`;
-  2. **nothing would be lost**: `git -C WORKTREE status --porcelain --ignored --untracked-files=normal` prints no line but
-     `!!` entries, and every `!!` entry is regenerable (`node_modules/`, `__pycache__/`, `.DS_Store`),
-     matched on the entry's last path segment, so `app/node_modules/` is regenerable.
-     A plain `--porcelain` hides ignored files, an unforced `git worktree remove` deletes them, and
-     this repository ignores local-only files (`.env`, `*.local.json`, `auth.json`, `secrets/`). Any
-     other `!!` path keeps the worktree; report the paths. `--untracked-files=normal` is there because
-     a `status.showUntrackedFiles=no` setting hides untracked and ignored files from `status` and from
-     git's own refusal alike;
-  3. **the branch is merged**: `git merge-base --is-ancestor BRANCH origin/rc/next` exits 0;
-  4. **no edit is hidden from status**: `git -C WORKTREE ls-files -v` prints no line starting with `S` or a lowercase letter.
-     A file flagged skip-worktree (`S`) or assume-unchanged (lowercase) can be edited without `status`
-     showing it, and the removal deletes the edit. Any such line keeps the worktree; report it.
-
-  Then, from the main checkout, `git worktree remove WORKTREE` and `git branch -d BRANCH`. Never
-  `--force` and never `-D`. A forced removal is denied by prefix where the deny floor is installed,
-  and the prefix misses a flag after the path, `git -C` and `git branch -D`, so this is an
-  instruction. `git branch -d` may still refuse when the main checkout's `HEAD` (for example a local
-  `rc/next` behind `origin/rc/next`) does not contain the branch: condition 3 already proved the
-  merge, so report the refusal and keep the branch. If any condition fails or git refuses, keep the
-  worktree and the branch and report which one and why. **The remote branch is not touched**: no
-  `git push --delete`, no branch deletion on the forge. This step is an instruction; nothing
-  mechanical runs it.
-- **A slice into the declared integration branch (`rc/next` here): close the Issues it delivered**
-  (#434). GitHub runs a closing keyword only on a merge into the default branch, so the slice merge
-  closes nothing. Run this only when `baseRefName` is the integration branch:
-  1. **The Issues are exactly the `closes:` line of the `APPROVE-AND-MERGE` verdict at the merged
-     head**, the verdict whose `head:` line equals the `headRefOid` the merge was pinned to. **When the
-     owner merged a held slice himself (#737)**, read it from the newest `APPROVE-PENDING-HUMAN`
-     verdict at the merged head instead, or, in the fallback, from the post-merge record. The gate
-     writes that line with the Issues it verified delivered (the verdict shape
-     is in `quality-gate`). With no `closes:` line, close nothing and report that. Never widen the set from
-     the PR body: a `Refs #N` there may name an Issue the PR does not deliver.
-  2. **You may cross-check it** with the selector in *Which Issues a pull request references*. An Issue the
-     selector returns and `closes:` does not name stays open; comment on it with `gh issue comment` that this PR referenced it but it is not declared
-     delivered on the gate's `closes:` line.
-  3. **The merge commit is the one this merge made**: `mergeCommit.oid` from the read above.
-  4. **For each Issue on the `closes:` line that is still open**, close it as completed with a
-     one-line comment citing that commit:
-     `gh issue close ISSUE --repo OWNER/REPO --reason completed --comment "Delivered into INTEGRATION_BRANCH by #N, merge commit MERGE_SHA."`
-
-  **Never run this on a merge into `main`, and do not count on that merge to close a slice's Issue.**
-  The release candidate's body carries no closing keyword (`closingIssuesReferences` was `[]` on
-  #468, #461 and #451), and commits use `Refs #N` by convention. A stray closing keyword in a commit
-  message still closes its Issue when the release candidate merges, so this step is the close a slice
-  relies on, not the only possible one.
-- **The release candidate:** do not announce a release until all of these hold:
-  1. the pull request is `MERGED` with a merge commit;
-  2. the newest run of the version workflow for the pull request's head succeeded
-     (`gh run list --workflow version-main.yml --repo OWNER/REPO --json headSha,event,conclusion,databaseId`);
-  3. the latest release is published, neither draft nor prerelease, and its numeric SemVer tag is
-     newer than the version before the merge (`gh release view --repo OWNER/REPO --json tagName,isDraft,isPrerelease,publishedAt,url`);
-  4. that tag contains the merge commit (`git fetch --tags origin`, then
-     `git merge-base --is-ancestor MERGE_COMMIT TAG`);
-  5. `delivery-ci` succeeded on the merged head, whoever merged (#737; the command above).
-
-  If publishing failed after a tag was pushed, inspect the tag and the failed step. When the release follows
-  *Versioning and the release flow*, re-run the same run: it keeps the existing tag and creates the missing release.
-  When the project has not moved to it, a second run can bump twice: follow that section's paragraph on such a project first.
+**Load `post-merge` as soon as the pull request is merged, whoever merged it, and do what it says before you report
+anything as delivered**: the proof on the merged head, the worktree and the branch, the Issues on the verdict's `closes:`
+line, and the release.
 
 #### What holds this, at its real level
 
