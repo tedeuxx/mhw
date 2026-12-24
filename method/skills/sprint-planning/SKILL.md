@@ -45,9 +45,10 @@ an earlier date only for a mode that had lapsed unrecorded: then use the earlies
 repository named on the `loop-mode-repos:` line step 0 read:
 
 ```
-gh api 'repos/<owner>/<repo>/issues?state=open&milestone=none&per_page=100' --paginate \
-  --jq '.[]|select(.pull_request|not)|{n:.number,t:.title,l:[.labels[].name],u:.updated_at}'
+gh api repos/<owner>/<repo>/issues -X GET -f state=open -f milestone=none -f per_page=100 -f page=<page> --jq '"\(length) on this page", (.[] | select(.pull_request | not) | [.number, .updated_at, ([.labels[].name] | join(",")), .title] | @tsv)'
 ```
+
+Read page 1, 2 and so on until a page says fewer than 100.
 
 | class | predicate | what to do |
 |---|---|---|

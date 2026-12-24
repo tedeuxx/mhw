@@ -2,21 +2,26 @@
 // (test/isolation.test.js refuses one that does not), and `npm test` loads it before any file, so a file that forgot is
 // covered there too. It has no function to call: importing it is the whole of it. Product code knows nothing about it.
 //
-// In this process: HOME, USERPROFILE and WORKSTATION_MANAGED_ROOT name throwaway directories. A value the caller gave is
-// kept only when it is under the temporary directory: HOME is always set, and to the real one.
+// As root, on a machine that has mhw's admin layer, it refuses to start at all: root is the one user that every mistake
+// below would reach. `node test/as-nobody.js [files]` runs the suite there.
+//
+// In this process: HOME, USERPROFILE, WORKSTATION_MANAGED_ROOT and npm's prefix name throwaway directories, and every other
+// variable that chooses where mhw, npm or an agent harness writes (WHERE), or which program mhw runs (PROGRAMS), is dropped. A
+// value the caller gave is kept only when it is under the temporary directory: HOME is always set, and to the real one.
 //
 // For a process a test starts, by any call of node:child_process:
-//   - an `env` that leaves out HOME or WORKSTATION_MANAGED_ROOT gets the throwaway value, because without them mhw falls
-//     back to the account's home and to the real admin layer;
-//   - an `env` that names the real home, or an empty or root "/" admin root, is refused, and so are the real sudo and,
-//     as root, `mhw install-admin --apply` and `--remove` with no throwaway --root: it does not read the variable, and refuses
-//     every other user by itself.
+//   - an `env` that leaves out HOME, WORKSTATION_MANAGED_ROOT or npm's prefix gets the throwaway value, because without them
+//     mhw falls back to the account's home and to the real admin layer, and npm to its own directory;
+//   - an `env` that names the real home, or a place in it, or an empty or root "/" admin root, is refused, and so are sudo and, as
+//     root, `mhw install-admin --apply` and `--remove` with no throwaway --root: it does not read the variable, and refuses
+//     every other user by itself;
+//   - a command given as text (exec, `shell: true`, `sh -c`) that names sudo, or mhw with a command that writes, is refused.
 //
 // For what the test does itself: a write through node:fs to the real admin layer, or to a dot file of the real home, is
 // refused. It is how product code called in this process, with an environment of its own, is held.
 //
-// What it does not see: a script that a child runs and that sets these variables itself, or starts its child with
-// `env -i`; and a write by such a child. It stops mistakes, not an author who means to.
+// What still passes: a script file that a test writes and runs, which may set these variables, call sudo or start its child with
+// `env -i`; a command text that hides those names; and a write by such a child. It stops mistakes, not an author who means to.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -28,6 +33,25 @@ const ADMIN = 'WORKSTATION_MANAGED_ROOT';
 const REAL_HOME = os.userInfo().homedir;
 const NAME = 'personal-multi-harness-workstation-configuration';
 const REAL_ADMIN = ['/etc/' + NAME, '/etc/claude-code', '/etc/codex', '/etc/kiro', ...['ClaudeCode', NAME, 'Kiro'].map((d) => '/Library/Application Support/' + d)];
+
+/** Where mhw, npm or an agent harness writes. test/isolation.test.js is red when the code reads a variable that no list here holds. */
+export const WHERE = ['XDG_DATA_HOME', 'XDG_STATE_HOME', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'KIRO_HOME', 'ZDOTDIR', 'APPDATA', 'LOCALAPPDATA',
+  'HOMEDRIVE', 'HOMEPATH', 'WORKSTATION_OVERLAY', 'MHW_JOURNAL', 'npm_config_prefix', 'npm_config_global_prefix', 'npm_config_local_prefix', 'npm_config_userconfig',
+  'npm_config_globalconfig', 'npm_config_cache', 'GITHUB_OUTPUT', 'GITHUB_ENV', 'GITHUB_STEP_SUMMARY'];
+/** Which program mhw runs, or names in what it installs. */
+export const PROGRAMS = ['MHW_NODE', 'MHW_CMD', 'MHW_NPM', 'MHW_JS'];
+
+/**
+ * Why the suite may not start, or ''. @param {number | undefined} uid @param {boolean} installed is mhw's admin layer on this machine?
+ */
+export const mustNotStart = (uid, installed) => (uid === 0 && installed
+  ? 'refused to start: you are root on a machine that has mhw\'s admin layer, so a mistake in a test would change it. Run `node test/as-nobody.js [test files]`: it runs them as nobody, on a copy'
+  : '');
+const why = mustNotStart(process.getuid?.(), ['/etc/', '/Library/Application Support/'].some((d) => fs.existsSync(d + NAME)));
+if (why) {
+  process.stderr.write('test/helpers/isolate.js: ' + why + '\n');
+  process.exit(1);
+}
 
 /** The real path of p, or of its nearest existing parent with the rest appended. @param {string} p @returns {string} */
 function real(p) {
@@ -41,7 +65,8 @@ function real(p) {
 }
 /** Is p dir, or under it? @param {string} p @param {string} dir */
 const within = (p, dir) => p === dir || p.startsWith(dir.endsWith(path.sep) ? dir : dir + path.sep);
-const TMP = [...new Set([os.tmpdir(), ...(process.platform === 'win32' ? [] : ['/tmp'])].map(real))];
+// On a GitHub runner its own temporary directory is one too: a step can export a sentinel there that no test may write.
+const TMP = [...new Set([os.tmpdir(), ...(process.env.GITHUB_ACTIONS && process.env.RUNNER_TEMP ? [process.env.RUNNER_TEMP] : []), ...(process.platform === 'win32' ? [] : ['/tmp'])].map(real))];
 /** @param {string | undefined} p */
 const throwaway = (p) => !!p && path.isAbsolute(p) && TMP.some((t) => real(p) !== t && within(real(p), t));
 
@@ -49,10 +74,14 @@ const own = fs.mkdtempSync(path.join(real(os.tmpdir()), 'mhw-isolated-'));
 process.on('exit', () => fs.rmSync(own, { recursive: true, force: true }));
 /** @type {Record<string, string>} */
 const SAFE = {};
-for (const [name, dir] of [['HOME', 'home'], [ADMIN, 'admin']]) {
+for (const [name, dir] of [['HOME', 'home'], [ADMIN, 'admin'], ['npm_config_prefix', 'npm']]) {
   const given = process.env[name];
   SAFE[name] = given && throwaway(given) ? given : path.join(own, dir);
   fs.mkdirSync(SAFE[name], { recursive: true });
+}
+for (const name of Object.keys(process.env)) {
+  const listed = (/** @type {string} */ n) => n.toLowerCase() === name.toLowerCase();
+  if (PROGRAMS.some(listed) || (WHERE.some(listed) && !throwaway(process.env[name]))) delete process.env[name];
 }
 Object.assign(process.env, SAFE, { USERPROFILE: SAFE.HOME });
 
@@ -65,6 +94,10 @@ function childEnv(env) {
   for (const name of Object.keys(SAFE)) if (out[name] === undefined) out[name] = SAFE[name];
   const home = out.HOME ?? '';
   if (home && !throwaway(home) && real(home) === real(REAL_HOME)) refuse('HOME is the account\'s own');
+  for (const name of Object.keys(out)) {
+    const at = out[name] ?? '';
+    if (WHERE.some((n) => n.toLowerCase() === name.toLowerCase()) && path.isAbsolute(at) && !throwaway(at) && within(real(at), real(REAL_HOME))) refuse(name + ' is in the account\'s own home');
+  }
   if (!out[ADMIN] || real(out[ADMIN]) === '/') refuse(ADMIN + ' is empty or "/", which is the real admin layer');
   return out;
 }
@@ -77,6 +110,16 @@ function checkCommand(file, args) {
   if (process.getuid?.() !== 0 || at < 0 || !words.slice(at).some((w) => /^--(?:apply|remove)(?:=|$)/.test(w))) return;
   const root = words.slice(at).findLast((w) => w.startsWith('--root='));
   if (!root || !throwaway(root.slice('--root='.length))) refuse('install-admin that writes, with no throwaway --root');
+}
+
+/** A command given as text: sudo, or mhw with a command that writes. */
+const TEXT = /(?:^|[\s;&|(){}`"'/])sudo(?:[\s"']|$)|\bmhw(?:\.js)?["']?\s+["']?(?:install|uninstall|update)|\binstall-(?:admin|user)\b/;
+/** The text a shell would read, or ''. @param {string} name @param {string} file @param {string[]} args @param {any} options */
+function shellText(name, file, args, options) {
+  if (name === 'exec' || name === 'execSync' || options?.shell) return [file, ...args].join(' ');
+  if (!/^(?:ba|da|z|k|a)?sh(?:\.exe)?$/.test(path.basename(file))) return '';
+  const at = args.findIndex((a) => /^-[a-z]*c$/i.test(a));
+  return at < 0 ? '' : args.slice(at + 1).join(' ');
 }
 
 /** @type {any} */
@@ -94,6 +137,7 @@ for (const name of ['spawn', 'spawnSync', 'execFile', 'execFileSync', 'exec', 'e
       if (i < 0) i = rest.length;
       rest.splice(i, typeof rest[i] === 'function' ? 0 : 1, {});
     }
+    if (TEXT.test(shellText(name, String(file), args.map(String), rest[i]))) refuse('a shell command that names sudo, or mhw with a command that writes');
     rest[i] = { ...rest[i], env: childEnv(rest[i].env ?? process.env) };
     return original(file, ...rest);
   };

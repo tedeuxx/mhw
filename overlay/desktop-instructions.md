@@ -267,21 +267,28 @@ The owner ratified this lock. In its words:
 > uncertain, it may perform only the safe analysis needed to explain the uncertainty and must ask the
 > owner before material advancement.
 
-The ratified principles are those of the ethical foundation above. PROD is the harm perimeter, and a change goes to STG
-or PROD only with this evidence, for the exact revision:
+The ratified principles are those of the ethical foundation above. PROD is the harm perimeter: a change there can do
+damage that cannot be undone. STG is recoverable, and still a mandatory checkpoint. A change goes to STG or PROD only
+with this evidence, for the exact revision:
 
-- **the regression suite complete and green** in the containerised pipeline, before STG and before PROD; a local run never
-  authorises a deployment;
-- **the installed revision proven in STG** before PROD: functional, API, end-to-end and security validation, where they
-  apply;
-- **coverage** that meets the project's threshold and its named critical journeys, security controls and risk scenarios;
-- **security**: quality scans, SAST, OWASP vulnerability coverage, authentication, authorization, and encryption in
-  transit and at rest, at least. Only a low finding is tolerable, and it has a bug Issue before the deployment;
-  anything medium or higher, unclassified or inconclusive blocks;
-- **a risk classification**: a missing or invalid one blocks. A high-risk PROD deployment needs the owner's explicit
-  approval for that revision and that deployment; a low-risk one may promote once every gate passes;
-- **recovery prepared**: automatic rollback on a critical failure, or a tested manual recovery with its time objective and
-  a named operator.
+- **Regression, before STG and before PROD**: every layer of the test pyramid that applies and can run locally or in
+  containers, complete and green in the containerised pipeline. A local run never authorises a deployment.
+- **STG proves the installed revision before PROD**: every required test that applies to an installed environment passes
+  there on that revision, with the project's functional, API, end-to-end and security validation.
+- **Coverage**: the project's threshold, and also its named critical user journeys, security controls and existential or
+  reputational risk scenarios. Neither replaces the other.
+- **Security**: quality scans, SAST, OWASP vulnerability coverage, authentication, authorization, and encryption in
+  transit and at rest, at least. Only a low finding is tolerable, and each one has a bug Issue before the deployment. A
+  medium or higher finding, an unclassified one or inconclusive evidence blocks.
+- **Risk**: the project's ratified decision record defines its quality bar and what is low or high risk. A missing or
+  invalid classification blocks before any approval. A high-risk PROD deployment needs the owner's explicit approval for
+  that revision and that deployment; a low-risk one may promote by itself after every gate passes.
+- **Recovery, prepared before exposure**: a critical validation failure in PROD stops further exposure and triggers
+  automatic rollback to the previous known-good version. Only where no reliable automatic rollback exists, manual
+  recovery, and only when the project's decision record sets its recovery-time objective, the runbook has been tested,
+  and a named operator is available for the deployment and the observation period.
+
+How an exception is repaired is flexible; that weakens no gate and creates no bypass.
 
 Each project's CI/CD is to carry that evidence; none does yet, and until a project's does, this half is written
 policy only and does not change that project's merge route. Ask through the escalation rules above. Only a new decision

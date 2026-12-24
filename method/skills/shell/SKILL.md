@@ -87,6 +87,12 @@ One Issue, with its body:
 gh api repos/<owner>/<repo>/issues/<n> -X GET --jq '([.number, .state, (.milestone.title // "-"), ([.labels[].name] | join(",")), .title] | @tsv), (.body // "")'
 ```
 
+The pool of a planning, the open Issues with no milestone:
+
+```
+gh api repos/<owner>/<repo>/issues -X GET -f state=open -f milestone=none -f per_page=100 -f page=<page> --jq '"\(length) on this page", (.[] | select(.pull_request | not) | [.number, .updated_at, ([.labels[].name] | join(",")), .title] | @tsv)'
+```
+
 The comments of an Issue or of a pull request, where the verdicts are:
 
 ```

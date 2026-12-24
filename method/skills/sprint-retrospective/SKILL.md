@@ -61,17 +61,17 @@ with the command that produced it:
 **Derive the set; never consult a fixed one.** List the pull requests merged in the iteration:
 
 ```
-gh api 'repos/<owner>/<repo>/pulls?state=closed&per_page=100' --paginate \
-  --jq '.[]|select(.merged_at != null and .merged_at[0:10] >= "<start>" and .merged_at[0:10] <= "<end>")|.number'
+gh api 'repos/<owner>/<repo>/pulls?state=closed&per_page=100&page=<page>' \
+  --jq '"\(length) on this page", (.[]|select(.merged_at != null and .merged_at[0:10] >= "<start>" and .merged_at[0:10] <= "<end>")|.number)'
 ```
 
-Where you can list them from the iteration's Issues, prefer that: this window misses one merged after it. Then, for each one:
+Read page 1, 2 and so on until a page says fewer than 100. Where you can list them from the iteration's Issues, prefer that: this window misses one merged after it. Then, for each one:
 
 ```
 # review-cost: read
 { gh api repos/<owner>/<repo>/pulls/<n> --jq '{created_at}' \
-  && gh api 'repos/<owner>/<repo>/issues/<n>/comments?per_page=100' --paginate --jq '.[]|{body, created_at, author_association}' \
-  && echo '{"read":"complete"}'; } | jq -s 'def marker($env):
+  && p=1 && while r=$(gh api repos/<owner>/<repo>/issues/<n>/comments -X GET -f per_page=100 -f page=$p) && printf '%s\n' "$r" | jq -c '.[]|{body, created_at, author_association}'; do
+    [ "$(printf '%s\n' "$r" | jq length)" = 100 ] || { echo '{"read":"complete"}'; break; }; p=$((p+1)); done; } | jq -s 'def marker($env):
   ((.author_association // "") as $a | ["OWNER","MEMBER","COLLABORATOR"] | index($a) != null)
   and ((.body // "") | reduce (split("\n")[]) as $l ({f: false, h: false};
         if ($l | test("^ {0,3}(```|~~~)")) then .f = (.f | not)

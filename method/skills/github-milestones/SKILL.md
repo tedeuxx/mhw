@@ -31,14 +31,14 @@ select by number.
 ## Create, read and close
 
 ```
-gh api repos/<owner>/<repo>/milestones -X GET -f state=all -f per_page=100 --paginate --jq '.[] | [.number, .state, .open_issues, .title] | @tsv'
+gh api repos/<owner>/<repo>/milestones -X GET -f state=all -f per_page=100 -f page=<page> --jq '"\(length) on this page", (.[] | [.number, .state, .open_issues, .title] | @tsv)'
 gh api repos/<owner>/<repo>/milestones -X POST -f title=<title> -F description=@<path>
 gh api repos/<owner>/<repo>/milestones/<number>
 gh api repos/<owner>/<repo>/milestones/<number> -X PATCH -f state=closed
 gh api repos/<owner>/<repo>/issues/<n> -X PATCH -F milestone=<number>
 ```
 
-- **List before you create.** If the title is there, open or closed, do not create a second one: stop and say so.
+- **List before you create.** Read page 1, 2 and so on until a page says fewer than 100. If the title is there, open or closed, do not create a second one: stop and say so.
 - **Write the description to a scratchpad file and pass its path.** As a shell argument, the shell would run what an Issue title carries.
 - **If the new milestone is not printed, it does not exist.** Stop before you place an Issue in it.
 - **Read a milestone before you close it**, and close it only when it reads `open`, after the closing rites.
@@ -110,7 +110,8 @@ the rite reads as not run.
 
 ```
 # rite-cadence: read
-(gh api repos/<owner>/<repo>/milestones -X GET -f state=all -f per_page=100 --paginate && echo '"gh-ok"') | jq -rs '
+(p=1; while r=$(gh api repos/<owner>/<repo>/milestones -X GET -f state=all -f per_page=100 -f page=$p) && printf '%s\n' "$r"; do
+  [ "$(printf '%s\n' "$r" | jq length)" = 100 ] || { echo '"gh-ok"'; break; }; p=$((p+1)); done) | jq -rs '
 if length < 2 or .[-1] != "gh-ok" or any(.[:-1][]; type != "array")
 then error("rite record: the milestone read failed") else .[:-1] | add end
 | [.[] | .title as $t
@@ -139,7 +140,8 @@ the middle of one, from the root of the repository:
 if grep -m1 '^loop-mode: ' docs/loop-mode.md | grep -qx 'loop-mode: kanban'; then echo 'sprint admission: loop-mode is kanban; no candidate is offered'; exit 0; fi
 if ! grep -m1 '^loop-mode: ' docs/loop-mode.md | grep -qx 'loop-mode: scrum'; then echo 'sprint admission: loop-mode is missing or unrecognised; refused' >&2; exit 1; fi
 if ! grep -m1 '^loop-mode-repos: ' docs/loop-mode.md | tr ' ' '\n' | grep -qx '<owner>/<repo>'; then echo 'sprint admission: <owner>/<repo> is not in loop-mode-repos; no candidate is offered'; exit 0; fi
-found=$( (gh api repos/<owner>/<repo>/issues -X GET -f state=open -f per_page=100 --paginate && echo '"gh-ok"') | jq -rs --arg owner '<owner>' '
+found=$( (p=1; while r=$(gh api repos/<owner>/<repo>/issues -X GET -f state=open -f per_page=100 -f page=$p) && printf '%s\n' "$r"; do
+  [ "$(printf '%s\n' "$r" | jq length)" = 100 ] || { echo '"gh-ok"'; break; }; p=$((p+1)); done) | jq -rs --arg owner '<owner>' '
 if length < 2 or .[-1] != "gh-ok" or any(.[:-1][]; type != "array")
 then error("sprint admission: the issue list read failed") else .[:-1] | add | map(select(.pull_request | not)) end
 | . as $issues
@@ -166,7 +168,8 @@ then error("sprint admission: the issue list read failed") else .[:-1] | add | m
 none=$(printf '%s\n' "$found" | sed -n '1s/^none\t//p')
 offered=$(printf '%s\n' "$found" | sed 1d | while IFS="$(printf '\t')" read -r n issue; do
   [ -n "$n" ] || continue
-  (gh api "repos/<owner>/<repo>/issues/$n/comments" -X GET -f per_page=100 --paginate && echo '"gh-ok"') | jq -rs --argjson i "$issue" '
+  (p=1; while r=$(gh api "repos/<owner>/<repo>/issues/$n/comments" -X GET -f per_page=100 -f page=$p) && printf '%s\n' "$r"; do
+    [ "$(printf '%s\n' "$r" | jq length)" = 100 ] || { echo '"gh-ok"'; break; }; p=$((p+1)); done) | jq -rs --argjson i "$issue" '
 if length < 2 or .[-1] != "gh-ok" or any(.[:-1][]; type != "array")
 then error("sprint admission: the comments read failed") else .[:-1] | add end
 | ([.[] | select(.author_association == "OWNER" or .author_association == "MEMBER" or .author_association == "COLLABORATOR")

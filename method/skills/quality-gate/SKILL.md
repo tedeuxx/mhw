@@ -74,6 +74,9 @@ The criteria are in `definition-of-done`. This skill says how to establish each 
 
   That a declared path exists is not reach, and no check sees this case.
 
+**A `LOOSENED` line in the output of the harness text check is a finding**, whatever the check's colour. Justify each one in
+your verdict, or hold the merge.
+
 ### The production question
 
 *Can this cause a problem in production?* is asked on every change. It has no complete list. Name each axis and what you found on it:
@@ -178,11 +181,15 @@ the four goes in the pull request body.
 
 ```
 gh api repos/<owner>/<repo>/pulls/<n> -H 'Accept: application/vnd.github.diff'
-gh api 'repos/<owner>/<repo>/pulls/<n>/files?per_page=100' --paginate --jq '.[].filename'
+gh api repos/<owner>/<repo>/pulls/<n> --jq '"\(.changed_files) changed files at \(.head.sha)"'
+gh api 'repos/<owner>/<repo>/pulls/<n>/files?per_page=100&page=<page>' --jq '"\(length) on this page", .[].filename'
 ```
 
+**Read page 1, 2 and so on until a page says fewer than 100, then compare the number of files listed with the second
+command's.** If they differ, stop the review and say so: part of the change was not listed.
+
 Never a local `git diff <ref>..HEAD` where you chose `<ref>`: a wrong ref reviews a subset, and the verdict reads the
-same. A file count or list you cite is the one the second command returned.
+same. A file count or list you cite is the one the third command returned.
 
 ### Two lenses, one pass
 

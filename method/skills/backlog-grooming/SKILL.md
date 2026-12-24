@@ -44,13 +44,15 @@ record it for the handoff. Never infer the mode from what a query returns (the `
 ### 2 · Enumerate every open Issue, and prove the list complete
 
 ```
-gh api 'repos/<owner>/<repo>/issues?state=open&per_page=100' --paginate --jq '.[]|select(.pull_request|not)|[.number,([.labels[].name]|join(",")),(.milestone.title//"-"),.updated_at,.title]|@tsv'
+gh api 'repos/<owner>/<repo>/issues?state=open&per_page=100&page=<page>' --jq '"\(length) on this page", (.[]|select(.pull_request|not)|[.number,([.labels[].name]|join(",")),(.milestone.title//"-"),.updated_at,.title]|@tsv)'
 gh api repos/<owner>/<repo> --jq .open_issues_count
-gh api 'repos/<owner>/<repo>/pulls?state=open&per_page=100' --paginate --jq '.[].number'
+gh api 'repos/<owner>/<repo>/pulls?state=open&per_page=100&page=<page>' --jq '"\(length) on this page", .[].number'
 ```
 
+Read page 1, 2 and so on until a page says fewer than 100.
+
 **The number of Issues listed must equal the second read minus the open pull requests of the third. If it does not, stop
-and say so**: in a cloud session a paginated read can stop early without an error, and grooming a subset while
+and say so**: grooming a subset while
 reading it as complete is the failure this step exists to prevent. Never type a milestone or a label you have not seen into a query.
 
 ### 3 · Read them in partitioned read-only dispatches
@@ -60,7 +62,7 @@ partitions of a size one dispatch can read whole (about 40k characters of body a
 Dispatch one read-only reader per partition, isolated: `harness-engineer` for `loop` and untyped Issues,
 `product-lead` for `product` and `content` ones (a `content` Issue still gets its one verdict; it is
 only kept out of the sprint). Each reads `gh api repos/<owner>/<repo>/issues/<n>` and
-`gh api 'repos/<owner>/<repo>/issues/<n>/comments?per_page=100' --paginate` for its partition and returns, per Issue, a summary of at most five lines and exactly one proposed verdict
+`gh api 'repos/<owner>/<repo>/issues/<n>/comments?per_page=100&page=<page>'`, page by page until one holds fewer than 100, for its partition and returns, per Issue, a summary of at most five lines and exactly one proposed verdict
 (below), with its evidence.
 
 **A reader writes nothing.** It returns its summaries; it posts no comment and applies no label.

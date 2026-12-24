@@ -53,13 +53,14 @@ function fresh() {
 
 // The stub gh: it logs its arguments, fails on request, serves one milestone for `milestones/<n>`, and for
 // the list serves every milestone only when asked for state=all (the open ones otherwise), as the real
-// endpoint does. The list file holds two pages concatenated, as `gh api --paginate` prints them.
+// endpoint does. The list file holds an array of pages, and each call gets the one it names.
 const STUB = `#!/bin/sh
 printf '%s\\n' "$*" >> "$GH_LOG"
 if [ -n "$GH_EXIT" ]; then printf '%s' "$GH_FAIL_TEXT"; exit "$GH_EXIT"; fi
+p=\${*##* page=}
 case "$2" in
   */milestones/[0-9]*) cat "$GH_ONE" ;;
-  */milestones) case " $* " in *" state=all "*) cat "$GH_ALL" ;; *) cat "$GH_OPEN" ;; esac ;;
+  */milestones) case " $* " in *" state=all "*) f=$GH_ALL ;; *) f=$GH_OPEN ;; esac; jq --argjson p "$p" '.[$p - 1] // []' "$f" ;;
   *) echo "stub gh: unexpected $*" >&2; exit 1 ;;
 esac
 `;
@@ -70,7 +71,7 @@ esac
  */
 function run(script, world) {
   const dir = fresh();
-  const pages = (/** @type {unknown[][] | undefined} */ p) => (p || [[]]).map((x) => JSON.stringify(x)).join('\n') + '\n';
+  const pages = (/** @type {unknown[][] | undefined} */ p) => JSON.stringify(p || [[]]);
   fs.writeFileSync(path.join(dir, 'all.json'), pages(world.all));
   fs.writeFileSync(path.join(dir, 'open.json'), pages(world.open));
   fs.writeFileSync(path.join(dir, 'one.json'), JSON.stringify(world.one ?? {}) + '\n');
@@ -104,7 +105,7 @@ test('the read block: last ran across open and closed milestones and pages, neve
   };
   const none = { title: 'sprint-03', state: 'open', description: null };
   // The closed milestone sits on the second page.
-  const r = run(fill(READ()), { all: [[open, none], [closed]], open: [[open, none]] });
+  const r = run(fill(READ()), { all: [[open, none, ...Array.from({ length: 98 }, () => none)], [closed]], open: [[open, none]] });
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout, [
     'sprint-review: last ran 2026-12-01 (sprint-02, https://github.com/acme/site/blob/b1/r.md)',
@@ -114,7 +115,7 @@ test('the read block: last ran across open and closed milestones and pages, neve
     '',
   ].join('\n'));
   // Endpoint first, as the gh api rule set pre-authorises it, and every page of every state.
-  assert.match(r.log, /^api repos\/acme\/site\/milestones -X GET -f state=all -f per_page=100 --paginate$/m);
+  assert.match(r.log, /^api repos\/acme\/site\/milestones -X GET -f state=all -f per_page=100 -f page=1\n.* -f page=2\n$/);
 });
 
 test('the read block: no milestone at all is never ran for every rite', { skip: NEED }, () => {

@@ -59,8 +59,10 @@ tracked configuration; the routes, and how many; the locales; the process ids; a
 the files of its merged pull requests:
 
 ```
-gh api repos/<owner>/<repo>/pulls/<n>/files -X GET -f per_page=100 -f page=<page> --jq '.[].filename'
+gh api repos/<owner>/<repo>/pulls/<n>/files -X GET -f per_page=100 -f page=<page> --jq '"\(length) on this page", .[].filename'
 ```
+
+Read page 1, 2 and so on until a page says fewer than 100.
 
 ## The sweep
 

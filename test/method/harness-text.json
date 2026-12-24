@@ -6,8 +6,9 @@
     "document": 21000
   },
   "over": {
+    "global/AGENTS.md": 21150,
     "method/skills/github/SKILL.md": 33568,
-    "method/skills/quality-gate/SKILL.md": 22788
+    "method/skills/quality-gate/SKILL.md": 23278
   },
   "comments": {
     "global/project-policy/reference/runbook-template.md": [
@@ -161,7 +162,7 @@
         "autonomy-stop-refused": "refused by name: no default",
         "autonomy-stop-ready-is-his": "**`ready` on `loop` is the owner's decision**"
       },
-      "Mode: off > Ratified reading (B): stop after the slices in flight": {
+      "Mode: off > Stop after the slices in flight": {
         "autonomy-stop-nothing-new": "**Pick up nothing new.**"
       },
       "Mode: on > Per slice": {
@@ -200,11 +201,13 @@
       },
       "Workstation global brief: LLM firewall > Ethical lock on the owner's own aims": {
         "lock-revision": "with this evidence, for the exact revision",
-        "lock-regression": "**the regression suite complete and green**",
-        "lock-stg": "**the installed revision proven in STG** before PROD",
-        "lock-findings": "anything medium or higher, unclassified or inconclusive blocks",
+        "lock-regression": "complete and green in the containerised pipeline. A local run never authorises a deployment.",
+        "lock-stg": "**STG proves the installed revision before PROD**: every required test that applies to an installed environment passes there on that revision",
+        "lock-findings": "A medium or higher finding, an unclassified one or inconclusive evidence blocks.",
+        "lock-classified": "A missing or invalid classification blocks before any approval.",
         "lock-high-risk": "A high-risk PROD deployment needs the owner's explicit approval for that revision and that deployment",
-        "lock-recovery": "**recovery prepared**",
+        "lock-recovery": "a critical validation failure in PROD stops further exposure and triggers automatic rollback to the previous known-good version.",
+        "lock-no-bypass": "How an exception is repaired is flexible; that weakens no gate and creates no bypass.",
         "lock-changes-only-by-him": "Only a new decision record that the owner ratifies changes this lock; a session instruction does not unlock it."
       }
     },

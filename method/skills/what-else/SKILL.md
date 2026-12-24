@@ -23,14 +23,14 @@ use if none was anchored.
 The issue tracker is the communication bus between sessions, so read it, not only this conversation:
 
 - **The session's Issues:** those named in the objective or in this session, with their comments
-  (`gh api repos/<owner>/<repo>/issues/<n>`, and the same path with `/comments?per_page=100` and `--paginate`). A `## Return to the parent session` comment is a child session's
+  (`gh api repos/<owner>/<repo>/issues/<n>`, and the same path with `/comments?per_page=100&page=<page>`). A `## Return to the parent session` comment is a child session's
   result.
-- **Open pull requests** of those Issues (`gh api 'repos/<owner>/<repo>/pulls?state=open&per_page=100' --paginate`, those whose branch or body
+- **Open pull requests** of those Issues (`gh api 'repos/<owner>/<repo>/pulls?state=open&per_page=100&page=<page>'`, those whose branch or body
   names the Issue), with their checks (`gh api repos/<owner>/<repo>/commits/<head SHA>/check-runs`).
 - **Recorded owner decisions:** his comments on those Issues and pull requests. A decision only in this
   conversation and not on the tracker is reported as **not recorded**.
 
-Read the minimum: the named Issues and their pull requests, not the whole backlog.
+Read every list page by page, until one holds fewer than 100. Read the minimum: the named Issues and their pull requests, not the whole backlog.
 
 ## The answer
 

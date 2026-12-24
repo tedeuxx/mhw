@@ -1319,11 +1319,13 @@ repository's `AGENTS.md` had the same problem.
 - **Three procedures changed because GraphQL is refused in a cloud session.** `backlog-grooming` reads every page and compares
   the count with `open_issues_count`, instead of stopping at 200. `need-me` checks that the label exists before it calls the
   queue empty. `sprint-retrospective` and `worklog` fail when a read stops half way, instead of printing a lower number.
-- **The user brief names the evidence of the deployment lock** instead of citing the record that holds it. No protection was
-  dropped or weakened.
+- **No text pages with `--paginate`.** In a cloud session it can stop early without an error. Every list is read page by page until
+  a short one, and the gate also compares its list of files with the pull request's `changed_files`: a mismatch stops the review.
+- **The user brief names the evidence of the deployment lock**, condition by condition, instead of citing ADR-0015. No
+  protection was dropped or weakened.
 - **A test holds it**: no history, a size limit, no paragraph in two skills, the REST form, and each of the new rules.
 
-**Result.** The files of `method/skills/` go from about 856,000 characters to 625,000. All but `autonomy`, `quality-gate`,
+**Result.** The files of `method/skills/` go from about 860,000 characters to 384,000, with the parallel changes. All but `autonomy`, `quality-gate`,
 `github` and the skills of the parallel changes are under 20,000.
 
 **Considered and not chosen.**
@@ -1916,7 +1918,8 @@ do not run here.
   being merged.** A new copy verdict at the repaired head clears it. The merge contract does not change; before, the brief said both.
 - *Agents':* **`product-lead` keeps its list of commands as it is.** It reads a diff through `gh api`, which is on the list, and the
   main session runs the project's route generator for it. No permission is widened.
-  `shell` writes out the two reads its tasks need: the diff, page by page, and the sprints that hold an eligible Issue.
+  `shell` writes out the three reads its tasks need: the diff, page by page, the sprints that hold an eligible Issue, and the
+  open Issues with no milestone.
 - **Each agent that works on an Issue records its own event before it returns** (requirements document, revision 6, decision 55).
 - **`scrum-master` loads `shell` before its first command instead of starting with it**, and runs none when it does not load. That
   brings its start under 20,000 tokens. `quality-assurance` stays above: every review needs what it starts with.
@@ -1930,7 +1933,7 @@ do not run here.
 | What the agent starts with, in characters of the request | Before | After |
 |---|---:|---:|
 | `software-engineer`, formerly `developer` | 407,560 | 37,104 |
-| `product-lead` | 407,129 | 36,524 |
+| `product-lead` | 407,129 | 36,861 |
 | `tech-lead` | 433,941 | 36,678 |
 | `harness-engineer` | 446,300 | 36,866 |
 
