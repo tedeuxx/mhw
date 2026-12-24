@@ -1,6 +1,6 @@
 ---
 name: "workflow"
-description: "How work moves through this loop: who does what, who closes a description, the states and their labels, the review a pull request gets for its type, what a loop mode may never change, and the checks of a session. Use before dispatching a review, before any pool query or rite, when picking up a slice, at session start, or when proposing a change to the loop itself. Not for reaching the owner (see escalation), the sprint's milestone (see github-milestones), who merges (see github), or what done means (see definition-of-done)."
+description: "How work moves through this loop: who does what, who closes a description, the states and their labels, the review a pull request gets for its type, what a loop mode may never change, and the checks of a session. Use before dispatching a review, before any pool query or rite, when picking up a slice, at session start, or when proposing a change to the loop itself. Not for reaching the owner (see escalation), the sprint's milestone (see github-milestones), or who merges (see github)."
 user-invocable: false
 purpose: "give the main session and every agent one short text on who acts next and what shows that it happened"
 ---
@@ -58,10 +58,15 @@ that `product-lead` gives.
 ## Review does not open work
 
 **Only the owner decides what enters the queue.** A review names its findings, in its verdict and on the pull request, and he decides whether
-one becomes an Issue. **A dispatched agent files no Issue.**
+one becomes an Issue. **Until he does, a dispatched agent other than `software-engineer` does not run `gh issue create`.**
 
-**The one exception: `software-engineer` splits a story into tasks**, only under a story that carries `ready`. In each one, the task's body
-names the story, and the task divides the story and never extends it. Work outside what the story promised is a finding in the report.
+**The one exception: `software-engineer` splits a story into tasks**, on three conditions:
+
+- the story carries `ready`: check it with `gh api repos/<owner>/<repo>/issues/<n> -X GET --jq '.labels[].name'`. With no `ready`, or no
+  story, there is no task;
+- the task's body names the story;
+- the task divides the story and never extends it. Work outside what the story promised is a finding in the report.
+
 It opens nothing else: no adjacent debt, no defect seen in passing, no follow-up. `quality-assurance` checks a task against its story,
 on the task's own pull request.
 
