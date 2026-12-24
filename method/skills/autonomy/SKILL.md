@@ -29,7 +29,7 @@ Hand the wheel to the loop, or take it back, or read where the sprint stands.
 **Before any mode runs, load the `workflow` skill, and follow it.** It holds the loop's rules this
 command used to restate: the state machine and the intake chain, the loop-mode contract, the review
 route by type, how to ask the owner (every owner act with its full URL, never a bare `#N`), the rework
-loop (a criterion not met goes back to `software-engineer` on the same Issue and the same pull request) and the
+loop (a criterion not met goes back to `developer` on the same Issue and the same pull request) and the
 basis the gate merges on. **Load `github` too before anything about a merge**: who merges, the holds, the
 verdicts and the release candidate's risk rule are there and nowhere else; the criteria
 and the CI gates are in `definition-of-done`. **Where this command and those skills ever differ, the
@@ -436,7 +436,7 @@ Follow `/workflow`. Nothing here relaxes it:
   head (`workflow`).
 - Adjacent debt is **named in the report**, never filed *by the review* — a review has no way to
   know whether anyone wants the work. *(The plugin mirror's guard, which does not run in this method, denies `gh issue create` to every
-  subagent but the builder; in this method that is an instruction.)* The **main loop may open
+  subagent but `developer`; in this method that is an instruction.)* The **main loop may open
   issues**, and should: recording something the owner asked for is not generating demand. The owner
   decides per issue. See `/workflow`,
   *Review does not open work* — which is about reviews, not about the queue being unwritable.

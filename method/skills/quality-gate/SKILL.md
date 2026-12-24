@@ -164,8 +164,6 @@ another word; a different case or prefix.
 - Follow the repository's own conventions: a body goes through a file, a merge is a real merge commit,
   `git -C` and `npm --prefix` instead of `cd`, one command per call. If your change makes a convention impossible to
   follow, the change is wrong.
-- **Run the check that can see the defect, not the quickest one.** A suite that does not typecheck, a lint that does not
-  build and a run that skips E2E are green about something you did not change.
 - Run lint, typecheck, build, the suites you touched and the ones you did not, and the functional
   regression: E2E wherever there is a UI, an API suite only where an API exists. Paste what they printed.
 - **Do not propose a script or a hook to enforce what "finished" means**: that is judgement, and a check on

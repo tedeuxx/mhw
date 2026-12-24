@@ -302,7 +302,7 @@ no such marker exists.
 
 **What it attests, exactly: `gatekeeper-verdict` → `quality-assurance` ran; `harness-lead-verdict` →
 `harness-engineer` ran.** Nothing else. `product-lead` posts its copy verdict as a comment, which this selector does
-not read, and `software-engineer`, `tech-lead` and the content pair post none, so ~~**their presence
+not read, and `developer`, `tech-lead` and the content pair post none, so ~~**their presence
 still comes from the records alone** — the second source raises the floor for two personas and leaves
 the lower bound a lower bound.~~ **no live source attests their presence** *(struck 2026-11-01, #138:
 the records stopped with #61)*. Add each of them by hand when the owner or the iteration's PRs show
@@ -396,7 +396,7 @@ measure it.
    run between two markers.
 3. **The count does not depend on the host.** The marker is a PR comment the persona writes, wherever
    its session ran.
-4. **`tech-lead`, `software-engineer` and the content pair post no marker**, and `product-lead`'s copy verdict is a comment
+4. **`tech-lead`, `developer` and the content pair post no marker**, and `product-lead`'s copy verdict is a comment
    this selector does not read, so their rounds are not in these figures.
 5. **The comment list is the PR's conversation only.** A verdict posted as a review or on the Issue is
    not read, and hold 2 does not read it either.
@@ -498,7 +498,7 @@ adds no findings of its own.**
 
 **A comment was NOT chosen, and ~~four of the eight~~ two of the six method personas are why** (four of
 the eight until mhw#577 moved `content-writer` and `content-reviewer` to project level). `permission-guard.sh` rule 5e
-allowlists `gh pr comment` / `gh issue comment` / `gh issue create` to the orchestrator, the builder,
+allowlists `gh pr comment` / `gh issue comment` / `gh issue create` to the orchestrator, `developer`,
 `tech-lead`, `harness-engineer` and `quality-assurance`, and **denies `product-lead`, and where the project
 carries a content lane its `content-writer` and `content-reviewer`, by name — and `scrum-master` by name too (#375), for its own reason: its
 one comment is the record of its own act on an Issue, so posting an answer here is outside its brief.** The
@@ -596,7 +596,7 @@ written, session check 3 reads this rite as not having run. Nothing writes the l
 
 **Nothing here files an Issue, and nothing here changes anything.** The sections are proposals; the owner
 decides at planning which, if any, become `loop` items. This is already mechanical rather than
-promised — `permission-guard.sh` rule 5c denies `gh issue create` to every subagent but the builder —
+promised — `permission-guard.sh` rule 5c denies `gh issue create` to every subagent but `developer` —
 and the rite adds no second control over it.
 
 **Only the owner opens work.** A rite that filed its own findings would convert one decision into a

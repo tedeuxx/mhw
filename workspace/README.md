@@ -28,7 +28,7 @@ The owner's rule (2026-10-05, Issue #60): *"os agentes mergeiam no rc/next, só 
   install or a credential is asked as the act and the link, never a bare `#N`.
 - **A criterion not met is rework, not new work** (decision 32,
   [comment](https://github.com/tedeuxx/mhw/issues/682#issuecomment-7870653027)): the gate's verdict is
-  `REQUEST-CHANGES` naming each unmet criterion, and `software-engineer` fixes it on the same branch and the
+  `REQUEST-CHANGES` naming each unmet criterion, and `developer` fixes it on the same branch and the
   same pull request; it is never a new Issue and never an escalation to the owner.
 
 Every merge is a real merge commit, never a squash or a rebase. A blocked or unfinished slice stays
