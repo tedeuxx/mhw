@@ -227,11 +227,12 @@ Each is raised one at a time, when a slice reaches it.
 51. ~~**Ratify the 2026-12-24 amendment of [ADR-0032](0032-this-repository-is-the-single-source-of-the-working-method.md),
    *every install brings the method, and the project target is removed***~~
    Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
-52. **Ratify the 2026-12-24 amendments of [ADR-0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md),
+52. ~~**Ratify the 2026-12-24 amendments of [ADR-0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md),
    *the contract is removed, and the gates that read it go with it*, and of
-   [ADR-0046](0046-delivery-gates-as-a-reusable-github-action.md), *the gates that read the contract are removed***.
+   [ADR-0046](0046-delivery-gates-as-a-reusable-github-action.md), *the gates that read the contract are removed***~~.
    He chose the removal in the session of 2026-12-24 ([an agent's record](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8042926286));
-   what is missing is his own comment on [#700](https://github.com/tedeuxx/mhw/issues/700).
+   ~~what is missing is his own comment on [#700](https://github.com/tedeuxx/mhw/issues/700).~~
+   Done 2026-12-24 ([the owner's comment](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8047509846)).
 53. ~~**Ratify the 2026-12-24 amendment of [ADR-0066](0066-the-content-lane-is-project-level-in-its-one-consumer.md),
    *mhw installs nothing into a project, and the held copies go***~~
    Done 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547)).
@@ -258,7 +259,7 @@ Each is raised one at a time, when a slice reaches it.
 | [0012](0012-operational-judgement-delegated-to-the-harness.md) | Operational judgement is delegated to the agent harness, to minimise human error | accepted |
 | [0013](0013-hitl-escalation-calibration.md) | HITL escalation calibration: one generic policy, an owner overlay, and a user-level guard where a harness can carry one | accepted |
 | [0014](0014-purpose-boundary-firewall-vs-plugin.md) | Purpose boundary: this repository is the firewall, the plugin is the way of working | accepted |
-| [0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md) | Master of first principles: ethical locks on the owner's own aims | accepted; 2026-12-24 amendment proposed |
+| [0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md) | Master of first principles: ethical locks on the owner's own aims | accepted |
 | [0016](0016-user-level-deny-floor-rendered-per-harness.md) | A generic user-level deny floor, rendered per harness | accepted |
 | [0017](0017-single-source-mcp-with-secret-indirection.md) | One MCP definition, rendered per surface, with credentials read from the OS secret store at launch | accepted |
 | [0018](0018-portable-personal-profile-and-unified-harness-management.md) | Portable personal profile and unified harness management | accepted |
@@ -289,7 +290,7 @@ Each is raised one at a time, when a slice reaches it.
 | [0043](0043-backlog-grooming-batch-confirmation-and-scrum-for-mhw.md) | Backlog grooming closes and rewrites the owner's Issues on one batch confirmation, and mhw runs scrum | accepted |
 | [0044](0044-documentation-and-dod-baseline-with-an-add-only-override.md) | A declared documentation baseline kept current by every merge request, and an add-only test/DoD override | accepted |
 | [0045](0045-delivery-route-on-github-rulesets-and-a-skill.md) | The delivery route on GitHub rulesets and a skill; the review verdicts as commit statuses | accepted |
-| [0046](0046-delivery-gates-as-a-reusable-github-action.md) | The delivery gates, the contract validator and the documentation baseline check as one reusable GitHub Action | accepted; 2026-12-24 amendment proposed |
+| [0046](0046-delivery-gates-as-a-reusable-github-action.md) | The delivery gates, the contract validator and the documentation baseline check as one reusable GitHub Action | accepted |
 | [0047](0047-third-party-terms-judged-by-the-model.md) | Third-party terms are judged by the model; no term list, no salt, no `mhw add-term` | accepted; parts superseded by 0072 |
 | [0048](0048-the-baseline-renders-the-gh-api-rules.md) | The baseline renders the `gh api` rules; the floor's write-method denies and `mhw milestone` leave | accepted |
 | [0049](0049-editorial-harness-ongoing-book-and-visual-pair.md) | The editorial harness writes the site as an ongoing book, signed `THIS IS WHAT I THOUGHT`, with a cover and a reflective footer on every article | accepted |
