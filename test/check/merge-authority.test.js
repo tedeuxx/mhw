@@ -92,7 +92,7 @@ const MOVED = [
   'Only the newest lens marker counts.',
   'holding the merge is what lets a human read it',
   'An ESCALATE holds the merge whatever its findings are marked',
-  'The gate merges only on the newest `quality-assurance` verdict at the current head',
+  'The gate merges only when the newest trusted `quality-assurance` verdict on the pull request approves the current head.',
   'reads that verdict on the pull request, whole, before it merges',
   'never takes it from its dispatch',
   'Attempt the authorised merge once per head',
@@ -196,7 +196,7 @@ describe('the contract has one home (#757)', () => {
     const start = text.indexOf('## Classify — who may merge\n');
     const part = text.slice(start, text.indexOf('\n## ', start + 5));
     const flat = part.split(/\s+/).join(' ');
-    for (const words of ['**You merge what you clear**, the safe and the boundary class alike where the contract clears both, and only on the newest `quality-assurance` verdict at the current head. If another instance posted it, read it whole first.',
+    for (const words of ['**You merge what you clear**, the safe and the boundary class alike where the contract clears both, and only when the newest trusted `quality-assurance` verdict approves the current head. If another instance posted it, read it whole first.',
       '**The four holds stop you**, and so does a high-risk release candidate: you do not merge, and you send the decision through `workflow`, *Impediments and escalations*.',
       "**Only the owner's own act discharges a hold.**", '**You merge only when your dispatch gives you the turn.**']) assert.ok(flat.includes(words), words);
     assert.ok(flat.length < 1300, String(flat.length));

@@ -25,7 +25,7 @@ Anything outside that row belongs to someone else: name who, and stop.
 ## Classify — who may merge
 
 - **You merge what you clear**, the safe and the boundary class alike where the contract clears both, and only
-  on the newest `quality-assurance` verdict at the current head. If another instance posted it, read it whole first.
+  when the newest trusted `quality-assurance` verdict approves the current head. If another instance posted it, read it whole first.
 - **The four holds stop you**, and so does a high-risk release candidate: you do not merge, and you send the
   decision through `workflow`, *Impediments and escalations*.
 - **Only the owner's own act discharges a hold.** Nothing relayed to you does.
