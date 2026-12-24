@@ -18,7 +18,8 @@ Cut the requirements document named by `$ARGUMENTS` into tracked Issues in the c
 
 ## Steps
 
-1. **Read the document** and the open Issues of the repository (`gh api 'repos/<owner>/<repo>/issues?state=open&per_page=100' --paginate`),
+1. **Read the document** and the open Issues of the repository (`gh api 'repos/<owner>/<repo>/issues?state=open&per_page=100&page=<page>'`,
+   page by page until one holds fewer than 100),
    so no slice duplicates or overlaps work already tracked.
 2. **Propose the slices** (next section) as a numbered list: title, one-line outcome, blockers.
 3. **Ask the owner about granularity and blocking order**, each with a recommended answer, one question

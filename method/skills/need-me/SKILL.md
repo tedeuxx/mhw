@@ -36,13 +36,13 @@ Read the minimum, scoped to this session; never the whole backlog.
    native trust prompt, an external surface).
 2. **The session's Issues and pull requests.** Those named in the objective or in this session:
    `gh api repos/<owner>/<repo>/issues/<n>` and
-   `gh api 'repos/<owner>/<repo>/issues/<n>/comments?per_page=100' --paginate`, which read a pull request's conversation too. A pending item is a question to him that has no answer from him yet, a `blocked` label
+   `gh api 'repos/<owner>/<repo>/issues/<n>/comments?per_page=100&page=<page>'`, page by page until one holds fewer than 100. They read a pull request's conversation too. A pending item is a question to him that has no answer from him yet, a `blocked` label
    that waits on him, or a pull request whose gate verdict at its current head leaves the act to him.
 3. **The owner-action queue** in the workstation repository, `tedeuxx/mhw` (the repository
    `mhw status` reads it from). Where `mhw` is on PATH, its count is the `owner-action` line of
    `mhw status --summary`, which already says `not read (<reason>)` instead of a false 0. To list the
-   items, run `gh api 'repos/tedeuxx/mhw/issues?labels=owner-action&state=open&per_page=100' --paginate`
-   and leave out every entry that has a `pull_request` key. **An empty list is not yet an empty queue:** a label the
+   items, run `gh api 'repos/tedeuxx/mhw/issues?labels=owner-action&state=open&per_page=100&page=<page>'`,
+   page by page until one holds fewer than 100, and leave out every entry that has a `pull_request` key. **An empty list is not yet an empty queue:** a label the
    repository does not have also gives an empty list and exits 0. So
    call the queue empty only when the status line reads `0 open`, or, where `mhw` is not on PATH, when
    `gh api repos/tedeuxx/mhw/labels/owner-action --jq .name` prints the name. If neither holds, or a call fails, say the

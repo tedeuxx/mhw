@@ -109,12 +109,13 @@ describe('the source shape', () => {
 const READ_SHELL = ['gh issue list', 'gh issue view', 'gh pr list', 'gh pr view', 'gh pr checks', 'gh pr diff', 'git log', 'git show'];
 describe('scrum-master reads the tracker and writes only its own record (#437, #757)', () => {
   const BRIEF = src('agents/scrum-master.md');
-  test('it is granted reads and gh api, never Write or Edit, and preloads shell', () => {
+  test('it is granted reads and gh api, never Write or Edit, and loads shell before its first command', () => {
     const a = AGENTS['scrum-master'];
     assert.ok(a.tools.includes('Bash'));
     for (const t of ['Write', 'Edit']) assert.ok(!a.tools.includes(t), t);
     assert.deepEqual(a.shell, [...READ_SHELL, 'gh api']);
-    assert.ok(a.skills.includes('shell'));
+    assert.deepEqual(a.skills, ['escalation']);
+    assert.ok(a.tools.includes('Skill') && /\*\*Before your first command, load\s`shell`\*\*/.test(fs.readFileSync(BRIEF, 'utf8')));
     // #699: product-lead holds the reads to select the next item (ADR-0052, extended 2026-12-19), and gh api, which alone works in a cloud session; no other agent declares a list.
     assert.deepEqual(AGENTS['product-lead'].shell, [...READ_SHELL, 'gh api']);
     for (const [name, other] of Object.entries(AGENTS)) if (!['scrum-master', 'product-lead'].includes(name)) assert.deepEqual(other.shell, [], name);
@@ -134,6 +135,7 @@ describe('scrum-master reads the tracker and writes only its own record (#437, #
     const R = 'gh api repos/<owner>/<repo>/';
     assert.deepEqual(commands.map((c) => c.split(' --jq ')[0]), [
       R + 'issues -X GET -f state=open -f per_page=100 -f page=<page>', R + 'issues/<n> -X GET',
+      R + 'issues -X GET -f state=open -f milestone=none -f per_page=100 -f page=<page>',
       R + 'issues/<n>/comments -X GET -f per_page=100 -f page=<page>', R + 'pulls -X GET -f state=open -f per_page=100 -f page=<page>',
       R + 'pulls/<n> -X GET', R + 'pulls/<n>/files -X GET -f per_page=100 -f page=<page>', R + 'milestones -X GET -f state=all -f per_page=100 -f page=<page>',
       R + 'issues -X GET -f state=open -f per_page=100 -f page=<page>',
@@ -277,7 +279,7 @@ const FORMER_POINTERS = [
   ['skills/autonomy/SKILL.md', '**the drain does not enter**: surface', 'as `escalation`, *How to ask the owner*, says', 'How to ask the owner'],
   // Two funnel-review sites left with that skill for project level (#577).
   // Added by #176, not repointed: before it this site named only the user-level brief.
-  ['skills/new-issue/SKILL.md', 'This is the interview half of the HITL escalation format', "the method's `escalation` skill, *How to ask the owner*", 'How to ask the owner'],
+  ['skills/new-issue/SKILL.md', 'This is an interview, and an interview takes no options.', '`escalation`, *How to ask the owner*, rule 5', 'How to ask the owner'],
   ['skills/sprint-planning/SKILL.md', '**One question about the whole composition, never a walk through the items.**', "the `escalation` skill's *How to ask the owner*", 'How to ask the owner'],
 ];
 
@@ -349,7 +351,7 @@ describe('orchestration owns the blocks', () => {
   test('/autonomy off assumes no single slice in flight', () => {
     const text = read(src('skills/autonomy/SKILL.md')).replace(/~~.*?~~/gs, '');
     const row = /** @type {RegExpExecArray} */ (/^\| `off` \|.*$/m.exec(text))[0];
-    const reading = text.slice(text.indexOf('\n## Ratified reading (B)'), text.indexOf('\n## What this does NOT do'));
+    const reading = text.slice(text.indexOf('\n## Stop after the slices in flight'), text.indexOf('\n## What this does NOT do'));
     let summary = text.slice(text.indexOf('\n## The closing summary'));
     summary = summary.slice(0, summary.indexOf('\n\n', summary.indexOf('\n\n') + 2));
     const singular = /\b(?:the|whatever|this) (?:in-flight|current) slice\b|\bwhatever slice\b|\bthe slice (?:is )?(?:already )?in flight\b|\bafter the current slice\b/gi;

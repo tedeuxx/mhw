@@ -62,6 +62,8 @@ The criteria are in `definition-of-done`. This skill says how to establish each 
 - **Production**: the production question, below, with real output. Scans catch only part of it.
 - **Native first**: compare what was built with the Issue's `native:` line. No check proves it. An Issue that is not
   `loop` has no such line, and the criterion is `n/a`.
+- **Loosened rules**: a `LOOSENED` line in the output of the harness text check is a finding. Read each one, and
+  justify it in your verdict or send the change back.
 - **Published content**: when the review is owed, how its artifact is checked and how its findings read are in
   `copy-review`.
 - **Reach**: answer in one sentence: *what must exist outside this diff for the change to do anything for a
@@ -178,11 +180,15 @@ the four goes in the pull request body.
 
 ```
 gh api repos/<owner>/<repo>/pulls/<n> -H 'Accept: application/vnd.github.diff'
-gh api 'repos/<owner>/<repo>/pulls/<n>/files?per_page=100' --paginate --jq '.[].filename'
+gh api repos/<owner>/<repo>/pulls/<n> --jq '"\(.changed_files) changed files at \(.head.sha)"'
+gh api 'repos/<owner>/<repo>/pulls/<n>/files?per_page=100&page=<page>' --jq '"\(length) on this page", .[].filename'
 ```
 
+**Read page 1, 2 and so on until a page says fewer than 100, then compare the number of files listed with the second
+command's.** If they differ, stop the review and say so: part of the change was not listed.
+
 Never a local `git diff <ref>..HEAD` where you chose `<ref>`: a wrong ref reviews a subset, and the verdict reads the
-same. A file count or list you cite is the one the second command returned.
+same. A file count or list you cite is the one the third command returned.
 
 ### Two lenses, one pass
 

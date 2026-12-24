@@ -18,8 +18,8 @@ A request is a symptom, and the decision behind it is usually written down. Look
 - **the code that implements it**: the comment on the field, the component or the constant;
 - **`docs/adr/`**: the index, then the record and its amendments;
 - **closed Issues and merged pull requests**:
-  `gh api 'repos/<owner>/<repo>/issues?state=closed&per_page=100' --paginate --jq '.[] | [.number, .title] | @tsv'`, then search the
-  output;
+  `gh api 'repos/<owner>/<repo>/issues?state=closed&per_page=100&page=<page>' --jq '"\(length) on this page", (.[] | [.number, .title] | @tsv)'`,
+  page 1, 2 and so on until a page says fewer than 100, then search the output;
 - **`AGENTS.md`, `apps/*/AGENTS.md` or `apps/*/CLAUDE.md`, `.github/workflows/README.md`**: for how work is done;
 - **`.brand/`**: for positioning or copy. **Read it, never quote it into the Issue**: it must not reach a public surface.
 
@@ -56,8 +56,7 @@ skips this step.
   open:** first *"What memory or image opens this piece?"*, then *"What question does it leave with you at the end?"*
 
 **No multiple choice, and never two questions in one message.** This is an interview, and an interview takes no options.
-This is the interview half of the HITL escalation format; the rule is in the user brief, *Escalating to the owner*, and in
-the method's `escalation` skill, *How to ask the owner*.
+The rule is in `escalation`, *How to ask the owner*, rule 5.
 
 **It never blocks the capture.** One line and stop still opens the Issue. **Record each answer verbatim, quoted, in his language**: the
 take is the source the writer cites, and a paraphrase has no origin.
@@ -209,7 +208,7 @@ The title is copied from what you read, never typed. **On *admitted*, before you
    | if ($n | test("^[0-9]+$") | not) or ($date | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$") | not)
    then error("sprint admission: a bad issue number or date") else . end
    | (.description // "") | gsub("\r"; "") | split("\n") | unfooter | trimmed as $ls
-   | ("Admitted " + $date + " (sprint admission, #532): #" + $n) as $row
+   | ("Admitted " + $date + " (sprint admission): #" + $n) as $row
    | ($ls | index("## Rites ran")) as $h
    | if any($ls[]; . == $row) then $ls
      elif $h == null then $ls + [$row]

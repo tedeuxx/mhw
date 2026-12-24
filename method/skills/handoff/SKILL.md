@@ -30,7 +30,7 @@ Re-derive every field from the tracker, not from memory of this conversation:
    the objective agreed at session start; otherwise the objective from the arguments. If there is none
    at all, say so in one line and stop: a prompt with no objective cannot be continued.
 2. **Anchored Issue.** The Issue the objective names, read with `gh api repos/<owner/repo>/issues/<n>` and
-   `gh api 'repos/<owner/repo>/issues/<n>/comments?per_page=100' --paginate`. With no Issue anchored, the prompt still prints, built from the objective alone, and
+   `gh api 'repos/<owner/repo>/issues/<n>/comments?per_page=100&page=<page>'`, page by page until one holds fewer than 100. With no Issue anchored, the prompt still prints, built from the objective alone, and
    says that no Issue is anchored.
 3. **Revision.** The repository, branch and commit the work stands at (`git -C <repo> rev-parse HEAD`
    and the branch name). `unknown` when there is none.
@@ -63,7 +63,7 @@ Revision: <owner/repo> <branch> <commit>
 State: <handoff state>
 Next act: <the one act to perform first>
 Evidence: <one public reference>
-Before acting, re-derive the state from the tracker: gh api repos/<owner/repo>/issues/<n>/comments --paginate.
+Before acting, re-derive the state from the tracker: every page of repos/<owner/repo>/issues/<n>/comments, read with gh api.
 This prompt says where the work was; the tracker says where it is.
 ```
 

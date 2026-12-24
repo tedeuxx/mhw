@@ -49,7 +49,7 @@ grep -m1 '^loop-mode: ' docs/loop-mode.md
 ```
 
 **Stop on a disagreement between them, and say which repository says what.** A missing, empty or unrecognised value on either line is refused by
-name: no default. Never infer the mode from the pool: an empty result looks the same in both.
+name: no default. Never infer the mode from the pool.
 
 **2. Read the pool.** Open Issues labelled `product` or `loop`, **and `ready`**, in both modes; **in `scrum` only, also carrying the active
 iteration's milestone**. Derive that milestone as `github-milestones`, *The active sprint*, says, never from a date or a typed title. If the
@@ -59,7 +59,7 @@ repository has no such labels, say so and stop.
 intake; do not build it.
 
 **3. Take the snapshot.** Run the pool query **once, at entry**, after the preflight passes, and hold the Issue **numbers**, not a count, in this
-session. That set is what this drain works. A second `/autonomy on` takes a fresh one, so an item is deferred, never dropped.
+session. That set is what this drain works. A second `/autonomy on` takes a fresh one.
 
 **An Issue that arrives later is outside the snapshot: it blocks nothing and escalates nothing.** The next entry's preflight meets it. Its
 admission is asked only with the owner present, at filing, at session start or in the preflight, never in the middle of a drain.
@@ -73,10 +73,10 @@ admission is asked only with the owner present, at filing, at session start or i
 - Never sort by what flows without a human.
 
 **At session open, report how many `ready` Issues carry no milestone**, in every repository of the record: the size of the backlog, not a
-defect. This read serves it and the reports below:
+defect. For it and the reports below, read page 1, 2 and so on until a page says fewer than 100:
 
 ```
-gh api repos/<owner>/<repo>/issues -X GET -f state=open -f per_page=100 --paginate --jq '.[] | select(.pull_request | not) | "#\(.number) \(.updated_at) milestone:\(.milestone.number // "none") \([.labels[].name] | join(","))"'
+gh api repos/<owner>/<repo>/issues -X GET -f state=open -f per_page=100 -f page=<page> --jq '"\(length) on this page", (.[] | select(.pull_request | not) | [.number, .updated_at, (.milestone.number // "none"), ([.labels[].name] | join(","))] | @tsv)'
 ```
 
 ## Preflight: outstanding owner work blocks entry
@@ -108,8 +108,8 @@ name what is stale: open Issues with no activity for weeks, and Issues with no t
 
 1. **Do not stop.** Write the question **on the issue** at once, in the form the owner answers in one line, with the trade-off named, unless it is a
    confidentiality or safety finding, which never goes in a tracker comment. Then send it through the `escalation` skill's *The route*.
-2. **A slice is merged or it is not started.** If the rest is independent, cut the slice down to that and merge it; the blocked part becomes its own
-   Issue. If it is not, **close the branch and move on**, and write on the Issue what was already built. Leave no open pull request that cannot merge.
+2. **A slice is merged or it is not started.** If the rest is independent, ask to cut the slice to it; with his yes, merge it, and the blocked part
+   becomes its own Issue. Otherwise, **close the branch and move on**, and write on the Issue what was already built. Leave no open pull request that cannot merge.
 3. Take the next item, and surface the question at the next natural break, never at the end.
 
 ## Per slice
@@ -122,7 +122,7 @@ Follow `/workflow`. Nothing here relaxes it.
 - **Reviews run in parallel and merges one at a time**: you give the turn to merge (`workflow`, *The loop-mode contract*, rules 5 and 6).
 - **Every gate green, with real evidence.** A skipped job counts only when the repository's aggregate check accepts that skip for the pull request's
   base branch.
-- **`quality-assurance` on every pull request**; a green CI is not a substitute for it. It merges the safe and the boundary class, and escalates only
+- **`quality-assurance` on every pull request**; a green CI does not replace it. It merges the safe and the boundary class, and escalates only
   the four holds in `github`, *Merge authority*. At the next natural break, say **what went live**.
 - **The copy review, before you dispatch `quality-assurance`:** load `copy-review` and, where it says one is owed, check that `product-lead`'s verdict
   is on the pull request.
@@ -164,7 +164,7 @@ the queue"*.
 **Report state, not narration**: how many `product` Issues are open, how many merged in this session, and what is blocked on the owner: the
 `blocked` label, freshly read, never your memory of the queue.
 
-**Never report an act you have not performed.** Nothing checks a report, and he acts on it.
+**Never report an act you have not performed.**
 
 ### Do not hand the owner a link he cannot act on
 
@@ -173,7 +173,7 @@ the queue"*.
 - **Ready for him is a verdict**: `APPROVE-PENDING-HUMAN`, where the decision is his, or `APPROVE-EXECUTOR-BLOCKED`, where only the act is (`github`,
   *The four verdicts*). `REQUEST-CHANGES` goes to the builder, and `APPROVE-AND-MERGE` is the gate's own.
 - **Do not end a turn owing him that link** (`workflow`, end-of-turn check 7). **The ask goes first in the message.**
-- **One other case**: the ask is explicitly a decision he holds, such as a title, and the sentence states that decision. *"Take a look"* is not one.
+- **One other case**: the ask is explicitly a decision he holds, such as a title, and the sentence states that decision.
 - **Otherwise name an item without a link.**
 
 ### Report in delivery, not in Issues closed
@@ -195,15 +195,14 @@ an empty pool**.
 
 # Mode: `off`
 
-## Ratified reading (B): stop after the slices in flight
+## Stop after the slices in flight
 
 Finish every slice already in flight, through its Definition of Done and its merge, one merge at a time. **Pick up nothing new.** When each one has merged,
 or was closed as *When a slice hits an owner decision it did not expect* says, stop. With nothing in flight, go to the closing summary.
 
 ## What this does NOT do
 
-**It revokes nothing that the floor denies, and it grants nothing**: mode `on` never allowed any act in *What autonomy does NOT extend to*. **It is not a
-mechanism**: both modes work only because the agent follows them.
+**It revokes nothing that the floor denies, and it grants nothing**: mode `on` never allowed any act in *What autonomy does NOT extend to*.
 
 ## The closing summary: required, as the final message
 
@@ -218,15 +217,17 @@ When every in-flight slice is settled, post it to the owner, never in a commit m
 # Mode: `status`
 
 Print where the active iteration stands. **It writes nothing**: no label, comment, milestone, Issue, branch or file; and it starts and ends no drain.
-It needs `sh`, `gh`, `git` and `jq`; if one is missing, say so and stop. From the root of a checkout, fill in `<owner>/<repo>` in its three places, run the
-block as it is written, print its output as it is, and stop.
+It needs `sh`, `gh`, `git` and `jq`; if one is missing, say so and stop. From the root of a checkout, fill in `<owner>/<repo>` in its three places, run it
+as written, print its output as it is, and stop.
 
 ```
 # autonomy-status: read
 get() { echo "@@$*"; "$@" && echo && echo '@@ok'; }
+every() { echo "@@$*, every page"; p=1; while r=$("$@" -f page=$p) && r=$(printf '%s\n' "$r" | jq -c .); do
+  printf '%s\n' "$r"; [ "$(printf '%s\n' "$r" | jq length)" = 100 ] || { echo '@@ok'; break; }; p=$((p+1)); done; }
 ( get grep -m1 ^loop-mode: docs/loop-mode.md
-  get gh api repos/<owner>/<repo>/issues -X GET -f state=all -f per_page=100 --paginate --slurp
-  get gh api repos/<owner>/<repo>/pulls -X GET -f state=open -f per_page=100 --paginate --slurp
+  every gh api repos/<owner>/<repo>/issues -X GET -f state=all -f per_page=100
+  every gh api repos/<owner>/<repo>/pulls -X GET -f state=open -f per_page=100
   get git ls-remote --heads origin
   get git worktree list --porcelain
 ) | jq -rRs --arg r <owner>/<repo> '
@@ -248,7 +249,7 @@ def bucket($p; $b): .number as $n
     elif any($p[]; refs($n) and (.draft | not)) then "in review"
     elif any($p[]; refs($n)) or any($b[]; named($n)) then "in build"
     else "not started" end;
-def pages: .src as $src | .out | (try fromjson catch null)
+def pages: .src as $src | .out | (try [split("\n")[] | select(. != "") | fromjson] catch null)
   | if type == "array" and length > 0 and all(.[]; type == "array") and all(.[][]; type == "object" and has("number"))
     then add else fail("the read is not one complete list: \($src)") end;
 reads | map(if .ok then . else fail("the read failed: \(.src)") end) as $s
@@ -286,7 +287,7 @@ reads | map(if .ok then . else fail("the read failed: \(.src)") end) as $s
 
 - **One state for each item, the first match wins**: closed, by its reason; `blocked`, by its label; `in review`, when an open pull request that is not a
   draft names it, by its branch or by `Refs`, `Closes`, `Fixes` or `Resolves #<n>`; `in build`, when a draft or a branch does; else `not started`.
-- **Committed** is the current total of the `sp:N` labels, closed items included, so it moves as items join. **Delivered** is the `merged` share. An item
+- **Committed** is the current total of the `sp:N` labels, closed items included. **Delivered** is the `merged` share. An item
   without exactly one `sp:N` counts 0 and is named.
 - **A failed or incomplete read, or an unknown loop mode, exits non-zero and prints nothing.**
 

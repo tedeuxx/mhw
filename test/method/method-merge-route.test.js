@@ -254,7 +254,7 @@ test("the owner's own merge after a verdict discharges a hold, in every surface 
     // Condensed to fit the carriers test's 30,000-byte bound with CRLF (Windows checkout); github carries the detail.
     'AGENTS.md': ['or he merges it himself while the newest verdict is `APPROVE-PENDING-HUMAN` (the fallback is in `github`).',
       'and `delivery-ci` green on the merged head);'],
-    'method/skills/workflow/SKILL.md': ['**Never unless the newest verdict at that head is `APPROVE-PENDING-HUMAN`.**'],
+    'method/skills/workflow/SKILL.md': ['**Never unless the newest verdict at that head is `APPROVE-PENDING-HUMAN`**, where the decision is his, **or `APPROVE-EXECUTOR-BLOCKED`**, where only the act is.'],
     'method/skills/definition-of-done/SKILL.md': ['| **`delivery-ci` on the merged head** | **required after every merge, whoever merged**'],
     'README.md': ['his own merge while the gate\'s newest verdict at its head is `APPROVE-PENDING-HUMAN`, with no comment and no re-verdict'],
   };
@@ -353,4 +353,14 @@ test('install removes the retired skills from the user-level skills directory', 
     }
     for (const name of ['github', 'definition-of-done', 'workflow']) assert.ok(fs.existsSync(h.p(d + '/' + name + '/SKILL.md')), d + '/' + name);
   }
+});
+
+test('the owner gets a merge link on exactly the two verdicts that leave him the act', () => {
+  const contract = JSON.parse(/** @type {RegExpExecArray} */ (/^```merge-authority-contract\n([\s\S]*?)\n```$/m.exec(text('method/skills/github/SKILL.md')))[1]);
+  const rule = /^7\. \*\*The link to a pull request\.\*\*[\s\S]*?(?=^8\. )/m.exec(text('method/skills/workflow/SKILL.md'));
+  assert.ok(rule);
+  const named = contract.verdicts.filter((/** @type {string} */ v) => rule[0].includes('`' + v + '`'));
+  assert.deepEqual(named, ['APPROVE-PENDING-HUMAN', 'APPROVE-EXECUTOR-BLOCKED']);
+  // A held merge still waits for the first one alone.
+  assert.ok(flat(text('method/skills/github/SKILL.md')).includes('only while the newest verdict at that head is `APPROVE-PENDING-HUMAN`. Nobody asks him for a comment as well.'));
 });

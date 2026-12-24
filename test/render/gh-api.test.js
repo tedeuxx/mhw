@@ -83,7 +83,7 @@ const PL = 'repos/o/r/pulls';
 /** @type {Array<[string, string, 'allow'|'deny'|'ask']>} */
 const TABLE = [
   ['a milestone read', 'gh api ' + MS + '/3', 'allow'],
-  ['the milestone list', 'gh api ' + MS + ' -X GET -f state=all -f per_page=100 --paginate', 'allow'],
+  ['the milestone list', 'gh api ' + MS + ' -X GET -f state=all -f per_page=100 -f page=2', 'allow'],
   ['a milestone create', 'gh api ' + MS + ' -X POST -f title=sprint-07 -F description=@/s/body.md', 'allow'],
   ['a milestone update', 'gh api ' + MS + '/3 -X PATCH -F description=@/s/body.md', 'allow'],
   ['a milestone close', 'gh api ' + MS + '/3 -X PATCH -f state=closed', 'allow'],
