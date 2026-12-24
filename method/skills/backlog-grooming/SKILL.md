@@ -1,6 +1,6 @@
 ---
 name: "backlog-grooming"
-description: "Refine the whole open backlog of the current repository before a sprint: read every open Issue in partitioned read-only dispatches, give each exactly one verdict (keep, rewrite, merge, close with a named criterion, type, propose ready, owner action, cross-repository twin), find duplicates and overlaps across the summaries, write a dated record, and put the whole proposal to the owner as ONE activation before any write. After his confirmation it applies the rulings and hands off to sprint-planning; it never creates a milestone. Use when the owner asks to groom, refine or consolidate the backlog before planning one sprint that drains it."
+description: "Refine the whole open backlog of the current repository before a sprint: read every open Issue in read-only dispatches, give each one verdict (keep, rewrite, merge, close, type, propose ready, owner action, cross-repository twin), find duplicates, write a dated record, and put the whole proposal to the owner as ONE activation before any write. It then applies his rulings and hands off to sprint-planning; it never creates a milestone. Use when the owner asks to groom, refine or consolidate the backlog."
 user-invocable: true
 purpose: "give backlog refinement one bounded pass with one confirmation, so consolidation and closing are reviewed together, no acceptance criterion is lost in a merge, and sprint planning starts from a backlog that says what it means"
 example: "/backlog-grooming"
@@ -74,7 +74,7 @@ Each Issue gets **exactly one** verdict:
 | **keep** | unchanged |
 | **rewrite** | a corrected body; the old body is kept verbatim in the record |
 | **merge into #M** | the source is folded into the target and closed |
-| **close** | with one named closing criterion: superseded, implemented elsewhere, premise no longer holds, or tracking costs more than rediscovering (`workflow`, *Closing an issue is a step, with a criterion*) |
+| **close** | with one named closing criterion: superseded, implemented elsewhere, premise no longer holds, or tracking costs more than rediscovering |
 | **type** | a proposed routing label (`loop`, `product` or `content`) for an Issue that has none |
 | **propose ready** | the description is closed on its lane; it needs `sp:N` before it can be planned |
 | **owner action** | only the owner can do it (a credential, an install, an external surface); it stays outside the sprint |
@@ -84,8 +84,9 @@ Rules the verdicts obey:
 
 - **"Premise no longer holds" needs a measured command and its output.** Without one, the verdict is
   **keep**, with a note to re-verify. A stale-looking item may still be true.
-- **An Issue the owner opened is never closed on a reader's opinion alone.** Every close carries its
-  criterion and its evidence, and nothing closes before his confirmation in step 6.
+- **An Issue the owner opened is never closed on a reader's opinion alone.** Every closing comment names its
+  criterion and its evidence. A delivered Issue is closed by `post-merge`; any other close is proposed to the
+  owner, and nothing closes before his confirmation in step 6.
 - **`content` Issues are never proposed for the sprint.** Untyped Issues get a proposed type; typing
   is applied only after his confirmation.
 
@@ -111,7 +112,7 @@ The record is the depth; the summary is what he reads.
 ### 6 · ONE owner activation, before any write
 
 This is a decision, so it follows the escalation rules in force (the user brief's **Escalating to the
-owner**, the owner overlay, and the `workflow` skill's *How to ask the owner*). One picker, the
+owner**, the owner overlay, and the `escalation` skill's *How to ask the owner*). One picker, the
 counts in the stem (for example *N keep, N merge, N close, N type, N ready, N owner action*), the record
 linked, and three options:
 
@@ -145,7 +146,7 @@ Every body goes from a file, with `-F body=@<path>` (the `shell` skill). A comme
 4. **Labels**: the confirmed routing types, and `ready` on the `loop` items he confirmed ready (on
    `loop`, `ready` is his decision and the main session applies it).
 5. **Estimates.** Each newly ready `loop` item gets `sp:N`: isolated `harness-engineer` and
-   `quality-assurance` dispatches, the median applied (`workflow`, *Estimation*;
+   `quality-assurance` dispatches, the median applied (`planning-poker`;
    `/planning-poker`). Other lanes use their own estimator sets.
 6. **Comment on each Issue whose act was applied**, last, quoting his ruling and linking the record by
    a commit permalink (`https://github.com/<owner>/<repo>/blob/<commit SHA>/docs/backlog-grooming/<date>.md`,

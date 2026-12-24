@@ -1,6 +1,6 @@
 ---
 name: "documentation-standard"
-description: "Write or review documentation for any <project> repo — general docs (README, architecture pages, diagram kinds and colours, Markdown + Mermaid only, plain-word naming, English by default) AND Architecture Decision Records (MADR format, the significance gate, the methodology/product library split, numbering and status, and the current-codebase rule for a reversed decision). Use when adding a README or architecture page, choosing a diagram type, naming a command, skill or document, reviewing drifted docs, writing or superseding an ADR, or judging architectural significance."
+description: "Write or review documentation for any <project> repo — general docs (README, architecture pages, diagrams, Markdown + Mermaid only, plain-word naming, English by default) AND Architecture Decision Records (MADR format, the significance gate, numbering and status, a reversed decision). Use when adding a README or architecture page, choosing a diagram type, naming a command, skill or document, reviewing drifted docs, writing or superseding an ADR, or judging architectural significance."
 user-invocable: false
 purpose: "keep documentation diffable and decisions durable, so a fresh context can load what was already decided instead of re-deciding it"
 ---

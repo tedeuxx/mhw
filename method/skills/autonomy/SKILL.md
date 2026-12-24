@@ -28,9 +28,10 @@ Hand the wheel to the loop, or take it back, or read where the sprint stands.
 
 **Before any mode runs, load the `workflow` skill, and follow it.** It holds the loop's rules this
 command used to restate: the state machine and the intake chain, the loop-mode contract, the review
-route by type, how to ask the owner (every owner act with its full URL, never a bare `#N`), the rework
+route by type, the rework
 loop (a criterion not met goes back to `developer` on the same Issue and the same pull request) and the
-basis the gate merges on. **Load `github` too before anything about a merge**: who merges, the holds, the
+basis the gate merges on. **Load `escalation` too before you put anything to the owner or
+raise something for him**: the route, the form, and every act with its full URL, never a bare `#N`. **Load `github` too before anything about a merge**: who merges, the holds, the
 verdicts and the release candidate's risk rule are there and nowhere else; the criteria
 and the CI gates are in `definition-of-done`. **Where this command and those skills ever differ, the
 skills win.** This command carries only what each mode does, and the commands its blocks run.
@@ -279,7 +280,7 @@ The owner's rule, in his words:
 > *"todas pendencias HITL devem ser zeradas no momento da invocacao do comando"*
 
 **If any exists, the drain does not enter.** It surfaces what is missing — **one thing at a time**, never
-as a list — and waits. The canonical form is the `workflow` skill's *How to ask the owner*
+as a list — and waits. The canonical form is the `escalation` skill's *How to ask the owner*
 section (#176; it replaces a root-brief block that no longer exists): rule 1 applies to decisions and
 owner actions, and remaining asks stay pending for their own later activation rather than moving into
 prose.
@@ -315,7 +316,7 @@ admitted items carrying no `sp:N`, so what this preflight refuses on is already 
 refuses.
 
 **Two things this preflight is not.** It is **not a mid-drain check** — a pendency discovered *during* the
-drain escalates immediately, through `scrum-master` (the `workflow` skill, *Impediments and escalations*), and the item is parked while the others continue, which is a different rule
+drain escalates immediately, through `scrum-master` (the `escalation` skill, *The route*), and the item is parked while the others continue, which is a different rule
 with a different reason (*"todo momento que estiver atuando AFK em dreno e tiver uma pendencia HITL voce
 deve escalar para mim o quanto antes"*). And it is **not a mechanism**: nothing fires it, nothing records
 that it ran, and a session that skipped it looks exactly like one that found the set empty.
@@ -384,7 +385,7 @@ That is the timing. What follows is the exception path for what you *discover* m
 
 1. **Do not stop.** Write the question **on the issue** at once, in the form the owner answers in one line,
    with the trade-off named, unless it is a confidentiality or safety finding, which never goes in a tracker
-   comment. Then send it through the `workflow` skill's *Impediments and escalations*.
+   comment. Then send it through the `escalation` skill's *The route*.
 2. **Decide whether the slice can still finish end to end.** The invariant is not negotiable: a slice
    is merged or it is not started. If the remainder is genuinely independent, cut the slice down to
    that and merge it, and let the blocked part become its own issue. If it is not, **close the branch
@@ -862,8 +863,8 @@ narration), reused here rather than restated differently:
   owner, blocked).
 - **Blocked on the owner** — queried via `gh issue list --label blocked`, not assembled by re-reading
   the queue.
-- **Requests declined, settled in a meeting, or still waiting** — listed as the `workflow` skill says (*Impediments and
-  escalations*, *At the session's close*).
+- **Requests declined, settled in a meeting, or still waiting** — listed as the `escalation` skill says (*At the
+  session's close*).
 - **Product vs. loop vs. content**, per mode `on`'s own delivery framing: a session with zero
   product slices is a finding, not a status — say so if it applies here too.
 

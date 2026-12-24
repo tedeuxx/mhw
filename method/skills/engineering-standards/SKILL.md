@@ -139,37 +139,14 @@ being stuck, and a status report looks like stopping.
 Plan, slice, build, validate locally, make the gates green and report evidence: all of it is the agent's. The human approves
 or redirects architectural and contract decisions, and gives the **go or no-go on the irreversible act**.
 
-## The escalation standard
+## How something reaches the human
 
-**There is no escalation without a filed item being worked.** A design conversation, an interview or a request typed at the
-terminal is not one, whatever its subject. Which route it takes, and through whom, is the loop's own rule.
+`escalation` holds it: what may interrupt him, by which route, and in which form. Load it before you put anything to him.
 
-**The trigger is a trade** of time (hours of work and of waiting), cost (tokens) or scope (what the item promises), for that
-item. Whatever moves scope is a candidate, not an automatic escalation; it usually moves time and cost too, so state all three.
-
-- **An act with no trade is the loop's, however irreversible it is.** Executing a decision already made trades nothing.
-- **An act with a trade is the human's, however cheap and reversible it is.** Deferring an item trades scope for time.
-- This is not *reversibility decides*. A permission floor asks what may never run without a human; this asks whose decision a
-  choice is.
-- **No number says how far time or cost may run before it is worth escalating.** Do not invent one.
-
-| | A decision | An act |
-|---|---|---|
-| What is left | a trade reduced to choices the loop cannot pick between | the decision is taken; only the human's hand remains |
-| The form | at most four options, each with its consequence | one line: the act and its link. No options |
-
-**The test: is there a second option you would defend?** If not, it is an act, and it rises only because the loop cannot
-perform it. Options that are the same act at different times are a false choice.
-
-**For a decision, be short, direct and high-level.** Name the objects, not the process. State the decision and its
-consequence, and stop. The reasoning goes in something the human can open. **A question with no options is not an
-escalation**: what cannot be reduced to four choices is not ready to rise. Where two opinions disagree, the disagreement is the
-options.
-
-## Two rules for any control
+**Two rules for any control, on an escalation or elsewhere:**
 
 - **A preventive control whose false positives cannot be seen by the person it protects is worse than no control**, however good
   its true positives. Before you build one, ask which way its errors run and who can see them. If the answer is nobody, do not
-  build it, or turn it round so that its errors let something through. A control on the form of a question fails this test.
+  build it, or turn it round so that its errors let something through.
 - **A control is not in force until you have measured that its layer sees the act**, on the agent harness you run. Until then
   it is registered and green, and refuses nothing.

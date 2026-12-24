@@ -1,6 +1,6 @@
 // The rite record (#598, CLI native baseline PRD section 5): `mhw rite-cadence` left the CLI. Each rite's skill
 // writes a dated line into the `## Rites ran` section of its iteration's milestone description, and session
-// check 3 of workflow reads those lines across the repository's milestones (owner, 2026-11-23:
+// check 3 of workflow sends to `github-milestones`, whose block reads those lines across the repository's milestones (owner, 2026-11-23:
 // «Seção no milestone»). This suite runs the skills' own blocks, read out of SKILL.md, under sh and jq with
 // a stub gh on PATH that serves synthetic milestones (no network, no real gh). Every value is synthetic.
 //
@@ -40,9 +40,10 @@ const skillText = (skill) => readRepo(path.join('method', 'skills', skill, 'SKIL
 const cleanups = /** @type {Array<() => void>} */ ([]);
 after(() => cleanups.forEach((c) => c()));
 
-const READ = () => block(skillText('workflow'), '# rite-cadence: read');
-/** @param {string} rite */
-const WRITE = (rite) => block(skillText(rite), '# rite-record: ' + rite);
+const HOME = 'github-milestones';
+const READ = () => block(skillText(HOME), '# rite-cadence: read');
+/** The one write block, filled for a rite. @param {string} rite */
+const WRITE = (rite) => block(skillText(HOME), '# rite-record: write').split('<rite> ').join(rite + ' ');
 
 function fresh() {
   const d = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-598-')));
@@ -159,13 +160,12 @@ test('every write block: a failed milestone read exits non-zero and prints nothi
   }
 });
 
-test('each rite skill carries the same write block, differing only in its own rite name', () => {
-  // Only the two places that name the skill's own rite; the fixed alternation of every rite name stays.
-  const norm = (/** @type {string} */ rite) => WRITE(rite).replace('# rite-record: ' + rite + '\n', '# rite-record: <RITE>\n')
-    .replace(' --arg rite ' + rite + ' ', ' --arg rite <RITE> ');
+test('one skill holds the write block, and a rite skill that has a copy has the same one', () => {
   for (const rite of RITES) {
-    assert.equal(norm(rite), norm('sprint-review'), rite);
     assert.match(WRITE(rite), new RegExp('^gh api repos/<owner>/<repo>/milestones/<number> \\| jq -rs --arg rite ' + rite + ' ', 'm'), rite);
+    if (skillText(rite).includes('# rite-record: ' + rite)) {
+      assert.equal(block(skillText(rite), '# rite-record: ' + rite), WRITE(rite).replace('# rite-record: write', '# rite-record: ' + rite), rite);
+    } else assert.ok(skillText(rite).includes('`github-milestones`, *Rites ran*'), rite);
   }
 });
 

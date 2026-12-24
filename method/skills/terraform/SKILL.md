@@ -10,7 +10,7 @@ purpose: "keep every infrastructure state mutation on one reviewed route, the pi
 > the end, *Tool section — Terraform Cloud*. To move to another state backend or provisioning tool,
 > replace that section only; the rules above it stay as they are.
 
-Provision infrastructure for any `<project>` repo. Pick the loop model first (`/workflow`);
+Provision infrastructure for any `<project>` repo. Pick the model first (`github`);
 the number of environments, and therefore of state workspaces, follows from it.
 
 Context: $ARGUMENTS

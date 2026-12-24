@@ -11,7 +11,7 @@ import { ROOT, read, byCode } from '../helpers/method-home.js';
 const DIR = path.join(ROOT, 'method', 'skills');
 const ALL = fs.readdirSync(DIR).filter((n) => fs.existsSync(path.join(DIR, n, 'SKILL.md'))).sort(byCode);
 /** Not slimmed: each still carries history. */
-const PENDING = ['autonomy', 'copy-review', 'sprint-review', 'workflow'];
+const PENDING = ['autonomy'];
 const SLIM = ALL.filter((n) => !PENDING.includes(n));
 /** Above the target, on purpose: the merge contract, and the gate's evidence, review and verdict, each stay in one text. */
 const OVER = ['github', 'quality-gate'];
@@ -45,7 +45,7 @@ test('every slimmed skill, the brief and AGENTS.md carry no history and cite no 
 });
 
 test('the pending list names only skills that still carry history', () => {
-  for (const n of PENDING.filter((p) => p !== 'copy-review')) assert.notDeepEqual(history(skill(n)), [], n + ' is slim: take it off the list');
+  for (const n of PENDING) assert.notDeepEqual(history(skill(n)), [], n + ' is slim: take it off the list');
 });
 
 test('a slimmed skill is within the target, and the ones above it are named', () => {

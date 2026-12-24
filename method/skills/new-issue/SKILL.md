@@ -57,7 +57,7 @@ skips this step.
 
 **No multiple choice, and never two questions in one message.** This is an interview, and an interview takes no options.
 This is the interview half of the HITL escalation format; the rule is in the user brief, *Escalating to the owner*, and in
-the method's `workflow` skill, *How to ask the owner*.
+the method's `escalation` skill, *How to ask the owner*.
 
 **It never blocks the capture.** One line and stop still opens the Issue. **Record each answer verbatim, quoted, in his language**: the
 take is the source the writer cites, and a paraphrase has no origin.
@@ -77,7 +77,7 @@ The second is a real outcome: it says that the question was asked and left open.
 
 ## 3 · Run the intake the type routes to
 
-**Decide the type first, then dispatch.** The `filed → description closed` rows of the states table in `workflow` say who takes part. If
+**Decide the type first, then dispatch.** `workflow`, *How work enters*, says who takes part. If
 this step and that table differ, the table wins, and the difference is a finding.
 
 | the ask is | dispatch |
@@ -158,7 +158,7 @@ After the Issue is open, ask the owner once whether it joins the running sprint,
 
 1. `loop-mode: scrum` is read from the record (`grep -m1 '^loop-mode: ' docs/loop-mode.md`), never inferred;
 2. the record's `loop-mode-repos:` line names the Issue's repository;
-3. there is an **active milestone** and it says when it was planned: the candidate block of `workflow`, session-start check 10, prints
+3. there is an **active milestone** and it says when it was planned: the candidate block of `github-milestones`, *Sprint admission candidates*, prints
    this Issue. When it exits 4, *not read*, report that once: the condition fails;
 4. **the owner is present**: this is the main session, and his own prompt started this filing. A
    dispatched subagent, a headless run (`claude -p`), an AFK `/autonomy on` drain and a
@@ -173,7 +173,7 @@ When one fails, ask nothing now. If it is only the fourth, `/autonomy on` and th
 **No answer is never an admission.** No answer, no picker, a subagent context or a headless run admits
 nothing: the Issue keeps no milestone.
 
-**One question, three options**, in the owner's language (the `workflow` skill, *How to ask the owner*). The first two options are the extremes and the third is the middle ground.
+**One question, three options**, in the owner's language (the `escalation` skill, *How to ask the owner*). The first two options are the extremes and the third is the middle ground.
 
 - **Stem:** `#<n> foi aberto com a <milestone title> em andamento. Ele entra nesta sprint?`
 - `Admit to <milestone title> (Recommended)` / `Admitir na <milestone title> (Recomendado)`: it gets the milestone, at the tail of the

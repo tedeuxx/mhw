@@ -18,8 +18,8 @@ the description of an Issue writes its own event before it returns, with its own
 consumption is already in the log of the session that dispatched it. `scrum-master` records only its own acts, and that comment is its entry.
 
 **An orchestrating session records one event on each Issue it dispatched work for**, with `usage` and with the persona `orchestrator`: it is the
-only one that can read the session's total. When, and which Issue carries the total, is the `workflow` skill's *Record usage on each Issue you
-dispatched work for*.
+only one that can read the session's total. It records it when the work it dispatched on that Issue ends: its pull request merged or was sent back,
+the Issue was handed off, or the session closes with the Issue still open.
 
 **One `usage` object per run** (`run_id`) on an Issue, on the event that ends the run's work there: a `checkpoint`, a `handoff` or the
 `outcome`. Never on `implementation_start`, which freezes the estimate and where it came from.
@@ -27,7 +27,7 @@ dispatched work for*.
 **What the numbers are.** The harness reports a running total for the whole session, up to the moment you read it.
 
 - **More than one Issue in the session:** the total goes on the Issue it was opened for, or, when it was opened for none, on the last Issue whose
-  work ends in it. Say so in `evidence`. Never split a total by guess.
+  work ends in it. Say so in `evidence`. Never split a total by guess, and never post the same total twice.
 - **Each other Issue** gets its event with `usage_provenance: unavailable` and every number null, naming in `evidence` the Issue that carries the total.
 - **A session opened for no Issue posts all of its events before its session-close line (`Objective reached:` or what is left)**,
   the total on the last Issue whose work ended, read at that moment. It records each pending Issue in a scratchpad file as that Issue's work ends, so the list survives compaction.

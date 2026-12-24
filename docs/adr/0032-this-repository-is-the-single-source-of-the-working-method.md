@@ -1771,3 +1771,104 @@ What is left above the target is rules: the holds, the verdicts, the owner's evi
 - Bad: a rule that is only in the block is read as JSON.
 
 *Evidence level:* written and tested; not installed.
+
+## Amendment 2026-12-24: `workflow` says who acts next, and three parts of it are skills of their own (#757)
+
+**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** Splitting the large skills is
+[his way](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8032982089), and the three rules marked *his* below are his answers.
+
+**Context.** `workflow` was about 51,700 tokens, and five of the six agents started with all of it. About half was history. Several rules
+were stated two or three times, and the rules on reaching the owner were also in `engineering-standards`.
+
+**Decision.**
+
+| Skill | Holds | Tokens, about |
+|---|---|---:|
+| `workflow` | who acts, who closes a description, the states, the labels, the review route, the mode contract, the session checks | 4,000 |
+| `escalation` | how something reaches the owner: the route, what cannot be held back, the meeting, the form of the ask | 2,900 |
+| `github-milestones` | the sprint as a milestone: which one is active, its calls, the rites that ran, the admission candidates | 2,900 |
+| `sprint-coordination` | what `scrum-master` does for a sprint: the parallelism plan, the watch list, the order of the rites, its record | 1,100 |
+
+- **No agent starts with `workflow`.** Each is told when to load it. `scrum-master` starts with `escalation`.
+- **What must hold even if a skill does not load stays in `workflow`**: who may open work or merge, the turn to merge, the check that no
+  project agent replaces the gate, and what always reaches the owner.
+- *His:* **`software-engineer` builds `loop` Issues too.** `harness-engineer` closes the description and reviews, so it no longer
+  reviews its own build. This replaces the row that gave it the build.
+- *His:* **The `loop` items of a sprint no longer share a branch.** Each has its own worktree and pull request.
+- *His:* **An agent decides what can be undone and what it has evidence for, and a change to what an Issue promises always goes to him.** This
+  replaces the test of whether a choice trades time, cost or scope.
+- **In `scrum`, the exhausted sprint triggers the rites.** The contract also said that a rite never keys on an empty pool, which contradicted it.
+- **Reads go through REST.** The admission block read Issues with `gh issue list`, which a cloud session refuses. It now reads the comments of
+  each candidate too, in full.
+- **One write block for the record of the rites**, where each rite had its own copy.
+- **A change to `escalation` makes a release candidate high risk**, like a change to `workflow`. The other two hold no merge rule.
+
+This replaces the choice, in the amendment of 2026-12-23 that introduced the route, not to give it a skill of its own.
+
+**Considered and not chosen.**
+
+- **One skill for the whole sprint.** The calls are GitHub's and the coordination is not: a project on another tracker replaces only the first.
+- **Preloading `workflow` in each agent.** It is now small enough, but most agents need one section of it, once.
+- **Keeping the reasons in the text.** They are in this library and in git, and every agent paid for them at every start.
+
+**Consequences.**
+
+- Good: an agent that preloaded `workflow` starts with about 51,700 tokens less, and each rule is written once.
+- Bad: an agent that does not load a skill does not have its rules. Nothing enforces the load, and nothing reports a miss.
+- Bad: the main session loads up to four skills where it loaded one.
+- Bad: under an organisation, the admission block still offers nothing.
+
+*Evidence level:* written and tested, with its commands run against a stub; not installed, and not tried with a real model.
+
+## Amendment 2026-12-24: the agent that builds is `software-engineer`, and its brief holds its mandate only (#757)
+
+**Status of this amendment: proposed (agent-written, awaiting the owner's ratification).** The new name and the slimming are
+his decisions (requirements document, revision 6, decisions 50, 52, 53 and 58; #735). What moved where, and which skills the
+agent starts with, were chosen by the agents.
+
+**Context.** `developer` started with eight skills and a brief of about 5,500 tokens: about 102,000 tokens before its first
+step. Most of the brief said again what a skill says, or told the history of a rule.
+
+**Decision.**
+
+- **The agent is `software-engineer`, in one change with the slimming.** Every live reference uses the new name. Decision
+  records, requirements, retrospectives, golden inputs and recorded fixtures keep the old one.
+- **The brief says what it builds, what it never does, when it does not start, what to load and what it returns.** It is
+  under 4,000 characters, with no history.
+- **It starts with two skills**: `definition-of-done`, so that it builds against the criteria from the first step, and
+  `shell`, which every command needs. It loads each other one before the step that needs it, and stops at that step when
+  one does not load.
+- **The rule for filing a task is whole in `workflow`**, *Review does not open work*. It used to point at the brief.
+- **`quality-gate` gains one rule from the brief**: run the check that can see the defect, not the quickest one.
+- **Install moves a renamed agent as it moves a renamed skill.** The old file is removed. A copy that mhw has no record of
+  writing is kept beside it, under a name that Claude Code does not load. While an agent of the user holds the new name, the
+  old copy stays and install says why.
+- **Two rules about one project's stack leave the method**: its styling choices, and the names of its own skills. They belong
+  in that project's own files.
+
+| What the agent starts with, in characters of the request | Before | After |
+|---|---|---|
+| `software-engineer`, formerly `developer` | 407,560 | 64,971 |
+
+**Measured** on Claude Code 2.1.358, on Linux, as an unprivileged user in throwaway homes, with a dummy key and a local mock:
+the method before this change was installed, then this one. The old file went, and the new agent loaded each of the eight
+skills by name, with no prompt, in the `default` mode. No real model ran, so nothing shows that a model loads a skill when
+told to.
+
+**Considered and not chosen.**
+
+- **Starting with `quality-gate` as well.** The start would pass 20,000 tokens, and half of that skill is the gate's.
+- **Keeping an alias under the old name.** Both names would be offered for the same work, and the old one would have to be
+  removed later.
+- **Renaming only, and slimming later.** The file, and every reference to its sections, would change twice.
+
+**Consequences.**
+
+- Good: the start is about 16,200 tokens, from about 102,000, on every dispatch.
+- Good: each procedure is in one place.
+- Bad: an agent that does not load a skill does not have its rules. Nothing enforces the load, and nothing reports a miss.
+- Bad: `workflow` is about 51,000 tokens, and the agent loads it whole to file a task or to raise something.
+- Bad: a session that started before the install keeps the old agent until it ends, and a dispatch of `developer` in a later
+  session finds no agent. A project file that names `developer` has to be changed by hand.
+
+*Evidence level:* written and tested; not installed.

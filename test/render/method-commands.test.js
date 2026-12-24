@@ -414,8 +414,8 @@ describe('method scripts', () => {
     assert.ok(planning.includes('with the `worklog` skill'));
     assert.ok(!planning.replace(/~~[^~]*~~/g, '').includes('and `mhw worklog`'));
     assert.ok(!planning.includes(prefix + 'worklog.py'));
-    assert.ok(planning.includes('gh api repos/<owner>/<repo>/milestones -X POST -f title=<iteration> -F description=@<path>'));
-    assert.ok(planning.includes('expect-before-update guard'));
+    assert.ok(planning.includes('`github-milestones`, *Create,\nread and close*, has the calls'));
+    assert.ok(planning.includes('follow *Update a description* there'));
     assert.ok(!planning.replace(/~~[^~]*~~/g, '').includes('mhw milestone create "'), 'an unstruck mhw milestone call');
     assert.ok(!planning.includes(prefix + 'milestone-'));
   });

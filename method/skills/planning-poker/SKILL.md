@@ -1,6 +1,6 @@
 ---
 name: "planning-poker"
-description: "Run a planning poker estimation round, or diagnose why one produced theater instead of signal. Use when the agents estimate an item's sp:N weight, each dispatched in isolation with the median recorded, when sizing backlog items with a team, choosing between group-consensus estimation and a single person's gut call, or explaining why a session's numbers don't influence anything downstream. The agents of this method use it to estimate, per its Estimation section (see workflow)."
+description: "Run a planning poker estimation round, or diagnose why one produced theater instead of signal. Use when the agents estimate an item's sp:N weight, each dispatched in isolation with the median recorded, when sizing backlog items with a team, choosing between group-consensus estimation and a single person's gut call, or explaining why a session's numbers don't influence anything downstream. It names who estimates each type."
 user-invocable: false
 purpose: "give the estimating agents one consensus-estimation method, and say plainly what it buys and when a ceremony is not worth running at all"
 ---
@@ -13,9 +13,19 @@ Context: $ARGUMENTS
 
 ## In this loop
 
-**The agents estimate.** Each estimator that `workflow`, *Estimation* names for the item's type is dispatched in isolation, without the others'
-numbers, and the median becomes the item's one `sp:N` label. The isolation is the simultaneous reveal. An item is estimated once its description is
-closed, and `definition-of-ready` asks for the label.
+**The agents that work a type estimate it.** Each one is dispatched in isolation, without the others' numbers, and the median becomes the item's
+label. There is no second vote. The isolation is the simultaneous reveal.
+
+| Type | Who estimates |
+|---|---|
+| `product` | `product-lead`, `tech-lead`, `software-engineer`, `quality-assurance` |
+| `content` | `product-lead`, `quality-assurance`, and where the project carries a content lane its writer and its reviewer |
+| `loop` | `harness-engineer`, `quality-assurance` |
+
+- **One label, `sp:N`, with one of six values: 1, 2, 3, 5, 8, 13.** Nothing checks the value, or that there is only one.
+- **`scrum-master` never estimates.** The author of a `loop` description estimates it too, but never alone.
+- **An item is estimated once its description is closed.** `/autonomy on` does not start while an eligible item has no `sp:N`, in either loop mode.
+- **The rate is points a week, never points a sprint.**
 
 ## A round
 
