@@ -308,12 +308,13 @@ This absorbs the vendor-facing half of [#734](https://github.com/tedeuxx/mhw/iss
 - A dedicated, persistent Chrome profile for the MCP server on the Mac mini, holding only the logins the
   agent may use. It would remove the approval prompt that today needs him in front of the Mac.
 
-### Open
+### Closed
 
 - **The local container runtime and its web console** ([#79](https://github.com/tedeuxx/mhw/issues/79),
-  [#624](https://github.com/tedeuxx/mhw/issues/624), ADR-0067 and ADR-0069). It was designed to run several
-  harnesses in isolation on the Mac. With one harness and cloud sessions, its purpose has to be confirmed
-  or the work closed.
+  [#624](https://github.com/tedeuxx/mhw/issues/624)). The owner cancelled both on 2026-12-24
+  ([record](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8037906688)). The code is removed, and
+  install cleans what earlier releases wrote ([ADR-0076](adr/0076-local-container-sessions-are-removed-and-install-cleans-them.md),
+  proposed). Local sessions lose their isolation from the rest of the Mac.
 
 ### What this revision changes elsewhere
 
@@ -322,7 +323,7 @@ This absorbs the vendor-facing half of [#734](https://github.com/tedeuxx/mhw/iss
 - **Records to amend or supersede, each by the owner's ratification:** ADR-0006, ADR-0007, ADR-0013,
   ADR-0015 (lock 4), ADR-0016, ADR-0017, ADR-0031, ADR-0032, ADR-0035 (decision 8), ADR-0036, ADR-0038, ADR-0041, ADR-0046, ADR-0058, ADR-0061, ADR-0062, ADR-0064 and
   ADR-0066, and
-  ADR-0067 and ADR-0069 according to the open item above.
+  ADR-0067 and ADR-0069, superseded by ADR-0076.
 
 ## 1. Problem
 
@@ -1237,14 +1238,14 @@ is the owner's act, in a fresh session.
 - ~~Interaction standards ([5](#5-interaction-standards-user-layer)), before anything there is built
   ([#60](https://github.com/tedeuxx/mhw/issues/60)).~~
   Held on 2026-10-05 (#60).
-- The agent runtime: local containers, cloud-ready, a web console
+- ~~The agent runtime: local containers, cloud-ready, a web console
   ([#79](https://github.com/tedeuxx/mhw/issues/79)); a new
-  idea that goes through the requirements route first.
+  idea that goes through the requirements route first.~~ Cancelled by the owner on 2026-12-24.
 - Content agents under the persona-wide lens: optional; the owner is open to it.
 - Business case ([1b](#1b-business-case)) ~~and the ten commandments ([1c](#1c-ten-commandments-for-working-with-an-agent-harness-every-day))~~: to be completed and ratified with the owner. The ten commandments were ratified on 2026-11-01 (#77).
 
 Decided: connector access is granted through native per-agent tool lists, not a hook.
 
 Separately pending in the decision-record library: the ratification of every proposed record, listed
-with the other owner asks (~~the ten commandments,~~ the plugin-mirror credential for #62, the runtime
-interview) in the [decision-record index](adr/README.md). Each is raised only when a slice reaches it.
+with the other owner asks (~~the ten commandments,~~ the plugin-mirror credential for #62~~, the runtime
+interview~~) in the [decision-record index](adr/README.md). Each is raised only when a slice reaches it.

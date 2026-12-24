@@ -3,7 +3,10 @@
 Agent harness sessions that run either on the host or in a local container, orchestrated from a web
 console on the owner's machine, and shaped so the same setup can later move to the cloud.
 
-- **Status:** agreed with the owner in an interview on 2026-11-01; amended on 2026-11-23 (session
+- **Status:** ~~agreed~~ cancelled by the owner on 2026-12-24 ([record](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8037906688)), with [#79](https://github.com/tedeuxx/mhw/issues/79)
+  and [#624](https://github.com/tedeuxx/mhw/issues/624). The code is removed
+  ([ADR-0076](adr/0076-local-container-sessions-are-removed-and-install-cleans-them.md), proposed); this document stays as
+  history, and nothing below describes what mhw does now. It was agreed with the owner in an interview on 2026-11-01; amended on 2026-11-23 (session
   mode default, container runtime choice, runtime compatibility layer, see
   [Settled after the first draft](#settled-after-the-first-draft)). Items under
   [Open decisions](#8-open-decisions) are not decided.

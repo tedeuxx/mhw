@@ -31,7 +31,7 @@ import { workspaceFindings as baseUrlFindings } from '../lib/base-url.js';
 import { statusText as chromeStatus, systemName } from '../render/chrome-debugging.js';
 import { cmpStr, isPyWs } from '../lib/py.js';
 import { incompleteRun } from '../lib/journal.js';
-import { isLeftover, leftoverTexts } from '../lib/retired.js';
+import { isLeftover, leftoverTexts, SESSION_LEFT } from '../lib/retired.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export { MARKER };
@@ -336,7 +336,7 @@ const DRIFT_WORDS = ['DRIFT', 'MISSING', 'STALE', 'REFUSE', 'STAMP'];
  * @param {Env} env
  */
 export function driftCategory(line, env) {
-  if (isLeftover(line)) return 'Codex and Kiro leftovers';
+  if (isLeftover(line)) return line.includes(SESSION_LEFT) ? 'container session leftovers' : 'Codex and Kiro leftovers';
   const home = slashed(env.HOME || '');
   const text = home.length > 1 ? slashed(line).replaceAll(home + '/', '~/') : slashed(line);
   if (/^STALE(?!.*(?:model[ -]defaults|: rendered by an earlier ))/.test(text)) return 'removed controls';

@@ -82,15 +82,16 @@ nothing for it.*
 `mhw install` is the one door, in the style of Homebrew's installer (the npx route runs the same
 conversation, with the confirmation moved before the npm step):
 
-1. it lists what will change: your settings in Claude Code, the Codex and Kiro files an earlier release left, which it
-   removes ([#756](https://github.com/tedeuxx/mhw/issues/756)), and the system-wide protections no session can
+1. it lists what will change: your settings in Claude Code, what an earlier release left for Codex, Kiro
+   and local container sessions, which it removes with a copy of each
+   ([#756](https://github.com/tedeuxx/mhw/issues/756), [#79](https://github.com/tedeuxx/mhw/issues/79)), and the system-wide protections no session can
    switch off (the admin layer);
 2. it waits for RETURN (any other key aborts and changes nothing);
 3. when the system-wide protections change, it says why it needs administrator access and lets `sudo`
    ask for your password, once. You never type a `sudo` line yourself;
 4. it installs the system-wide protections, then your settings, and checks both;
 5. it ends with `Installation successful!` (or `Installation incomplete:` and what to fix) and numbered
-   next steps: open new sessions, `mhw status`, and how to start a session on the host or in a container.
+   next steps: open new sessions, and `mhw status`.
 
 `--verbose` shows every line the installers print. `--no-admin` installs your settings only, with no
 password. Without a terminal (CI, a pipe, an agent's shell) `mhw install` only says what it would do;

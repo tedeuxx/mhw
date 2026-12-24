@@ -101,15 +101,19 @@ on in 0.160.0, documented on CLI, IDE extension and desktop app), Kiro CLI (docu
 
 ### Sandbox and container support, for [#78](https://github.com/tedeuxx/mhw/issues/78)
 
+mhw's own container session mode was removed on 2026-12-24
+([ADR-0076](adr/0076-local-container-sessions-are-removed-and-install-cleans-them.md), proposed). What follows is about the
+vendors.
+
 - **Claude Code:** native OS-level sandbox (documented) and a vendor reference dev container
   (documented). Nothing native runs a session in Podman or Docker.
 - **Codex:** native OS-level sandbox (measured: read-only refuses writes; workspace mode also opens
   temporary directories). No documented container mode for agent sessions.
 - **Kiro:** no local sandbox; a cloud sandbox for cloud sessions (documented). In mhw's container session
-  mode its device-flow login works headless and survives a fresh container on its volume (measured once,
+  mode, since removed, its device-flow login works headless and survives a fresh container on its volume (measured once,
   macOS arm64, Podman 5.7.1, Builder ID, [#623](https://github.com/tedeuxx/mhw/issues/623)).
 - **Desktop apps:** Cowork can be forced into a VM (documented); the rest is not documented.
-- **Consequence:** a container mode is a launcher this repository would write. Inside a container the
+- **Consequence, while a container mode was planned:** it is a launcher this repository would write. Inside a container the
   macOS admin layer (`/Library/Application Support/...`) is absent unless the image carries the Linux
   equivalent (`/etc/claude-code/` and `/etc/kiro/` are documented; Codex reads `/etc/codex/` on this
   machine, measured by the 2026-10-04 canary), so #78 must render the admin layer into
@@ -213,8 +217,8 @@ owner; the requirements document gained only a link to this page.
 | [#245](https://github.com/tedeuxx/mhw/issues/245) ADR-0015 lock 3, the contract validator (the delivery gates Action's `contract` gate; `mhw policy check` until #592) | None in any agent harness: a CI step a project's CI/CD is meant to run; none does yet | Not a matrix question; written and tested, run by no project until the reference CI/CD (#246) is adopted |
 | [#246](https://github.com/tedeuxx/mhw/issues/246) ADR-0015 lock 4, reference CI/CD | None in any agent harness: the steps of the delivery gates Action a project's CI/CD is meant to call; none does | Not a matrix question; written and tested, adopted by no project |
 | [#247](https://github.com/tedeuxx/mhw/issues/247) ADR-0015 lock 5, recovery reference | None in any agent harness: two gates of the delivery gates Action and a runbook template a project's CI/CD is meant to use; none does | Not a matrix question; written and tested, adopted by no project. The lock's coverage report is [deployment-lock-coverage.md](deployment-lock-coverage.md) |
-| [#78](https://github.com/tedeuxx/mhw/issues/78) Container mode | Claude Code native OS sandbox (documented); Codex native OS sandbox (measured); Claude Code reference dev container (documented) | No native Podman or Docker session mode in any of the three; the admin layer must be rendered into the image or stated as absent |
-| [#79](https://github.com/tedeuxx/mhw/issues/79) Agent runtime: local containers, cloud-ready, web console | Native OS sandboxes in Claude Code (documented) and Codex (measured); Kiro cloud sessions (documented). Cloud sessions for Claude Code and Codex are not covered by this matrix; Kiro CLI's device-flow login in a container, and its survival on a volume (measured once, [#623](https://github.com/tedeuxx/mhw/issues/623)) | No native local container mode in any of the three; the admin layer must be rendered into an image or stated as absent |
+| [#78](https://github.com/tedeuxx/mhw/issues/78) Container mode (removed 2026-12-24) | Claude Code native OS sandbox (documented); Codex native OS sandbox (measured); Claude Code reference dev container (documented) | No native Podman or Docker session mode in any of the three; the admin layer must be rendered into the image or stated as absent |
+| [#79](https://github.com/tedeuxx/mhw/issues/79) Agent runtime: local containers, cloud-ready, web console (cancelled 2026-12-24) | Native OS sandboxes in Claude Code (documented) and Codex (measured); Kiro cloud sessions (documented). Cloud sessions for Claude Code and Codex are not covered by this matrix; Kiro CLI's device-flow login in a container, and its survival on a volume (measured once, [#623](https://github.com/tedeuxx/mhw/issues/623)) | No native local container mode in any of the three; the admin layer must be rendered into an image or stated as absent |
 | [#80](https://github.com/tedeuxx/mhw/issues/80) Session-start runtime summary | Claude Code headless `init` lists tools, agents, skills, commands and hook events (measured); Codex `/status` (documented); Kiro `/context show` and `/tools` (documented, [Slash commands](https://kiro.dev/docs/reference/slash-commands.md); see the Kiro usage cell) | No agent harness reports overrides per layer natively; session flags that drop a layer (measured in Claude Code, help text in Codex) must be named in the summary. *Chosen carrier (2026-10-05, ADR-0030 amendment):* the user-brief section *Session-start runtime summary* in all three, relaying `./mhw status --summary`; the Claude Code status line was rejected (it runs a command per refresh and the 2.1.289 bundle couples it to `disableAllHooks`). Claude Code headless `init` reports `permissionMode` and `model` (measured); `/status` is not in the headless command list, so that pointer is documented only |
 
 ## How each cell was measured

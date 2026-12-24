@@ -43,9 +43,10 @@ Each is raised one at a time, when a slice reaches it.
    create it, scoped to the plugin repository only, and store it as a secret here. The agent names it
    and never sees the value.
    *Moot once ask 19 is ratified: nothing here uses it.*
-4. **The agent runtime interview** ([#79](https://github.com/tedeuxx/mhw/issues/79)):
+4. ~~**The agent runtime interview** ([#79](https://github.com/tedeuxx/mhw/issues/79)):
    local containers, cloud-ready, a web console. A new idea, not yet a slice; it goes through the
-   requirements route first.
+   requirements route first.~~
+   *Cancelled by the owner on 2026-12-24 ([record](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8037906688)); see ask 30.*
 5. ~~**Ratify ADR-0043** ([#522](https://github.com/tedeuxx/mhw/issues/522)): the batch confirmation
    for backlog grooming and its safeguards. Since 2026-11-20 it is the one record in this index that is
    proposed. The switch to `scrum` it records is already the owner's ruling.~~
@@ -171,6 +172,12 @@ Each is raised one at a time, when a slice reaches it.
    part: a closed kind with one script, the exact quoted path, no rule at all when the path cannot be exact, and a deny on
    editing that file. The script also turns off some programs a clone's configuration can name; ADR-0031 lists those that stay
    open.
+30. **Ratify [ADR-0076](0076-local-container-sessions-are-removed-and-install-cleans-them.md)**, which supersedes
+   [ADR-0067](0067-container-session-mode-install-time-default-and-runtime-adapters.md) and
+   [ADR-0069](0069-firewall-layers-in-the-container-read-only-mount-and-a-copy-at-each-start.md)
+   ([#79](https://github.com/tedeuxx/mhw/issues/79), [#624](https://github.com/tedeuxx/mhw/issues/624)). Cancelling is yours
+   (2026-12-24). The agents' part: what install cleans, what it leaves and names, and that it prints the commands for the
+   image and the login volumes instead of running them.
 
 ## Index
 
@@ -252,4 +259,5 @@ Each is raised one at a time, when a slice reaches it.
 | [0073](0073-connector-acts-are-ruled-by-effect.md) | Connector acts are ruled by effect | proposed |
 | [0074](0074-codex-and-kiro-are-retired-and-their-files-cleaned.md) | Codex and Kiro are retired, and install cleans what earlier releases wrote | proposed |
 | [0075](0075-claude-codes-changelog-and-validator-are-followed-at-their-latest.md) | Claude Code's changelog and validator are followed at their latest version | proposed |
+| [0076](0076-local-container-sessions-are-removed-and-install-cleans-them.md) | Local container sessions are removed, and install cleans what earlier releases wrote | proposed |
 <!-- adr-index:end -->

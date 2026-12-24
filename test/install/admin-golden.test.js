@@ -56,11 +56,7 @@ function assemble(source, dest, shell) {
   for (const p of ['src', 'bin', 'method', 'package.json', '.bumpversion.toml']) fs.cpSync(path.join(source, p), path.join(dest, p), { recursive: true });
   fs.cpSync(path.join(INPUTS, 'global'), path.join(dest, 'global'), { recursive: true });
   fs.mkdirSync(path.join(dest, 'overlay'));
-  // #620: the admin layer renders its hook files with a full mhw install-user into a throwaway home, which now
-  // also places the session launcher and the container definition; the definition is not in the frozen inputs,
-  // so it is the checkout's own. Nothing of it reaches the admin targets this golden compares.
-  if (fs.existsSync(path.join(source, 'global', 'container'))) fs.cpSync(path.join(source, 'global', 'container'), path.join(dest, 'global', 'container'), { recursive: true });
-  // #755: the connector acts are not in the frozen inputs either, so they are the checkout's own; adminTree
+  // #755: the connector acts are not in the frozen inputs, so they are the checkout's own; adminTree
   // takes them out of the drop-in again.
   const acts = path.join(source, 'global', 'connector-acts.json');
   if (fs.existsSync(acts)) fs.copyFileSync(acts, path.join(dest, 'global', 'connector-acts.json'));
