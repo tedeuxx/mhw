@@ -1,6 +1,6 @@
 # Recovery runbook: <project> PROD (TEMPLATE)
 
-<!-- ADR-0015 lock 5 of 5, mhw Issue #247. A project copies this file through its own adoption Issue,
+<!-- The recovery reference. A project copies this file through its own adoption Issue,
 fills every <...> value and names its path in project-policy.json, recovery.runbook.path. Read
 docs/recovery-reference.md in mhw first. A project needs this runbook only when its contract sets
 recovery.mode to manual; the default, automatic-rollback, needs none. -->
@@ -49,7 +49,7 @@ rollback_target: every critical user journey and risk scenario of the contract>
 
 A test is a rehearsal of steps 1 to 3 against a non-production copy or a planned PROD exercise. After
 each test, add one record line in exactly this form, and set the contract's `recovery.runbook.last_tested`
-to its date. The `recovery-plan` gate of the delivery gates Action (mhw #592; Node 26, no Python) reads these lines: it needs one dated `last_tested`, and
+to its date. The `recovery-plan` gate of the delivery gates Action (Node 26) reads these lines: it needs one dated `last_tested`, and
 every record of that date must be within the recovery-time objective. Strike an invalid record with
 `~~...~~` rather than deleting it; a struck record is not read.
 

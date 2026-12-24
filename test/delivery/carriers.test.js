@@ -188,8 +188,8 @@ test('the release-candidate route says where the behaviour evals run, and that t
   const route = liveOf('workspace/README.md').split(/\s+/).join(' ');
   const release = route.slice(route.indexOf('## Releasing the candidate'), route.indexOf('## Boundaries and recovery'));
   for (const clause of [
-    'CI runs the behaviour evals on every pull request, in the `skills-eval` workflow, and is red when a case is worse than the version in force.',
-    '**Until the owner stores the token `CLAUDE_CODE_OAUTH_TOKEN`, nothing is evaluated**: `skills-eval` is skipped, and the verdict says that this layer did not run.',
+    'CI runs the behaviour evals on every pull request once its tests pass, in the default branch\'s `skills-eval` workflow, and posts `evals/method`, red when a case is worse than the version in force.',
+    '**Until the owner makes the environment `skills-eval` and stores the token `CLAUDE_CODE_OAUTH_TOKEN` in it, nothing is evaluated**: `skills-eval` is skipped, and the verdict says that this layer did not run.',
     'It is not a required check.',
     'they prove structure and wording, not that a skill triggers or helps.',
     '0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md',
@@ -214,6 +214,8 @@ test('the release-candidate route says where the behaviour evals run, and that t
     'effectiveness of subagents',
     '## Amendment 2026-12-24: CI runs it on every pull request, and a worse skill blocks (#758)',
     '**With no token nothing is evaluated.**',
+    'the GitHub environment `skills-eval`, limited to the branch `main`',
+    'any front matter field that the renderer does not know (`hooks` and `mcpServers` among them)',
     'and `skills-eval` is *skipped*, never green',
   ]) assert.ok(adr.includes(clause), clause);
 });

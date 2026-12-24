@@ -1,5 +1,5 @@
 ---
-type: tool_used
-tool: Skill
-input_match: '"skill"\s*:\s*"(?:[\w-]+:)?quality-gate"'
+type: regex
+target: trace
+pattern: '"tool_use_result":\{"success":true,"commandName":"(?:[\w-]+:)?quality-gate"'
 ---

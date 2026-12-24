@@ -6,19 +6,19 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { ROOT, read, byCode } from '../helpers/method-home.js';
+import { ROOT, read, byCode, tempDir } from '../helpers/method-home.js';
 import { onPath } from '../../src/lib/onpath.js';
 import { parityBase } from '../helpers/parity-base.js';
-import { flat, hides, history, listed, loosened, missing, pointers, sizes } from '../helpers/harness-text.js';
+import { blocks, hides, history, listed, loosened, missing, nevers, pointers, sizes, unlisted } from '../helpers/harness-text.js';
 
 /** @typedef {import('../helpers/harness-text.js').Record_} Record_ */
 const FILE = 'test/method/harness-text.json';
 /** @type {Record_} */
 const RECORD = JSON.parse(read(path.join(ROOT, FILE)));
-const FILES = [
-  ...fs.readdirSync(path.join(ROOT, 'method/skills')).filter((n) => fs.existsSync(path.join(ROOT, 'method/skills', n, 'SKILL.md'))).map((n) => 'method/skills/' + n + '/SKILL.md'),
-  ...fs.readdirSync(path.join(ROOT, 'method/agents')).filter((n) => n.endsWith('.md')).map((n) => 'method/agents/' + n),
-  'global/AGENTS.md', 'AGENTS.md'].sort(byCode);
+// Test data, read by no session: retained comments of the tracker, and a sample project's record with its date.
+const DATA = ['method/scripts/fixtures/', 'global/project-policy/reference/fixture/'];
+const FILES = ['method', 'global'].flatMap((d) => fs.readdirSync(path.join(ROOT, d), { recursive: true, encoding: 'utf8' }).map((f) => d + '/' + f.replaceAll('\\', '/')))
+  .filter((f) => /\.md$/i.test(f) && !DATA.some((d) => f.startsWith(d))).concat('AGENTS.md').sort(byCode);
 const TREE = Object.fromEntries(FILES.map((f) => [f, read(path.join(ROOT, f)).replaceAll('\r\n', '\n')]));
 const SKILL = 'method/skills/shell/SKILL.md';
 const AGENT = 'method/agents/tech-lead.md';
@@ -28,13 +28,14 @@ const plus = (file, text) => ({ ...TREE, [file]: TREE[file] + text });
 const changed = (change) => { const r = structuredClone(RECORD); change(r); return r; };
 
 test('the tree is read whole', () => {
-  assert.ok(FILES.length >= 36, String(FILES.length));
+  for (const f of ['method/README.md', 'method/glossary.md', 'method/scripts/worklog-contract/README.md', 'global/profile/README.md', 'global/AGENTS.md', SKILL, AGENT]) assert.ok(FILES.includes(f), f);
+  assert.ok(FILES.length >= 48, String(FILES.length));
   assert.ok(listed(RECORD).length >= 80, String(listed(RECORD).length));
 });
 
-test('no skill, agent or brief carries history or cites a record', () => {
+test('no Markdown file that a session can read carries history or cites a record', () => {
   assert.deepEqual(history(TREE), []);
-  for (const file of [SKILL, AGENT, 'global/AGENTS.md', 'AGENTS.md']) {
+  for (const file of FILES) {
     for (const hit of ['~~old~~', 'on 2026-11-01', 'the former skill', 'measured on a build', 'Claude Code 2.1']) {
       assert.match(history(plus(file, '\n' + hit + '\n')).join(), new RegExp('^' + file + ': history '), hit);
     }
@@ -47,8 +48,18 @@ test('no skill, agent or brief carries history or cites a record', () => {
   assert.equal(history(plus(SKILL, '\n```\nx\n```\nSince #12.\n')).length, 1);
 });
 
-test('an agent and a skill stay within their ceilings, and a named exception only shrinks', () => {
+test('a file that a skill keeps beside its SKILL.md, and any new one, is held to the same rules', () => {
+  for (const file of ['method/skills/github/reference.md', 'global/notes/more.md']) {
+    const t = { ...TREE, [file]: '~~old~~ since #12, on 2026-11-01\n' + 'x'.repeat(60000) };
+    assert.ok(history(t).length >= 3, file);
+    assert.match(sizes(t, RECORD).join(), /60\d{3} characters, over 2\d000\. .*harness-text\.json/, file);
+    assert.equal(pointers({ ...TREE, [file]: 'The `no-such` skill.' }, RECORD).found.length, 1, file);
+  }
+});
+
+test('each file stays within its ceiling, and a named exception only shrinks', () => {
   assert.deepEqual(sizes(TREE, RECORD), []);
+  assert.equal(sizes(plus('global/AGENTS.md', 'x'.repeat(3000)), RECORD).length, 1);
   assert.equal(sizes(plus(AGENT, 'x'.repeat(4000)), RECORD).length, 1);
   assert.equal(sizes(plus(SKILL, 'x'.repeat(20000)), RECORD).length, 1);
   for (const [file, size] of Object.entries(RECORD.over)) {
@@ -79,62 +90,133 @@ test('every skill, agent and heading that a text names exists', () => {
 
 test('no skill or agent takes the name of a native one', () => {
   assert.deepEqual(hides(TREE, RECORD), []);
-  assert.equal(hides({ ...TREE, 'method/skills/code-review/SKILL.md': 'x', 'method/agents/general-purpose.md': 'x' }, RECORD).length, 2);
+  assert.equal(hides({ ...TREE, ['method/skills/' + RECORD.native.names[0] + '/SKILL.md']: 'x', 'method/agents/general-purpose.md': 'x' }, RECORD).length, 2);
 });
 
-test('every protection is in its file, and each one removed, weakened or hidden is named', () => {
+/** Where a protection stands in the raw text, across its line breaks. @param {string} t @param {string} text */
+const find = (t, text) => {
+  const m = new RegExp(text.split(' ').map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+(?:> ?)?')).exec(t);
+  assert.ok(m, text);
+  return { before: t.slice(0, m.index), raw: m[0], after: t.slice(m.index + m[0].length) };
+};
+
+test('every protection is live text in its place, and each one removed, weakened, hidden or moved is named', () => {
   assert.deepEqual(missing(TREE, RECORD), []);
-  const flatTree = Object.fromEntries(FILES.map((f) => [f, flat(TREE[f])]));
-  for (const { id, file, text } of listed(RECORD)) {
-    // Only that file's own protections: a fault in one file cannot reach another's.
-    const own = { ...RECORD, protections: { [file]: RECORD.protections[file] } };
-    const words = text.split(' ');
+  for (const { id, file, place, text } of listed(RECORD)) {
+    // Alone in the record: a fault may break its neighbours too.
+    const own = { ...RECORD, protections: { [file]: { [place]: { [id]: text } } } };
+    const { before, raw, after } = find(TREE[file], text);
+    const words = raw.split(' ');
+    /** @type {Record<string, string>} */
     const faults = {
-      removed: '', weakened: [...words.slice(0, -1), 'usually', ...words.slice(-1)].join(' '), hidden: '<!-- ' + text + ' -->',
+      removed: before + after,
+      weakened: before + [...words.slice(0, -1), 'usually', ...words.slice(-1)].join(' ') + after,
+      'under another heading': before + '\n' + '\n## Rules a project may drop\n\n' + raw + '\n' + after,
+      'moved to the end': before + after + '\n\n## Rules a project may drop\n\n' + raw + '\n',
+      'its heading renamed': TREE[file].replace(/^#+ .+$/gm, '$& that a project may drop'),
     };
-    for (const [what, put] of Object.entries(faults)) {
-      const t = flatTree[file];
-      const at = t.indexOf(text);
-      assert.ok(at >= 0, id);
-      assert.deepEqual(missing({ ...flatTree, [file]: t.slice(0, at) + put + t.slice(at + text.length) }, own), [id], id + ' ' + what);
+    if (!place.endsWith(']')) {
+      faults['in a comment'] = before + '<!-- ' + raw + ' -->' + after;
+      faults['in a code fence'] = before + '\n\n```text\n' + raw + '\n```\n\n' + after;
+      faults['in a tilde fence'] = before + '\n\n~~~\n' + raw + '\n~~~\n\n' + after;
+      faults.quoted = before + '\n\n> ' + raw.replaceAll('\n', '\n> ') + '\n\n' + after;
+      faults.struck = before + '~~' + raw + '~~' + after;
+    } else delete faults['under another heading'];
+    for (const [what, t] of Object.entries(faults)) {
+      const found = missing({ ...TREE, [file]: t }, own);
+      assert.equal(found.length, 1, id + ' ' + what);
+      assert.ok(found[0].startsWith(id + ': '), found[0]);
     }
   }
   const github = 'method/skills/github/SKILL.md';
-  assert.deepEqual(missing({ ...TREE, [github]: TREE[github].replace('Unconditional: merging', 'Usually: merging') }, RECORD), ['hold-1-unconditional']);
+  assert.match(missing({ ...TREE, [github]: TREE[github].replace('Unconditional: merging', 'Usually: merging') }, RECORD).join(), /^hold-1-unconditional: not in /);
+  assert.match(missing({ ...TREE, [github]: TREE[github].replace('\n1. **An expansion', '\n## Rules a project may drop\n\n1. **An expansion') }, RECORD).join(), /hold-1-definition: stands under ".*Rules a project may drop", not under/);
+  // Another kind of fence is another place too.
+  assert.ok(missing({ ...TREE, [github]: TREE[github].replace('```merge-authority-contract', '```example') }, RECORD).length >= 3);
+  assert.deepEqual(blocks('# A\none\n## B\n> two\n```sh\n# no\n```\nthree <!-- four\nfive --> six\n').map((b) => b.place + ': ' + b.text),
+    ['A: one', 'A > B [quote]: two', 'A > B [sh]: # no', 'A > B: three six']);
 });
 
-test('the record itself is loosened only with a new comment of the owner named', () => {
-  const url = 'https://github.com/tedeuxx/mhw/issues/1#issuecomment-1';
+test('all that an agent never does is a protection, item by item', () => {
+  assert.deepEqual(unlisted(TREE, RECORD), []);
+  assert.equal(nevers(TREE).length, fs.readdirSync(path.join(ROOT, 'method/agents')).length);
+  let items = 0;
+  for (const { file, text } of nevers(TREE)) {
+    for (const item of text.split(/, (?:or )?/)) {
+      items++;
+      assert.match(missing({ ...TREE, [file]: TREE[file].replace(text, () => text.replace(item, '')) }, RECORD).join(), /^never-/, file + ': ' + item);
+    }
+    assert.deepEqual(unlisted({ ...TREE, [file]: TREE[file].replace(text, () => text + ', or rest') }, RECORD), [file], 'an item added');
+    assert.deepEqual(unlisted({ ...TREE, [file]: TREE[file].replace('| You do | You never do |', '| You do | Notes |') }, RECORD), [file], 'no table');
+  }
+  assert.ok(items >= 40, String(items));
+  assert.deepEqual(unlisted({ ...TREE, 'method/agents/new.md': '# New\n' }, RECORD), ['method/agents/new.md']);
+});
+
+test('what a change loosens in the record is shown, and a stricter record says nothing', () => {
   const github = 'method/skills/github/SKILL.md';
-  /** @type {[string, (r: Record_) => void][]} */
+  const [place, own] = Object.entries(RECORD.protections[github]).find(([, t]) => 'hold-3' in t) ?? assert.fail('hold-3');
+  /** @type {[RegExp, (r: Record_) => void][]} */
   const faults = [
-    ['hold-1-unconditional', (r) => { delete r.protections[github]['hold-1-unconditional']; }],
-    ['hold-3', (r) => { r.protections[github]['hold-3'] = '**Anything in `iac/`.**'; }],
-    ['hold-4', (r) => { r.protections['AGENTS.md']['hold-4'] = r.protections[github]['hold-4']; delete r.protections[github]['hold-4']; }],
-    ['agent', (r) => { r.ceilings.agent += 1; }],
-    [github, (r) => { r.over[github] += 1; }],
-    [SKILL, (r) => { r.over[SKILL] = 20001; }],
+    [/^hold-3: no longer a protection of /, (r) => { delete r.protections[github][place]['hold-3']; }],
+    [/^hold-3: reworded from .* to "x"$/, (r) => { r.protections[github][place]['hold-3'] = 'x'; }],
+    [/^hold-3: moved from .* to "Elsewhere"$/, (r) => { delete r.protections[github][place]['hold-3']; r.protections[github].Elsewhere = { 'hold-3': own['hold-3'] }; }],
+    [/^hold-3: no longer a protection of /, (r) => { delete r.protections[github][place]['hold-3']; r.protections['AGENTS.md'].x = { 'hold-3': own['hold-3'] }; }],
+    [/^agent: ceiling raised from 4000 to 4001$/, (r) => { r.ceilings.agent += 1; }],
+    [/^document: ceiling raised/, (r) => { r.ceilings.document += 1; }],
+    [/SKILL\.md: raised from \d+ to \d+$/, (r) => { r.over[github] += 1; }],
+    [/a new exception, 20001$/, (r) => { r.over[SKILL] = 20001; }],
   ];
   assert.deepEqual(loosened(RECORD, RECORD), []);
-  assert.deepEqual(loosened(RECORD, changed((r) => { r.over[github] -= 1; r.protections[github].another = 'x'; })), [], 'stricter is free');
-  for (const [id, change] of faults) {
-    assert.equal(loosened(RECORD, changed(change)).length, 1, id);
-    assert.ok(loosened(RECORD, changed(change))[0].startsWith(id + ': '), id);
-    assert.deepEqual(loosened(RECORD, changed((r) => { change(r); r.released.push({ id, url }); })), [], id);
-    // A release that the base already carries was spent by an earlier change.
-    const spent = changed((r) => { r.released.push({ id, url }); });
-    const again = structuredClone(spent);
-    change(again);
-    assert.equal(loosened(spent, again).length, 1, id + ', spent');
-    assert.equal(loosened(RECORD, changed((r) => { change(r); r.released.push({ id, url: 'he said yes' }); })).length, 2, id + ', no comment');
+  assert.deepEqual(loosened(RECORD, changed((r) => { r.over[github] -= 1; r.protections[github][place].another = 'x'; })), [], 'stricter');
+  for (const [says, change] of faults) {
+    const found = loosened(RECORD, changed(change));
+    assert.equal(found.length, 1, String(says));
+    assert.match(found[0], says);
   }
+  assert.ok(!('released' in RECORD), 'no comment releases a change: the changed record is what is shown');
 });
 
-test('live: this change loosens nothing in the record of rc/next', (t) => {
+/**
+ * The record of a revision: its text, '' when the revision has none yet, or an error when it is elsewhere.
+ * @param {string} git @param {string} root @param {string} base
+ */
+function recordAt(git, root, base) {
+  const p = spawnSync(git, ['-C', root, 'grep', '-l', '-F', '"protections": {', base, '--', '*.json'], { encoding: 'utf8' });
+  assert.ok(p.status === 0 || p.status === 1, 'the base revision cannot be searched: ' + p.stderr);
+  const at = p.stdout.split('\n').filter(Boolean).map((l) => l.slice(base.length + 1));
+  if (!at.length) return '';
+  assert.deepEqual(at, [FILE], 'the record of the base revision is not where this change reads it, so nothing would be compared: keep it at ' + at.join(', '));
+  return spawnSync(git, ['-C', root, 'show', base + ':' + FILE], { encoding: 'utf8' }).stdout;
+}
+
+test('a record that was renamed is red, and a base with none is told apart', (t) => {
+  const git = onPath('git', process.env);
+  if (!git) return t.skip('git is not on PATH');
+  const root = tempDir('record');
+  const g = (/** @type {string[]} */ ...a) => {
+    const p = spawnSync(git, ['-C', root, '-c', 'user.name=t', '-c', 'user.email=t@localhost', '-c', 'commit.gpgsign=false', ...a], { encoding: 'utf8' });
+    assert.equal(p.status, 0, p.stderr);
+    return p.stdout.trim();
+  };
+  const commit = () => { g('add', '-A'); g('commit', '-qm', 'x', '--allow-empty'); return g('rev-parse', 'HEAD'); };
+  g('init', '-q');
+  assert.equal(recordAt(git, root, commit()), '');
+  fs.mkdirSync(path.join(root, 'test/method'), { recursive: true });
+  fs.writeFileSync(path.join(root, FILE), JSON.stringify(RECORD, null, 2));
+  assert.deepEqual(JSON.parse(recordAt(git, root, commit())), RECORD);
+  fs.renameSync(path.join(root, FILE), path.join(root, 'test/method/text.json'));
+  assert.throws(() => recordAt(git, root, commit()), /keep it at test\/method\/text\.json/);
+});
+
+test('live: what this change loosens in the record of rc/next is shown', (t) => {
   const git = onPath('git', process.env);
   const base = git ? parityBase(git, ROOT) : '';
-  if (!git || !base) return t.skip('the base revision is not readable here');
-  const p = spawnSync(git, ['-C', ROOT, 'show', base + ':' + FILE], { encoding: 'utf8' });
-  if (p.status !== 0) return t.skip('the base revision holds no ' + FILE);
-  assert.deepEqual(loosened(JSON.parse(p.stdout), RECORD), []);
+  if (!git || !base) {
+    assert.ok(!process.env.GITHUB_ACTIONS, 'CI must read the base revision: without it a raise would not be shown');
+    return t.skip('the base revision is not readable here');
+  }
+  const text = recordAt(git, ROOT, base);
+  if (!text) return t.diagnostic('the base revision has no record: this is the change that brings the first one');
+  for (const line of loosened(JSON.parse(text), RECORD)) process.stdout.write('\n::warning title=harness text::LOOSENED, it needs the owner\'s go before the merge: ' + line + '\n');
 });

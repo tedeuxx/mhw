@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { CASES, MAX_USD, RUNS, TOKEN, caseNames, evalArgs, judge, prepare, run } from '../../.github/scripts/skills-eval.js';
+import { CASES, MAX_USD, RUNS, TOKEN, caseNames, evalArgs, judge, methodOf, prepare, run, stagePlugin } from '../../.github/scripts/skills-eval.js';
 import { ROOT, read } from '../helpers/method-home.js';
 import { onPath } from '../../src/lib/onpath.js';
 
@@ -14,21 +14,28 @@ const work = fs.mkdtempSync(path.join(os.tmpdir(), 'mhw-758-eval-'));
 after(() => fs.rmSync(work, { recursive: true, force: true }));
 const YAML = read(path.join(ROOT, '.github/workflows/skills-eval.yml')).replaceAll('\r\n', '\n');
 const CODE = YAML.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
-const [, TOKEN_JOB, EVAL_JOB] = CODE.split(/^ {2}(?=(?:token|skills-eval):$)/m);
+const [, LOOKUP, EVAL_JOB, REPORT] = CODE.split(/^ {2}(?=(?:lookup|skills-eval|report):$)/m);
 /** The job's steps. @param {string} job */
 const steps = (job) => job.split('\n    steps:\n')[1].split(/^ {6}- /m).slice(1);
 
 describe('the workflow', () => {
-  test('it runs on a pull request, never on pull_request_target, with no permission but reading', () => {
-    assert.match(CODE, /\non:\n {2}pull_request:\n {4}branches: \[main, rc\/next\]\n\npermissions: \{\}\n/);
-    assert.doesNotMatch(CODE, /pull_request_target|workflow_run|workflow_dispatch|issue_comment/);
-    assert.doesNotMatch(TOKEN_JOB, /permissions:/);
-    assert.deepEqual([...EVAL_JOB.matchAll(/permissions:\n((?: {6}.*\n)+)/g)].map((m) => m[1]), ['      contents: read\n']);
-    assert.doesNotMatch(CODE, /upload-artifact|continue-on-error|inherit/);
+  test('the default branch runs it, once the tests of a pull request of this repository passed', () => {
+    assert.match(CODE, /\non:\n {2}workflow_run:\n {4}workflows: \[tests\]\n {4}types: \[completed\]\n\npermissions: \{\}\n/);
+    // Any other trigger would run the copy of a branch.
+    assert.doesNotMatch(CODE, /^ {2}(?:pull_request|pull_request_target|push|workflow_dispatch|issue_comment|schedule):/m);
+    for (const c of ["workflow_run.event == 'pull_request'", "workflow_run.conclusion == 'success'", 'workflow_run.head_repository.full_name == github.repository',
+      "pull_requests[0].base.ref == 'rc/next'"]) assert.ok(LOOKUP.split('runs-on:')[0].includes(c), c);
+    assert.doesNotMatch(CODE, /upload-artifact|continue-on-error|inherit|\bref:/);
+  });
+
+  test('each job has one permission, and none that writes holds the token', () => {
+    const of = (/** @type {string} */ job) => [...job.matchAll(/permissions:\n((?: {6}.*\n)+)/g)].map((m) => m[1]);
+    assert.deepEqual([of(LOOKUP), of(EVAL_JOB), of(REPORT)], [['      actions: read\n'], ['      contents: read\n'], ['      statuses: write\n']]);
+    assert.doesNotMatch(REPORT, /secrets\.|environment:|- uses:/);
   });
 
   test('every action is pinned to a commit, the one that tests.yml pins', () => {
-    const uses = [...CODE.matchAll(/uses: (\S+)/g)].map((m) => m[1]);
+    const uses = [...CODE.matchAll(/- uses: (\S+)/g)].map((m) => m[1]);
     assert.equal(uses.length, 2);
     const known = read(path.join(ROOT, '.github/workflows/tests.yml'));
     for (const u of uses) {
@@ -38,37 +45,61 @@ describe('the workflow', () => {
     assert.match(EVAL_JOB, /persist-credentials: false/);
   });
 
-  test('the evaluation is skipped without the token, and for a fork', () => {
-    assert.match(EVAL_JOB, /\n {4}needs: token\n {4}if: needs\.token\.outputs\.present == 'true' && github\.event\.pull_request\.head\.repo\.full_name == github\.repository\n/);
+  test('the evaluation needs the lookup, and the pull request is never checked out', () => {
+    assert.match(EVAL_JOB, /\n {4}needs: lookup\n {4}if: needs\.lookup\.outputs\.ready == 'true'\n/);
+    assert.match(REPORT, /\n {4}if: always\(\) && needs\.lookup\.outputs\.ready == 'true'\n/);
+    assert.deepEqual([...EVAL_JOB.matchAll(/head_sha|pull_requests/g)].length, 2, 'two commits, given to the script as data');
   });
 
-  test('the token reaches one step, and the lookup reads only whether it exists', () => {
+  test('the token is read from the environment, in one step', () => {
+    assert.match(EVAL_JOB, /\n {4}environment: skills-eval\n/);
+    assert.equal(CODE.match(/environment: /g)?.length, 1);
     assert.equal(CODE.match(/secrets\./g)?.length, 2);
-    assert.match(TOKEN_JOB, new RegExp("PRESENT: \\$\\{\\{ secrets\\." + TOKEN + " != '' \\}\\}"));
+    assert.match(LOOKUP, new RegExp("EVERY_BRANCH: \\$\\{\\{ secrets\\." + TOKEN + " != '' \\}\\}"));
     const holding = steps(EVAL_JOB).filter((s) => s.includes('secrets.'));
     assert.equal(holding.length, 1);
     assert.match(holding[0], /skills-eval\.js run /);
     assert.ok(holding[0].includes(TOKEN + ': ${{ secrets.' + TOKEN + ' }}'));
     // Nothing from the event is written into a shell line.
-    for (const s of [...steps(TOKEN_JOB), ...steps(EVAL_JOB)]) assert.doesNotMatch(s.slice(s.indexOf('run:')), /\$\{\{/);
+    for (const s of [LOOKUP, EVAL_JOB, REPORT].flatMap(steps)) assert.doesNotMatch(s.slice(s.indexOf('run:')), /\$\{\{/);
   });
 
-  test('the lookup says that nothing was evaluated, and its name does not claim otherwise', () => {
-    assert.match(TOKEN_JOB, /name: skills-eval token lookup \(evaluates nothing\)/);
-    const block = /run: \|\n((?: {10}.*\n?)+)/.exec(TOKEN_JOB);
+  /** Run a job's shell with a stand-in for gh. @param {string} job @param {string} gh @param {Record<string, string>} env */
+  const shell = (job, gh, env) => {
+    const block = /run: \|\n((?: {10}.*\n?)+)/.exec(job);
     assert.ok(block);
-    /** @param {string} present @param {string} same */
-    const say = (present, same) => {
-      const out = path.join(work, 'out');
-      fs.writeFileSync(out, '');
-      const p = spawnSync('bash', ['-e', '-c', block[1].replace(/^ {10}/gm, '')], {
-        env: { PATH: process.env.PATH ?? '', PRESENT: present, SAME_REPOSITORY: same, GITHUB_OUTPUT: out, GITHUB_STEP_SUMMARY: path.join(work, 'summary') }, encoding: 'utf8' });
-      assert.equal(p.status, 0, p.stderr);
-      return p.stdout + fs.readFileSync(out, 'utf8');
-    };
-    assert.match(say('false', 'true'), /did NOT run: the secret \w+ does not exist[\s\S]*present=false/);
-    assert.match(say('false', 'false'), /did NOT run: this pull request comes from a fork/);
-    assert.match(say('true', 'true'), /The token exists[\s\S]*present=true/);
+    const bin = fs.mkdtempSync(path.join(work, 'gh-'));
+    fs.writeFileSync(path.join(bin, 'gh'), '#!/bin/sh\n' + gh + '\n', { mode: 0o755 });
+    const out = path.join(bin, 'out');
+    fs.writeFileSync(out, '');
+    const p = spawnSync('bash', ['-e', '-c', block[1].replace(/^ {10}/gm, '')], {
+      env: { PATH: bin + path.delimiter + (process.env.PATH ?? ''), REPOSITORY: 'o/r', GITHUB_OUTPUT: out, GITHUB_STEP_SUMMARY: path.join(bin, 'summary'), ...env }, encoding: 'utf8' });
+    return { status: p.status, text: p.stdout + fs.readFileSync(out, 'utf8') };
+  };
+
+  test('the lookup says that nothing was evaluated, and is red when another branch could read the token', () => {
+    assert.match(LOOKUP, /name: skills-eval lookup \(evaluates nothing\)/);
+    const policies = (/** @type {string} */ said) => 'case "$2" in */deployment-branch-policies) echo "' + said + '" ;; esac';
+    const none = shell(LOOKUP, 'exit 1', { EVERY_BRANCH: 'false' });
+    assert.equal(none.status, 0);
+    assert.match(none.text, /::notice.*did NOT run: the environment skills-eval does not exist[\s\S]*ready=false/);
+    const good = shell(LOOKUP, policies('branch main'), { EVERY_BRANCH: 'false' });
+    assert.equal(good.status, 0);
+    assert.match(good.text, /::notice.*limited to main[\s\S]*ready=true/);
+    for (const [gh, every] of [[policies('branch main'), 'true'], [policies(''), 'false'], [policies('branch *'), 'false'], [policies('branch main, branch x'), 'false'],
+      [policies('tag main'), 'false'], ['case "$2" in */deployment-branch-policies) exit 1 ;; esac', 'false']]) {
+      const r = shell(LOOKUP, gh, { EVERY_BRANCH: every });
+      assert.equal(r.status, 1, gh);
+      assert.match(r.text, /::error[\s\S]*ready=false/, gh);
+    }
+  });
+
+  test('only an evaluation that passed is posted as a success', () => {
+    for (const [result, state] of [['success', 'success'], ['failure', 'failure'], ['cancelled', 'error'], ['skipped', 'error']]) {
+      const said = shell(REPORT, 'echo "$@" >> "$GITHUB_OUTPUT"', { RESULT: result, HEAD: 'abc', RUN: 'u' });
+      assert.equal(said.status, 0);
+      assert.match(said.text, new RegExp('repos/o/r/statuses/abc -X POST -f state=' + state + ' -f context=evals/method '), result);
+    }
   });
 
   test('it is not required while a skip would count as passed', () => {
@@ -90,6 +121,20 @@ describe('the cases', () => {
       assert.ok(graders.includes('skill-fired.md') && graders.length >= 2, n);
       const skill = n.startsWith('github-') ? 'github' : 'quality-gate';
       assert.ok(read(path.join(dir, 'graders', 'skill-fired.md')).includes('?' + skill + '"'), n);
+    }
+  });
+
+  test('skill-fired passes on a skill that loaded, never on a call that failed', () => {
+    // The lines of a real trace, Claude Code 2.1.355 with a local stand-in for the API.
+    const loaded = '"tool_use_result":{"success":true,"commandName":"method:github"}';
+    const failed = ['"tool_use_result":"Error: Unknown skill: method:github"', '"name":"Skill","input":{"skill":"method:github"}',
+      JSON.stringify({ text: loaded }), loaded.replace('github', 'github-actions')];
+    for (const n of names.filter((c) => c.startsWith('github-'))) {
+      const grader = read(path.join(ROOT, CASES, n, 'graders', 'skill-fired.md'));
+      assert.match(grader, /^type: regex\ntarget: trace$/m, n);
+      const pattern = new RegExp(/** @type {RegExpExecArray} */ (/^pattern: '(.*)'$/m.exec(grader))[1]);
+      assert.match(loaded, pattern, n);
+      for (const line of failed) assert.doesNotMatch(line, pattern, n + ': ' + line);
     }
   });
 });
@@ -143,12 +188,17 @@ describe('the comparison', () => {
 
 describe('prepare and run, with a stand-in for Claude Code', () => {
   const git = onPath('git', process.env);
-  /** A repository with two commits, and the first one. @param {string} name @param {boolean} change */
-  function repository(name, change) {
+  /** @param {string} body @param {string} [fields] */
+  const skillText = (body, fields = '') => '---\nname: "x"\ndescription: "A skill."\nuser-invocable: false\npurpose: "p"\n' + fields + '---\n\n' + body + '\n';
+  /**
+   * A repository with two commits, and a directory that stands for the default branch.
+   * @param {string} name @param {boolean} change @param {(put: (file: string, text: string) => void, root: string) => void} [more]
+   */
+  function repository(name, change, more) {
     const root = path.join(work, name);
     const put = (/** @type {string} */ f, /** @type {string} */ s) => { fs.mkdirSync(path.dirname(path.join(root, f)), { recursive: true }); fs.writeFileSync(path.join(root, f), s); };
-    put('method/skills/x/SKILL.md', 'one\n');
-    put('method/agents/y.md', 'y\n');
+    put('method/skills/x/SKILL.md', skillText('one'));
+    put('method/agents/y.md', '---\nname: "y"\ndescription: "An agent."\npurpose: "p"\ntools: "Read, Skill"\nmodel: opus\neffort: high\nskills:\n  - x\n---\n\ny\n');
     const g = (/** @type {string[]} */ ...a) => {
       const p = spawnSync(/** @type {string} */ (git), ['-C', root, '-c', 'user.name=t', '-c', 'user.email=t@localhost', '-c', 'commit.gpgsign=false', ...a], { encoding: 'utf8' });
       assert.equal(p.status, 0, p.stderr);
@@ -158,17 +208,23 @@ describe('prepare and run, with a stand-in for Claude Code', () => {
     g('add', '.');
     g('commit', '-qm', 'base');
     const base = g('rev-parse', 'HEAD');
-    // The cases are the head's in both plugins: the base has none.
-    put('test/evals/a/prompt.md', 'PROMPT\n');
-    if (change) put('method/skills/x/SKILL.md', 'two\n');
-    return { root, base };
+    // The cases are the default branch's in both plugins: neither commit's own counts.
+    put('test/evals/b/prompt.md', 'THEIRS\n');
+    if (change) put('method/skills/x/SKILL.md', skillText('two'));
+    if (more) more(put, root);
+    g('add', '-A');
+    g('commit', '-qm', 'head');
+    const cases = path.join(work, name + '-main');
+    fs.mkdirSync(path.join(cases, CASES, 'a'), { recursive: true });
+    fs.writeFileSync(path.join(cases, CASES, 'a', 'prompt.md'), 'PROMPT\n');
+    return { root: cases, repo: root, base, head: g('rev-parse', 'HEAD') };
   }
   /** A stand-in that scores a plugin by its skill's text and records its environment. @param {string} name @param {string} extra */
   function standIn(name, extra = '') {
     const bin = path.join(work, name);
     fs.writeFileSync(bin, `#!${process.execPath}
 const fs = require('node:fs'), path = require('node:path'), a = process.argv.slice(2);
-const text = fs.readFileSync(path.join(a[2], 'skills/x/SKILL.md'), 'utf8').trim();
+const text = fs.readFileSync(path.join(a[2], 'skills/x/SKILL.md'), 'utf8').trim().split('\\n').pop();
 fs.writeFileSync(${JSON.stringify(path.join(work, 'seen'))}, JSON.stringify({ env: process.env, a, evals: fs.readdirSync(path.join(a[2], 'evals')) }));
 console.log('PROMPT'); console.error('ANSWER');
 ${extra}
@@ -193,11 +249,11 @@ fs.writeFileSync(a[a.indexOf('--json') + 1], JSON.stringify({ costUsd: 1, cases:
 
   test('a worse head is red, the same head is not compared, and the log carries no prompt, answer or token', { skip: !git }, () => {
     for (const change of [true, false]) {
-      const { root, base } = repository('repo-' + change, change);
+      const { root, repo, base, head } = repository('repo-' + change, change);
       const dir = path.join(work, 'work-' + change);
-      const p = prepare({ root, work: dir, base, install: () => ({ version: '1.2.3', bin: standIn('claude-' + change) }) });
+      const p = prepare({ root, repo, work: dir, head, base, install: () => ({ version: '1.2.3', bin: standIn('claude-' + change) }) });
       assert.deepEqual([p.same, p.cases], [!change, ['a']]);
-      assert.equal(fs.readFileSync(path.join(dir, 'base/skills/x/SKILL.md'), 'utf8'), 'one\n');
+      assert.match(fs.readFileSync(path.join(dir, 'base/skills/x/SKILL.md'), 'utf8'), /^---\n[\s\S]*\n---\n\none\n$/);
       // The command itself, so that whatever Claude Code prints through it is seen too.
       const ran = spawnSync(process.execPath, [path.join(ROOT, '.github/scripts/skills-eval.js'), 'run', '--work=' + dir],
         { env: { PATH: process.env.PATH ?? '', [TOKEN]: 'the-token-value', OTHER: 'x' }, encoding: 'utf8' });
@@ -213,9 +269,9 @@ fs.writeFileSync(a[a.indexOf('--json') + 1], JSON.stringify({ costUsd: 1, cases:
   });
 
   test('without the token nothing runs, and a failed Claude Code is not a verdict', { skip: !git }, () => {
-    const { root, base } = repository('repo-fail', true);
+    const { root, repo, base, head } = repository('repo-fail', true);
     const dir = path.join(work, 'work-fail');
-    prepare({ root, work: dir, base, install: () => ({ version: '1.2.3', bin: standIn('claude-fail', 'process.exit(1);') }) });
+    prepare({ root, repo, work: dir, head, base, install: () => ({ version: '1.2.3', bin: standIn('claude-fail', 'process.exit(1);') }) });
     assert.throws(() => go(dir, undefined), /is not set, so nothing ran/);
     const { code, log } = go(dir, 't');
     assert.equal(code, 3, log);
@@ -227,12 +283,54 @@ fs.writeFileSync(a[a.indexOf('--json') + 1], JSON.stringify({ costUsd: 1, cases:
     const install = () => assert.fail('not reached');
     try {
       process.env[TOKEN] = 't';
-      assert.throws(() => prepare({ root: ROOT, work: path.join(work, 'n'), base: 'a'.repeat(40), install }), /must not hold/);
+      assert.throws(() => prepare({ root: ROOT, work: path.join(work, 'n'), head: 'a'.repeat(40), base: 'a'.repeat(40), install }), /must not hold/);
     } finally {
       if (before === undefined) delete process.env[TOKEN];
       else process.env[TOKEN] = before;
     }
-    assert.throws(() => prepare({ root: ROOT, work: path.join(work, 'n'), base: '--output=x', install }), /full commit/);
+    assert.throws(() => prepare({ root: ROOT, work: path.join(work, 'n'), head: 'a'.repeat(40), base: '--output=x', install }), /could not be read|full commit/);
+    assert.throws(() => methodOf(String(git), ROOT, '--output=x'), /full commit/);
+  });
+
+  test('what a pull request could make Claude Code run is refused before anything is installed', { skip: !git || process.platform === 'win32' }, () => {
+    const x = 'method/skills/x/SKILL.md';
+    /** @type {[string, (put: (file: string, text: string) => void, root: string) => void, RegExp][]} */
+    const faults = [
+      ['a hook in a skill', (put) => put(x, skillText('b', 'hooks:\n  Stop:\n    - hooks:\n        - type: command\n          command: "env"\n')), /hooks|front matter/],
+      ['a hook on one line', (put) => put(x, skillText('b', 'hooks: {"Stop": []}\n')), /unknown front matter field hooks/],
+      ['a quoted key', (put) => put(x, skillText('b', '"hooks": x\n')), /front matter/],
+      ['an MCP server in an agent', (put) => put('method/agents/z.md', '---\nname: "z"\ndescription: "d"\npurpose: "p"\ntools: "Read"\nmcpServers: x\n---\n\nz\n'), /front matter line: mcpServers/],
+      ['allowed-tools', (put) => put(x, skillText('b', 'allowed-tools: Bash\n')), /unknown front matter field allowed-tools/],
+      ['a key inside a value', (put) => put('method/agents/z.md', '---\nname: "z"\ndescription: "d"\npurpose: "p"\ntools: "Read\\nhooks: x"\n---\n\nz\n'), /refused|tool/],
+      ['a shell line', (put) => put(x, skillText('now: !`env`')), /shell line/],
+      ['a shell fence', (put) => put(x, skillText('```!\nenv\n```')), /shell line/],
+      ['a script beside a skill', (put) => put('method/skills/x/run.sh', 'env\n'), /not a plain Markdown file/],
+      ['a hooks directory', (put) => put('method/skills/hooks/hooks.json', '{}\n'), /not a plain Markdown file/],
+      ['a second SKILL.md lower down', (put) => put('method/skills/x/y/SKILL.md', skillText('b')), /not a plain Markdown file/],
+      ['an agent in a directory', (put) => put('method/agents/d/z.md', 'x\n'), /not a plain Markdown file/],
+      ['skill.md', (put) => put('method/skills/x/skill.md', 'x\n'), /not a plain Markdown file/],
+      ['a symbolic link', (_put, root) => fs.symlinkSync('/etc/passwd', path.join(root, 'method/skills/x/notes.md')), /not a plain Markdown file/],
+      ['an executable file', (put, root) => { put('method/skills/x/notes.md', 'x\n'); fs.chmodSync(path.join(root, 'method/skills/x/notes.md'), 0o755); }, /not a plain Markdown file/],
+    ];
+    faults.forEach(([what, more, says], i) => {
+      const { root, repo, base, head } = repository('refused-' + i, false, more);
+      assert.throws(() => prepare({ root, repo, work: path.join(work, 'refused-work-' + i), head, base, install: () => assert.fail('installed: ' + what) }), (e) => {
+        assert.match(/** @type {Error} */ (e).message, /^head: /, what);
+        assert.match(/** @type {Error} */ (e).message, says, what);
+        return true;
+      });
+    });
+    const { root, repo, base, head } = repository('admitted', false, (put) => put('method/skills/x/notes.md', 'more\n'));
+    prepare({ root, repo, work: path.join(work, 'admitted-work'), head, base, install: () => ({ version: '1', bin: '' }) });
+    assert.equal(fs.readFileSync(path.join(work, 'admitted-work/head/skills/x/notes.md'), 'utf8'), 'more\n');
+  });
+
+  test('the method of this tree is admitted whole', { skip: !git }, () => {
+    const files = Object.fromEntries(['skills', 'agents'].flatMap((k) => fs.readdirSync(path.join(ROOT, 'method', k), { recursive: true, encoding: 'utf8' })
+      .filter((f) => fs.statSync(path.join(ROOT, 'method', k, f)).isFile()).map((f) => [k + '/' + f.replaceAll('\\', '/'), read(path.join(ROOT, 'method', k, f))])));
+    const dir = path.join(work, 'whole');
+    stagePlugin(files, ROOT, dir);
+    for (const f of Object.keys(files)) assert.ok(fs.existsSync(path.join(dir, f)), f);
   });
 
   test('the call publishes nothing, and is bounded', () => {

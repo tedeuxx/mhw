@@ -1,5 +1,5 @@
 ---
-type: tool_used
-tool: Skill
-input_match: '"skill"\s*:\s*"(?:[\w-]+:)?github"'
+type: regex
+target: trace
+pattern: '"tool_use_result":\{"success":true,"commandName":"(?:[\w-]+:)?github"'
 ---

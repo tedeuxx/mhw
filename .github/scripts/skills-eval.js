@@ -1,13 +1,16 @@
 // skills-eval (#758, ADR-0062; PRD decision 59, layer 4): `claude plugin eval` over the method of this pull request and
 // over the version in force, with the same cases, and red when a case got worse. It calls a model, so the workflow
-// .github/workflows/skills-eval.yml starts it only when the owner's token exists and never for a fork.
+// .github/workflows/skills-eval.yml starts it only when the environment that holds the owner's token exists, and never for a fork.
 //
-//   prepare --base=<sha> --work=<dir>   install Claude Code at the version in .github/changelog-review.json, and stage the
-//                                       head and the base as two throwaway plugins. It needs no token and must get none.
+//   prepare --head=<sha> --base=<sha> --work=<dir>   install Claude Code at the version in .github/changelog-review.json, and
+//                                       stage the two versions as throwaway plugins. It needs no token and must get none.
 //   run --work=<dir>                    run the cases on both, compare, print. It needs CLAUDE_CODE_OAUTH_TOKEN.
 //
-// A plugin here is method/skills, method/agents and test/evals: no hook, no MCP server, no script that Claude Code would
-// start. The agent under test gets the Skill tool alone, so it cannot read a file, run a command or reach a host.
+// Everything that runs is the default branch's: this script, the renderer it imports, the workflow and the cases. A pull
+// request gives text only. `--trust-plugin` makes Claude Code run what a plugin carries, and a skill's front matter can
+// carry a hook, so stagePlugin admits no more than it knows: regular Markdown files read from git's objects, never checked
+// out; front matter parsed by the renderer and written again from the parsed fields, so any other key stops it; and no
+// shell line in a body. The agent under test gets the Skill tool alone: no file, no command, no host.
 //
 // Worse means that a case lost more than one of its RUNS runs' worth of score. One run is within what the same text gives
 // twice; the limit is a choice, not a measurement. When both versions carry the same method there is nothing to compare:
@@ -24,7 +27,8 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { onPath } from '../../src/lib/onpath.js';
 import { readRecord, RECORD } from './changelog-review.js';
-import { KINDS, ROOT, realTools, validatorEnv } from './native-validation.js';
+import { ROOT, realTools, validatorEnv } from './native-validation.js';
+import { claudeAgent, load, skillMd } from '../../src/render/method.js';
 
 export const TOKEN = 'CLAUDE_CODE_OAUTH_TOKEN';
 export const CASES = path.join('test', 'evals');
@@ -43,18 +47,69 @@ export const caseNames = (root) => fs.readdirSync(path.join(root, CASES), { with
 const content = (dir) => fs.readdirSync(dir, { recursive: true, encoding: 'utf8' }).sort()
   .filter((f) => fs.statSync(path.join(dir, f)).isFile()).map((f) => f + '\0' + fs.readFileSync(path.join(dir, f), 'utf8')).join('\0');
 
+const TREE = 'method/';
+/** What a pull request may give, below method/. Case matters: skill.md would replace SKILL.md on some disks. */
+const ADMITTED = /^(?:skills\/[a-z0-9][a-z0-9-]*\/(?:SKILL|(?!skill\.md$)[a-z0-9][a-z0-9-]*)|agents\/[a-z0-9][a-z0-9-]*)\.md$/;
+/** Claude Code runs these when a skill loads: !`command`, and a code fence opened with ```!. */
+const SHELL_LINE = /(?:^|[^`!])!`|^[ \t>]*(?:`{3,}|~{3,})[ \t]*!/m;
+/** The front matter that the renderer writes, line by line: nothing else may stand between its two marks. */
+const HEAD_LINE = /^(?:# managed-by: .*|(?:name|description|argument-hint|user-invocable|tools|disallowedTools|model|effort): .*|metadata:|skills:| {2}purpose: ".*"| {2}- [a-z0-9-]+)$/;
+
 /**
- * One version of the method, with the cases of the head, as a plugin.
- * @param {string} method the directory that holds skills and agents @param {string} root the head @param {string} dir
+ * The method of one commit, as text: path below method/ -> content. It throws on anything that is not a regular Markdown file.
+ * @param {string} git @param {string} repo @param {string} sha @returns {Record<string, string>}
  */
-export function stagePlugin(method, root, dir) {
-  fs.mkdirSync(path.join(dir, '.claude-plugin'), { recursive: true });
-  fs.writeFileSync(path.join(dir, '.claude-plugin', 'plugin.json'), JSON.stringify({ name: 'method', version: '0.0.0', description: 'The working method, staged for its evals.' }) + '\n');
-  for (const kind of KINDS) {
-    const from = path.join(method, kind);
-    if (!fs.existsSync(from)) throw new Error('this version holds no method/' + kind);
-    fs.cpSync(from, path.join(dir, kind), { recursive: true });
+export function methodOf(git, repo, sha) {
+  if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error('a version must be a full commit');
+  /** @param {string[]} args */
+  const ask = (args) => {
+    const p = spawnSync(git, ['-C', repo, ...args], { maxBuffer: 64 * 1024 * 1024 });
+    if (p.status !== 0) throw new Error('the method of ' + sha + ' could not be read');
+    return p.stdout;
+  };
+  /** @type {Record<string, string>} */
+  const files = {};
+  for (const line of ask(['ls-tree', '-r', '-z', '--full-tree', sha, TREE + 'skills', TREE + 'agents']).toString('utf8').split('\0').filter(Boolean)) {
+    const m = /^(\d+) (\w+) ([0-9a-f]+)\tmethod\/([\s\S]+)$/.exec(line);
+    if (!m || m[1] !== '100644' || m[2] !== 'blob' || !ADMITTED.test(m[4])) throw new Error('refused, not a plain Markdown file of a skill or an agent: ' + JSON.stringify(m?.[4] ?? 'an entry of the tree'));
+    files[m[4]] = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(ask(['cat-file', 'blob', m[3]]));
   }
+  return files;
+}
+
+/** Refuse a rendered file whose front matter holds a line the renderer does not write. @param {string} file @param {string} text */
+function onlyKnownKeys(file, text) {
+  const lines = text.split(/[\n\r\u0085\u2028\u2029]/);
+  const end = lines.indexOf('---', 1);
+  const odd = lines.slice(1, end).find((l) => !HEAD_LINE.test(l));
+  if (lines[0] !== '---' || end < 1 || odd !== undefined) throw new Error('refused, front matter that is not the known fields: ' + file);
+}
+
+/**
+ * One version of the method, with the default branch's cases, as a plugin.
+ * @param {Record<string, string>} files what methodOf returned @param {string} root the default branch @param {string} dir
+ */
+export function stagePlugin(files, root, dir) {
+  const source = dir + '-source';
+  for (const [file, text] of Object.entries(files)) {
+    if (SHELL_LINE.test(text)) throw new Error('refused, a shell line that runs when the text loads: ' + file);
+    fs.mkdirSync(path.dirname(path.join(source, file)), { recursive: true });
+    fs.writeFileSync(path.join(source, file), text);
+  }
+  const { skills, agents } = load(source, 'method', process.platform);
+  /** @param {string} file @param {string} text */
+  const put = (file, text) => {
+    fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+    fs.writeFileSync(path.join(dir, file), text);
+  };
+  put('.claude-plugin/plugin.json', JSON.stringify({ name: 'method', version: '0.0.0', description: 'The working method, staged for its evals.' }) + '\n');
+  for (const [name, s] of skills) put('skills/' + name + '/SKILL.md', skillMd(name, s, 'staged'));
+  for (const [name, a] of agents) put('agents/' + name + '.md', claudeAgent(a, name, 'staged'));
+  for (const kind of ['skills', 'agents']) {
+    for (const f of fs.readdirSync(path.join(dir, kind), { recursive: true, encoding: 'utf8' }).filter((n) => n.endsWith('.md'))) onlyKnownKeys(kind + '/' + f, fs.readFileSync(path.join(dir, kind, f), 'utf8'));
+  }
+  // What a skill keeps beside its SKILL.md is text for the reader, with no front matter of its own.
+  for (const [file, text] of Object.entries(files)) if (/^skills\/.*\/(?!SKILL)/.test(file)) put(file, text);
   fs.cpSync(path.join(root, CASES), path.join(dir, 'evals'), { recursive: true });
 }
 
@@ -111,25 +166,22 @@ export function judge(plan, head, base) {
 }
 
 /**
- * @param {{ root: string, work: string, base: string, install: () => { version: string, bin: string } }} input
+ * @param {{ root: string, repo?: string, work: string, head: string, base: string, install: () => { version: string, bin: string } }} input
+ *   root holds the cases and repo the commits: the same checkout, except in the suite
  * @returns {Plan}
  */
-export function prepare({ root, work, base, install }) {
+export function prepare({ root, repo = root, work, head, base, install }) {
   if (process.env[TOKEN]) throw new Error('prepare must not hold ' + TOKEN);
-  if (!/^[0-9a-f]{40}$/.test(base)) throw new Error('--base must be a full commit');
   const git = onPath('git', process.env);
-  const tar = onPath('tar', process.env);
-  if (!git || !tar) throw new Error('git and tar are needed');
-  const old = path.join(work, 'base-source');
-  const tarball = path.join(work, 'base.tar');
-  fs.mkdirSync(old, { recursive: true });
-  for (const [exe, args] of /** @type {const} */ ([
-    [git, ['-C', root, 'archive', '--format=tar', '-o', tarball, base, 'method/skills', 'method/agents']], [tar, ['-xf', tarball, '-C', old]]])) {
-    const p = spawnSync(exe, args, { encoding: 'utf8' });
-    if (p.status !== 0) throw new Error('the method of the base could not be read: ' + (p.stderr || String(p.error)).trim().split('\n')[0]);
+  if (!git) throw new Error('git is needed');
+  fs.mkdirSync(work, { recursive: true });
+  for (const [name, sha] of /** @type {const} */ ([['head', head], ['base', base]])) {
+    try {
+      stagePlugin(methodOf(git, repo, sha), root, path.join(work, name));
+    } catch (e) {
+      throw new Error(name + ': ' + /** @type {Error} */ (e).message, { cause: e });
+    }
   }
-  stagePlugin(path.join(root, 'method'), root, path.join(work, 'head'));
-  stagePlugin(path.join(old, 'method'), root, path.join(work, 'base'));
   const plan = { ...install(), cases: caseNames(root), same: content(path.join(work, 'head')) === content(path.join(work, 'base')) };
   fs.writeFileSync(path.join(work, 'plan.json'), JSON.stringify(plan) + '\n');
   return plan;
@@ -166,17 +218,17 @@ export function run(work, log) {
 /** @param {string[]} argv */
 export function main(argv) {
   const [command, ...rest] = argv;
-  const options = Object.fromEntries(rest.map((a) => /^--(base|work)=(.+)$/.exec(a)?.slice(1) ?? [a, '']));
+  const options = Object.fromEntries(rest.map((a) => /^--(head|base|work)=(.+)$/.exec(a)?.slice(1) ?? [a, '']));
   /** @param {string} line */
   const log = (line) => void process.stdout.write(line + '\n');
   if (!options.work || !path.isAbsolute(options.work) || !['prepare', 'run'].includes(command)) {
-    log('usage: skills-eval.js prepare --base=<sha> --work=<absolute dir> | run --work=<absolute dir>');
+    log('usage: skills-eval.js prepare --head=<sha> --base=<sha> --work=<absolute dir> | run --work=<absolute dir>');
     return 2;
   }
   try {
     if (command === 'run') return run(options.work, log);
     const install = () => realTools(options.work).install(readRecord(fs.readFileSync(RECORD, 'utf8')));
-    const plan = prepare({ root: ROOT, work: options.work, base: options.base ?? '', install });
+    const plan = prepare({ root: ROOT, work: options.work, head: options.head ?? '', base: options.base ?? '', install });
     log('prepared: Claude Code ' + plan.version + ', ' + plan.cases.length + ' cases, the method ' + (plan.same ? 'equals' : 'differs from') + ' the version in force');
     return 0;
   } catch (e) {

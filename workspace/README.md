@@ -284,9 +284,9 @@ docker (`CONTAINER_RUNTIME`).
    high. ~~**Before his go, the owner runs the model-graded skills eval locally**~~ ~~**Before the merge, `quality-assurance` runs the model-graded skills eval in a cloud
    session**, and its result only informs.~~ *Struck 2026-12-24
    ([ADR-0062](../docs/adr/0062-the-model-graded-skills-eval-runs-locally-before-the-release-candidate.md)'s
-   last amendment, #758; the full step is in this file's git history):* CI runs the behaviour evals on every pull request, in the
-   `skills-eval` workflow, and is red when a case is worse than the version in force. **Until the owner stores
-   the token `CLAUDE_CODE_OAUTH_TOKEN`, nothing is evaluated**: `skills-eval` is skipped, and the verdict
+   last amendment, #758; the full step is in this file's git history):* CI runs the behaviour evals on every pull request once its tests pass, in the default branch's
+   `skills-eval` workflow, and posts `evals/method`, red when a case is worse than the version in force. **Until the owner makes the environment
+   `skills-eval` and stores the token `CLAUDE_CODE_OAUTH_TOKEN` in it, nothing is evaluated**: `skills-eval` is skipped, and the verdict
    says that this layer did not run. It is not a required check. `--trust-plugin` is for that job, over this repository's
    own suite: `quality-assurance` does not pass the flag in a session. What CI runs without a token are the structural check
    `skills-structural-check` (#553), Claude Code's own validation, `native-validation` (#758, ADR-0075), and the
