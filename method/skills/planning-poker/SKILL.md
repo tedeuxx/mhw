@@ -20,7 +20,7 @@ label. There is no second vote. The isolation is the simultaneous reveal.
 |---|---|
 | `product` | `product-lead`, `tech-lead`, `software-engineer`, `quality-assurance` |
 | `content` | `product-lead`, `quality-assurance`, and where the project carries a content lane its writer and its reviewer |
-| `loop` | `harness-engineer`, `quality-assurance` |
+| `loop` | `harness-engineer`, `software-engineer`, `quality-assurance` |
 
 - **One label, `sp:N`, with one of six values: 1, 2, 3, 5, 8, 13.** Nothing checks the value, or that there is only one.
 - **`scrum-master` never estimates.** The author of a `loop` description estimates it too, but never alone.

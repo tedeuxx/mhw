@@ -104,19 +104,17 @@ see the bias in your own order.
   *What could not be assembled*.
 - **It returns** the ranked eligible pool and its process findings, in its `SELECTION-RECORD` shape, without the `### Selection` block:
   at planning nothing is selected to act. The record goes in the planning artifact only, never in `docs/selection/`.
-- **It ranks by the ratified rules alone**, because the order of record, the milestone's description, does not exist yet. When you
+- **It ranks as `work-selection`, *How you order*, says**: `loop` before `product`, and inside a type by worth, each place with its
+  reason and price marked `judgement`. The order of record, the milestone's description, does not exist yet. When you
   re-plan an iteration that has one, that description applies as usual.
-
-**The ratified rule orders between classes: `loop` before `product`.** None orders within a class. There, the sequence is the Issue number,
-ascending, and it is a **declared tiebreak**, not a judgement of worth. Say so in the record.
 
 ## Step 3 — compose, then ask once
 
 ### 3a · compose
 
 Write the ordered list of what the iteration would hold, and the list of what it would leave out. Apply the pool's predicates, the
-ratified rule and the tiebreak. **Invent no other rule.** For every item of the pool, in or out, the artifact says which predicate or rule put
-it there, or `tiebreak only`.
+order that `product-lead` returned. **Do not reorder it yourself.** For every item of the pool, in or out, the artifact says which predicate, rule,
+judgement or tiebreak put it there.
 
 ### 3b · activate
 
@@ -185,7 +183,7 @@ funnel candidates open in docs/funnel-review/: <n> — each ruled in the activat
 <product-lead's ranked list, word for word, and its process findings>
 
 ## The composition as proposed
-| # | item | in/out | the predicate or rule that decided it, or `tiebreak only` |
+| # | item | in/out | the predicate, rule, judgement or tiebreak that decided it |
 
 ## The activation log
 <each activation, at most two: what was put to him, and his answer>

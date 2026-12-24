@@ -191,3 +191,10 @@ test('every agent that works on an Issue records its own event before it returns
   assert.ok(flatten(skill('worklog')).includes('`scrum-master` records only its own acts, and that comment is its entry.'));
   assert.ok(flatten(skill('worklog')).includes('An agent whose shell is limited to a list writes no file and does not run the check below'));
 });
+
+test('planning ranks by the same rule as selection, and keeps no second one', () => {
+  const plan = flatten(skill('sprint-planning'));
+  assert.ok(plan.includes('**It ranks as `work-selection`, *How you order*, says**: `loop` before `product`, and inside a type by worth'));
+  assert.ok(plan.includes('**Do not reorder it yourself.**'));
+  assert.doesNotMatch(plan, /Invent no other rule|None orders within a class|ranks by the ratified rules alone/);
+});
