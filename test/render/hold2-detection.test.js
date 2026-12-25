@@ -334,23 +334,53 @@ describe('when it cannot tell, the hold applies', () => {
     return { f, head: f.publish() };
   };
 
+  /** rc/next with one slice merged into it, over a main that has neither. @param {string} label @param {string[]} files the slice's */
+  const candidate = (label, files) => {
+    const f = new Fixture(label, [QA]);
+    git(f.dir, 'push', '-q', 'origin', BASE + ':main');
+    f.commit(files, 'slice');
+    git(f.dir, 'checkout', '-q', BASE);
+    git(f.dir, 'merge', '-q', '--no-ff', '-m', 'merge', 'slice');
+    const head = f.publish();
+    const pull = (/** @type {Record<string, unknown>} */ base = {}, /** @type {Record<string, unknown>} */ at = {}) =>
+      ({ base: { ref: 'main', repo: { id: 7 }, ...base }, head: { ref: BASE, sha: head, repo: { id: 7 }, ...at } });
+    return { f, head, pull };
+  };
+
   test('a release candidate owes no marker, and nothing that only looks like one passes for it', () => {
-    const { f, head } = owesNothing();
-    const candidate = (/** @type {Record<string, unknown>} */ base = {}, /** @type {Record<string, unknown>} */ at = {}) =>
-      ({ base: { ref: 'main', repo: { id: 7 }, ...base }, head: { ref: 'rc/next', sha: head, repo: { id: 7 }, ...at } });
-    clears(f.judge(head, { pull: candidate(), comments: [] }), /a release candidate, rc\/next into main, owes no marker/);
-    // At a head it is no longer at, the exemption is not reached.
-    applies(f.judge(head, { pull: candidate({}, { sha: 'd'.repeat(40) }) }), /no longer at this head/);
-    for (const [what, pull] of /** @type {Array<[string, Record<string, unknown>]>} */ ([
-      ['a slice into main', candidate({}, { ref: 'claude/x' })],
-      ['rc/next into another base', candidate({ ref: 'develop' })],
-      ['a branch of that name in a fork', candidate({}, { repo: { id: 8 } })],
-      ['a fork that was deleted', candidate({}, { repo: null })],
-      ['no repository on either side', candidate({ repo: undefined }, { repo: undefined })],
+    const { f, head, pull } = candidate('candidate', ['src/x.js']);
+    clears(f.judge(head, { pull: pull() }), /a release candidate, rc\/next into main, owes no marker/);
+    applies(f.judge(head, { pull: pull({}, { sha: 'd'.repeat(40) }) }), /no longer at this head/);
+    const log = (/** @type {string[]} */ args) => (args[0] === 'log' ? { code: 128, stdout: '', stderr: '' } : null);
+    applies(f.judge(head, { pull: pull(), tool: log }), /cannot tell: "git log failed"/);
+    for (const [what, like] of /** @type {Array<[string, Record<string, unknown>]>} */ ([
+      ['a slice into main', pull({}, { ref: 'claude/x' })],
+      ['a branch of that name in a fork', pull({}, { repo: { id: 8 } })],
+      ['a fork that was deleted', pull({}, { repo: null })],
+      ['no repository on either side', pull({ repo: undefined }, { repo: undefined })],
     ])) {
-      assert.equal(hold.releaseCandidate(pull), false, what);
-      applies(f.judge(head, { pull }), /cannot tell/);
+      assert.equal(hold.releaseCandidate(like), false, what);
+      applies(f.judge(head, { pull: like }), /no lens marker is on the pull request/);
     }
+    assert.equal(hold.releaseCandidate(pull({ ref: 'develop' })), false);
+  });
+
+  test('a commit made on rc/next itself brings the marker back', () => {
+    const { f, pull } = candidate('candidate-direct', ['docs/x.md']);
+    const direct = f.commit(['src/y.js'], 'direct');
+    git(f.dir, 'checkout', '-q', '-b', 'second');
+    f.commit(['docs/z.md'], 'second');
+    git(f.dir, 'checkout', '-q', BASE);
+    git(f.dir, 'merge', '-q', '--no-ff', '-m', 'merge', 'second');
+    const head = f.publish();
+    const r = f.judge(head, { pull: pull({}, { sha: head }) });
+    applies(r, /no lens marker is on the pull request/);
+    assert.ok(r.text.includes('by no merge: 1, the newest ' + direct), r.text);
+    clears(f.judge(head, { pull: pull({}, { sha: head }), comments: [marker(head)] }), /names this head/);
+    // The head moved between the forge's answer and the fetch.
+    f.commit(['src/w.js'], 'moved');
+    f.publish();
+    applies(f.judge(head, { pull: pull({}, { sha: head }) }), /the head moved while it was read/);
   });
 
   test('each read that fails, on a pull request that owes nothing', () => {

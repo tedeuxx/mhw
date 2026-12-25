@@ -220,8 +220,8 @@ trigger that fired, and its `owner-check:` line names what the owner should look
      `docs/`, `powers/`, `README.md`, `VERSION`, `.bumpversion.toml` and `LICENSE`. Any other repository is a
      **consuming repository**: there they are `.claude/`, `.codex/`, `.github/`, `AGENTS.md` and `CLAUDE.md`,
      at any depth. If the script cannot tell which, a path in either class counts, and no marker carries.
-   - **A release candidate owes no marker**: its slices had theirs.
-   - **Only the newest lens marker counts.** One in a gate verdict or a code fence is a quotation.
+   - **A release candidate owes no marker** unless `rc/next` took a direct commit.
+   - **Only the newest lens marker counts.** One in a gate verdict or code fence is quoted.
    - **A marker at an earlier commit carries forward** when that commit is an ancestor of the head, the pull request's
      base has not moved since it, and nothing changed since it is a harness path.
 
@@ -229,10 +229,10 @@ trigger that fired, and its `owner-check:` line names what the owner should look
 
    - **`HOLD 2: CLEAR`, exit 0**: this hold does not stop the merge. Copy into the verdict the commit of the marker it
      reports and, when it carried forward, the paths changed since. On `lens: NOT CLOSED`, read the marker's findings as
-     the lens's word at this head. You still review the whole diff.
+     the lens's word at this head. Still review the whole diff.
    - **`HOLD 2: APPLIES`**: the verdict is `APPROVE-PENDING-HUMAN`, not `REQUEST-CHANGES`: a reviewer is missing, the
      diff has no defect. Name this hold, the script's `why:` line, the newest marker's commit and the head you read.
-     `harness-engineer` is dispatched to post one at the head.
+     Dispatch `harness-engineer` to post one at the head.
    - **Anything else** (no output, an error, no script, no `node`), **or a `why:` that says `cannot tell` or `usage`**:
      the hold applies, and no reviewer is missing yet. Correct the arguments or the head, and run it again.
      If it still fails, say that the hold could not be detected and why; do not work the answer out by hand.

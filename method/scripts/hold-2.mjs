@@ -13,8 +13,8 @@
 // included, means it applies.
 //
 // It is clear when one of these is true, and applies otherwise:
-//   - the pull request is a release candidate, rc/next into main of the same repository: each slice in it was
-//     judged on its own way into rc/next;
+//   - the pull request is a release candidate, rc/next into main of the same repository, and rc/next took only merge
+//     commits since main: each slice in it was judged on its own way in. With a direct commit on it, a marker is owed;
 //   - the newest lens marker names the head;
 //   - the diff from the merge base touches no harness path of the repository's class;
 //   - the newest lens marker carries forward: it names an earlier commit that is an ancestor of the head, whose
@@ -311,6 +311,14 @@ export function releaseCandidate(pull) {
 }
 
 /**
+ * The commits made on the head's own line since the base, newest first: those no merge brought in, so no slice's
+ * review read them.
+ * @param {ToolRunner} exec @param {string} base @param {string} head
+ */
+const directCommits = (exec, base, head) =>
+  run(exec, 'git', ['log', '--first-parent', '--no-merges', '--format=%H', baseRef(base) + '..' + head]).split('\n').filter(Boolean);
+
+/**
  * Hold 2 for one pull request.
  * @param {ToolRunner} exec running in the clone's root @param {{ repo: string, number: string, head: string }} pr
  * @returns {{ clear: boolean, lines: string[] }}
@@ -325,7 +333,12 @@ export function hold2(exec, { repo, number, head }) {
     if (typeof base !== 'string' || !BASE.test(base) || base.includes('..')) return applies('cannot tell: the pull request has no readable base');
     lines.push('base: ' + base);
     if (!isDict(pull.head) || pull.head.sha !== head) return applies('cannot tell: the pull request is no longer at this head');
-    if (releaseCandidate(pull)) return clear('a release candidate, rc/next into main, owes no marker: its slices were judged on their way into rc/next');
+    if (releaseCandidate(pull)) {
+      if (!fetchHead(exec, base, number, head)) return applies('cannot tell: the head moved while it was read');
+      const direct = directCommits(exec, base, head);
+      if (!direct.length) return clear('a release candidate, rc/next into main, owes no marker: its slices were judged on their way into rc/next');
+      lines.push('commits made on rc/next itself, by no merge: ' + direct.length + ', the newest ' + direct[0]);
+    }
 
     const marker = newestLens(readComments(exec, 'repos/' + repo + '/issues/' + number));
     const commit = marker === null ? null : markerCommit(marker);
