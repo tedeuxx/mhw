@@ -485,8 +485,22 @@
   {
     "case": "install-user-layer",
     "stream": "tree",
+    "pattern": "^\\.claude/settings\\.json(\\.pmhwc-mcp-active-backup)?$",
+    "whenBaseHas": "global/deny-floor.conf",
+    "why": "#759, decision 62: the deny list is shorter and in wider patterns, the allow list sets no mode and loses the read-only git entries, so the settings file differs, and so does the backup the MCP step takes of it. Compared by kind and mode only while the base still holds the old deny list; the S25 golden and test/install/install-user.test.js hold the content."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
     "pattern": "^\\.claude/(?:agents/[^/]+|skills/[^/]+/[^/]+)\\.md$|^\\.local/share/personal-multi-harness-workstation-configuration/method/scripts/[^/]+\\.mjs$",
     "why": "Every install brings the method (#751), so an edit to the text of an agent, a skill or one of its scripts changes that file's installed copy. This entry has no expiry, because any change to the method needs it: those files are compared by kind and mode only, and which files there are is still compared. The renderer's own golden (S18) holds how an agent and a skill become installed ones, and test/render/method.test.js how a script does."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "(^|/)skills/(autonomy|cleanup|github|permission-rules|repository-settings|shell|terraform|versioning|welcome)/SKILL\\.md$",
+    "whenBaseHas": "global/deny-floor.conf",
+    "why": "#759, decision 62: nine skills describe the new deny list and auto mode, so their installed text differs. Compared by kind and mode only while the base still holds the old deny list; test/method and test/render hold the text."
   },
   {
     "case": "install-user-layer",

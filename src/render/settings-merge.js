@@ -52,6 +52,8 @@ const PROG = 'settings-merge.js';
 export const STAMP_KEY = NAME;
 /** The deny-floor rules this installer appended (Issue #67). */
 export const OWN_KEY = NAME + '-owned-deny';
+/** What the allow-list step wrote (src/render/allow-list.js, which imports nothing from here). */
+const ALLOW_OWN_KEY = NAME + '-owned-allow';
 /** The prompt hook's command carried this (`mhw hook prompt`, Node since #488, removed by #600): an entry of it is removed. */
 export const PASTE_ID = '/bin/mhw.js" hook prompt --harness ';
 /** The fixed-pattern check's commands carry this (src/hooks/pattern-check.js, installed by #588). */
@@ -272,7 +274,12 @@ export function merged(doc, floor, paste, stamp, pattern = { prompt: null, tool:
   let prev = [];
   if (Array.isArray(record)) prev = record;
   else if ((doc.get(STAMP_KEY) ?? null) !== null) prev = floor.filter(inD0);
-  const own0 = [...prev, ...floor.filter((x) => !inD0(x))];
+  // A floor rule an earlier release kept beside its allow list is ours too: its record moves here, so the allow-list
+  // step, which takes out what its own record names, leaves the rule in place.
+  const allowOwn = doc.get(ALLOW_OWN_KEY) ?? null;
+  const beside = allowOwn instanceof Map ? (allowOwn.get('deny') ?? null) : null;
+  const moved = Array.isArray(beside) ? floor.filter((x) => beside.some((e) => equal(e, x))) : [];
+  const own0 = [...prev, ...moved, ...floor.filter((x) => !inD0(x))];
   const own = floor.filter((x) => own0.some((e) => equal(e, x)));
   if (perms !== null && !(perms instanceof Map)) throw new JqError('permissions has an unexpected shape');
   if (perms instanceof Map && (perms.get('deny') ?? null) !== null && !Array.isArray(perms.get('deny'))) {
@@ -297,6 +304,10 @@ export function merged(doc, floor, paste, stamp, pattern = { prompt: null, tool:
     const base = /** @type {JqObject} */ (alt(p, new Map()));
     const next = [...d, ...missing];
     out = withKey(out, 'permissions', withKey(base, 'deny', next));
+  }
+  if (moved.length) {
+    out = withKey(out, ALLOW_OWN_KEY, withKey(/** @type {JqObject} */ (allowOwn), 'deny',
+      /** @type {JqValue[]} */ (beside).filter((e) => !moved.some((x) => equal(e, x)))));
   }
   out = withKey(out, STAMP_KEY, stampValue(stamp));
   return withKey(out, OWN_KEY, own);
@@ -518,17 +529,22 @@ function write(ctx, settings, has, text) {
   ctx.out('MERGED  ' + settings + (exists(settings + '.pmhwc-backup') ? ' (previous version kept as ' + settings + '.pmhwc-backup)' : '') + '\n');
 }
 
+/** The hook groups the options ask for; null where an option is absent. @param {Ctx} ctx */
+function hookGroups(ctx) {
+  const group = (/** @type {string} */ option, /** @type {(cmd: string) => JqValue} */ make) => (ctx.opts[option] ? make(ctx.opts[option]) : null);
+  return {
+    paste: group('--paste-cmd', pasteGroup),
+    pattern: { prompt: group('--pattern-prompt-cmd', pasteGroup), tool: group('--pattern-tool-cmd', toolGroup) },
+  };
+}
+
 /** The merge, in one mode. @param {Ctx} ctx */
 export function mergeStep(ctx) {
   const settings = ctx.opts['--settings'];
   const mode = ctx.opts['--mode'];
   const stamp = ctx.opts['--stamp'];
   const floor = dedupe(floorRules(ctx.opts['--floor-claude']));
-  const paste = ctx.opts['--paste-cmd'] ? pasteGroup(ctx.opts['--paste-cmd']) : null;
-  const pattern = {
-    prompt: ctx.opts['--pattern-prompt-cmd'] ? pasteGroup(ctx.opts['--pattern-prompt-cmd']) : null,
-    tool: ctx.opts['--pattern-tool-cmd'] ? toolGroup(ctx.opts['--pattern-tool-cmd']) : null,
-  };
+  const { paste, pattern } = hookGroups(ctx);
   const has = exists(settings);
   const cur = current(ctx, settings, has);
   if (cur === null) return;
@@ -551,7 +567,8 @@ export function mergeStep(ctx) {
   }
   const restamp = has && before === after;
   if (restamp && haveStamp === stamp) {
-    ctx.out('OK      ' + settings + ' (hook entries and all ' + floor.length + ' deny-floor rules present; ' + stamp + ')\n');
+    ctx.out('OK      ' + settings + ' (' + (floor.length ? 'hook entries and all ' + floor.length + ' deny-floor rules present'
+      : 'hook entries present; the admin layer carries the deny list') + '; ' + stamp + ')\n');
     return;
   }
   const text = stringify(want, { indent: 4 }) + '\n';

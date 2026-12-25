@@ -10,9 +10,9 @@
 // Read-only. It runs `mhw install-user --check` on this node (global/install.sh until #503; its lines go
 // straight to this process's stdout and stderr) and, when an admin layer of ours is on disk,
 // `mhw install-admin --check` on this node (global/install-managed.sh until #496), and names
-// what differs there. The CONNECTOR ACTS line then says how many of global/connector-acts.json's rules the
-// admin layer carries (ADR-0073). A WORKSTATION_OVERLAY in the environment is validated, and the installers and the
-// prerequisites read it from there. The exit code is the largest of the sections'. One route on
+// what differs there. The CONNECTOR ACTS line then says how many of the ask and prose rules in
+// global/permissions.json the admin layer carries (ADR-0073). A WORKSTATION_OVERLAY in the environment is validated,
+// and the installers and the prerequisites read it from there. The exit code is the largest of the sections'. One route on
 // every OS since #606 (ADR-0055): Windows runs it under WSL or Git Bash (`mhw install-windows --check` until
 // then). node: modules only.
 import fs from 'node:fs';

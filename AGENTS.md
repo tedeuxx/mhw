@@ -126,8 +126,8 @@ the floor. `mhw install` carries it to the workstation. The `tadeumendonca-skill
 `method/` that nobody installs.
 
 "Last barrier" is the firewall's purpose. The global brief is a user-level instruction, and user level is low precedence in
-Claude Code. The first mechanical control is the user-level deny floor rendered to Claude Code. It is a prefix floor, not a
-wall.
+Claude Code. The first mechanical control is the deny list in Claude Code's admin layer (`global/permissions.json`). It matches command
+text, so it is not a wall.
 
 ## The model: corporate workstation governance, applied to one person
 
@@ -166,9 +166,8 @@ between the two is a defect.
   head and, on harness paths, the `harness-engineer` lens CLOSED at that head or carried forward to it (templates in
   `workspace/README.md`); a PR into `main` from any branch but `rc/next` is refused.
 - The executor merges with `gh pr merge N --merge --match-head-commit SHA`, or, where a cloud session refuses that,
-  `gh api repos/O/R/pulls/N/merge -X PUT -f merge_method=merge -f sha=SHA`. The rulesets are *written and tested*, **not
-  applied** (an `owner-action` Issue), so until then the skill's conditions are the whole check, and the high-risk rule is an
-  instruction nothing enforces.
+  `gh api repos/O/R/pulls/N/merge -X PUT -f merge_method=merge -f sha=SHA`. The rulesets are active on
+  this repository. They do not hold the high-risk rule: it is an instruction nothing enforces.
 - Never announce a release complete before the `post-merge` skill's proof holds (a successful version workflow, a newer published
   SemVer release containing the merge, and `delivery-ci` green on the merged head); report a blocker instead of calling local
   commits a delivery.

@@ -288,8 +288,8 @@ jobs:
   # Issue #452, ADR-0015 2026-11-08 amendment (~~proposed~~ accepted 2026-11-18, #506): the PROD
   # install canary. mhw's PROD is the owner's own install, so this installs the npm package packed
   # from the exact PR head the way GitHub serves a tag (git archive, then npm pack), fresh and as an upgrade from the latest published tag,
-  # then checks it: the deny floor in the Claude Code carrier (and the admin layer, in
-  # a throwaway root) equals deny-floor.conf; the installed prompt hook blocks a synthetic credential and
+  # then checks it: the deny floor in the admin layer (in a throwaway root) equals
+  # global/permissions.json, with no copy in the user settings; the installed prompt hook blocks a synthetic credential and
   # passes a clean prompt with the paste-wrapper marker unset; mhw status and check; uninstall restores.
   # Here: a clean Linux container whose image is pinned by digest. macos-canary runs the same script in a
   # throwaway HOME on the release candidate.

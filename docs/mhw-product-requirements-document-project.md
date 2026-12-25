@@ -172,8 +172,9 @@ flowchart LR
 - **The merge act in a cloud session.** The baseline's `gh api` rule set denies the merge endpoint
   ([ADR-0070](adr/0070-agents-may-make-the-tracker-acts-through-gh-api.md)) and `gh pr merge` is refused
   there, so `quality-assurance` cannot merge from the cloud until ADR-0070 is amended.
-- **"Required" CI.** The rulesets that make the checks required are declared and not applied (#607); until
-  they are, decision 5 holds by instruction only.
+- **"Required" CI.** ~~The rulesets that make the checks required are declared and not applied (#607); until
+  they are, decision 5 holds by instruction only.~~ Since 2026-12-25 the rulesets that make the checks
+  required are active on this repository (#607, read from the GitHub API).
 
 ### Open decisions
 
@@ -566,9 +567,10 @@ its native mechanism, which level wins, and the evidence. The words are those of
 | Element | Mechanism | Workstation and repository | Evidence |
 | --- | --- | --- | --- |
 | Brief | `~/.claude/CLAUDE.md`; a repository's `AGENTS.md` | both are read. A `CLAUDE.md` in the repository hides its `AGENTS.md` | loading *measured* (2.1.286; hiding, 2.1.296); an instruction, never *enforced* |
-| Deny floor | `permissions.deny` in the user settings and in `managed-settings.d` | a deny at any level wins, and the admin layer cannot be overridden (*documented*) | user layer *measured*; `--setting-sources project` drops it (2.1.289). Admin layer *measured* once, in a cloud session, against a user-level allow |
-| Allow list | `permissions.allow` in the user settings; the wide part only with the admin floor | the rules of every level add up (*documented*) | *written*; the permission mode loaded, *probed* |
-| `gh api` rules | `permissions.allow` and `permissions.deny`, for the repositories the overlay names | as the two rows above | *measured* in sessions of 2.1.337 |
+| Deny floor | `permissions.deny` in `managed-settings.d`; a copy in the user settings only when the admin layer is missing or incomplete | a deny at any level wins, and the admin layer cannot be overridden (*documented*) | user layer *measured*; `--setting-sources project` drops it (2.1.289). Admin layer *measured* once, in a cloud session, against a user-level allow, with the longer list of v11.0.0. The shorter list: its pattern shapes *measured* through `--settings` (2.1.358) |
+| Auto mode | `permissions.defaultMode` and the `autoMode` prose rules in `managed-settings.d` | the admin layer beats the user's file (*documented*); the user can change the mode in a session | the starting mode *measured* through `--settings` (2.1.358); the prose is best effort: a model decides |
+| Allow list | `permissions.allow` in the user settings; the wide part only with the admin floor | the rules of every level add up (*documented*) | *written*. It sets no permission mode |
+| `gh api` rules | `permissions.allow`, for the repositories the overlay names; the refusals are in the deny floor | as the rows above | the allows *measured* in sessions of 2.1.337; the refusal patterns through `--settings` (2.1.358), but not those on secrets, rulesets and branch protection, which are *written* |
 | Model default | `model` and `effortLevel` in the user settings | the repository's value wins (*documented*) | *written*; not checked in a new session |
 | Hooks | `hooks` in `managed-settings.d`, or in the user settings without an admin layer: the fixed-pattern check | the hooks of every level run (*documented*) | the mechanism *measured* (2.1.289, admin layer); the check *written* |
 | MCP server | `mcpServers` in `~/.claude.json`: `chrome-devtools`; a repository's `.mcp.json` | on the same name, the user's own private entry for that repository wins, then the repository's, then the user's (*documented*) | *written*; the server itself *measured* in a live probe |
@@ -777,14 +779,14 @@ and commands needed to reach the intended level of autonomy by design, relying o
 barrier of the proposed managed workstation."
 
 - **One source, rendered natively.** `global/allow-list.conf`, plus the owner overlay's test suites,
-  becomes Claude Code `permissions.allow` and permission mode, a Codex rules file and `workstation`
+  becomes Claude Code `permissions.allow` ~~and permission mode~~, a Codex rules file and `workstation`
   profile, and a Kiro `workstation` agent. Deny always wins over allow.
 - **Two tiers.**
 
 | Tier | When it is rendered | What it pre-authorises |
 | --- | --- | --- |
 | **Narrow** | Always | Read and inspect only: `git status`, `git rev-parse`, reading Issues and pull requests, and similar. Nothing that writes or publishes. |
-| **Wide** | Only while the root-owned admin deny floor is complete for that agent harness | The full inner loop (owner, #83): git read routes, `git add --`, `git commit -m`, branch creation, fetch, the repository's own test suites by script, `acceptEdits` in Claude Code and `workspace-write` in Codex. A test runner executes repository code without a prompt; that is the owner's accepted trade-off. |
+| **Wide** | Only while the root-owned admin deny floor is complete for that agent harness | The full inner loop (owner, #83): ~~git read routes,~~ `git add --`, `git commit -m`, branch creation, ~~fetch,~~ the repository's own test suites by script, ~~`acceptEdits` in Claude Code and~~ `workspace-write` in Codex. A test runner executes repository code without a prompt; that is the owner's accepted trade-off. The starting mode is the admin layer's (`auto`); Claude Code runs read-only git without a rule. |
 
 - **Never pre-authorised, in any tier:** `git push`, publishing routes (`gh pr create`, comments, `gh
   api`), `./mhw` (and the `mhw`/`workstation` commands), a shell or interpreter as a standalone entry, an option as the word right

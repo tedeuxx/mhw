@@ -61,7 +61,7 @@ const adminDir = (/** @type {string} */ root) => path.join(root, process.platfor
   ? 'Library/Application Support/ClaudeCode/managed-settings.d' : 'etc/claude-code/managed-settings.d');
 const RC = ['.bashrc', '.zshrc', '.bash_profile', '.bash_login', '.profile'];
 const BRIEF_HEAD = fs.readFileSync(path.join(ROOT, 'global', 'AGENTS.md'), 'utf8').split('\n')[0];
-const FLOOR_RULE = 'Bash(git reset --hard:*)';
+const FLOOR_RULE = 'Bash(git reset *--hard*)';
 
 test('a cloud VM: install, no flag, writes the Claude Code layers and nothing else', { skip }, () => {
   const m = machine('cloud');
@@ -73,12 +73,13 @@ test('a cloud VM: install, no flag, writes the Claude Code layers and nothing el
   const brief = fs.readFileSync(path.join(m.home, '.claude', 'CLAUDE.md'), 'utf8');
   assert.ok(brief.includes(MARKER), 'the brief carries the marker');
   assert.ok(brief.includes(BRIEF_HEAD), 'the brief carries the global text');
-  // The user layer: the deny floor in settings.json.
+  // The user layer: no copy of the deny list, which the managed layer below carries whole.
   const settings = JSON.parse(fs.readFileSync(path.join(m.home, '.claude', 'settings.json'), 'utf8'));
-  assert.ok(settings.permissions.deny.includes(FLOOR_RULE), 'the user deny floor is merged');
-  // The managed layer: the Claude Code drop-in, with the same floor.
+  assert.ok(!settings.permissions.deny.includes(FLOOR_RULE), 'the user layer repeats no rule');
+  // The managed layer: the Claude Code drop-in, with the deny list and the starting mode.
   const drop = JSON.parse(fs.readFileSync(path.join(adminDir(m.root), '50-' + NAME + '.json'), 'utf8'));
-  assert.ok(drop.permissions.deny.includes(FLOOR_RULE), 'the admin deny floor is installed');
+  assert.ok(drop.permissions.deny.includes(FLOOR_RULE), 'the admin deny list is installed');
+  assert.equal(drop.permissions.defaultMode, 'auto');
   // Nothing for Codex or Kiro, not even their directories, and no shell start-up file.
   for (const d of ['.codex', '.kiro', '.agents']) assert.ok(!fs.existsSync(path.join(m.home, d)), 'no ~/' + d);
   for (const rc of RC) assert.ok(!fs.existsSync(path.join(m.home, rc)), rc + ' is not written');

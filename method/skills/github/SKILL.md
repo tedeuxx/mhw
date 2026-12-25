@@ -46,8 +46,8 @@ is `gitflow-multi-env`; one, or none for a consumed artifact, is `trunk-single-e
 
 ## The path to main — pull request only, merge commit only
 
-- **Work reaches `main` only through a pull request.** No direct push to the trunk, which the floor does not stop, and
-  **no force-push** to it or to any shared branch.
+- **Work reaches `main` only through a pull request.** No direct push to the trunk (the deny floor passes a bare
+  `git push`), and **no force-push** to it or to any shared branch.
 - **Merge commits only: never squash, never rebase.** Both replace the commits that a reviewer read.
 
 ## Versions and releases
@@ -383,6 +383,7 @@ change them with it: `.github/scripts/release-risk.js`, `.github/scripts/review-
   `gh api repos/<owner>/<repo>/pulls -X POST -f base=rc/next -f head=<branch> -f title=<title> -F body=@<file> --jq .number`,
   and label it with `gh api repos/<owner>/<repo>/issues/<n>/labels -X POST -f 'labels[]=semver:minor'`. On a pull request into `main`, the `semver-label` workflow fails without
   exactly one, or when the version is not `main`'s plus that label.
+- Every body goes from a file: the deny floor refuses a `gh api` text with `DELETE` or `/..`.
 - Audit secrets with `gh secret list -R <repo>` and `--env <name>`; writing one is denied.
 
 ### The reads and posts of the merge rules
@@ -416,7 +417,7 @@ comment whole.
 
 ### Merge a pull request: the delivery route on GitHub rulesets
 
-*Merge authority* decides whether a pull request may merge. This is the act that follows.
+*Merge authority* decides whether a pull request may merge; this is how.
 
 #### The statuses the rulesets require
 
@@ -430,12 +431,12 @@ comment whole.
 | `review/quality-assurance` | the newest trusted gate verdict, in its strict four-line header, names this head and says `APPROVE-AND-MERGE` |
 | `review/harness-engineer` | (`rc/next` only) no harness path changed, or the newest lens marker is `the lens is CLOSED` at this head or carries forward to it |
 
-**Until the rulesets are applied to the repository, nothing requires a status, and your own reading is the whole check.**
-A status can also be posted by anyone with write access.
+**Where no ruleset is applied, nothing requires a status: your own reading is the whole check.**
+Anyone with write access can post a status.
 
 **When a review status is missing although the comment is there**, run the newest `review-status` run for the head again
 (`gh run list --workflow review-status.yml --repo OWNER/REPO`, then `gh run rerun ID --repo OWNER/REPO`). Where the
-repository carries it, `node .github/scripts/review-status.js --pr N --dry-run` prints the same decisions and posts nothing.
+repository carries it, `node .github/scripts/review-status.js --pr N --dry-run` prints the same and posts nothing.
 
 #### Before the merge: every condition
 
@@ -474,19 +475,19 @@ git merge-base --is-ancestor refs/remotes/origin/BASE HEAD_SHA
 - **Anything else, a failed fetch included: do not merge.** Say which. If the base moved, the author takes it in, and
   the merge waits for a verdict at the new head.
 - **Waiting for the turn is not a hold**, and it changes no verdict.
-- **The merge command pins the head, not the base.** Until the rulesets are applied, nothing catches a base that moves
+- **The merge command pins the head, not the base.** Without the rulesets, nothing catches a base that moves
   between this read and the merge.
 
 #### The merge
 
 **Load `post-merge` before you merge: it holds the proof and the closing steps. If it does not load, do not merge.** Then
-one command, a real merge commit pinned to the head you read:
+one real merge commit, pinned to the head you read:
 
 ```
 gh pr merge N --repo OWNER/REPO --merge --match-head-commit HEAD_SHA
 ```
 
-In a Claude Code cloud session that command is refused, and the same act is:
+A Claude Code cloud session refuses that command; there:
 
 ```
 gh api repos/OWNER/REPO/pulls/N/merge -X PUT -f merge_method=merge -f sha=HEAD_SHA

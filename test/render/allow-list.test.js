@@ -18,6 +18,8 @@ import {
 } from '../../src/render/allow-list.js';
 import { parse as parseJson, stringify, codepointCompare } from '../../src/lib/jq-json.js';
 import { which } from '../helpers/home.js';
+import { floorWords } from '../../src/commands/install-user.js';
+import { denyRules, permissionsSource } from '../../src/lib/readers/admin.js';
 import * as ghApiModule from '../../src/render/gh-api.js';
 // install-user renders the gh api rule set from global/gh-api.conf (#593, ADR-0048).
 // The milestones allow is pinned to the repositories overlay/gh-api.conf names (PR #618 finding P1); install-user
@@ -42,25 +44,10 @@ function freshDir(label) {
 /** @param {string} rel */
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
-/** The deny floor as install.sh validates it: cmd word lists, glob word lists, and the Claude Code rules. */
+/** The deny list: its rules, and the fixed words of each Bash rule, as install-user hands them to the step. */
 function floorOf() {
-  const text = read('global/deny-floor.conf') + read('overlay/deny-floor.conf');
-  const cmd = [];
-  const glob = [];
-  const claude = [];
-  for (const line of text.split('\n')) {
-    const f = fields(line.replace(/\r$/, ''));
-    if (!f.length || f[0].startsWith('#')) continue;
-    const w = f.slice(1).join(' ');
-    if (f[0] === 'cmd') {
-      cmd.push(w);
-      claude.push('Bash(' + w + ':*)');
-    } else if (f[0] === 'glob') {
-      glob.push(w);
-      claude.push('Bash(' + w + ')');
-    } else claude.push('Read(' + f[1] + ')', 'Edit(' + f[1] + ')');
-  }
-  return { cmd, glob, claude };
+  const claude = denyRules(permissionsSource(ROOT));
+  return { cmd: floorWords(claude), claude };
 }
 const FLOOR = floorOf();
 const SOURCE = read('global/allow-list.conf') + read('overlay/allow-list.conf');
@@ -82,7 +69,8 @@ function run(argv, platform) {
 test('the repository allow list parses against the repository floor', () => {
   const { parsed, errors } = parseList(SOURCE, FLOOR.cmd);
   assert.deepEqual(errors, []);
-  assert.ok(parsed.narrow.cmd.length > 0 && parsed.wide.cmd.length > 0 && parsed.wide.deny.length > 0);
+  assert.ok(parsed.narrow.cmd.length > 0 && parsed.wide.cmd.length > 0);
+  assert.deepEqual(parsed.wide.deny, [], 'no allow of ours needs a fence');
   assert.deepEqual(parsed.wide.route, [], 'no route since #593 (mhw milestone left the CLI)');
   assert.deepEqual(parsed.narrow.runner, []);
   assert.deepEqual(parsed.narrow.route, []);
@@ -164,7 +152,7 @@ test('no rendered allow entry is a word prefix of a deny-floor entry, nor covere
   const { parsed } = parseList(SOURCE, FLOOR.cmd);
   const allow = words(parsed, 'wide', ['cmd', 'runner', 'route']);
   assert.ok(allow.length > words(parsed, 'narrow', ['cmd', 'runner', 'route']).length);
-  const floors = [...FLOOR.cmd, ...FLOOR.glob.map((g) => g.replace(/\*$/, ''))];
+  const floors = FLOOR.cmd;
   const bad = [];
   for (const a of allow) {
     for (const f of floors) {
@@ -568,12 +556,9 @@ test('install.sh: narrow without an admin floor, wide with it, narrow again with
   assert.ok(!allowOf(s).some((a) => /^Bash\((git switch|git diff|git commit|git add|python3|sh) /.test(a)));
   assert.ok(!denyOf(s).some((a) => a.startsWith('Bash(git diff --no-index')));
   assert.equal(r.stdout.split('\n').filter((l) => l.startsWith('RISK ')).length, 1);
-  // The protecting Edit denies, in the narrow tier too; a checkout denies no edit to itself.
-  for (const rule of ['Edit(~/.claude/settings.json)', 'Edit(~/.codex/rules/**)', 'Edit(~/.codex/*.config.toml)', 'Edit(~/.kiro/agents/**)',
-    'Edit(/' + ROOT + '/global/allow-list.conf)', 'Edit(/' + ROOT + '/overlay/**)', 'Edit(**/.git/config)', 'Edit(**/.git/hooks/**)']) {
-    assert.equal(denyOf(s).filter((x) => x === rule).length, 1, rule);
-  }
-  assert.ok(!denyOf(s).includes('Edit(/' + ROOT + '/**)'));
+  // Without the admin layer the whole list is here, with the two rules that stand in for its bypass switch, and
+  // a checkout denies no edit to itself.
+  assert.deepEqual(denyOf(s), [...FLOOR.claude, ...permissionsSource(ROOT).denyWithoutAdminLayer]);
   assert.equal(install(h, ['--check', '--managed-root=' + empty]).code, 0, 'check clean on the narrow tier');
   const snap = fs.readFileSync(s, 'utf8');
   install(h, ['--managed-root=' + empty]);
@@ -584,7 +569,9 @@ test('install.sh: narrow without an admin floor, wide with it, narrow again with
   // --hooks=user keeps the hooks where the narrow install put them: with no flag install-user now follows the
   // admin layer and would read the user hook entries as drift (#714); this test's subject is the allow list.
   r = install(h, ['--check', '--hooks=user', '--managed-root=' + root]);
-  assert.equal(r.code, 0, r.out);
+  // The user copy of the deny list is now one too many: check names it as drift, and install takes it out.
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /^DRIFT .*settings\.json \(0 deny-floor rule\(s\) missing/m);
   assert.match(r.out, /^NOTE .*settings\.json: the narrow allow list is installed/m);
   r = install(h, ['--hooks=user', '--managed-root=' + root]);
   assert.equal(r.code, 0, r.out);
@@ -599,26 +586,25 @@ test('install.sh: narrow without an admin floor, wide with it, narrow again with
   assert.equal(spawnSync(process.execPath, [path.join(ROOT, 'src/render/method.js'), '--mode=install', '--stamp=' + STAMP],
     { encoding: 'utf8', env: env(h2) }).status, 0);
   assert.ok(fs.existsSync(h2 + installed), 'the rule names the file the method step installs');
-  assert.equal(permsOf(s).get('defaultMode'), 'acceptEdits');
+  assert.ok(!permsOf(s).has('defaultMode'), 'the starting mode is the admin layer\'s');
   assert.doesNotMatch(r.stdout, /^RISK /m);
   assert.equal(install(h, ['--check', '--hooks=user', '--managed-root=' + root]).code, 0, 'check clean on the wide tier');
-  for (const a of ['Bash(git diff:*)', 'Bash(git add --:*)', 'Bash(git commit -m:*)', ...ghApi.claudeAllow]) assert.ok(allowOf(s).includes(a), a);
-  for (const x of ghApi.claudeDeny) assert.ok(denyOf(s).includes(x), x);
-  for (const x of ['Bash(git diff --no-index:*)', 'Bash(git fetch --upload-pack:*)']) assert.ok(denyOf(s).includes(x), x);
+  for (const a of ['Bash(git switch -c:*)', 'Bash(git add --:*)', 'Bash(git commit -m:*)', ...ghApi.claudeAllow]) assert.ok(allowOf(s).includes(a), a);
+  // Behind the admin layer the user layer keeps no copy of the list, only the Edit deny of the script it allows.
+  assert.deepEqual(denyOf(s), ['Edit(/' + script + ')']);
   assert.equal(allowOf(s).filter((a) => a.startsWith('Bash(mhw') || a.startsWith('Bash(workstation')).length, 0, 'no mhw route since #593');
 
-  // Deny beats allow: no rendered allow rule overlaps a floor family, and the floor is still merged.
+  // Deny beats allow: no rendered allow rule overlaps a rule of the deny list.
   const allowWords = allowOf(s).filter((a) => a.startsWith('Bash(') && a.endsWith(':*)')).map((a) => a.slice(5, -3));
   for (const a of allowWords) {
     for (const f of FLOOR.cmd) assert.ok(!((f + ' ').startsWith(a + ' ') || (a + ' ').startsWith(f + ' ')), a + ' / ' + f);
   }
-  for (const rule of FLOOR.claude.filter((x) => x.startsWith('Bash('))) assert.ok(denyOf(s).includes(rule), rule);
 
   r = install(h, ['--check', '--managed-root=' + empty]);
   assert.equal(r.code, 1, 'a wide list without the admin floor is drift');
   install(h, ['--managed-root=' + empty]);
   assert.equal(allowOf(s).length, N_NARROW);
-  assert.ok(!permsOf(s).has('defaultMode'));
+  assert.ok(FLOOR.claude.every((x) => denyOf(s).includes(x)), 'the list is back once no admin layer holds it');
 });
 
 test('install.sh: invalid entries stop the run before anything is written', { skip: E2E }, () => {
@@ -663,7 +649,7 @@ for (const tier of ['narrow', 'wide']) for (const [how, extra, cannot] of NODELE
     else fs.mkdirSync(root);
     let r = install(h, ['--managed-root=' + root]);
     assert.equal(r.code, 0, r.out);
-    assert.equal(permsOf(h + '/.claude/settings.json').has('defaultMode'), tier === 'wide');
+    assert.equal(denyOf(h + '/.claude/settings.json').includes('Bash(sudo *)'), tier === 'narrow');
     const before = snapshot(h);
     r = install(h, ['--uninstall'], extra());
     assert.equal(r.code, 2, r.out);
@@ -756,7 +742,7 @@ test('install.sh: where merge_settings refuses the file, no allow rule lands in 
     assert.match(r.out, /^REFUSE  the allow list: the deny floor was not merged into /m, name);
     assert.doesNotMatch(r.out, /^ALLOW   /m, name);
     assert.equal(after, text, name);
-    assert.ok(!after.includes('"' + OWN_KEY + '"') && !after.includes('Edit(~/.kiro/agents/**)'), name + ': ' + r.out.slice(-2000));
+    assert.ok(!after.includes('"' + OWN_KEY + '"'), name + ': ' + r.out.slice(-2000));
   }
 });
 
@@ -855,7 +841,7 @@ test('install.sh: an npm layout Edit-denies its own package directory, a checkou
     fs.mkdirSync(h);
     const p = spawnSync(process.execPath, [path.join(pkg, 'bin', 'mhw.js'), 'install-user', '--managed-root=' + path.join(d, 'root')], { encoding: 'utf8', env: env(h) });
     assert.equal(p.status, 0, layout + p.stdout + p.stderr);
-    const whole = denyOf(h + '/.claude/settings.json').filter((x) => /^Edit\(\/\/.*\/\*\*\)$/.test(x) && !x.endsWith('/overlay/**)'));
+    const whole = denyOf(h + '/.claude/settings.json').filter((x) => /^Edit\(\/\/.*\/\*\*\)$/.test(x));
     assert.deepEqual(whole, layout === 'npm' ? ['Edit(/' + fs.realpathSync(pkg) + '/**)'] : [], layout);
   }
 });
@@ -962,7 +948,7 @@ test('#757: the step writes the exact path, quoted as the github skill writes it
     assert.match(run(argv(args), 'linux').out, /OK {6}.*allow list/);
     run(['--phase=uninstall', '--settings=' + args['--settings'], '--home=' + home], 'linux');
     assert.ok(!fs.readFileSync(home + '/.claude/settings.json', 'utf8').includes('hold-2'));
-    return { allow: about(p.allow), deny: about(p.deny), out: r.out };
+    return { allow: about(p.allow), deny: about(p.deny ?? []), out: r.out };
   };
   const rule = 'Bash(node "' + SCRIPTS + '/hold-2.mjs":*)';
   const r = rendered(SCRIPTS);

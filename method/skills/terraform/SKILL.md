@@ -29,9 +29,8 @@ validate, an inspection plan.
 - **A reviewed plan on the pull request is the preview.** It is why an `iac/` change is one of the four
   holds on which the gate never merges without the owner (`/github`, *Merge authority*): the merge applies, and a
   revert does not recover a destroyed resource.
-- **On this workstation the floor is native**: the deny floor denies the apply and destroy command prefixes in Claude
-  Code. A global option placed before
-  the subcommand is not caught by a prefix, so the rule is also an instruction.
+- **On this workstation the floor is native**: the deny floor refuses apply and destroy in Claude Code. A
+  script that runs them is not caught, so the rule is also an instruction.
 
 ## Remote state — the state backend
 
@@ -73,9 +72,11 @@ only.
   `terraform apply` (`TF_WORKSPACE=<project>-iac-staging terraform init`), authenticated by the
   `TFC_API_TOKEN` repository secret.
 - No S3/DynamoDB backend: TFC is the single state store. Non-secret inputs with `-var-file`.
-- **Local commands allowed:** `terraform fmt`, `terraform validate`, an inspection `terraform plan`.
-  **Denied:** `terraform apply` and `terraform destroy` (deny-floor prefixes). `terraform -chdir=iac
-  apply` is not matched by the prefix; do not run it.
+- **Local commands allowed:** `terraform fmt`, `terraform validate`, an inspection `terraform plan`, and the
+  `terraform init` they need. This skill, not a rule, limits `init` and `plan` to inspection.
+  **Refused by the deny floor:** `apply`, `destroy`, `import`, `state`, `output`, `show`, `console`, `refresh`,
+  `force-unlock`, `taint`, `untaint`, `workspace`, `test`, and every `tofu` command. Every `-chdir=` form is refused
+  too, `validate` included: change to the directory first.
 - **The infrastructure gate** on a pull request: `checkov` (policy scan), `terraform fmt -check`,
   `terraform validate`, `terraform plan` with the plan posted on the pull request. The configuration
   patterns themselves are in the site project's `cloud-infrastructure` skill, which is not part of

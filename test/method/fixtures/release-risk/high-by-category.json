@@ -24,7 +24,7 @@
     ]
   },
   "rename": {
-    "from": "global/deny-floor.conf",
+    "from": "global/permissions.json",
     "to": "docs/floor.conf"
   },
   "closure": {

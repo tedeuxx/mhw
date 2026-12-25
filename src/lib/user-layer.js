@@ -1,7 +1,4 @@
-// The provenance stamp derived from git (ADR-0029) and the deny floor's parser (ADR-0016), shared by the two
-// user-layer installers: `mhw install-user` (#503) and `mhw install-windows` (Windows, #497; removed by #606,
-// ADR-0055). They lived in src/commands/install-user.js until #497 moved them here, so that neither installer
-// imported the other; install-user is the one caller left. node: modules only.
+// The provenance stamp derived from git (ADR-0029), for the user-layer installer. node: modules only.
 import fs from 'node:fs';
 import path from 'node:path';
 import { onPath } from './onpath.js';
@@ -95,60 +92,4 @@ function samePath(top, real) {
   if (real === null) return false;
   if (process.platform !== 'win32') return top === real;
   return path.resolve(top).toLowerCase() === path.resolve(real).toLowerCase();
-}
-
-// ------------------------------------------------------------------------------------------- the deny floor
-
-const WORD = /^[A-Za-z0-9._/~=:@+*-]+$/;
-
-/**
- * The deny floor (ADR-0016), validated before anything is rendered, so an entry the parser would drop or
- * mangle stops the run instead of silently leaving a hole: one Claude Code rule per line, and the
- * word list of each cmd line (words), which the allow list is checked against. Text in and out is latin1, so every byte goes through as it came.
- * @param {string} text
- * @returns {{ claude: string[], words: string[], errors: string[] }}
- */
-export function parseFloor(text) {
-  const claude = [];
-  const cmds = [];
-  const errors = [];
-  let n = 0;
-  const lines = text.split('\n');
-  if (lines.length && lines[lines.length - 1] === '') lines.pop();
-  for (const raw of lines) {
-    const line = raw.endsWith('\r') ? raw.slice(0, -1) : raw;
-    if (/^[ \t]*(#|$)/.test(line)) continue;
-    const f = line.split(/[ \t]+/).filter((w) => w !== '');
-    const kind = f[0];
-    const words = f.slice(1);
-    let why = '';
-    if (kind !== 'cmd' && kind !== 'file' && kind !== 'glob') why = 'kind must be cmd, file or glob';
-    else if (f.length < 2) why = 'no words';
-    else if (kind === 'file' && f.length !== 2) why = 'a file entry takes one path';
-    else if (kind === 'glob' && f.length < 3) why = 'a glob entry takes a program and at least one word';
-    for (const w of words) {
-      if (why) break;
-      if (!WORD.test(w)) why = 'word outside the allowed set';
-      else if (kind === 'cmd' && w.includes('*')) why = 'a cmd word may not hold *';
-    }
-    if (!why && kind === 'glob') {
-      if (words.slice(0, -1).some((w) => w.includes('*'))) why = 'a glob holds * only at the end of its last word';
-      const last = words[words.length - 1];
-      if (!why && !/^[^*]+\*$/.test(last)) why = 'a glob holds * only at the end of its last word';
-      // "Bash(<words>:*)" is the shape of a prefix rule, which a cmd entry writes.
-      if (!why && last.endsWith(':*')) why = 'a glob may not end in :* (that is a cmd entry)';
-    }
-    if (why) {
-      errors.push('invalid deny-floor entry (' + why + '): ' + line);
-      continue;
-    }
-    if (kind === 'cmd') {
-      claude.push('Bash(' + words.join(' ') + ':*)');
-      cmds.push(words.join(' '));
-    } else if (kind === 'glob') claude.push('Bash(' + words.join(' ') + ')');
-    else claude.push('Read(' + words[0] + ')', 'Edit(' + words[0] + ')');
-    n++;
-  }
-  if (!errors.length && !n) errors.push('the deny floor has no entry');
-  return { claude, words: cmds, errors };
 }

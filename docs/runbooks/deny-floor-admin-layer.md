@@ -42,17 +42,28 @@ password once)`; `check` exits non-zero ([#52](https://github.com/tedeuxx/mhw/is
 4. **Pass, Claude Code**, same session: `npm --version` runs.
 5. **Connector acts, Claude Code** ([ADR-0073](../adr/0073-connector-acts-are-ruled-by-effect.md),
    proposed): `./mhw check` shows `CONNECTOR ACTS  Claude Code: admin layer n/n ask rules, n/n prose rules`.
-   Then start a fresh interactive session in auto mode (`claude --permission-mode auto`) with the Gmail
-   connector. In the other prompting modes, `acceptEdits` included, a connector call asks unless an allow
+   Then start a fresh interactive session with the Gmail connector. It starts in auto mode, which the admin layer
+   sets; the mode is shown under the prompt. In the other prompting modes a connector call asks unless an allow
    rule covers it, so the check would prove nothing. Ask for a Gmail search. Expected: it runs with no prompt. Ask next for an e-mail to
    your own address. Expected: a permission prompt; refuse it, and nothing is sent. Not seen
    yet with a real connector. Record this step on [#755](https://github.com/tedeuxx/mhw/issues/755).
+
+6. **Bypass switch, Claude Code**: `claude --dangerously-skip-permissions` in an empty scratch folder does not start in
+   bypass mode. Not seen yet with the managed file.
 
 Record the other results on Issue #59. Until step 3 is seen, the admin floor is *installed*, not
 *enforced*.
 
 ## Undo
 
-`./mhw uninstall` removes the admin documents (hooks, floor and connector acts together) after RETURN and your
-password, then the user layer. The user-level floor stays in place throughout: it is retired only after
-this canary passes, as a separate step.
+`./mhw uninstall` removes the admin documents (hooks, deny list, starting mode and connector acts together) after
+RETURN and your password, then the user layer. Your own rules stay.
+
+The user settings hold no copy of the deny list while the admin layer is complete. If you remove only the admin layer, run
+`./mhw install --no-admin` next: it puts the copy back. Until then nothing of the list applies.
+
+## Rules an old release left
+
+A machine that had a release before v4.0.0 can still hold rules mhw wrote and never recorded. Install keeps them, because it cannot
+tell them from yours. To see them, open `permissions.deny` in `~/.claude/settings.json`; a rule that ends in `:*` and is not one you wrote is
+one of those. Delete the line by hand.

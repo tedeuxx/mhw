@@ -131,7 +131,7 @@ test("the glossary carries no unbuilt-tour claim, a true deny floor and the READ
   for (const text of [glossary, adr]) assert.ok(text.includes("node src/render/welcome.js"));
   const rows = new Map(table(section(glossary, "Loop terms")).map((r) => [r[0], r]));
   const floor = rows.get("deny floor");
-  assert.ok(floor && floor[1].includes("command prefixes and credential files") && floor[1].includes("Current state"));
+  assert.ok(floor && floor[1].includes("command patterns and credential files") && floor[1].includes("Current state"));
   assert.ok(floor[3].includes("arquivos de credenciais"));
   assert.ok(!/every harness/i.test(floor[1]) && !/todo harness/i.test(floor[3]));
   // The evidence levels say what the README says (its opening definition of the four words).

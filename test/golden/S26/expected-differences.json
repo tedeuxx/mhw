@@ -81,12 +81,18 @@
     "name": "the Claude Code drop-in carries the connector acts",
     "stream": "tree",
     "pattern": null,
-    "why": "#755 (ADR-0073, proposed): the Claude Code drop-in also carries permissions.ask and autoMode, copied from global/connector-acts.json. The transcripts were recorded before them and store the drop-in by hash, so admin-golden.test.js takes exactly those two keys out of the head side's drop-in before it is hashed; the recorded hash still has to match, so every other byte of the drop-in (stamp, hooks, floor) is compared. The Codex requirements and the Kiro document are compared as they are: neither changed. test/install/connector-acts.test.js holds the two keys themselves."
+    "why": "#755 (ADR-0073, proposed): the Claude Code drop-in also carries permissions.ask and autoMode, copied from global/permissions.json (global/connector-acts.json until #759). The transcripts were recorded before them and store the drop-in by hash, so admin-golden.test.js takes exactly those two keys out of the head side's drop-in before it is hashed; the recorded hash still has to match, so every other byte of the drop-in (stamp, hooks, floor) is compared. The Codex requirements and the Kiro document are compared as they are: neither changed. test/install/connector-acts.test.js holds the two keys themselves."
   },
   {
     "name": "#756: Codex and Kiro leave the admin layer",
     "stream": "stdout",
     "pattern": null,
     "why": "#756: Codex and Kiro are no longer supported, so nothing is rendered, reported or checked for either. The transcripts were recorded while they were, from originals that are gone. test/helpers/s756.js takes both harnesses' files, records and lines out of BOTH sides before they are compared, so every exit code, line and file of Claude Code and of mhw itself is still held to the recording. The scenarios and runs that only exercised their admin files (foreign-codex, foreign-kiro, two checks of lifecycle, three runs of tampered-stage) are deleted with their transcripts; test/install/retired-harnesses.test.js holds what the admin step does with such files now, and test/install/admin.test.js that --apply validates the staged document."
+  },
+  {
+    "name": "the starting mode and the bypass switch, and one source for the deny list",
+    "stream": "tree",
+    "pattern": null,
+    "why": "#759 (decision 62): the Claude Code drop-in also carries permissions.defaultMode and permissions.disableBypassPermissionsMode, and its rules come from global/permissions.json. admin-golden.test.js takes the two keys out of the drop-in before it is hashed, as it does the ask rules and autoMode. The frozen input is S25's, without the 11 Edit denies of credential files, so the transcripts of lifecycle, legacy-leftovers and tampered-stage were recorded again. Checked before recording, unhashed: those 11 rules are the only difference. test/install/admin.test.js and connector-acts.test.js hold the real list and the two keys."
   }
 ]

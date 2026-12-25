@@ -1,0 +1,12 @@
+{
+  "deny": {
+    "Synthetic": [
+      "Bash(git push --force:*)",
+      "Bash(rm -rf:*)",
+      "Bash(sudo*)",
+      "Read(~/.ssh/**)",
+      "Edit(~/.ssh/**)",
+      "Bash(terraform apply:*)"
+    ]
+  }
+}
