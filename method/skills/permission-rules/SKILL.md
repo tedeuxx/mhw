@@ -58,6 +58,10 @@ Each layer holds one kind of act:
   `main`, or all branches, until every repository has its rulesets; then the ruleset refuses it.
   Branch protection does not stop an administrator credential when it exempts administrators.
   **Do not push to the trunk; branch and open a pull request.** That is an instruction.
+- **A `gh api` write to a secret, a ruleset or a branch protection is refused**, so an agent cannot switch off the layer that
+  holds the trunk. To read one, put the path first and pass no method: `gh api repos/<owner>/<repo>/rulesets --jq '…'`. A flag
+  before the path, or `-X GET`, is refused too. A GraphQL mutation that does
+  the same is not refused: do not send one.
 - **The merge gate is the gatekeeper's own procedure.** No permission layer reads its verdict before a merge.
 
 ## Two layers, and deny wins

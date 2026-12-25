@@ -662,8 +662,8 @@ Bash. Under Git Bash the Claude Code, Codex and Kiro user floors are merged by t
 
 ## Amendment 2026-12-24: one short list, in the admin layer, and `auto` as the starting mode ([#759](https://github.com/tedeuxx/mhw/issues/759))
 
-Status: accepted with the merge of the pull request that adds it, under the owner's [standing authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547) of 2026-12-24, as it carries out decision 62 of revision 6. It merges only after the rulesets of
-[ADR-0045](0045-delivery-route-on-github-rulesets-and-a-skill.md) are applied and seen refusing a direct push.
+Status: accepted with the merge of the pull request that adds it, under the owner's [standing authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547) of 2026-12-24, as it carries out decision 62 of revision 6. The rulesets of
+[ADR-0045](0045-delivery-route-on-github-rulesets-and-a-skill.md) came first: applied on 2026-12-25, and `rc/next` seen holding and releasing a pull request ([proof](https://github.com/tedeuxx/mhw/issues/607#issuecomment-8072711199)). A refused direct push is not proved, so the trunk patterns stay.
 
 **Context.** The list had grown to 252 rules in two copies, most of them spellings of the same act. Claude Code now has
 wildcards inside a rule, a native switch against bypass mode, and auto mode, which judges each act.
@@ -674,7 +674,7 @@ mode: the classifier is a model, approves reads by itself, lets a clear request 
 
 **Decision: (c).**
 
-- `global/permissions.json` is the only source: 85 deny patterns, 8 more against a direct push to `main`, the connector acts
+- `global/permissions.json` is the only source: 103 deny patterns, 8 more against a direct push to `main`, the connector acts
   ([ADR-0073](0073-connector-acts-are-ruled-by-effect.md)) and the prose for auto mode. `global/deny-floor.conf` and the
   overlay's `deny-floor.conf` are gone. An overlay file that still exists is named by install and not read; the owner's own rules go
   in `permissions.deny` of his settings, where install keeps them.
@@ -683,6 +683,8 @@ mode: the classifier is a model, approves reads by itself, lets a clear request 
 - The admin layer sets `permissions.disableBypassPermissionsMode` to `disable` and `permissions.defaultMode` to `auto`. The
   second is where a session starts, not a lock.
 - The 8 trunk patterns are temporary. They leave when every repository whose `main` deploys has its ruleset, seen refusing a push.
+- 18 of the 103 refuse a `gh api` write to a secret, a ruleset or a branch protection, with the method or body flag before or after
+  the path. Without them the second layer would not protect the first: the old POST, PUT and PATCH rules left this list. A read with the path first runs.
 - Install and uninstall remove only the rules an earlier release recorded as its own. Rules from before v4.0.0 were never
   recorded, so they stay until the owner removes them.
 
@@ -691,9 +693,10 @@ mode: the classifier is a model, approves reads by itself, lets a clear request 
 tags, `master`, squash, terraform acts that change nothing, archive and rename); a ruleset, the native switch, the prose or an
 instruction holds each, and the prose and the instructions are best effort; Codex is no longer supported. Bad: outside auto mode the prose does nothing. Bad: a wider pattern also matches
 quoted text, such as a commit message, and refuses some harmless commands: a dry run of `git clean` on a path with an `f`, a push
-through `git -C` of a branch whose name ends in `main`, a `gh api` call whose text holds `delete` after an `X`.
+through `git -C` of a branch whose name ends in `main`, a `gh api` call whose text holds `delete` after an `X`, and a read of a secret, a ruleset or a
+branch protection that puts any flag before the path or passes `-X GET`. Bad: a GraphQL call, a flag joined to `-i` (`-iX`) and a path the shell builds still pass these patterns.
 
 **Evidence.** Written and tested in throwaway homes. *Measured* once on 2.1.358, through `--settings`, with harmless stand-ins: the
-pattern shapes, and a session starting in `auto`. *Documented*: that a managed file can set the mode and outranks the user's. *Read
+pattern shapes (not the 18 on `gh api` writes, added later), and a session starting in `auto`. *Documented*: that a managed file can set the mode and outranks the user's. *Read
 from the bundles, not run*: 2.1.80 does not know `auto`, 2.1.112 does. Not measured: the managed file itself, and any act of the
 prose. Not installed.

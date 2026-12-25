@@ -20,6 +20,12 @@
       "Bash(gh secret set*)",
       "Bash(gh secret delete*)",
       "Bash(gh secret remove*)",
+      "Bash(gh api -*/secrets/*)",
+      "Bash(gh api */secrets/* -X*)",
+      "Bash(gh api */secrets/* --method*)",
+      "Bash(gh api */secrets/* --input*)",
+      "Bash(gh api */secrets/*-f*)",
+      "Bash(gh api */secrets/* -F*)",
       "Bash(security *-password*)",
       "Bash(security dump-keychain*)",
       "Bash(aws *configure export-credentials*)",
@@ -58,6 +64,20 @@
       "Bash(gh api repos/*/pulls/*/reviews*)",
       "Bash(gh api *hostname*)",
       "Bash(gh api */..*)"
+    ],
+    "Changing a ruleset or a branch protection": [
+      "Bash(gh api -*rulesets*)",
+      "Bash(gh api *rulesets* -X*)",
+      "Bash(gh api *rulesets* --method*)",
+      "Bash(gh api *rulesets* --input*)",
+      "Bash(gh api *rulesets*-f*)",
+      "Bash(gh api *rulesets* -F*)",
+      "Bash(gh api -*branches/*/protection*)",
+      "Bash(gh api *branches/*/protection* -X*)",
+      "Bash(gh api *branches/*/protection* --method*)",
+      "Bash(gh api *branches/*/protection* --input*)",
+      "Bash(gh api *branches/*/protection*-f*)",
+      "Bash(gh api *branches/*/protection* -F*)"
     ],
     "Cloud and infrastructure": [
       "Bash(gh workflow run*)",
