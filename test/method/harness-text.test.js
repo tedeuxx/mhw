@@ -70,7 +70,7 @@ test('each file stays within its ceiling, and a named exception only shrinks', (
   assert.match(sizes(TREE, changed((r) => { r.over['method/skills/gone/SKILL.md'] = 30000; })).join(), /does not exist/);
 });
 
-test('what each agent starts with stays within 20,000 estimated tokens, and quality-assurance within the 22,500 the owner set', () => {
+test('the instructions each agent starts with stay within 20,000 estimated tokens, and quality-assurance within the 22,500 the owner set', () => {
   assert.deepEqual(starts(TREE, RECORD), []);
   assert.deepEqual([RECORD.starts.most, RECORD.starts.over], [80000, { 'method/agents/quality-assurance.md': 90000 }]);
   const now = starting(TREE, RECORD);

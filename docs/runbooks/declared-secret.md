@@ -12,7 +12,7 @@ environment. mhw has no command for it, by the
 ([`security.1`](https://github.com/apple-oss-distributions/Security/blob/main/SecurityTool/macOS/security.1),
 [`security.c`](https://github.com/apple-oss-distributions/Security/blob/main/SecurityTool/macOS/security.c)) and in Claude Code's page on
 [cloud environments](https://code.claude.com/docs/en/cloud-environments#set-environment-variables). The key-file block ran on
-Linux with a stand-in for `security`. **Nothing here has run on a Mac or in a cloud environment yet.**
+Linux with a stand-in for `security`. The 128-character limit is the BSD value; Apple's own number was not read. **Nothing here has run on a Mac or in a cloud environment yet.**
 
 ## Before you start
 
