@@ -24,6 +24,7 @@ runs with, as a requirements document.
 3. **Write** `docs/<git-repo-name>-product-requirements-document-agent-harness-setup.md`, following
    `documentation-standard`:
    - the **target behaviour and why** of each part, in English;
+   - each agent, skill and command, with the level it comes from: workstation or repository;
    - one Mermaid diagram of the layers, stacked and labelled;
    - each control at its real evidence level (written, installed, loaded, enforced) and per agent harness;
    - what the importer must supply locally (accounts, secrets by name, paths), as a list of inputs.
