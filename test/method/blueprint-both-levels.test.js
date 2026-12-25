@@ -22,10 +22,11 @@ function world(files) {
   const git = (/** @type {string[]} */ ...args) => assert.equal(spawnSync('git', args, { cwd: path.join(root, 'repo') }).status, 0, args.join(' '));
   for (const d of ['home/.claude', 'repo/deep/er']) fs.mkdirSync(path.join(root, d), { recursive: true });
   git('init', '-q');
-  for (const [file, text] of Object.entries(files)) {
+  const add = (/** @type {string} */ file, /** @type {string} */ text) => {
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
     fs.writeFileSync(path.join(root, file), text);
-  }
+  };
+  for (const [file, text] of Object.entries(files)) add(file, text);
   /** @param {string} [from] */
   const run = (from = 'repo') => {
     const env = { ...process.env, HOME: path.join(root, 'home'), CLAUDE_CONFIG_DIR: '' };
@@ -33,7 +34,7 @@ function world(files) {
     assert.equal(p.status, 0, p.stderr);
     return p.stdout.trimEnd().split('\n').map((l) => l.replaceAll(root + '/', ''));
   };
-  return { git, run };
+  return { git, run, add };
 }
 /** @param {string} name */
 const agent = (name) => '---\nname: ' + name + '\ndescription: "x"\n---\n\nname: body\n';
@@ -57,11 +58,16 @@ test('nothing in common is said, never left blank', { skip }, () => {
   assert.deepEqual(world({ 'home/.claude/agents/a.md': agent('a'), 'repo/.claude/agents/a.md': 'name: a\n', 'repo/.claude/skills/a/SKILL.md': agent('a') }).run(), NONE);
 });
 
-test("a linked worktree with no agents of its own takes the main checkout's", { skip }, () => {
-  const { git, run } = world({ 'home/.claude/agents/a.md': agent('a'), 'repo/.claude/agents/a.md': agent('a') });
+test("a linked worktree takes the main checkout's agents when it has none, and its skills when it has no .claude folder", { skip }, () => {
+  const { git, run, add } = world({ 'home/.claude/agents/a.md': agent('a'), 'repo/.claude/agents/a.md': agent('a'),
+    'home/.claude/skills/s/SKILL.md': agent('s'), 'repo/.claude/skills/s/SKILL.md': agent('s') });
   git('-c', 'user.name=t', '-c', 'user.email=t@example.test', 'commit', '-q', '--allow-empty', '-m', 'x');
   git('worktree', 'add', '-q', '../linked');
-  assert.deepEqual(run('linked'), ['agent\ta\tthe repository wins\thome/.claude/agents/a.md\trepo/.claude/agents/a.md']);
+  const its = 'agent\ta\tthe repository wins\thome/.claude/agents/a.md\trepo/.claude/agents/a.md';
+  assert.deepEqual(run('linked'), [its, 'skill\ts\tthe user wins\thome/.claude/skills/s/SKILL.md\trepo/.claude/skills/s/SKILL.md']);
+  // With a .claude folder of its own, a worktree no longer loads the main checkout's skills.
+  add('linked/.claude/settings.json', '{}');
+  assert.deepEqual(run('linked'), [its]);
 });
 
 test('no argument placeholder: typed with an argument, Claude Code would replace it inside the block', () => {

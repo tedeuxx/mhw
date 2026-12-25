@@ -71,7 +71,10 @@ for (let d = real("."); ; d = path.dirname(d)) {
 const repo = dirs.filter((d) => real(d) !== real(user));
 const main = path.join(git("worktree", "list", "--porcelain").split("\n")[0].slice("worktree ".length), ".claude");
 const ours = [...repo.flatMap(agents), ...repo.flatMap(skills)];
-if (!real(path.join(top, ".claude", "agents")) && real(main) !== real(user) && !dirs.some((d) => real(d) && real(d) === real(main))) ours.push(...agents(main));
+if (real(main) !== real(user) && !dirs.some((d) => real(d) && real(d) === real(main))) {
+  if (!real(path.join(top, ".claude", "agents"))) ours.push(...agents(main));
+  if (!real(path.join(top, ".claude"))) ours.push(...skills(main));
+}
 const both = [...agents(user), ...skills(user)].flatMap(([kind, name, mine]) => ours.filter((o) => o[0] === kind && o[1] === name)
   .map((o) => [kind, name, kind === "agent" ? "the repository wins" : "the user wins", mine, o[2]].join("\t")));
 console.log(both.join("\n") || "no agent or skill is defined at both levels");
