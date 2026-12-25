@@ -106,7 +106,7 @@ lives in a global skill (`scm`, with the merge rules), ~~overridable by a reposi
 own hierarchy~~ which no repository overrides (amended 2026-12-23, below); and the four per-project structures mhw versions today leave in the final version, each
 behaviour moving to a native element: `project-policy.json` (ADR-0015 lock 2, ratified: ~~needs the
 owner's amendment~~ amended 2026-12-24, [ratified](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8047509846)), the `merge-authority` block in a project's `AGENTS.md`, `docs/documentation-baseline.json`
-and `.workstation-version`. *They left on 2026-12-24 ([#700](https://github.com/tedeuxx/mhw/issues/700)); [3a](#3a-where-the-agent-harnesses-differ) says what does the job of each.*
+and `.workstation-version`. *They left on 2026-12-24 ([#700](https://github.com/tedeuxx/mhw/issues/700)); [3a](#3a-the-element-map-on-claude-code) says what does the job of each.*
 
 Open: whether a naming and mandate standard for the agents is written down (none was found in the
 repository; decisions 20 and 21 move the names toward job titles). The inventory review is otherwise
@@ -511,7 +511,7 @@ Read bottom-up. Each layer names who can change it, and the colour says the same
 vendor; orange, an **administrator** only; blue, the ordinary **machine user**; green, the repository's
 contributors. Layer names follow the vendors' own documentation; Claude Code and Codex call the
 Workspace layer "Project". Who wins on a conflict differs per agent harness
-([3a](#3a-where-the-agent-harnesses-differ)).
+([3a](#3a-the-element-map-on-claude-code)).
 
 ```mermaid
 block-beta
@@ -561,23 +561,23 @@ before the old copy is removed.
 
 Claude Code is the only agent harness mhw configures ([#696](https://github.com/tedeuxx/mhw/issues/696)). One row per element type:
 its native mechanism, which level wins, and the evidence. The words are those of the README's
-[Current state](../README.md#current-state), which holds the detail of each control. *Measured* here means in a throwaway home.
+[Current state](../README.md#current-state), which holds the detail of each control. *Measured* here means in a throwaway home, unless the row says otherwise.
 
 | Element | Mechanism | Workstation and repository | Evidence |
 | --- | --- | --- | --- |
 | Brief | `~/.claude/CLAUDE.md`; a repository's `AGENTS.md` | both are read. A `CLAUDE.md` in the repository hides its `AGENTS.md` | loading *measured* (2.1.286; hiding, 2.1.296); an instruction, never *enforced* |
-| Deny floor | `permissions.deny` in the user settings and in `managed-settings.d` | a deny at any level wins, and the admin layer cannot be overridden | user layer *measured*; `--setting-sources project` drops it (2.1.289). Admin layer *measured* once, in a cloud session, against a user-level allow |
+| Deny floor | `permissions.deny` in the user settings and in `managed-settings.d` | a deny at any level wins, and the admin layer cannot be overridden (*documented*) | user layer *measured*; `--setting-sources project` drops it (2.1.289). Admin layer *measured* once, in a cloud session, against a user-level allow |
 | Allow list | `permissions.allow` in the user settings; the wide part only with the admin floor | the rules of every level add up (*documented*) | *written*; the permission mode loaded, *probed* |
 | `gh api` rules | `permissions.allow` and `permissions.deny`, for the repositories the overlay names | as the two rows above | *measured* in sessions of 2.1.337 |
 | Model default | `model` and `effortLevel` in the user settings | the repository's value wins (*documented*) | *written*; not checked in a new session |
-| Hooks | `hooks` in the user settings: the fixed-pattern check | the hooks of every level run (*documented*) | the mechanism *measured* (2.1.289, admin layer); the check *written* |
+| Hooks | `hooks` in `managed-settings.d`, or in the user settings without an admin layer: the fixed-pattern check | the hooks of every level run (*documented*) | the mechanism *measured* (2.1.289, admin layer); the check *written* |
 | MCP server | `mcpServers` in `~/.claude.json`: `chrome-devtools`; a repository's `.mcp.json` | on the same name, the user's own private entry for that repository wins, then the repository's, then the user's (*documented*) | *written*; the server itself *measured* in a live probe |
 | Agents | `~/.claude/agents/<name>.md`; a repository's `.claude/agents/` | on the same name, **the repository's wins**. The `name:` field decides | *measured* (2.1.357, 2026-12-23) |
 | Skills | `~/.claude/skills/<name>/SKILL.md`; a repository's `.claude/skills/` | on the same name, **the user's wins** and the repository's is ignored, with no warning | *measured* (2.1.357, 2026-12-23) |
 | Owner commands | a skill with `user-invocable: true` | as the skills | listing *measured* (2.1.289); typing one with an argument, 2.1.355 |
 | Account preferences | **gap**: no file and no setting reaches the preferences of claude.ai. Decision 27 has mhw write them through `chrome-devtools`; that is not built | a repository cannot set them | *none*. The owner pastes the text by hand |
 
-`/blueprint export` names each agent and skill that both levels define, and which one wins. How each was measured is in the
+`/blueprint export` names each agent and skill that both levels define, and which one wins. How those two were measured is in the
 [native enforcement matrix](native-enforcement-matrix.md).
 
 **On any other setting**, the admin layer beats everything, session flags included; below it, session, then the repository's local file,
