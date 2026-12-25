@@ -8,6 +8,7 @@
  * @typedef {object} Record_
  * @property {{ agent: number, skill: number, document: number }} ceilings
  * @property {Record<string, number>} over
+ * @property {{ most: number, adds: number, over: Record<string, number> }} starts what an agent may start with
  * @property {Record<string, string[]>} comments file -> each whole line that opens or closes an HTML comment
  * @property {Record<string, string>} external
  * @property {{ source: string, names: string[] }} native
@@ -117,6 +118,27 @@ function preloads(t) {
   }
   return names;
 }
+
+/** What Claude Code lists of a skill: its name and its description. @param {string} file @param {string} t */
+const listing = (file, t) => nameOf(file).length + 4 + (/^description: "(.*)"$/m.exec(t)?.[1] ?? '').length;
+/** A brief without its front matter. @param {string} t */
+const body = (t) => t.slice(t.startsWith('---\n') ? t.indexOf('\n---\n') + 5 : 0);
+
+/** What each agent starts with, in characters, by its file. @param {Texts} texts @param {Record_} r */
+export function starting(texts, r) {
+  const files = Object.keys(texts);
+  const all = files.filter((f) => kindOf(f) === 'skill' && nameOf(f)).reduce((n, f) => n + listing(f, texts[f]), 0)
+    + texts['global/AGENTS.md'].length + texts['AGENTS.md'].length + r.starts.adds;
+  return Object.fromEntries(files.filter((f) => kindOf(f) === 'agent').map((f) => [f,
+    preloads(texts[f]).reduce((n, name) => n + body(texts['method/skills/' + name + '/SKILL.md'] ?? '').length, all + body(texts[f]).length)]));
+}
+
+/** An agent that starts with more than its ceiling, and a ceiling of an agent that is not there. @param {Texts} texts @param {Record_} r */
+export const starts = (texts, r) => [
+  ...Object.keys(r.starts.over).filter((f) => !(f in texts)).map((f) => f + ': named in starts, and it does not exist'),
+  ...Object.entries(starting(texts, r)).filter(([f, n]) => n > (r.starts.over[f] ?? r.starts.most))
+    .map(([f, n]) => f + ': starts with ' + n + ' characters, over ' + (r.starts.over[f] ?? r.starts.most) + '. ' + RAISE),
+];
 
 /** `name` skill, `name` agent, `name`, *Heading*: each must exist. @param {Texts} texts @param {Record_} r */
 export function pointers(texts, r) {
@@ -330,10 +352,22 @@ function loosenedSizes(base, head) {
   ];
 }
 
+/** What the ceilings of the start loosen. A base with none yet has nothing to compare. @param {Record_} base @param {Record_} head */
+function loosenedStarts({ starts: base }, { starts: head }) {
+  if (!base) return [];
+  return [
+    ...head.most > base.most ? ['starts: ceiling raised from ' + base.most + ' to ' + head.most] : [],
+    ...head.adds < base.adds ? ['starts: what Claude Code adds lowered from ' + base.adds + ' to ' + head.adds] : [],
+    ...Object.entries(head.over).filter(([file, n]) => n > (base.over[file] ?? base.most))
+      .map(([file, n]) => file + ': its start raised from ' + (base.over[file] ?? base.most) + ' to ' + n),
+  ];
+}
+
 /** What this change loosens in the record itself, against the record it starts from, to be shown. @param {Record_} base @param {Record_} head */
 export const loosened = (base, head) => [
   ...loosenedProtections(base, head),
   ...loosenedSizes(base, head),
+  ...loosenedStarts(base, head),
   ...Object.keys(head.external).filter((name) => !(name in base.external)).map((name) => name + ': a new name that no file here has to back'),
   ...base.native.names.filter((name) => !head.native.names.includes(name)).map((name) => name + ': no longer refused as a native name'),
   ...Object.entries(head.comments).flatMap(([file, lines]) => lines.filter((line) => !base.comments?.[file]?.includes(line)).map((line) => file + ': a new comment allowed, ' + line)),

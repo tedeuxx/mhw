@@ -263,3 +263,15 @@ nothing from mhw. In a cloud session with no display `chrome-devtools` runs its 
 ([ADR-0017, 2026-12-24 amendment](0017-single-source-mcp-with-secret-indirection.md), item 6).
 
 *Written and tested* in throwaway homes; not installed, and the deny is not probed in a signed-in session.
+
+**The answer to item 3, checked in the vendor's documentation on 2026-12-25.** There is a native switch on both surfaces, and it is
+in the app or in the organization's settings. No documented file, policy key or command sets it, so install has nothing to write.
+
+| Surface | What turns Claude in Chrome off | Can install write it? |
+|---|---|---|
+| Claude desktop app, chat | the *Claude in Chrome* connector in **Settings > Connectors**. Once connected, it is still off in each conversation until turned on there ([Get started](https://support.claude.com/en/articles/12012173-get-started-with-claude-in-chrome)) | no |
+| Cowork | **Settings > Cowork > Preferred browser** chooses between Claude in Chrome and the app's built-in browser (same page). It chooses one; the page does not say that it blocks the other | no |
+| A Team or Enterprise organization | the *Claude in Chrome* toggle in **Organization settings > Capabilities**, for everyone in it ([Admin controls](https://support.claude.com/en/articles/13065128-claude-in-chrome-admin-controls)) | no |
+| Desktop app, through a device policy | nothing: the [policy keys](https://support.claude.com/en/articles/12622667-enterprise-configuration-for-claude-desktop) name no Claude in Chrome, and the two managed keys that limit the built-in browser leave the extension on ([Desktop](https://code.claude.com/docs/en/desktop#external-browsing-settings-also-apply-to-cowork-and-chat)) | no |
+
+*Documented*, not measured: no signed-in app was opened. Removing the extension from Chrome turns it off everywhere.

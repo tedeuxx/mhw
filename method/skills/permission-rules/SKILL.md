@@ -60,8 +60,9 @@ Each layer holds one kind of act:
   **Do not push to the trunk; branch and open a pull request.** That is an instruction.
 - **A `gh api` write to a secret, a ruleset or a branch protection is refused**, so an agent cannot switch off the layer that
   holds the trunk. To read one, put the path first and pass no method: `gh api repos/<owner>/<repo>/rulesets --jq '…'`. A flag
-  before the path, or `-X GET`, is refused too. A GraphQL mutation that does
-  the same is not refused: do not send one.
+  before the path, or `-X GET`, is refused too. **Three forms of the same write are not refused, so never send one:** a
+  GraphQL mutation, a method joined to `-i` after the path (`-iX PUT`), and a path that the shell builds from a variable or
+  a substitution.
 - **The merge gate is the gatekeeper's own procedure.** No permission layer reads its verdict before a merge.
 
 ## Two layers, and deny wins

@@ -75,8 +75,8 @@ only.
 - **Local commands allowed:** `terraform fmt`, `terraform validate`, an inspection `terraform plan`, and the
   `terraform init` they need. This skill, not a rule, limits `init` and `plan` to inspection.
   **Refused by the deny floor:** `apply`, `destroy`, `import`, `state`, `output`, `show`, `console`, `refresh`,
-  `force-unlock`, `taint`, `untaint`, `workspace`, `test`, and every `tofu` command. Every `-chdir=` form is refused
-  too, `validate` included: change to the directory first.
+  `force-unlock`, `taint`, `untaint`, `workspace`, `env`, `test`, and every `tofu` command. Every `-chdir=` form is
+  refused too, `validate` included: change to the directory first.
 - **The infrastructure gate** on a pull request: `checkov` (policy scan), `terraform fmt -check`,
   `terraform validate`, `terraform plan` with the plan posted on the pull request. The configuration
   patterns themselves are in the site project's `cloud-infrastructure` skill, which is not part of
