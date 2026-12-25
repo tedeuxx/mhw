@@ -779,14 +779,14 @@ and commands needed to reach the intended level of autonomy by design, relying o
 barrier of the proposed managed workstation."
 
 - **One source, rendered natively.** `global/allow-list.conf`, plus the owner overlay's test suites,
-  becomes Claude Code `permissions.allow` and permission mode, a Codex rules file and `workstation`
+  becomes Claude Code `permissions.allow` ~~and permission mode~~, a Codex rules file and `workstation`
   profile, and a Kiro `workstation` agent. Deny always wins over allow.
 - **Two tiers.**
 
 | Tier | When it is rendered | What it pre-authorises |
 | --- | --- | --- |
 | **Narrow** | Always | Read and inspect only: `git status`, `git rev-parse`, reading Issues and pull requests, and similar. Nothing that writes or publishes. |
-| **Wide** | Only while the root-owned admin deny floor is complete for that agent harness | The full inner loop (owner, #83): git read routes, `git add --`, `git commit -m`, branch creation, fetch, the repository's own test suites by script, `acceptEdits` in Claude Code and `workspace-write` in Codex. A test runner executes repository code without a prompt; that is the owner's accepted trade-off. |
+| **Wide** | Only while the root-owned admin deny floor is complete for that agent harness | The full inner loop (owner, #83): ~~git read routes,~~ `git add --`, `git commit -m`, branch creation, ~~fetch,~~ the repository's own test suites by script, ~~`acceptEdits` in Claude Code and~~ `workspace-write` in Codex. A test runner executes repository code without a prompt; that is the owner's accepted trade-off. The starting mode is the admin layer's (`auto`); Claude Code runs read-only git without a rule. |
 
 - **Never pre-authorised, in any tier:** `git push`, publishing routes (`gh pr create`, comments, `gh
   api`), `./mhw` (and the `mhw`/`workstation` commands), a shell or interpreter as a standalone entry, an option as the word right
