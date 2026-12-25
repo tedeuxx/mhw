@@ -57,7 +57,7 @@ function fresh() {
 const STUB = `#!/bin/sh
 printf '%s\\n' "$*" >> "$GH_LOG"
 if [ -n "$GH_EXIT" ]; then printf '%s' "$GH_FAIL_TEXT"; exit "$GH_EXIT"; fi
-p=\${*##* page=}
+a="$*"; p=\${a##* page=}
 case "$2" in
   */milestones/[0-9]*) cat "$GH_ONE" ;;
   */milestones) case " $* " in *" state=all "*) f=$GH_ALL ;; *) f=$GH_OPEN ;; esac; jq --argjson p "$p" '.[$p - 1] // []' "$f" ;;
