@@ -17,9 +17,9 @@ environment's setup produced by mhw itself.
 ## Evidence level
 
 Three levels are used. The target behaviour is *written*: ~~nothing is built~~ items 3 and 5 of
-section 3 are *written and tested* in throwaway homes since #580 (2026-12-05), not yet run in a cloud VM;
+section 3 are *written and tested* in throwaway homes since #580 (2026-12-05), run in a cloud VM since 2026-12-17; the README's cloud session table gives each control's level;
 items 1 (as amended), 2 and 6 are *written* since #581 (2026-12-05): the documented line is in the
-[cloud environment runbook](runbooks/cloud-environment.md), not yet run in a cloud VM;
+[cloud environment runbook](runbooks/cloud-environment.md), run in a cloud VM since 2026-12-17; the README's cloud session table gives each control's level;
 the rest is not built. Vendor facts are
 *documented* (code.claude.com/docs/en/cloud-environments). One canary was *measured once* in one
 cloud session (section 2).
@@ -149,7 +149,7 @@ flowchart LR
   shows the brief loaded, a deny-floor rule denied, and ~~a synthetic term prompt blocked~~ a synthetic
   credential prompt blocked by the fixed-pattern check (since #589 a term is judged by a model, so it is no
   deterministic canary). The canary's steps and its record are in the
-  [cloud environment runbook](runbooks/cloud-environment.md) (#581); it has not run.
+  [cloud environment runbook](runbooks/cloud-environment.md) (#581); it ran once, on 2026-12-17, without the fixed-pattern check.
 - ~~`mhw install --cloud`~~ `mhw install`, with no option and `CLAUDE_CODE_REMOTE=true`, is tested in a
   throwaway root, and exits cleanly where the paste wrapper, Codex or Kiro are absent
   (`test/install/environment.test.js`, #580; it runs on the Linux CI runner and on macOS).

@@ -106,7 +106,7 @@ lives in a global skill (`scm`, with the merge rules), ~~overridable by a reposi
 own hierarchy~~ which no repository overrides (amended 2026-12-23, below); and the four per-project structures mhw versions today leave in the final version, each
 behaviour moving to a native element: `project-policy.json` (ADR-0015 lock 2, ratified: ~~needs the
 owner's amendment~~ amended 2026-12-24, [ratified](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8047509846)), the `merge-authority` block in a project's `AGENTS.md`, `docs/documentation-baseline.json`
-and `.workstation-version`. *They left on 2026-12-24 ([#700](https://github.com/tedeuxx/mhw/issues/700)); [3a](#3a-where-the-agent-harnesses-differ) says what does the job of each.*
+and `.workstation-version`. *They left on 2026-12-24 ([#700](https://github.com/tedeuxx/mhw/issues/700)); [3a](#3a-the-element-map-on-claude-code) says what does the job of each.*
 
 Open: whether a naming and mandate standard for the agents is written down (none was found in the
 repository; decisions 20 and 21 move the names toward job titles). The inventory review is otherwise
@@ -172,8 +172,9 @@ flowchart LR
 - **The merge act in a cloud session.** The baseline's `gh api` rule set denies the merge endpoint
   ([ADR-0070](adr/0070-agents-may-make-the-tracker-acts-through-gh-api.md)) and `gh pr merge` is refused
   there, so `quality-assurance` cannot merge from the cloud until ADR-0070 is amended.
-- **"Required" CI.** The rulesets that make the checks required are declared and not applied (#607); until
-  they are, decision 5 holds by instruction only.
+- **"Required" CI.** ~~The rulesets that make the checks required are declared and not applied (#607); until
+  they are, decision 5 holds by instruction only.~~ Since 2026-12-25 the rulesets that make the checks
+  required are active on this repository (#607, read from the GitHub API).
 
 ### Open decisions
 
@@ -511,7 +512,7 @@ Read bottom-up. Each layer names who can change it, and the colour says the same
 vendor; orange, an **administrator** only; blue, the ordinary **machine user**; green, the repository's
 contributors. Layer names follow the vendors' own documentation; Claude Code and Codex call the
 Workspace layer "Project". Who wins on a conflict differs per agent harness
-([3a](#3a-where-the-agent-harnesses-differ)).
+([3a](#3a-the-element-map-on-claude-code)).
 
 ```mermaid
 block-beta
@@ -557,28 +558,33 @@ controls, so it receives the user and workspace layers only (stated in the
 a lower layer is a defect; where two layers disagree, the stricter applies; new protection is installed
 before the old copy is removed.
 
-## 3a. Where the agent harnesses differ
+## 3a. The element map, on Claude Code
 
-The stack above is the shared model. The vendor documentation (read 2026-10-05) shows four differences;
-everything else follows the stack.
+Claude Code is the only agent harness mhw configures ([#696](https://github.com/tedeuxx/mhw/issues/696)). One row per element type:
+its native mechanism, which level wins, and the evidence. The words are those of the README's
+[Current state](../README.md#current-state), which holds the detail of each control. *Measured* here means in a throwaway home, unless the row says otherwise.
 
-| Topic | Claude Code | Codex | Kiro |
+| Element | Mechanism | Workstation and repository | Evidence |
 | --- | --- | --- | --- |
-| Who wins on a setting conflict | The admin-managed layer beats everything, session flags included. Below it: session > repository local > repository shared > user. | Admin-managed defaults and requirements beat everything, session flags included. Below it: session > repository > profile > user > system. | Closest scope wins (agent > repository > global). Permissions are different: **a deny wins at any layer**. |
-| Extra layer | The repository has two parts: shared and personal (`settings.local.json`) | **Profiles** sit between user and repository; repository configuration loads only in trusted repositories | An **agent** scope sits above the repository |
-| Instruction files | Concatenated: managed, user, repository, local. The managed file cannot be excluded; `AGENTS.md` is skipped when a `CLAUDE.md` exists | Concatenated from global down to the working directory; the later (closer) file wins; 32 KiB cap; `AGENTS.override.md` escape | Global and repository steering merged; the repository wins on conflict |
-| Admin carrier | Managed settings file, MDM or server-managed | `requirements.toml` / managed configuration, MDM or cloud | Organisation shared settings and a local `managed-settings.json` (permissions and sign-in only) |
+| Brief | `~/.claude/CLAUDE.md`; a repository's `AGENTS.md` | both are read. A `CLAUDE.md` in the repository hides its `AGENTS.md` | loading *measured* (2.1.286; hiding, 2.1.296); an instruction, never *enforced* |
+| Deny floor | `permissions.deny` in `managed-settings.d`; a copy in the user settings only when the admin layer is missing or incomplete | a deny at any level wins, and the admin layer cannot be overridden (*documented*) | user layer *measured*; `--setting-sources project` drops it (2.1.289). Admin layer *measured* once, in a cloud session, against a user-level allow, with the longer list of v11.0.0. The shorter list: its pattern shapes *measured* through `--settings` (2.1.358) |
+| Auto mode | `permissions.defaultMode` and the `autoMode` prose rules in `managed-settings.d` | the admin layer beats the user's file (*documented*); the user can change the mode in a session | the starting mode *measured* through `--settings` (2.1.358); the prose is best effort: a model decides |
+| Allow list | `permissions.allow` in the user settings; the wide part only with the admin floor | the rules of every level add up (*documented*) | *written*. It sets no permission mode |
+| `gh api` rules | `permissions.allow`, for the repositories the overlay names; the refusals are in the deny floor | as the rows above | the allows *measured* in sessions of 2.1.337; the new refusal patterns through `--settings` (2.1.358) |
+| Model default | `model` and `effortLevel` in the user settings | the repository's value wins (*documented*) | *written*; not checked in a new session |
+| Hooks | `hooks` in `managed-settings.d`, or in the user settings without an admin layer: the fixed-pattern check | the hooks of every level run (*documented*) | the mechanism *measured* (2.1.289, admin layer); the check *written* |
+| MCP server | `mcpServers` in `~/.claude.json`: `chrome-devtools`; a repository's `.mcp.json` | on the same name, the user's own private entry for that repository wins, then the repository's, then the user's (*documented*) | *written*; the server itself *measured* in a live probe |
+| Agents | `~/.claude/agents/<name>.md`; a repository's `.claude/agents/` | on the same name, **the repository's wins**. The `name:` field decides | *measured* (2.1.357, 2026-12-23) |
+| Skills | `~/.claude/skills/<name>/SKILL.md`; a repository's `.claude/skills/` | on the same name, **the user's wins** and the repository's is ignored, with no warning | *measured* (2.1.357, 2026-12-23) |
+| Owner commands | a skill with `user-invocable: true` | as the skills | listing *measured* (2.1.289); typing one with an argument, 2.1.355 |
+| Account preferences | **gap**: no file and no setting reaches the preferences of claude.ai. Decision 27 has mhw write them through `chrome-devtools`; that is not built | a repository cannot set them | *none*. The owner pastes the text by hand |
 
-Sources (evidence level: documented):
-[Claude Code settings](https://code.claude.com/docs/en/settings) ·
-[Claude Code memory](https://code.claude.com/docs/en/memory) ·
-[Codex config](https://learn.chatgpt.com/docs/config-file/config-basic) ·
-[Codex managed configuration](https://learn.chatgpt.com/docs/enterprise/managed-configuration) ·
-[Kiro configuration](https://kiro.dev/docs/configuration/) ·
-[Kiro permissions](https://kiro.dev/docs/permissions/) ·
-[Kiro steering](https://kiro.dev/docs/steering/index).
-Not found in the documentation: where plugins rank as a layer (all three), the path of Kiro's managed
-file, and Kiro IDE user versus workspace precedence.
+`/blueprint export` names each agent and skill that both levels define, and which one wins. How those two were measured is in the
+[native enforcement matrix](native-enforcement-matrix.md).
+
+**On any other setting**, the admin layer beats everything, session flags included; below it, session, then the repository's local file,
+then its shared file, then the user's (*documented*: [settings](https://code.claude.com/docs/en/settings),
+[memory](https://code.claude.com/docs/en/memory), [MCP](https://code.claude.com/docs/en/mcp)). Where a plugin ranks was not found there.
 
 ### What replaced each structure a project declared to mhw
 

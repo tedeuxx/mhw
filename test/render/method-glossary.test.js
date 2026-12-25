@@ -70,6 +70,7 @@ test('the brief writes the label rule, the no-approval rule and the glossary poi
   const body = section(read('global/AGENTS.md'), 'Talking with the owner');
   assert.ok(body.includes('every Issue or pull request reference\n   carries a short label'));
   assert.ok(body.includes('`#456 (ADRs)`. Never a bare number.'));
+  assert.ok(body.includes('in every list, table cell and caption too, not only in prose, and each time the reference appears.'));
   assert.ok(body.includes('**No word is an approval.** "decide" records a decision; it does not authorise'));
   assert.ok(body.includes('the deny floor refuses'));
   assert.ok(body.includes('`method/glossary.md`'));

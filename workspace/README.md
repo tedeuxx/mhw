@@ -340,12 +340,12 @@ is not `rc/next`, and on any PR from another repository.
 ## Boundaries and recovery
 
 The rulesets are *written and tested* against their schema
-(`global/github-repo-settings.schema.json`, `test/review-status/`); **they are not applied** to any
-repository. Applying them is the owner's act, recorded as an `owner-action` Issue, and it should follow
+(`global/github-repo-settings.schema.json`, `test/review-status/`), and since 2026-12-25 they are
+active on this repository. Applying them to another one is its owner's act, and it should follow
 the release that puts `.github/workflows/review-status.yml` on `main`, because comment events run the
 default branch's copy. That release must also carry the renamed evaluator (`review/harness-engineer`,
 #699): the `rc/next` ruleset requires that context, and a `main` still running the copy that posts
-the lens status under its old name would hold every slice at "expected". Until they are applied, no status is required by anything and the
+the lens status under its old name would hold every slice at "expected". Where they are not applied, no status is required by anything and the
 `github` skill's conditions are the whole check; GitHub reported `main` unprotected when
 the removed command was written. The evaluator is tested against synthetic payloads only; no real PR
 has exercised it yet. Nothing mechanical stops an agent from merging a high-risk release candidate

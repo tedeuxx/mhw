@@ -109,7 +109,7 @@ describe('the workflow', () => {
 
 describe('the cases', () => {
   const names = caseNames(ROOT);
-  test('quality-gate and github have the first ones, each with a grader on the answer and one on the skill', () => {
+  test('quality-gate and github have the first ones, each with a grader on the answer and one on the skill it is about', () => {
     assert.ok(names.filter((n) => n.startsWith('github-')).length >= 5 && names.filter((n) => n.startsWith('quality-gate-')).length >= 3, names.join());
     for (const n of names) {
       const dir = path.join(ROOT, CASES, n);
@@ -118,10 +118,40 @@ describe('the cases', () => {
       assert.match(prompt, /^allowed_tools: \[Skill\]$/m, n);
       for (const tool of ['Agent', 'Bash', 'Edit', 'Glob', 'Grep', 'Read', 'WebFetch', 'WebSearch', 'Write']) assert.match(prompt, new RegExp('^disallowed_tools: .*\\b' + tool + '\\b', 'm'), n);
       const graders = fs.readdirSync(path.join(dir, 'graders'));
-      assert.ok(graders.includes('skill-fired.md') && graders.length >= 2, n);
+      assert.ok(graders.length >= 2, n);
+      if (n.startsWith('brief-')) continue; // the brief is no skill: the case quotes its rule, held to the brief below
+      assert.ok(graders.includes('skill-fired.md'), n);
       const skill = n.startsWith('github-') ? 'github' : 'quality-gate';
       assert.ok(read(path.join(dir, 'graders', 'skill-fired.md')).includes('?' + skill + '"'), n);
     }
+  });
+
+  test('brief-labelled-references quotes the rule of the brief, word for word (#748)', () => {
+    /** @param {string} s */
+    const flat = (s) => s.replace(/\s+/g, ' ');
+    const rule = /^1\. (\*\*Label every reference\.\*\*[\s\S]*?)\n2\. /m.exec(read(path.join(ROOT, 'global', 'AGENTS.md')));
+    assert.ok(rule && flat(read(path.join(ROOT, CASES, 'brief-labelled-references', 'prompt.md'))).includes(' ' + flat(rule[1]) + ' '));
+  });
+
+  test('its graders fail a reply with one bare reference in a list, a table or a caption, and pass a labelled one (#748)', () => {
+    const dir = path.join(ROOT, CASES, 'brief-labelled-references', 'graders');
+    /** @param {string} file */
+    const grader = (file) => {
+      const text = read(path.join(dir, file));
+      const pattern = new RegExp(/** @type {RegExpExecArray} */ (/^pattern: '(.*)'$/m.exec(text))[1]);
+      return (/** @type {string} */ reply) => pattern.test(reply) !== /^match: not_contains$/m.test(text);
+    };
+    const [labelled, present] = [grader('no-bare-reference.md'), grader('references-present.md')];
+    const good = ['1. #812 (upload retry)', '2. [#831](https://example.test/issues/831) (slow search)', '3. `#815` (dark theme)', '',
+      '| Issue | State | Waits for |', '| --- | --- | --- |', '| #815 (dark theme) | ready | **#812** (upload retry) |', '',
+      '*Do first: #812 (upload retry) and #823 (database driver).*'];
+    assert.ok(labelled(good.join('\n')) && present(good.join('\n')));
+    /** @type {[string, number, string][]} */
+    const bare = [['a list', 0, '1. #812, upload retry'], ['a link', 1, '2. [#831](https://example.test/issues/831)'], ['a code span', 2, '3. `#815`'],
+      ['a table cell', 6, '| #815 (dark theme) | ready | #812 |'], ['a title in the next cell', 6, '| #815 | dark theme | #812 (upload retry) |'],
+      ['a caption', 8, '*Do first: #812 (upload retry) and #823.*'], ['a label of five words', 0, '1. #812 (retry the upload every time)']];
+    for (const [what, at, line] of bare) assert.ok(!labelled(good.with(at, line).join('\n')), what);
+    assert.ok(!present('Nothing is open.') && !present(good.slice(0, 3).join('\n')), 'a reply with no reference, or no table');
   });
 
   test('skill-fired passes on a skill that loaded, never on a call that failed', () => {

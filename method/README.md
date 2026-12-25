@@ -48,7 +48,7 @@ After adding or changing a command or a glossary row, run the generator and comm
 
 **CI checks this source structurally on every pull request.** The `skills-structural-check`
 job runs `node .github/scripts/skills-structural-check.js`, and a finding turns `delivery-ci` red (the
-ruleset that would require `delivery-ci` for a merge is written, not applied). It checks that every
+ruleset requires `delivery-ci` for a merge). It checks that every
 skill and agent loads through the renderer's parser, every skill declares `user-invocable`, every
 relative link names a file inside the repository and every backticked `/name` names a method skill (or is declared, with its
 reason, in `.github/skills-structural-allowance.json`), and the in-memory render carries each source's

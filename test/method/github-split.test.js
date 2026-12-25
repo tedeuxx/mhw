@@ -106,7 +106,7 @@ test('the README counts the skills and who types them, and the push to main is s
   // Another settings layer may deny it, so the text speaks for the floor only.
   assert.ok(skill('permission-rules').includes('**A bare `git push` while on `main` is not denied by the floor.**'));
   assert.ok(skill('permission-rules').includes('Eight temporary patterns refuse a push that names'));
-  assert.ok(flatten(GITHUB).includes('No direct push to the trunk, which the floor does not stop,'));
+  assert.ok(flatten(GITHUB).includes('No direct push to the trunk (the deny floor passes a bare `git push`),'));
 });
 
 test('github states only the rule in force, says each once, and does not grow back', () => {

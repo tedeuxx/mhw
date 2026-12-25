@@ -492,8 +492,34 @@
   {
     "case": "install-user-layer",
     "stream": "tree",
-    "pattern": "(^|/)skills/(autonomy|cleanup|permission-rules|repository-settings|shell|terraform|versioning|welcome)/SKILL\\.md$",
+    "pattern": "^\\.claude/(?:agents/[^/]+|skills/[^/]+/[^/]+)\\.md$|^\\.local/share/personal-multi-harness-workstation-configuration/method/scripts/[^/]+\\.mjs$",
+    "why": "Every install brings the method (#751), so an edit to the text of an agent, a skill or one of its scripts changes that file's installed copy. This entry has no expiry, because any change to the method needs it: those files are compared by kind and mode only, and which files there are is still compared. The renderer's own golden (S18) holds how an agent and a skill become installed ones, and test/render/method.test.js how a script does."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "(^|/)skills/(autonomy|cleanup|github|permission-rules|repository-settings|shell|terraform|versioning|welcome)/SKILL\\.md$",
     "whenBaseHas": "global/deny-floor.conf",
-    "why": "#759, decision 62: eight skills describe the new deny list and auto mode, so their installed text differs. Compared by kind and mode only while the base still holds the old deny list; test/method and test/render hold the text."
+    "why": "#759, decision 62: nine skills describe the new deny list and auto mode, so their installed text differs. Compared by kind and mode only while the base still holds the old deny list; test/method and test/render hold the text."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.claude/CLAUDE\\.md$",
+    "whenBaseLacksLine": [
+      "global/AGENTS.md",
+      "   This holds in every list, table cell and caption too, not only in prose, and each time the reference appears."
+    ],
+    "why": "#748: the global brief's rule that every reference carries a label names lists, tables and captions, so its installed copy differs in text. No setting changes. Compared by kind and mode only while the base lacks that line."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "(^|/)skills/blueprint/SKILL\\.md$",
+    "whenBaseLacksLine": [
+      "method/skills/blueprint/SKILL.md",
+      "### Defined at both levels"
+    ],
+    "why": "#696: /blueprint names each agent and skill that both levels define, so its installed copy differs in text. No setting changes. Compared by kind and mode only while the base lacks that line."
   }
 ]
