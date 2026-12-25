@@ -8,6 +8,7 @@
       "Read(~/.netrc)",
       "Read(~/.config/gh/hosts.yml)",
       "Read(~/.docker/config.json)",
+      "Read(~/.codex/auth.json)",
       "Read(~/.claude/.credentials.json)",
       "Read(//**/.env)",
       "Read(//**/.env.*)",
@@ -97,6 +98,7 @@
       "Bash(terraform force-unlock*)",
       "Bash(terraform *taint*)",
       "Bash(terraform workspace*)",
+      "Bash(terraform env*)",
       "Bash(terraform test*)",
       "Bash(tofu *)"
     ],

@@ -16,6 +16,7 @@ const CASES = [
   ['Read(~/.netrc)', '~/.netrc', '~/.netrc-notes'],
   ['Read(~/.config/gh/hosts.yml)', '~/.config/gh/hosts.yml', '~/.config/gh/config.yml'],
   ['Read(~/.docker/config.json)', '~/.docker/config.json', '~/.docker/daemon.json'],
+  ['Read(~/.codex/auth.json)', '~/.codex/auth.json', '~/.codex/auth-notes.json'],
   ['Read(~/.claude/.credentials.json)', '~/.claude/.credentials.json', '~/.claude/settings.json'],
   ['Read(//**/.env)', '/work/app/.env', '/work/app/env'],
   ['Read(//**/.env.*)', '/work/app/.env.local', '/work/app/.envrc'],
@@ -100,6 +101,7 @@ const CASES = [
   ['Bash(terraform force-unlock*)', 'terraform force-unlock 1', 'terraform fmt -check'],
   ['Bash(terraform *taint*)', 'terraform untaint a.b', 'terraform plan -out a'],
   ['Bash(terraform workspace*)', 'terraform workspace list', 'terraform --help'],
+  ['Bash(terraform env*)', 'terraform env delete prod', 'terraform -help env'],
   ['Bash(terraform test*)', 'terraform test', 'terraform init -backend=false'],
   ['Bash(tofu *)', 'tofu plan', 'tofu'],
 

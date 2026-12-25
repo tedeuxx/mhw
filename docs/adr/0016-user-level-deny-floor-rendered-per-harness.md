@@ -674,7 +674,7 @@ mode: the classifier is a model, approves reads by itself, lets a clear request 
 
 **Decision: (c).**
 
-- `global/permissions.json` is the only source: 110 deny patterns, 8 more against a direct push to `main`, the connector acts
+- `global/permissions.json` is the only source: 112 deny patterns, 8 more against a direct push to `main`, the connector acts
   ([ADR-0073](0073-connector-acts-are-ruled-by-effect.md)) and the prose for auto mode. `global/deny-floor.conf` and the
   overlay's `deny-floor.conf` are gone. An overlay file that still exists is named by install and not read; the owner's own rules go
   in `permissions.deny` of his settings, where install keeps them.
@@ -683,7 +683,7 @@ mode: the classifier is a model, approves reads by itself, lets a clear request 
 - The admin layer sets `permissions.disableBypassPermissionsMode` to `disable` and `permissions.defaultMode` to `auto`. The
   second is where a session starts, not a lock.
 - The 8 trunk patterns are temporary. They leave when every repository whose `main` deploys has its ruleset, seen refusing a push.
-- 18 of the 110 refuse a `gh api` write to a secret, a ruleset or a branch protection, with the method or body flag before or after
+- 18 of the 112 refuse a `gh api` write to a secret, a ruleset or a branch protection, with the method or body flag before or after
   the path. Without them the second layer would not protect the first: the old POST, PUT and PATCH rules left this list. A read with the path first runs.
 - Install and uninstall remove only the rules an earlier release recorded as its own. Rules from before v4.0.0 were never
   recorded, so they stay until the owner removes them.
@@ -692,7 +692,7 @@ mode: the classifier is a model, approves reads by itself, lets a clear request 
 flag anywhere after `push`, and with git options such as `-C` before it; a hard reset and a forced clean, the same way; a `gh secret` or `gh release` write, with
 `-R` or `--repo` before the verb; a `gh api` field that makes a repository public, in either order; `.env`,
 `.pem` and `credentials*` are refused outside the working directory too. Bad: a spelling nobody listed still passes, for example `gh -R o/r secret set`,
-`git push -qf`, `git worktree remove w -f` and a visibility change in an `--input` file. Bad: 52 old rules have no pattern any more (Codex, `--no-verify`,
+`git push -qf`, `git worktree remove w -f` and a visibility change in an `--input` file. Bad: 49 old rules have no pattern any more (the Codex flags, `--no-verify`,
 tags, `master`, squash, terraform acts that change no infrastructure, though `init -migrate-state` can still write remote state, archive and rename); a ruleset, the native switch, the prose or an
 instruction holds each, and the prose and the instructions are best effort; Codex is no longer supported. Bad: outside auto mode the prose does nothing, and in a cloud session's
 Accept edits mode Claude Code runs most commands without asking (documented), so there only this list and the rulesets hold. Bad: a wider pattern also matches
