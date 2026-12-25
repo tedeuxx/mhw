@@ -108,7 +108,9 @@ const TABLE = [
   ['a write whose text carries /milestones: asked, not allowed', 'gh api repos/o/r/labels -f name=x/milestones -X POST', 'ask'],
   ['a repository DELETE with /milestones in a field: denied', 'gh api repos/o/r -X DELETE -f note=/milestones', 'deny'],
   ['a ref update with /milestones in a field: asked', 'gh api repos/o/r/git/refs/heads/main -X PATCH -F force=true -f sha=x/milestones', 'ask'],
-  ['a secret write with /milestones in a field: asked', 'gh api repos/o/r/actions/secrets/S -X PUT -f encrypted_value=/milestones', 'ask'],
+  ['a secret write with /milestones in a field: denied', 'gh api repos/o/r/actions/secrets/S -X PUT -f encrypted_value=/milestones', 'deny'],
+  ['a ruleset switched off: denied', 'gh api repos/o/r/rulesets/1 -X PUT -f enforcement=disabled', 'deny'],
+  ['a ruleset read: not denied', 'gh api repos/o/r/rulesets --jq .[].enforcement', 'ask'],
   ['a milestone call in a repository the overlay does not name: asked', 'gh api repos/x/y/milestones/3 -X PATCH -f state=closed', 'ask'],
   ['a milestone read in a repository the overlay does not name: asked', 'gh api repos/x/y/milestones/3', 'ask'],
   // PR #618, harness-engineer lens at f109419 (measured on Claude Code 2.1.337 against the pinned allow alone):
@@ -258,7 +260,11 @@ test('the baseline source holds exactly the reviewed endpoints, and the deny lis
   const { spec, errors } = ghApi.parseSpec(fs.readFileSync(SOURCE, 'utf8'));
   assert.deepEqual(errors, []);
   assert.deepEqual(spec.endpoints, ['milestones', 'issues', 'pulls']);
-  assert.deepEqual(DENY.filter((d) => d.startsWith('Bash(gh api')), ['Bash(gh api *DELETE*)', 'Bash(gh api *X*elete*)', 'Bash(gh api *--method*elete*)',
+  // A write to a secret, a ruleset or a branch protection: a flag before the path, then each method or body flag after it (#759).
+  const writes = ['/secrets/', 'rulesets', 'branches/*/protection'].flatMap((p) => ['Bash(gh api -*' + p + '*)',
+    ...[' -X', ' --method', ' --input', '-f', ' -F'].map((flag) => 'Bash(gh api *' + p + '*' + flag + '*)')]);
+  assert.deepEqual(DENY.filter((d) => d.startsWith('Bash(gh api') && writes.includes(d)), writes);
+  assert.deepEqual(DENY.filter((d) => d.startsWith('Bash(gh api') && !writes.includes(d)), ['Bash(gh api *DELETE*)', 'Bash(gh api *X*elete*)', 'Bash(gh api *--method*elete*)',
     'Bash(gh api repos/*/pulls/*/reviews*)', 'Bash(gh api *hostname*)', 'Bash(gh api */..*)']);
 });
 
