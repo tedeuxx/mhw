@@ -96,7 +96,7 @@ const CASES = [
   ['Bash(git filter-*)', 'git filter-branch', 'git log --diff-filter=A'],
   ['Bash(git reflog expire*)', 'git reflog expire --all', 'git reflog'],
   ['Bash(git reflog delete*)', 'git reflog delete HEAD@{1}', 'git reflog show'],
-  ['Bash(git gc *--prune=now*)', 'git gc --aggressive --prune=now', 'git gc'],
+  ['Bash(git gc *--prune=now*)', 'git gc --aggressive --prune=now', 'git gc --aggressive'],
   ['Bash(rm -rf*)', 'rm -rf d', 'rm -r d'],
   ['Bash(rm -fr*)', 'rm -fr d', 'rm -f a'],
   ['Bash(rm -Rf*)', 'rm -Rf d', 'rm -R d'],
