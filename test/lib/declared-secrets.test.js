@@ -47,7 +47,7 @@ test('present by the variable on any target, by the Keychain on macOS only; miss
   const never = () => assert.fail('the Keychain is asked on macOS only');
   assert.deepEqual(at({ platform: 'linux', remote: true, env: { SA_KEY_B64: '' }, has: never }).lines, ['1 declared, 1 missing',
     "a: SA_KEY MISSING (the variable of its env: source is not set here, keychain: is macOS only); fix: set the variable its declaration names in the cloud environment's settings, then start a new session"]);
-  assert.match(at({ platform: 'darwin', has: () => false }).lines[1], /no Keychain item for its keychain: source\); fix: add the item yourself, typed at the prompt: security add-generic-password -s <service in the declaration> -a "\$USER" -w$/);
+  assert.match(at({ platform: 'darwin', has: () => false }).lines[1], /no Keychain item for its keychain: source\); fix: add the item yourself, typed at the prompt: security add-generic-password -s <service in the declaration> -a "\$USER" -w; a key file, or more than 128 characters: https:\/\/github\.com\/tedeuxx\/mhw\/blob\/main\/docs\/runbooks\/declared-secret\.md$/);
 });
 
 test('nothing declared, nothing said; a file that is not JSON is not read', () => {

@@ -11,6 +11,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const SECURITY = '/usr/bin/security';
+const RUNBOOK = 'https://github.com/tedeuxx/mhw/blob/main/docs/runbooks/declared-secret.md';
 const VAR = String.raw`[A-Za-z_]\w*`;
 const SERVICE = '[A-Za-z0-9][A-Za-z0-9._@:+-]{0,127}';
 const SOURCE_RE = new RegExp(`^(${VAR})=(?:env:(${VAR})(?:,keychain:(${SERVICE}))?|keychain:(${SERVICE}))$`);
@@ -164,7 +165,7 @@ export function secretLines({ env, home, root, remote = false, platform = proces
     if ((variable && env[variable]) || (service && mac && has(service))) continue;
     const tried = [variable && 'the variable of its env: source is not set here', service && (mac ? 'no Keychain item for its keychain: source' : 'keychain: is macOS only')];
     let fix = 'declare env:VAR first, for a machine with no Keychain';
-    if (mac && service) fix = 'add the item yourself, typed at the prompt: security add-generic-password -s <service in the declaration> -a "$USER" -w';
+    if (mac && service) fix = 'add the item yourself, typed at the prompt: security add-generic-password -s <service in the declaration> -a "$USER" -w; a key file, or more than 128 characters: ' + RUNBOOK;
     else if (variable) fix = 'set the variable its declaration names' + (remote ? " in the cloud environment's settings, then start a new session" : ' in the environment the app starts with');
     missing.push(server + ': ' + name + ' MISSING (' + tried.filter(Boolean).join(', ') + '); fix: ' + fix);
   }

@@ -35,17 +35,10 @@ test('each brief stays under 1,000 tokens and each skill under 5,000, with the r
   for (const n of RITES) assert.equal(String(fieldsOf(skillFile(n)).get('user-invocable')), 'false', n);
 });
 
-test('each lead starts with 20,000 tokens or less, and with the command rules alone', () => {
-  // Its brief, the skill it preloads, the list of every skill, and what Claude Code adds (about 9,300 characters, measured).
-  const body = (/** @type {string} */ t) => t.slice(t.indexOf('\n---\n') + 5).length;
-  const dir = path.join(SOURCE, 'skills');
-  const listing = fs.readdirSync(dir).filter((d) => fs.existsSync(skillFile(d)))
-    .reduce((n, d) => n + d.length + 4 + String(fieldsOf(skillFile(d)).get('description')).length, 0);
+test('each lead starts with the command rules alone', () => {
+  // How much it starts with is held for every agent in harness-text.test.js.
   for (const name of LEADS) {
-    const preloads = [...agent(name).split('\n---\n')[0].matchAll(/^ {2}- (.+)$/gm)].map((m) => m[1]);
-    assert.deepEqual(preloads, ['shell'], name);
-    const total = body(agent(name)) + body(skill('shell')) + listing + 9300;
-    assert.ok(total <= 80000, name + ' ' + total);
+    assert.deepEqual([...agent(name).split('\n---\n')[0].matchAll(/^ {2}- (.+)$/gm)].map((m) => m[1]), ['shell'], name);
   }
 });
 
