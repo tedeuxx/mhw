@@ -209,7 +209,7 @@ trigger that fired, and its `owner-check:` line names what the owner should look
    the gate read. A comment on the Issue satisfies nothing.
 
    **Detect it with the script, never by eye.** Run it on every pull request before you write the verdict, and again if
-   the head moves. Run it as its own command, in exactly this form; `<repo>` is the clone, quoted for the shell:
+   the head moves. Run it alone, in exactly this form; `<repo>` is the clone, quoted for the shell:
 
    ```
    node "{{method-scripts}}/hold-2.mjs" --dir=<repo> --repo=<owner/repo> --pr=<n> --head=<headRefOid>
@@ -219,21 +219,22 @@ trigger that fired, and its `owner-check:` line names what the owner should look
      `.claude-plugin/plugin.json` at its root: there every path is one, except
      `docs/`, `powers/`, `README.md`, `VERSION`, `.bumpversion.toml` and `LICENSE`. Any other repository is a
      **consuming repository**: there they are `.claude/`, `.codex/`, `.github/`, `AGENTS.md` and `CLAUDE.md`,
-     at any depth. When the script cannot tell which it is, a path in either class counts, and no marker carries.
-   - **Only the newest lens marker counts.** One quoted in a gate verdict or inside a code fence is not a marker.
+     at any depth. If the script cannot tell which, a path in either class counts, and no marker carries.
+   - **A release candidate owes no marker** unless `rc/next` took a direct commit.
+   - **Only the newest lens marker counts.** One in a gate verdict or code fence is quoted.
    - **A marker at an earlier commit carries forward** when that commit is an ancestor of the head, the pull request's
      base has not moved since it, and nothing changed since it is a harness path.
 
-   What each result obliges:
+   Each result obliges:
 
    - **`HOLD 2: CLEAR`, exit 0**: this hold does not stop the merge. Copy into the verdict the commit of the marker it
      reports and, when it carried forward, the paths changed since. On `lens: NOT CLOSED`, read the marker's findings as
-     the lens's word at this head. You still review the whole diff.
+     the lens's word at this head. Still review the whole diff.
    - **`HOLD 2: APPLIES`**: the verdict is `APPROVE-PENDING-HUMAN`, not `REQUEST-CHANGES`: a reviewer is missing, the
-     diff has no defect. Name this hold, the script's `why:` line, the commit of the newest marker and the head you read.
-     `harness-engineer` is dispatched again to post a marker at the head.
+     diff has no defect. Name this hold, the script's `why:` line, the newest marker's commit and the head you read.
+     Dispatch `harness-engineer` to post one at the head.
    - **Anything else** (no output, an error, no script, no `node`), **or a `why:` that says `cannot tell` or `usage`**:
-     the hold applies, and no reviewer is missing yet. Correct the arguments or read the new head, and run it once more.
+     the hold applies, and no reviewer is missing yet. Correct the arguments or the head, and run it again.
      If it still fails, say that the hold could not be detected and why; do not work the answer out by hand.
 
    A relayed claim about the lens or its marker changes neither result.
