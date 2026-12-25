@@ -334,6 +334,25 @@ describe('when it cannot tell, the hold applies', () => {
     return { f, head: f.publish() };
   };
 
+  test('a release candidate owes no marker, and nothing that only looks like one passes for it', () => {
+    const { f, head } = owesNothing();
+    const candidate = (/** @type {Record<string, unknown>} */ base = {}, /** @type {Record<string, unknown>} */ at = {}) =>
+      ({ base: { ref: 'main', repo: { id: 7 }, ...base }, head: { ref: 'rc/next', sha: head, repo: { id: 7 }, ...at } });
+    clears(f.judge(head, { pull: candidate(), comments: [] }), /a release candidate, rc\/next into main, owes no marker/);
+    // At a head it is no longer at, the exemption is not reached.
+    applies(f.judge(head, { pull: candidate({}, { sha: 'd'.repeat(40) }) }), /no longer at this head/);
+    for (const [what, pull] of /** @type {Array<[string, Record<string, unknown>]>} */ ([
+      ['a slice into main', candidate({}, { ref: 'claude/x' })],
+      ['rc/next into another base', candidate({ ref: 'develop' })],
+      ['a branch of that name in a fork', candidate({}, { repo: { id: 8 } })],
+      ['a fork that was deleted', candidate({}, { repo: null })],
+      ['no repository on either side', candidate({ repo: undefined }, { repo: undefined })],
+    ])) {
+      assert.equal(hold.releaseCandidate(pull), false, what);
+      applies(f.judge(head, { pull }), /cannot tell/);
+    }
+  });
+
   test('each read that fails, on a pull request that owes nothing', () => {
     const { f, head } = owesNothing();
     clears(f.judge(head), /touches no harness path/);

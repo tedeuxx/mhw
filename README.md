@@ -105,8 +105,8 @@ installed them only with `--method`. Releases up to v11.4.0 also write to Codex 
 - **A prompt check** (macOS and Linux; none on Windows) in Claude Code's managed settings,
   or your user settings without an admin layer. It blocks a prompt carrying a credential or personal
   data and shows a redacted copy.
-- **Session defaults**: Claude Code's model, by the alias `opus[1m]`, with its effort, on all three systems; and on macOS and Linux a small allow list of
-  pre-authorised commands.
+- **Session defaults**, on all three systems: Claude Code's model, by the alias `opus[1m]`, with its
+  effort, and a small allow list of pre-authorised commands.
 - **The working method**: 6 agents and 36 skills, 11 of them the owner's commands, typed as `/<name>` (a project's own agents and skills, a content lane included, are files it keeps in its `.claude/`; mhw writes nothing there), in Claude Code's
   native folders (macOS, Linux and Windows).
 - **A browser MCP server definition** and, where you declare one, an active set that turns other

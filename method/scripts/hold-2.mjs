@@ -13,6 +13,8 @@
 // included, means it applies.
 //
 // It is clear when one of these is true, and applies otherwise:
+//   - the pull request is a release candidate, rc/next into main of the same repository: each slice in it was
+//     judged on its own way into rc/next;
 //   - the newest lens marker names the head;
 //   - the diff from the merge base touches no harness path of the repository's class;
 //   - the newest lens marker carries forward: it names an earlier commit that is an ancestor of the head, whose
@@ -297,6 +299,18 @@ function fromTheClone(exec, { base, number, head }, marker, commit, lens, lines)
 }
 
 /**
+ * Whether a pull request is a release candidate: rc/next into main, both in one repository. A branch of that name in
+ * a fork is not, and neither is one whose repository cannot be read.
+ * @param {Record<string, any>} pull as the forge answers it
+ */
+export function releaseCandidate(pull) {
+  const [base, head] = [pull.base, pull.head];
+  if (!isDict(base) || !isDict(head) || base.ref !== 'main' || head.ref !== 'rc/next') return false;
+  const id = isDict(base.repo) ? base.repo.id : null;
+  return Number.isInteger(id) && isDict(head.repo) && head.repo.id === id;
+}
+
+/**
  * Hold 2 for one pull request.
  * @param {ToolRunner} exec running in the clone's root @param {{ repo: string, number: string, head: string }} pr
  * @returns {{ clear: boolean, lines: string[] }}
@@ -311,6 +325,7 @@ export function hold2(exec, { repo, number, head }) {
     if (typeof base !== 'string' || !BASE.test(base) || base.includes('..')) return applies('cannot tell: the pull request has no readable base');
     lines.push('base: ' + base);
     if (!isDict(pull.head) || pull.head.sha !== head) return applies('cannot tell: the pull request is no longer at this head');
+    if (releaseCandidate(pull)) return clear('a release candidate, rc/next into main, owes no marker: its slices were judged on their way into rc/next');
 
     const marker = newestLens(readComments(exec, 'repos/' + repo + '/issues/' + number));
     const commit = marker === null ? null : markerCommit(marker);
