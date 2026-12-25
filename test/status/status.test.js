@@ -13,7 +13,7 @@ import * as st from '../../src/commands/status.js';
 import { readHooks, hooksText, LEFTOVER, GUARD, OLD_PASTE, oldPasteLeftover, hookPromptLeftover, hookNodeText, termListsState } from '../../src/lib/readers/hooks.js';
 import { adminState, adminInstalled, adminDropin, adminStamp, adminPresent, issues } from '../../src/lib/readers/admin.js';
 import { USER_LEFT, ADMIN_LEFT } from '../../src/lib/retired.js';
-import { readSettings, methodState, permissionsText, unreadSources } from '../../src/lib/readers/settings.js';
+import { readSettings, methodState, permissionsText, adminModeText, unreadSources } from '../../src/lib/readers/settings.js';
 import { rootBriefFindings, mainCheckoutOf, workspace } from '../../src/lib/readers/workspace.js';
 import * as oa from '../../src/lib/readers/owner-actions.js';
 import * as lr from '../../src/lib/readers/latest-release.js';
@@ -194,6 +194,24 @@ describe('the runtime summary', () => {
     assert.equal(row(out, 'permission mode'), 'Claude Code: permissions.defaultMode acceptEdits (workspace); session flags: Claude Code /status');
     assert.equal(row(out, 'model, effort'), 'Claude Code: model opus (user); the session\'s own values: Claude Code /status');
     assert.equal(row(out, 'cannot override'), 'managed layer (admin-owned) · deny floor NOT locked: ' + USER_FLOOR);
+  });
+  test('the mode the admin layer sets is the one in effect, whatever another layer says', () => {
+    /** @type {import('../../src/lib/readers/settings.js').Setting[]} */
+    const settings = [['Claude Code', 'user', 'permissions.defaultMode', 'plan'], ['Claude Code', 'workspace', 'permissions.defaultMode', 'acceptEdits']];
+    const root = tmp('admin-mode');
+    const env = { HOME: path.join(root, 'home'), WORKSTATION_MANAGED_ROOT: path.join(root, 'root') };
+    const line = () => row(st.renderSummary(facts({ settings, admin_mode: adminModeText(env) }), ENV), 'permission mode');
+    try {
+      assert.ok(line().startsWith('Claude Code: permissions.defaultMode acceptEdits (workspace); '), 'no admin layer');
+      write(adminDropin(env), JSON.stringify({ permissions: { deny: [] } }));
+      assert.ok(line().startsWith('Claude Code: permissions.defaultMode acceptEdits (workspace); '), 'an admin layer that sets no mode');
+      write(adminDropin(env), JSON.stringify({ permissions: { defaultMode: 'auto' } }));
+      assert.ok(line().startsWith('Claude Code: permissions.defaultMode auto (admin); '), line());
+      write(adminDropin(env), '{');
+      assert.ok(line().startsWith('Claude Code: not read (' + adminDropin(env)), line());
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
   test('the floor is locked only in the admin layer', () => {
     const adminFloor = 'the admin layer; the user copy stays as a fallback until it is retired (ADR-0016)';

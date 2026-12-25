@@ -32,6 +32,7 @@ import { played } from '../helpers/removed-args.js';
 import { stripMcpStream } from '../helpers/s759.js';
 import { CASES, git } from './cases.js';
 import { load } from '../../src/render/method.js';
+import { unifiedHunks } from '../../src/lib/unified-diff.js';
 import { stubInstallers, stubEnv } from './stub-installers.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -225,11 +226,16 @@ export function forGolden(t) {
   }
   return out;
 }
+/** One difference as its title and the lines that differ, with their line numbers. @param {string} d */
+function differing(d) {
+  const [title, was, now] = d.split(/\n--- (?:original|head)\n/);
+  return title + '\n' + unifiedHunks((was ?? '') + '\n', (now ?? '') + '\n', 0);
+}
 // Development only: MHW_S24_DIFF_FILE=<path> also writes the differences found there, in full.
 /** @param {string[]} diffs */
 const report = (diffs) => {
   if (process.env.MHW_S24_DIFF_FILE && diffs.length) fs.writeFileSync(process.env.MHW_S24_DIFF_FILE, diffs.join('\n\n=====\n\n'));
-  assert.equal(diffs.length, 0, diffs.map((d) => d.split('\n')[0]).join('; '));
+  assert.equal(diffs.length, 0, diffs.map(differing).join('\n'));
 };
 
 test('every case has a golden transcript, every golden a case, and every expected difference names a case and says why', () => {

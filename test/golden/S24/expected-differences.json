@@ -460,9 +460,9 @@
       "*"
     ],
     "base": "\\b185(?= deny-floor)|\\b185(?=/185 )|(?<=/)185\\b",
-    "head": "\\b177(?= deny-floor)|\\b177(?=/177 )|(?<=/)177\\b",
+    "head": "\\b122(?= deny-floor)|\\b120(?=/120 )|(?<=/)120(?= rules)",
     "replace": "<N>",
-    "why": "#593 (the CLI native baseline PRD, slice 7a; ADR-0048, the owner's decision «Abrir o deny»): the eight `gh api -X|--method POST|PUT|PATCH|DELETE` entries left global/deny-floor.conf, so every count of the floor's rules this view prints moved by eight, the Claude Code and Kiro counts from 185 to 177 and the Codex prefix rules from 161 to 153. Only those counts, in the positions the floor lines print them, are read as <N> on both sides; every other word of each line is still compared, and test/render/gh-api.test.js holds that the floor lists no gh api write."
+    "why": "#593 (the CLI native baseline PRD, slice 7a; ADR-0048, the owner's decision «Abrir o deny»): the eight `gh api -X|--method POST|PUT|PATCH|DELETE` entries left global/deny-floor.conf, so every count of the floor's rules this view prints moved by eight, the Claude Code and Kiro counts from 185 to 177 and the Codex prefix rules from 161 to 153. Only those counts, in the positions the floor lines print them, are read as <N> on both sides; every other word of each line is still compared, and test/render/gh-api.test.js holds that the floor lists no gh api write. Since #759 (decision 62, PR #794) the list is global/permissions.json: 120 rules, down from 177. The user layer's own line says 122, because without the admin layer it also carries the two rules of denyWithoutAdminLayer, which stand in for the bypass switch; the FLOOR line counts the 120 of the shared list alone. Both numbers are expected, and each is read only where its line prints it."
   },
   {
     "case": [
