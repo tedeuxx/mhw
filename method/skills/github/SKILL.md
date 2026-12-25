@@ -407,7 +407,8 @@ One linked by hand is not.
 gh api repos/<owner>/<repo>/issues/<n>/comments -X GET -f per_page=100 -f page=<page> --jq '"\(length) on this page", (.[] | select((.body // "") | startswith("<!-- gatekeeper-verdict")) | [.author_association, .created_at, .html_url] + ((.body | split("\n"))[1:4]) | @tsv)'
 ```
 
-Read pages until one says fewer than 100; the newest is the last of all. Read that comment whole.
+Read page 1, 2 and so on until a page says fewer than 100; the newest is the last one across all of them. Then read that
+comment whole.
 
 **A post on an Issue** (`owner-check:`, an install-time act): `shell`, *A body goes from a file*.
 
@@ -416,7 +417,7 @@ Read pages until one says fewer than 100; the newest is the last of all. Read th
 
 ### Merge a pull request: the delivery route on GitHub rulesets
 
-*Merge authority* decides whether a pull request may merge. This is the act that follows.
+*Merge authority* decides whether a pull request may merge; this is how.
 
 #### The statuses the rulesets require
 
@@ -430,12 +431,12 @@ Read pages until one says fewer than 100; the newest is the last of all. Read th
 | `review/quality-assurance` | the newest trusted gate verdict, in its strict four-line header, names this head and says `APPROVE-AND-MERGE` |
 | `review/harness-engineer` | (`rc/next` only) no harness path changed, or the newest lens marker is `the lens is CLOSED` at this head or carries forward to it |
 
-**Where the rulesets are not applied, nothing requires a status, and your own reading is the whole check.**
+**Where no ruleset is applied, nothing requires a status: your own reading is the whole check.**
 Anyone with write access can post a status.
 
 **When a review status is missing although the comment is there**, run the newest `review-status` run for the head again
 (`gh run list --workflow review-status.yml --repo OWNER/REPO`, then `gh run rerun ID --repo OWNER/REPO`). Where the
-repository carries it, `node .github/scripts/review-status.js --pr N --dry-run` prints the same decisions and posts nothing.
+repository carries it, `node .github/scripts/review-status.js --pr N --dry-run` prints the same and posts nothing.
 
 #### Before the merge: every condition
 
