@@ -134,7 +134,6 @@ The block is the contract, and the sections below add to it: they do not repeat 
 {
   "contract": "merge-authority",
   "version": 5,
-  "declaration-versions": [1],
   "verdicts": ["APPROVE-AND-MERGE", "APPROVE-PENDING-HUMAN", "APPROVE-EXECUTOR-BLOCKED", "REQUEST-CHANGES"],
   "retired-verdicts": ["APPROVE-AND-MERGE-BOUNDARY"],
   "owner-check": "every gate verdict carries an `owner-check:` line directly under its `head:` line, valued `none` or exactly one live act the owner should perform after the merge; a value other than `none` is also posted, verbatim, on each Issue the pull request references. A verdict without the line is malformed",
@@ -176,10 +175,9 @@ The block is the contract, and the sections below add to it: they do not repeat 
 }
 ```
 
-- **`version`** changes whenever an executor, a verdict or a hold does. **`declaration-versions`** lists the forms of a
-  project's declaration that this contract understands; any other is refused. A verdict in **`retired-verdicts`** is refused
-  wherever it is read.
-- **`with-integration-branch`** applies when the project declares its `integration-branch`. Slices then merge into that
+- **`version`** changes whenever an executor, a verdict or a hold does. A verdict in **`retired-verdicts`** is
+  refused wherever it is read.
+- **`with-integration-branch`** applies when the project's `AGENTS.md` names the branch its slices target. Slices then merge into that
   branch under the same rule, and the project cannot turn the release candidate's hold off.
 - **Under `gitflow-multi-env` the boundary class is itself a hold**, because the integration branch is a place to look at
   a change before it ships. The promotion is held the same way, and an environment approval that the forge requires stays
@@ -343,12 +341,11 @@ name the Issue yourself, or say in the verdict that there is none.
 - **On a slice into the declared integration branch (`rc/next` here), write the line although the forge closes
   nothing.** An Issue that the body references and the pull request does not deliver stays off it. `post-merge` closes
   exactly the Issues named here.
-- **Compare it with what the forge would close** (the read is in the tool section); on such a slice, expect a difference.
+- **Compare it with what the forge would close** (read: tool section); on such a slice, expect a difference.
 - **When the forge would close an Issue whose delivery was not verified, do not add it to the line.** Edit the body so that
   the keyword reads `Refs #N`, then run that read again and see that the Issue is gone.
 - **A negated keyword still links.** *"This does not close #N"* closes #N: search the body for the keywords.
-- **The forge's set reads only the body.** A stray closing keyword in a commit message still closes its Issue when the release
-  candidate merges.
+- A stray closing keyword in a commit message still closes its Issue when the release candidate merges.
 
 #### The evidence rule for owner-dependent criteria
 
@@ -367,40 +364,42 @@ he cleared, an acceptance criterion he waived. The contract's `owner-evidence` i
 
 ### What a project declares
 
-A project's root brief declares its loop model, its integration branch and its boundary triggers in one block. **Load
-`repository-settings` before you write, change or check that block, or set a repository's protection, merge methods,
-required statuses or review app.**
+A project never says who merges. Its root `AGENTS.md` may say, in plain text, which branch slices target and which paths or acts
+are boundary there. **Load `repository-settings` before you set or check a repository's protection, merge methods, required
+statuses or review app.**
 
 ### Where this contract is stated
 
 **Here, and nowhere else in the method**: every other file points here. These programs read it or carry its literals, so
-change them with it: `mhw check --project`, `.github/scripts/release-risk.js`, `.github/scripts/review-status.js` and
+change them with it: `.github/scripts/release-risk.js`, `.github/scripts/review-status.js` and
 `method/scripts/effectiveness-report.js`.
 
 ## Tool section — GitHub
 
-### Pull requests and labels with `gh`
+### Pull requests and labels
 
-- Open a slice with `gh pr create --base rc/next --body-file <file>`, and label it with
-  `gh pr edit <n> --add-label semver:minor`. On a pull request into `main`, the `semver-label` workflow fails without
+- Open a slice with
+  `gh api repos/<owner>/<repo>/pulls -X POST -f base=rc/next -f head=<branch> -f title=<title> -F body=@<file> --jq .number`,
+  and label it with `gh api repos/<owner>/<repo>/issues/<n>/labels -X POST -f 'labels[]=semver:minor'`. On a pull request into `main`, the `semver-label` workflow fails without
   exactly one, or when the version is not `main`'s plus that label.
 - Audit secrets with `gh secret list -R <repo>` and `--env <name>`; writing one is denied.
 
 ### The reads and posts of the merge rules
 
+Local session: read here and below in `shell`'s local form.
+
 **Which Issues a pull request references:**
 
 ```
-gh pr view <n> --repo <owner/repo> --json body,closingIssuesReferences \
-  --jq '([.body|scan("(?im)^[`*_]*(?:refs?|close[sd]?|fix(?:e[sd])?|resolve[sd]?) #([0-9]+)")[]|tonumber]
-        + [.closingIssuesReferences[].number])|unique
+gh api repos/<owner>/<repo>/pulls/<n> -X GET \
+  --jq '[(.body // "")|scan("(?im)^[`*_]*(?:refs?|close[sd]?|fix(?:e[sd])?|resolve[sd]?) #([0-9]+)")[]|tonumber]|unique
         |if length==0 then "EMPTY: read the body, name the Issue yourself or state none" else . end'
 ```
 
-**What the forge would close**, to compare with the `closes:` line:
-`gh pr view <ref> --repo <owner>/<repo> --json closingIssuesReferences --jq '[.closingIssuesReferences[].number]'`.
+**What the forge would close**, for the `closes:` line: each Issue after a closing keyword in the body.
+One linked by hand is not.
 
-**The gate's verdicts on a pull request**, oldest first. Without a page, GitHub returns only the oldest 30 comments:
+**The gate's verdicts on a pull request**, oldest first:
 
 ```
 gh api repos/<owner>/<repo>/issues/<n>/comments -X GET -f per_page=100 -f page=<page> --jq '"\(length) on this page", (.[] | select((.body // "") | startswith("<!-- gatekeeper-verdict")) | [.author_association, .created_at, .html_url] + ((.body | split("\n"))[1:4]) | @tsv)'
@@ -409,8 +408,7 @@ gh api repos/<owner>/<repo>/issues/<n>/comments -X GET -f per_page=100 -f page=<
 Read page 1, 2 and so on until a page says fewer than 100; the newest is the last one across all of them. Then read that
 comment whole.
 
-**A post on an Issue**, for an `owner-check:` line or an install-time act:
-`gh issue comment <n> --body-file <file>`.
+**A post on an Issue** (`owner-check:`, an install-time act): `shell`, *A body goes from a file*.
 
 **A release candidate's labels**, for the risk rule:
 `gh api repos/<owner>/<repo>/issues/<n>/labels --jq '.[].name'`. A failed read is high risk.
@@ -441,17 +439,18 @@ repository carries it, `node .github/scripts/review-status.js --pr N --dry-run` 
 #### Before the merge: every condition
 
 1. **The pull request is open, and its head is the one that was reviewed.** Read
-   `gh pr view N --repo OWNER/REPO --json headRefOid,headRefName,baseRefName,state,mergeStateStatus,isCrossRepository`.
-   If it is already `MERGED`, go to *After the merge*.
+   `gh api repos/OWNER/REPO/pulls/N -X GET --jq '[.head.sha, .head.ref, .base.ref, .state, .merged, .mergeable_state, .head.repo.full_name] | @tsv'`.
+   If it is already merged, go to *After the merge*.
 2. **Every status in the table is success on this head**, in its newest run. A newer failed or running run blocks, and a
    status that is not there yet is pending, never a pass. Two exceptions:
    - **Where no review status can be posted**, because the repository has no `review-status` workflow on its default
      branch, check directly what each `review/` row says, or by the dry run. Merge only when each one holds.
    - **`review/harness-engineer` does not apply to a release candidate.**
-3. **No other check on the head is failed or pending**: `gh pr checks N --repo OWNER/REPO`. Stop on any line that is not a
-   pass, except a skipped job that `delivery-ci` accepts for this pull request's base branch. No ruleset holds this.
-4. **`mergeStateStatus` is `CLEAN` or `HAS_HOOKS`.** On anything else, stop and say which. **A release candidate that is
-   `BEHIND` `main`** is synced by a slice: a branch cut from `origin/rc/next` with `origin/main` merged into it, labelled
+3. **No other check on the head is failed or pending**: read
+   `shell`, *The checks on a commit*. Stop unless each newest run is a success,
+   except a skipped job that `delivery-ci` accepts for this pull request's base branch. No ruleset holds this.
+4. **`mergeable_state` is `clean` or `has_hooks`.** On `unknown`, read again; on anything else, stop and say which. **A release candidate that is
+   `behind` `main`** is synced by a slice: a branch cut from `origin/rc/next` with `origin/main` merged into it, labelled
    `semver:patch`, merged like any slice. Where the candidate carries its version, that slice carries the bump, so there is
    one such slice for each release. The repository's delivery route gives the commands. Never use *Update branch* or `--admin` for it.
 5. **On a high-risk release candidate, the owner's go**: his comment, cited on the `authorization:` line. No status reads

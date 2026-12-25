@@ -122,7 +122,7 @@ Concretely, it must keep three things true on this machine:
 
 **This repository is the firewall**: the personal protection floor every session passes through. It also holds the source of
 the **way of working**, in `method/`: agents, the delivery loop and skills. The method may add controls and must never weaken
-the floor. `mhw install --method` carries it to the workstation. The `tadeumendonca-skills` plugin is a mirror generated from
+the floor. `mhw install` carries it to the workstation. The `tadeumendonca-skills` plugin is a mirror generated from
 `method/` that nobody installs.
 
 "Last barrier" is the firewall's purpose. The global brief is a user-level instruction, and user level is low precedence in
@@ -206,8 +206,8 @@ machine** until the release candidate merges and he installs it and runs the can
 - **The CLI** is six public commands (`install`, `update`, `uninstall`, `status`, `check`, `mcp`) and two documented internals
   (`install-user`, `install-admin`). The profile and Chrome debugging steps run inside `mhw install`, which refuses a stale
   profile; the compiler is the script `node src/commands/profile.js`.
-- **Session-start model and effort.** Claude Code's model is pinned by ID, at medium effort, from `overlay/model-defaults.json`
-  through `src/render/model-defaults.js`. Install writes the pin over any value, reports old -> new and records the replaced
+- **Session-start model and effort.** Claude Code's model is the alias `opus[1m]`, at medium effort, from `overlay/model-defaults.json`
+  through `src/render/model-defaults.js`. Install writes it over any other value, reports old -> new and records the replaced
   value, which uninstall restores. No default has been checked in a new session.
 - **The allow list.** Install removes the wildcard allows of `find` and `awk` from the Claude Code user allow list
   (`global/allow-retired.conf`), keeping a backup. It also takes out the shell start-up block that an earlier install wrote.

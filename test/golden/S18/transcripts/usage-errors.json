@@ -122,18 +122,6 @@
       ]
     },
     {
-      "code": 0,
-      "stdout": "METHOD  not installed (opt-in: ./mhw install --method; off by default until the plugin cutover, #63 #64)\n",
-      "stderr": "",
-      "tree": [
-        {
-          "path": "home",
-          "kind": "dir",
-          "mode": "755"
-        }
-      ]
-    },
-    {
       "code": 2,
       "stdout": "",
       "stderr": "REFUSE  the working method: source not found: <BASE>/nowhere; nothing of it was written\n",

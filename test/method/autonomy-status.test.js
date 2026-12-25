@@ -51,7 +51,7 @@ case "$1 $2" in
   *) echo "stub gh: unexpected $*" >&2; exit 1 ;;
 esac
 if [ "$GH_FAIL" = "$k" ]; then printf '%s\\n' '{"message":"Bad credentials"}'; exit 1; fi
-p=\${*##* page=}; if [ -f "$STUB_DIR/$k.$p" ]; then cat "$STUB_DIR/$k.$p"; else echo '[]'; fi
+a="$*"; p=\${a##* page=}; if [ -f "$STUB_DIR/$k.$p" ]; then cat "$STUB_DIR/$k.$p"; else echo '[]'; fi
 `;
 const GIT = `#!/bin/sh
 printf 'git %s\\n' "$*" >> "$STUB_LOG"

@@ -28,7 +28,7 @@ npx -y github:tedeuxx/mhw#vX.Y.Z install   # X.Y.Z: v11.0.0 or later
 ```
 
 Pin the release. The bare form, `npx -y github:tedeuxx/mhw install`, takes the default branch, `main`,
-which holds the newest release.
+which holds the newest release, a new major included.
 The first installable tag is the first release that carries `package.json`.
 Older tags fail with `Could not read package.json` (measured on `v4.0.0`).
 
@@ -98,8 +98,8 @@ password. Without a terminal (CI, a pipe, an agent's shell) `mhw install` only s
 reads `Partly installed:` (exit 1), not `Installation successful!`. **Already root** (a Claude Code cloud
 VM's setup script, #580), there is no `sudo` and no password: with `--yes` the system-wide protections are
 installed directly. In a cloud VM (`CLAUDE_CODE_REMOTE=true`) no shell start-up file is read or changed.
-`mhw install --method` also renders the working method; once rendered, every later install keeps it
-current.
+Since v12.0.0 every install brings the working method, its agents and skills, and keeps it current; a v11 release
+brings it only with the option `--method`.
 
 ## Update
 
@@ -107,6 +107,8 @@ current.
 mhw update            # the newest release in the installed major (major means breaking)
 mhw update vX.Y.Z     # a release you name
 ```
+
+From v11 to v12, name the tag: `mhw update v12.0.0`, or a later one.
 
 `mhw update` runs the npm update itself (`npm install -g github:tedeuxx/mhw#semver:^X.Y.Z`, with the npm
 that sits beside the `node` running `mhw`), then `mhw install` from the new package: the same

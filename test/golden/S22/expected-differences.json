@@ -500,5 +500,17 @@
     "head": "(?<=drift: [^\\n]*), MCP(?: servers)?(?=, | — )",
     "replace": "",
     "why": "#749 (ADR-0017, 2026-12-24 amendment): every install writes the credential launcher, a target of the MCP category, so the summary's drift list names that category on a home that lacks it, where the recorded one did not. The category is dropped from the list on both sides, so the others and their order are still compared; status.test.js and test/render/mcp.test.js hold the launcher's own lines."
+  },
+  {
+    "case": [
+      "mcp-active-set"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "(?<=\\n)  mcp active set   not read \\(the check printed no MCP active-set line\\)\\n",
+    "head": "(?<=\\n)  mcp active set   1 finding\\(s\\); \\./mhw install turns off what is on outside the set in 1 agent harness\\(es\\)\\n",
+    "replace": "  mcp active set   <one server on outside the set>\n",
+    "why": "#701: check reports the active set of a machine that mhw is not installed on yet, because Claude in Chrome is turned off on every install, so status reads one finding where the original had no line to read. The case declares one server and has another on. Every other line is compared; test/mcp/active.test.js pins the check's own lines."
   }
 ]

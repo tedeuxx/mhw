@@ -14,7 +14,7 @@ import { spawnSync } from 'node:child_process';
 import { throwawayHome, which } from '../helpers/home.js';
 import {
   main, report, reviewFigures, referencedIssues, usageRecords, usageSum, revertMap, parseArgs, authorizations,
-  envelopeLine, METRICS, NOT_COUNTED, LIMIT, UsageError,
+  envelopeLine, METRICS, NOT_COUNTED, UsageError,
 } from '../../method/scripts/effectiveness-report.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -153,14 +153,11 @@ test('owner authorizations: own-repository comment URLs kept, others counted, fe
     'acme/wid.gets'), { urls: [dotted], unrecognised: 1 });
 });
 
-test('referenced Issues: anchored Refs and closing keywords, the forge set united, mid-line ignored', () => {
+test('referenced Issues: anchored Refs and closing keywords, mid-line ignored', () => {
   const body = 'Refs #12\n`Refs #13`\n**Closes #14**\nSee also Refs #99 in passing.\nfixes #15\n';
-  const own = { owner: { login: 'acme' }, name: 'widgets' };
-  assert.deepEqual(referencedIssues(body, [{ number: 16, repository: own }, { number: 12, repository: own }], 40, REPO), [12, 13, 14, 15, 16]);
-  assert.deepEqual(referencedIssues('Refs #40\n', [], 40, REPO), []);
-  // The forge's closing set may name another repository's Issue: it is not this repository's number.
-  assert.deepEqual(referencedIssues('', [{ number: 17, repository: { owner: { login: 'other' }, name: 'widgets' } },
-    { number: 18, url: 'https://github.com/acme/widgets/issues/18' }, { number: 19, url: 'https://github.com/other/x/issues/19' }], 40, REPO), [18]);
+  assert.deepEqual(referencedIssues(body, 40), [12, 13, 14, 15]);
+  assert.deepEqual(referencedIssues('Refs #40\n', 40), []);
+  assert.deepEqual(referencedIssues('', 40), []);
 });
 
 /** @param {Record<string, any>} usage @param {string} [who] */
@@ -240,19 +237,32 @@ function repository() {
  * @param {string[]} merges @param {Array<string[]>} calls @param {{ full?: boolean }} [opts]
  */
 function tracker(merges, calls, opts = {}) {
-  const prs = {
-    10: { number: 10, createdAt: '2026-11-03T10:00:00Z', mergedAt: '2026-11-03T13:00:00Z', mergeCommit: { oid: merges[0] },
-      body: 'Body text that must never be copied.\nRefs #20\nRefs #22\nRefs #99\n', closingIssuesReferences: [],
-      comments: [comment(gate('REQUEST-CHANGES'), '2026-11-03T11:00:00Z'), comment(PROSE_GATE
-        + 'authorization: https://github.com/acme/widgets/issues/20#issuecomment-5 — hold 3\n', '2026-11-03T12:00:00Z'),
-      comment(lens(), '2026-11-03T12:30:00Z'), comment('A plain comment with free text.', '2026-11-03T12:40:00Z')] },
-    11: { number: 11, createdAt: '2026-11-04T10:00:00Z', mergedAt: '2026-11-04T11:00:00Z', mergeCommit: { oid: 'c'.repeat(40) },
-      body: 'Refs #21\n', closingIssuesReferences: [{ number: 21, repository: { owner: { login: 'acme' }, name: 'widgets' } }], comments: [] },
+  const pr = (/** @type {number} */ n, /** @type {string} */ day, /** @type {string} */ to, /** @type {string} */ sha, /** @type {string} */ body) => ({
+    number: n, state: 'closed', created_at: day + 'T10:00:00Z', closed_at: day + to, merged_at: day + to, merge_commit_sha: sha, body, pull_request: { merged_at: day + to } });
+  /** @type {Record<string, any>} */
+  const pulls = {
+    10: pr(10, '2026-11-03', 'T13:00:00Z', merges[0], 'Body text that must never be copied.\nRefs #20\nRefs #22\nRefs #99\nRefs #11\n'),
+    11: pr(11, '2026-11-04', 'T11:00:00Z', 'c'.repeat(40), 'Refs #21\n'),
+    // Updated in the window, and merged after it or never.
+    12: pr(12, '2026-12-01', 'T11:00:00Z', 'd'.repeat(40), ''),
+    13: { ...pr(13, '2026-11-05', 'T11:00:00Z', 'e'.repeat(40), ''), merged_at: null, pull_request: { merged_at: null } },
   };
+  /** @type {Record<string, any>} */
   const issues = {
-    20: { number: 20, state: 'CLOSED', stateReason: 'COMPLETED', closedAt: '2026-11-05T00:00:00Z', comments: [worklog(NATIVE), comment('prose', '2026-11-05T00:00:00Z')] },
-    21: { number: 21, state: 'CLOSED', stateReason: 'COMPLETED', closedAt: '2026-11-06T00:00:00Z', comments: [] },
-    22: { number: 22, state: 'OPEN', stateReason: null, closedAt: null, comments: [worklog(UNAVAILABLE)] },
+    20: { number: 20, state: 'closed', state_reason: 'completed', closed_at: '2026-11-05T00:00:00Z' },
+    21: { number: 21, state: 'closed', state_reason: 'completed', closed_at: '2026-11-06T00:00:00Z' },
+    22: { number: 22, state: 'open', state_reason: null, closed_at: null },
+    23: { number: 23, state: 'closed', state_reason: 'completed', closed_at: '2026-12-01T00:00:00Z' },
+  };
+  /** @type {Record<string, any[]>} */
+  const said = {
+    10: [comment(gate('REQUEST-CHANGES'), '2026-11-03T11:00:00Z'), comment(PROSE_GATE
+      + 'authorization: https://github.com/acme/widgets/issues/20#issuecomment-5 — hold 3\n', '2026-11-03T12:00:00Z'),
+    // Enough talk that the last ones stand on a second page.
+    ...Array.from({ length: 98 }, () => comment('A plain comment with free text.', '2026-11-03T12:10:00Z')),
+    comment(lens(), '2026-11-03T12:30:00Z')],
+    20: [worklog(NATIVE), comment('prose', '2026-11-05T00:00:00Z')],
+    22: [worklog(UNAVAILABLE)],
   };
   /** @type {import('../../method/scripts/effectiveness-report.js').Runner} */
   return (tool, args) => {
@@ -262,12 +272,17 @@ function tracker(merges, calls, opts = {}) {
       const g = spawnSync(/** @type {string} */ (GIT), args, { encoding: 'utf8' });
       return { code: g.status ?? 128, stdout: g.stdout, stderr: g.stderr };
     }
-    const verb = args.slice(0, 2).join(' ');
-    if (verb === 'pr list') return ok(opts.full ? Array.from({ length: LIMIT }, (_, i) => ({ number: i + 1 })) : [{ number: 11 }, { number: 10 }]);
-    if (verb === 'issue list') return ok([{ number: 21 }, { number: 20 }]);
-    if (verb === 'pr view') return ok(/** @type {any} */ (prs)[args[2]]);
-    if (verb === 'issue view') return /** @type {any} */ (issues)[args[2]] ? ok(/** @type {any} */ (issues)[args[2]]) : { code: 1, stdout: '', stderr: 'not an issue' };
-    return { code: 9, stdout: '', stderr: 'unexpected' };
+    const [api, endpoint, x, get, ...fields] = args;
+    if (api !== 'api' || x !== '-X' || get !== 'GET' || !endpoint.startsWith('repos/' + REPO + '/')) return { code: 9, stdout: '', stderr: 'unexpected' };
+    const page = Number(/^page=(\d+)$/.exec(fields.at(-1) || '')?.[1]);
+    const part = (/** @type {any[]} */ list) => ok(list.slice((page - 1) * 100, page * 100));
+    const [, kind, n, sub] = /^\/(issues|pulls)(?:\/(\d+)(\/comments)?)?$/.exec(endpoint.slice(('repos/' + REPO).length)) || [];
+    if (kind === 'issues' && !n) {
+      return opts.full ? ok(Array.from({ length: 100 }, (_, i) => ({ number: page * 100 + i }))) : part([...Object.values(pulls), ...Object.values(issues)].filter((i) => i.state === 'closed'));
+    }
+    if (sub) return part((said[n] || []).map((c) => ({ body: c.body, created_at: c.createdAt, author_association: c.authorAssociation })));
+    const one = kind === 'pulls' ? pulls[n] : issues[n] || pulls[n];
+    return one ? ok(one) : { code: 1, stdout: '', stderr: 'not found' };
   };
 }
 
@@ -281,7 +296,7 @@ test('the report: per-PR figures, provenance named, reverts from git, reopens un
   assert.equal(r.schema, 'mhw-effectiveness-report:v1');
   assert.deepEqual(r.pull_requests.map((/** @type {any} */ p) => p.number), [10, 11]);
   const [p10, p11] = r.pull_requests;
-  assert.deepEqual(p10.issues, [20, 22, 99]);
+  assert.deepEqual(p10.issues, [11, 20, 22, 99]);
   assert.deepEqual(p10.metrics.gate_literals, ['REQUEST-CHANGES', 'APPROVE-AND-MERGE']);
   assert.equal(p10.metrics.reversals, 1);
   assert.equal(p10.metrics.lens_rounds, 1);
@@ -296,7 +311,9 @@ test('the report: per-PR figures, provenance named, reverts from git, reopens un
   assert.deepEqual([i20.metrics.reopened, i20.metrics.reopened_source], [null, 'unavailable']);
   assert.equal(i20.closed_in_window, true);
   assert.equal(r.issues.find((/** @type {any} */ i) => i.number === 22).closed_in_window, false);
-  assert.equal(r.issues.find((/** @type {any} */ i) => i.number === 99).readable, false);
+  // 99 does not exist, and 11 is a pull request: neither is an Issue that was read.
+  for (const n of [99, 11]) assert.equal(r.issues.find((/** @type {any} */ i) => i.number === n).readable, false);
+  assert.ok(!r.issues.some((/** @type {any} */ i) => i.number === 23), 'closed after the window');
   // Every metric names its provenance, from the four classes the Issue names.
   for (const p of r.pull_requests) for (const k of Object.keys(p.metrics)) assert.ok(METRICS[/** @type {keyof typeof METRICS} */ (k)], 'no provenance for ' + k);
   for (const i of r.issues) for (const k of Object.keys(i.metrics)) assert.ok(METRICS[/** @type {keyof typeof METRICS} */ (k)], 'no provenance for ' + k);
@@ -334,10 +351,10 @@ test('the report is read-only and deterministic', { skip: NEED_GIT }, () => {
   assert.equal(a, b);
   for (const c of calls) {
     if (c[0] === 'git') assert.ok(['rev-parse', 'log'].includes(c[3]), c.join(' '));
-    else assert.ok(['pr list', 'pr view', 'issue list', 'issue view'].includes(c.slice(1, 3).join(' ')), c.join(' '));
+    else assert.deepEqual([c[1], c[3], c[4]], ['api', '-X', 'GET'], c.join(' '));
   }
-  assert.ok(calls.some((c) => c[1] === 'pr' && c.includes('merged:2026-11-01..2026-11-30')));
-  assert.ok(calls.some((c) => c[1] === 'issue' && c.includes('closed:2026-11-01..2026-11-30')));
+  assert.ok(calls.some((c) => c[2] === 'repos/' + REPO + '/issues' && c.includes('since=2026-11-01T00:00:00Z')));
+  assert.ok(calls.some((c) => c[2].endsWith('/10/comments') && c.includes('page=2')));
 });
 
 test('a listing at its limit is refused with exit 1 and nothing printed', { skip: NEED_GIT }, () => {
@@ -372,10 +389,10 @@ test('end to end: the script as a process, with a stub gh on PATH', { skip: (pro
     "import fs from 'node:fs';",
     'const a = process.argv.slice(2); const s = JSON.parse(fs.readFileSync(process.env.STUB_STATE, "utf8"));',
     'fs.appendFileSync(process.env.STUB_LOG, JSON.stringify(a) + "\\n");',
-    'const v = a.slice(0, 2).join(" "); const o = (x) => { process.stdout.write(JSON.stringify(x)); process.exit(0); };',
-    'if (v === "pr list") o([{ number: 5 }]);',
-    'if (v === "issue list") o([]);',
-    'if (v === "pr view") o({ number: 5, createdAt: "2026-11-03T10:00:00Z", mergedAt: "2026-11-03T11:00:00Z", mergeCommit: { oid: s.merge }, body: "", closingIssuesReferences: [], comments: [] });',
+    'const v = a[1].replace("repos/acme/widgets/", ""); const o = (x) => { process.stdout.write(JSON.stringify(x)); process.exit(0); };',
+    'if (v === "issues") o([{ number: 5, pull_request: { merged_at: "2026-11-03T11:00:00Z" } }]);',
+    'if (v === "issues/5/comments") o([]);',
+    'if (v === "pulls/5") o({ number: 5, created_at: "2026-11-03T10:00:00Z", merged_at: "2026-11-03T11:00:00Z", merge_commit_sha: s.merge, body: "" });',
     'process.stderr.write("unexpected"); process.exit(9);',
   ].join('\n'));
   fs.writeFileSync(path.join(bin, 'gh'), '#!/bin/sh\nexec \'' + process.execPath + '\' \'' + stub + '\' "$@"\n');
@@ -394,6 +411,6 @@ test('--help states the read-only contract and the exit codes', () => {
   let out = '';
   assert.equal(main(['--help'], {}, { write: (s) => { out += s; }, error: () => {} }), 0);
   assert.match(out, /Read-only/);
-  assert.match(out, /never gh api/);
+  assert.match(out, /gh api with -X GET/);
   assert.match(out, /Exit codes: 0 printed; 1 a listing reached its limit/);
 });

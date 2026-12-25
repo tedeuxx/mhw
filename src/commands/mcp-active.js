@@ -33,7 +33,7 @@ import path from 'node:path';
 import { dumps, cmpStr } from '../lib/py.js';
 import { PyOSError } from '../lib/py-os.js';
 import { RETIRED_NAMES } from '../lib/retired.js';
-import { readSettings } from '../render/settings-merge.js';
+import { readSettings, refusedShape } from '../render/settings-merge.js';
 import {
   Refuse, SURFACES, MANIFEST_KEYS, ACTIVE_BACKUP, BROWSER_TOOL, isD, get, pyEq, home, surfaceTarget,
   defaultSource, manifestPath, loadManifestDoc, writeManifest, provenance, atomicWrite, looksLikeCredentialValue,
@@ -60,10 +60,11 @@ const pyIn = (x, list) => list.some((v) => pyEq(v, x));
 
 /** The declared set, or none: an undeclared set turns off only the withdrawn browser tool. */
 export class ActiveSet {
+  unread = false; // a definition that was refused: what an earlier run turned off stays off
+
   /** @param {Map<string, any>} facts what the renderer computed (activeFacts) @param {boolean} [none] an uninstall: nothing is turned off */
   constructor(facts, none = false) {
     this.none = none;
-    this.unread = false; // a definition that was refused: what an earlier run turned off stays off
     this.declared = /** @type {boolean} */ (facts.get('declared'));
     this.servers = new Set(/** @type {string[]} */ (facts.get('servers')));
     /** @type {string[]} */
@@ -581,7 +582,12 @@ class Run {
       const file = path.resolve(this.ctx.cwd, cfg);
       data = readJsonObject(file)[1];
       // What the settings step cannot merge (nesting past 256 levels), it refuses and leaves: so does this one.
-      if (exists(file) && readSettings(file).kind !== 'object') throw new Refuse(3, 'not readable by the settings merge; left untouched');
+      // The same for a shape it refuses, one event's list in "hooks" that is no list for example.
+      if (exists(file)) {
+        const read = readSettings(file);
+        if (read.kind !== 'object') throw new Refuse(3, 'not readable by the settings merge; left untouched');
+        if (refusedShape(read.value)) throw new Refuse(3, 'its hooks or permissions section has an unexpected shape; left untouched');
+      }
     } catch (e) {
       if (!(e instanceof Refuse)) throw e;
       this.refuse('claude-code', cfg, e.message, e.code);

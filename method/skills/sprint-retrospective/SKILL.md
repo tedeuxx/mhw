@@ -31,12 +31,11 @@ carries a content lane) → `/sprint-retrospective` → `/sprint-planning`.
 
 ### The funnel review comes first
 
-**The content lane is project-level.** `content-writer`, `content-reviewer`, `published-voice`,
-`content-publishing`, `positioning-sync` and `funnel-review` are not shipped by the method. A project that
-carries the lane renders them from its own `.mhw/method/` with `mhw install --project=<dir>`. **A project
-carries the content lane when its own `.mhw/method/` carries these files**; a user-level copy still `HELD`
-from an older install does not count. Where the project carries no content lane, none of them exists: do
-not dispatch or load one, and say so.
+**The content lane is project-level.** `content-writer`, `content-reviewer`, `published-voice`, `content-publishing`,
+`positioning-sync` and `funnel-review` are not shipped by the method. A project that carries the lane keeps them in
+its own `.claude/agents/` and `.claude/skills/`. **A project carries the content lane when those directories hold
+these files.** Where the project carries no content lane, none of them exists: do not dispatch or load one, and say
+so.
 
 Elsewhere there is no `/funnel-review` to run: skip it, say so in the report, and start step 1. With the lane:
 

@@ -174,6 +174,24 @@ to Google was made, no credential exists yet, and the parity run the rite asks f
 figures through this server and through the browser) has not happened. Google's endpoints, the scope's
 effect and the Viewer role's limits are *documented* (vendor documentation), not measured.
 
+## Amendment 2026-12-24: the server left mhw, and install takes it out ([#700](https://github.com/tedeuxx/mhw/issues/700))
+
+**Status of this amendment: accepted 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).**
+
+`src/mcp/analytics-read.js` and its tests are removed, as the ratification of 2026-12-19 decided. The project that reads
+its own analytics carries its own server.
+
+- **`mhw install` takes the server out of the MCP configuration of this machine**: Claude Code's, Claude desktop's and
+  the local definition. An entry goes when it starts mhw's own copy of that file, whatever its name: the path is in
+  an mhw package, or nothing is there any more and mhw's record says mhw wrote the entry. An entry that starts another
+  file of that name, a site's own server for one, is named and left, and so is an entry of one project in
+  `~/.claude.json`. A copy of each file is kept first, readable by the owner only. A linked file, or one mhw cannot parse, is named
+  and left. `uninstall` does the same.
+- **The credential stays in the Keychain.** install names the item and does not remove it.
+- *Cost:* until that project has its own server, no session on this machine reads the analytics through MCP.
+
+*Evidence level:* written and tested with synthetic configurations; not installed.
+
 ## Links
 
 - [#443](https://github.com/tedeuxx/mhw/issues/443), the owner's decision on it, and the

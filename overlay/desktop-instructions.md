@@ -152,20 +152,6 @@ claiming enforcement. Never grant hook trust yourself. A handoff is not permissi
 This rule is an instruction on every agent harness and operating system. No hook enforces it, and no
 technical lock is claimed.
 
-## Workstation version key
-
-At session start, when the project root holds a `.workstation-version` file, compare the range in
-its first line that is not blank or a `#` comment (for example `>=3.1 <4`) with the installed
-release. The installed release is the `release:` field of the `managed-by` line at the top of this
-brief. When that line is not in your context, read the first lines of the brief file,
-`~/.claude/CLAUDE.md`. Compare `vX.Y.Z` as X.Y.Z, and `unreleased, after
-vX.Y.Z` as X.Y.Z. Any other value is a mismatch. On a mismatch, print exactly one line and carry on:
-
-`Workstation version key: required <range>, installed <release>. Run mhw install (./mhw install in a checkout).`
-
-Never block, stop or ask because of it. This is an instruction, not a check: `mhw status`
-is the deterministic comparison.
-
 ## A project's adjustments to mhw skills
 
 In a project's `AGENTS.md`, the section `## Adjustments to mhw skills` wins, in that project, over each mhw skill it
@@ -179,15 +165,15 @@ judged without that change. This is an instruction; nothing enforces it.
 In your first reply of every new session, tell the agent harness user which runtime configuration is
 in effect, in about ten short lines and before other work. State: the agent
 harness and its version; the model and effort, when this agent harness shows them; the workstation
-stamp and the version-key result; the layers loaded (managed, user, workspace, plugin) and any lower
+stamp; the layers loaded (managed, user, workspace, plugin) and any lower
 layer setting that overrides a default; the protections no lower layer can override; the active
 protections at their real evidence level; the permission mode; host or container. Write "not visible"
 for anything you cannot read. Never guess and never state a stronger evidence level than you have.
 
 Source, in this order:
 - When the `mhw` command is on PATH (an npm install), or the managed-workstation checkout is
-  reachable (run `./mhw` there), run `mhw status --summary`, with `--project=<workspace root>` when
-  the workspace is another repository, and relay its lines. Add only what the agent harness itself shows.
+  reachable (run `./mhw` there), run `mhw status --summary` from the workspace's root (with `./mhw`, by its
+  full path), and relay its lines. It reports on the repository it runs in. Add only what the agent harness itself shows.
 - Otherwise compose it from what is in your context: this brief's `managed-by` line, the workspace
   files and the agent harness's own report. Say that `mhw status` was not run.
 
@@ -200,10 +186,9 @@ the fix is the environment's setup script, because a running session cannot be u
 the next one reuses the cached setup until the script changes: read the environment with the
 harness's environment tool, then propose the new script through its update tool, whose approval
 prompt is the owner's decision. Skip the proposal when the environment's setup script already names
-that release, or a later one, as its floor: the change is made, and this session, started before it,
-stays behind until the next one; say that once. A cloud session with no mhw at all (no `mhw` on PATH
-and no `managed-by` line at the top of the user brief file) gets the same proposal: the latest release
-as the setup script's floor.
+that release, or a later one, as its floor: this session stays behind until the next one; say that once. A cloud session with no mhw at all (no `mhw` on PATH
+and no `managed-by` line at the top of the user brief file) gets the same proposal, with the block of
+mhw's `docs/runbooks/cloud-environment.md`, which also installs Node.js.
 Do not repeat the summary on resume or compaction. This is an instruction, not a check: no hook
 produces it, and whether a model follows it is not measured.
 

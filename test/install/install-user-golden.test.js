@@ -28,6 +28,7 @@ import { SCENARIOS } from './cases.js';
 import { patternPath, stripFile, stripOutput } from '../helpers/s588.js';
 import { stripWrapper } from '../helpers/s590.js';
 import { stripRetired } from '../helpers/s756.js';
+import { stripMethod } from '../helpers/s700.js';
 import { stripMcp, stripMcpFile } from '../helpers/s759.js';
 
 const SLICE = 'S25';
@@ -146,7 +147,7 @@ function fold(runs, name) {
     const out = { ...r };
     for (const e of rules) {
       const k = /** @type {'stdout' | 'stderr'} */ (e.stream);
-      out[k] = out[k].replace(new RegExp(/** @type {string} */ (e.pattern), 'g'), e.replace ?? '<DECLARED>');
+      out[k] = out[k].replace(new RegExp(/** @type {string} */ (e.pattern), 'gm'), e.replace ?? '<DECLARED>');
     }
     return out;
   });
@@ -177,7 +178,8 @@ test('golden: mhw install-user matches the transcripts recorded from install.sh'
     const want = readGolden(SLICE, 'transcripts/' + sc.name + (sc.declared ? '.node.json' : '.json'));
     // #590: the paste wrapper's snippet and start-up block, taken out of both sides (test/helpers/s590.js).
     // #756: Codex and Kiro, taken out of both sides (test/helpers/s756.js).
-    const kept = (/** @type {ReturnType<typeof runScenario>} */ runs) => stripMcp(stripRetired(fold(stripWrapper(runs), sc.name))); // #759: test/helpers/s759.js
+    // #751: the method, which every install brings now, taken out of both sides (test/helpers/s700.js). #759: test/helpers/s759.js.
+    const kept = (/** @type {ReturnType<typeof runScenario>} */ runs) => stripMcp(stripMethod(stripRetired(fold(stripWrapper(runs), sc.name))));
     assert.deepEqual(kept(runScenario(sc, ROOT, 'node')), kept(want), sc.name);
   }
 });

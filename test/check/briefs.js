@@ -78,6 +78,3 @@ export const RC_BRIEF = `# a project
 Agents merge slices into \`rc/next\`; only the release candidate waits for the owner.
 The release candidate is the pull request \`rc/next\` -> \`main\`.
 `;
-
-/** The project brief a check reads: a heading, then the text. @param {string} text */
-export const brief = (text) => '# a project\n\n' + text;

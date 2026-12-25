@@ -166,7 +166,7 @@ test('the sum block reads the posted envelopes and ignores prose and other comme
   // The first page is full of prose, so every record but one is on the second.
   const pages = [[comments[0], ...Array.from({ length: 99 }, () => ({ body: 'prose' }))], comments.slice(1)];
   const bin = path.join(home, 'bin');
-  put(path.join(bin, 'gh'), '#!/bin/sh\nprintf "%s\\n" "$*" >> "' + path.join(home, 'gh.log') + '"\n[ -z "$GH_EXIT" ] || exit "$GH_EXIT"\ncat "' + home + '/comments.${*##* page=}.json"\n');
+  put(path.join(bin, 'gh'), '#!/bin/sh\nprintf "%s\\n" "$*" >> "' + path.join(home, 'gh.log') + '"\n[ -z "$GH_EXIT" ] || exit "$GH_EXIT"\na="$*"; cat "' + home + '/comments.${a##* page=}.json"\n');
   fs.chmodSync(path.join(bin, 'gh'), 0o755);
   pages.forEach((p, i) => put(path.join(home, `comments.${i + 1}.json`), JSON.stringify(p, null, 1)));
   const script = block('# worklog-sum').split('<n>').join('7').split('<owner/repo>').join('acme/site');

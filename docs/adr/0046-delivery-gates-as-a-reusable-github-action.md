@@ -4,7 +4,8 @@
   the owner ([«Ratifico»](https://github.com/tedeuxx/mhw/issues/592#issuecomment-7130734920); the date is 2026-11-24, [corrected](https://github.com/tedeuxx/mhw/issues/592#issuecomment-7134109017)). The destination is the
   owner's ruling in the CLI native baseline review of 2026-11-23 (*"It becomes a reusable GitHub
   Action."*, *"It goes in the same Action as delivery-gate."*); the Action's shape is the implementing
-  agent's design.
+  agent's design. ~~The second 2026-12-24 amendment is proposed.~~ The second 2026-12-24
+  amendment is accepted ([the owner's comment](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8047509846)).
 - **Date:** 2026-11-23
 - **Deciders:** the owner (the destination, and the removal of the three commands); written by
   `agents-lead`, the lens for the `loop` lane
@@ -160,6 +161,35 @@ them; the released `@v11` reference is not measured. No project calls the Action
 - Bad: `.bumpversion.toml` must have the form the script accepts, and the version's tag must exist before the first check.
 
 **Evidence level.** *Written and tested* in throwaway repositories. Not measured on a GitHub runner; no project calls it.
+
+## Amendment 2026-12-24: the documentation gate is removed ([#700](https://github.com/tedeuxx/mhw/issues/700))
+
+**Status of this amendment: accepted 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).**
+
+The `docs-baseline` gate read `docs/documentation-baseline.json`, which mhw no longer has
+([ADR-0044](0044-documentation-and-dod-baseline-with-an-add-only-override.md), amendment of the same date).
+
+- **The interface is public, so a removed gate is refused by name**: exit 2, which gate, and to remove the step. A step
+  that names one never passes. A caller pinned to an earlier commit keeps that commit's gates.
+- The inputs only that gate used are removed. GitHub warns about an input the Action does not declare, and ignores it
+  (documented; not measured here), so the refusal rests on `gate` alone.
+- `version` and `version-tag` do not change. They are the release route of other projects.
+
+*Rejected:* accepting a removed gate and doing nothing, which would turn a check green without checking.
+
+**Evidence level.** *Written and tested* (`test/action/gates.test.js`).
+
+## Amendment 2026-12-24: the gates that read the contract are removed ([#700](https://github.com/tedeuxx/mhw/issues/700))
+
+**Status of this amendment: ~~proposed~~ accepted 2026-12-24, ratified by the owner in [his own comment](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8047509846).** It carries out
+[ADR-0015](0015-master-of-first-principles-ethical-locks-on-own-aims.md)'s amendment of the same date~~, and waits for the
+same ratification~~, ratified in the same comment (ask 52 of the [index](README.md)).
+
+The gates that applied a project's `project-policy.json` (`contract`, `container`, `installed-stg`, `classify`,
+`recovery-plan`, `prod-validation`) are removed with that file. The Action keeps `version`, `version-tag` and
+`environment`. Each removed gate is refused by name, as above, and the inputs and outputs only they used are removed.
+
+**Evidence level.** *Written and tested* (`test/action/gates.test.js`).
 
 ## Links
 

@@ -4,8 +4,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import path from 'node:path';
-import { methodHome, read, tempDir } from '../helpers/method-home.js';
+import { methodHome, read } from '../helpers/method-home.js';
 import { RENAMED_SKILLS } from '../../src/render/method.js';
 
 /** A former skill name, whose current one is github. */
@@ -94,27 +93,17 @@ describe('linked skill directories', { skip: process.platform === 'win32' && 'PO
     assert.equal(install().code, 0);
   });
 
-  test('a skill that moved to project level stays held when a second name leads to its directory', () => {
-    const { home, link, install } = installed('alias-moved');
-    const copy = (/** @type {string} */ to) => fs.cpSync(home.p(DIR + 'shell'), home.p(to), { recursive: true });
-    const stays = (/** @type {string} */ store) => {
-      for (const mode of ['check', 'dry-run', 'install', 'install']) {
-        const r = home.run(['--mode=' + mode]);
-        assert.equal(r.code, 0, mode + r.out);
-        assert.equal(count(r.out, 'HELD    ' + home.p(at('published-voice'))), 1, mode + r.out);
-        assert.ok(fs.existsSync(home.p(store + '/SKILL.md')), mode + r.out);
-      }
-    };
-    copy(DIR + 'mine');
-    link(DIR + 'published-voice', 'mine');
-    stays(DIR + 'mine');
-    fs.unlinkSync(home.p(DIR + 'published-voice'));
-    assert.equal(install().code, 0);
-    assert.ok(!fs.existsSync(home.p(DIR + 'mine')), 'control: with nothing held there, the stale copy goes');
-    copy('outside');
+  test('a name that left the method, linked by the user to a skill of his own: the link and what it leads to stay', () => {
+    const { home, link } = installed('alias-left');
+    fs.mkdirSync(home.p('outside'));
+    fs.writeFileSync(home.p('outside/SKILL.md'), 'mine\n');
     link(DIR + 'published-voice', '../../outside');
-    link(DIR + 'foo', '../../outside');
-    stays('outside');
+    for (const mode of ['check', 'dry-run', 'install', 'uninstall']) {
+      const r = home.run(['--mode=' + mode]);
+      assert.equal(r.code, 0, mode + r.out);
+      assert.equal(read(home.p('outside/SKILL.md')), 'mine\n', mode);
+      assert.ok(fs.lstatSync(home.p(DIR + 'published-voice')).isSymbolicLink(), mode);
+    }
   });
 
   test('a skill linked to a store inside the skills directory is refused as that, and one outside is written through', () => {
@@ -139,7 +128,7 @@ describe('linked skill directories', { skip: process.platform === 'win32' && 'PO
     fs.writeFileSync(home.p(at('github')), 'mine\n');
     link(DIR + 'a-name', OLD);
     const r = install();
-    assert.equal(r.code, 3, r.out);
+    assert.equal(r.code, 0, r.out);
     assert.ok(has(OLD) && has('a-name'), r.out);
   });
 
@@ -167,7 +156,7 @@ describe('linked skill directories', { skip: process.platform === 'win32' && 'PO
       for (const d of ['skills', 'agents']) fs.rmSync(home.p('.claude/' + d), { recursive: true });
       link('.claude/' + dead, 'nowhere');
       for (const mode of ['check', 'dry-run', 'install']) {
-        const r = home.run(['--mode=' + mode, '--opt-in']);
+        const r = home.run(['--mode=' + mode]);
         assert.equal(r.code, 3, mode + r.out);
         assert.equal(count(r.out, 'REFUSE  '), 1, mode + r.out);
         assert.ok(r.out.includes('REFUSE  ' + home.p('.claude/' + dead) + ': is a link that leads nowhere'), r.out);
@@ -177,52 +166,5 @@ describe('linked skill directories', { skip: process.platform === 'win32' && 'PO
       fs.unlinkSync(home.p('.claude/' + dead));
       assert.equal(install().code, 0);
     }
-  });
-
-  test('a project: the same refusals and the same protection', () => {
-    const { home } = installed('project');
-    const project = tempDir('linked-project');
-    const put = (/** @type {string} */ name) => {
-      const f = path.join(project, '.mhw', 'method', 'skills', name, 'SKILL.md');
-      fs.mkdirSync(path.dirname(f), { recursive: true });
-      fs.writeFileSync(f, '---\nname: ' + name + '\ndescription: d\nuser-invocable: false\n---\nBody of ' + name + '.\n');
-    };
-    const p = (/** @type {string} */ n) => path.join(project, '.claude', 'skills', n);
-    const install = () => home.run(['--mode=install', '--project=' + project]);
-    put('one');
-    put('two');
-    const agent = path.join(project, '.mhw', 'method', 'agents', 'own-agent.md');
-    fs.mkdirSync(path.dirname(agent));
-    fs.writeFileSync(agent, '---\nname: own-agent\ndescription: d\ntools: Read\nskills:\n  - one\n---\nBody.\n');
-    assert.equal(install().code, 0);
-    fs.symlinkSync('agents', path.join(project, '.claude', 'commands'));
-    assert.equal(install().code, 0);
-    assert.ok(fs.existsSync(path.join(project, '.claude', 'agents', 'own-agent.md')), 'a second path to a kept agent');
-    const own = read(agent);
-    fs.unlinkSync(agent);
-    const gone = install();
-    assert.equal(gone.code, 0, gone.out);
-    assert.equal(count(gone.out, 'own-agent.md (no longer in'), 1, 'one file behind two paths goes once: ' + gone.out);
-    fs.writeFileSync(agent, own);
-    assert.equal(install().code, 0);
-    fs.symlinkSync('one', p('a-name'));
-    assert.equal(install().code, 0);
-    assert.ok(fs.existsSync(path.join(p('one'), 'SKILL.md')), 'a link to a kept skill');
-    fs.rmSync(p('two'), { recursive: true });
-    fs.symlinkSync('one', p('two'));
-    const r = install();
-    assert.equal(r.code, 3, r.out);
-    assert.ok(r.out.includes('REFUSE  ' + path.join(p('two'), 'SKILL.md')), r.out);
-    assert.match(read(path.join(p('one'), 'SKILL.md')), /Body of one/);
-    const u = home.run(['--mode=uninstall', '--project=' + project]);
-    assert.equal(u.code, 0, u.out);
-    assert.ok(!fs.existsSync(p('one')));
-    fs.rmSync(path.join(project, '.claude', 'skills'), { recursive: true, force: true });
-    fs.mkdirSync(path.join(project, '.claude'), { recursive: true });
-    fs.symlinkSync('nowhere', path.join(project, '.claude', 'skills'));
-    const d = install();
-    assert.equal(d.code, 3, d.out);
-    assert.equal(count(d.out, 'REFUSE  '), 1, d.out);
-    assert.ok(!d.out.includes('ENOENT'));
   });
 });

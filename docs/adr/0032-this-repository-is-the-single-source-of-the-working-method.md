@@ -1963,3 +1963,22 @@ told to.
   session finds no agent. A project file that names `developer` has to be changed by hand.
 
 *Evidence level:* written and tested; not installed, and not tried with a real model.
+
+## Amendment 2026-12-24: every install brings the method, and the project target is removed ([#751](https://github.com/tedeuxx/mhw/issues/751), [#700](https://github.com/tedeuxx/mhw/issues/700))
+
+**Status of this amendment: accepted 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).**
+
+- **`mhw install` renders the method on every machine.** It was opt-in until the move from the plugin was done, and the
+  plugin is no longer the running copy. The plan says what the method brings before it asks. A machine that has none of it
+  is a difference `mhw check` reports.
+- **mhw still does not turn the plugin off** (2026-10-18 amendment). When it is on, the plan names it and the command that
+  turns it off, because both would be read at once.
+- **The project target of 2026-11-23 and 2026-12-09 is removed**, with its holds of 2026-12-11. A project keeps its own
+  agents and skills in its `.claude/`.
+- **An agent or skill of the user's own, under a name mhw installs, stays.** The rest is installed, the plan, the end of
+  the install and `mhw check` name the file, and none of it is a failure. For `quality-assurance` they add that this file
+  decides who judges a merge. A file nobody marked inside mhw's own directory is still refused.
+- *Rejected:* an option to leave the method out. Nobody asked for one, and it would be a second shape of every install to
+  test.
+
+*Evidence level:* written and tested; not installed.

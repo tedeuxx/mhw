@@ -308,7 +308,7 @@ fs.writeFileSync(a[a.indexOf('--json') + 1], JSON.stringify({ costUsd: 1, cases:
       ['a hooks directory', (put) => put('method/skills/hooks/hooks.json', '{}\n'), /not a plain Markdown file/],
       ['a second SKILL.md lower down', (put) => put('method/skills/x/y/SKILL.md', skillText('b')), /not a plain Markdown file/],
       ['an agent in a directory', (put) => put('method/agents/d/z.md', 'x\n'), /not a plain Markdown file/],
-      ['skill.md', (put) => put('method/skills/x/skill.md', 'x\n'), /not a plain Markdown file/],
+      ['skill.md', (put) => put('method/skills/z/skill.md', 'x\n'), /not a plain Markdown file/],
       ['a symbolic link', (_put, root) => fs.symlinkSync('/etc/passwd', path.join(root, 'method/skills/x/notes.md')), /not a plain Markdown file/],
       ['an executable file', (put, root) => { put('method/skills/x/notes.md', 'x\n'); fs.chmodSync(path.join(root, 'method/skills/x/notes.md'), 0o755); }, /not a plain Markdown file/],
     ];

@@ -330,6 +330,14 @@
     "why": "#757 (PRD decisions 42 and 47): every method source is a skill that declares user-invocable, and the renderer refuses one that does not, so the frozen method of test/golden/S25/inputs was brought to that form: each commands/<name>.md moved to skills/<name>/SKILL.md with user-invocable: true, and every other skill given user-invocable: false; no other line of it changed. The three runs of this scenario that carry the method were recorded again at this slice's head: the nine command files and their lines are skill files and lines, each skill's sha256 changes by its new user-invocable line, and the METHOD line counts the skills the user types. The other four runs keep their recording."
   },
   {
+    "name": "uninstall takes the method's empty directories and the data directory above them",
+    "case": "hooks-managed-and-method",
+    "stream": "stdout",
+    "pattern": "^REMOVED  ?<T>/home/\\.local/share/personal-multi-harness-workstation-configuration \\(empty\\)\\n",
+    "replace": "",
+    "why": "#751: the uninstall removed the method's files after the step that removes the data directory, so it left method/scripts/ and method/ empty and the data directory with them. Every install brings the method now, so every uninstall would leave them. The method goes first, and the data directory goes with it, as it does in a home that never had the method (lifecycle-generic)."
+  },
+  {
     "name": "#759: the launcher and the claude-in-chrome entry on every install",
     "stream": "stdout",
     "pattern": null,

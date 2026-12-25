@@ -9,8 +9,8 @@
 //
 // The first form reads a report already printed by effectiveness-report.js, and refuses it unless its repo is
 // the --repo given. The second runs that report in
-// process, with the same read-only calls (gh pr list|view, gh issue list|view, git rev-parse, git log; never
-// gh api). Either way it writes ONE file, DIR/<since>_<until>.json (DIR defaults to docs/effectiveness under
+// process, with the same read-only calls (gh api with -X GET, git rev-parse, git log).
+// Either way it writes ONE file, DIR/<since>_<until>.json (DIR defaults to docs/effectiveness under
 // the current directory), prints its path, and writes nothing to the tracker.
 //
 // What the file carries: counts, sums, medians and maxima; the closed enums of the report (verdict literals,

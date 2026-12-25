@@ -3,33 +3,27 @@
 // prerequisite is missing.
 //
 //   mhw check                    the installers' --check, then the prerequisites (global/prerequisites.json)
-//   mhw check --prerequisites    the prerequisites section only (Issue #89); never applies anything
-//   mhw check --project=DIR      also check DIR's root AGENTS.md merge-authority declaration against the
-//                                installed method contract (Issue #195): exit 1 on a finding, 2 when the
-//                                installed method cannot validate it (fail closed)
 //   mhw check --verify           after an install, measure each check that needs no person
-//                                (src/commands/verify.js, #429): only that section runs, and it takes
-//                                --overlay alone. It was `mhw verify` until #596 (ADR-0057, the owner's ruling
+//                                (src/commands/verify.js, #429): only that section runs. It was `mhw verify` until #596 (ADR-0057, the owner's ruling
 //                                on #596: the CLI keeps six public commands).
-//   Options: --overlay=DIR|none (default: the repository's overlay/).
 //
 // Read-only. It runs `mhw install-user --check` on this node (global/install.sh until #503; its lines go
 // straight to this process's stdout and stderr) and, when an admin layer of ours is on disk,
 // `mhw install-admin --check` on this node (global/install-managed.sh until #496), and names
 // what differs there. The CONNECTOR ACTS line then says how many of the ask and prose rules in
-// global/permissions.json the admin layer carries (ADR-0073). The validated --overlay reaches the installers and the prerequisites through
-// WORKSTATION_OVERLAY, never their argv. The exit code is the largest of the sections'. One route on
+// global/permissions.json the admin layer carries (ADR-0073). A WORKSTATION_OVERLAY in the environment is validated,
+// and the installers and the prerequisites read it from there. The exit code is the largest of the sections'. One route on
 // every OS since #606 (ADR-0055): Windows runs it under WSL or Git Bash (`mhw install-windows --check` until
 // then). node: modules only.
 import fs from 'node:fs';
 import path from 'node:path';
-import { managedRoot, homeOf, resolvePath, runLines } from '../lib/readers/common.js';
+import { managedRoot, runLines } from '../lib/readers/common.js';
 import { adminInstalled, adminPresent, adminReport, connectorActsLine, issues } from '../lib/readers/admin.js';
 import { runAbsolute } from '../lib/run.js';
-import { ROOT, words, npmNotes, stampIn, briefPaths, validOverlay, OVERLAY_ENV } from './status.js';
+import { ROOT, words, npmNotes, stampIn, briefPaths, overlayOf } from './status.js';
 import { isLeftover } from '../lib/retired.js';
 import * as prerequisites from '../lib/prerequisites.js';
-import { checkProject } from '../lib/merge-authority.js';
+import { removedOption } from '../lib/removed-options.js';
 // A cycle with verify.js, which imports userCheck from here: neither module uses the other at load time.
 import { verify, render as renderVerify, exitCode as verifyExit } from './verify.js';
 
@@ -69,102 +63,58 @@ function sourceStamp(env) {
 }
 
 /**
- * The --project section: exit 0, 1 (findings) or 2 (cannot validate, fail closed).
- * @param {string} project @param {Env} env @param {string} cwd @param {Out} out
- */
-export function checkProjectBrief(project, env, cwd, out) {
-  let p = project;
-  if (p === '~' || p.startsWith('~/')) p = homeOf(env) + p.slice(1);
-  const root = resolvePath(path.resolve(cwd, p));
-  let dir = false;
-  try {
-    dir = fs.statSync(root).isDirectory();
-  } catch {
-    dir = false;
-  }
-  if (!dir) {
-    out('PROJECT ' + project + ' is not a directory');
-    return 2;
-  }
-  const [code, lines] = checkProject(root, homeOf(env));
-  for (const l of lines) out(l);
-  return code;
-}
-
-/**
  * Every section of mhw check, in order, and the largest exit code.
- * @param {{ prerequisitesOnly: boolean, project: string | null }} o
  * @param {Env} env the environment the children get (MHW_CMD and the overlay already set)
- * @param {string} cwd @param {Out} out
+ * @param {Out} out
  */
-export function check(o, env, cwd, out) {
-  let code = 0;
-  if (!o.prerequisitesOnly) {
-    const mode = adminInstalled(env) ? 'managed' : 'user';
-    const r = runAbsolute(...userCheck(['--check', '--hooks=' + mode], env), { env, stdio: 'inherit' });
-    code = r.error ? 2 : r.code;
-    if (adminPresent(env)) {
-      // Every admin layer of ours, stamped or from an earlier release (Issue #52), read-only.
-      const [acode, alines] = runLines(...adminCheck(['--check'], env), env);
-      const W = words();
-      // Its own STALE line already names the Codex and Kiro leftovers and the command that clears them.
-      const rest = alines.filter((l) => !isLeftover(l));
-      for (const l of [...alines, ...adminReport(rest, rest.length === alines.length || issues(rest) ? acode : 0, 'ADMIN   ', { source: W.source, next: W.adminNext })]) out(l);
-      code = Math.max(code, acode);
+export function check(env, out) {
+  const mode = adminInstalled(env) ? 'managed' : 'user';
+  const r = runAbsolute(...userCheck(['--check', '--hooks=' + mode], env), { env, stdio: 'inherit' });
+  let code = r.error ? 2 : r.code;
+  if (adminPresent(env)) {
+    // Every admin layer of ours, stamped or from an earlier release (Issue #52), read-only.
+    const [acode, alines] = runLines(...adminCheck(['--check'], env), env);
+    const W = words();
+    // Its own STALE line already names the Codex and Kiro leftovers and the command that clears them.
+    const rest = alines.filter((l) => !isLeftover(l));
+    for (const l of [...alines, ...adminReport(rest, rest.length === alines.length || issues(rest) ? acode : 0, 'ADMIN   ', { source: W.source, next: W.adminNext })]) out(l);
+    code = Math.max(code, acode);
+  }
+  out(connectorActsLine(ROOT, env, words().adminNext));
+  if (words().npm) {
+    /** @type {Record<string, string>} */
+    const stamps = {};
+    for (const [h, p] of Object.entries(briefPaths(env))) {
+      const s = stampIn(p);
+      if (s !== 'none') stamps[h] = s;
     }
-    out(connectorActsLine(ROOT, env, words().adminNext));
-    if (words().npm) {
-      /** @type {Record<string, string>} */
-      const stamps = {};
-      for (const [h, p] of Object.entries(briefPaths(env))) {
-        const s = stampIn(p);
-        if (s !== 'none') stamps[h] = s;
-      }
-      for (const note of npmNotes(sourceStamp(env), stamps)) out('NPM     ' + note);
-    }
+    for (const note of npmNotes(sourceStamp(env), stamps)) out('NPM     ' + note);
   }
   // Issue #89: present or missing, authenticated or not, drift from the preferred settings. Read-only.
   const [pcode, lines] = prerequisites.report(env);
   for (const l of lines) out(l);
   code = Math.max(code, pcode);
-  if (o.project !== null) {
-    // Issue #195: the project brief against the installed merge-authority contract. Read-only.
-    code = Math.max(code, checkProjectBrief(o.project, env, cwd, out));
-  }
   return code;
 }
 
 /**
  * The arguments after `check`, read: what to run and the environment the children get, or a usage error.
- * The validated --overlay goes into that environment (WORKSTATION_OVERLAY), never into an argv.
+ * A WORKSTATION_OVERLAY in the environment is validated here.
  * @param {string[]} argv @param {Env} env @param {string} cwd
- * @returns {{ err: string } | { err?: undefined, prerequisitesOnly: boolean, project: string | null, verify: boolean, child: Env }}
+ * @returns {{ err: string } | { err?: undefined, verify: boolean, child: Env }}
  */
 export function parse(argv, env, cwd) {
-  /** @type {string | null} */
-  let overlay = null;
-  /** @type {string | null} */
-  let project = null;
-  let prerequisitesOnly = false;
   let verifyOnly = false;
   for (const arg of argv) {
-    if (arg.startsWith('--overlay=')) overlay = arg.slice('--overlay='.length);
-    else if (arg.startsWith('--project=')) project = arg.slice('--project='.length);
-    else if (arg === '--prerequisites') prerequisitesOnly = true;
-    else if (arg === '--verify') verifyOnly = true;
-    else return { err: 'mhw: unknown argument for check: ' + arg };
+    if (arg === '--verify') verifyOnly = true;
+    else return { err: removedOption('check', arg) ?? 'mhw: unknown argument for check: ' + arg };
   }
-  // #596: --verify is its own measurement, not a section of the drift check, so it combines with nothing else.
-  if (verifyOnly && (prerequisitesOnly || project !== null)) return { err: 'mhw: check --verify takes --overlay only' };
   // The installers' messages name the same command this process was reached by (Issue #68).
   /** @type {Env} */
   const child = { ...env, MHW_CMD: words().cmd, MHW_NODE: process.execPath };
-  if (overlay !== null) {
-    const valid = validOverlay(overlay, env, cwd);
-    if (valid === null) return { err: "mhw: --overlay takes 'none' or an existing directory" };
-    child[OVERLAY_ENV] = valid;
-  }
-  return { prerequisitesOnly, project, verify: verifyOnly, child };
+  const overlay = overlayOf(env, cwd);
+  if ('err' in overlay) return { err: overlay.err };
+  return { verify: verifyOnly, child: { ...child, ...overlay.env } };
 }
 
 /**
@@ -188,5 +138,5 @@ export function main(argv, env, o = {}) {
     for (const l of renderVerify(outcomes)) out(l);
     return verifyExit(outcomes);
   }
-  return check({ prerequisitesOnly: p.prerequisitesOnly, project: p.project }, p.child, cwd, out);
+  return check(p.child, out);
 }

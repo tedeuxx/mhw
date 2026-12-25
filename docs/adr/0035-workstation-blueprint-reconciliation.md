@@ -77,7 +77,7 @@ rendering.
 | 5 | A default model and high reasoning effort in every harness | Adapted |
 | 6 | Hooks kept to a minimum | Adopted, with a stated principle and one exception |
 | 7 | An outbound content check before anything leaves the machine | Adopted, informing only |
-| 8 | Model defaults pinned by ID, never by alias | Adopted |
+| 8 | Model defaults pinned by ID, never by alias | ~~Adopted~~ Reversed 2026-12-24 (#757) |
 | 9 | A queue of owner actions | Adopted |
 | 10 | A defined way to close a session | Adapted |
 | 11 | Version bump from Conventional Commits | Not adopted |
@@ -182,9 +182,10 @@ amendment below.)*
 
 ### 8. Model IDs, not aliases
 
-Every harness pins its model default by ID, never by alias. For example `claude-opus-5-5[1m]`, not
+~~Every harness pins its model default by ID, never by alias. For example `claude-opus-5-5[1m]`, not
 `opus[1m]`. The IDs are versioned in mhw, so a vendor alias moving to a new model shows up as a
-reviewed change instead of a silent one.
+reviewed change instead of a silent one.~~ *(Reversed 2026-12-24, [#757](https://github.com/tedeuxx/mhw/issues/757): the
+default is an alias. See the amendment of that date below.)*
 
 ### 9. Owner-action queue
 
@@ -317,13 +318,13 @@ ships its own carrier, run as one step of `global/install.sh`:
   writes only `model` and `effortLevel` (Claude Code, `~/.claude/settings.json`), `model` and
   `model_reasoning_effort` (Codex, top-level keys of `${CODEX_HOME:-~/.codex}/config.toml`) and
   `chat.defaultModel` (Kiro CLI, `~/.kiro/settings/cli.json`). The policy loader refuses any other
-  field, and refuses an alias (decision 8).
+  field~~, and refuses an alias (decision 8)~~ (struck 2026-12-24, #757: an alias is accepted).
 - **Ownership record:** the keys mhw set, with the provenance stamp, in
   `${XDG_DATA_HOME:-~/.local/share}/personal-multi-harness-workstation-configuration/model-defaults.json`.
 
 | Harness | Pinned model | Effort | Evidence |
 | --- | --- | --- | --- |
-| Claude Code | `claude-opus-5-5[1m]` | `medium` | the keys documented and read from the bundle; not checked in a new session |
+| Claude Code | ~~`claude-opus-5-5[1m]`~~ `opus[1m]` (2026-12-24) | `medium` | the keys documented and read from the bundle; not checked in a new session |
 | Codex | `gpt-5.6-sol` | `medium` | the keys read from the binary; not checked in a new session |
 | Kiro CLI | `claude-sonnet-4.5` | not set | the model list measured (`kiro-cli chat --list-models`, 2.29.0): it is the top model offered; not checked in a new session |
 
@@ -1149,3 +1150,15 @@ Claude Code cloud session refuses (HTTP 403, measured 2026-12-21), so `mhw statu
 - **Evidence level.** *Written and tested* with a stand-in gh, and run once from the branch's checkout in a
   Claude Code cloud session, where both views read `4 open`. *Not installed* anywhere: it reaches a session
   with the next release.
+
+## Amendment 2026-12-24: decision 8 is reversed ([#757](https://github.com/tedeuxx/mhw/issues/757))
+
+- **Status:** accepted, under [the owner's authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547) (ask 60).
+
+The session-start model is set by alias, `opus[1m]`, and no longer pinned by ID. The `[1m]` keeps
+the request for the long context window that the old ID made. Against a local mock, `opus` and `opus[1m]` sent the same
+request, so the window he gets is read from `/status` in the canary. The ownership rules of slice B do not
+change: install writes the policy's value over any other, records the one it replaced, and uninstall restores it. Of
+the gaps slice B declares, the two about a pinned ID (a retired one breaks the session, and it implies a minimum
+version) now apply only to an overlay that names an ID. The reason, the cost and what was measured are in
+[ADR-0007](0007-session-start-model-and-effort-defaults.md), amendment of the same date.

@@ -47,18 +47,9 @@ The criteria are in `definition-of-done`. This skill says how to establish each 
 - **Observability**: name the artifact that proves the behaviour: an assertion against the served output, a
   log line, a metric, a check that would fail if the behaviour regressed. **`n/a` is a finding, not a
   shrug**: say what has no observable and why, so that a reader can disagree.
-- **Documents**: before you call an update missing, read the parent story (`gh api repos/<owner>/<repo>/issues/<parent> --jq .body`): a sibling task may carry it. Where the repository declares `docs/documentation-baseline.json`, read
-  the `docs-baseline` check at the head first:
-  - it proves that every capability the diff touches changed one of its documents by more than whitespace, or
-    that the body carries a column-0 `docs-baseline: none — <reason>` or `docs-baseline: in #N` line, and
-    that no changed path is outside every capability;
-  - **red or missing fails the criterion; green does not pass it.** Read the document's change against the
-    behaviour's, judge the reason a `none` line gives, and for `in #N` confirm that the Issue exists and
-    names the update;
-  - a `docs-baseline: manifest — <reason>` line accepts a manifest that drops something its base had: judge
-    that reason as a change to the gate's own ruler.
-
-  Where no manifest exists, judge the criterion without it and name its absence.
+- **Documents**: before you call an update missing, read the parent story (`gh api repos/<owner>/<repo>/issues/<parent> --jq .body`): a sibling task may carry it.
+  Read each document's change against the behaviour's. For an update left to a sibling task, confirm that the Issue exists and
+  names it.
 - **Production**: the production question, below, with real output. Scans catch only part of it.
 - **Native first**: compare what was built with the Issue's `native:` line. No check proves it. An Issue that is not
   `loop` has no such line, and the criterion is `n/a`.

@@ -148,10 +148,10 @@
       {"run": "install", "args": ["--mode=install", "--verbose"]},
       {"run": "install", "args": ["--frob", "--mode=install"]},
       {"run": "install", "args": ["--mode"]}]},
-    {"name": "policy-refuses-aliases-and-unknown-names", "steps": [
-      {"policy": {"version": 1, "claude-code": {"model": "opus[1m]"}}},
+    {"name": "policy-refuses-names-of-no-one-model", "steps": [
+      {"policy": {"version": 1, "claude-code": {"model": "opusplan"}}},
       {"run": "install"},
-      {"policy": {"version": 1, "claude-code": {"model": "opus"}}},
+      {"policy": {"version": 1, "claude-code": {"model": "default"}}},
       {"run": "install"},
       {"policy": {"version": 1, "claude-code": {"model": "claude-opus-5-5[1m]", "effort": "huge"}}},
       {"run": "install"},

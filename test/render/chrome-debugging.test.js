@@ -29,7 +29,7 @@ const SLICE = 'S09';
 const POSIX = process.platform !== 'win32';
 const SECRET = 'fixture-private-value-7f3a';
 const PROFILE_PARTS = { Darwin: ['Library', 'Application Support', 'Google', 'Chrome'], Linux: ['.config', 'google-chrome'] };
-/** @type {Array<{ case: string[], stream: 'stdout' | 'stderr', base: string, head: string, replace: string, why: string }>} */
+/** @type {Array<{ case: string[], stream: 'stdout' | 'stderr' | 'tree', base: string, head: string, replace: string, why: string }>} */
 const expected = readGolden(SLICE, 'expected-differences.json');
 const cleanups = /** @type {Array<() => void>} */ ([]);
 after(() => cleanups.forEach((c) => c()));
@@ -322,8 +322,12 @@ function differences(name, original, head, runner) {
       }
       if (a !== b) diffs.push(where + ': ' + stream + ' differs\n--- original\n' + a + '\n--- head\n' + b);
     }
-    const ta = JSON.stringify(o.tree.map((t) => (POSIX ? t : { ...t, mode: '-' })));
-    const tb = JSON.stringify(h.tree);
+    let ta = JSON.stringify(o.tree.map((t) => (POSIX ? t : { ...t, mode: '-' })));
+    let tb = JSON.stringify(h.tree);
+    for (const e of expected.filter((x) => x.case.includes(name) && x.stream === 'tree')) {
+      ta = ta.replace(new RegExp(e.base, 'gs'), e.replace);
+      tb = tb.replace(new RegExp(e.head, 'gs'), e.replace);
+    }
     if (ta !== tb) diffs.push(where + ': written tree differs\n--- original\n' + ta + '\n--- head\n' + tb);
   });
   return diffs;

@@ -7,7 +7,7 @@
       "command": "/bin/sh",
       "args": [
         "-c",
-        "case $(uname),$DISPLAY$WAYLAND_DISPLAY in Linux,) set -- --headless --isolated;; *) set -- --autoConnect;; esac; exec npx --ignore-scripts -y chrome-devtools-mcp@1.8.0 $@ --channel stable --no-usage-statistics --no-performance-crux"
+        "case $(uname),$DISPLAY$WAYLAND_DISPLAY in Linux,) set -- --headless --isolated ;; *) set -- --autoConnect ;; esac; exec npx --ignore-scripts -y chrome-devtools-mcp@1.8.0 $@ --channel stable --no-usage-statistics --no-performance-crux"
       ],
       "surfaces": ["claude-code"]
     }

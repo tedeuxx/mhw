@@ -12,7 +12,7 @@
 // reach a model. Every child runs with PROBE_ENV, which turns off the auto-install and update checks the
 // tools we probe are known to perform (a tfenv shim installs a missing Terraform otherwise, measured).
 // Account probes: `gh auth status` (a network call; its output names the account and is only classified,
-// never printed); `gh repo view OWNER/REPO --json mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed`,
+// never printed); `gh api repos/OWNER/REPO -X GET`,
 // compared with global/github-repo-settings.json; and HTTPS GETs (src/lib/http-get.js, a worker thread
 // the check waits for) that send a token only when it is already in the environment (SONAR_TOKEN, TFC_API_TOKEN), plus a
 // SonarCloud project lookup when the overlay names a project key. A credential is never read from anywhere
@@ -44,9 +44,8 @@ import { pathlibJoin, systemName } from '../render/chrome-debugging.js';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const DECLARATION = path.join(ROOT, 'global', 'prerequisites.json');
 export const REPO_STANDARD = path.join(ROOT, 'global', 'github-repo-settings.json');
-// The merge standard's keys (the REST names it declares) -> the fields `gh repo view --json` reads them by.
-/** @type {Record<string, string>} */
-export const GH_FIELDS = { allow_merge_commit: 'mergeCommitAllowed', allow_squash_merge: 'squashMergeAllowed', allow_rebase_merge: 'rebaseMergeAllowed' };
+/** @type {readonly string[]} The merge standard's keys, which are the REST names that `gh api` answers by. */
+export const GH_FIELDS = Object.freeze(['allow_merge_commit', 'allow_squash_merge', 'allow_rebase_merge']);
 export const OVERLAY_FILE = 'prerequisites.local.json';
 export const SONAR_URL = 'https://sonarcloud.io';
 export const TFC_URL = 'https://app.terraform.io';
@@ -204,8 +203,8 @@ export function loadDeclaration(p) {
 /** The overlay directory, or null for none. @param {Env} env */
 export function overlayDir(env) {
   const value = env.WORKSTATION_OVERLAY;
-  if (value === 'none') return null;
-  return value || path.join(ROOT, 'overlay');
+  if (value === 'none' || value === '') return null;
+  return value ?? path.join(ROOT, 'overlay');
 }
 
 /** pathlib's is_file(). @param {string} p */
@@ -406,6 +405,8 @@ export function checkAuth(item, presentPath, env, probeEnv = env) {
     // gh auth status contacts GitHub: offline, it fails like a rejected token. Ask GitHub, no token.
     const [status] = httpGet(baseUrl(env, 'WORKSTATION_GITHUB_URL', GITHUB_URL) + '/zen', null, env);
     if (status === 0) return ['unreachable', 'authentication not checked (GitHub unreachable)'];
+    // A cloud session's proxy adds the credential to each request: gh auth status fails there, and gh api works (#680).
+    if (probe(presentPath, ['api', 'rate_limit', '-X', 'GET'], probeEnv)[0] === 0) return ['ok', 'authenticated (gh api answers, gh auth status does not)'];
     return ['no', 'not authenticated (gh auth status failed with GitHub reachable)'];
   }
   const token = env[auth.env] || '';
@@ -430,9 +431,9 @@ export function checkAuth(item, presentPath, env, probeEnv = env) {
 }
 
 /**
- * [[standard key, gh field, wanted bool]] from global/github-repo-settings.json (ADR-0016).
+ * [[standard key, wanted bool]] from global/github-repo-settings.json (ADR-0016).
  * @param {string} [file]
- * @returns {Array<[string, string, boolean]>}
+ * @returns {Array<[string, boolean]>}
  */
 export function repoStandard(file = REPO_STANDARD) {
   const name = path.basename(file);
@@ -447,22 +448,21 @@ export function repoStandard(file = REPO_STANDARD) {
     throw new DeclarationError(name + ' not read (' + errorClass(e) + ')');
   }
   if (!isDict(settings) || !Object.keys(settings).length
-      || Object.entries(settings).some(([k, v]) => !Object.hasOwn(GH_FIELDS, k) || typeof v !== 'boolean')) {
+      || Object.entries(settings).some(([k, v]) => !GH_FIELDS.includes(k) || typeof v !== 'boolean')) {
     throw new DeclarationError(name + ' holds a setting outside the closed set');
   }
-  return Object.keys(settings).sort(cmpStr).map((k) => [k, GH_FIELDS[k], settings[k]]);
+  return Object.keys(settings).sort(cmpStr).map((k) => [k, settings[k]]);
 }
 
 /**
- * [state, text] for one repository: ok, drift or unchecked. One read-only `gh repo view --json` (Issue
- * #206); never an edit. A value that is absent or not a boolean reads `unknown` and is drift, never
+ * [state, text] for one repository: ok, drift or unchecked. One read, REST because a cloud session
+ * refuses `gh repo view` (#680); never an edit. A value that is absent or not a boolean reads `unknown` and is drift, never
  * credited.
- * @param {string} gh @param {string} repo @param {Array<[string, string, boolean]>} standard @param {Env} env
+ * @param {string} gh @param {string} repo @param {Array<[string, boolean]>} standard @param {Env} env
  * @returns {[string, string]}
  */
 export function repoSettings(gh, repo, standard, env) {
-  const fields = standard.map(([, field]) => field).join(',');
-  const [code, out] = probe(gh, ['repo', 'view', repo, '--json', fields], env);
+  const [code, out] = probe(gh, ['api', 'repos/' + repo, '-X', 'GET'], env);
   let doc = null;
   try {
     doc = code === 0 ? loads(out) : null;
@@ -472,8 +472,8 @@ export function repoSettings(gh, repo, standard, env) {
   if (!isDict(doc)) return ['unchecked', 'merge settings not checked (' + repo + ' not readable with this login)'];
   /** @type {string[]} */
   const diffs = [];
-  for (const [key, field, want] of standard) {
-    const have = /** @type {any} */ (doc)[field];
+  for (const [key, want] of standard) {
+    const have = /** @type {any} */ (doc)[key];
     if (have !== want) {
       const shown = typeof have === 'boolean' ? String(have) : 'unknown';
       diffs.push(key + '=' + shown + ' (standard: ' + String(want) + ')');

@@ -318,18 +318,17 @@ test('main with the report arguments: runs the report in process, read-only call
   /** @type {import('../../method/scripts/effectiveness-report.js').Runner} */
   const run = (tool, args) => {
     calls.push([tool, ...args]);
-    const verb = (tool === 'git' ? args.slice(2, 3) : args.slice(0, 2)).join(' ');
+    const verb = tool === 'git' ? args[2] : args[1].replace('repos/acme/widgets/', '');
     if (verb === 'rev-parse') return ok(SHA + '\n');
     if (verb === 'log') return ok(SHA + '\x00first\n\x1e');
-    if (verb === 'pr list') return ok([{ number: 5 }]);
-    if (verb === 'issue list') return ok([]);
-    if (verb === 'pr view') {
-      return ok({ number: 5, createdAt: '2026-11-03T00:00:00Z', mergedAt: '2026-11-03T01:00:00Z', mergeCommit: { oid: SHA },
-        body: 'A body in free text.\nRefs #7', closingIssuesReferences: [],
-        comments: [{ body: '<!-- gatekeeper-verdict: quality-assurance -->\nAPPROVE-AND-MERGE\nhead: ' + SHA + '\nowner-check: none\nprose',
-          createdAt: '2026-11-03T00:30:00Z', authorAssociation: 'OWNER' }] });
+    if (verb === 'issues') return ok([{ number: 5, pull_request: { merged_at: '2026-11-03T01:00:00Z' } }]);
+    if (verb === 'pulls/5') return ok({ number: 5, created_at: '2026-11-03T00:00:00Z', merged_at: '2026-11-03T01:00:00Z', merge_commit_sha: SHA, body: 'A body in free text.\nRefs #7' });
+    if (verb === 'issues/5/comments') {
+      return ok([{ body: '<!-- gatekeeper-verdict: quality-assurance -->\nAPPROVE-AND-MERGE\nhead: ' + SHA + '\nowner-check: none\nprose',
+        created_at: '2026-11-03T00:30:00Z', author_association: 'OWNER' }]);
     }
-    if (verb === 'issue view') return ok({ number: 7, state: 'OPEN', stateReason: '', closedAt: null, comments: [] });
+    if (verb === 'issues/7') return ok({ number: 7, state: 'open', state_reason: null, closed_at: null });
+    if (verb === 'issues/7/comments') return ok([]);
     return { code: 9, stdout: '', stderr: 'unexpected' };
   };
   const out = path.join(dir, 'agg');
@@ -339,11 +338,10 @@ test('main with the report arguments: runs the report in process, read-only call
   assert.deepEqual([a.pull_requests, a.gate.literals['APPROVE-AND-MERGE'], a.merge_reverts], [{ count: 1, numbers: [5] }, 1,
     { total: 0, prs_reverted: 0, unknown: 0 }]);
   // It writes nothing to the tracker: every call is one of the report's reads.
-  const reads = new Set(['gh pr list', 'gh pr view', 'gh issue list', 'gh issue view', 'git rev-parse', 'git log']);
-  assert.ok(calls.length >= 6);
+  assert.ok(calls.length >= 7);
   for (const c of calls) {
-    const verb = c[0] === 'git' ? 'git ' + c[3] : c.slice(0, 3).join(' ');
-    assert.ok(reads.has(verb), 'not a read: ' + c.slice(0, 4).join(' '));
+    const read = c[0] === 'git' ? ['rev-parse', 'log'].includes(c[3]) : c[1] === 'api' && c[3] === '-X' && c[4] === 'GET';
+    assert.ok(read, 'not a read: ' + c.slice(0, 5).join(' '));
   }
 });
 

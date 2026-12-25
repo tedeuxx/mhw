@@ -211,7 +211,7 @@
   {
     "case": "help",
     "stream": "stdout",
-    "pattern": "(?<=\\n {42}no uninstall script, measured with npm 11\\.13\\.0\\))(?=\\n)(?!\\n    Every command but mcp takes --overlay=DIR\\|none)",
+    "pattern": "(?<=\\n {42}no uninstall script, measured with npm 11\\.13\\.0\\))(?=\\n)(?!\\n    (?:Every command but mcp takes --overlay|WORKSTATION_OVERLAY)=DIR\\|none)",
     "replace": "\n    Every command but mcp takes --overlay=DIR|none: the profile to install or compare (default: the\n    repository's overlay/). The MCP commands: mhw mcp render --help; mhw mcp launch is what an installed\n    MCP entry runs.",
     "why": "The help rewrite of #596 (CLI v11 10/10, ADR-0057; section 4 of the CLI native baseline PRD), the owner's calls on the help: show --overlay in the main help, for every command but mcp, whose subcommands refuse it (lens B1 on PR #653) (only the whole text, with no argument, named it), and point at mcp render and mcp launch, the two other mcp subcommands of section 4. Two lines are added at the end of the usage paragraph. Applied on the original's side, after the entries above, and only where the lines are not there yet, so a base that already carries #596 gets no second copy; the new text is compared and every other line is compared unchanged."
   },
@@ -316,8 +316,81 @@
     "case": "install-user-layer",
     "stream": "tree",
     "pattern": "^\\.claude/CLAUDE\\.md$",
-    "whenBaseHasLine": ["global/AGENTS.md", "The owner ratified this lock on 2026-10-17 (ADR-0015). In its words:"],
+    "whenBaseHasLine": [
+      "global/AGENTS.md",
+      "The owner ratified this lock on 2026-10-17 (ADR-0015). In its words:"
+    ],
     "why": "#757: the global brief states only the rule in force, names the evidence of the deployment lock and says that Claude's memory is an inbox, so its installed copy differs in text. No setting changes. Compared by kind and mode only while the base's global/AGENTS.md still holds the dated line."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.claude/CLAUDE\\.md$",
+    "whenBaseHas": "src/commands/docs-baseline.js",
+    "why": "#700 and #751: the global brief no longer tells a session to compare a version key or to pass --project to mhw status, so its installed copy differs in text. No setting changes. Compared by kind and mode only while the base still holds the documentation gate, which left in the same change."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "^                                          admin layer and then the user layer, end with the next steps\\n",
+    "replace": "                                          admin layer and then the user layer, the working method (its\n                                          agents and skills) included, end with the next steps\n",
+    "why": "#751 and #700: the help no longer names an option that left with the per-project structures and the wizard, and says that every install brings the method. Held by test/cli-surface.test.js."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "^    \\./mhw install --method              also install the working method \\(method/: agents and skills\\);\\n                                          once installed, every install and update keeps it current\\n    \\./mhw install --project=DIR         also render DIR's own agents and skills \\(DIR/\\.mhw/method/\\) into its\\n                                          Claude Code files, before any user copy is removed;\\n                                          it installs the working method at user level too, as --method does\\n    \\./mhw status \\[--verbose\\]            what is installed, which layers and protections, the version key\\n",
+    "replace": "    ./mhw status [--verbose]            what is installed, which layers and protections\n",
+    "why": "#751 and #700: the help no longer names an option that left with the per-project structures and the wizard, and says that every install brings the method. Held by test/cli-surface.test.js."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "^    \\./mhw status --project=DIR          read DIR as the workspace: its \\.workstation-version and its own\\n                                          settings \\(default: the git root of the current directory\\)\\n",
+    "replace": "",
+    "why": "#751 and #700: the help no longer names an option that left with the per-project structures and the wizard, and says that every install brings the method. Held by test/cli-surface.test.js."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "^                                          #595; it was status --mcp-connect until v11\\); on a Windows node\\n",
+    "replace": "                                          #595); on a Windows node\n",
+    "why": "#751 and #700: the help no longer names an option that left with the per-project structures and the wizard, and says that every install brings the method. Held by test/cli-surface.test.js."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "^    \\./mhw check --prerequisites         the prerequisites section only \\(Issue #89\\); never applies anything\\n    \\./mhw check --project=DIR           also check DIR's root AGENTS\\.md merge-authority declaration against\\n                                          the installed method contract \\(Issue #195\\): exit 1 on a finding,\\n                                          2 when the installed method cannot validate it \\(fail closed\\)\\n",
+    "replace": "",
+    "why": "#751 and #700: the help no longer names an option that left with the per-project structures and the wizard, and says that every install brings the method. Held by test/cli-surface.test.js."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "^    Every command but mcp takes --overlay=DIR\\|none: the profile to install or compare \\(default: the\\n",
+    "replace": "    WORKSTATION_OVERLAY=DIR|none in the environment names the profile to install or compare (default: the\n",
+    "why": "#751 and #700: the help no longer names an option that left with the per-project structures and the wizard, and says that every install brings the method. Held by test/cli-surface.test.js."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree-drop",
+    "pattern": "^\\.local/share/personal-multi-harness-workstation-configuration/method(/|$)|^\\.claude/(agents|skills)(/|$)",
+    "whenBaseHas": "src/commands/docs-baseline.js",
+    "why": "#751: every install brings the method, and the base's brought it only with --method. Its lines and files are left out on both sides while the base still holds the documentation gate, which left in the same change; the renderer's own golden (S18) and test/install/method-in-every-install.test.js hold them."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "stdout",
+    "pattern": "^ *(METHOD  |  - The working method, new on this machine|WROTE +\\S*/(\\.claude/(agents|skills)|personal-multi-harness-workstation-configuration/method)/)",
+    "whenBaseHas": "src/commands/docs-baseline.js",
+    "why": "#751: every install brings the method, and the base's brought it only with --method. Its lines and files are left out on both sides while the base still holds the documentation gate, which left in the same change; the renderer's own golden (S18) and test/install/method-in-every-install.test.js hold them."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "stdout",
+    "pattern": "file\\(s\\) to write \\(no password needed\\)$",
+    "whenBaseHas": "src/commands/docs-baseline.js",
+    "why": "#751: the install plan counts the files it writes, and the method's are among them now. The line is left out on both sides while the base still holds the documentation gate, which left in the same change; every other line is compared."
   },
   {
     "case": "help",
@@ -357,8 +430,63 @@
   {
     "case": "help",
     "stream": "stdout",
-    "pattern": "(?<=\\n)(?=    \\./mhw mcp check \\[--timeout)",
+    "pattern": "(?<=\\n)(?<!only informs \\(#750\\)\\n)(?=    \\./mhw mcp check \\[--timeout)",
     "replace": "    ./mhw mcp                           the MCP step of mhw install alone: say what will change, wait for\n                                          RETURN, write it; without a terminal it only informs (#750)\n",
     "why": "#750 (ADR-0057, 2026-12-24 amendment): `mhw mcp` alone is the MCP step of `mhw install`, so the usage text gains its two lines. Applied on the original's side; every other line is compared unchanged."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.claude/CLAUDE\\.md$",
+    "whenBaseHasLine": [
+      "global/AGENTS.md",
+      "as the setup script's floor."
+    ],
+    "why": "#680: the global brief's update paragraph points a cloud session with no mhw at the runbook's setup block, so its installed copy differs in text. No setting changes. Compared by kind and mode only while the base's global/AGENTS.md still holds that line."
+  },
+  {
+    "case": "help",
+    "stream": "stdout",
+    "pattern": "repository's overlay/\\)\\. mhw renders one MCP server, chrome-devtools\\.",
+    "replace": "repository's overlay/; none or an empty value: no profile). mhw renders one MCP server,\n    chrome-devtools.",
+    "why": "#700: the help says that an empty WORKSTATION_OVERLAY is no profile, as `none` is. Applied on the original's side; the new text is compared."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "stdout",
+    "pattern": "^ *- Profile: ",
+    "whenBaseHas": "src/commands/docs-baseline.js",
+    "why": "#700: every plan of `mhw install` names the profile it will apply, or says none, in one line. The line is left out while the base still holds the documentation gate, which left in the same change; every other line is compared. test/install/method-in-every-install.test.js and test/install/over-11-4.test.js pin its text."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "stdout",
+    "pattern": "^ *CHANGED \\S*/\\.claude\\.json: chrome-devtools absent -> ",
+    "whenBaseHas": "src/commands/docs-baseline.js",
+    "why": "#759: the one browser server chooses its form when it starts, a headless one in a cloud session, so its command line differs. The line that prints it is left out on both sides while the base still holds the documentation gate, which left in the same change; test/render/mcp.test.js pins the command line."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.claude\\.json$",
+    "whenBaseHas": "src/commands/docs-baseline.js",
+    "why": "#759: the one browser server chooses its form when it starts, a headless one in a cloud session, so its command line differs. The file is compared by kind and mode only while the base still holds the documentation gate, which left in the same change; test/render/mcp.test.js pins the command line."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "pattern-check/src/hooks/pattern-check\\.js$",
+    "whenBaseLacksLine": [
+      "src/hooks/pattern-check.js",
+      "export function createsByApi(args) {"
+    ],
+    "why": "#680: the fixed-pattern check reads a gh api call that opens a pull request as it reads gh pr create, so the installed copy of src/hooks/pattern-check.js differs. Compared by kind and mode only while the base's script lacks createsByApi; test/hooks/pattern-check-api.test.js holds the behaviour, mutation-checked."
+  },
+  {
+    "case": "install-user-layer",
+    "stream": "tree",
+    "pattern": "^\\.claude/settings\\.json(\\.pmhwc-mcp-active-backup)?$",
+    "whenBaseHas": "global/deny-floor.conf",
+    "why": "#759, decision 62: the deny list is shorter and in wider patterns, the allow list sets no mode and loses the read-only git entries, so the settings file differs, and so does the backup the MCP step takes of it. Compared by kind and mode only while the base still holds the old deny list; the S25 golden and test/install/install-user.test.js hold the content."
   }
 ]

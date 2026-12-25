@@ -407,6 +407,17 @@ export function readSettings(file) {
 
 const JQ_ONLY = ': not readable by the settings merge (jq reads it, strict JSON does not: NaN, a byte-order mark, several documents, nesting past 256 levels or the like); left untouched\n';
 
+/** Would the merge refuse this document for its shape? Another step that writes the file asks first. @param {JqObject} doc */
+export function refusedShape(doc) {
+  try {
+    merged(doc, [], pasteGroup(''), '', { prompt: pasteGroup(''), tool: toolGroup('') });
+    return false;
+  } catch (e) {
+    if (e instanceof JqError) return true;
+    throw e;
+  }
+}
+
 /** install.sh's stamp_of over the stamp key's value: the release and commit of its first managed-by line, or "none". @param {string} text */
 export function stampOf(text) {
   const line = text.split('\n').find((l) => l.includes(MARKER_ID));

@@ -219,6 +219,21 @@ accepted. Parts already struck or superseded stay so. Earlier sentences here say
 proposed, or that a part awaits ratification, are dated readings that this amendment supersedes.
 Ratification changes no evidence level stated above: it installs, loads or enforces nothing.
 
+## Amendment 2026-12-24: the version key is removed; `status` reads the project it runs in ([#700](https://github.com/tedeuxx/mhw/issues/700), [#751](https://github.com/tedeuxx/mhw/issues/751))
+
+**Status of this amendment: accepted 2026-12-24 ([authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547), at the merge of the pull request that carries it).**
+
+- **The per-project version key is removed**: the `.workstation-version` file, its comparison in `mhw status` and the
+  instruction in the global brief. mhw reads nothing a project declares. What it asked, whether this machine is stale, is
+  answered against the latest release instead: `mhw status` names it, and says `BEHIND` with the command that fixes it.
+- **`mhw status --project=DIR` is removed.** `status` reports on the repository it runs in, so an agent runs it from the
+  project's root. The option is refused by name.
+- *Cost:* a project can no longer say that it needs a release at least as new as one. *Rejected:* keeping the key as an
+  instruction alone, which is the structure the owner refused, with no check behind it.
+- **One entry point stays**, and so does the session-start summary.
+
+*Evidence level:* written and tested; not installed.
+
 ## Links
 
 - Requirements document, [section 7](../mhw-product-requirements-document-project.md#7-version-key-per-project)

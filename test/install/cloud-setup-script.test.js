@@ -4,7 +4,7 @@
 // (v22) is older than the package's engines.node. This pins that the install line in
 // docs/runbooks/cloud-environment.md is one `mhw install` accepts, and the properties the VM needs: npx from
 // this repository, a release range (never a branch, never a release before the npx route), --yes (the
-// setup script has no terminal) with --method (the same skills as a local session), and Node.js 26 checked
+// setup script has no terminal) and no other option (install brings the method on its own since #751), and Node.js 26 checked
 // and linked onto PATH before the install runs. It reads the runbook, CRLF-normalised, and runs no network
 // and no install; the script itself was run once in a throwaway Ubuntu container (#711).
 import '../helpers/isolate.js';
@@ -54,7 +54,7 @@ export function installIndex(lines) {
   return at[0];
 }
 
-test('the install line is an npx line that mhw install accepts, with --yes and --method', () => {
+test('the install line is an npx line that mhw install accepts, with --yes alone', () => {
   const lines = setupLines(fs.readFileSync(RUNBOOK, 'utf8'));
   const [npx, yes, spec, sub, ...flags] = words(lines[installIndex(lines)]);
   assert.deepEqual([npx, yes, sub], ['npx', '-y', 'install']);
@@ -62,7 +62,7 @@ test('the install line is an npx line that mhw install accepts, with --yes and -
   assert.ok(!('err' in p), 'install accepts ' + flags.join(' ') + ('err' in p ? ': ' + p.err : ''));
   if ('err' in p) return;
   assert.equal(p.yes, true, '--yes: the setup script has no terminal');
-  assert.equal(p.method, true, '--method: the same skills as a local session');
+  assert.deepEqual(flags, ['--yes'], 'no option install refuses, and none it does not need');
   assert.equal(p.admin || p.noAdmin, false, 'both layers: as root the managed layer is applied directly');
   const m = /^github:([^#]+)#semver:>=(\d+)\.(\d+)\.(\d+)$/.exec(spec);
   assert.ok(m, 'a release range of this repository, never a branch: ' + spec);

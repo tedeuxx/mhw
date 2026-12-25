@@ -28,7 +28,7 @@ const source = () => JSON.parse(fs.readFileSync(SOURCE, 'utf8'));
 /** `mhw ARGS` on this checkout under a throwaway HOME. @param {string[]} args @param {string} [managed] */
 function mhw(args, managed = r) {
   const env = { HOME: path.join(base, 'home'), PATH: path.dirname(process.execPath) + ':/usr/bin:/bin', SHELL: '/bin/sh', TMPDIR: path.join(base, 'tmp'),
-    LANG: 'C', MHW_NODE: process.execPath, WORKSTATION_MANAGED_ROOT: managed };
+    LANG: 'C', WORKSTATION_OVERLAY: 'none', MHW_NODE: process.execPath, WORKSTATION_MANAGED_ROOT: managed };
   const p = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), ...args], { env, cwd: base, encoding: 'utf8', timeout: 300000 });
   return { code: p.status, out: p.stdout, err: p.stderr };
 }
@@ -167,13 +167,13 @@ const lines = (out) => out.split('\n').filter((l) => l.startsWith('CONNECTOR ACT
 
 test('mhw check prints one CONNECTOR ACTS line: complete with the admin layer, NOT INSTALLED without it', { skip: SKIP }, () => {
   const n = source().ask.length;
-  assert.deepEqual(lines(mhw(['check', '--overlay=none']).out), ['CONNECTOR ACTS  Claude Code: admin layer ' + n + '/' + n + ' ask rules, ' + PROSE + '/' + PROSE + ' prose rules']);
+  assert.deepEqual(lines(mhw(['check']).out), ['CONNECTOR ACTS  Claude Code: admin layer ' + n + '/' + n + ' ask rules, ' + PROSE + '/' + PROSE + ' prose rules']);
   const bare = path.join(base, 'bare');
-  const i = mhw(['install', '--yes', '--no-admin', '--overlay=none'], bare);
+  const i = mhw(['install', '--yes', '--no-admin'], bare);
   assert.equal(i.code, 0, i.out + i.err);
   const settings = JSON.parse(fs.readFileSync(path.join(base, 'home', '.claude', 'settings.json'), 'utf8'));
   assert.ok(!settings.autoMode && !JSON.stringify(settings.permissions.ask ?? []).includes('mcp__'), 'no user-layer copy');
-  const [line, ...more] = lines(mhw(['check', '--overlay=none'], bare).out);
+  const [line, ...more] = lines(mhw(['check'], bare).out);
   assert.equal(more.length, 0);
   assert.match(line, /^CONNECTOR ACTS {2}Claude Code: admin layer NOT INSTALLED, and no user layer carries them; next: .* install/);
 });

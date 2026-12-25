@@ -3,12 +3,10 @@
 // and only when the admin layer changes, installs the admin layer and then the user layer, and ends with
 // the result and numbered next steps. Without a terminal it only says what it would do, unless --yes.
 //
-//   mhw install [--yes] [--verbose]   the admin layer (when it changes) and the user layer
+//   mhw install [--yes] [--verbose]   the admin layer (when it changes) and the user layer, the
+//                                     working method (method/: agents and skills) included
 //   mhw install --no-admin            the user layer only, no password asked
 //   mhw install --admin               the admin layer only
-//   mhw install --method              also render the working method (method/)
-//   mhw install --project=DIR         also render DIR's own agents and skills (DIR/.mhw/method/) into DIR's
-//                                     carriers, before any user-level copy is removed (#576); opts in to the method
 //
 // Run by `npx -y github:tedeuxx/mhw install` (Issue #584), this copy sits in npx's cache, which npm may
 // clear at any time, so the workstation is never installed from it: after the one confirmation it puts
@@ -28,6 +26,7 @@ import path from 'node:path';
 import { adminInstalled, adminPresent, retiredAdminPresent } from '../lib/readers/admin.js';
 import { isRoot, adminSupported } from '../lib/environment.js';
 import { managedRoot } from '../lib/readers/common.js';
+import { enabledPlugins, METHOD_PLUGIN, PLUGIN_OFF } from '../lib/readers/settings.js';
 import {
   NODE, FRESH, capture, installArgs, managedArgs, issues, isProblem, show, heading, nextSteps, styled, interactive,
   confirm, askYes, adminAccess, adminApply, passThrough, uxFlags,
@@ -36,7 +35,9 @@ import { wordsOf } from './status.js';
 import { ROOT, packageVersion, packageName, npxCopy } from '../lib/package.js';
 import { npmBinary } from './update.js';
 import { targets as adminTargets, FILES as ADMIN_FILES, LEGACY as ADMIN_LEGACY } from '../lib/admin-paths.js';
-import { USER_LEFT, SESSION_LEFT } from '../lib/retired.js';
+import { USER_LEFT, SESSION_LEFT, ANALYTICS_LEFT } from '../lib/retired.js';
+import { KEPT } from '../render/method.js';
+import { OVERLAY_ENV } from '../lib/removed-options.js';
 import { JOURNAL_ENV, openRun, closeRun, journaled, incompleteRun } from '../lib/journal.js';
 import { planRollback, applyRollback, recordRollback, pidAlive, journalOwnerOk } from '../lib/rollback.js';
 
@@ -49,8 +50,10 @@ export const DECLINED_ENV = 'MHW_ROLLBACK_DECLINED';
 /** @typedef {import('../lib/readers/common.js').Env} Env */
 /** @typedef {import('../lib/lifecycle.js').Io} Io */
 /** @typedef {import('../lib/lifecycle.js').Runner} Runner */
-/** @typedef {{ user: number, admin: 'skipped' | 'absent' | 'current' | 'differs', admin_count: number, retired?: string, session?: string }} Plan retired, session: how many Codex and Kiro files, and files of the
- * removed container sessions, are cleaned, in words */
+/** @typedef {{ user: number, admin: 'skipped' | 'absent' | 'current' | 'differs', admin_count: number, retired?: string, session?: string, analytics?: string,
+ *   method?: string, plugin?: boolean, kept?: string[] }} Plan retired, session, analytics: how many Codex and Kiro files, files of the removed container sessions, and files
+ *   that start the removed analytics server, are cleaned, in words; method: what the working method brings when this machine has none of it; plugin: its
+ *   plugin form is on in Claude Code; kept: the user's own agents and skills under a name of mhw's, each in one sentence */
 
 /** installSteps' code for a run whose user layer is in place and whose admin layer was not asked for (no terminal). */
 const PARTLY = -1;
@@ -62,6 +65,38 @@ export { adminSupported };
 /** @param {Env} env */
 const hooksMode = (env) => (adminInstalled(env) ? 'managed' : 'user');
 
+/** How many files a check line of the cleanup names, in words. @param {string} line @param {string} words */
+const cleaned = (line, words) => /^\d+ file\(s\)/.exec(line.slice(('STALE   ' + words).length))?.[0] || 'some files';
+
+/** The user layer's half of the plan. @param {Plan} plan @param {Env} env @param {Runner} run */
+function planUser(plan, env, run) {
+  const [code, lines] = run(NODE, installArgs(['--check', '--hooks=' + hooksMode(env)], env), env);
+  /** @type {string[]} */
+  const own = [];
+  for (const [key, words] of /** @type {const} */ ([['retired', USER_LEFT], ['session', SESSION_LEFT], ['analytics', ANALYTICS_LEFT]])) {
+    const line = lines.find((l) => l.startsWith('STALE   ' + words));
+    if (line === undefined) continue;
+    own.push(line);
+    plan[key] = cleaned(line, words);
+  }
+  plan.user = issues(lines.filter((l) => !own.includes(l))) || (code && !own.length ? 1 : 0);
+  const method = lines.map((l) => /^METHOD {2}not installed: (\d+ agents, \d+ skills)/.exec(l)).find((m) => m !== null);
+  if (method) plan.method = method[1];
+  plan.kept = lines.filter((l) => l.startsWith(KEPT)).map((l) => l.slice(KEPT.length));
+  plan.plugin = enabledPlugins(env, null).some((p) => p.split('@')[0] === METHOD_PLUGIN);
+}
+
+/** The admin layer's half of the plan. @param {Plan} plan @param {Env} env @param {Runner} run */
+function planAdmin(plan, env, run) {
+  if (!adminPresent(env)) {
+    plan.admin = 'absent';
+    return;
+  }
+  const [code, lines] = run(NODE, managedArgs(['--check'], env), env);
+  plan.admin = code === 0 ? 'current' : 'differs';
+  plan.admin_count = code ? Math.max(issues(lines), 1) : 0;
+}
+
 /**
  * What `mhw install` would change, read-only: the user-layer targets that differ, and the admin layer's
  * state ('current', 'absent', 'differs' or 'skipped').
@@ -71,25 +106,8 @@ const hooksMode = (env) => (adminInstalled(env) ? 'managed' : 'user');
 export function installPlan(adminWanted, userWanted, env, run = capture) {
   /** @type {Plan} */
   const plan = { user: 0, admin: 'skipped', admin_count: 0 };
-  if (userWanted) {
-    const [code, lines] = run(NODE, installArgs(['--check', '--hooks=' + hooksMode(env)], env), env);
-    const retired = lines.find((l) => l.startsWith('STALE   ' + USER_LEFT));
-    const session = lines.find((l) => l.startsWith('STALE   ' + SESSION_LEFT));
-    plan.user = issues(lines.filter((l) => l !== retired && l !== session)) || (code && !retired && !session ? 1 : 0);
-    /** @param {string} line @param {string} words */
-    const count = (line, words) => /^\d+ file\(s\)/.exec(line.slice(('STALE   ' + words).length))?.[0] || 'some files';
-    if (retired) plan.retired = count(retired, USER_LEFT);
-    if (session) plan.session = count(session, SESSION_LEFT);
-  }
-  if (adminWanted && adminSupported()) {
-    if (!adminPresent(env)) {
-      plan.admin = 'absent';
-    } else {
-      const [acode, alines] = run(NODE, managedArgs(['--check'], env), env);
-      plan.admin = acode === 0 ? 'current' : 'differs';
-      plan.admin_count = acode ? Math.max(issues(alines), 1) : 0;
-    }
-  }
+  if (userWanted) planUser(plan, env, run);
+  if (adminWanted && adminSupported()) planAdmin(plan, env, run);
   return plan;
 }
 
@@ -101,6 +119,17 @@ function retiredStep(env, noAdmin, cmd) {
   if (!noAdmin || !adminSupported() || !retiredAdminPresent(env)) return [];
   return ['System-wide files mhw installed for Codex or Kiro, no longer supported, are still there. Run `' + cmd
     + ' install` without --no-admin to remove them (one that holds content of yours stays, and is named); it asks for your administrator password.'];
+}
+
+/**
+ * Which profile the run applies: nobody takes the repository owner's by default without being told (#700).
+ * @param {Env} env the environment the installers get @param {string} cmd
+ */
+export function profileLine(env, cmd) {
+  const at = env[OVERLAY_ENV];
+  if (at === 'none' || at === '') return 'Profile: none. WORKSTATION_OVERLAY chooses one';
+  return 'Profile: ' + (at === undefined ? 'overlay/ of this copy of mhw, which is its owner\'s own' : at)
+    + ' (instructions, model and rules, where it has them). For none: `WORKSTATION_OVERLAY=none ' + cmd + ' install`';
 }
 
 /** The line the npx route adds to the plan (Issue #584). @param {string} version */
@@ -120,6 +149,11 @@ export function planLines(plan, root = false) {
       + 'content stays where mhw can tell it from its own, and is in the copy where it cannot). If you still use either, mhw no longer protects it');
   }
   if (plan.session) out.push('Local container sessions, no longer part of mhw: remove what mhw installed for them (' + plan.session + '; a copy of each is kept)');
+  if (plan.analytics) out.push('The site-analytics read server, no longer part of mhw: take it out of your MCP configuration (' + plan.analytics + '; a copy of each is kept)');
+  if (plan.method) {
+    out.push('The working method, new on this machine: ' + plan.method.replace(', ', ' and ') + ' for Claude Code, among the files above');
+    if (plan.plugin) out.push('The ' + METHOD_PLUGIN + ' plugin is on in Claude Code and carries the same method, so each agent and skill will appear twice. mhw does not turn it off: ' + PLUGIN_OFF);
+  }
   if (plan.admin === 'absent') {
     out.push('System-wide protections that no session can switch off: install them ' + how);
   } else if (plan.admin === 'differs') {
@@ -129,7 +163,7 @@ export function planLines(plan, root = false) {
 }
 
 /**
- * @param {{ adminOnly?: boolean, method?: boolean, verbose?: boolean, yes?: boolean, noAdmin?: boolean, project?: string }} o
+ * @param {{ adminOnly?: boolean, verbose?: boolean, yes?: boolean, noAdmin?: boolean }} o
  * @param {Env} env the environment the installers get (MHW_CMD, MHW_NODE and the overlay already set)
  * @param {Io} io
  * @param {{ asking?: boolean, access?: typeof adminAccess, confirm?: typeof confirm, ask?: typeof askYes, run?: Runner, root?: string,
@@ -139,7 +173,7 @@ export function planLines(plan, root = false) {
  * @returns {number}
  */
 export function install(o, env, io, t = {}) {
-  const { adminOnly = false, method = false, yes = false, noAdmin = false, project = '' } = o;
+  const { adminOnly = false, yes = false, noAdmin = false } = o;
   const run = t.run || capture;
   const root = t.root || ROOT;
   const w = wordsOf(root);
@@ -158,19 +192,16 @@ export function install(o, env, io, t = {}) {
   const plan = installPlan(!noAdmin, !adminOnly, env, run);
   const changes = planLines(plan, !managedRoot(env) && isRoot());
   if (npx) changes.unshift(commandLine(version));
-  if (project) {
-    changes.push('Project ' + project + ': render its own agents and skills (.mhw/method/) into its carriers, '
-      + 'and install the working method at user level, as --method does. A Codex or Kiro file an earlier release rendered there, no longer '
-      + 'supported, is removed: a copy is kept outside the project. One you changed stays and is named, but only when this machine still '
-      + 'has mhw\'s record of writing it; without that record it goes too, and your text is in the copy');
-  }
-  if (!changes.length && !method) {
+  const kept = plan.kept ?? [];
+  const profile = profileLine(env, cmd);
+  if (!changes.length) {
     heading(w.npm ? 'mhw ' + version.replace(/^v+/, '') + ' is already installed and up to date' : 'This workstation already matches this checkout', env, io);
+    for (const line of [...kept, profile]) io.out('  - ' + line + '\n');
     nextSteps([...retiredStep(env, noAdmin, cmd), 'Run `' + cmd + ' status` to see what is installed.'], env, io);
     return 0;
   }
   heading(w.npm ? 'mhw ' + version.replace(/^v+/, '') + ' will change this workstation:' : 'mhw will change this workstation from this checkout:', env, io);
-  for (const line of changes.length ? changes : ['Your settings: render the working method']) io.out('  - ' + line + '\n');
+  for (const line of [...changes, ...kept, profile]) io.out('  - ' + line + '\n');
   if (!asking && !yes) {
     io.out('\nNothing was changed: no terminal to confirm in.\n');
     nextSteps(['Run `' + cmd + ' install` in a terminal (or `' + cmd + ' install --yes` to skip the question).'], env, io);
@@ -193,7 +224,7 @@ export function install(o, env, io, t = {}) {
   const jenv = { ...env };
   if (opened.file === null) delete jenv[JOURNAL_ENV];
   else jenv[JOURNAL_ENV] = opened.file;
-  const code = installSteps(o, plan, cmd, asking, jenv, io, run, t.access);
+  const code = installSteps({ o, plan, cmd, asking, env: jenv, io, run, access: t.access });
   if (opened.file !== null) closeRun(opened.file, code, code === 0 ? 'complete' : (code === PARTLY ? 'partly' : 'incomplete'));
   return code === PARTLY ? 1 : code;
 }
@@ -302,50 +333,57 @@ export function adminPaths(env) {
 }
 
 /**
- * The install proper, after the one confirmation: the admin layer, the user layer, the check and the result.
- * @param {Parameters<typeof install>[0]} o @param {Plan} plan @param {string} cmd @param {boolean} asking
- * @param {Env} env @param {Io} io @param {Runner} run @param {typeof adminAccess} [access]
- * @returns {number} the exit code, or PARTLY
+ * One install after its confirmation. failed: what went wrong, in words; steps: the next steps to print; pending: the
+ * admin layer was planned and there was no terminal to ask in.
+ * @typedef {{ o: Parameters<typeof install>[0], plan: Plan, cmd: string, asking: boolean, env: Env, io: Io, run: Runner,
+ *   access?: typeof adminAccess }} Install
+ * @typedef {{ failed: string[], steps: string[], pending: boolean }} Outcome
  */
-function installSteps(o, plan, cmd, asking, env, io, run, access) {
-  const { adminOnly = false, method = false, verbose = false, noAdmin = false, project = '' } = o;
-  // The project target (#576) rides on the user layer's method step, in the install and in its check.
-  const projectArgs = project ? ['--project=' + project] : [];
-  /** @type {string[]} */
-  const failed = [];
-  /** @type {string[]} */
-  const steps = [];
-  let pending = false;
-  if (plan.admin === 'absent' || plan.admin === 'differs') {
-    if ((access || adminAccess)(asking, env, io)) {
-      heading('Installing the system-wide protections', env, io);
-      // The admin layer is written by root, which never writes the owner's journal: its files are recorded
-      // from here, before and after the one root step (they are not backed up; the step replaces them).
-      const [code] = journaled('apply', adminPaths(env), () => adminApply(verbose, env, io, run), { env });
-      if (code !== 0) failed.push('System-wide protections (exit ' + code + '; `' + cmd + ' install --verbose` shows why)');
-    } else {
-      pending = true;
-      steps.push('Run `' + cmd + ' install` in a terminal to install the system-wide protections; it asks for your administrator password.');
-    }
+
+/** @param {Plan} plan */
+const adminPlanned = (plan) => plan.admin === 'absent' || plan.admin === 'differs';
+
+/** @param {Install} i @param {Outcome} out */
+function applyAdmin({ o, plan, cmd, asking, env, io, run, access = adminAccess }, out) {
+  if (!adminPlanned(plan)) return;
+  if (!access(asking, env, io)) {
+    out.pending = true;
+    out.steps.push('Run `' + cmd + ' install` in a terminal to install the system-wide protections; it asks for your administrator password.');
+    return;
   }
-  if (!adminOnly) {
-    heading('Installing your settings', env, io);
-    const [code, lines] = run(NODE, installArgs(['--hooks=' + hooksMode(env), ...(method ? ['--method'] : []), ...projectArgs], env), env);
-    show(lines, verbose, io);
-    if (code !== 0) failed.push('Your settings (exit ' + code + '; `' + cmd + ' install --verbose` shows why)');
-  }
+  heading('Installing the system-wide protections', env, io);
+  // The admin layer is written by root, which never writes the owner's journal: its files are recorded
+  // from here, before and after the one root step (they are not backed up; the step replaces them).
+  const [code] = journaled('apply', adminPaths(env), () => adminApply(o.verbose ?? false, env, io, run), { env });
+  if (code !== 0) out.failed.push('System-wide protections (exit ' + code + '; `' + cmd + ' install --verbose` shows why)');
+}
+
+/** @param {Install} i @param {Outcome} out */
+function applyUser({ o, cmd, env, io, run }, out) {
+  if (o.adminOnly) return;
+  heading('Installing your settings', env, io);
+  const [code, lines] = run(NODE, installArgs(['--hooks=' + hooksMode(env)], env), env);
+  show(lines, o.verbose ?? false, io);
+  if (code !== 0) out.failed.push('Your settings (exit ' + code + '; `' + cmd + ' install --verbose` shows why)');
+}
+
+/** @param {Install} i @param {Outcome} out */
+function checkInstalled({ o, plan, env, io, run }, out) {
   heading('Checking', env, io);
-  const [ccode, clines] = run(NODE, installArgs(['--check', '--hooks=' + hooksMode(env), ...projectArgs], env), env);
-  if (!adminOnly && ccode !== 0) {
-    show(clines.filter(isProblem), verbose, io);
-    failed.push('Your settings still differ in ' + Math.max(issues(clines), 1) + ' file(s)');
+  const [code, lines] = run(NODE, installArgs(['--check', '--hooks=' + hooksMode(env)], env), env);
+  if (!o.adminOnly && code !== 0) {
+    show(lines.filter(isProblem), o.verbose ?? false, io);
+    out.failed.push('Your settings still differ in ' + Math.max(issues(lines), 1) + ' file(s)');
   }
-  if (adminPresent(env) && !noAdmin) {
-    const [acode, alines] = run(NODE, managedArgs(['--check'], env), env);
-    if (acode !== 0 && (plan.admin === 'absent' || plan.admin === 'differs') && !steps.length) {
-      failed.push('System-wide protections still differ in ' + Math.max(issues(alines), 1) + ' file(s)');
-    }
+  if (!adminPresent(env) || o.noAdmin) return;
+  const [acode, alines] = run(NODE, managedArgs(['--check'], env), env);
+  if (acode !== 0 && adminPlanned(plan) && !out.steps.length) {
+    out.failed.push('System-wide protections still differ in ' + Math.max(issues(alines), 1) + ' file(s)');
   }
+}
+
+/** Say how it went. @param {Install} i @param {Outcome} out */
+function reportInstall({ plan, cmd, env, io }, { failed, steps, pending }) {
   io.out('\n');
   if (failed.length) {
     io.out(styled('31;1', 'Installation incomplete:', env, io) + '\n');
@@ -357,10 +395,25 @@ function installSteps(o, plan, cmd, asking, env, io, run, access) {
   } else {
     io.out(styled('32;1', 'Installation successful!', env, io) + '\n');
   }
-  steps.push(...retiredStep(env, noAdmin, cmd), FRESH, 'Run `' + cmd + ' status` to see what is installed.');
-  nextSteps(steps, env, io);
-  if (failed.length) return 1;
-  return pending ? PARTLY : 0;
+  for (const line of plan.kept ?? []) io.out('  - ' + line + '\n');
+}
+
+/**
+ * The install proper, after the one confirmation: the admin layer, the user layer, the check and the result.
+ * @param {Install} i @returns {number} the exit code, or PARTLY
+ */
+function installSteps(i) {
+  /** @type {Outcome} */
+  const out = { failed: [], steps: [], pending: false };
+  applyAdmin(i, out);
+  applyUser(i, out);
+  checkInstalled(i, out);
+  reportInstall(i, out);
+  const { o, cmd, env, io } = i;
+  out.steps.push(...retiredStep(env, o.noAdmin ?? false, cmd), FRESH, 'Run `' + cmd + ' status` to see what is installed.');
+  nextSteps(out.steps, env, io);
+  if (out.failed.length) return 1;
+  return out.pending ? PARTLY : 0;
 }
 
 /**
@@ -413,7 +466,7 @@ export function installFailedSteps(env, spec) {
  * @returns {number}
  */
 export function fromNpx(root, version, o, env, io, run, pass = passThrough, findNpm = npmBinary) {
-  const { adminOnly = false, method = false, verbose = false, noAdmin = false, project = '' } = o;
+  const { adminOnly = false, verbose = false, noAdmin = false } = o;
   const spec = npxSpec(env, root);
   const again = 'Run `npx -y ' + spec + ' install` again.';
   const npm = findNpm(env);
@@ -463,7 +516,6 @@ export function fromNpx(root, version, o, env, io, run, pass = passThrough, find
     return 1;
   }
   io.out('mhw ' + version.replace(/^v+/, '') + ' is on PATH (' + entry + ').\n');
-  const flags = [...(adminOnly ? ['--admin'] : []), ...(noAdmin ? ['--no-admin'] : []), ...(method ? ['--method'] : []),
-    ...(project ? ['--project=' + project] : []), ...uxFlags(verbose, true)];
+  const flags = [...(adminOnly ? ['--admin'] : []), ...(noAdmin ? ['--no-admin'] : []), ...uxFlags(verbose, true)];
   return pass(process.execPath, [entry, 'install', ...flags], env, io);
 }
