@@ -58,15 +58,18 @@ test('nothing in common is said, never left blank', { skip }, () => {
   assert.deepEqual(world({ 'home/.claude/agents/a.md': agent('a'), 'repo/.claude/agents/a.md': 'name: a\n', 'repo/.claude/skills/a/SKILL.md': agent('a') }).run(), NONE);
 });
 
-test("a linked worktree takes the main checkout's agents when it has none, and its skills when it has no .claude folder", { skip }, () => {
+test("a linked worktree takes the main checkout's agents and skills, each kind only while it has no folder of its own for it", { skip }, () => {
   const { git, run, add } = world({ 'home/.claude/agents/a.md': agent('a'), 'repo/.claude/agents/a.md': agent('a'),
     'home/.claude/skills/s/SKILL.md': agent('s'), 'repo/.claude/skills/s/SKILL.md': agent('s') });
   git('-c', 'user.name=t', '-c', 'user.email=t@example.test', 'commit', '-q', '--allow-empty', '-m', 'x');
   git('worktree', 'add', '-q', '../linked');
   const its = 'agent\ta\tthe repository wins\thome/.claude/agents/a.md\trepo/.claude/agents/a.md';
-  assert.deepEqual(run('linked'), [its, 'skill\ts\tthe user wins\thome/.claude/skills/s/SKILL.md\trepo/.claude/skills/s/SKILL.md']);
-  // With a .claude folder of its own, a worktree no longer loads the main checkout's skills.
+  const both = [its, 'skill\ts\tthe user wins\thome/.claude/skills/s/SKILL.md\trepo/.claude/skills/s/SKILL.md'];
+  assert.deepEqual(run('linked'), both);
+  // Measured on 2.1.358: the skills folder decides, not the .claude folder.
   add('linked/.claude/settings.json', '{}');
+  assert.deepEqual(run('linked'), both);
+  add('linked/.claude/skills/own/SKILL.md', agent('own'));
   assert.deepEqual(run('linked'), [its]);
 });
 
