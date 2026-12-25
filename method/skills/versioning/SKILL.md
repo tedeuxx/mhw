@@ -80,8 +80,8 @@ ages.
 The merge to the trunk creates a GitHub Release for the tag. GitHub writes its notes from the merged pull requests
 (`--generate-notes`), so **a pull request's title is its line in the notes**: write `type: subject`, as in a commit.
 
-**CI cuts the release; an agent does not.** `gh release create`, `edit`, `delete` and `upload` are in the deny floor. A tag
-push is not, so not pushing a tag by hand is an instruction.
+**CI cuts the release; an agent does not.** `gh release create`, `edit`, `delete` and `upload` are in the deny floor. Pushing a
+tag is not: auto mode's own rules and this instruction hold it, so never push a tag by hand.
 
 ## The release's merge commit returns to the integration branch
 

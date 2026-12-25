@@ -96,3 +96,12 @@ with a small model unless the row says otherwise. The first row was measured whi
   [permission rules](https://code.claude.com/docs/en/permissions), vendor documentation
 - [ADR-0016](0016-user-level-deny-floor-rendered-per-harness.md), the deny floor in the same drop-in
 - Tests: `test/install/connector-acts.test.js`
+
+## Amendment 2026-12-24: one source with the deny list, and more prose ([#759](https://github.com/tedeuxx/mhw/issues/759))
+
+Status: accepted with the merge of the pull request that adds it, under the owner's [standing authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547) of 2026-12-24, as it carries out decision 62 of revision 6.
+
+The connector acts moved from ~~`global/connector-acts.json`~~ to `global/permissions.json`, unchanged. The same `autoMode` section gains
+`environment` (his repositories are public), three `soft_deny` texts (infrastructure, releases, checks) and two `hard_deny` texts
+(client or employer data by any tool; a direct push to `main` or `rc/next`). With `auto` as the starting mode they apply from the start of
+a session, but they are still judged by a model: none was seen blocking a real act.

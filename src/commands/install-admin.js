@@ -4,11 +4,9 @@
 // OS-managed policy; there is no per-request or expiring waiver (ADR-0028, which removed the restart guard
 // and the ADR-0024 breaking-glass switches; --apply and --remove delete what they left behind). The HITL
 // picker guard is removed too (ADR-0013, 2026-10-05 amendment, Issue #60): --apply and --remove delete its
-// script and limits, and --check reports them as STALE. The same admin documents carry the deny floor
-// (ADR-0016, 2026-10-05 amendment): the Claude Code drop-in's permissions.deny, rendered from the rules
-// `mhw install-user` renders, so the floor has one source.
-// The Claude Code drop-in also carries the connector acts (ADR-0073, proposed): permissions.ask and autoMode,
-// both copied from global/connector-acts.json. No user-layer copy exists.
+// script and limits, and --check reports them as STALE. The Claude Code drop-in carries global/permissions.json:
+// the deny list, the connector acts that ask, auto mode as the starting mode with the owner's prose beside the
+// built-in rules, and the switch that turns the bypass mode off.
 //
 // Codex and Kiro are no longer supported: nothing is staged for either, and --apply and --remove delete the two
 // admin files an earlier release installed for them (retiredAdmin below), so one confirmation and one sudo step
@@ -29,11 +27,11 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { MARKER_ID, NAME, isManaged, unstamp } from '../lib/marker.js';
 import { runAbsolute } from '../lib/run.js';
-import { parse as jqParse, stringify as jqStringify, equal as jqEqual, get as jqGet, JqNumber } from '../lib/jq-json.js';
+import { parse as jqParse, stringify as jqStringify, get as jqGet, JqNumber } from '../lib/jq-json.js';
 import { parseToml } from '../lib/toml.js';
 import { tomlLines } from '../lib/toml-lines.js';
 import { nodeOwnership } from '../lib/readers/hooks.js';
-import { connectorActsSource } from '../lib/readers/admin.js';
+import { denyRules, permissionsSource } from '../lib/readers/admin.js';
 import { nodeLookup, pasteWrap, toolWrap } from './install-user.js';
 import { ADMIN_LEFT } from '../lib/retired.js';
 import { DROPIN, HOOK_FILES, FILES, LEGACY, targets } from '../lib/admin-paths.js';
@@ -54,8 +52,8 @@ const QUOTED = /["\\$`']/;
 const SUDO_UNSAFE = /["\\$`'!]/;
 const SUDO_REFUSAL = 'holds a quote, backslash, dollar sign, backtick or exclamation mark, which the sudo line cannot carry';
 
-export const USAGE = `Install the hook layers and the deny floor in each harness's native admin layer (ADR-0025, ADR-0016),
-and for Claude Code the rules for connector acts (ADR-0073).
+export const USAGE = `Install the hook layers, the deny list, the rules for connector acts and auto mode as the starting mode in
+Claude Code's native admin layer (ADR-0025, ADR-0016, ADR-0073).
 
   mhw install-admin                       render and validate into a fresh stage, print the ONE sudo line for
                                           the owner; writes nothing outside the stage
@@ -181,10 +179,10 @@ const CONNECTOR_ASK = /^mcp__\*[A-Za-z0-9][A-Za-z0-9_-]*__[A-Za-z0-9][A-Za-z0-9_
  */
 function validateConnectorActs(ask, autoMode) {
   if (!isTextList(ask) || !ask.every((/** @type {string} */ r) => CONNECTOR_ASK.test(r))) throw new Error('ask');
-  if (!hasExactly(autoMode, ['soft_deny', 'hard_deny'])) throw new Error('autoMode');
-  const lists = [autoMode.soft_deny, autoMode.hard_deny];
+  if (!hasExactly(autoMode, ['environment', 'soft_deny', 'hard_deny'])) throw new Error('autoMode');
+  const lists = [autoMode.environment, autoMode.soft_deny, autoMode.hard_deny];
   if (!lists.every((l) => isTextList(l) && l[0] === '$defaults')) throw new Error('autoMode $defaults');
-  if (lists.every((l) => l.length === 1)) throw new Error('autoMode holds no rule');
+  if (lists.some((l) => l.length === 1)) throw new Error('autoMode holds no rule');
 }
 
 /** Are these Claude Code admin settings a document of ours? Throws when not. @param {string} file */
@@ -193,7 +191,9 @@ function validateClaude(file) {
   if (!hasExactly(d, ['hooks', 'permissions', 'autoMode', NAME])) throw new Error('keys');
   const sv = d[NAME];
   if (typeof sv !== 'string' || !sv.includes('; release: ') || !sv.includes('; commit: ')) throw new Error('stamp');
-  if (!hasExactly(d.permissions, ['deny', 'ask'])) throw new Error('permissions');
+  if (!hasExactly(d.permissions, ['defaultMode', 'disableBypassPermissionsMode', 'deny', 'ask'])) throw new Error('permissions');
+  if (d.permissions.defaultMode !== 'auto') throw new Error('defaultMode');
+  if (d.permissions.disableBypassPermissionsMode !== 'disable') throw new Error('disableBypassPermissionsMode');
   const deny = d.permissions.deny;
   if (!isTextList(deny)) throw new Error('deny');
   validateConnectorActs(d.permissions.ask, d.autoMode);
@@ -269,16 +269,6 @@ export function renderedNode(settingsFile) {
     }
   }
   return '';
-}
-
-/** The deny floor as install-user rendered it, its own allow-list Edit protections taken out. @param {string} settingsFile */
-function floorOf(settingsFile) {
-  const doc = jqParse(fs.readFileSync(settingsFile, 'utf8'));
-  const deny = jqGet(jqGet(doc, 'permissions'), 'deny');
-  const owned = jqGet(jqGet(doc, NAME + '-owned-allow'), 'deny');
-  if (!Array.isArray(deny)) throw new Error('no permissions.deny');
-  const drop = Array.isArray(owned) ? owned : [];
-  return deny.filter((r) => !drop.some((o) => jqEqual(o, r)));
 }
 
 /** Whether a Codex requirements document holds only what mhw writes: hooks run from t.base and floor rules. @param {any} d @param {string} base */
@@ -422,23 +412,14 @@ export function render(ctx, st) {
     + mode + ' --harness claude --config "' + t.bin + '/clipboard.conf"';
   const patPrompt = pasteWrap(patcmd('prompt'));
   const patTool = toolWrap(patcmd('pre-tool'));
-  // The deny floor exactly as install-user rendered it (global entries, then the overlay's), so the admin copy
-  // cannot drift from the user copy: the throwaway home started empty, so its deny list is the floor plus the
-  // allow list's own Edit protections (ADR-0031), which are user-level and named by their owner key.
-  let floor;
+  // The permission rules, copied as the source holds them; validate() below refuses a source that is not ours.
+  let source;
+  let deny;
   try {
-    floor = floorOf(settings);
-  } catch {
-    warn(ctx, 'jq: error: the rendered settings.json carries no deny floor');
-    throw new Exit(5);
-  }
-  fs.writeFileSync(path.join(st, 'floor.json'), JSON.stringify(floor) + '\n');
-  // The connector acts, copied as the source holds them; validate() below refuses a source that is not ours.
-  let acts;
-  try {
-    acts = connectorActsSource(ROOT);
+    source = permissionsSource(ROOT);
+    deny = denyRules(source);
   } catch (e) {
-    warn(ctx, 'REFUSE  the connector acts could not be read: ' + (e instanceof Error ? e.message : String(e)));
+    warn(ctx, 'REFUSE  the permission rules could not be read: ' + (e instanceof Error ? e.message : String(e)));
     throw new Exit(2);
   }
   // JSON has no comment: one top-level key of ours carries the stamp. Claude Code ignores a key it does not
@@ -450,8 +431,9 @@ export function render(ctx, st) {
       ['UserPromptSubmit', [new Map([['hooks', [entry(patPrompt)]]])]],
       ['PreToolUse', [new Map(/** @type {Array<[string, any]>} */ ([['matcher', 'Bash'], ['hooks', [entry(patTool)]]]))]],
     ]))],
-    ['permissions', new Map(/** @type {Array<[string, any]>} */ ([['deny', floor], ['ask', acts.ask]]))],
-    ['autoMode', new Map(Object.entries(acts.autoMode))],
+    ['permissions', new Map(/** @type {Array<[string, any]>} */ ([['defaultMode', source.defaultMode],
+      ['disableBypassPermissionsMode', source.disableBypassPermissionsMode], ['deny', deny], ['ask', source.ask]]))],
+    ['autoMode', new Map(Object.entries(source.autoMode))],
   ]));
   fs.writeFileSync(path.join(st, 'claude.json'), jqStringify(/** @type {any} */ (doc)) + '\n');
   if (!validate(st)) {

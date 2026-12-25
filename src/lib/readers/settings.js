@@ -149,6 +149,20 @@ export function claudeMode(env, wsRoot) {
 }
 
 /**
+ * What the admin layer says about the mode a session starts in, in the summary's words; null when it says nothing.
+ * It beats every other layer, so what this returns is the mode in effect.
+ * @param {Env} env
+ * @returns {string | null}
+ */
+export function adminModeText(env) {
+  const p = adminDropin(env);
+  const [doc, state] = readJson(p);
+  if (state === 'not read') return 'not read (' + unreadable(p, 'json') + ')';
+  const mode = get(get(doc, 'permissions'), 'defaultMode');
+  return typeof mode === 'string' ? 'permissions.defaultMode ' + mode + ' (admin)' : null;
+}
+
+/**
  * The pre-authorisation (Issue #83, ADR-0031): the permission mode in effect and the allow-list size,
  * read from the installed files. A command-line flag or a session-level change can still differ.
  * @param {Env} env

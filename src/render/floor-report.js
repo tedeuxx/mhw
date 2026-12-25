@@ -76,7 +76,7 @@ export function report(o, io) {
   const admin = denied(adminFile(o['--managed-root'] || '', io.platform), want);
   io.out('FLOOR   Claude Code: user layer ' + user.n + '/' + nWant + ' rules' + user.note + '; admin layer ' + admin.n + '/' + nWant + ' rules' + admin.note + '\n');
   if (admin.n === nWant) {
-    io.out('FLOOR   carried by: the admin layer; the user copy stays as a fallback until it is retired (ADR-0016)\n');
+    io.out('FLOOR   carried by: the admin layer; the user layer needs no copy\n');
   } else if (user.n !== nWant) {
     io.out('FLOOR   carried by: NO complete layer; run ' + cmd + ' install\n');
   } else if (admin.n > 0) {

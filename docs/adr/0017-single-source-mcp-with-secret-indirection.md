@@ -444,6 +444,11 @@ with one source, so a declaration that worked on macOS did not start on a cloud 
   server declared only in a project's `.mcp.json` is not seen, and stops starting. A server an agent session could not remove stays
   until the owner's next install.
 - The presence check says an item exists, not that its value is well formed or that the launcher may read it.
+- **The premise behind the chain:** no solution is specific to one target (the owner, 2026-12-21, on #749). It is held by a test
+  that resolves one declaration on macOS and on a cloud session (`test/lib/declared-secrets.test.js`), and by `mhw status`, which
+  names on each machine a declaration that has no source there. It is a report: nothing refuses such a declaration.
+- mhw has no command that stores or checks the value: the owner [cut both](https://github.com/tedeuxx/mhw/issues/749#issuecomment-8073580593) on
+  2026-12-25. He stores it by hand, with [the runbook](../runbooks/declared-secret.md), and a badly pasted value shows only when the server fails.
 
 **Evidence level.** *Written and tested* in throwaway homes on Linux, with a stand-in for the Keychain. The arm
 that uses the real `security` binary runs in CI on macOS only. The headless form was *measured* once, on this

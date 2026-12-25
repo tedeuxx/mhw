@@ -89,6 +89,8 @@ test('a .py, .sh or .ps1 file in the installed package is a FAIL; a --legacy one
 const ROWS = [
   [{ noSuccessLine: true }, 'mhw install --yes (the head)'],
   [{ twoDropIns: true }, 'Claude Code admin drop-in'],
+  [{ userFloor: true }, 'Claude Code: the user settings record no floor rule of mhw'],
+  [{ strayUserRule: true }, 'Claude Code: the user settings deny only what the owner wrote and what mhw records beside its allow list'],
   [{ dropOwnerDeny: true }, "Claude Code: the owner's own deny rule is kept"],
   [{ writesCodex: true }, "Codex and Kiro: the owner's own files are as he left them and no file of mhw is there"],
   [{ changesKiro: true }, "Codex and Kiro: the owner's own files are as he left them and no file of mhw is there"],

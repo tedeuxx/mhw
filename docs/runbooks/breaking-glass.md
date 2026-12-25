@@ -30,9 +30,10 @@ Windows installs no hook and no admin file.
    if it is ours** (its first lines or its `personal-multi-harness-workstation-configuration` key carry
    `managed-by: personal-multi-harness-workstation-configuration`): for example
    `sudo rm "<drop-in path>"` after checking it with `grep managed-by "<drop-in path>"`.
-2. This also removes the **admin copy of the deny floor**, which lives in the same document. The
-   user-level copy stays when the user-layer installer installed it; check with `./mhw install-user --check
-   --hooks=managed` (its `FLOOR` lines name the layer that carries it).
+2. This also removes the **deny list, the starting mode and the connector acts**, which live in the same
+   document. The user settings hold no copy, so run `./mhw install-user --hooks=managed` next: it writes
+   the deny list there and leaves the hooks off. Check with `./mhw install-user --check --hooks=managed`
+   (its `FLOOR` lines name the layer that carries the list).
 3. Do **not** run plain `./mhw install-user` or `./mhw install` afterwards: with no admin
    layer, both register the hooks again at user level. Keep `./mhw install-user --hooks=managed`
    for as long as every hook should stay off.

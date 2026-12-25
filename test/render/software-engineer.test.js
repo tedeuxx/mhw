@@ -26,17 +26,9 @@ test('the brief stays under its ceiling and states only the rule in force', () =
   for (const re of [/~~/, /#\d/, /\bADR-\d/, /\b20\d\d-\d\d-\d\d\b/, /[Ss]truck/, /\bdecision \d/, /[Ff]ormer/]) assert.doesNotMatch(BRIEF, re);
 });
 
-test('it starts with 20,000 tokens or less', () => {
-  // What a dispatched agent starts with: its brief, the skills it preloads, the list of every skill, and what Claude Code
-  // adds, which was about 9,300 characters when it was measured. Four characters a token.
-  const body = (/** @type {string} */ t) => t.slice(t.indexOf('\n---\n') + 5).length;
-  const preloads = [...FRONT.matchAll(/^ {2}- (.+)$/gm)].map((m) => m[1]);
-  assert.deepEqual(preloads, ['shell']);
-  const dir = path.join(SOURCE, 'skills');
-  const listing = fs.readdirSync(dir).filter((d) => fs.existsSync(path.join(dir, d, 'SKILL.md')))
-    .reduce((n, d) => n + d.length + 4 + String(fieldsOf(path.join(dir, d, 'SKILL.md')).get('description')).length, 0);
-  const total = body(BRIEF) + preloads.reduce((n, s) => n + body(skill(s)), 0) + listing + 9300;
-  assert.ok(total <= 80000, String(total));
+test('it starts with the command rules alone', () => {
+  // How much it starts with is held for every agent in test/method/harness-text.test.js.
+  assert.deepEqual([...FRONT.matchAll(/^ {2}- (.+)$/gm)].map((m) => m[1]), ['shell']);
 });
 
 test('the brief states what it builds, and each limit', () => {

@@ -35,7 +35,7 @@ And in general:
 - **`git -C <dir>` and `npm --prefix <dir>`, never `cd X && …`**, which can leave the shell in the wrong directory for the next call.
 - **Put the repository after the subcommand**: `gh run list --repo <owner>/<repo>`, never `gh -R <owner>/<repo> run list`. An allow rule matches a
   command's prefix.
-- **`gh api`: the endpoint first, then the method.** A write spelled the other way is refused.
+- **`gh api`: the endpoint first, then the method.** No allow rule matches the other order.
 
 ## Which form reads GitHub
 

@@ -70,6 +70,7 @@ test('the brief writes the label rule, the no-approval rule and the glossary poi
   const body = section(read('global/AGENTS.md'), 'Talking with the owner');
   assert.ok(body.includes('every Issue or pull request reference\n   carries a short label'));
   assert.ok(body.includes('`#456 (ADRs)`. Never a bare number.'));
+  assert.ok(body.includes('in every list, table cell and caption too, not only in prose, and each time the reference appears.'));
   assert.ok(body.includes('**No word is an approval.** "decide" records a decision; it does not authorise'));
   assert.ok(body.includes('the deny floor refuses'));
   assert.ok(body.includes('`method/glossary.md`'));
@@ -130,7 +131,7 @@ test("the glossary carries no unbuilt-tour claim, a true deny floor and the READ
   for (const text of [glossary, adr]) assert.ok(text.includes("node src/render/welcome.js"));
   const rows = new Map(table(section(glossary, "Loop terms")).map((r) => [r[0], r]));
   const floor = rows.get("deny floor");
-  assert.ok(floor && floor[1].includes("command prefixes and credential files") && floor[1].includes("Current state"));
+  assert.ok(floor && floor[1].includes("command patterns and credential files") && floor[1].includes("Current state"));
   assert.ok(floor[3].includes("arquivos de credenciais"));
   assert.ok(!/every harness/i.test(floor[1]) && !/todo harness/i.test(floor[3]));
   // The evidence levels say what the README says (its opening definition of the four words).

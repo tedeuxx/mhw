@@ -191,8 +191,8 @@ caches, images and backups.
 
 On a container engine, never `-f`, `--force` or a `prune`.
 
-Never `--force`, `-f` or `-D`. A forced removal is denied by prefix where the deny floor is installed,
-and the prefix misses a flag after the path, `git -C` and `git branch -D`, so this is an
+Never `--force`, `-f` or `-D`. Where the deny floor is installed it refuses `git worktree remove` with `--force`
+anywhere, or `-f` first; it misses `-f` after the path, `git -C` and `git branch -D`, so this is an
 instruction. The one `--force` this command runs is npm's, in the cache table, for the reason given
 there.
 

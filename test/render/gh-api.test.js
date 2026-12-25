@@ -1,6 +1,8 @@
-// The baseline's gh api rule set (Issue #593, ADR-0048), end to end in throwaway homes: the allow-list step
+// The gh api allows (Issue #593, ADR-0048), end to end in throwaway homes: the allow-list step
 // renders global/gh-api.conf (passed with --gh-api) into ~/.claude/settings.json, and the
-// rendered rules are evaluated with a model of Claude Code's matcher (test/helpers/harness-rules.js). The retirement of
+// rendered allows are evaluated beside the deny list of global/permissions.json, which is all that bounds them,
+// with a model of Claude Code's matcher (test/helpers/harness-rules.js). "ask" in the table means no rule
+// decides: auto mode's classifier judges the call, Manual mode prompts, and a cloud session's Accept edits mode mostly runs it. The retirement of
 // the owner's hand-kept "Bash(gh api:*)" deny and its restore on uninstall run in throwaway homes too.
 //
 // The expected table names what a prefix rule cannot separate: those rows are the residuals
@@ -15,7 +17,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { fields } from '../../src/render/allow-list.js';
+import { floorWords } from '../../src/commands/install-user.js';
+import { denyRules, permissionsSource } from '../../src/lib/readers/admin.js';
 import * as ghApi from '../../src/render/gh-api.js';
 import { claudeDecision, claudeMatches } from '../helpers/harness-rules.js';
 
@@ -28,6 +31,7 @@ after(() => cleanups.forEach((c) => c()));
 const SOURCE = path.join(ROOT, 'global', 'gh-api.conf');
 // The test overlay names one repository, o/r: the milestone allow is pinned to it (PR #618 finding P1).
 const TEST_OVERLAY = 'allow-repo o/r\n';
+const DENY = denyRules(permissionsSource(ROOT));
 const gh = ghApi.rules({ ...ghApi.parseSpec(fs.readFileSync(SOURCE, 'utf8')).spec, repos: ['o/r'] });
 
 /** @param {string} label */
@@ -37,13 +41,16 @@ function fresh(label) {
   return dir;
 }
 
-/** The repository floor's cmd entries, rendered the way install-user hands them to the step. @param {string} dir */
+/** The deny list, written the way install-user hands it to the step. @param {string} dir */
 function floorFiles(dir) {
-  const words = fs.readFileSync(path.join(ROOT, 'global', 'deny-floor.conf'), 'utf8').split('\n')
-    .map((l) => fields(l.replace(/\r$/, ''))).filter((f) => f[0] === 'cmd').map((f) => f.slice(1).join(' '));
-  fs.writeFileSync(path.join(dir, 'floor.words'), words.join('\n') + '\n');
-  fs.writeFileSync(path.join(dir, 'floor.claude'), words.map((w) => 'Bash(' + w + ':*)').join('\n') + '\n');
-  return words;
+  fs.writeFileSync(path.join(dir, 'floor.words'), floorWords(DENY).join('\n') + '\n');
+  fs.writeFileSync(path.join(dir, 'floor.claude'), DENY.join('\n') + '\n');
+}
+
+/** A run's settings beside the deny list, which another step (or the admin layer) installs. @param {string} file */
+function permsOf(file) {
+  const perms = JSON.parse(fs.readFileSync(file, 'utf8')).permissions;
+  return { ...perms, deny: [...(perms.deny || []), ...DENY] };
 }
 
 /**
@@ -88,20 +95,23 @@ const TABLE = [
   ['a milestone update', 'gh api ' + MS + '/3 -X PATCH -F description=@/s/body.md', 'allow'],
   ['a milestone close', 'gh api ' + MS + '/3 -X PATCH -f state=closed', 'allow'],
   ['another read', 'gh api repos/o/r/branches/main/protection', 'ask'],
-  ['another write, method first', 'gh api -X POST repos/o/r/issues -f title=x', 'deny'],
+  ['another write, method first: no allow has this shape', 'gh api -X POST repos/o/r/issues -f title=x', 'ask'],
   ['another write, --method= first', 'gh api --method=DELETE repos/o/r/git/refs/heads/x', 'deny'],
   // Residuals ADR-0048 names: a prefix rule cannot separate these spellings. (Their example endpoint was
   // issues until ADR-0070 allowed it; labels is an endpoint no rule allows.)
   ['RESIDUAL another write, endpoint first: asked, not denied', 'gh api repos/o/r/labels -X POST -f name=x', 'ask'],
   ['RESIDUAL another write by -f alone (gh sends POST): asked', 'gh api repos/o/r/labels -f name=x', 'ask'],
-  ['RESIDUAL a milestone write spelled method first: denied', 'gh api -X PATCH ' + MS + '/3 -f state=closed', 'deny'],
-  ['RESIDUAL another write, endpoint first, to a repository the overlay names: asked', 'gh api repos/o/r -X PATCH -f private=false', 'ask'],
+  ['a milestone write spelled method first: not allowed', 'gh api -X PATCH ' + MS + '/3 -f state=closed', 'ask'],
+  ['RESIDUAL another write, endpoint first, to a repository the overlay names: asked', 'gh api repos/o/r -X PATCH -f has_wiki=false', 'ask'],
+  ['a repository made public: denied', 'gh api repos/o/r -X PATCH -f private=false', 'deny'],
   // PR #618 finding P1: the allow is pinned to the overlay's repositories, so a "/milestones" in a field no
   // longer admits a write (measured on Claude Code 2.1.331 against the unpinned allow: a repository DELETE ran).
   ['a write whose text carries /milestones: asked, not allowed', 'gh api repos/o/r/labels -f name=x/milestones -X POST', 'ask'],
-  ['a repository DELETE with /milestones in a field: asked, not allowed', 'gh api repos/o/r -X DELETE -f note=/milestones', 'ask'],
+  ['a repository DELETE with /milestones in a field: denied', 'gh api repos/o/r -X DELETE -f note=/milestones', 'deny'],
   ['a ref update with /milestones in a field: asked', 'gh api repos/o/r/git/refs/heads/main -X PATCH -F force=true -f sha=x/milestones', 'ask'],
-  ['a secret write with /milestones in a field: asked', 'gh api repos/o/r/actions/secrets/S -X PUT -f encrypted_value=/milestones', 'ask'],
+  ['a secret write with /milestones in a field: denied', 'gh api repos/o/r/actions/secrets/S -X PUT -f encrypted_value=/milestones', 'deny'],
+  ['a ruleset switched off: denied', 'gh api repos/o/r/rulesets/1 -X PUT -f enforcement=disabled', 'deny'],
+  ['a ruleset read: not denied', 'gh api repos/o/r/rulesets --jq .[].enforcement', 'ask'],
   ['a milestone call in a repository the overlay does not name: asked', 'gh api repos/x/y/milestones/3 -X PATCH -f state=closed', 'ask'],
   ['a milestone read in a repository the overlay does not name: asked', 'gh api repos/x/y/milestones/3', 'ask'],
   // PR #618, harness-engineer lens at f109419 (measured on Claude Code 2.1.337 against the pinned allow alone):
@@ -130,7 +140,7 @@ const TABLE = [
   ['a merge, as quality-assurance spells it: allowed', 'gh api ' + PL + '/679/merge -X PUT -f merge_method=merge', 'allow'],
   ['a merge, option-free: allowed', 'gh api ' + PL + '/679/merge', 'allow'],
   ['a merge in a repository the overlay does not name: asked', 'gh api repos/x/y/pulls/1/merge -X PUT', 'ask'],
-  ['a merge spelled method first: denied (ADR-0048)', 'gh api -X PUT ' + PL + '/679/merge', 'deny'],
+  ['a merge spelled method first: not allowed', 'gh api -X PUT ' + PL + '/679/merge', 'ask'],
   // ADR-0070's sub-path denies, for ANY repository: a review stays refused; no DELETE.
   ['a review approval: denied', 'gh api ' + PL + '/679/reviews -f event=APPROVE', 'deny'],
   ['a review read, option-free: denied', 'gh api ' + PL + '/679/reviews', 'deny'],
@@ -160,15 +170,15 @@ const TABLE = [
   ['K1 a backslash-escaped DELETE on a pull request', 'gh api ' + PL + '/1 \\-XDELETE', 'deny'],
   ['K1 a double-quoted --method=DELETE on a pull request', 'gh api ' + PL + '/1 "--method=DELETE"', 'deny'],
   ['K1 a quoted --hostname on an Issue', 'gh api ' + IS + '/5 -F body=@f "--hostname" host', 'deny'],
-  ['K1 a double-quoted attached DELETE on a milestone: allowed (a milestone DELETE endpoint first is allowed by design, ADR-0048)', 'gh api ' + MS + '/3 "-XDELETE"', 'allow'],
-  ['K1 an empty-quote-prefixed DELETE on a milestone: allowed (a milestone DELETE endpoint first is allowed by design, ADR-0048)', 'gh api ' + MS + "/3 ''-XDELETE", 'allow'],
-  ['K1 a backslash-escaped DELETE on a milestone: allowed (a milestone DELETE endpoint first is allowed by design, ADR-0048)', 'gh api ' + MS + '/3 \\-XDELETE', 'allow'],
-  ['K1 a double-quoted --method=DELETE on a milestone: allowed (a milestone DELETE endpoint first is allowed by design, ADR-0048)', 'gh api ' + MS + '/3 "--method=DELETE"', 'allow'],
+  ['K1 a double-quoted attached DELETE on a milestone: denied', 'gh api ' + MS + '/3 "-XDELETE"', 'deny'],
+  ['K1 an empty-quote-prefixed DELETE on a milestone: denied', 'gh api ' + MS + "/3 ''-XDELETE", 'deny'],
+  ['K1 a backslash-escaped DELETE on a milestone: denied', 'gh api ' + MS + '/3 \\-XDELETE', 'deny'],
+  ['K1 a double-quoted --method=DELETE on a milestone: denied', 'gh api ' + MS + '/3 "--method=DELETE"', 'deny'],
   ['K1 a quoted --hostname on a milestone: denied', 'gh api ' + MS + ' -F body=@f "--hostname" host', 'deny'],
   // PR #684 lens, K1b: bash splits words on TAB too, so a TAB-joined token is
   // two tokens to gh.
   ['K1b a TAB-joined DELETE on an Issue', 'gh api ' + IS + '/5 -f a=b\t-XDELETE', 'deny'],
-  ['K1b a TAB-joined DELETE on a milestone: allowed by design (ADR-0048)', 'gh api ' + MS + '/3 -f a=b\t-XDELETE', 'allow'],
+  ['K1b a TAB-joined DELETE on a milestone: denied', 'gh api ' + MS + '/3 -f a=b\t-XDELETE', 'deny'],
   ['K1b a TAB-joined --hostname on a milestone: denied', 'gh api ' + MS + ' -F body=@f\t--hostname\th', 'deny'],
   ['K1b a TAB-joined --hostname on an Issue: denied', 'gh api ' + IS + '/5 -F body=@f\t--hostname\th', 'deny'],
   ['K1b a VT-joined DELETE on a pull request', 'gh api ' + PL + '/1 -f a=b\v-XDELETE', 'deny'],
@@ -182,7 +192,7 @@ const TABLE = [
   ['K1c a *-glob DELETE on a pull request', 'gh api ' + PL + '/1 *XDELETE', 'deny'],
   ['K1c a bracket-glob --hostname on a pull request: denied', 'gh api ' + PL + '/1 -F body=@f [-]-hostname evil.example', 'deny'],
   ['K1c a bracket-glob --hostname on a milestone: denied', 'gh api ' + MS + '/3 [-]-hostname evil.example', 'deny'],
-  ['K1c a ?-glob DELETE on a milestone: allowed by design (ADR-0048)', 'gh api ' + MS + '/3 ?XDELETE', 'allow'],
+  ['K1c a ?-glob DELETE on a milestone: denied', 'gh api ' + MS + '/3 ?XDELETE', 'deny'],
   // RESIDUAL (ADR-0070): a flag bash expands from a glob cannot be bounded by a text deny. Claude Code
   // allows these.
   ['RESIDUAL a bracket-glob PUT on an Issue: allowed', 'gh api ' + IS + '/5 [-]XPUT', 'allow'],
@@ -197,7 +207,8 @@ const TABLE = [
   ['RESIDUAL a glob that may expand to .. in the path: allowed', 'gh api ' + IS + '/5/.?/x', 'allow'],
   // ADR-0070's residuals on Claude Code (not measured whether gh and the forge make these a delete or a
   // review): the allow admits them and no deny names them.
-  ['RESIDUAL a method in another case: allowed', 'gh api ' + IS + '/comments/9 -X delete', 'allow'],
+  ['a method in lower case: denied', 'gh api ' + IS + '/comments/9 -X delete', 'deny'],
+  ['a method in lower case, attached: denied', 'gh api ' + IS + '/comments/9 -Xdelete', 'deny'],
   ['RESIDUAL a review path in another case: allowed', 'gh api ' + PL + '/1/REVIEWS -f event=APPROVE', 'allow'],
   ['RESIDUAL a percent-encoded review path: allowed', 'gh api ' + PL + '/1/%72eviews -f event=APPROVE', 'allow'],
 ];
@@ -206,29 +217,25 @@ test('the rendered gh api rule set in a throwaway home, against the matcher mode
   const T = home('table', { permissions: { deny: ['Bash(gh api:*)'] } });
   const r = run(T);
   assert.equal(r.code, 0, r.out + r.err);
-  const perms = JSON.parse(fs.readFileSync(r.settings, 'utf8')).permissions;
+  const perms = permsOf(r.settings);
   for (const [name, cmd, claude] of TABLE) assert.equal(claudeDecision(perms, cmd), claude, name);
-  // Every method-first write spelling is denied, on any endpoint.
-  for (const w of gh.writePrefixes) assert.equal(claudeDecision(perms, w + ' repos/o/r/issues/1'), 'deny', w);
-  assert.equal(gh.writePrefixes.length, 16);
+  // No allow admits a method-first write, whatever the endpoint.
+  for (const w of ['-X POST', '-XPUT', '--method PATCH', '--method=PUT']) assert.equal(claudeDecision(perms, 'gh api ' + w + ' repos/o/r/issues/1'), 'ask', w);
 });
 
-test('with no repository in the overlay the milestone allow is not rendered, and the milestone calls are asked', () => {
+test('with no repository in the overlay no gh api allow is rendered, and no rule admits the calls', () => {
   for (const [label, o] of /** @type {Array<[string, { overlay?: string | false }]>} */ ([['no-overlay', { overlay: false }], ['no-file', {}], ['empty-file', {}]])) {
     const T = home(label, {});
     if (label === 'no-file') fs.rmSync(path.join(T, 'overlay', 'gh-api.conf'));
     if (label === 'empty-file') fs.writeFileSync(path.join(T, 'overlay', 'gh-api.conf'), '# none\n');
     const r = run(T, o);
     assert.equal(r.code, 0, label + ': ' + r.out + r.err);
-    const perms = JSON.parse(fs.readFileSync(r.settings, 'utf8')).permissions;
+    const perms = permsOf(r.settings);
     assert.deepEqual(perms.allow.filter((/** @type {string} */ a) => a.includes('gh api')), [], label);
     for (const cmd of ['gh api ' + MS + '/3', 'gh api ' + MS + '/3 -X PATCH -f state=closed']) {
       assert.equal(claudeDecision(perms, cmd), 'ask', label + ' Claude Code: ' + cmd);
     }
-    for (const w of gh.writePrefixes) assert.ok(perms.deny.includes('Bash(' + w + ':*)'), label + ': ' + w);
-    // The bounds exist to bound the allow, so with no allow they are not rendered either.
-    for (const b of ghApi.BOUNDS) assert.ok(!perms.deny.includes('Bash(' + b + ')'), label + ': ' + b);
-    // The sub-path denies are not bounds: a review and a DELETE stay refused with no allow (ADR-0070).
+    // A review and a DELETE stay refused with no allow.
     for (const cmd of ['gh api repos/o/r/pulls/1/reviews -f event=APPROVE',
       'gh api repos/o/r/issues/comments/9 -X DELETE', 'gh api repos/o/r/pulls/1 --method=DELETE']) {
       assert.equal(claudeDecision(perms, cmd), 'deny', label + ' Claude Code: ' + cmd);
@@ -250,19 +257,24 @@ test('the repository overlay names the owner\'s two rite repositories, and the r
     'Bash(gh api repos/tedeuxx/mhw/pulls*)', 'Bash(gh api repos/tedeuxx/tadeumendonca-io/pulls*)']);
 });
 
-test('the baseline source holds exactly the reviewed endpoints and sub-paths (ADR-0048, ADR-0070)', () => {
+test('the baseline source holds exactly the reviewed endpoints, and the deny list what bounds them', () => {
   const { spec, errors } = ghApi.parseSpec(fs.readFileSync(SOURCE, 'utf8'));
   assert.deepEqual(errors, []);
   assert.deepEqual(spec.endpoints, ['milestones', 'issues', 'pulls']);
-  assert.deepEqual(spec.subpaths, ghApi.SUBPATHS);
-  assert.deepEqual(ghApi.SUBPATHS, ['pulls/*/reviews', 'issues*DELETE', 'pulls*DELETE']);
+  // A write to a secret, a ruleset or a branch protection: a flag before the path, then each method or body flag after it (#759).
+  const writes = ['/secrets/', 'rulesets', 'branches/*/protection'].flatMap((p) => ['Bash(gh api -*' + p + '*)',
+    ...[' -X', ' --method', ' --input', '-f', ' -F'].map((flag) => 'Bash(gh api *' + p + '*' + flag + '*)')]);
+  assert.deepEqual(DENY.filter((d) => d.startsWith('Bash(gh api') && writes.includes(d)), writes);
+  assert.deepEqual(DENY.filter((d) => d.startsWith('Bash(gh api') && !writes.includes(d)), ['Bash(gh api *-f*visibility=*public*)', 'Bash(gh api *-F*visibility=*public*)',
+    'Bash(gh api *-f*private=*false*)', 'Bash(gh api *-F*private=*false*)', 'Bash(gh api *DELETE*)', 'Bash(gh api *X*elete*)', 'Bash(gh api *--method*elete*)',
+    'Bash(gh api repos/*/pulls/*/reviews*)', 'Bash(gh api *hostname*)', 'Bash(gh api */..*)']);
 });
 
 test('the baseline renders the merge endpoint allowed and the review endpoint denied (ADR-0070, 2026-12-19 amendment, #699)', () => {
   const T = home('merge', {});
   const r = run(T);
   assert.equal(r.code, 0, r.out + r.err);
-  const perms = JSON.parse(fs.readFileSync(r.settings, 'utf8')).permissions;
+  const perms = permsOf(r.settings);
   // No rule names the merge endpoint, so nothing denies it; the pulls allow of the named repository covers it.
   assert.deepEqual(perms.deny.filter((/** @type {string} */ d) => /\/merge/.test(d)), []);
   assert.ok(perms.allow.includes('Bash(gh api repos/o/r/pulls*)'));
@@ -274,19 +286,19 @@ test('the baseline renders the merge endpoint allowed and the review endpoint de
 test('the matcher model reads a mid-pattern "*" in a deny as any text, spaces included', () => {
   assert.ok(claudeMatches('Bash(gh api *--hostname*)', 'gh api repos/o/r/milestones -X GET --hostname h'));
   assert.ok(claudeMatches('Bash(gh api *--hostname*)', 'gh api repos/o/r/milestones --hostname=h'));
-  assert.ok(claudeMatches('Bash(gh api *..*)', 'gh api repos/o/r/milestones/../x'));
-  assert.ok(!claudeMatches('Bash(gh api *..*)', 'gh api repos/o/r/milestones -F description=@/s/body.md'));
+  assert.ok(claudeMatches('Bash(gh api */..*)', 'gh api repos/o/r/milestones/../x'));
+  assert.ok(!claudeMatches('Bash(gh api */..*)', 'gh api repos/o/r/milestones -F description=@/s/body.md'));
   assert.ok(!claudeMatches('Bash(gh api *--hostname*)', 'git api --hostname x'), 'the prefix still binds');
 });
 
-test('the rule set is rendered in the narrow tier too, and nothing of it without --gh-api', () => {
+test('the allows are rendered in the narrow tier too, and nothing of it without --gh-api', () => {
   const T = home('tiers', {});
   const r = run(T);
   assert.equal(r.code, 0, r.out + r.err);
   assert.match(r.out, /^RISK /m, 'no admin floor: this is the narrow tier');
   const perms = JSON.parse(fs.readFileSync(r.settings, 'utf8')).permissions;
   for (const a of gh.claudeAllow) assert.ok(perms.allow.includes(a), a);
-  for (const d of gh.claudeDeny) assert.ok(perms.deny.includes(d), d);
+  assert.deepEqual((perms.deny || []).filter((/** @type {string} */ d) => d.includes('gh api')), [], 'the deny list is not this step\'s to write');
   const T2 = home('off', {});
   const r2 = run(T2, { gh: false });
   assert.equal(r2.code, 0, r2.out + r2.err);
@@ -331,8 +343,6 @@ test('install retires the hand-kept Bash(gh api:*) deny with a backup; uninstall
   assert.ok(doc.permissions.deny.includes('Bash(gh api:*)'));
   assert.ok(doc.permissions.deny.includes('Bash(rm -rf:*)'));
   for (const a of gh.claudeAllow) assert.ok(!(doc.permissions.allow || []).includes(a), 'our endpoint allow left: ' + a);
-  for (const b of ghApi.BOUNDS) assert.ok(!doc.permissions.deny.includes('Bash(' + b + ')'), 'the bound left: ' + b);
-  for (const v of ghApi.SUBPATHS) assert.ok(!doc.permissions.deny.includes('Bash(gh api repos/*/' + v + '*)'), 'the sub-path deny left: ' + v);
   assert.equal(claudeDecision(doc.permissions, 'gh api ' + MS + '/3'), 'deny', 'after uninstall the broad deny holds again');
 });
 
@@ -359,12 +369,11 @@ test('uninstall with a backup that holds no such entry leaves it and the setting
 });
 
 test('the source is a closed set: an unknown kind, a value outside it, a repeat or a missing file refuses the step', () => {
-  for (const bad of ['deny-method GET', 'deny-method post', 'allow-endpoint labels', 'allow-endpoint milestones/3', 'allow-endpoint issues/5',
-    'deny-subpath pulls/*/merge', 'deny-subpath pulls/*/merge*', 'deny-subpath pulls/1/merge', 'deny-subpath issues -X DELETE', 'deny-subpath *', 'deny-subpath',
-    'deny-subpath pulls/*/reviews\ndeny-subpath pulls/*/reviews',
-    'retire-deny Bash(gh api *)', 'allow gh api', 'deny-method POST\ndeny-method POST', '# only a comment',
+  for (const bad of ['deny-method POST', 'allow-endpoint labels', 'allow-endpoint milestones/3', 'allow-endpoint issues/5',
+    'deny-subpath pulls/*/reviews', 'allow-endpoint pulls\nallow-endpoint pulls',
+    'retire-deny Bash(gh api *)', 'allow gh api', '# only a comment',
     // Beside a valid entry, so the refusal is the repository line's and not the empty-source one's.
-    'deny-method POST\nallow-repo o/r']) {
+    'allow-endpoint pulls\nallow-repo o/r']) {
     const T = home('bad', {});
     const src = path.join(T, 'gh-api.conf');
     fs.writeFileSync(src, bad + '\n');
@@ -389,13 +398,6 @@ test('the source is a closed set: an unknown kind, a value outside it, a repeat 
   assert.match(r.err, /^gh-api source not found: /m);
 });
 
-test('the source file is Edit-denied beside the other sources it decides', () => {
-  const T = home('protect', {});
-  const r = run(T);
-  assert.equal(r.code, 0, r.out + r.err);
-  assert.ok(JSON.parse(fs.readFileSync(r.settings, 'utf8')).permissions.deny.includes('Edit(/' + SOURCE + ')'));
-});
-
 test('mhw milestone is an unknown command', () => {
   const mhw = (/** @type {string[]} */ args) => spawnSync(process.execPath, [path.join(ROOT, 'bin', 'mhw.js'), ...args], { encoding: 'utf8' });
   // Answered exactly as an unknown word, bare and with arguments, on each platform's own routing.
@@ -410,8 +412,6 @@ test('mhw milestone is an unknown command', () => {
   assert.ok(!fs.existsSync(path.join(ROOT, 'src', 'commands', 'milestone.js')), 'src/commands/milestone.js still exists');
 });
 
-test('the floor no longer lists a gh api write, and the allow list no route', () => {
-  const words = floorFiles(fresh('floor'));
-  assert.deepEqual(words.filter((w) => w.startsWith('gh api')), []);
+test('the allow list holds no route', () => {
   assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'global', 'allow-list.conf'), 'utf8'), /^[a-z]+ route /m);
 });

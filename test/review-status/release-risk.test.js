@@ -51,7 +51,7 @@ function repo(change, o = {}) {
   git('init', '-q', '-b', 'main');
   write({
     [o.at ?? RULE_FILE]: o.rule ?? skill(RULE),
-    'global/deny-floor.conf': 'cmd sudo\n',
+    'global/permissions.json': 'cmd sudo\n',
     'src/hooks/check.js': "import { clean } from '../lib/clean.js';\nexport const c = clean;\n",
     'src/lib/clean.js': "import './side.js';\nexport const clean = 1;\n",
     'src/lib/side.js': 'export {};\n',
@@ -84,8 +84,8 @@ test('a candidate touching nothing high is low, and exits 0', () => {
 });
 
 test('a path, a label and a file reached only through the closure each make it high', () => {
-  let r = run(repo({ 'global/deny-floor.conf': 'cmd rm\n' }));
-  assert.deepEqual(r.lines, ['release-risk: high', 'deny floor: global/deny-floor.conf']);
+  let r = run(repo({ 'global/permissions.json': 'cmd rm\n' }));
+  assert.deepEqual(r.lines, ['release-risk: high', 'deny floor: global/permissions.json']);
   assert.equal(r.code, 1);
   r = run(repo({ 'README.md': 'x\n' }), ['semver:major']);
   assert.deepEqual(r.lines, ['release-risk: high', 'label semver:major']);
@@ -122,8 +122,8 @@ test('what it cannot compute is high: it fails safe, never open', () => {
 
 test('the rule is read from the trunk: a candidate that loosens it is judged by the trunk\'s', () => {
   const loose = skill({ ...RULE, 'high-risk-paths': { 'deny floor': ['nothing/'], hooks: ['nothing/'] } });
-  const r = run(repo({ 'method/skills/github/SKILL.md': loose, 'global/deny-floor.conf': 'cmd rm\n' }));
-  assert.deepEqual(r.lines, ['release-risk: high', 'deny floor: global/deny-floor.conf']);
+  const r = run(repo({ 'method/skills/github/SKILL.md': loose, 'global/permissions.json': 'cmd rm\n' }));
+  assert.deepEqual(r.lines, ['release-risk: high', 'deny floor: global/permissions.json']);
 });
 
 // The rename of the skill that carries the rule: the first release candidate is judged by a trunk that holds the
@@ -137,8 +137,8 @@ test('the first candidate after the rename is judged by the rule at the former p
   assert.deepEqual(r.lines, ['release-risk: high', 'merge route: ' + FORMER_RULE_FILE]);
   // The rule at the former path is applied, not skipped: it reads low and high as the current one does.
   assert.deepEqual(run(repo({ 'README.md': 'x\n' }, at)).lines, ['release-risk: low']);
-  r = run(repo({ 'global/deny-floor.conf': 'cmd rm\n' }, at));
-  assert.deepEqual(r.lines, ['release-risk: high', 'deny floor: global/deny-floor.conf']);
+  r = run(repo({ 'global/permissions.json': 'cmd rm\n' }, at));
+  assert.deepEqual(r.lines, ['release-risk: high', 'deny floor: global/permissions.json']);
 });
 
 test('the next candidate is judged by the rule at the current path, and either name in its diff is high', () => {

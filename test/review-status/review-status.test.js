@@ -63,7 +63,7 @@ test('the method-repository class: every path except the exclusion list (#719, h
   /** @type {Array<[string, boolean]>} */
   const table = [
     ['method/agents/quality-assurance.md', true], ['test/review-status/x.test.js', true], ['src/lib/gh.js', true],
-    ['global/deny-floor.conf', true], ['.claude-plugin/plugin.json', true], ['package.json', true],
+    ['global/permissions.json', true], ['.claude-plugin/plugin.json', true], ['package.json', true],
     ['".github/d\\303\\251.yml"', true], ['docs2/x.md', true], ['a/README.md', true], ['README.md.bak', true],
     ['docs/adr/0045-x.md', false], ['powers/x/plugin.json', false], ['README.md', false], ['VERSION', false],
     ['.bumpversion.toml', false], ['LICENSE', false], ['', false],

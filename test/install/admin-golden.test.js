@@ -56,24 +56,20 @@ function assemble(source, dest, shell) {
   for (const p of ['src', 'bin', 'method', 'package.json', '.bumpversion.toml']) fs.cpSync(path.join(source, p), path.join(dest, p), { recursive: true });
   fs.cpSync(path.join(INPUTS, 'global'), path.join(dest, 'global'), { recursive: true });
   fs.mkdirSync(path.join(dest, 'overlay'));
-  // #755: the connector acts are not in the frozen inputs, so they are the checkout's own; adminTree
-  // takes them out of the drop-in again.
-  const acts = path.join(source, 'global', 'connector-acts.json');
-  if (fs.existsSync(acts)) fs.copyFileSync(acts, path.join(dest, 'global', 'connector-acts.json'));
   if (shell) fs.copyFileSync(path.join(source, 'global', 'install-managed.sh'), path.join(dest, 'global', 'install-managed.sh'));
 }
 
 /**
- * #755: the Claude Code drop-in without the connector acts (permissions.ask and autoMode), which these goldens
- * predate; expected-differences.json declares it and test/install/connector-acts.test.js holds them. Every
- * other byte is still compared, through the recorded hash.
+ * #755, #759: the Claude Code drop-in without what these goldens predate: permissions.ask, autoMode, the starting
+ * mode and the bypass switch. expected-differences.json declares it and test/install/connector-acts.test.js holds
+ * them. Every other byte is still compared, the recorded deny rules included, through the recorded hash.
  * @param {string} label @param {string} text
  */
-function stripConnectorActs(label, text) {
+function stripBesideDeny(label, text) {
   if (!label.startsWith('<CLAUDE_DIR>/') || !text.includes('"autoMode"')) return text;
   const doc = /** @type {Map<string, any>} */ (jqParse(text));
   doc.delete('autoMode');
-  doc.get('permissions').delete('ask');
+  for (const k of ['ask', 'defaultMode', 'disableBypassPermissionsMode']) doc.get('permissions').delete(k);
   return jqStringify(/** @type {any} */ (doc)) + '\n';
 }
 
@@ -99,7 +95,7 @@ function adminTree(t, treeDir, norm) {
         out.push({ path: r, kind: 'dir', mode, data: '' });
         walk(p, r);
       } else {
-        const text = stripConnectorActs(r, stripFile(fs.readFileSync(p, 'utf8')));
+        const text = stripBesideDeny(r, stripFile(fs.readFileSync(p, 'utf8')));
         const m = /^<BASE>\/bin\/hook\/(src\/.+\.js)$/.exec(r);
         const nl = text.indexOf('\n');
         if (m && nl > 0 && text.slice(nl + 1) === fs.readFileSync(path.join(treeDir, m[1]), 'utf8')) {

@@ -257,7 +257,7 @@ test('the packed file list: what mhw needs, no Python file, nothing private (npm
     'npm-shrinkwrap.json', 'src/vendor/smol-toml/dist/index.js', 'src/vendor/smol-toml/LICENSE', 'src/commands/install.js', 'src/commands/update.js',
     'src/commands/uninstall.js', 'src/commands/lifecycle.js', 'src/lib/lifecycle.js', 'src/commands/status.js',
     'src/commands/check.js', 'src/lib/prerequisites.js', 'src/lib/http-get.js', 'src/lib/merge-authority.js', 'src/commands/install-user.js', 'src/commands/install-admin.js',
-    'global/AGENTS.md', 'global/deny-floor.conf', 'overlay/profile.json', 'package.json']) {
+    'global/AGENTS.md', 'global/permissions.json', 'overlay/profile.json', 'package.json']) {
     assert.ok(names.has(needed), needed);
   }
   const all = [...names];

@@ -23,7 +23,7 @@ export const SCENARIOS = [
     runs: [{ args: [] }, { args: ['--check'] }, { args: ['--dry-run'] }, { args: [] }, { args: ['--uninstall'] }, { args: ['--check'] }],
   },
   {
-    // The same with an owner overlay (brief fragment, extra floor entry, clipboard notices, allow list and
+    // The same with an owner overlay (brief fragment, clipboard notices, allow list and
     // model defaults), in its frozen form.
     name: 'lifecycle-overlay',
     overlay: true,
@@ -134,12 +134,6 @@ export const SCENARIOS = [
     // Usage errors: exit 2, nothing written.
     name: 'usage-errors',
     runs: [{ args: ['--bogus'] }, { args: ['--shell-rc='] }, { args: ['--overlay=T/missing'] }, { args: ['--dry-run', '--hooks=other'] }],
-  },
-  {
-    // An invalid overlay floor entry stops the run before anything is written.
-    name: 'invalid-floor-entry',
-    setup: [{ write: 'T/bad-overlay/deny-floor.conf', text: '# bad\ncmd git push --force*\nglob terraform *\nfile ~/a ~/b\n' }],
-    runs: [{ args: ['--overlay=T/bad-overlay'] }, { args: ['--overlay=T/bad-overlay', '--uninstall'] }],
   },
   {
     // The overlay named by WORKSTATION_OVERLAY, and none.

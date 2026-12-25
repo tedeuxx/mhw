@@ -34,25 +34,6 @@ function freshDir(label) {
 const obj = (text) => /** @type {Map<string, any>} */ (parse(text));
 
 /**
- * The floor the deny-floor source renders to, derived here independently of install.sh's awk: cmd ->
- * Bash(<words>:*), glob -> Bash(<words>), file -> Read(<path>) and Edit(<path>).
- * @param {string} conf
- */
-function expectedRules(conf) {
-  const out = [];
-  for (const raw of conf.split('\n')) {
-    const line = raw.replace(/\r$/, '');
-    if (/^[ \t]*(#|$)/.test(line)) continue;
-    const f = line.trim().split(/[ \t]+/);
-    if (f[0] === 'cmd') out.push('Bash(' + f.slice(1).join(' ') + ':*)');
-    else if (f[0] === 'glob') out.push('Bash(' + f.slice(1).join(' ') + ')');
-    else if (f[0] === 'file') out.push('Read(' + f[1] + ')', 'Edit(' + f[1] + ')');
-    else throw new Error('unexpected floor line: ' + line);
-  }
-  return out;
-}
-
-/**
  * Run the whole install.sh in a fresh throwaway HOME and admin root.
  * @param {string} dir the scenario directory (holds home/ and admin/)
  * @param {string[]} args
@@ -193,14 +174,15 @@ test('the floor report: user-only, admin complete, admin incomplete and none', (
 
 // ---- install.sh, end to end (POSIX) ----------------------------------------------------------------
 
-test('every line of deny-floor.conf is in settings.json after install, and every one is removed by uninstall', { skip: !POSIX && 'POSIX only' }, () => {
+test('every rule of the source is in settings.json after install without an admin layer, and every one is removed by uninstall', { skip: !POSIX && 'POSIX only' }, () => {
   const dir = freshDir('floor');
-  const want = expectedRules(fs.readFileSync(path.join(ROOT, 'global', 'deny-floor.conf'), 'utf8'));
-  assert.ok(want.length > 100, 'the floor has its entries');
+  const source = JSON.parse(fs.readFileSync(path.join(ROOT, 'global', 'permissions.json'), 'utf8'));
+  const want = /** @type {string[]} */ (Object.values(source.deny).flat());
+  assert.ok(want.length > 60, 'the list has its rules');
   const r = installer(dir, []);
   assert.match(r.out, /^MERGED  .*settings\.json/m, r.err);
   const deny = obj(fs.readFileSync(settingsOf(dir), 'utf8')).get('permissions').get('deny');
-  for (const rule of want) assert.ok(deny.includes(rule), 'missing after install: ' + rule);
+  for (const rule of [...want, ...source.denyWithoutAdminLayer]) assert.ok(deny.includes(rule), 'missing after install: ' + rule);
   assert.equal(new Set(deny).size, deny.length, 'no deny rule twice');
   assert.match(r.out, new RegExp('^FLOOR   Claude Code: user layer ' + new Set(want).size + '/' + new Set(want).size + ' rules', 'm'));
   const u = installer(dir, ['--uninstall']);

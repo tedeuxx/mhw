@@ -30,7 +30,7 @@ export const TAGS = ['fx-old', 'fx-good', 'fx-broken', 'fx-install-fails'];
  * @typedef {{ path: string, mode: string, sha256: string }} TarEntry
  * @typedef {{ steps: Result[], tarballs: Record<string, TarEntry[]> }} Transcript
  * @typedef {{ install: (repo: string) => void, argv: (repo: string) => string[] }} Runner
- * @typedef {{ case: string[], stream: Array<'stdout' | 'stderr' | 'tarballs'>, base?: string, head?: string, replace?: string, path?: string, why: string }} ExpectedDifference
+ * @typedef {{ case: string[], stream: Array<'stdout' | 'stderr' | 'tarballs'>, base?: string, head?: string, replace?: string, path?: string, gone?: boolean, why: string }} ExpectedDifference
  */
 
 /** @param {string} dir @param {string} dest */
@@ -77,8 +77,14 @@ export function buildFixture(repo, runner) {
     git(repo, ['commit', '-q', '-m', msg]);
     for (const t of tags) git(repo, ['tag', t]);
   };
+  // The old release wrote the floor into the user settings too; the next one must take it out of them.
+  fs.writeFileSync(path.join(repo, 'variant.json'), '{"userFloor": true}\n');
   commit('fixture: the old floor', ['fx-old', 'rel/x']);
-  fs.appendFileSync(path.join(repo, 'global', 'deny-floor.conf'), 'cmd git reset --hard\n');
+  const rules = path.join(repo, 'global', 'permissions.json');
+  const doc = JSON.parse(fs.readFileSync(rules, 'utf8'));
+  doc.deny.Synthetic.splice(-1, 0, 'Bash(git reset --hard:*)');
+  fs.writeFileSync(rules, JSON.stringify(doc, null, 2) + '\n');
+  fs.writeFileSync(path.join(repo, 'variant.json'), '{}\n');
   commit('fixture: one more floor line', ['fx-good']);
   fs.writeFileSync(path.join(repo, 'variant.json'), '{"broken": true}\n');
   commit('fixture: a broken package', ['fx-broken']);
@@ -214,8 +220,9 @@ export function differences(name, base, head, expected) {
   /** @param {Transcript} t @param {'base' | 'head'} side */
   const apply = (t, side) => ({
     // An entry on the "tarballs" stream (#600) blanks the sha256 of each packed file whose path it names, on
-    // both sides: a fixture file changed on purpose; its presence and mode are still compared.
-    tarballs: Object.fromEntries(Object.entries(t.tarballs).map(([k, files]) => [k, files.map((f) => (mine.some((e) => e.stream.includes('tarballs')
+    // both sides: a fixture file changed on purpose; its presence and mode are still compared. With gone, the
+    // file itself is left out of both sides: one the fixture replaced by another.
+    tarballs: Object.fromEntries(Object.entries(t.tarballs).map(([k, files]) => [k, files.filter((f) => !mine.some((e) => e.gone && e.path && new RegExp(e.path).test(f.path))).map((f) => (mine.some((e) => e.stream.includes('tarballs')
       && e.path && new RegExp(e.path).test(f.path)) ? { ...f, sha256: '<DECLARED>' } : f))])),
     steps: t.steps.map((r) => {
       const out = { ...r };

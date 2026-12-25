@@ -1,13 +1,20 @@
 {
-  "description": "What test/method/harness-text.test.js holds over every Markdown file of method/ and global/ that a session can read, and AGENTS.md (#758; PRD decisions 48, 49, 58 and 59). ceilings: characters, four to an estimated token; an entry of over is a named file above its ceiling with its size today, so it can only shrink. protections: file, then the headings the sentence stands under, then id and text, with line breaks as spaces; the place ends in [json] inside a code fence of that kind. comments: each line that may open or close an HTML comment. To raise a ceiling, allow a comment or an external name, drop a native name, or to remove, reword or move a protection, change it here in the same pull request: the check shows the change against rc/next, and the change needs the owner's go.",
+  "description": "What test/method/harness-text.test.js holds over every Markdown file of method/ and global/ that a session can read, and AGENTS.md (#758; PRD decisions 48, 49, 58 and 59). ceilings: characters, four to an estimated token; an entry of over is a named file above its ceiling with its size today, so it can only shrink. starts: the most characters that an agent may start with (its brief, the skills it preloads, the list of every skill, the user brief, AGENTS.md, and adds, which is what Claude Code itself adds: the largest of the six agents, measured on 2.1.358 against a mock model). It counts instructions only: the definitions of the agent's tools, 7,850 to 9,455 characters more in the same measurement, are not in it; an entry of over is an agent with a ceiling of its own, which the owner set. protections: file, then the headings the sentence stands under, then id and text, with line breaks as spaces; the place ends in [json] inside a code fence of that kind. comments: each line that may open or close an HTML comment. To raise a ceiling, allow a comment or an external name, drop a native name, or to remove, reword or move a protection, change it here in the same pull request: the check shows the change against rc/next, and the change needs the owner's go.",
   "ceilings": {
     "agent": 4000,
     "skill": 20000,
     "document": 21000
   },
   "over": {
-    "method/skills/github/SKILL.md": 33390,
+    "method/skills/github/SKILL.md": 33387,
     "method/skills/quality-gate/SKILL.md": 22552
+  },
+  "starts": {
+    "most": 80000,
+    "adds": 11200,
+    "over": {
+      "method/agents/quality-assurance.md": 90000
+    }
   },
   "comments": {
     "method/scripts/worklog-contract/README.md": [
@@ -143,7 +150,8 @@
         "autonomy-forbids-secrets": "- secret writes, GitHub's and AWS's;",
         "autonomy-forbids-repository": "- repository deletion, archive and rename: `gh repo delete`, `gh repo archive`, `gh repo rename`;",
         "autonomy-forbids-skip-permissions": "- `--dangerously-skip-permissions`;",
-        "autonomy-forbids-floor": "- what else the deny floor refuses by prefix: any recursive `rm`, `git clean -f`, `gh pr merge --squash` and `-s`, releases, package publishing and `sudo`; and a `gh api` write method spelled before the endpoint, by the user-level rules."
+        "autonomy-forbids-squash": "- a squash merge;",
+        "autonomy-forbids-floor": "- what else the deny floor refuses by pattern: a forced recursive `rm`, `git clean -f`, a forced `git worktree remove`, rewriting history, releases, package publishing, `sudo` and a `gh api` DELETE."
       },
       "Mode: on > Stop when": {
         "autonomy-stop-exhausted": "**the entry snapshot is exhausted**; or - a slice shows that the plan behind it was wrong: say what changed; or - the owner interrupts.",

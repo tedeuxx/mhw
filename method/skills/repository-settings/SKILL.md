@@ -29,9 +29,8 @@ them. No program reads it: a reviewer refuses a change that breaks this.
 
 ## Merge commits only
 
-- The deny floor denies the `gh pr merge --squash` and `gh pr merge -s` prefixes only; `gh pr merge 12 --squash` (flag
-  after the number), `--auto --squash` and a script are not caught by a prefix.
-- **The repository setting is what refuses a squash whatever the spelling.** The standard is the same
+- The deny floor refuses no squash. The ruleset does, with `allowed_merge_methods: merge`, where it is applied.
+- **The repository setting refuses a squash too, whatever the spelling.** The standard is the same
   `global/github-repo-settings.json`: `allow_merge_commit: true`, `allow_squash_merge: false`,
   `allow_rebase_merge: false`.
   - Check: `gh api repos/OWNER/REPO --jq '[.allow_merge_commit, .allow_squash_merge, .allow_rebase_merge]'`

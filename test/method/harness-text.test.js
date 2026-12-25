@@ -9,7 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { ROOT, SKILLS, read, byCode, tempDir } from '../helpers/method-home.js';
 import { onPath } from '../../src/lib/onpath.js';
 import { parityBase } from '../helpers/parity-base.js';
-import { blocks, hides, history, listed, loosened, missing, nevers, pointers, sizes, unlisted, unread } from '../helpers/harness-text.js';
+import { blocks, hides, history, listed, loosened, missing, nevers, pointers, sizes, starting, starts, unlisted, unread } from '../helpers/harness-text.js';
 
 /** @typedef {import('../helpers/harness-text.js').Record_} Record_ */
 const FILE = 'test/method/harness-text.json';
@@ -70,6 +70,31 @@ test('each file stays within its ceiling, and a named exception only shrinks', (
   assert.match(sizes(TREE, changed((r) => { r.over['method/skills/gone/SKILL.md'] = 30000; })).join(), /does not exist/);
 });
 
+test('the instructions each agent starts with stay within 20,000 estimated tokens, and quality-assurance within the 22,500 the owner set', () => {
+  assert.deepEqual(starts(TREE, RECORD), []);
+  assert.deepEqual([RECORD.starts.most, RECORD.starts.over], [80000, { 'method/agents/quality-assurance.md': 90000 }]);
+  const now = starting(TREE, RECORD);
+  assert.equal(Object.keys(now).length, fs.readdirSync(path.join(ROOT, 'method/agents')).length);
+  /** Which agents the check names. @param {Record<string, string>} texts @param {Record_} [r] */
+  const over = (texts, r = RECORD) => starts(texts, r).map((l) => /^method\/agents\/([a-z-]+)\.md: starts with \d+ characters, over (?:8|9)0000\. /.exec(l)?.[1] ?? l);
+  for (const [file, n] of Object.entries(now)) {
+    const name = path.basename(file, '.md');
+    const room = (RECORD.starts.over[file] ?? RECORD.starts.most) - n;
+    assert.ok(!over(plus(file, 'x'.repeat(room))).includes(name), name + ' at its ceiling');
+    assert.deepEqual(over(plus(file, 'x'.repeat(room + 1))), [name]);
+    // Each part counts: a preloaded skill, the list of skills, both briefs, and what Claude Code adds.
+    const preloaded = 'method/skills/' + (/\nskills:\n {2}- (\S+)/.exec(TREE[file])?.[1] ?? assert.fail(name)) + '/SKILL.md';
+    const more = 'x'.repeat(room + 1);
+    for (const f of [preloaded, 'global/AGENTS.md', 'AGENTS.md']) assert.ok(over(plus(f, more)).includes(name), name + ' ' + f);
+    const listed_ = TREE['method/skills/terraform/SKILL.md'].replace('description: "', () => 'description: "' + more);
+    assert.ok(over({ ...TREE, 'method/skills/terraform/SKILL.md': listed_ }).includes(name), name + ' the list of skills');
+    assert.ok(!over(plus('method/skills/terraform/SKILL.md', more)).includes(name), name + ' pays for a skill it does not preload');
+    assert.ok(over(TREE, changed((r) => { r.starts.adds += room + 1; })).includes(name), name + ' what Claude Code adds');
+  }
+  assert.deepEqual(over(TREE, changed((r) => { r.starts.over = {}; })), ['quality-assurance'], 'the exception is needed, and only there');
+  assert.match(starts(TREE, changed((r) => { r.starts.over['method/agents/gone.md'] = 90000; })).join(), /gone\.md: named in starts, and it does not exist/);
+});
+
 test('a pull request cannot make these checks slow: the time grows with the length of a line, never with its square', () => {
   const n = 200000;
   const lines = ['# x' + ' '.repeat(n) + 'x', ' '.repeat(n) + 'x', '> '.repeat(n) + 'x', '- '.repeat(n) + 'x', '`'.repeat(n) + 'x', '```' + 'x'.repeat(n), '` '.repeat(n) + 'x',
@@ -78,11 +103,12 @@ test('a pull request cannot make these checks slow: the time grows with the leng
   const start = performance.now();
   for (const line of lines) {
     const texts = { ...TREE, [SKILL]: TREE[SKILL] + '\n' + line + '\n' };
-    for (const check of [history, sizes, pointers, unread]) check(texts, RECORD);
+    for (const check of [history, sizes, starts, pointers, unread]) check(texts, RECORD);
     blocks(texts[SKILL]);
   }
   for (const t of [TREE[AGENT].replace('skills:', list), '| You do | You never do |\n|' + '-|'.repeat(n) + 'x\n| ' + 'a | '.repeat(n)]) {
     pointers({ ...TREE, [AGENT]: t }, RECORD);
+    starts({ ...TREE, [AGENT]: t }, RECORD);
     nevers({ [AGENT]: t });
   }
   // Two seconds where this was written. One quadratic pattern over such a line takes more than a minute.
@@ -212,6 +238,10 @@ test('what a change loosens in the record is shown, and a stricter record says n
     [/^hold-3: no longer a protection of /, (r) => { delete r.protections[github][place]['hold-3']; r.protections['AGENTS.md'].x = { 'hold-3': own['hold-3'] }; }],
     [/^agent: ceiling raised from 4000 to 4001$/, (r) => { r.ceilings.agent += 1; }],
     [/^document: ceiling raised/, (r) => { r.ceilings.document += 1; }],
+    [/^starts: ceiling raised from 80000 to 80001$/, (r) => { r.starts.most += 1; }],
+    [/^starts: what Claude Code adds lowered from 11200 to 11199$/, (r) => { r.starts.adds -= 1; }],
+    [/^method\/agents\/quality-assurance\.md: its start raised from 90000 to 90001$/, (r) => { r.starts.over['method/agents/quality-assurance.md'] += 1; }],
+    [/^method\/agents\/tech-lead\.md: its start raised from 80000 to 80001$/, (r) => { r.starts.over[AGENT] = 80001; }],
     [/SKILL\.md: raised from \d+ to \d+$/, (r) => { r.over[github] += 1; }],
     [/^terraform: a new name/, (r) => { r.external.terraform = 'x'; }],
     [/^review: no longer refused/, (r) => { r.native.names = r.native.names.filter((n) => n !== 'review'); }],
@@ -226,9 +256,11 @@ test('what a change loosens in the record is shown, and a stricter record says n
     assert.equal(found.length, 1, String(says));
     assert.match(found[0], says);
   }
+  // The record of rc/next may be from before `starts`.
+  assert.deepEqual(loosened(changed((r) => { Reflect.deleteProperty(r, 'starts'); }), RECORD), []);
   assert.equal(loosened(RECORD, changed((r) => { r.native.names = []; })).length, RECORD.native.names.length);
   // A field that is new here must be read by `loosened` too, and no comment releases a change.
-  assert.deepEqual(Object.keys(RECORD), ['description', 'ceilings', 'over', 'comments', 'external', 'native', 'protections']);
+  assert.deepEqual(Object.keys(RECORD), ['description', 'ceilings', 'over', 'starts', 'comments', 'external', 'native', 'protections']);
 });
 
 /**

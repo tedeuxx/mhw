@@ -117,6 +117,7 @@ input/output brevity are instructions too, not mechanically enforced token limit
 
 1. **Label every reference.** In text made for the owner, every Issue or pull request reference
    carries a short label of one to three words, for example `#456 (ADRs)`. Never a bare number.
+   This holds in every list, table cell and caption too, not only in prose, and each time the reference appears.
 2. **His words have a fixed effect.** When his message starts with one of these words, in English or
    as the owner overlay below gives it in his language, it has this effect:
    - **register**: file what follows as an Issue, for later; do not start it.

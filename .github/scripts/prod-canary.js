@@ -20,9 +20,9 @@
 //
 //   0. the installed package carries no .py, .sh or .ps1 file, but those --legacy names (the files a later
 //      slice of #470 still has to retire), and every --legacy name is still carried (a stale one is red);
-//   1. the deny floor rendered into Claude Code's settings.json, and into the admin layer under the
-//      throwaway root, equals what global/deny-floor.conf plus overlay/deny-floor.conf in --source say it
-//      must be; and Codex and Kiro hold nothing of mhw: the owner's own files there are as he left them,
+//   1. the deny floor in the admin layer under the throwaway root equals global/permissions.json in --source,
+//      the user settings.json carries no copy of it nor any rule an earlier release put there, and the owner's
+//      own rule is kept; and Codex and Kiro hold nothing of mhw: the owner's own files there are as he left them,
 //      no other file is beside them but a backup, and no admin file of theirs exists;
 //   2. the installed prompt hook (the fixed-pattern check's prompt half), run as the harness runs it, blocks
 //      a synthetic credential-shaped prompt and passes a clean one, with the paste-wrapper marker unset and SET;
@@ -53,13 +53,12 @@ import { onPath } from '../../src/lib/onpath.js';
 
 export const MARKER = 'PMHWC_PASTE_WRAPPER'; // src/commands/paste-wrapper.js, WRAPPER_MARKER (it was hook-prompt.js's until #600)
 export const NAME = 'personal-multi-harness-workstation-configuration';
-const WORD = /^[A-Za-z0-9._/~=:@+*-]+$/;
 // `pack` reads the checkout this script sits in (.github/scripts/ -> the repository root); `run` needs
 // no checkout.
 const SCRIPT = fileURLToPath(import.meta.url);
 const CHECKOUT = path.resolve(path.dirname(SCRIPT), '..', '..');
 const CLAUDE_SETTINGS = '.claude/settings.json';
-const FLOOR_FILES = ['global/deny-floor.conf', 'overlay/deny-floor.conf']; // install.sh appends the overlay's
+const FLOOR_FILE = 'global/permissions.json';
 const MAX_BUFFER = 256 * 1024 * 1024;
 // The file kinds one runtime retires (#470): none may be in the installed package.
 const RETIRED_KINDS = ['.py', '.sh', '.ps1'];
@@ -338,55 +337,20 @@ function cmdPack(a) {
 // --- what the floor must render to (read from the source, independently of the installer) ---------------
 
 /**
- * One deny-floor line -> [kind, words], or null for a blank or comment line.
- * @param {string} rel
- * @param {string} raw
- * @returns {[string, string[]] | null}
- */
-function floorLine(rel, raw) {
-  const line = pyStrip(raw);
-  if (!line || line.startsWith('#')) return null;
-  const f = pySplit(line);
-  if (!['cmd', 'file', 'glob'].includes(f[0]) || f.length < 2 || !f.slice(1).every((w) => WORD.test(w))) {
-    die('unreadable deny-floor entry in ' + rel + ': ' + line);
-  }
-  return [f[0], f.slice(1)];
-}
-
-/** @param {string} source */
-function floorEntries(source) {
-  /** @type {Array<[string, string[]]>} */
-  const entries = [];
-  const root = fs.realpathSync.native(path.resolve(source));
-  for (const rel of FLOOR_FILES) {
-    const p = resolveLoose(path.join(root, rel));
-    if (p !== root && !p.startsWith(root + path.sep)) die(rel + ' resolves outside the source tree');
-    if (fs.existsSync(p) && fs.statSync(p).isFile()) {
-      for (const raw of splitLines(fs.readFileSync(p, 'utf8'))) {
-        const e = floorLine(rel, raw);
-        if (e) entries.push(e);
-      }
-    }
-  }
-  if (!entries.length) die('no deny-floor entry under ' + source);
-  return entries;
-}
-
-/**
+ * What the admin layer must deny: every rule of global/permissions.json in --source.
  * @typedef {{ claude: Set<string> }} Expected
- * @param {Array<[string, string[]]>} entries
+ * @param {string} source
  * @returns {Expected}
  */
-function expected(entries) {
-  /** @type {Expected} */
-  const e = { claude: new Set() };
-  for (const [kind, words] of entries) {
-    const w = words.join(' ');
-    if (kind === 'cmd') e.claude.add('Bash(' + w + ':*)');
-    else if (kind === 'glob') e.claude.add('Bash(' + w + ')');
-    else e.claude.add('Read(' + w + ')').add('Edit(' + w + ')');
-  }
-  return e;
+function expected(source) {
+  const root = fs.realpathSync.native(path.resolve(source));
+  const p = resolveLoose(path.join(root, FLOOR_FILE));
+  if (!p.startsWith(root + path.sep)) die(FLOOR_FILE + ' resolves outside the source tree');
+  const groups = isFile(p) ? get(readJson(p), 'deny', {}) : {};
+  const rules = /** @type {string[]} */ (isDict(groups) ? Object.values(groups).flat() : []);
+  if (rules.some((r) => typeof r !== 'string')) die('a deny rule in ' + FLOOR_FILE + ' under ' + source + ' is not text');
+  if (!rules.length) die('no deny rule in ' + FLOOR_FILE + ' under ' + source);
+  return { claude: new Set(rules) };
 }
 
 // --- readers for the installed carriers ------------------------------------------------------------------
@@ -570,15 +534,20 @@ const missingExtra = (want, got) => 'missing ' + pyRepr(sorted(minus(want, got))
 /** @param {unknown} doc a settings document @returns {Set<string>} its permissions.deny */
 const denyOf = (doc) => new Set(strings(get(get(doc, 'permissions', {}), 'deny', [])));
 
-/** 1, user level: the Claude Code carrier in HOME. @param {Box} box @param {Expected} exp */
-function checkUserCarriers(box, exp) {
-  const { claude } = exp;
+/**
+ * 1, user level: the admin layer carries the floor, so the user settings hold the owner's own rule and the few mhw
+ * records beside its allow list, and nothing else: over an earlier release, a rule that one wrote is an extra here.
+ * @param {Box} box
+ */
+function checkUserCarriers(box) {
   const s = readJson(path.join(box.home, CLAUDE_SETTINGS));
   const deny = denyOf(s);
-  const owned = new Set(strings(get(s, NAME + '-owned-deny', [])));
-  check([...claude].every((x) => deny.has(x)), 'Claude Code user settings.json carries every floor rule (' + claude.size + ')',
-    'missing: ' + pyRepr(sorted(minus(claude, deny)).slice(0, 10)));
-  check(sameSet(owned, claude), 'Claude Code: the rules mhw records as its floor are exactly the floor', missingExtra(claude, owned));
+  const owned = strings(get(s, NAME + '-owned-deny', []));
+  const beside = strings(get(get(s, NAME + '-owned-allow', {}), 'deny', []));
+  check(!owned.length, 'Claude Code: the user settings record no floor rule of mhw', 'recorded: ' + pyRepr(owned.slice(0, 10)));
+  const extra = sorted(minus(deny, new Set([OWNER_DENY, ...beside])));
+  check(!extra.length, 'Claude Code: the user settings deny only what the owner wrote and what mhw records beside its allow list',
+    'extra: ' + pyRepr(extra.slice(0, 10)));
   check(deny.has(OWNER_DENY), "Claude Code: the owner's own deny rule is kept");
 }
 
@@ -647,7 +616,7 @@ function claudeHooks(doc) {
  * @returns {Record<string, string[]>}
  */
 function checkFloor(box, exp, before) {
-  checkUserCarriers(box, exp);
+  checkUserCarriers(box);
   checkUnsupported(box, before);
   return checkAdmin(box, exp);
 }
@@ -825,7 +794,7 @@ function cmdRun(a) {
   if (fs.existsSync(work) && fs.readdirSync(work).length) die(work + ' is not empty; give a fresh work directory');
   fs.mkdirSync(work, { recursive: true });
   toolsDir(work);
-  const exp = expected(floorEntries(/** @type {string} */ (a.source)));
+  const exp = expected(/** @type {string} */ (a.source));
   const legacy = legacyList(a.legacy);
   const label = a.from_tgz ? 'upgrade' : 'fresh';
   out('==> PROD install canary, ' + label + ' install (evidence level: installed, never enforced)');

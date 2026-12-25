@@ -24,16 +24,10 @@
       "gap": "Installed as a user-level instruction (ADR-0010); no managed instruction carrier is used yet."
     },
     {
-      "id": "deny-floor",
+      "id": "permissions",
       "layer": "managed",
-      "paths": ["global/deny-floor.conf"],
-      "gap": "Rendered at user level by mhw install-user (install.sh until #503) and into the admin layer by mhw install-admin (install-managed.sh until #496; ADR-0016 2026-10-05 amendment)."
-    },
-    {
-      "id": "connector-acts",
-      "layer": "managed",
-      "paths": ["global/connector-acts.json"],
-      "gap": "Claude Code only, in the admin layer only (macOS and Linux): permissions.ask for the listed connector tools and autoMode rules in prose, rendered by mhw install-admin. No user-level copy, so mhw install --no-admin leaves them out and mhw check says so. Cowork is not covered (ADR-0073, proposed)."
+      "paths": ["global/permissions.json"],
+      "gap": "Claude Code only, in the admin layer (macOS and Linux), rendered by mhw install-admin: the deny list, the connector tools that ask, auto mode as the starting mode with rules in prose, and the bypass mode off. Without the admin layer mhw install-user writes the deny list alone at user level, and mhw check says so. Cowork is not covered (ADR-0073, proposed)."
     },
     {
       "id": "paste-filter",

@@ -94,7 +94,7 @@ The owner reviews the name and role of every element mhw installs before one dra
 | 23 | mhw creates and versions no configuration structure of its own per project | "I don't want to create specialised per-project configuration structures supported by a versioned mhw" |
 | 24 | Always each harness's standard mechanisms | "I always want to use each harness's standard mechanisms" |
 | 26 | `/blueprint` stays, with a new role: it renders the session's effective configuration, the workstation level (what mhw installs) merged with the repository level (what the project overrides) by each harness's own precedence, naming where each element comes from | "the blueprint needs to apply the merged view of the workstation and repo levels, that is, the effective configuration in the harness session" |
-| 27 | The account-level preferences of claude.ai and ChatGPT (the chat surfaces that read no file: claude.ai on the web, the Claude desktop and mobile chat, the ChatGPT desktop app) are written by mhw through the `chrome-devtools` MCP in his logged-in Chrome, as a step he approves each time, with a read-back; rules go in the preferences field, style and context may go in an editable memory block | "the account-level preferences of Claude or ChatGPT you could configure with chrome-devtools, writing these preferences for the user in the global memory block", then "yes, mhw writes the preferences" |
+| 27 | ~~The account-level preferences of claude.ai and ChatGPT (the chat surfaces that read no file: claude.ai on the web, the Claude desktop and mobile chat, the ChatGPT desktop app) are written by mhw through the `chrome-devtools` MCP in his logged-in Chrome, as a step he approves each time, with a read-back; rules go in the preferences field, style and context may go in an editable memory block~~ **Given up** ([his choice, 2026-12-25](https://github.com/tedeuxx/mhw/issues/701#issuecomment-8073657666)). mhw writes no account preference: he pastes the text by hand when it changes, so the copy there can be old | "the account-level preferences of Claude or ChatGPT you could configure with chrome-devtools, writing these preferences for the user in the global memory block", then "yes, mhw writes the preferences" |
 | 28 | One browser across harnesses, the `chrome-devtools` MCP, never the vendors' own Chrome interfaces (Claude in Chrome, Codex `computer-use`): [ADR-0058](adr/0058-chrome-devtools-is-the-one-browser-tool.md), built in PR #652, awaiting his ratification and the Codex and Kiro canary (#626) | "I also want to standardise browser use across harnesses with the chrome-devtools MCP, not depending on Claude's or Codex's default Chrome interface" |
 | 29 | `chrome-devtools` is the browser by default and Claude in Chrome is switched off on every install, with no opt-in (today it is off only when a local `active_set` is declared, the desktop app is report-only, and his Mac runs v10.1.0, so in practice sessions still choose Claude in Chrome). `computer-use` stays on: it controls the desktop, which `chrome-devtools` does not replace, so ADR-0058 needs his amendment to take it off its switched-off list. Whether the desktop app and Cowork have a native setting for Claude in Chrome is to verify | "in practice the Claudes keep preferring Claude in Chrome; I don't think it is effective", then "computer use is not replaced by chrome-devtools", then "yes, record it" |
 | 30 | The baseline's `gh api` rule set allows the merge endpoint (`gh api repos/*/pulls/*/merge*`) so `quality-assurance` can execute a merge from a cloud session, where `gh pr merge` is refused; the review endpoint (`pulls/*/reviews*`) stays denied. An amendment of [ADR-0070](adr/0070-agents-may-make-the-tracker-acts-through-gh-api.md), his to ratify | "yes, record it" |
@@ -106,7 +106,7 @@ lives in a global skill (`scm`, with the merge rules), ~~overridable by a reposi
 own hierarchy~~ which no repository overrides (amended 2026-12-23, below); and the four per-project structures mhw versions today leave in the final version, each
 behaviour moving to a native element: `project-policy.json` (ADR-0015 lock 2, ratified: ~~needs the
 owner's amendment~~ amended 2026-12-24, [ratified](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8047509846)), the `merge-authority` block in a project's `AGENTS.md`, `docs/documentation-baseline.json`
-and `.workstation-version`. *They left on 2026-12-24 ([#700](https://github.com/tedeuxx/mhw/issues/700)); [3a](#3a-where-the-agent-harnesses-differ) says what does the job of each.*
+and `.workstation-version`. *They left on 2026-12-24 ([#700](https://github.com/tedeuxx/mhw/issues/700)); [3a](#3a-the-element-map-on-claude-code) says what does the job of each.*
 
 Open: whether a naming and mandate standard for the agents is written down (none was found in the
 repository; decisions 20 and 21 move the names toward job titles). The inventory review is otherwise
@@ -172,8 +172,9 @@ flowchart LR
 - **The merge act in a cloud session.** The baseline's `gh api` rule set denies the merge endpoint
   ([ADR-0070](adr/0070-agents-may-make-the-tracker-acts-through-gh-api.md)) and `gh pr merge` is refused
   there, so `quality-assurance` cannot merge from the cloud until ADR-0070 is amended.
-- **"Required" CI.** The rulesets that make the checks required are declared and not applied (#607); until
-  they are, decision 5 holds by instruction only.
+- **"Required" CI.** ~~The rulesets that make the checks required are declared and not applied (#607); until
+  they are, decision 5 holds by instruction only.~~ Since 2026-12-25 the rulesets that make the checks
+  required are active on this repository (#607, read from the GitHub API).
 
 ### Open decisions
 
@@ -223,11 +224,11 @@ His words are translated from Portuguese.
 | 55 | **Whoever acted on a task updates the tracker, at that moment.** State changes, evidence and the worklog entry are written by the agent that did the work, never by another on its behalf, so `scrum-master` writes only the record of its own process acts | "tracker updates must always be made by whoever acted on the task at that moment, so that the worklog is trustworthy" |
 | 56 | **Every human-in-the-loop escalation passes through `scrum-master`,** who assesses it and agrees to it before it reaches the owner. No other agent escalates to him directly. The limit: on an act that only the owner may perform, and on a confidentiality or safety finding, `scrum-master` prepares the escalation and cannot hold it back | "the HITL escalation decision always needs the agreement and assessment of the scrum master"; "I confirm the limit" |
 | 57 | **Reviews run in parallel; merges run one at a time.** Each pull request has its own `quality-assurance`, in a separate context. After a merge, the next branch is updated, CI runs again on the new head, and `quality-assurance` rechecks what changed before giving the verdict at that head. This replaces the serial review gate | "I agree with parallel review" |
-| 58 | **CI holds a size ceiling on configuration elements.** Targets, in estimated tokens: 1,000 for an agent, 5,000 for a skill, 20,000 for everything an agent starts with. The elements are slimmed first; the ceiling is then set from the measured result and switched on. It measures size only: clarity stays with the `harness-engineer` review. Raising a ceiling is the owner's decision. A skill that is too large is split into separate skills, each `user-invocable: false`, never into support files that need a new read permission | "I agree with the ceiling"; "go with separate skills" |
+| 58 | **CI holds a size ceiling on configuration elements.** Targets, in estimated tokens: 1,000 for an agent, 5,000 for a skill, 20,000 for everything an agent starts with, except `quality-assurance`, whose ceiling is 22,500 ([his choice, 2026-12-25](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8073668628)). The count is of instructions: the definitions of an agent's tools, about 2,000 to 2,400 tokens more, are not in it. The elements are slimmed first; the ceiling is then set from the measured result and switched on. It measures size only: clarity stays with the `harness-engineer` review. Raising a ceiling is the owner's decision. A skill that is too large is split into separate skills, each `user-invocable: false`, never into support files that need a new read permission | "I agree with the ceiling"; "go with separate skills" |
 | 59 | **CI on a harness project carries every quality and correctness protection over the configuration a pull request changes,** in four layers. (1) The rules of this revision: explicit `user-invocable`, no struck text, no record citation, the size ceiling, no name that hides a native feature. (2) Claude Code's own validation, on its latest version. (3) A protection that is removed or weakened is shown and needs the owner's go. (4) Behaviour: `claude plugin eval` runs every case on every pull request, several times, and blocks when they get worse than the version in force. The first cases cover `github` and `quality-gate`. Layer 4 needs a token the owner stores, and is reported as not running until then; it replaces the earlier ruling that the model-graded evaluation runs only on his machine and only informs | "the CI solution of a harness project needs to have all quality and assertiveness protections over the configuration evaluated in the PR"; "agreed", to the recommended option; "complete, on every pull request" |
 | 60 | **Acts through a connector are ruled by their effect.** Reading, and writing only for the owner, are free. An act that reaches another person, becomes public or deletes always asks him. Taking client or employer data out is blocked even when he asks. Two native mechanisms carry it: `permissions.ask` rules for the known tools, and `autoMode` rules in prose, which also cover a new connector. To test before it is built: whether both apply to connectors in a cloud session, and the tool names on each surface. Cowork is not covered | "I agree with the division" |
 | 61 | **Models are set by alias, one per role,** so each family's new version arrives on its own. Main session: `opus`, medium effort. `quality-assurance`: `opus`, high. `tech-lead`, `harness-engineer` and `product-lead`: `opus`, medium. `software-engineer` and `scrum-master`: `sonnet`, medium. The behaviour evaluation (decision 59) runs again when a model version changes, and the usage recorded per agent (decision 55) shows whether the split pays. The split is a judgement, not a measurement. This replaces model defaults pinned by ID | "I agree with alias and models per role" |
-| 62 | **Permissions in three layers, each on what it does well.** GitHub rulesets protect `main` and `rc/next`. A short deny list, in the admin layer only, covers what is irreversible or exposes a secret (about 60 rules, from 294 in the user layer and 252 repeated in the admin one). Claude Code's auto mode, set as the default, judges the rest, with the owner's rules in prose on top. The order is fixed: the rulesets are applied and tested first, the list is cut after. The outbound hook stops refusing a command that only quotes a push | "I agree with the three layers" |
+| 62 | **Permissions in three layers, each on what it does well.** GitHub rulesets protect `main` and `rc/next`. A short deny list, in the admin layer only, covers what is irreversible or exposes a secret (~~about 60 rules~~ 112 patterns as built, from 294 rules in the user layer and 252 repeated in the admin one; and 8 more against a direct push to `main`, until every repository whose `main` deploys has a ruleset seen refusing one). The user settings carry a copy only while the admin layer is missing or incomplete. Claude Code's auto mode, set as the default, judges the rest, with the owner's rules in prose on top. The order is fixed: the rulesets are applied and tested first, the list is cut after. The outbound hook stops refusing a command that only quotes a push | "I agree with the three layers" |
 | 63 | **Claude's memory is an inbox, not a home.** A rule the owner states is saved in memory at once. If it holds for every project, it is promoted by pull request to the mhw element that covers the subject; if for one project, to that repository's own configuration. After the merge, Claude proposes removing the memory and removes it only with his yes. `sprint-retrospective` reads the memory and proposes what to promote; an urgent rule is promoted when he asks. What stays in memory is context, not working rules. The reason: memory is kept per repository, so a rule given in one is unknown in the others | "I agree with memory as an inbox" |
 | 64 | **Site analytics can be read from the cloud environment.** The site's review needs its audience data where he works, so the credential is available to cloud sessions. It is a service account, not a login of his, so decision 40 does not cover it. The access is read-only and limited to the site's own analytics; the current key's reach is checked, and it is replaced by a key with only that access. mhw provides and checks the secret in the same way on both targets ([#749](https://github.com/tedeuxx/mhw/issues/749)); the server that reads the data belongs to the site's repository | "I need the cloud environment to have this capability" |
 | 65 | **`project-policy.json` and the gates that read it are removed** ([#700](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8042926286), [ratified by the owner](https://github.com/tedeuxx/mhw/issues/700#issuecomment-8047509846)): `container`, `contract`, `installed-stg`, `classify`, `recovery-plan` and `prod-validation`. The delivery-gates Action keeps `version`, `version-tag` and `environment`, and never takes a publishing token. ADR-0015's lock stays written; a project that delivers to production builds its evidence check in its own pipeline | "remove everything now", the option he chose |
@@ -511,7 +512,7 @@ Read bottom-up. Each layer names who can change it, and the colour says the same
 vendor; orange, an **administrator** only; blue, the ordinary **machine user**; green, the repository's
 contributors. Layer names follow the vendors' own documentation; Claude Code and Codex call the
 Workspace layer "Project". Who wins on a conflict differs per agent harness
-([3a](#3a-where-the-agent-harnesses-differ)).
+([3a](#3a-the-element-map-on-claude-code)).
 
 ```mermaid
 block-beta
@@ -557,28 +558,33 @@ controls, so it receives the user and workspace layers only (stated in the
 a lower layer is a defect; where two layers disagree, the stricter applies; new protection is installed
 before the old copy is removed.
 
-## 3a. Where the agent harnesses differ
+## 3a. The element map, on Claude Code
 
-The stack above is the shared model. The vendor documentation (read 2026-10-05) shows four differences;
-everything else follows the stack.
+Claude Code is the only agent harness mhw configures ([#696](https://github.com/tedeuxx/mhw/issues/696)). One row per element type:
+its native mechanism, which level wins, and the evidence. The words are those of the README's
+[Current state](../README.md#current-state), which holds the detail of each control. *Measured* here means in a throwaway home, unless the row says otherwise.
 
-| Topic | Claude Code | Codex | Kiro |
+| Element | Mechanism | Workstation and repository | Evidence |
 | --- | --- | --- | --- |
-| Who wins on a setting conflict | The admin-managed layer beats everything, session flags included. Below it: session > repository local > repository shared > user. | Admin-managed defaults and requirements beat everything, session flags included. Below it: session > repository > profile > user > system. | Closest scope wins (agent > repository > global). Permissions are different: **a deny wins at any layer**. |
-| Extra layer | The repository has two parts: shared and personal (`settings.local.json`) | **Profiles** sit between user and repository; repository configuration loads only in trusted repositories | An **agent** scope sits above the repository |
-| Instruction files | Concatenated: managed, user, repository, local. The managed file cannot be excluded; `AGENTS.md` is skipped when a `CLAUDE.md` exists | Concatenated from global down to the working directory; the later (closer) file wins; 32 KiB cap; `AGENTS.override.md` escape | Global and repository steering merged; the repository wins on conflict |
-| Admin carrier | Managed settings file, MDM or server-managed | `requirements.toml` / managed configuration, MDM or cloud | Organisation shared settings and a local `managed-settings.json` (permissions and sign-in only) |
+| Brief | `~/.claude/CLAUDE.md`; a repository's `AGENTS.md` | both are read. A `CLAUDE.md` in the repository hides its `AGENTS.md` | loading *measured* (2.1.286; hiding, 2.1.296); an instruction, never *enforced* |
+| Deny floor | `permissions.deny` in `managed-settings.d`; a copy in the user settings only when the admin layer is missing or incomplete | a deny at any level wins, and the admin layer cannot be overridden (*documented*) | user layer *measured*; `--setting-sources project` drops it (2.1.289). Admin layer *measured* once, in a cloud session, against a user-level allow, with the longer list of v11.0.0. The shorter list: its pattern shapes *measured* through `--settings` (2.1.358) |
+| Auto mode | `permissions.defaultMode` and the `autoMode` prose rules in `managed-settings.d` | the admin layer beats the user's file (*documented*); the user can change the mode in a session | the starting mode *measured* through `--settings` (2.1.358); the prose is best effort: a model decides |
+| Allow list | `permissions.allow` in the user settings; the wide part only with the admin floor | the rules of every level add up (*documented*) | *written*. It sets no permission mode |
+| `gh api` rules | `permissions.allow`, for the repositories the overlay names; the refusals are in the deny floor | as the rows above | the allows *measured* in sessions of 2.1.337; the refusal patterns through `--settings` (2.1.358), but not those on secrets, rulesets and branch protection, which are *written* |
+| Model default | `model` and `effortLevel` in the user settings | the repository's value wins (*documented*) | *written*; not checked in a new session |
+| Hooks | `hooks` in `managed-settings.d`, or in the user settings without an admin layer: the fixed-pattern check | the hooks of every level run (*documented*) | the mechanism *measured* (2.1.289, admin layer); the check *written* |
+| MCP server | `mcpServers` in `~/.claude.json`: `chrome-devtools`; a repository's `.mcp.json` | on the same name, the user's own private entry for that repository wins, then the repository's, then the user's (*documented*) | *written*; the server itself *measured* in a live probe |
+| Agents | `~/.claude/agents/<name>.md`; a repository's `.claude/agents/` | on the same name, **the repository's wins**. The `name:` field decides | *measured* (2.1.357, 2026-12-23) |
+| Skills | `~/.claude/skills/<name>/SKILL.md`; a repository's `.claude/skills/` | on the same name, **the user's wins** and the repository's is ignored, with no warning | *measured* (2.1.357, 2026-12-23) |
+| Owner commands | a skill with `user-invocable: true` | as the skills | listing *measured* (2.1.289); typing one with an argument, 2.1.355 |
+| Account preferences | **gap**: no file and no setting reaches the preferences of claude.ai, and mhw does not write them (decision 27, given up) | a repository cannot set them | *none*. The owner pastes the text by hand |
 
-Sources (evidence level: documented):
-[Claude Code settings](https://code.claude.com/docs/en/settings) ·
-[Claude Code memory](https://code.claude.com/docs/en/memory) ·
-[Codex config](https://learn.chatgpt.com/docs/config-file/config-basic) ·
-[Codex managed configuration](https://learn.chatgpt.com/docs/enterprise/managed-configuration) ·
-[Kiro configuration](https://kiro.dev/docs/configuration/) ·
-[Kiro permissions](https://kiro.dev/docs/permissions/) ·
-[Kiro steering](https://kiro.dev/docs/steering/index).
-Not found in the documentation: where plugins rank as a layer (all three), the path of Kiro's managed
-file, and Kiro IDE user versus workspace precedence.
+`/blueprint export` names each agent and skill that both levels define, and which one wins. How those two were measured is in the
+[native enforcement matrix](native-enforcement-matrix.md).
+
+**On any other setting**, the admin layer beats everything, session flags included; below it, session, then the repository's local file,
+then its shared file, then the user's (*documented*: [settings](https://code.claude.com/docs/en/settings),
+[memory](https://code.claude.com/docs/en/memory), [MCP](https://code.claude.com/docs/en/mcp)). Where a plugin ranks was not found there.
 
 ### What replaced each structure a project declared to mhw
 
@@ -773,14 +779,14 @@ and commands needed to reach the intended level of autonomy by design, relying o
 barrier of the proposed managed workstation."
 
 - **One source, rendered natively.** `global/allow-list.conf`, plus the owner overlay's test suites,
-  becomes Claude Code `permissions.allow` and permission mode, a Codex rules file and `workstation`
+  becomes Claude Code `permissions.allow` ~~and permission mode~~, a Codex rules file and `workstation`
   profile, and a Kiro `workstation` agent. Deny always wins over allow.
 - **Two tiers.**
 
 | Tier | When it is rendered | What it pre-authorises |
 | --- | --- | --- |
 | **Narrow** | Always | Read and inspect only: `git status`, `git rev-parse`, reading Issues and pull requests, and similar. Nothing that writes or publishes. |
-| **Wide** | Only while the root-owned admin deny floor is complete for that agent harness | The full inner loop (owner, #83): git read routes, `git add --`, `git commit -m`, branch creation, fetch, the repository's own test suites by script, `acceptEdits` in Claude Code and `workspace-write` in Codex. A test runner executes repository code without a prompt; that is the owner's accepted trade-off. |
+| **Wide** | Only while the root-owned admin deny floor is complete for that agent harness | The full inner loop (owner, #83): ~~git read routes,~~ `git add --`, `git commit -m`, branch creation, ~~fetch,~~ the repository's own test suites by script, ~~`acceptEdits` in Claude Code and~~ `workspace-write` in Codex. A test runner executes repository code without a prompt; that is the owner's accepted trade-off. The starting mode is the admin layer's (`auto`); Claude Code runs read-only git without a rule. |
 
 - **Never pre-authorised, in any tier:** `git push`, publishing routes (`gh pr create`, comments, `gh
   api`), `./mhw` (and the `mhw`/`workstation` commands), a shell or interpreter as a standalone entry, an option as the word right

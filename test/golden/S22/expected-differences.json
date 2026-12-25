@@ -18,6 +18,17 @@
     "stream": [
       "stdout"
     ],
+    "head": "(?<=permission mode  )Claude Code: not read \\(<ADMIN>/[^()]*50-personal-multi-harness-workstation-configuration\\.json is not readable UTF-8 JSON\\)",
+    "replace": "Claude Code: <the model, effort or mode of a settings.json that is not readable>",
+    "why": "#759 (decision 62, PR #794): the admin layer sets the permission mode, so the summary reads it there first and, in this case, says that the admin file is the one it cannot read. The entry above holds the same line for the user file. test/status/status.test.js holds both."
+  },
+  {
+    "case": [
+      "unreadable-files"
+    ],
+    "stream": [
+      "stdout"
+    ],
     "base": "plugin: none( enabled in Claude Code)?(?=\\n)",
     "head": "plugin: not read \\(<HOME>/\\.claude/settings\\.json is not readable UTF-8 JSON\\)(?=\\n)",
     "replace": "plugin: <the plugins of a settings.json that is not readable>",
@@ -372,9 +383,9 @@
       "*"
     ],
     "base": "\\b185(?= deny-floor)|\\b185(?=/185 )|(?<=/)185\\b",
-    "head": "\\b177(?= deny-floor)|\\b177(?=/177 )|(?<=/)177\\b",
+    "head": "\\b122(?= deny-floor)|\\b120(?=/120 )|(?<=/)120(?= rules)",
     "replace": "<N>",
-    "why": "#593 (the CLI native baseline PRD, slice 7a; ADR-0048, the owner's decision «Abrir o deny»): the eight `gh api -X|--method POST|PUT|PATCH|DELETE` entries left global/deny-floor.conf, so every count of the floor's rules this view prints moved by eight, the Claude Code and Kiro counts from 185 to 177 and the Codex prefix rules from 161 to 153. Only those counts, in the positions the floor lines print them, are read as <N> on both sides; every other word of each line is still compared, and test/render/gh-api.test.js holds that the floor lists no gh api write."
+    "why": "#593 (the CLI native baseline PRD, slice 7a; ADR-0048, the owner's decision «Abrir o deny»): the eight `gh api -X|--method POST|PUT|PATCH|DELETE` entries left global/deny-floor.conf, so every count of the floor's rules this view prints moved by eight, the Claude Code and Kiro counts from 185 to 177 and the Codex prefix rules from 161 to 153. Only those counts, in the positions the floor lines print them, are read as <N> on both sides; every other word of each line is still compared, and test/render/gh-api.test.js holds that the floor lists no gh api write. Since #759 (decision 62, PR #794) the list is global/permissions.json: 120 rules, down from 177. The user layer's own line says 122, because without the admin layer it also carries the two rules of denyWithoutAdminLayer, which stand in for the bypass switch; the FLOOR line counts the 120 of the shared list alone. Both numbers are expected, and each is read only where its line prints it."
   },
   {
     "case": [
@@ -401,15 +412,15 @@
   },
   {
     "case": [
-      "*"
+      "admin-present"
     ],
     "stream": [
-      "*"
+      "stdout"
     ],
-    "base": "(?<=wide tier, )23(?= allow rules)|(?<=acceptEdits \\(user\\), )23(?= allow rules)",
-    "head": "(?<=wide tier, )22(?= allow rules)|(?<=acceptEdits \\(user\\), )22(?= allow rules)",
-    "replace": "<N>",
-    "why": "#593 (ADR-0048) and PR #618 finding P1: the wide-tier Claude Code allow list lost the `mhw milestone read` route (`mhw milestone` left the CLI), and the baseline's milestones allow is pinned to the repositories overlay/gh-api.conf names (the owner's route 2), so a run with --overlay=none renders no milestones allow and the wide count is one lower. The narrow-tier and Kiro counts are unchanged under --overlay=none for the same reason. Only the wide-tier Claude Code count is read as <N> on both sides; test/render/gh-api.test.js and test/render/allow-list.test.js hold the rules themselves."
+    "base": "(?<=wide tier, )23 allow rules; permission mode acceptEdits",
+    "head": "(?<=wide tier, )14 allow rules; permission mode default \\(none set\\)",
+    "replace": "<N> allow rules; permission mode <the tier's>",
+    "why": "#593 (ADR-0048) and PR #618 took the wide tier's Claude Code allow rules from 23 to 22 under --overlay=none. #759 (PR #794) took them to 14: the eight git reads (diff, log, show, grep, blame, ls-files, branch, fetch) left global/allow-list.conf, since an allow rule is judged by nothing else, and auto mode judges them. The user file no longer sets acceptEdits: the admin layer starts a session in auto. Only that count and mode on the wide tier's line are read as one; test/render/allow-list.test.js holds the rules."
   },
   {
     "case": [
@@ -512,5 +523,89 @@
     "head": "(?<=\\n)  mcp active set   1 finding\\(s\\); \\./mhw install turns off what is on outside the set in 1 agent harness\\(es\\)\\n",
     "replace": "  mcp active set   <one server on outside the set>\n",
     "why": "#701: check reports the active set of a machine that mhw is not installed on yet, because Claude in Chrome is turned off on every install, so status reads one finding where the original had no line to read. The case declares one server and has another on. Every other line is compared; test/mcp/active.test.js pins the check's own lines."
+  },
+  {
+    "case": [
+      "admin-present"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "hook entries and all <N> deny-floor rules present",
+    "head": "hook entries present; the admin layer carries the deny list",
+    "replace": "<the user file's deny rules>",
+    "why": "#759 (decision 62, PR #794): behind a complete admin layer the user file carries no copy of the deny list, so its line says who does. Where the admin layer is absent or incomplete the line still counts the rules, in every other case. test/install/install-user.test.js holds the file."
+  },
+  {
+    "case": [
+      "admin-present"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "user layer <N>/<N> rules; admin layer <N>/<N> rules",
+    "head": "user layer 0/<N> rules; admin layer <N>/<N> rules",
+    "replace": "user layer <no copy needed>; admin layer <N>/<N> rules",
+    "why": "#759 (decision 62, PR #794): the same change on the FLOOR line: the user layer holds 0 of the shared list while the admin layer holds all of it. An admin layer short of one rule prints another count and still differs."
+  },
+  {
+    "case": [
+      "admin-present"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "the admin layer; the user copy stays as a fallback until it is retired \\(ADR-0016\\)",
+    "head": "the admin layer; the user layer needs no copy",
+    "replace": "the admin layer; <what the user copy is>",
+    "why": "#759 (decision 62, PR #794): the fallback copy in the user file is retired, so the line that says which layer carries the deny list says no copy is needed."
+  },
+  {
+    "case": [
+      "admin-present"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "Claude Code: acceptEdits \\(user\\), 23 allow rules",
+    "head": "Claude Code: auto \\(admin\\), 14 allow rules",
+    "replace": "Claude Code: <the mode and its layer>, <N> allow rules",
+    "why": "#759 (decision 62, PR #794): the permissions item reads the same two facts as the wide tier's line: a session starts in auto, set by the admin layer, and 14 allow rules are left."
+  },
+  {
+    "case": [
+      "admin-present"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "Claude Code: permissions\\.defaultMode acceptEdits \\(user\\)",
+    "head": "Claude Code: permissions\\.defaultMode auto \\(admin\\)",
+    "replace": "Claude Code: permissions.defaultMode <the mode and its layer>",
+    "why": "#759 (decision 62, PR #794): the summary's permission mode names the mode the admin layer sets. test/status/status.test.js holds it."
+  },
+  {
+    "case": [
+      "admin-present"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "  setting          Claude Code user: permissions\\.defaultMode = acceptEdits\\n",
+    "head": "(?!)",
+    "replace": "",
+    "why": "#759 (decision 62, PR #794): the user file sets no permission mode, so the verbose view lists no such user setting."
+  },
+  {
+    "case": [
+      "stale-hooks-and-legacy-dropin"
+    ],
+    "stream": [
+      "stdout"
+    ],
+    "base": "the user layer; the admin copy is INCOMPLETE \\(run \\./mhw install\\)",
+    "head": "the user layer only; a session flag can drop it \\(--setting-sources project, measured\\); install the admin copy with \\./mhw install",
+    "replace": "<the user layer; the admin copy is to be installed>",
+    "why": "#759 (decision 62, PR #794): the case's old drop-in denies one rule, Bash(sudo:*), which the shared list now spells Bash(sudo *). None of the current list is in that file, so the report says the user layer alone carries it, not that the admin copy is incomplete; the act it asks for is the same."
   }
 ]

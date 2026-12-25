@@ -348,3 +348,16 @@ Evidence level: *written and tested*; not installed.
 - [ADR-0025](0025-hook-layers-in-the-native-admin-layer.md): the admin layer.
 - [ADR-0029](0029-provenance-stamp-in-every-installed-file.md): the stamp every rendered file carries.
 - [Native enforcement matrix](../native-enforcement-matrix.md): carriers per harness.
+
+## Amendment 2026-12-24: no starting mode, no fences and no wide read-only git ([#759](https://github.com/tedeuxx/mhw/issues/759))
+
+Status: accepted with the merge of the pull request that adds it, under the owner's [standing authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547) of 2026-12-24, as it carries out decision 62 of revision 6. The reasons and the evidence are in
+[ADR-0016](0016-user-level-deny-floor-rendered-per-harness.md), amendment of the same date.
+
+- The list no longer writes `permissions.defaultMode`: ~~`acceptEdits` behind the admin floor~~ the admin layer sets `auto`. A mode
+  the owner wrote himself stays in his file, and install says the admin layer's comes first.
+- The wide `git diff`, `log`, `show`, `grep`, `blame`, `ls-files`, `branch` and `fetch` leave, with the 10 denies that fenced
+  them. An allow is judged by nothing else, and the fences missed an option written later in the command. Claude Code runs the
+  read-only forms without a prompt by itself.
+- The Edit denies beside the list leave: his settings, the git configuration and hooks are protected paths, which always reach the
+  classifier, and a policy source changes nothing until an install. The Edit deny of the one pre-authorised script stays.

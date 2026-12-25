@@ -240,3 +240,11 @@ request runs without a prompt, and `gh api repos/…/pulls/N/reviews -f event=AP
 - [#682](https://github.com/tedeuxx/mhw/issues/682), [#680](https://github.com/tedeuxx/mhw/issues/680)
 - [ADR-0048](0048-the-baseline-renders-the-gh-api-rules.md), [ADR-0035](0035-workstation-blueprint-reconciliation.md),
   [ADR-0022](0022-restart-after-active-customization-changes.md)
+
+## Amendment 2026-12-24: the review and DELETE denies live in the deny list ([#759](https://github.com/tedeuxx/mhw/issues/759))
+
+Status: accepted with the merge of the pull request that adds it, under the owner's [standing authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547) of 2026-12-24, as it carries out decision 62 of revision 6.
+
+The two denies this record asked for are now patterns of `global/permissions.json`, wider than before: every DELETE through `gh api`, in lower or mixed case too,
+milestones included, and the reviews of any pull request. What is allowed does not change. See
+[ADR-0048](0048-the-baseline-renders-the-gh-api-rules.md), amendment of the same date.
