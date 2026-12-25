@@ -228,6 +228,7 @@ Measured where a harness offers an instrument; modelled otherwise, and said whic
 Status: accepted with the merge of the pull request that adds it, under the owner's [standing authorization](https://github.com/tedeuxx/mhw/issues/757#issuecomment-8038442547) of 2026-12-24, as it carries out decision 62 of revision 6.
 
 This rule set now renders only the allows of the repositories the overlay names. ~~The method-first POST, PUT and PATCH
-denies~~ leave: no allow matches a call that names the method before the endpoint, so auto mode judges it, and the other modes ask. The DELETE,
-review, `hostname` and `..` (now `/..`) denies stay, as six patterns in `global/permissions.json`: the allows would let those calls through unjudged. A write to a secret, a ruleset or a branch protection is refused there too, by 18 more.
+denies~~ leave: no allow matches a call that names the method before the endpoint, so auto mode judges it. Outside auto mode, Manual asks; in a cloud
+session's Accept edits mode Claude Code runs most commands without asking (documented), so there only the deny list and the rulesets hold. The DELETE,
+review, `hostname` and `..` (now `/..`) denies stay, as six patterns in `global/permissions.json`: the allows would let those calls through unjudged. A write to a secret, a ruleset or a branch protection is refused there too, by 18 more, and a field that makes a repository public, by 4.
 Written and tested against a model of the matcher; not installed.

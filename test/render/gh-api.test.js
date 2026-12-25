@@ -2,7 +2,7 @@
 // renders global/gh-api.conf (passed with --gh-api) into ~/.claude/settings.json, and the
 // rendered allows are evaluated beside the deny list of global/permissions.json, which is all that bounds them,
 // with a model of Claude Code's matcher (test/helpers/harness-rules.js). "ask" in the table means no rule
-// decides: auto mode's classifier judges the call, and another mode prompts for it. The retirement of
+// decides: auto mode's classifier judges the call, Manual mode prompts, and a cloud session's Accept edits mode mostly runs it. The retirement of
 // the owner's hand-kept "Bash(gh api:*)" deny and its restore on uninstall run in throwaway homes too.
 //
 // The expected table names what a prefix rule cannot separate: those rows are the residuals
@@ -102,7 +102,8 @@ const TABLE = [
   ['RESIDUAL another write, endpoint first: asked, not denied', 'gh api repos/o/r/labels -X POST -f name=x', 'ask'],
   ['RESIDUAL another write by -f alone (gh sends POST): asked', 'gh api repos/o/r/labels -f name=x', 'ask'],
   ['a milestone write spelled method first: not allowed', 'gh api -X PATCH ' + MS + '/3 -f state=closed', 'ask'],
-  ['RESIDUAL another write, endpoint first, to a repository the overlay names: asked', 'gh api repos/o/r -X PATCH -f private=false', 'ask'],
+  ['RESIDUAL another write, endpoint first, to a repository the overlay names: asked', 'gh api repos/o/r -X PATCH -f has_wiki=false', 'ask'],
+  ['a repository made public: denied', 'gh api repos/o/r -X PATCH -f private=false', 'deny'],
   // PR #618 finding P1: the allow is pinned to the overlay's repositories, so a "/milestones" in a field no
   // longer admits a write (measured on Claude Code 2.1.331 against the unpinned allow: a repository DELETE ran).
   ['a write whose text carries /milestones: asked, not allowed', 'gh api repos/o/r/labels -f name=x/milestones -X POST', 'ask'],
@@ -264,7 +265,8 @@ test('the baseline source holds exactly the reviewed endpoints, and the deny lis
   const writes = ['/secrets/', 'rulesets', 'branches/*/protection'].flatMap((p) => ['Bash(gh api -*' + p + '*)',
     ...[' -X', ' --method', ' --input', '-f', ' -F'].map((flag) => 'Bash(gh api *' + p + '*' + flag + '*)')]);
   assert.deepEqual(DENY.filter((d) => d.startsWith('Bash(gh api') && writes.includes(d)), writes);
-  assert.deepEqual(DENY.filter((d) => d.startsWith('Bash(gh api') && !writes.includes(d)), ['Bash(gh api *DELETE*)', 'Bash(gh api *X*elete*)', 'Bash(gh api *--method*elete*)',
+  assert.deepEqual(DENY.filter((d) => d.startsWith('Bash(gh api') && !writes.includes(d)), ['Bash(gh api *-f*visibility=*public*)', 'Bash(gh api *-F*visibility=*public*)',
+    'Bash(gh api *-f*private=*false*)', 'Bash(gh api *-F*private=*false*)', 'Bash(gh api *DELETE*)', 'Bash(gh api *X*elete*)', 'Bash(gh api *--method*elete*)',
     'Bash(gh api repos/*/pulls/*/reviews*)', 'Bash(gh api *hostname*)', 'Bash(gh api */..*)']);
 });
 

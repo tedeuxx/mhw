@@ -24,9 +24,9 @@ const CASES = [
 
   ['Bash(gh auth token*)', 'gh auth token', 'gh auth status'],
   ['Bash(gh auth status *--show-token*)', 'gh auth status --show-token', 'gh auth status --hostname github.com'],
-  ['Bash(gh secret set*)', 'gh secret set NAME', 'gh secret list'],
-  ['Bash(gh secret delete*)', 'gh secret delete NAME', 'gh secret list --env stg'],
-  ['Bash(gh secret remove*)', 'gh secret remove NAME', 'gh secret --help'],
+  ['Bash(gh secret* set*)', 'gh secret -R o/r set NAME', 'gh secret list -R o/settings'],
+  ['Bash(gh secret* delete*)', 'gh secret --repo o/r delete NAME', 'gh secret list --env stg'],
+  ['Bash(gh secret* remove*)', 'gh secret --repo=o/r remove NAME', 'gh secret -R o/r list'],
   ['Bash(gh api -*/secrets/*)', 'gh api -X PUT repos/o/r/actions/secrets/N', 'gh api repos/o/r/actions/secrets/N'],
   ['Bash(gh api */secrets/* -X*)', 'gh api repos/o/r/actions/secrets/N -XPUT', 'gh api repos/o/r/actions/secrets/N --jq .[].enforcement'],
   ['Bash(gh api */secrets/* --method*)', 'gh api repos/o/r/actions/secrets/N --method PATCH', 'gh api repos/o/r/actions/secrets/N --include'],
@@ -49,10 +49,14 @@ const CASES = [
 
   ['Bash(gh repo delete*)', 'gh repo delete o/r', 'gh repo view o/r'],
   ['Bash(gh repo edit *--visibility*)', 'gh repo edit o/r --visibility public', 'gh repo edit o/r --description text'],
-  ['Bash(gh release create*)', 'gh release create v1', 'gh release list'],
-  ['Bash(gh release edit*)', 'gh release edit v1', 'gh release view v1'],
-  ['Bash(gh release upload*)', 'gh release upload v1 a.zip', 'gh release download v1'],
-  ['Bash(gh release delete*)', 'gh release delete v1', 'gh release --help'],
+  ['Bash(gh api *-f*visibility=*public*)', 'gh api repos/o/r -X PATCH -f visibility=public', 'gh api repos/o/r -X PATCH -f visibility=private'],
+  ['Bash(gh api *-F*visibility=*public*)', 'gh api -F visibility=public -X PATCH repos/o/r', 'gh api repos/o/r -X PATCH -F visibility=private'],
+  ['Bash(gh api *-f*private=*false*)', 'gh api -X PATCH repos/o/r --field private=false', 'gh api repos/o/r -X PATCH -f private=true'],
+  ['Bash(gh api *-F*private=*false*)', 'gh api user/repos -F private=false', 'gh api repos/o/r -X PATCH -F private=true'],
+  ['Bash(gh release* create *)', 'gh release -R o/r create v1', 'gh release list --json createdAt'],
+  ['Bash(gh release* edit*)', 'gh release --repo o/r edit v1', 'gh release -R o/r view v1'],
+  ['Bash(gh release* upload *)', 'gh release --repo=o/r upload v1 a.zip', 'gh release view v1 --json uploadUrl'],
+  ['Bash(gh release* delete*)', 'gh release -R o/r delete v1', 'gh release -R o/r download v1'],
   ['Bash(gh gist create*)', 'gh gist create a.txt', 'gh gist list'],
   ['Bash(npm *publish*)', 'npm --workspace a unpublish', 'npm pack'],
   ['Bash(pnpm *publish*)', 'pnpm -r publish', 'pnpm pack'],
@@ -100,17 +104,20 @@ const CASES = [
   ['Bash(tofu *)', 'tofu plan', 'tofu'],
 
   ['Bash(git push *--force*)', 'git push origin b --force-with-lease', 'git push origin b --follow-tags'],
-  ['Bash(git push -f*)', 'git push -f origin b', 'git push -u origin b'],
-  ['Bash(git push * -f*)', 'git push origin b -f', 'git push origin fix-f'],
+  ['Bash(git push* -f*)', 'git push origin b -f', 'git push origin fix-f'],
+  ['Bash(git push* -uf*)', 'git push -uf origin b', 'git push -u origin feature'],
   ['Bash(git push * +*)', 'git push origin +b', 'git push origin a+b'],
   ['Bash(git push *--mirror*)', 'git push --mirror', 'git push --tags'],
-  ['Bash(git -C * push *--force*)', 'git -C d push origin b --force', 'git -C d push origin b'],
-  ['Bash(git -C * push -f*)', 'git -C d push -f', 'git -C d push -u origin b'],
+  ['Bash(git -* push *--force*)', 'git --no-pager push --force', 'git --no-pager push origin b --follow-tags'],
+  ['Bash(git -* push* -f*)', 'git -C d push origin b -f', 'git -C d push origin fix-f'],
+  ['Bash(git -* push* -uf*)', 'git -C d push -uf origin b', 'git -C d push -u origin feature'],
+  ['Bash(git -* push * +*)', 'git -C d push origin +b', 'git -C d push origin a+b'],
+  ['Bash(git -* push *--mirror*)', 'git -C d push --mirror', 'git -C d push --tags'],
 
   ['Bash(git reset *--hard*)', 'git reset HEAD~1 --hard', 'git reset --soft HEAD~1'],
-  ['Bash(git -C * reset *--hard*)', 'git -C d reset --hard', 'git -C d reset --soft HEAD~1'],
+  ['Bash(git -* reset *--hard*)', 'git --no-pager reset --hard', 'git -C d reset --soft HEAD~1'],
   ['Bash(git clean -*f*)', 'git clean -xdf', 'git clean -n'],
-  ['Bash(git -C * clean -*f*)', 'git -C d clean -df', 'git -C d clean -n'],
+  ['Bash(git -* clean -*f*)', 'git -c a.b=c clean -df', 'git -C d clean -n'],
   ['Bash(git worktree remove *--force*)', 'git worktree remove w --force', 'git worktree remove w'],
   ['Bash(git worktree remove -f*)', 'git worktree remove -f w', 'git worktree remove w-f'],
   ['Bash(git filter-*)', 'git filter-branch', 'git log --diff-filter=A'],
@@ -142,6 +149,22 @@ const ALSO_COVERED = [
   ['Read(~/.aws/credentials)', '~/.aws/credentials', '~/.aws/config'],
 ];
 
+/** Other spellings of the same acts, each refused by some pattern. */
+const REFUSED = [
+  'gh secret set NAME', 'gh secret delete NAME', 'gh secret remove NAME',
+  'gh release create v1', 'gh release edit v1', 'gh release upload v1 a.zip', 'gh release delete v1', 'gh release delete-asset v1 a.zip',
+  'git push -f', 'git push -fu origin b', 'git push origin b -uf', 'git -C d push -f', 'git -C d push origin b --force-with-lease',
+  'git -c a.b=c push origin b --force', 'git --no-pager push origin +b', 'git -C d reset HEAD~1 --hard', 'git -C d clean -xdf',
+  'gh api -X PATCH repos/o/r -f visibility=public', 'gh api --method PATCH repos/o/r --raw-field=visibility=public',
+  'gh api -f visibility=public repos/o/r -X PATCH', 'gh api repos/o/r -X PATCH -f visibility="public"',
+];
+/** Text that only quotes an act, and plain reads. */
+const PASSES = [
+  'git commit -m "never git push --force, git push -f or git push origin +b"', 'git commit -m "git -C d push origin b -f"',
+  'git log --grep "push --mirror"', 'gh api repos/o/r', 'gh api repos/o/r --jq .visibility', 'gh api repos/o/r --jq .private', "gh api 'user/repos?visibility=public' --paginate",
+  "gh api repos/o/r --jq 'select(.visibility==\"public\")'", 'gh api -X GET repos/o/r', 'gh release view v1 -R o/r',
+];
+
 /** `~` stands for the home folder, `**` for any folders, `*` for a run without a slash. @param {string} rule @param {string} file */
 function reads(rule, file) {
   const m = /^Read\((?:\/(?=\/))?(.*)\)$/.exec(rule);
@@ -163,4 +186,9 @@ test('each pattern alone refuses its command, so without it the command passes',
 
 test('no pattern refuses a near miss, so a looser one does not pass', () => {
   for (const [rule, , near] of [...CASES, ...ALSO_COVERED]) assert.deepEqual(refusing(near), [], rule + ': ' + near);
+});
+
+test('the other spellings are refused, and quoted text and plain reads pass', () => {
+  for (const act of REFUSED) assert.notDeepEqual(refusing(act), [], act);
+  for (const act of PASSES) assert.deepEqual(refusing(act), [], act);
 });

@@ -674,7 +674,7 @@ mode: the classifier is a model, approves reads by itself, lets a clear request 
 
 **Decision: (c).**
 
-- `global/permissions.json` is the only source: 103 deny patterns, 8 more against a direct push to `main`, the connector acts
+- `global/permissions.json` is the only source: 110 deny patterns, 8 more against a direct push to `main`, the connector acts
   ([ADR-0073](0073-connector-acts-are-ruled-by-effect.md)) and the prose for auto mode. `global/deny-floor.conf` and the
   overlay's `deny-floor.conf` are gone. An overlay file that still exists is named by install and not read; the owner's own rules go
   in `permissions.deny` of his settings, where install keeps them.
@@ -683,20 +683,24 @@ mode: the classifier is a model, approves reads by itself, lets a clear request 
 - The admin layer sets `permissions.disableBypassPermissionsMode` to `disable` and `permissions.defaultMode` to `auto`. The
   second is where a session starts, not a lock.
 - The 8 trunk patterns are temporary. They leave when every repository whose `main` deploys has its ruleset, seen refusing a push.
-- 18 of the 103 refuse a `gh api` write to a secret, a ruleset or a branch protection, with the method or body flag before or after
+- 18 of the 110 refuse a `gh api` write to a secret, a ruleset or a branch protection, with the method or body flag before or after
   the path. Without them the second layer would not protect the first: the old POST, PUT and PATCH rules left this list. A read with the path first runs.
 - Install and uninstall remove only the rules an earlier release recorded as its own. Rules from before v4.0.0 were never
   recorded, so they stay until the owner removes them.
 
-**Consequences.** Good: one file to read; force flags, `git -C` and options before a subcommand are matched in any position; `.env`,
-`.pem` and `credentials*` are refused outside the working directory too. Bad: 52 old rules have no pattern any more (Codex, `--no-verify`,
-tags, `master`, squash, terraform acts that change nothing, archive and rename); a ruleset, the native switch, the prose or an
-instruction holds each, and the prose and the instructions are best effort; Codex is no longer supported. Bad: outside auto mode the prose does nothing. Bad: a wider pattern also matches
-quoted text, such as a commit message, and refuses some harmless commands: a dry run of `git clean` on a path with an `f`, a push
+**Consequences.** Good: one file to read; a push with `--force`, `-f`, `-uf`, `--mirror` or a `+` before the branch is matched with the
+flag anywhere after `push`, and with git options such as `-C` before it; a hard reset and a forced clean, the same way; a `gh secret` or `gh release` write, with
+`-R` or `--repo` before the verb; a `gh api` field that makes a repository public, in either order; `.env`,
+`.pem` and `credentials*` are refused outside the working directory too. Bad: a spelling nobody listed still passes, for example `gh -R o/r secret set`,
+`git push -qf`, `git worktree remove w -f` and a visibility change in an `--input` file. Bad: 52 old rules have no pattern any more (Codex, `--no-verify`,
+tags, `master`, squash, terraform acts that change no infrastructure, though `init -migrate-state` can still write remote state, archive and rename); a ruleset, the native switch, the prose or an
+instruction holds each, and the prose and the instructions are best effort; Codex is no longer supported. Bad: outside auto mode the prose does nothing, and in a cloud session's
+Accept edits mode Claude Code runs most commands without asking (documented), so there only this list and the rulesets hold. Bad: a wider pattern also matches
+quoted text (a commit message that names a forced push, when an option such as `-C` comes before `commit`), and refuses some harmless commands: a dry run of `git clean` on a path with an `f`, a push
 through `git -C` of a branch whose name ends in `main`, a `gh api` call whose text holds `delete` after an `X`, and a read of a secret, a ruleset or a
 branch protection that puts any flag before the path or passes `-X GET`. Bad: a GraphQL call, a flag joined to `-i` (`-iX`) and a path the shell builds still pass these patterns.
 
 **Evidence.** Written and tested in throwaway homes. *Measured* once on 2.1.358, through `--settings`, with harmless stand-ins: the
-pattern shapes (not the 18 on `gh api` writes, added later), and a session starting in `auto`. *Documented*: that a managed file can set the mode and outranks the user's. *Read
+pattern shapes (not the `gh api` writes, nor the push, `gh secret` and `gh release` shapes changed later), and a session starting in `auto`. *Documented*: that a managed file can set the mode and outranks the user's. *Read
 from the bundles, not run*: 2.1.80 does not know `auto`, 2.1.112 does. Not measured: the managed file itself, and any act of the
 prose. Not installed.

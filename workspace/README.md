@@ -266,7 +266,7 @@ docker (`CONTAINER_RUNTIME`).
    repository, so the slice needs the `harness-engineer` marker as well as the gate's verdict.
 
    **What refuses a wrong version:** `semver-label`, on the candidate's PR. The merge route already waits
-   for it; GitHub itself refuses the merge only once the rulesets are applied. Its
+   for it; GitHub itself refuses the merge too, now that the rulesets are active. Its
    merge with `main` must carry exactly `main`'s version bumped by the label, and `main`'s version must be
    the highest release tag. A missing bump, a double one and one made stale by a label change are all red.
    So is a candidate that takes a file off the list in `.bumpversion.toml` while its entry still finds a version in
@@ -323,8 +323,8 @@ docker (`CONTAINER_RUNTIME`).
    assumed: the Actions token normally does not trigger them. The `main` ruleset keeps one bypass, the
    repository admin role, in `pull_request` mode
    ([«Bypass só via PR»](https://github.com/tedeuxx/mhw/pull/708#issuecomment-7872960828)): the role may
-   pass the rules only through a pull request, so a direct push to `main` is refused to everyone once the
-   rulesets are applied. The release needs no bypass. An agent acting through the
+   pass the rules only through a pull request, so a direct push to `main` is refused to everyone by the
+   active ruleset (not yet seen refusing one). The release needs no bypass. An agent acting through the
    owner's admin account can still merge a pull request past the required checks
    (`gh pr merge --admin`); not doing so is an instruction.
 4. Prove the release as the `post-merge` skill says (~~`./mhw delivery verify --pr NUMBER`~~,
@@ -347,8 +347,8 @@ default branch's copy. That release must also carry the renamed evaluator (`revi
 #699): the `rc/next` ruleset requires that context, and a `main` still running the copy that posts
 the lens status under its old name would hold every slice at "expected". Where they are not applied, no status is required by anything and the
 `github` skill's conditions are the whole check; GitHub reported `main` unprotected when
-the removed command was written. The evaluator is tested against synthetic payloads only; no real PR
-has exercised it yet. Nothing mechanical stops an agent from merging a high-risk release candidate
+the removed command was written. The evaluator is tested against synthetic payloads, and it held
+and released one real pull request, #793. Nothing mechanical stops an agent from merging a high-risk release candidate
 without the owner's go, nor tells his own merge from an agent's (`merged_by` does not attribute, #737): that rule, and the risk classification it rests on, are instructions. No background watcher, detached agent or scheduler is
 installed.
 

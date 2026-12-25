@@ -529,17 +529,22 @@ function write(ctx, settings, has, text) {
   ctx.out('MERGED  ' + settings + (exists(settings + '.pmhwc-backup') ? ' (previous version kept as ' + settings + '.pmhwc-backup)' : '') + '\n');
 }
 
+/** The hook groups the options ask for; null where an option is absent. @param {Ctx} ctx */
+function hookGroups(ctx) {
+  const group = (/** @type {string} */ option, /** @type {(cmd: string) => JqValue} */ make) => (ctx.opts[option] ? make(ctx.opts[option]) : null);
+  return {
+    paste: group('--paste-cmd', pasteGroup),
+    pattern: { prompt: group('--pattern-prompt-cmd', pasteGroup), tool: group('--pattern-tool-cmd', toolGroup) },
+  };
+}
+
 /** The merge, in one mode. @param {Ctx} ctx */
 export function mergeStep(ctx) {
   const settings = ctx.opts['--settings'];
   const mode = ctx.opts['--mode'];
   const stamp = ctx.opts['--stamp'];
   const floor = dedupe(floorRules(ctx.opts['--floor-claude']));
-  const paste = ctx.opts['--paste-cmd'] ? pasteGroup(ctx.opts['--paste-cmd']) : null;
-  const pattern = {
-    prompt: ctx.opts['--pattern-prompt-cmd'] ? pasteGroup(ctx.opts['--pattern-prompt-cmd']) : null,
-    tool: ctx.opts['--pattern-tool-cmd'] ? toolGroup(ctx.opts['--pattern-tool-cmd']) : null,
-  };
+  const { paste, pattern } = hookGroups(ctx);
   const has = exists(settings);
   const cur = current(ctx, settings, has);
   if (cur === null) return;
